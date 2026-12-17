@@ -4,8 +4,9 @@ Use this offline export for an OpenClash installation that accepts the
 Mihomo rule-mode profile produced by Workbench. **Compatibility is checked
 at the file-structure level only.** The tests use synthetic Workbench data.
 They do not run OpenClash, validate router firmware or test a live connection.
-Workbench creates a static local file. It cannot install it, update a
-subscription, change a router setting or contact a proxy.
+Workbench creates a local file. The CLI can [refresh an approved OpenClash
+file from disk](#refresh-openclash-from-a-local-subscription). It never fetches a
+subscription, installs a profile, changes router settings or contacts a proxy.
 
 OpenClash remains the default. For HomeProxy, VPN setup and the CLI can
 prepare a local text file for **Import share links**. This mode transfers
@@ -181,7 +182,7 @@ The example shows the default limits. `--max-exits` accepts 1–30 and
 the final newline. The result reports the original and retained counts,
 the file size and whether credentials were included. It omits endpoints,
 site names, paths, usernames and passwords. The input file stays unchanged.
-The output must be a new local file in an existing directory. Protect
+A first export requires a new local file in an existing directory. Protect
 the destination directory even when the file contains no passwords.
 
 By default, the command removes usernames and passwords from every retained
@@ -203,7 +204,7 @@ on POSIX. Protect files with an owner-only ACL on Windows.
   `pinned_routes_exceed_limit` and publishes no file. Review a smaller
   selection and its rules in Workbench before exporting again.
 - A single member and its rules must fit. A manual profile that cannot
-  fit returns `profile_too_large`. Existing files are never replaced.
+  fit returns `profile_too_large`. A regular export never replaces an existing file.
 
 The input must be a Workbench Clash export in JSON syntax, which is also
 valid YAML. Arbitrary YAML, remote providers, controllers, automatic tests
@@ -212,3 +213,77 @@ TLS verification, original rule order, exact destination assignments and
 final action. A restricted profile keeps its final rejection, including
 when its allow list is empty. The tool does not generate formats for
 Passwall2 or Podkop.
+
+## Refresh OpenClash from a local subscription
+
+Use this opt-in CLI workflow for a **private file on disk** containing your
+own Workbench Clash subscription snapshot. Supply a local filename only.
+Another trusted process or the owner must save each complete snapshot there.
+Workbench never reads a URL, registers a service or sends a file to a router.
+
+1. Save the **full** personal selection in `subscription.yaml`. Review all
+   its exits, credentials and rules, including the exits outside the first
+   export's limits. Use at most 30 original exits. Keep the files in an
+   owner-only folder. On POSIX use mode `0700` for the output directory
+   and `0600` for the source, even with credentials omitted. On Windows
+   restrict access with an owner-only ACL.
+2. Approve a **new** destination with `--enable-refresh`. For example, with
+   four approved exits this writes the first two if they fit. This step
+   authorizes future selections from all four. An ordinary export, a
+   browser download or an already existing file cannot be enrolled in place.
+
+```sh
+proxy-workbench router-profile --input subscription.yaml --output openclash.yaml \
+  --max-exits 2 --confirm-owner --enable-refresh
+```
+
+3. Save a fresh complete subscription snapshot over the input. To switch
+   the two exits, supply exactly two of the original four. The full original
+   set is also accepted and restores the original prefix. Keep the same
+   paths, limits and credential flags. Run once with `--refresh` or add
+   `--watch 60` to check immediately and then every minute.
+
+```sh
+proxy-workbench router-profile --input subscription.yaml --output openclash.yaml \
+  --max-exits 2 --confirm-owner --refresh --watch 60
+```
+
+4. Press Ctrl+C to stop watching. To withdraw the local approval, use the
+   same input and output paths with `--revoke-refresh`. No credential flags
+   are needed for withdrawal. A watcher checks the approval on every pass.
+   If a write is in progress, retry withdrawal after `refresh_busy`.
+
+```sh
+proxy-workbench router-profile --input subscription.yaml --output openclash.yaml \
+  --confirm-owner --revoke-refresh
+```
+
+**What can change.** A manual selector must still produce exactly the first
+export's retained count. A different subset must fit without further trimming.
+If every exit fit initially, there is no spare exit to rotate in. Each row
+must match an approved row including name, protocol, address, TLS, UDP and
+any credentials, even when omitted from the output. Rules, their order and
+the final action stay fixed. Country assignments require the complete
+original mapping. A changed account, policy or limit requires a fresh review
+and a new destination. HomeProxy has no refresh mode.
+
+**Receipts and failures.** Each successful pass prints one JSON line with
+`refresh_enabled`, `updated` or `unchanged`. Unchanged output is left in
+place. The watch interval accepts 1–86400 whole seconds. A refusal stops
+the watch with exit code 2 and a JSON error on stderr. For example,
+`incomplete_selection`, `unapproved_exit`, `policy_changed`, `refresh_revoked`
+or `refresh_conflict` leave the previous profile in place. An editor's
+conflicting changes are preserved. Fix the source or review a new destination
+before restarting. A successful local withdrawal reports `ok: true` and
+`refresh_revoked` and leaves the file intact.
+
+Keep the private approval record `.openclash.yaml.refresh.json` beside the
+example output. It stores fingerprints of the approved inputs and files.
+It also records the staged and previous output identities so a failed atomic
+replacement can be retried. A missing or damaged record blocks refresh.
+Do not edit, restore or share the record. The directory lock coordinates
+Workbench writers. Keep other writers away from the destination and record.
+
+A snapshot carries no live grant status. **Revoking the original device URL
+cannot notify this offline command.** Revoke local refresh separately and
+retire installed copies yourself. Neither action removes an existing file.

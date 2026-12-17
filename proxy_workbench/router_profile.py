@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from urllib.parse import quote
 
 from . import corporate_bundle, device_policy_review, personal, route_policy, vpn_core, vpn_devices
@@ -31,7 +32,16 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument('--input-format', choices=('clash', 'links'), default='clash',
                         help='Workbench personal export format. Links are only accepted for HomeProxy.')
     parser.add_argument('--input', required=True, metavar='FILE', help='reviewed Workbench personal export')
-    parser.add_argument('--output', required=True, metavar='FILE', help='new private destination, never overwritten')
+    parser.add_argument('--output', required=True, metavar='FILE', help='private destination, new unless refreshing')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--enable-refresh', action='store_true',
+                      help='create a new OpenClash file and approve this local subscription for refresh')
+    mode.add_argument('--refresh', action='store_true',
+                      help='update only the previously approved OpenClash file from disk')
+    mode.add_argument('--revoke-refresh', action='store_true',
+                      help='end local refresh approval without changing the OpenClash file')
+    parser.add_argument('--watch', type=int, metavar='SECONDS',
+                        help='with --refresh, repeat every 1–86400 seconds until stopped or refused')
     parser.add_argument('--max-exits', type=int, default=DEFAULT_EXITS, help='1–30 exits, default 8')
     parser.add_argument('--max-bytes', type=int, default=DEFAULT_BYTES, help='output byte cap, default 65536')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all exits in this file')
@@ -290,6 +300,13 @@ def _export(args):
         raise VpnError('invalid_limit')
     if args.target == 'openclash' and (args.input_format != 'clash' or args.confirm_nodes_only):
         raise VpnError('invalid_arguments')
+    if args.watch is not None and (not args.refresh or not 1 <= args.watch <= 86400):
+        raise VpnError('invalid_arguments')
+    if args.enable_refresh or args.refresh or args.revoke_refresh:
+        if args.target != 'openclash':
+            raise VpnError('invalid_arguments')
+        from . import router_profile_refresh
+        return router_profile_refresh.run(args)
     if args.target == 'homeproxy' and not args.confirm_nodes_only:
         raise VpnError('nodes_only_confirmation_required')
     try:
@@ -318,12 +335,18 @@ def _export(args):
 
 def main(argv=None):
     try:
-        report = _export(_parser().parse_args(argv))
+        args = _parser().parse_args(argv)
+        while True:
+            report = _export(args)
+            print(json.dumps(dict(ok=True, **report)), flush=True)
+            if args.watch is None:
+                return 0
+            time.sleep(args.watch)
+    except KeyboardInterrupt:
+        return 130
     except VpnError as exc:
         print(json.dumps(dict(ok=False, code=exc.code)), file=sys.stderr)
         return 2
-    print(json.dumps(dict(ok=True, **report)))
-    return 0
 
 
 if __name__ == '__main__':
