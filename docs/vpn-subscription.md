@@ -21,8 +21,8 @@ subscription server does not resolve names or change routes.
    longer than the planned refresh interval.
 2. Open **Sources → Device subscription updates**. Match the device by
    its eight-character ID ending. The panel lists activated subscriptions
-   in this session. Pending invitations, loopback URLs and plain URI lists
-   have no editor here.
+   in this session. Pending invitations and loopback URLs are excluded.
+   Plain URI lists appear without an editor.
 3. Expand **Edit subscription**. Match the ten-character exit codes in
    VPN setup. Select at least one original exit and set the number to include.
    To keep a fixed subset, match the number of checked boxes. To update
@@ -86,6 +86,43 @@ uses your declaration on each read and ignores `User-Agent`. It cannot
 inspect the installed binary, detect a downgrade or recall a downloaded
 file. Use [offline client validation](device-bundle.md#check-with-installed-clients)
 to test a local executable against an exported profile.
+
+## Diagnose a failed update on Android or iPhone
+
+Give each device its own invitation. In **Sources → Device subscription
+updates**, match the device ID and note **Last request #**. Refresh the
+remote subscription in the app, then select **Refresh devices** on the
+desktop. The request number increases even if two requests arrive in the
+same second. An unchanged number means the server saw no new request
+it could attribute to this link. Check that the app saved a remote
+subscription and can reach the HTTPS listener.
+
+| Latest server result | What to check |
+| --- | --- |
+| 200 or 304 | The server sent the file or confirmed it was unchanged. If import still fails, verify that the app supports the approved format. Base64 and plain URI lists have no core check. A different format requires a new invitation. |
+| 503 with a core warning | Compare the declaration used for that request with the release shown in the app. A downgrade warning compares it with the last successful version-checked reply. Correct the declaration under **core version**, confirm and retry. A lower version within the allowed range can still work. |
+| 503 with an exit or settings conflict | Review the approved selection and rankings. Repeat comparable checks in **My proxies** and retry. |
+| 429 | Wait one minute and retry on the device. This is the server’s shared refusal limit. |
+| 404 on a recognized link | Check for expiry, revocation, stale proxy checks, exhausted traffic, changed permissions or an incompatible profile. Correct the cause before creating a new invitation. |
+| Interrupted write | Retry on the device. The earlier successful response remains listed separately. |
+
+Saving a correction keeps the old observation until the next request.
+Check for a higher number and a new 200 or 304. A browser can request the
+same URL, so this cannot prove an app imported the file. The server
+does not inspect the phone or infer the core from request headers.
+
+To stop delivery, select **Review revocation for this link**, verify the
+single device and confirm. This also works for a plain URI list. Ended
+links appear without editing controls. Revocation or expiry alone does
+not create a request. Once the token is forgotten, later requests cannot
+be attributed to it.
+
+The authenticated desktop keeps one observation per activated link in
+memory, including recent ended links. Restarting the subscription service
+clears it. The observation contains the request number, time, outcome,
+settings revision and declared version information. It contains no URL,
+client address, request headers, credentials or profile contents. Failed
+device responses stay empty.
 
 ## Conditional requests
 

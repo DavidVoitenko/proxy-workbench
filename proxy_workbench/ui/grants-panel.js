@@ -238,10 +238,18 @@
     prepare.disabled = true;
   }
 
-  panel.addEventListener('toggle', () => {
+  let revokeId = null;
+  function showPanel() {
+    const id = revokeId;
+    revokeId = null;
     clear();
-    if (panel.open) load();
-  });
+    if (!panel.open) return;
+    if (id) {
+      form.append(button('refresh', () => load()));
+      preview({action:'preview', ids:[id], operation:'revoke-batch', reason:'owner'});
+    } else load();
+  }
+  panel.addEventListener('toggle', showPanel);
   for (const name of ['pwb:language', 'pwb:tab', 'pwb:vault-change', 'pwb:provider-change', 'pwb:personal-change']) {
     document.addEventListener(name, event => {
       if (event.detail !== root) close();
@@ -301,19 +309,53 @@
       hint(core.program + ' ' + limits), fields, hint(updates('coreHint')), save);
     return editor;
   }
+  function showAttempt(group, row) {
+    const attempt = row.attempt;
+    if (!attempt) {
+      group.append(hint(updates('none')));
+      return;
+    }
+    const parts = [updates('request', {number:attempt.number})];
+    if (attempt.at) parts.push(date(attempt.at));
+    if (attempt.http) parts.push('HTTP ' + attempt.http);
+    group.append(hint(parts.join(' · ')), node('strong', '', updates(attempt.reason)));
+    if (attempt.minimum) group.append(hint(updates('declared', {
+      version:attempt.version || '—', minimum:attempt.minimum
+    })));
+    if (attempt.rollback_from) group.append(hint(updates('rollback', {version:attempt.rollback_from})));
+    if (row.revision !== undefined && attempt.revision !== row.revision) group.append(hint(updates('previous')));
+  }
+  function reviewRevoke(row) {
+    const start = node('button', 'button light', updates('reviewRevoke'));
+    start.type = 'button';
+    start.addEventListener('click', () => {
+      if (pending || updating) return;
+      revokeId = row.id;
+      if (panel.open) showPanel();
+      else panel.open = true;
+      panel.scrollIntoView({block:'nearest'});
+    });
+    return start;
+  }
+  function historyRow(row) {
+    const state = row.state === 'revoked' ? text('revoked') : row.state === 'active' ? '' : updates(row.state);
+    const label = [short(row.id), row.kind, state].filter(Boolean).join(' · ');
+    const group = node('fieldset', '', node('legend', '', label));
+    showAttempt(group, row);
+    if (row.state === 'active') group.append(hint(updates('no_core')), reviewRevoke(row));
+    return group;
+  }
   function deviceForm(row) {
     const identity = [short(row.id), row.kind, date(row.expires_at)];
     if (row.restricted) identity.push(text('restricted'));
     if (row.credentials) identity.push(updates('credentials'));
     const group = node('fieldset', '', node('legend', '', identity.join(' · ')));
-    const blocked = row.client && !['off', 'compatible'].includes(row.client.status);
-    const feedback = blocked && row.result === 'refresh_pending' ? updates('core_' + row.client.status) :
-      row.result ? updates(row.result) : updates('none');
-    group.append(node('strong', '', feedback + (row.at ? ' · ' + date(row.at) : '')));
+    showAttempt(group, row);
     if (row.checked_at) group.append(hint(updates('lastCheck') + ' · ' +
       date(row.checked_at) + ' · ' + row.last_members.join(', ')));
     group.append(hint(updates('lastFile') + ' · ' + (row.sent_at ? date(row.sent_at) : '—')));
     if (row.client) group.append(clientEditor(row));
+    else group.append(hint(updates('no_core')));
     if (row.pending) group.append(hint(updates('pending')));
     const editor = node('details', '', node('summary', '', updates('edit', {count:row.limit, hours:row.hours})));
     const inputs = row.members.map((label, index) => {
@@ -349,7 +391,7 @@
       node('label', '', node('span', '', updates('limit')), limit),
       node('label', '', node('span', '', updates('interval')), interval)),
       hint(updates(row.country_routed ? 'country' : 'rank')), hint(updates('scope')), save);
-    group.append(editor);
+    group.append(editor, reviewRevoke(row));
     return group;
   }
   async function loadUpdates(change) {
@@ -376,8 +418,10 @@
       if (!currentView()) return;
       devices.replaceChildren(hint(updates('hint')), refresh, hint(updates('asOf') + ' · ' + date(state.now)));
       if (state.rate_limited) devices.append(hint(updates('limited')));
-      if (!state.rows.length) devices.append(hint(updates('empty')));
+      if (!state.rows.length && !state.history.length) devices.append(hint(updates('empty')));
+      if (state.rows.length) devices.append(hint(updates('retry')));
       for (const row of state.rows) devices.append(deviceForm(row));
+      for (const row of state.history) devices.append(historyRow(row));
       const current = change && state.rows.find(r => r.id === change.id);
       updateMessage.textContent = !change ? '' : !current ? updates('ended') :
         change.action === 'client-save' ? updates('core_' + current.client.status) : updates('saved');

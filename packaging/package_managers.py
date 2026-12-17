@@ -464,11 +464,15 @@ def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PAC
     return files, report
 
 
+def report_bytes(summary):
+    return (json.dumps(summary, indent=2, sort_keys=True) + '\n').encode('utf-8')
+
+
 def output_bytes(files, report):
     data = {name: text.encode('utf-8') for name, text in files.items()}
     digests = {name: hashlib.sha256(raw).hexdigest() for name, raw in data.items()}
     summary = dict(report, files=digests, submitted=False)
-    data['package-managers.json'] = (json.dumps(summary, indent=2, sort_keys=True) + '\n').encode('utf-8')
+    data['package-managers.json'] = report_bytes(summary)
     return data, summary
 
 

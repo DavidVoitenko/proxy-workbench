@@ -145,7 +145,7 @@ def _selected(rows, ids):
     return tuple(rows[key] for key in ids)
 
 
-def _refresh_row(served, expiry):
+def _refresh_row(served, expiry, report):
     settings = served.refresh
     result, stamp = served.last_result or (None, None)
     return dict(id=served.grant_id, kind=served.kind, expires_at=int(expiry),
@@ -154,7 +154,7 @@ def _refresh_row(served, expiry):
                 members=[key[0][-10:] for key in served.identities], last_members=list(served.last_members),
                 positions=list(settings.positions), limit=settings.limit,
                 hours=settings.hours, revision=settings.revision, client=served.client_summary(),
-                result=result, at=stamp, checked_at=served.last_checked_at,
+                attempt=report.snapshot(), result=result, at=stamp, checked_at=served.last_checked_at,
                 sent_at=served.last_sent_at, pending=served.last_revision != settings.revision)
 
 
@@ -165,10 +165,21 @@ def _refresh(preview, payload, revision):
                if item.kind in vpn_subscription.REFRESH_KINDS and item.grant_id in owner._https_only
                and preview.share.accepts(item.grant_id)}
     if payload == {'action': 'refresh-status'}:
-        rows = [_refresh_row(claimed[key], row['expires_at']) for key, row in _rows(preview).items()
-                if key in claimed]
+        rows, history = [], []
+        if owner._refresh_reports:
+            grants = {r['id']: r for r in owner._store.status()['grants']}
+            for key, report in owner._refresh_reports.items():
+                grant = grants.get(key)
+                active = bool(grant and grant['state'] == 'active' and preview.share.accepts(key)
+                              and key in owner._https_only)
+                if active and key in claimed:
+                    rows.append(_refresh_row(claimed[key], grant['expires_at'], report))
+                else:
+                    # Inactive links and plain URI lists can never acquire an editor.
+                    state = 'active' if active else vpn_subscription.ended_reason(grant)
+                    history.append(dict(id=key, kind=report.kind, state=state, attempt=report.snapshot()))
         _live(preview, revision)
-        return dict(ok=True, rows=rows, now=int(preview._now()), rate_limited=owner._limited())
+        return dict(ok=True, rows=rows, history=history, now=int(preview._now()), rate_limited=owner._limited())
     fields = {'action', 'id', 'revision', 'confirm'}
     client_edit = payload.get('action') == 'client-save'
     fields.update({'client'} if client_edit else {'positions', 'limit', 'hours'})
@@ -215,7 +226,7 @@ def _refresh(preview, payload, revision):
             served.client = client
             served.refresh = proposed
             served.sealed = None
-        return dict(ok=True, row=_refresh_row(served, grant['expires_at']))
+        return dict(ok=True, row=_refresh_row(served, grant['expires_at'], owner._refresh_reports[key]))
     finally:
         preview.desk.lock.release()
 

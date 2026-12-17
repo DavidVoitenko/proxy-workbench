@@ -3,6 +3,7 @@ from contextlib import redirect_stdout
 import io
 import json
 import os
+from pathlib import Path
 import sys
 import unittest
 from unittest import mock
@@ -104,26 +105,59 @@ class DistributionTests(unittest.TestCase):
         self.assertNotIn('homebrew', report['targets'])
         self.assertTrue((self.kits / 'winget/manifests').is_dir())
 
-    def test_setup_signature_requires_native_confirmation_and_does_not_cover_scoop(self):
+    def test_unsigned_portable_files_or_wrong_publisher_block_a_signed_release(self):
         manifest = self.dist / f'proxy-workbench-{VERSION}-windows-x64.manifest.json'
         data = json.loads(manifest.read_bytes())
-        data['artifacts'][-1]['signature'] = dict(signed=True, kind='authenticode', authority='')
+        signature = dict(signed=True, kind='authenticode', authority='')
+        data['artifacts'][-1]['signature'] = signature
         self.job.release.write(manifest.name, data)
         self.job.index_release()
         self.job.first_stage()
-        self.assemble(expected=1)
-        self.assertFalse(self.review.exists())
+        publisher = 'A' * 40
+        signed = {SETUP}
+        observed = set()
+        wrong_publisher = True
 
         def verify(command, **options):
-            self.assertEqual(command[:3], ['signtool', 'verify', '/pa'])
-            return fixtures.done(0 if str(command[-1]).endswith(SETUP) else 1)
+            if command[0] == str(self.dist / 'signtool.exe'):
+                self.assertEqual(command[1:3], ['verify', '/pa'])
+                return fixtures.done(0 if Path(command[-1]).name in signed else 1)
+            self.assertTrue(command[0].endswith('powershell.exe'))
+            path = Path(options['env']['PWB_EXE'])
+            observed.add(path.name)
+            identity = 'B' * 40 if wrong_publisher and path.name == ci.pm.CLI_EXE else publisher
+            digest = workflow.sha(path.read_bytes()).upper()
+            return fixtures.done(stdout=f'{identity}\n{digest}\n1\n'.encode(), stderr=b'')
 
+        self.enterContext(mock.patch.object(ci.pm.verify_release.windows_signing, 'tools',
+                                            return_value=(self.dist, self.dist / 'signtool.exe')))
         self.job.signatures.side_effect = verify
+        self.assertIn('signing or installer record', self.assemble(expected=1))
+        self.assertFalse(self.review.exists())
+
+        signed.update([ci.pm.GUI_EXE, ci.pm.CLI_EXE])
+        records = {}
+        for entry in data['artifacts']:
+            if entry['name'] in signed:
+                entry['signature'] = signature
+                records[entry['name']] = dict(signature, sha256=entry['sha256'])
+        data['signing'] = dict(per_executable=records, thumbprint=publisher, timestamped=True)
+        self.job.release.write(manifest.name, data)
+        self.job.index_release()
+        self.job.probes()
+        self.job.first_stage()
+        self.job.signatures.side_effect = verify
+        self.assertIn('cannot confirm the publisher', self.assemble(expected=1))
+        self.assertFalse(self.review.exists())
+
+        wrong_publisher = False
+        observed.clear()
         self.assemble()
+        self.assertEqual(observed, signed)
         winget, _, _ = self.checked(self.kits / 'winget')
         other, _, _ = self.checked(self.kits / 'tap-and-bucket')
         self.assertIs(winget['targets']['winget']['signed'], True)
-        self.assertIs(other['targets']['scoop']['signed'], False)
+        self.assertIs(other['targets']['scoop']['signed'], True)
 
     def test_missing_or_changed_native_evidence_cannot_be_substituted(self):
         self.job.first_stage()
@@ -161,7 +195,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_workflow_uses_the_same_job_and_retention_for_both_downloads(self):
         workflow_text = (fixtures.ROOT / '.github/workflows/package-managers.yml').read_text()
-        prepare = workflow_text.split('  prepare:\n', 1)[1]
+        prepare = workflow_text.split('  prepare:\n', 1)[1].split('  validate-windows:\n', 1)[0]
         self.assertIn('python packaging/package_managers_release.py --out review --catalogs catalogs', prepare)
         self.assertIn('package-catalogs-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}', prepare)
         self.assertIn('path: catalogs/', prepare)

@@ -57,7 +57,7 @@ import time
 from . import device_bundle_check, route_policy, vpn_devices, vpn_grants
 from .local_network import LocalHTTPServer
 from .vpn_exits import VpnError
-from .vpn_personal import PersonalPool
+from .vpn_personal import MAX_AGE, PersonalPool
 
 
 HOST = '127.0.0.1'
@@ -171,6 +171,38 @@ class ClientVersion:
         except VpnError:  # Above the maximum verified sing-box release.
             return 'unverified'
         return 'compatible'
+
+
+@dataclass(slots=True)
+class RefreshReport:
+    """One owner-only observation per claimed link, independent of the live token."""
+    kind: str
+    last: dict | None = None
+    checked_version: str | None = None
+
+    def record(self, refresh, client, status, reason, stamp):
+        version = client.version if client else None
+        previous = self.checked_version
+        rollback = bool(version and previous and
+                        device_bundle_check.release(version) < device_bundle_check.release(previous))
+        self.last = dict(number=self.last['number'] + 1 if self.last else 1, at=stamp, http=status,
+                         reason=reason, revision=refresh.revision, version=version,
+                         minimum=client.minimum if client else None, rollback_from=previous if rollback else None)
+        if reason in ('sent', 'not_modified') and version:
+            self.checked_version = version
+
+    def snapshot(self):
+        return dict(self.last) if self.last else None
+
+
+def ended_reason(row):
+    # The expiry sweep revokes an expired grant when it detaches the listener.
+    if row and (row['state'] == 'expired' or
+                row['ended_at'] is not None and row['ended_at'] >= row['expires_at']):
+        return 'expired'
+    if row and row['state'] == 'revoked':
+        return 'revoked'
+    return 'access_conflict'
 
 
 def normalized_policy(kind, document):
@@ -289,6 +321,7 @@ class Subscriptions:
         self._reads = threading.Lock()
         self._served = {}
         self._https_only = set()
+        self._refresh_reports = {}
         self._failures = deque()
         self._server = None
         self._thread = None
@@ -429,6 +462,7 @@ class Subscriptions:
             self._clear_profiles()
             served, self._served = list(self._served.values()), {}
             self._https_only.clear()
+            self._refresh_reports.clear()
             self._closed = True
             # Every approval has its own finally. Revoking the pool here
             # would wait for the desk lock held by a pending vault prompt,
@@ -524,7 +558,17 @@ class Subscriptions:
         served.checked_policy(vpn_grants._checked_policy(row))
         return row, members
 
-    def _profile(self, token, served, refresh):
+    def _claimed(self, served):
+        # Keep recent ended links without retaining their digests, account proofs or cache.
+        if len(self._refresh_reports) >= 2 * vpn_grants.MAX_ACTIVE:
+            live = {item.grant_id for item in self._served.values()}
+            for key in tuple(self._refresh_reports):
+                if key not in live:
+                    del self._refresh_reports[key]
+                    break
+        self._refresh_reports[served.grant_id] = RefreshReport(served.kind)
+
+    def _profile(self, token, served, refresh, client):
         # Retain this exact authorization until rendering finishes. A second
         # authorize() would charge two uses for a single device request.
         with self._desk.lock:
@@ -534,15 +578,17 @@ class Subscriptions:
                 raise VpnError('denied')
             served.check_members(grant._keys)
             document = served.checked_policy(grant.destination_policy())
-            client = served.client
-            if client is not None and client.status(served.kind) != 'compatible':
+            if refresh is not served.refresh:
+                return grant, None, None, 'selection_conflict'
+            eligibility = client.status(served.kind) if client is not None else 'off'
+            if eligibility not in ('off', 'compatible'):
                 # Still validate the grant. Skip credential resolution and even a sealed cache hit.
-                return grant, None, None
+                return grant, None, None, 'core_' + eligibility
             try:
                 rows = refresh.select(self._pool, grant.rows())
             except VpnError as error:
                 if error.code == 'incomparable_checks':
-                    return grant, None, None
+                    return grant, None, None, 'incomparable'
                 raise
             try:
                 self._pool.approve(rows, confirm=True)
@@ -562,8 +608,8 @@ class Subscriptions:
                     raise VpnError('incompatible_target')
         if client is not None and served.kind == 'sing-box':
             if not vpn_devices._structure_ok(json.loads(body), client.version):
-                return grant, None, None
-        return grant, body, rows
+                return grant, None, None, 'core_profile'
+        return grant, body, rows, None
 
     def _refresh_profile(self, token, served, exits, document):
         # No callable or closure belongs in the cache. A changed renderer
@@ -661,9 +707,36 @@ class Subscriptions:
                 raise VpnError('denied')
             return metadata if current else None
 
-    def _deny(self, handler, digest, served):
+    def _refusal_reason(self, served, error):
+        """Best effort only, after refusal. Never resolve credentials or change the decision."""
+        with suppress(Exception):
+            state = self._store.status()
+            row = next((r for r in state['grants'] if r['id'] == served.grant_id), None)
+            if not row or row['state'] != 'active':
+                return ended_reason(row)
+            if isinstance(error, VpnError) and error.code in ('incompatible_target', 'invalid_kind', 'invalid_exit'):
+                return 'no_format'
+            if self._desk.lock.acquire(blocking=False):
+                try:
+                    ids = tuple(key[0] for key in served.identities)
+                    now = self._clock()
+                    for item in self._desk._items(access_ids=ids):
+                        if (item['id'], item['revision'], item['storage']) not in served.identities:
+                            continue
+                        if item['over_limit']:
+                            return 'traffic_limit'
+                        stamp = item['checked_at']
+                        if item['status'] != 'passed' or not stamp or now - stamp >= MAX_AGE:
+                            return 'stale_checks'
+                finally:
+                    self._desk.lock.release()
+        return 'access_conflict'
+
+    def _deny(self, handler, digest, served, error, observe):
         with self._lock:
             self._fail()
+            if served.grant_id in self._refresh_reports:
+                observe(404, self._refusal_reason(served, error))
             served.sealed = None
             self._served.pop(digest, None)
             self._https_only.discard(served.grant_id)
@@ -701,8 +774,7 @@ class Subscriptions:
             if not self._permits_delivery():
                 self._clear_profiles()
                 return handler._reply(404)
-            if self._limited():
-                return handler._reply(429)
+            limited = self._limited()
             hosts = handler.headers.get_all('Host') or []
             if share is None:
                 allowed = handler.client_address[0] == HOST and hosts == [f'{HOST}:{server.server_address[1]}']
@@ -711,6 +783,8 @@ class Subscriptions:
                            and share.settings.allows(handler.client_address[0])
                            and hosts == [share.settings.origin[8:]])
             if not allowed or handler.headers.get('Origin') is not None:
+                if limited:
+                    return handler._reply(429)
                 self._fail()
                 return handler._reply(403)
             match = _PATH.fullmatch(handler.path)
@@ -718,41 +792,60 @@ class Subscriptions:
             served = self._served.get(digest)
             if (served is None or (served.grant_id in self._https_only) != (share is not None)
                     or (share is not None and not share.accepts(served.grant_id))):
+                if limited:
+                    return handler._reply(429)
                 self._fail()
                 return handler._reply(404)
-            refresh = served.refresh
+            refresh, client = served.refresh, served.client
+            report = self._refresh_reports.get(served.grant_id)
+
+            def observe(status, reason):
+                if report is not None:
+                    stamp = None
+                    with suppress(Exception):
+                        stamp = int(self._store._now())
+                    report.record(refresh, client, status, reason, stamp)
+
+            if limited:
+                observe(429, 'limited')
+                return handler._reply(429)
 
         try:
-            grant, body, rows = self._profile(match.group(1), served, refresh)
+            grant, body, rows, pending = self._profile(match.group(1), served, refresh, client)
             tag = None if body is None else _entity_tag(match.group(1), served.kind, body)
             unchanged = tag is not None and _matches(handler.headers, tag)
             traffic = self._device_traffic(grant.grant_id)
-        except Exception:
-            return self._deny(handler, digest, served)
+        except Exception as error:
+            return self._deny(handler, digest, served, error, observe)
 
         with self._lock:
             if self._served.get(digest) is not served:
+                observe(404, 'revoked')
                 return handler._reply(404)
             try:
                 if share is not None:
                     if share._server is not handler.server or not share.accepts(served.grant_id):
+                        observe(404, 'access_conflict')
                         return handler._reply(404)
                     share.settings.context()
                 metadata = self._validate_delivery(grant, served, refresh, rows)
-            except Exception:
-                return self._deny(handler, digest, served)
+            except Exception as error:
+                return self._deny(handler, digest, served, error, observe)
             if not self._permits_delivery():
+                observe(404, 'access_conflict')
                 self._clear_profiles()
                 return handler._reply(404)
             if metadata is None:
                 served.sealed = None
                 handler._reply(503)
+                observe(503, pending or 'selection_conflict')
                 self._record(served, 'refresh_pending')
                 return False
             sent = handler._reply(304 if unchanged else 200, b'' if unchanged else body, _TYPES[served.kind],
                                   metadata=metadata, traffic=traffic, tag=tag, hours=refresh.hours,
                                   exits=len(rows))
             event = 'not_modified' if unchanged else 'sent'
+            observe((304 if unchanged else 200) if sent else None, event if sent else 'write_failed')
             self._record(served, event if sent else 'write_failed', rows)
             return sent
 

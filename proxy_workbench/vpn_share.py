@@ -364,6 +364,7 @@ class DeviceShare:
                 raise VpnError('denied') from None
             if peer is not None:
                 self.phone.claimed(key, peer)
+            self.owner._claimed(served)
             result = dict(url=self.settings.origin + '/sub/' + token, kind=kind)
             if pictures:
                 result['pictures'] = pictures

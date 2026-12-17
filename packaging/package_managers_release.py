@@ -80,8 +80,8 @@ def stage_catalogs(out, directory, review, pin, files, report):
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         stage = Path(temp)
         # Recheck the whole review against its in-memory pin, including the installer and index.
-        winget.prepare(review, pin, directory, version, release['commit'], 'x64',
-                       pm.DEFAULT_PACKAGE_ID, out=stage / 'winget')
+        manifests = winget.prepare(review, pin, directory, version, release['commit'], 'x64',
+                                    pm.DEFAULT_PACKAGE_ID, out=stage / 'winget')
         targets = {'scoop': report['targets']['scoop']}
         if 'skipped' not in report:
             targets['homebrew'] = report['targets']['homebrew']
@@ -94,6 +94,11 @@ def stage_catalogs(out, directory, review, pin, files, report):
         _, digest = catalog.write_bundle(tap, staged, kit)
         stage.rename(out)
     print('Tap and bucket report SHA-256:', digest, file=sys.stderr)
+    # Pass both in-memory report pins independently of the uploaded archive.
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            print('winget_sha256=' + catalog.sha(pm.report_bytes(manifests)), file=output)
+            print('tap_sha256=' + digest, file=output)
 
 
 def windows(directory, stage, out, catalogs=None):
