@@ -371,8 +371,7 @@ def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKA
     return {f'winget/{package_id}/{version}/{name}': text for name, text in files.items()}
 
 
-def render_scoop(version, windows, project):
-    portable = windows['entries'][windows['names']['portable']]
+def render_scoop(version, portable, project):
     manifest = {
         'version': version,
         'description': project['short'],
@@ -447,7 +446,7 @@ def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PAC
                 package_id=package_id, app_id=installer['app_id'], description=project['description'])
         if 'scoop' in targets:
             portable = windows['entries'][windows['names']['portable']]
-            files.update(render_scoop(version, windows, project))
+            files.update(render_scoop(version, portable, project))
             digests[portable['name']] = portable['sha256']
             for name in (GUI_EXE, CLI_EXE):
                 digests[name] = windows['entries'][name]['sha256']
