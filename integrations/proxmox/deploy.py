@@ -135,16 +135,18 @@ def deploy(args):
                 or not data['capacity'] or data['depth'] > data['capacity']):
             raise ValueError('invalid snapshot')
         return dict(status='snapshot', **data)
-    if args.action == 'deploy':
-        # Install and validate in the guest without stopping a live version.
-        staged = json.loads(pct(*guest, 'stage', args.sha256, uploaded))
-        if staged != {'staged': args.sha256}:
-            raise ValueError('release not staged')
-    if args.action == 'deploy':
-        # This is the guest's login manager. Never call loginctl on the PVE host.
-        pct('exec', ct, '--', '/usr/bin/loginctl', 'enable-linger', USER)
     if args.action in MANAGED:
-        result = json.loads(pct(*guest, args.action, args.sha256 or '-', '-'))
+        if args.action == 'deploy':
+            # A previous interrupted switch takes precedence over staging another release.
+            result = json.loads(pct(*guest, 'stage', args.sha256, uploaded))
+            if result == {'staged': args.sha256}:
+                # This is the guest's login manager. Never call loginctl on the PVE host.
+                pct('exec', ct, '--', '/usr/bin/loginctl', 'enable-linger', USER)
+                result = json.loads(pct(*guest, 'deploy', args.sha256, '-'))
+            elif not isinstance(result, dict) or result.get('status') not in ('restored', 'recovery_failed'):
+                raise ValueError('release not staged')
+        else:
+            result = json.loads(pct(*guest, args.action, args.sha256 or '-', '-'))
         if (not isinstance(result, dict)
                 or result.get('status') not in ('active', 'inactive', 'failed', 'activating',
                                                 'deactivating', 'absent', 'restored', 'recovery_failed')
@@ -152,7 +154,10 @@ def deploy(args):
                 or any(value is not None and (not isinstance(value, str) or not HASH.fullmatch(value))
                        for value in (result.get('current'), result.get('previous')))):
             raise ValueError('invalid service response')
-        return {key: result[key] for key in ('status', 'current', 'previous', 'enabled', 'ready')}
+        report = {key: result[key] for key in ('status', 'current', 'previous', 'enabled', 'ready')}
+        if result.get('recovery_pending') is True:
+            report['recovery_pending'] = True
+        return report
     command = (*guest, args.action, args.sha256, uploaded)
     if args.action == 'serve':
         pct(*command, foreground=True)
