@@ -1,6 +1,7 @@
 # Monitor or move one Webshare IP authorization
 
-Desktop can [run an approved home plan](#run-a-home-plan-in-desktop).
+Desktop can [create a home plan](#create-a-home-plan-in-desktop) and
+[run it separately](#run-a-home-plan-in-desktop).
 Use `provider-allowlist` in a private terminal to monitor **your own public
 IPv4 address** or review a one-time move. You can apply the move immediately
 or [schedule one approved move](#schedule-one-approved-move). For a finite
@@ -243,7 +244,8 @@ can be reassigned to another customer is unsafe. Check the plan, ownership
 and zero extra cost for **every** possible move, including a return to the
 initial address. Only the current owner record may already be authorized.
 
-Create a separate private `home.json` in a dedicated local directory using
+For Desktop, [create the plan in the panel](#create-a-home-plan-in-desktop).
+For the CLI, create a separate private `home.json` in a dedicated local directory using
 the permissions above. Copy the plan's exact `updated_at` into
 `plan_updated_at` and copy its `proxy_type`. Include the initial address
 and approve each address individually with `true`. Choose 2–8 distinct
@@ -274,38 +276,61 @@ approval. Replace all example values, including the reserved addresses.
 }
 ```
 
+### Create a home plan in Desktop
+
+1. Connect your own Webshare account through **Sources → Providers** using
+   the **system password store**. Open **Webshare → Webshare home IP
+   authorization** in private. Opening this panel only reads local state.
+   It never asks for an API key or a path.
+2. On first use, copy your plan ID and the ID of your own IP authorization
+   from the Webshare dashboard. Enter 2–8 distinct public IPv4 addresses,
+   one per line. Include the authorized address and your current public IP.
+   Desktop never adds an observed address for you. Choose 1–168 hours from
+   review and 1–16 moves, counting every return.
+3. Select **Read Webshare details**. Desktop checks the active paid plan,
+   price, unlimited IP authorizations, complete list, your individual
+   record and public IP directly over HTTPS. This step uses only GET
+   requests and creates no files. If either address is missing or another
+   record uses a listed IP, review the addresses and dashboard.
+4. Check the plan revision, price, authorization, all addresses, UTC expiry
+   and move limit. Confirm exclusive ownership, no other use and zero extra
+   cost independently. Type the displayed `IPS` and `SAVE` phrases within
+   two minutes and select **Confirm and save local plan**. Editing a field
+   requires another review. Saving rechecks Webshare and the connected
+   credential, verifies the reviewed file's SHA-256 and creates the file
+   atomically. **Saving starts no monitoring or moves.**
+
+Desktop keeps the private plan at `~/.proxy-workbench-webshare/home.json`
+outside Desktop backups. On POSIX, the new folder uses mode `0700` and
+the file uses `0600`. Keep the original file, state and markers together
+if you also use the CLI. Desktop never overwrites an existing plan,
+including an expired or revoked plan. If the file is missing but Webshare
+markers remain, creation is blocked. Preserve the files and
+[check the dashboard](#if-interrupted).
+
 ### Run a home plan in Desktop
 
-1. Keep the original plan at `~/.proxy-workbench-webshare/home.json` in
-   your home folder. On POSIX, use mode `0700` for the folder and `0600`
-   for the file. Start with this location if you also use the CLI. Keep
-   all state and markers there. Never copy an enrolled plan to a fresh folder.
-2. Connect your own Webshare account through **Sources → Providers** using
-   the **system password store**. The home plan always uses this connection.
-   The panel never asks for a key or accepts a path. You can inspect and
-   revoke a local approval without unlocking the store.
-3. Select **Webshare → Webshare home IP authorization**. Keep the screen
-   private. Opening this panel only reads local state. Check the addresses,
-   price, plan, expiry and moves left. Choose the interval and select
-   **Check with Webshare** for a direct, read-only check.
-4. Verify the current authorization and observed address. Type both displayed
-   phrases within two minutes, then select **Start approved moves**. First
-   enrollment must finish within ten minutes of `approved_at`. Desktop checks
-   the connected account and the live preview again. Only observations after
-   you start count toward a move. The first possible move takes at least one
-   interval.
-5. The panel updates local status every three seconds while running.
+1. Open the same panel and verify the addresses, price, plan, expiry and
+   moves left. Choose the interval and select **Check with Webshare** for
+   a fresh read-only check. You can inspect and revoke a local approval
+   without unlocking the store.
+2. Verify the current authorization and observed address. Type both displayed
+   `IPS` and `MAINTAIN` phrases within two minutes, then select **Start approved
+   moves**. First enrollment must finish within ten minutes of the initial
+   plan review (`approved_at`). Desktop checks the connected account and the
+   live preview again. Only observations after you start count toward a move.
+   The first possible move takes at least one interval.
+3. The panel updates local status every three seconds while running.
    Leaving the page keeps the run active. **Pause moves** or quit Desktop
    to stop. A restart needs a fresh review and both confirmations. **Revoke
    this plan** permanently blocks the approval locally, including for the CLI
    using this folder. Neither action can cancel a request already sent.
    If a write is uncertain, [check the dashboard](#if-interrupted).
 
-Desktop never creates the approval file, adds new addresses to the plan
-or starts on its own. If a check fails, verify the plan file, system account
-and provider state before trying again. A changed or disconnected account
-stops further moves. The rules for limits, delays and markers below apply
-to both interfaces.
+If a check fails, verify the plan file, system account and provider state
+before trying again. A changed or disconnected account stops further moves
+during a run. The rules for limits, delays and markers below apply to both
+interfaces.
 
 ### Run a home plan in a terminal
 

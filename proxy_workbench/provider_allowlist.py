@@ -163,14 +163,22 @@ class _Webshare:
         finally:
             reply.close()
 
-    def inspect(self):
+    def active_plan(self):
         plan = self._request('GET', f'subscription/plan/{self.plan}/')
         _require(_number(plan.get('id')) and plan['id'] == self.plan and plan.get('status') == 'active'
                  and plan.get('proxy_type') in ('shared', 'semidedicated', 'dedicated')
                  and plan.get('is_unlimited_ip_authorizations') is True
-                 and _price(plan.get('monthly_price'))
-                 and plan['monthly_price'] == self.snapshot['monthly_price_usd'], 'cost_unconfirmed')
+                 and _price(plan.get('monthly_price')), 'cost_unconfirmed')
         _time(plan.get('updated_at'))
+        return plan
+
+    def inspect(self):
+        plan = self.active_plan()
+        _require(plan['monthly_price'] == self.snapshot['monthly_price_usd'], 'cost_unconfirmed')
+        records, observed = self.authorizations()
+        return (plan['proxy_type'], plan['updated_at']), records, observed
+
+    def authorizations(self):
         listing = self._request('GET', _AUTH, query={'plan_id': self.plan, 'page': 1, 'page_size': 100})
         rows = listing.get('results')
         _require(type(rows) is list and type(listing.get('count')) is int
@@ -186,7 +194,7 @@ class _Webshare:
             addresses.add(item['ip_address'])
         observed = self._request('GET', _AUTH + 'whatsmyip/')
         _require(_ip(observed.get('ip_address')), 'invalid_response')
-        return (plan['proxy_type'], plan['updated_at']), records, observed['ip_address']
+        return records, observed['ip_address']
 
     def state(self):
         plan, records, current = self.inspect()
@@ -197,8 +205,9 @@ class _Webshare:
         return _record(self._request('POST', _AUTH, query={'plan_id': self.plan},
                                      data={'ip_address': self.snapshot['new_ip']}, expected=201))
 
-    def check_owned(self):
-        old = self.snapshot['owned_authorization']
+    def check_owned(self, old=None):
+        if old is None:
+            old = self.snapshot['owned_authorization']
         path = _AUTH + str(old['id']) + '/'
         query = {'plan_id': self.plan}
         _require(_record(self._request('GET', path, query=query)) == old, 'authorization_changed')
