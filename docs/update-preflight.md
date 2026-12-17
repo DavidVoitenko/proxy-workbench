@@ -8,7 +8,7 @@ Use a private local directory with no concurrent writers. The download checker, 
 
 ## Signed catalog notifications
 
-The source checkout adds **How it works → Version notifications → Signed desktop catalog**. This option is separate from [GitHub notifications](version-notice.md). Both are off by default. Catalog checks and **Verify local package** stay offline. Downloads and the separate macOS signature check each require confirmation. Desktop never mounts, launches or installs the package.
+The source checkout adds **How it works → Version notifications → Signed desktop catalog**. This option is separate from [GitHub notifications](version-notice.md). Both are off by default. Catalog checks and **Verify local package** stay offline. Downloads and platform signature checks each require confirmation. Desktop never mounts, launches or installs the package.
 
 1. Get the publisher's Ed25519 **public** key through an independently authenticated channel. In your private Workbench data folder, save its 64 hexadecimal digits as plain ASCII in `update-publisher.pub`. A final newline is optional. Keep this file under your control, outside the package directory. Never use a private key or a key supplied with the download.
 2. Create `updates/` in that data folder. Place the signed `updates.json` there. Use local regular files and keep the original filenames. To see the notification you only need the catalog and key.
@@ -18,7 +18,7 @@ The source checkout adds **How it works → Version notifications → Signed des
    - **Verify local package** works offline. Put the original installer in `updates/` yourself or select this option to recheck a file already there. This action does not check GitHub provenance.
 
    For both actions Desktop reopens the key and catalog and requires the same signed release. It checks the declared schema against this build's schema, then checks the package size, SHA-256 and container header. If the check fails, leave the file closed. Correct the problem and choose **Check catalog** again.
-5. For a DMG, choose [**Verify macOS signature**](#verify-a-macos-disk-image) after either action. On Windows, [verify the platform signature](signing.md) separately. Stop if any check fails.
+5. After either action choose [**Verify macOS signature**](#verify-a-macos-disk-image) for a DMG or [**Verify Windows signature**](#verify-a-windows-installer) for a Windows setup EXE. Stop if any check fails.
 6. Before a separate manual installation, stop all database writers including Desktop and [run the CLI preview](#select-this-computers-package-from-a-catalog) with `--catalog DATA/updates/updates.json --release-dir DATA/updates --data DATA`, replacing `DATA` with the actual directory and supplying the trusted public key. [Create a recovery point](#create-an-encrypted-recovery-point) and [verify it](#check-the-saved-point-and-rehearse-a-restore). Desktop never checks the live database or creates a backup. The preview only describes the bytes checked at the displayed time.
 
 A catalog notification never starts a download. If a download fails, correct the problem and choose **Download and verify** again. For `gh_missing`, install GitHub CLI or use the offline action. For `unpublished_release`, `uploader`, `attestation` or `mismatch`, stop and verify the release with the publisher. Closing Desktop stops a pending download from being published. An abrupt exit may leave a temporary `.download-*.part` directory. Never run files from that directory.
@@ -39,6 +39,23 @@ Desktop reads the key, catalog and DMG again. It uses `codesign` to validate the
 | `macos_installer_required` | The disk image passed verification. Desktop cannot install it. |
 
 The current DMG contains an application and a link to Applications. Opening the image would only mount it. An in-app handoff to macOS Installer would require a signed and notarized `.pkg` release with catalog and provenance support, a separate confirmation, stopped writers and a verified recovery point. Desktop cannot accept a renamed DMG or a locally supplied `.pkg`.
+
+### Verify a Windows installer
+
+**The current Windows release workflow produces unsigned builds.** They cannot pass this step. It requires an independently trusted, signed `proxy-workbench-gui.exe`, a setup signed with the same certificate, Windows PowerShell and the x64 [SignTool from the Windows SDK](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool). A Python checkout cannot establish the Windows publisher.
+
+Review the version, size, filename and SHA-256, then confirm **Verify Windows signature**. Windows may contact certificate services. Cancelling leaves the installer closed and skips the system checks.
+
+Desktop verifies the publisher key, signed catalog and setup bytes again. It runs `signtool verify /pa` on the running app's executable and the setup. It requires [Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature?view=powershell-5.1) to report valid embedded signatures on both files and compares the SHA-256 fingerprints of their signing certificates. The setup's product name must be `Proxy Workbench` and its [textual product version](https://jrsoftware.org/ishelp/topic_setup_versioninfoproducttextversion.htm) must equal the signed release version.
+
+| Result | Next step |
+| --- | --- |
+| `windows_signed_app_required` | Check the running desktop app and its signature independently. |
+| `windows_tool_unavailable` | Check availability of the SDK and system PowerShell. |
+| `windows_signature_failed`, `windows_product_mismatch`, `changed_during_check` | Leave the installer closed. Verify the release with the publisher. A renewed signing certificate also requires independent verification. |
+| `windows_signature_verified` | The displayed certificate fingerprint and version apply to this setup at the time checked. Follow step 6 before manual installation. |
+
+Desktop never executes the setup, inspects the installed payload or changes SmartScreen settings. Keep all Windows protections enabled and follow [Download warnings](download-warnings.md) if prompted.
 
 ## Preview a local candidate
 

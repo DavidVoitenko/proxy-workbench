@@ -38,6 +38,9 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
       };
       if (!data.package_verified) confirmedAction('download', 'confirmDownload', 'catalog-download');
       else if (data.artifact.endsWith('.dmg')) confirmedAction('verifyMac', 'confirmMac', 'catalog-verify-macos');
+      else if (data.artifact.endsWith('-windows-x64-setup.exe')) {
+        confirmedAction('verifyWindows', 'confirmWindows', 'catalog-verify-windows');
+      }
       if (data.code === 'downloaded') message += ' · ' + label('downloaded');
       if (data.download_failed) {
         message += ' · ' + (data.code === 'output_exists' ? label('exists') : label('downloadFailed') + ' · ' + data.code);
@@ -64,6 +67,14 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
     if (data.macos_verified === false) {
       hint = label(data.code === 'macos_signed_app_required' ? 'macAppRequired' : 'macFailed') + ' · ' + data.code;
     }
-    settings.append(details, node('p', hint, 'hint'));
+    if (data.windows_verified === true) hint = label('windowsVerified', {certificate: data.certificate_sha256});
+    if (data.windows_verified === false) {
+      const reason = data.code === 'windows_signed_app_required' ? 'windowsAppRequired' :
+        data.code === 'windows_tool_unavailable' ? 'windowsToolRequired' : 'windowsFailed';
+      hint = label(reason) + ' · ' + data.code;
+    }
+    const note = node('p', hint, 'hint');
+    note.style.overflowWrap = 'anywhere';
+    settings.append(details, note);
   }
 };
