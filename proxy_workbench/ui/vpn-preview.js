@@ -1235,11 +1235,17 @@
     routerTarget.id = 'vpn-router-target';
     routerTarget.autocomplete = 'off';
     routerTarget.append(new Option('OpenClash', 'openclash'), new Option('HomeProxy', 'homeproxy'),
-      new Option('Passwall2', 'passwall2'));
-    const nodeTarget = () => ['homeproxy', 'passwall2'].includes(routerTarget.value);
+      new Option('Passwall2', 'passwall2'), new Option('Podkop · Outbound Config', 'podkop'));
+    const nodeTarget = () => ['homeproxy', 'passwall2', 'podkop'].includes(routerTarget.value);
     const passwall = () => routerTarget.value === 'passwall2';
-    const importHint = () => passwall() ? uiLabel('passwall.import') : uiLabel('homeRouter.import');
-    const policyHint = () => passwall() ? uiLabel('passwall.policy') : uiLabel('homeRouter.policy');
+    const podkop = () => routerTarget.value === 'podkop';
+    const countField = node('label', '', title('routerMaxExits'), routerCount);
+    const maxExits = () => podkop() ? 1 : routerCount.valueAsNumber;
+    const importHint = () => podkop() ? uiLabel('podkop.import') :
+      passwall() ? uiLabel('passwall.import') : uiLabel('homeRouter.import');
+    const policyHint = () => podkop() ? uiLabel('podkop.policy') :
+      passwall() ? uiLabel('passwall.policy') : uiLabel('homeRouter.policy');
+    const policyLoss = () => podkop() ? uiLabel('podkop.single') : uiLabel('homeRouter.loss');
     const homeConsent = checkbox(uiLabel('homeRouter.consent'));
     const homeChecks = checkbox(uiLabel('homeRouter.checks'));
     const homeReview = node('div'), routerExplanation = node('div');
@@ -1272,14 +1278,15 @@
       homeReview.replaceChildren();
     }
     function routerMode() {
-      const links = nodeTarget();
+      countField.hidden = routerCount.disabled = podkop();
       homeChecks.input.id = passwall() ? 'vpn-passwall2-checks' : 'vpn-homeproxy-checks';
-      homeReview.id = passwall() ? 'vpn-passwall2-review' : 'vpn-homeproxy-review';
-      routerSave.textContent = passwall() ? uiLabel('passwall.preview') :
-        links ? uiLabel('homeRouter.preview') : title('routerSave');
-      routerExplanation.replaceChildren(...(links
-        ? [hint(uiLabel('homeRouter.loss')), homeConsent.label, homeChecks.label]
-        : [hint(title('routerHint'))]));
+      homeReview.id = 'vpn-' + routerTarget.value + '-review';
+      routerSave.textContent = podkop() ? uiLabel('podkop.preview') : passwall() ? uiLabel('passwall.preview') :
+        nodeTarget() ? uiLabel('homeRouter.preview') : title('routerSave');
+      if (nodeTarget()) {
+        routerExplanation.replaceChildren(hint(policyLoss()), homeConsent.label);
+        if (!podkop()) routerExplanation.append(homeChecks.label);
+      } else routerExplanation.replaceChildren(hint(title('routerHint')));
     }
     function homeBlocker() {
       if (restrict.input.checked || byCountry.input.checked || application.active() || budget.value !== '') {
@@ -1453,12 +1460,12 @@
       invite.disabled = status.share !== 'ready' || issue.disabled || direct;
       application.update(selected.size === 1 ? selected.keys().next().value : null,
         !restrict.input.checked && !byCountry.input.checked && output.value === 'clash' && budget.value === '', confirmed);
-      const links = nodeTarget();
-      const blocked = links ? homeBlocker() : hasApps ? title('routerNoApps') : direct ? title('directFileOnly') : '';
+      const nodesOnly = nodeTarget();
+      const blocked = nodesOnly ? homeBlocker() : hasApps ? title('routerNoApps') : direct ? title('directFileOnly') : '';
       homeConsent.input.disabled = !confirmed || !!blocked;
-      homeChecks.input.disabled = !confirmed || !!blocked;
-      routerSecrets.input.disabled = links && !confirmed;
-      routerSave.disabled = !confirmed || !!blocked || (links && !homeConsent.input.checked);
+      homeChecks.input.disabled = podkop() || !confirmed || !!blocked;
+      routerSecrets.input.disabled = nodesOnly && !confirmed;
+      routerSave.disabled = !confirmed || !!blocked || (nodesOnly && !homeConsent.input.checked);
       routerNote.textContent = blocked;
       if (!confirmed) {
         forgetHomeReview();
@@ -1507,23 +1514,27 @@
     function homeFailure(error) {
       switch (error?.code) {
         case 'passwall2_address_unsupported': return uiLabel('passwall.address');
+        case 'podkop_policy_not_representable':
         case 'passwall2_policy_not_representable':
         case 'homeproxy_policy_not_representable': return policyHint();
+        case 'podkop_remote_dns_unsupported':
+        case 'podkop_scheme_unsupported':
         case 'passwall2_remote_dns_unsupported':
         case 'passwall2_scheme_unsupported':
         case 'homeproxy_remote_dns_unsupported':
         case 'homeproxy_scheme_unsupported': return uiLabel('homeRouter.unsupported');
+        case 'podkop_duplicate_node':
         case 'passwall2_duplicate_node':
         case 'homeproxy_duplicate_node': return uiLabel('homeRouter.duplicate');
         case 'checks_expired':
         case 'incomparable_checks': return homeChecks.input.checked ? uiLabel('homeRouter.noChecks') : title('rankUnavailable');
         case 'invalid_limit':
-        case 'profile_too_large': return title('routerLimits');
+        case 'profile_too_large': return podkop() ? uiLabel('podkop.tooLarge') : title('routerLimits');
         case 'invalid_selection':
         case 'selection_changed':
         case 'approval_expired':
         case 'preview_expired': return uiLabel('homeRouter.expired');
-        case 'file_exists': return uiLabel('homeRouter.newFile');
+        case 'file_exists': return podkop() ? uiLabel('podkop.newFile') : uiLabel('homeRouter.newFile');
         default: return title('routerFailed');
       }
     }
@@ -1567,21 +1578,45 @@
       homeReview.append(hint(uiLabel('homeRouter.checksPrivate')), save);
     }
 
+    function validPodkop(content, scheme, credentials) {
+      // Check the single outbound, including TLS and credentials, before writing it.
+      const doc = JSON.parse(content);
+      if (typeof doc?.server !== 'string' || !doc.server || !Number.isInteger(doc.server_port) ||
+          doc.server_port < 1 || doc.server_port > 65535) return false;
+      const fields = ['type', 'server', 'server_port'];
+      if (credentials) {
+        if (typeof doc.username !== 'string' || typeof doc.password !== 'string') return false;
+        fields.push('username', 'password');
+      }
+      if (scheme === 'socks5') {
+        if (doc.type !== 'socks' || doc.version !== '5' || doc.network !== 'tcp') return false;
+        fields.push('version', 'network');
+      } else {
+        if (doc.type !== 'http') return false;
+        if (scheme === 'https') {
+          if (doc.tls?.enabled !== true || doc.tls.insecure !== false ||
+              doc.tls.server_name !== doc.server || Object.keys(doc.tls).length !== 3) return false;
+          fields.push('tls');
+        }
+      }
+      return Object.keys(doc).every(key => fields.includes(key));
+    }
+
     async function previewNodes() {
       if (current !== generation || controls.inert || routerSave.disabled || homeBlocker() ||
           !nodeTarget() || !trust.input.checked || !homeConsent.input.checked ||
           !selected.size || selected.size > 30 || !routerSize.reportValidity() || !routerCount.reportValidity()) return;
       forgetHomeReview();
-      const ticket = routerTicket, target = routerTarget.value;
+      const ticket = routerTicket, target = routerTarget.value, outbound = podkop();
       const credentials = routerSecrets.input.checked;
       if (credentials && !confirm(title('passwordWarning'))) return;
       const body = confirmed({action:'router-export', target, step:'preview', confirm:true,
-        selection:[...selected.values()], max_exits:routerCount.valueAsNumber, max_bytes:routerSize.valueAsNumber,
+        selection:[...selected.values()], max_exits:maxExits(), max_bytes:routerSize.valueAsNumber,
         confirm_nodes_only:true, include_credentials:credentials, confirm_credentials:credentials});
       if (homeChecks.input.checked) body.include_measurements = true;
       const active = () => current === generation && ticket === routerTicket && homeReview.isConnected &&
         routerTarget.value === target && trust.input.checked && homeConsent.input.checked && !homeBlocker() &&
-        body.max_exits === routerCount.valueAsNumber && body.max_bytes === routerSize.valueAsNumber &&
+        body.max_exits === maxExits() && body.max_bytes === routerSize.valueAsNumber &&
         !!body.include_measurements === homeChecks.input.checked &&
         credentials === routerSecrets.input.checked && JSON.stringify(body.selection) === JSON.stringify([...selected.values()]);
       controls.inert = restores.inert = true;
@@ -1624,13 +1659,15 @@
           homeReview.append(node('strong', '', title('routerOmitted') + ' · ' + info.omitted),
             hint(info.limit_reason === 'count' ? uiLabel('homeRouter.byCount') : uiLabel('homeRouter.byBytes')), omitted);
         }
-        homeReview.append(hint(uiLabel('homeRouter.loss')), hint(uiLabel('homeRouter.includedAuth') +
+        homeReview.append(hint(policyLoss()), hint(uiLabel('homeRouter.includedAuth') +
           ' · ' + info.credentials_included), hint(uiLabel('homeRouter.omittedAuth') + ' · ' + info.credentials_omitted));
-        if (info.credentials) homeReview.append(node('strong', '', uiLabel('homeRouter.plaintext')));
+        if (info.credentials) homeReview.append(node('strong', '',
+          outbound ? uiLabel('podkop.login') : uiLabel('homeRouter.plaintext')));
         if (body.include_measurements) homeReview.append(hint(uiLabel('homeRouter.checksPrivate')));
         const reviewed = checkbox(uiLabel('homeRouter.reviewed'));
-        const save = button(passwall() ? uiLabel('passwall.save') : uiLabel('homeRouter.save'), saveNodes);
-        save.id = passwall() ? 'vpn-passwall2-save' : 'vpn-homeproxy-save';
+        const save = button(outbound ? uiLabel('podkop.save') :
+          passwall() ? uiLabel('passwall.save') : uiLabel('homeRouter.save'), saveNodes);
+        save.id = 'vpn-' + target + '-save';
         save.disabled = true;
         reviewed.input.addEventListener('change', () => { save.disabled = !reviewed.input.checked || !active(); });
         const deadline = started + preview.expires_in * 1000;
@@ -1647,20 +1684,22 @@
           if (controls.inert || save.disabled || !reviewed.input.checked || !active()) return;
           save.disabled = true;
           controls.inert = restores.inert = true;
-          const filename = target + '-links.txt';
+          const filename = outbound ? 'podkop.json' : target + '-links.txt';
           let writable, checksFile;
           try {
             let handle;
             if (typeof window.showSaveFilePicker === 'function') {
-              // Ask during the click, before the second POST exposes any links.
-              handle = await window.showSaveFilePicker({suggestedName:filename,
-                types:[{description:passwall() ? uiLabel('passwall.file') : uiLabel('homeRouter.file'), accept:{'text/plain':['.txt']}}]});
-              if (!handle || !/\.txt$/i.test(handle.name) || (await handle.getFile()).size !== 0) {
+              // Ask during the click, before the second POST exposes the file.
+              const type = outbound ? {description:'Podkop Outbound Config', accept:{'application/json':['.json']}} :
+                {description:passwall() ? uiLabel('passwall.file') : uiLabel('homeRouter.file'), accept:{'text/plain':['.txt']}};
+              handle = await window.showSaveFilePicker({suggestedName:filename, types:[type]});
+              if (!handle || !handle.name.toLowerCase().endsWith(outbound ? '.json' : '.txt') ||
+                  (await handle.getFile()).size !== 0) {
                 throw {code:'file_exists'};
               }
             } else {
               if (credentials) throw new Error();
-              if (!confirm(uiLabel('homeRouter.fallback'))) return;
+              if (!confirm(outbound ? uiLabel('podkop.fallback') : uiLabel('homeRouter.fallback'))) return;
             }
             if (!active() || performance.now() >= deadline) throw {code:'preview_expired'};
             message.textContent = uiLabel('personal.working');
@@ -1669,16 +1708,21 @@
             if (!active() || performance.now() >= deadline) throw {code:'preview_expired'};
             if (result.filename !== filename || typeof result.content !== 'string' ||
                 JSON.stringify(result.report) !== JSON.stringify(info)) throw new Error();
-            const lines = result.content.split('\n');
-            if (lines.pop() !== '' || lines.length !== info.exits ||
-                lines.some((line, i) => {
-                  const scheme = candidateFor(status, body.selection[info.included_positions[i]]).scheme;
-                  const tls = target === 'passwall2' && scheme === 'https' ? '?allowinsecure=0' : '';
-                  const suffix = tls + '#PWB%20' + String(i+1).padStart(2, '0');
-                  return !line.startsWith(scheme + '://') || !line.endsWith(suffix) ||
-                    !/^(?:https?|socks5):\/\/[^\s#?]+:[0-9]{1,5}$/.test(line.slice(0, -suffix.length));
-                }) ||
-                lines.filter(line => line.includes('@')).length !== info.credentials_included) throw new Error();
+            if (outbound) {
+              const scheme = candidateFor(status, body.selection[info.included_positions[0]]).scheme;
+              if ('measurements' in result || !validPodkop(result.content, scheme, info.credentials)) throw new Error();
+            } else {
+              const lines = result.content.split('\n');
+              if (lines.pop() !== '' || lines.length !== info.exits ||
+                  lines.some((line, i) => {
+                    const scheme = candidateFor(status, body.selection[info.included_positions[i]]).scheme;
+                    const tls = target === 'passwall2' && scheme === 'https' ? '?allowinsecure=0' : '';
+                    const suffix = tls + '#PWB%20' + String(i+1).padStart(2, '0');
+                    return !line.startsWith(scheme + '://') || !line.endsWith(suffix) ||
+                      !/^(?:https?|socks5):\/\/[^\s#?]+:[0-9]{1,5}$/.test(line.slice(0, -suffix.length));
+                  }) ||
+                  lines.filter(line => line.includes('@')).length !== info.credentials_included) throw new Error();
+            }
             const file = new Blob([result.content], {type:'application/octet-stream'});
             if (file.size !== info.bytes) throw new Error();
             if (body.include_measurements) {
@@ -1691,9 +1735,9 @@
             if (handle) {
               if ((await handle.getFile()).size !== 0) throw {code:'file_exists'};
               writable = await handle.createWritable();
-              if (!active()) throw {code:'preview_expired'};
+              if (!active() || performance.now() >= deadline) throw {code:'preview_expired'};
               await writable.write(file);
-              if (!active()) throw {code:'preview_expired'};
+              if (!active() || performance.now() >= deadline) throw {code:'preview_expired'};
               await writable.close();
               writable = null;
             } else {
@@ -1933,9 +1977,9 @@
       node('label', '', node('span', '', title('duration')), minutes), directSubscription.label, issue);
     routerMode();
     controls.append(node('details', 'advanced-accordion',
-      node('summary', '', uiLabel('passwall.title')),
+      node('summary', '', uiLabel('podkop.title')),
       node('label', '', uiLabel('homeRouter.format'), routerTarget), routerExplanation,
-      node('label', '', title('routerMaxExits'), routerCount),
+      countField,
       node('label', '', title('routerMaxBytes'), routerSize), routerSecrets.label, routerNote, routerSave, homeReview));
     controls.append(application.panel, pairPanel);
     if (status.share === 'ready') {

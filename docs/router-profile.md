@@ -2,15 +2,50 @@
 
 OpenClash is the default target for a Mihomo rule-mode profile. HomeProxy
 and [Passwall2](#save-passwall2-links-directly-from-vpn-setup) accept node lists.
-VPN setup and the CLI support all three formats.
-The CLI also prepares [one Podkop outbound](#prepare-a-podkop-outbound-from-the-cli)
-and can update an approved local file for any of the four targets.
-It never fetches a subscription, installs a profile, changes router settings
-or contacts a proxy.
+[Podkop](#save-a-podkop-outbound-directly-from-vpn-setup) takes one sing-box outbound.
+VPN setup and the CLI support all four formats. The CLI can also update
+an approved local file for any of them. Router export never fetches a
+subscription, installs a profile, changes router settings or contacts a proxy.
 
 **Compatibility is checked at the file-structure level only.** The tests
 use synthetic Workbench data. They do not run the router software,
 validate firmware or test a live connection.
+
+## Save a Podkop outbound directly from VPN setup
+
+1. In **My proxies**, check your own HTTP, HTTPS or SOCKS5 accesses with
+   one profile. In **VPN setup**, select 1–30 of them. Open **Router export**
+   and select **Podkop · Outbound Config** under **Router format**.
+2. Keep any required site restrictions, country assignments, application
+   rules or device traffic limit in a compatible profile. Each blocks
+   Podkop export. Workbench also refuses SOCKS5h and accounts that would
+   become identical after removing credentials, even among omitted entries.
+3. Set the byte limit (default 65,536, maximum 262,144). Confirm ownership
+   and that you will configure routing, DNS, UDP blocking, LAN access and
+   IPv6 separately on the router. To save a readable login and password,
+   select **Include passwords** in the router section and confirm the warning.
+4. Choose **Preview Podkop outbound**. Check the selected and omitted
+   entries, file size, missing policies and credential counts. The preview
+   does not expose the address, login or password. Changing the selection
+   or options, withdrawing consent or choosing **Cancel preview** clears it.
+5. Confirm the review and choose **Save Podkop JSON** within two minutes.
+   Workbench checks the entire selection again, including omitted entries,
+   and allows one save. Choose a new empty file named `podkop.json` in a
+   private folder. Browsers without a save picker can download a file
+   without credentials after a warning. Check the file permissions.
+6. On your router, follow [step 4 of the CLI guide](#prepare-a-podkop-outbound-from-the-cli).
+   Enter any omitted login and password privately. Saving the JSON grants
+   no update permission.
+
+**How Workbench chooses one outbound.** Even for one entry, the latest
+personal check must be unambiguous, successful and less than 15 minutes
+old. Every candidate needs comparable results from the same profile.
+Workbench prefers higher success rate, then lower average latency, more
+checks, newer results and finally selection order. If the best outbound
+exceeds the byte limit, saving stops. To refresh from local files later,
+use [the CLI workflow](#prepare-a-podkop-outbound-from-the-cli) with a
+complete links export and its matching measurements. The Desktop Podkop
+export writes only the selected outbound.
 
 ## Prepare a Podkop outbound from the CLI
 
@@ -18,7 +53,7 @@ Podkop's [Proxy → Outbound Config](https://podkop.net/docs/sections/)
 field accepts [one sing-box outbound](https://podkop.net/docs/own-outbound/).
 Workbench writes a single JSON object per file. Podkop
 [assigns the section tag](https://github.com/itdoginfo/podkop/blob/main/podkop/files/usr/lib/sing_box_config_facade.sh#L1488-L1499).
-This CLI export supports [HTTP CONNECT](https://sing-box.sagernet.org/configuration/outbound/http/)
+Both export paths support [HTTP CONNECT](https://sing-box.sagernet.org/configuration/outbound/http/)
 including HTTPS with certificate verification, and
 [SOCKS5](https://sing-box.sagernet.org/configuration/outbound/socks/) with
 `network` set to `tcp`.
@@ -563,7 +598,7 @@ valid YAML. Arbitrary YAML, remote providers, controllers, automatic tests
 and unsupported fields are rejected. The output preserves the UDP refusal,
 TLS verification, original rule order, exact destination assignments and
 final action. A restricted profile keeps its final rejection, including
-when its allow list is empty. Podkop export is unavailable.
+when its allow list is empty. Podkop cannot carry these restrictions.
 
 ## Refresh OpenClash from a local subscription
 
