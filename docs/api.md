@@ -574,6 +574,11 @@ queue counts also reads `progress.last_seq`. Older stores without the
 queue index keep the grouped scan and a separate event lookup within the
 same snapshot.
 
+When you poll the same job without a validator, the server can reuse
+the queue counts and event position if the database version is unchanged.
+It still checks access and reads the job and its checkpoints for each
+response. A commit invalidates the counts even if it adds no job event.
+
 For repeated reads of the same job, send the last quoted `ETag` in
 `If-None-Match`. With `progress=true`, the server can also skip this
 read for an unchanged snapshot, including when you request `eta=true`.
@@ -762,9 +767,10 @@ stream without a cursor. Cancellation leaves committed measurements
 available. Results exclude addresses removed from the collection.
 
 The local HTTP server can reuse one idle read-only SQLite connection for
-job events and results. Each results batch reads a fresh committed snapshot
-and releases it before sending frames or waiting. Reconnecting with a
-cursor checks your current access and collection membership again.
+job progress, events and results. Each database read uses a fresh committed
+snapshot that the server releases before sending data or waiting.
+Reconnecting with a cursor checks your current access and collection
+membership again.
 When replaying a saved job, the server skips the event scan for an
 archived or empty collection. For a partially cleared collection, only
 remaining members count toward the page limit. Resume with the last

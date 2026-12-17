@@ -37,6 +37,32 @@ class ProgressVersion:
         self._conn = None
         self._closed = False
         self._counting = {}
+        self._counts = {}
+        self._version = None
+
+    def queue_progress(self, path, version, store, job):
+        """Reuse only queue counters for an already authorized job."""
+        from .jobs import ITEM_STATES
+
+        # The first sample precedes BEGIN. Check again after the job read
+        # pinned the snapshot so a racing commit cannot mix old counts
+        # with a newer checkpoint, even when last_seq did not change.
+        if version is None or self.sample(path) != version:
+            return store.queue_progress(job)
+        with self._lock:
+            saved = self._counts.get(job.id) if self._version == version else None
+        if saved is not None:
+            return dict(saved, by_state=saved['by_state'].copy())
+
+        progress = store.queue_progress(job)
+        # Keep a bounded set of small counters, never arbitrary state
+        # names from a legacy database or the rendered job response.
+        with self._lock:
+            if self._version == version and len(progress['by_state']) == len(ITEM_STATES):
+                if len(self._counts) >= 32 and job.id not in self._counts:
+                    self._counts.pop(next(iter(self._counts)))
+                self._counts[job.id] = dict(progress, by_state=progress['by_state'].copy())
+        return progress
 
     def queues(self, version, ids, collections, pools, read):
         """Share only an in-flight database read, never the rendered response."""
@@ -68,6 +94,8 @@ class ProgressVersion:
             pending.set_result(rows)
 
     def _reset(self):
+        self._counts.clear()
+        self._version = None
         if self._conn is not None:
             self._cleanup()
             self._conn = None
@@ -97,7 +125,11 @@ class ProgressVersion:
                 if not row or not os.path.samestat(info, path.stat()):
                     self._reset()
                     return None
-                return self._epoch, row[0]
+                version = self._epoch, row[0]
+                if self._version != version:
+                    self._counts.clear()
+                    self._version = version
+                return version
             except (OSError, sqlite3.Error):
                 # If freshness is uncertain use the ordinary snapshot path.
                 self._reset()
@@ -126,11 +158,13 @@ def _reused_sources(answer, checkpoint):
         answer['sources_reused'] = reused
 
 
-def detail(service, call):
+def detail(service, call, version=None):
     if call.query.get('matches'):
         for permission in ('read.results', 'read.results.detail'):
             apiv1.require_permission(call.principal, permission, service.clock())
-    with service._job_reader() as store:
+    # HTTP progress polls can borrow the same idle reader as streams.
+    # Each poll still starts and releases its own snapshot.
+    with service._job_reader(stream=version is not None) as store:
         job = service._read_job(store, call, call.params.get('id'))
         answer = _job_dict(job)
         if call.query.get('matches'):
@@ -138,7 +172,9 @@ def detail(service, call):
             answer['matches'] = private_find_api.matches(service, store, job)
         if call.query.get('eta') and job.kind != 'run':
             raise apiv1.field_error('eta', 'run only')
-        progress = store.queue_progress(job) if call.query.get('progress') else None
+        progress = None
+        if call.query.get('progress'):
+            progress = service._progress_version.queue_progress(service.db_path, version, store, job)
         if progress is not None:
             answer['progress'] = progress
             if job.state == 'paused' and (reason := store.pause_reason(job)):

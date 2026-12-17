@@ -44,14 +44,15 @@ class JointProgress(unittest.TestCase):
             return conn
 
         with patch.object(case.service, 'connection', reader):
-            for _ in range(3):
+            for expected_counts in (1, 0, 0):
                 ticks.clear()
                 data = self.poll()
                 self.assertEqual((data['progress']['total'], data['progress']['finished']), (8000, 8))
                 self.assertEqual((data['eta']['pending'], data['eta']['eta_goal_s']), (7992, 6))
                 self.assertEqual(sum('SCOPE_JSON' in sql for sql in case.sql), 1)
                 self.assertEqual(sum('CHECKPOINT' in sql for sql in case.sql), 2)
-                self.assertEqual(sum('JOB_EVENT' in sql for sql in case.sql), 1)
+                self.assertEqual(sum('JOB_EVENT' in sql for sql in case.sql), expected_counts)
+                self.assertEqual(sum('FROM JOB_ITEM' in sql for sql in case.sql), expected_counts)
                 self.assertLess(len(ticks), 50)
             self.poll('other')
             self.assertFalse(any('JOB_ITEM' in s or 'CHECKPOINT' in s for s in case.sql))
