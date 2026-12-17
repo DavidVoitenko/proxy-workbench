@@ -781,6 +781,8 @@ stored in the index. It expires on a freshness transition or publication.
   the quality order. It can also narrow a previously ordered set that
   covers the requested countries and protocol. It checks descending score,
   then ascending latency and proxy address. Exact ties keep publication order.
+  When rows arrive out of order, the server reads those three fields in
+  one pass before sorting. The query and cursor format stay the same.
 - `sort=bandwidth&min_mbps=4` uses binary search on descending throughput.
   Equal readings are included. A missing measurement never meets a limit.
 - You can combine `min_mbps` with `max_latency_ms`, multiple countries,

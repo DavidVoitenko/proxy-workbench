@@ -11,6 +11,14 @@ class QualitySelection(unittest.TestCase):
     publish = fast.FastResultApi.publish
     get = fast.FastResultApi.get
 
+    def test_shuffled_quality_order_with_missing_measurements_and_equal_keys(self):
+        rows = [dict(proxy=str(i % 7), latency_ms=None if i % 3 else 13,
+                     score=None if i % 5 == 0 else i % 11, seq=i) for i in range(500)]
+        key = api._DEFAULT_SORT_KEYS['quality']
+        self.assertEqual(api.sort_rows(rows, 'quality'), sorted(rows, key=key))
+        rows[301]['score'] = '8.5'
+        self.assertEqual(api.sort_rows(rows, 'quality'), sorted(rows, key=key))
+
     def test_ordered_first_page_and_cursor_match_full_sort_and_general_filter(self):
         rows = [fast.record(i, checked_at=self.now - i % 16) for i in range(960)]
         key = api._DEFAULT_SORT_KEYS['quality']

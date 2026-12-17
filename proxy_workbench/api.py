@@ -1492,7 +1492,10 @@ _SORT_FIELDS = {
 
 def _numeric_column(rows, field, missing):
     """Homogeneous float list for one field, or ``(None, False)`` for legacy/NaN rows."""
-    values = [row[field] for row in rows]
+    return _numeric_values([row[field] for row in rows], missing)
+
+
+def _numeric_values(values, missing):
     types = set(map(type, values))
     if not (types <= _NUMERIC_OR_NONE):
         return None, False
@@ -1532,7 +1535,16 @@ def _quality_ordered(rows):
 
 def _sort_order(rows, name):
     """Permutation of ``rows`` matching ``_DEFAULT_SORT_KEYS[name]``, or ``None``."""
-    proxies = [row['proxy'] for row in rows]
+    if name == 'quality':
+        # A shuffled snapshot can be much larger than the CPU cache. Read
+        # its three sort fields together before sorting the compact columns.
+        proxies, scores, lats = [], [], []
+        for row in rows:
+            proxies.append(row['proxy'])
+            scores.append(row['score'])
+            lats.append(row['latency_ms'])
+    else:
+        proxies = [row['proxy'] for row in rows]
     if not (set(map(type, proxies)) <= _STR_TYPES):
         return None
     order = list(range(len(rows)))
@@ -1547,8 +1559,8 @@ def _sort_order(rows, name):
         order.sort(key=lats.__getitem__)
         return order
     if name == 'quality':
-        scores, _ = _numeric_column(rows, 'score', -math.inf)
-        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
+        scores, _ = _numeric_values(scores, -math.inf)
+        lats, _ = _numeric_values(lats, math.inf)
         if scores is None or lats is None:
             return None
         order.sort(key=proxies.__getitem__)
