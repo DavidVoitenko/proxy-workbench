@@ -31,4 +31,5 @@ jobs:
           git fetch --no-tags --no-recurse-submodules --depth=1 origin "refs/pull/$PR/head"
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
           test "$(git rev-parse HEAD)" = "$BASE_SHA"
-          python3 -I -B -S packaging/review_pr.py "$BASE_SHA" "$HEAD_SHA"
+          set -o pipefail
+          python3 -I -B -S packaging/review_pr.py "$BASE_SHA" "$HEAD_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
