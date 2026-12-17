@@ -116,7 +116,37 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   if (data.checked_at != null) message += ' · ' + new Date(data.checked_at * 1000).toLocaleString();
   if (data.save_failed) message += ' · ' + uiLabel('notice.couldNotCompleteTheRequestTry');
   status.textContent = message;
-  settings.append(title, node('p', label('setup'), 'hint'),
+  settings.append(title);
+  const installation = data.installation;
+  if (installation) {
+    const keys = {
+      checking: 'installChecking', installed: 'installSuccess', previous: 'installPrevious',
+      version_mismatch: 'installVersionMismatch', publisher_mismatch: 'installPublisherMismatch',
+      unverified: 'installUnverified', invalid_receipt: 'installInvalid'
+    };
+    const outcome = node('p', label(keys[installation.code] || 'installInvalid', installation));
+    outcome.setAttribute('role', 'status');
+    settings.append(outcome);
+    if (!['checking', 'installed'].includes(installation.code)) {
+      header.hidden = false;
+      header.append(button(label('installAttention'), () => {
+        showTab('help');
+        outcome.scrollIntoView({block: 'center'});
+      }));
+    }
+    if (installation.code !== 'checking') {
+      const recovery = node('details');
+      recovery.append(node('summary', label('installRecovery')));
+      if (installation.recovery_sha256) {
+        const point = node('p', label('installPoint', installation) + ' · SHA-256 ' + installation.recovery_sha256);
+        point.style.overflowWrap = 'anywhere';
+        recovery.append(point);
+      }
+      recovery.append(node('p', label('installRecoveryHint'), 'hint'));
+      settings.append(recovery);
+    }
+  }
+  settings.append(node('p', label('setup'), 'hint'),
     daily('daily', 'catalog-configure', data.enabled && !data.remote),
     daily('remote', 'catalog-remote', data.remote), row, status);
   if (data.publisher_verified && data.available) {
