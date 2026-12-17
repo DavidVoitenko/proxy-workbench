@@ -383,8 +383,37 @@ The running command checks revocation before each poll and each write.
 Revocation cannot cancel an in-flight request or undo a completed move.
 It leaves the current Webshare authorization in place. If interrupted
 during a move or if a claim blocks restart, check the dashboard before
-acting. No partial move is resumed. For a new plan, review the live record
-again and use a fresh approval time.
+acting. No partial move is resumed. For a lost removal reply, see
+[Verify an interrupted home move](#verify-an-interrupted-home-move).
+For a new plan, review the live record again and use a fresh approval time.
+
+### Verify an interrupted home move
+
+If a home run reports `removal_unconfirmed` or stops during the final
+check, Webshare may already have completed the move. Stop the run, check
+the dashboard and wait out any `wait_seconds`. With the original plan,
+private state and claim in place, run this once from the approved new IP.
+For a Desktop plan use `~/.proxy-workbench-webshare/home.json`.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --reconcile-ip
+```
+
+This command makes **only GET requests**. Before requesting removal, home
+maintenance saves the verified new record ID and a fingerprint of the
+expected final list. The command checks the plan, public IP and complete
+list twice, with a separate lookup of the new record between checks. The
+old ID must be absent and every row must match, including usage timestamps.
+An exact match returns `verified`, counts one move in the local state and
+reports `remaining`. The old claim stays in place. To continue with unused
+moves, start maintenance separately and confirm both phrases again.
+
+If either entry is uncertain, both entries remain, the plan expired or was
+revoked, or any row changed, the command cannot settle the move.
+`no_pending_removal` means there is no saved removal to verify. This also
+applies to lost creation replies, earlier versions without the fingerprint
+and moves already counted. Keep the files and review the dashboard. Never
+repeat a write to find out whether it succeeded.
 
 ## If interrupted
 
@@ -392,7 +421,8 @@ The JSON result contains fixed states and error codes. For a single move,
 exit 0 means `preview` or `verified`. Exit 2 with `no_write` means no write
 was issued in this invocation. During maintenance, exit 2 may also follow
 earlier verified moves. Check `remaining` and the dashboard.
-Exit 3 requires manual reconciliation in the dashboard.
+For exit 3 check the dashboard. A home plan with a saved removal can also
+use [the read-only Webshare check](#verify-an-interrupted-home-move).
 
 | State | What to check |
 | --- | --- |

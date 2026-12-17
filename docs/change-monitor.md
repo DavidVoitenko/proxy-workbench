@@ -7,6 +7,8 @@ contains one fixed HTTP loopback endpoint. It contains no upstream addresses,
 credentials, watched pages or direct fallback. A monitor still needs to
 select that entry for each watch. For a single static page with no UI or scheduler,
 verify the listener and choose [Crawl4AI](#crawl4ai) or [Firecrawl](#firecrawl).
+For a repeating job, either converter can [compare with the last successful
+check](#compare-with-the-last-successful-check) in a private local directory.
 
 ## Verify the listener
 
@@ -171,7 +173,7 @@ check_page --baseline "$baseline"
 
 `changed` is now true or false. It compares UTF-8 raw Markdown from the
 SDK with citations disabled. Changes to markup or scripts alone may be
-invisible. No page, Markdown, URL or baseline is saved by Workbench.
+invisible. In this manual mode Workbench saves no page, Markdown, URL or baseline.
 The JSON field `identity_verified: false` refers to the listener.
 
 Only a complete HTTP 200 response with uncompressed UTF-8 `text/html`
@@ -232,13 +234,59 @@ read -r baseline
 check_firecrawl --baseline "$baseline"
 ```
 
-Treat a nonzero exit as a failed check. For `firecrawl_unavailable`, check
+In manual mode, treat a nonzero exit as a failed check. For `firecrawl_unavailable`, check
 the local image and Podman with the probe above. Workbench never pulls an
 image or tries another converter or route.
 
+## Compare with the last successful check
+
+On the same trusted Linux host, prepare one worker and the page as above.
+Create a dedicated directory **once** for this watch. Keep it outside the
+checkout, owned by the account running the check, with mode `0700` and no
+symlinks in its path.
+
+```sh
+mkdir -m 700 "$HOME/status-watch"
+```
+
+For each run, set the verified port, page, owner and public marker as in
+[Compare one page](#compare-one-page). Run this command once from the checkout.
+For Firecrawl, substitute `--firecrawl` for `--crawl4ai`. Omit `--baseline`.
+
+```sh
+python -m proxy_workbench change-monitor --personal-port "$personal_port" \
+  --confirm-personal --crawl4ai "$page" --confirm-owner "$owner" \
+  --owner-meta "$marker" --state-dir "$HOME/status-watch"
+```
+
+Use the exit code and JSON together in CI. Only `--state-dir` uses exit code 3.
+
+| Exit | JSON | Meaning |
+| --- | --- | --- |
+| 0 | `"changed": null` | First successful check in an empty directory. The baseline is ready. |
+| 0 | `"changed": false` | Markdown matches the last successful check. |
+| 3 | `"changed": true` | Markdown changed. The new fingerprint is already the baseline. |
+| 1 or 2 | `"ok": false` on stderr | Check or arguments failed. Pause the job and investigate. |
+
+Use a persistent local directory and treat an unexpected first check as loss
+of the baseline. Workbench locks the directory for one run. An overlapping
+run stops with `state_busy` before contacting the listener. The only saved
+file, `markdown.sha256` (mode `0600`), contains the Markdown digest and a
+checksum binding it to the URL, host, marker, converter, image tag and port.
+Keep the file private. The checksum detects mistakes and cannot authenticate
+the process on that port or the contents of an image under the same tag.
+Use a new empty directory after changing the setup. Mismatched or damaged
+records stop the check before any request.
+
+Workbench schedules nothing. Set a conservative interval in your own runner,
+disable retries and pause on errors, especially refusals and rate limits.
+The command never changes the route or repeats a refused request. A failed
+fetch, conversion or replacement leaves the previous fingerprint in place.
+Stop the job before restarting the gateway and verify its port again.
+
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182`
+`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183`
 checks file contents, permissions, refusal of unsafe destinations and CLI
 preparation against a live loopback personal listener. The Crawl4AI tests
 exercise an actual HTTPX CONNECT refusal on loopback, use synthetic responses
@@ -246,7 +294,9 @@ and substitute the worker and SDK interfaces. The Podman probe above is
 the separate check for the installed SDK. The Firecrawl tests terminate a
 real HTTPS tunnel on loopback with a temporary test CA, serve synthetic HTML
 and substitute the Podman process. The image build and probe check the Go
-converter separately.
+converter separately. The state tests invoke the CLI repeatedly with a
+synthetic page and worker, checking permissions, locking, refusal handling
+and recovery after a failed atomic replacement.
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the

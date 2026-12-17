@@ -1,5 +1,5 @@
 """Pair explicit controls with public jobs and read bounded local evidence."""
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -137,12 +137,14 @@ def _profile(conn, key):
                 profile_revision=revision, access_id=db.PUBLIC_ACCESS_ID, access_revision=1), raw
 
 
-def _records(conn, scope, position, *, endpoint=None):
+def _records(conn, scope, position, *, endpoint=None, seq=None):
     # Keep queue gaps. Validate the original access, job and endpoint, never
     # substitute the latest result (possibly from another profile or job).
-    query = """WITH items AS (
+    selector = 'rowid=?' if seq is not None else '(? IS NULL OR endpoint_id=?)'
+    params = (seq,) if seq is not None else (endpoint, endpoint)
+    query = f"""WITH items AS (
         SELECT rowid AS seq, endpoint_id, state, observation_id FROM job_item
-        WHERE job_id=? AND (? IS NULL OR endpoint_id=?) ORDER BY rowid LIMIT ? OFFSET ?)
+        WHERE job_id=? AND {selector} ORDER BY rowid LIMIT ? OFFSET ?)
         SELECT i.endpoint_id, o.started_at, e.canonical, o.access_id, o.access_revision,
           CASE WHEN i.state='done' AND a.mode='none' AND a.secret_ref IS NULL
                AND length(CAST(o.verdict AS BLOB))<=? THEN CAST(o.verdict AS BLOB) END,
@@ -156,7 +158,7 @@ def _records(conn, scope, position, *, endpoint=None):
         LEFT JOIN checkpoint c ON c.job_id=o.job_id AND c.name=?
         ORDER BY i.seq"""
     limit = 2 if endpoint is not None else (1 if position else diagnostics.DEFAULT_BUNDLE_SAMPLE)
-    return conn.execute(query, (scope['job_id'], endpoint, endpoint, limit,
+    return conn.execute(query, (scope['job_id'], *params, limit,
                                 (position or 1) - 1, quality.VERDICT_LIMIT, scope['job_id'],
                                 scope['profile_id'], scope['profile_revision'], _CONTROL))
 
@@ -180,8 +182,9 @@ def _history(conn, scope, keys, selected, *, include_later=False):
     return records
 
 
-def read(directory, job_id, position, *, recovery=False):
-    """Pin one database snapshot. Return at most 25 bounded observation payloads."""
+@contextmanager
+def snapshot(directory, job_id):
+    """Keep the original queue, profile revision and observations in one read transaction."""
     root = Path(directory).absolute()
     path = root / db.DB_FILENAME
     if root.is_symlink() or path.is_symlink() or not path.is_file():
@@ -196,19 +199,26 @@ def read(directory, job_id, position, *, recovery=False):
                 raise ValueError
             key = job_id or keys[0]
             scope, profile = _profile(conn, key)
-            total, = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (key,)).fetchone()
-            if position and position > total:
-                raise ValueError
-            records = list(_records(conn, scope, position))
-            if recovery:
-                if not position or not records:
-                    raise ValueError
-                records = _history(conn, scope, keys, records[0])
-            else:
-                records = [(key, record) for record in records]
-            return scope, profile, total, records
+            yield conn, scope, profile, keys
     except (sqlite3.Error, db.DbError):
         raise ValueError from None
+
+
+def read(directory, job_id, position, *, recovery=False):
+    """Return at most 25 bounded observation payloads."""
+    with snapshot(directory, job_id) as (conn, scope, profile, keys):
+        key = scope['job_id']
+        total, = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (key,)).fetchone()
+        if position and position > total:
+            raise ValueError
+        records = list(_records(conn, scope, position))
+        if recovery:
+            if not position or not records:
+                raise ValueError
+            records = _history(conn, scope, keys, records[0])
+        else:
+            records = [(key, record) for record in records]
+        return scope, profile, total, records
 
 
 def desktop_target(conn, key, position, now):

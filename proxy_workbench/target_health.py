@@ -1112,6 +1112,7 @@ def _parser():
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
+    parser.add_argument('--batch', action=_Once, nargs=0, help='compare all positions of one saved --data job')
     parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
     parser.add_argument('--controls', action=_Once, metavar='PATH', help='saved controls by job for --recovery')
     parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
@@ -1288,6 +1289,10 @@ def _recovery(records, scope, config, controls, now, *, include_later=False):
 def _saved_job(args, controls, now):
     from . import target_health_history
 
+    if args.batch:
+        from . import target_health_batch
+        with target_health_history.snapshot(_local_path(args.data), args.job_id) as (conn, scope, profile, _):
+            return target_health_batch.review(conn, scope, _decode(profile), now)
     scope, profile, total, records = target_health_history.read(
         _local_path(args.data), args.job_id, args.item, recovery=args.recovery)
     config = _decode(profile)
@@ -1325,6 +1330,7 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
+                or args.batch and (args.data is None or args.item is not None)
                 or args.recovery and args.item is None
                 or args.controls is not None and (not args.recovery or args.control is not None)
                 or args.item is not None and not 1 <= args.item < 2**53
