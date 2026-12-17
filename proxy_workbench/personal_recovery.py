@@ -1,4 +1,4 @@
-"""Manual remainders in memory, or by explicit request in one persistent private store."""
+"""Manual remainders and service holds shared with confirmed private schedules."""
 from __future__ import annotations
 
 import math
@@ -28,7 +28,7 @@ class Receipt:
 
 
 class NetworkWindow:
-    """One bounded streak of silence or matching HTTPS errors per manual check."""
+    """One bounded streak of silence or matching HTTPS errors per check."""
 
     def __init__(self, items, task, *, resuming):
         from . import personal_history
@@ -203,7 +203,7 @@ def _origin(config):
 def check_delay(desk, items, config):
     """Forgetting a selection must not cancel a service's Retry-After."""
     origin = None
-    for storage in {item['storage'] for item in items} - {'session'}:
+    for storage in {item['storage'] for item in items}:
         conn = desk._db[storage]
         if not _has(conn, 'private_check_delay'):
             continue
@@ -213,9 +213,32 @@ def check_delay(desk, items, config):
             if (not isinstance(salt, bytes) or len(salt) != 16 or not isinstance(tag, bytes)
                     or type(retry_at) not in (int, float) or not 0 < retry_at <= 253402300799):
                 raise PersonalError('invalid_record')
-            if (retry_at > time.time() or desk._check_waits.get(tag, 0) > time.monotonic()) and (
-                    hmac.compare_digest(_digest(salt, 'site', origin), tag)):
-                raise PersonalError('check_cooldown')
+            wait = desk._check_waits.get(tag, 0) - desk.schedule._elapsed()
+            if (retry_at > time.time() or wait > 0) and hmac.compare_digest(_digest(salt, 'site', origin), tag):
+                error = PersonalError('check_cooldown')
+                error.retry_at = max(retry_at, time.time() + wait)
+                raise error
+
+
+def record_delay(desk, storage, salt, config, when, *, manual=False):
+    """Save a site hold independently of either kind of private queue."""
+    conn = desk._db[storage]
+    tag = _digest(salt, 'site', _origin(config))
+    elapsed = desk.schedule._elapsed()
+    with conn:
+        conn.execute('BEGIN IMMEDIATE')
+        conn.execute("""CREATE TABLE IF NOT EXISTS private_check_delay(
+            salt BLOB NOT NULL,site BLOB PRIMARY KEY,retry_at REAL NOT NULL)""")
+        for old, in conn.execute('SELECT site FROM private_check_delay WHERE retry_at<=?', (time.time(),)).fetchall():
+            if desk._check_waits.get(old, 0) <= elapsed:
+                conn.execute('DELETE FROM private_check_delay WHERE site=?', (old,))
+                desk._check_waits.pop(old, None)
+        conn.execute('INSERT OR REPLACE INTO private_check_delay VALUES(?,?,?)', (salt, tag, when))
+        if manual:
+            conn.execute('UPDATE private_check_plan SET retry_at=? WHERE slot=1 AND salt=?', (when, salt))
+    desk._check_waits[tag] = elapsed + max(0, when - time.time())
+    if storage == 'file':
+        desk._save_file()
 
 
 class Saved:
@@ -348,19 +371,8 @@ class Saved:
     def delay(self, desk, config, when):
         if not when or when <= time.time() or (self.retry_at and when <= self.retry_at):
             return
-        conn = desk._db[self.storage]
-        tag = _digest(self.salt, 'site', _origin(config))
-        with conn:
-            conn.execute('BEGIN IMMEDIATE')
-            conn.execute("""CREATE TABLE IF NOT EXISTS private_check_delay(
-                salt BLOB NOT NULL,site BLOB PRIMARY KEY,retry_at REAL NOT NULL)""")
-            conn.execute('DELETE FROM private_check_delay WHERE retry_at<=?', (time.time(),))
-            conn.execute('INSERT OR REPLACE INTO private_check_delay VALUES(?,?,?)', (self.salt, tag, when))
-            conn.execute('UPDATE private_check_plan SET retry_at=? WHERE slot=1 AND salt=?', (when, self.salt))
+        record_delay(desk, self.storage, self.salt, config, when, manual=True)
         self.retry_at = when
-        desk._check_waits[tag] = time.monotonic() + max(0, when - time.time())
-        if self.storage == 'file':
-            desk._save_file()
 
     def forget(self, desk):
         conn = desk._db[self.storage]

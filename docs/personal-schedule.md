@@ -1,12 +1,12 @@
 # Repeating private checks
 
-`proxy_workbench.personal_schedule.Schedule` repeats one saved check profile on a fixed list of your own accesses. It runs inside the desk's process and keeps nothing on disk. Closing the application discards every plan. Nothing is created on start: a plan exists only after an explicit, confirmed request.
+`proxy_workbench.personal_schedule.Schedule` repeats one saved check profile on a fixed list of your own accesses. The timer runs inside Desktop and ends when the application closes. A plan requires an explicit, confirmed request. An interrupted check in the encrypted file can keep its unfinished entries and service delay across restarts.
 
 The schedule never contacts a proxy or a site itself. Each run calls the desk's ordinary `check` action, so the desk applies the denylist, the profile cooldown, quarantine and its own service backoff.
 
 ## In the desktop app
 
-Open **Sources → My proxies**. Save a profile under **Checks and profiles**, select up to 200 rows from its storage, then open **Schedules**. Choose an interval in minutes and **Create a schedule** next to the correct profile. Check the target and count before confirming. To stop a plan, use **Remove**. Closing a tab leaves the process running. Quit the app to discard all plans.
+Open **Sources → My proxies**. Save a profile under **Checks and profiles**, select up to 200 rows from its storage, then open **Schedules**. Choose an interval in minutes and **Create a schedule** next to the correct profile. Check the target and count before confirming. To stop a plan, use **Remove**. With the original vault open, removal also drops its unfinished queue. Recorded results and a site's Retry-After remain in effect. Closing a tab leaves the process running. Quitting the app stops all plans.
 
 In [Eco mode](eco.md), a due private plan waits on confirmed battery power. Plans that become due during the same minute share one wait and one power recheck. Switching Eco mode on leaves a running check alone. Switching it off preserves any wait already in progress. A normal “unknown” power reading allows the check. If the power probe itself raises an exception, the scheduler retries the probe in one minute without sending a check.
 
@@ -52,11 +52,19 @@ The schedule reads the desk listing and pauses the plan instead of checking when
 | --- | --- |
 | `vault_locked` | The file storage is locked, or was locked and unlocked again since the plan was created. |
 | `profile_changed` | The saved profile was deleted or its rules changed. |
-| `selection_changed` | A selected access was deleted or moved. |
+| `selection_changed` | A selected access was deleted or moved, or a pending entry has a newer measurement. |
 | `revision_changed` | A password was rotated, or an access expired or became unavailable. |
 | `auth_failed` | The last result of a selected access is a rejected or missing login. |
 
-A paused plan stays paused. Unlocking the file, restoring the profile or fixing the login does not restart it. Delete it and create a new plan. If the file was relocked before the last result was collected, that result can still update the counters. The plan stays paused with no next run.
+The reasons above keep a plan paused until removal. Unlocking the file, restoring the profile or fixing the login does not restart it. Delete it and create a new plan. If the file was relocked before the last result was collected, that result can still update the counters. The plan stays paused with no next run.
+
+## Continuing a scheduled check
+
+A scheduled HTTPS check pauses when three distinct proxy hosts return the same 502 or 504 in a row within one minute. HTTP 429 or 503, or a valid future Retry-After on 502 or 504, pauses the check immediately. The same [network outage precautions](personal.md#continue-an-interrupted-manual-check) apply as for a manual check. The service pause leaves the affected entries unfinished and preserves their previous history. Successful responses already in flight can still count.
+
+While the plan stays active, the next eligible run continues with the unfinished entries. Counters accumulate across attempts in this cycle. After the cycle finishes, the normal interval applies to the full selection again. A new measurement on an unfinished entry pauses the plan for review. Each continuation checks the entire approved selection, current profile, trusted network restriction, traffic and quarantine limits. The stricter of the original and current provider concurrency limits applies.
+
+Session entries disappear on exit. For file entries the encrypted file stores the unfinished queue, counters, limits and earliest retry with the results. After restarting, unlock the same file, select the same accounts and confirm **Create a schedule** with the same profile and interval. The first attempt waits at least one new interval and until any longer saved delay expires. If the interrupted check was restricted to a trusted network, approve that restriction again before it can continue. Opening the file alone starts nothing. A request without a saved result may be sent again.
 
 ## Results and backoff
 
@@ -65,8 +73,9 @@ Reopen **Schedules** to refresh the next due time, previous run counters and the
 | Desk result | Schedule response |
 | --- | --- |
 | Run completed | The next run is due one interval after the run finished. |
-| `target_unavailable` (HTTP 429 or 503), `network_down`, `unavailable` | The next run waits `interval × 2^n`, capped at seven days, where `n` is the number of consecutive failed runs. A later valid `Retry-After` takes precedence. A completed run resets `n`. |
+| `target_unavailable` (HTTP 429, 503 or a qualifying 502 or 504), `network_down`, `network_uncertain`, `unavailable` | The next run waits `interval × 2^n`, capped at seven days, where `n` is the number of consecutive failed runs. A later valid `Retry-After` takes precedence. A completed run resets `n`. |
 | `vault_locked`, a login failure on a selected access | The plan pauses. |
+| `check_cooldown` | The site has a saved Retry-After in this storage. The plan waits for that deadline. |
 | `busy` (another check or provider sync) | The plan waits five minutes. |
 | `interval_active`, `disconnect_first` | The plan waits one more interval. |
 | `invalid_selection`, `invalid_record`, `invalid_target`, other codes | The plan pauses. |
@@ -81,9 +90,9 @@ Overlapping plans share a recovery wait for the same access revision, even if a 
 
 ### Sleep and clock changes
 
-Runs missed while the computer slept are not replayed. Each overdue plan gets one opportunity to run. The oldest eligible original deadline goes first, including after several plans shared a battery or busy wait. This lets a different overdue plan run when mains power returns only briefly. Every start still requires the current vault, profile and access revisions to match. Restarting the app discards plans and resets Eco mode.
+Runs missed while the computer slept are not replayed. Each overdue plan gets one opportunity to run. The oldest eligible original deadline goes first, including after several plans shared a battery or busy wait. This lets a different overdue plan run when mains power returns only briefly. Every start still requires the current vault, profile and access revisions to match. Restarting the app ends active timers and resets Eco mode. An unfinished file queue remains available after confirmation.
 
-The scheduler keeps the original due time in `next_at`. When a delay applies, the desktop takes the later of `next_at` and `backoff_until` as the earliest next attempt. One scheduled run must finish or be cancelled before the next can start. The 60-second gap and the one-minute power wait use elapsed time, so moving the clock forward cannot consume them. On platforms that stop the elapsed-time clock during sleep, part of that minute may remain after waking.
+The scheduler keeps the original due time in `next_at`. When a delay applies, the desktop takes the later of `next_at` and `backoff_until` as the earliest next attempt. One scheduled run must finish or be cancelled before the next can start. The 60-second gap, service backoff and the one-minute power wait use elapsed time within the running process, so moving the clock forward cannot consume them. On platforms that stop the elapsed-time clock during sleep, part of that minute may remain after waking.
 
 If the system clock moves back during a check, the finish or cancellation time cannot precede the last time the scheduler observed that check running. The calendar deadline, service backoff and gap keep this lower bound. If the clock stays behind, the wait can be longer.
 
@@ -93,7 +102,7 @@ No thread exists until a plan is active. One daemon thread then wakes when a pla
 
 ## Status privacy
 
-The status contains the plan ID, storage, state, pause reason, interval, number of accesses, due times, failure count and the last result as counts and an error code. Profile names, provider labels, notes, hosts, logins and target URLs are never included. Access IDs and the profile ID are included only for active plans whose storage is open: always for `session`, and for `file` only while the file is unlocked.
+The status contains the plan ID, storage, state, pause reason, interval, number of accesses, due times, failure count and the last result as counts and an error code. Active plans with unfinished work also report a `pending` count. Profile names, provider labels, notes, hosts, logins and target URLs are never included. Access IDs and the profile ID are included only for active plans whose storage is open: always for `session`, and for `file` only while the file is unlocked.
 
 ## Integration
 

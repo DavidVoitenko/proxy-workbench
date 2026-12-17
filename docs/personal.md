@@ -82,6 +82,26 @@ See [provider support and replacement rules](provider-adapters.md), [importing s
 - Export selected entries to TXT or a Clash or sing-box configuration section. Exports omit usernames and passwords by default. Explicitly including credentials creates a plaintext file.
 - Delete an entry in **My proxies** to remove its login and password from the vault. If deletion is pending, unlock the vault and retry. The main database backup excludes the private list. Make sure you can recover access through your provider.
 
+## Continue an interrupted schedule
+
+In **My proxies → Schedules**, a confirmed plan handles a service pause
+separately from manual checks. Three matching HTTPS 502 or 504 replies in
+a row through distinct proxy hosts within one minute pause the check. A
+valid future Retry-After on 502 or 504, a 429 or 503 reply, or a detected
+network outage also pauses the check. The first retry waits two plan intervals.
+Consecutive failures double the delay up to seven days. A later Retry-After
+takes priority. Only unfinished eligible entries run again. After this cycle
+finishes, the full selection returns to its regular cadence.
+
+Closing Desktop stops all timers. Session queues disappear. For the encrypted
+file, unlock it, select the same accounts and confirm **Create a schedule**
+with the original profile and interval. The saved queue waits at least one
+new interval and respects the previous deadline. Renew any trusted network
+restriction. A changed profile, rotated login, revoked access or a newer
+measurement on a pending entry blocks continuation. Removing a schedule
+with the original file open clears its queue and keeps recorded results
+and the site's Retry-After. See [schedule rules](personal-schedule.md).
+
 ## Continue an interrupted manual check
 
 After a stop or a service pause, choose **Continue unfinished checks** in
