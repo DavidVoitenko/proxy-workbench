@@ -129,6 +129,14 @@ The launcher must exit with code zero.
 
 ## Verification scope
 
+The opt-in [lost guest test](../tests/test_vpn_lab_browser178.py) uses the
+same environment as the browser test above. Run
+`python -m unittest tests.test_vpn_lab_browser178` with that environment.
+On Apple Silicon, Chrome selected A and then B in an isolated Linux guest.
+After the launcher exited abruptly, Desktop removed the verified state.
+Cancelling recovery did not boot a guest. After confirmation a new guest
+restored B and reported cleanup on stop. No host routing was changed.
+
 The independent [console verifier](vm-lab.md) checks two deliveries through
 the guest TUN, zero direct deliveries and confirmed cleanup. The receipt must
 show `START`, `STATUS`, `APPLY`, `STATUS`, `STOP` in order. Additional status

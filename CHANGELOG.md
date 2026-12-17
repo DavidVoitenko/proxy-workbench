@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Let an authorized local script pause the signed GET service with a short-lived receipt after an incomplete or refused response. The optional report cannot trigger another request or change the exit.
+
 - Spend less time on the first private check plan and the second filtered results page. Compare saved results with an explicit direct control and keep diagnostic presets consistent across HAR comparisons.
 - Open a measured UDP port in Desktop, manage an approved Webshare home plan, diagnose the latest subscription request and export reviewed client routes from the group editor.
 - Hold delivery during Wi-Fi login, recover a lost guest TUN with one approval, verify an employer-supplied PAC and migrate a trusted ProxyBroker queue script. Include per-platform validation status in package catalog reviews.

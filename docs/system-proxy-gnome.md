@@ -92,6 +92,15 @@ journal for review.
 
 ## Verification
 
+In an isolated Debian ARM64 guest with no external network adapter, the
+Desktop manager selected an authenticated personal gateway. A separate
+libsoup 3 client had no proxy arguments. The GNOME resolver selected
+the Workbench port and the client's connected socket matched that port.
+The origin returned a unique marker through the local Mihomo SOCKS
+listener. Stopping the session restored the original six values and
+removed the recovery journal. Only the earlier account check was seeded.
+This exercise did not change the Mac host or use the public internet.
+
 Run `python -m unittest tests.test_system_proxy_linux177` for the desktop
 workflow with a simulated Gio tree, session bus identity and recovery pipe.
 The tests cover grouped writes, permission and mode failures, partial writes,

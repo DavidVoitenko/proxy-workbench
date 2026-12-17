@@ -166,6 +166,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** Скрипт может [сообщить о неполном ответе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#report-an-incomplete-response) в API подписанного GET. Разрешите обратную связь при запуске, запросите квитанцию и верните её в течение двух минут. Это приостановит запросы к сервису минимум на пять минут без повторного GET.
+
 **Рабочая ветка.** Для подписанного GET к своему сервису [выберите именованный набор параметров](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#named-request-presets). Сравнивайте HAR одной страницы с одинаковыми настройками запроса. Для [переноса скрипта ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#run-an-existing-script) выберите доверенный локальный скрипт и свежую выгрузку своих результатов. Скрипт запускается с обычными правами Python.
 
 **Рабочая ветка.** Пауза [подписанного GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-response) сохраняется после перезапуска Desktop. Соблюдайте срок Retry-After для всех страниц этого сервиса. При [чтении результатов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list) сохраняйте фильтры, чтобы повторно использовать индекс.

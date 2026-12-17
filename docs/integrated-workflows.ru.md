@@ -6,6 +6,8 @@
 
 ## Новые команды и действия
 
+- **Обратная связь от скрипта.** На [свой подписанный запрос](owner-fetch.md#report-an-incomplete-response) можно получить одноразовую квитанцию. Если данные не пришли, верните её с причиной в течение двух минут. В этом каталоге данных приостанавливаются новые запросы к этому сервису.
+
 - **Свои адреса.** В Desktop можно [открыть порт UDP для одного сервиса](personal.ru.md#socks5-udp-для-одного-сервиса) и [запустить согласованный план Webshare](provider-allowlist.md#run-a-home-plan-in-desktop). Для [сопоставления с прямым запросом](target-health.md#pair-a-saved-direct-control) используйте явную команду `diagnose control`.
 - **Подключение.** В редакторе групп [выгрузите PAC](route-policy.md#export-from-desktop). Для [PAC работодателя](corporate-pac.md#загрузка-актуального-pac-с-https-адреса-работодателя) заранее узнайте согласованный адрес и SHA-256. Своё приложение с очередью [ProxyBroker](proxybroker.md#run-an-existing-script) можно запустить с локальными результатами. В [HAR](owner-fetch.md#named-request-presets) сравнивайте одну страницу с одинаковыми параметрами.
 - **VPN.** В [статусе подписки](vpn-subscription.md#diagnose-a-failed-update-on-android-or-iphone) виден результат последнего запроса. В Linux учитывается [требование войти в Wi-Fi](vpn-wake.md#events-and-limits). После потери ВМ доступен [один подтверждённый повтор](vpn-lab-desktop.md#return-after-a-lost-guest).

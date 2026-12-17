@@ -52,6 +52,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Report an incomplete response with a short-lived receipt](owner-fetch.md#report-an-incomplete-response) to pause the signed GET service without sending another request to the site.
+
 - [Use SOCKS5 UDP from My proxies](personal.md#socks5-udp-for-one-service), [manage an approved Webshare home plan](provider-allowlist.md#run-a-home-plan-in-desktop) or [corroborate a failure with a direct control](target-health.md#pair-a-saved-direct-control).
 - [Review a PAC in Desktop](route-policy.md#export-from-desktop), [verify an employer-supplied PAC](corporate-pac.md#загрузка-актуального-pac-с-https-адреса-работодателя), [run an existing ProxyBroker consumer](proxybroker.md#run-an-existing-script) and [compare a named request](owner-fetch.md#named-request-presets).
 - [Diagnose a subscription refresh](vpn-subscription.md#diagnose-a-failed-update-on-android-or-iphone), [handle Wi-Fi login pages](vpn-wake.md#events-and-limits), [recover a lost guest TUN](vpn-lab-desktop.md#return-after-a-lost-guest) and [inspect native package receipts](package-managers.md#check-the-catalog-trees-from-actions).

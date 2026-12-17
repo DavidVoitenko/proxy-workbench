@@ -166,6 +166,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** A local script can [report an incomplete response](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#report-an-incomplete-response) to the signed GET API. Enable feedback at startup, request a receipt and return it within two minutes. This pauses the service for at least five minutes and sends no extra GET.
+
 **Source checkout.** For one signed GET to your service, [choose a named preset](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#named-request-presets) before comparing HAR files. Use the same page and request settings. For [an existing ProxyBroker script](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#run-an-existing-script), choose a trusted local script and a fresh export of your own results. The script runs with your normal Python permissions.
 
 **Source checkout.** A service pause on [your signed GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-response) survives a Desktop restart. Respect the local Retry-After header across pages of that service. When viewing [filtered results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list), keep the same filters to reuse the current index.

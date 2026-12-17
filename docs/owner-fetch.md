@@ -81,6 +81,8 @@ one in-flight request per desktop.
 
 ## Named request presets
 
+Presets are independent of the optional [client report](#report-an-incomplete-response). The report has no preset fields or content.
+
 To test the language or representation returned by your page, define
 named presets in the shell that starts the desktop. For example,
 
@@ -278,6 +280,8 @@ eight-second deadline after a separate local readiness check.
 
 ## Wait after a service refusal
 
+You can also [report a problem with one response](#report-an-incomplete-response). A client report can extend a pause. It cannot shorten a deadline already returned by the service.
+
 If the site returns 429 or 503, wait at least 60 seconds. The desktop
 uses the latest valid `Retry-After` deadline, accepting delays in seconds
 and HTTP dates even when a proxy combines fields on one line. An interrupted
@@ -311,3 +315,34 @@ wait in memory, but a failed save cannot guarantee it after a restart.
 | 409 | Busy, stopped, changed or mismatched group |
 | 429 | Local service pause, no request sent |
 | 502 / 503 / 504 | Transfer failed, signing key or pause storage unavailable, or timeout |
+
+## Report an incomplete response
+
+A local script might receive a complete HTTP 200 response that does not
+contain the expected data. To let that script pause further requests,
+the owner must set `PROXY_WORKBENCH_FETCH_FEEDBACK=1` before starting
+Desktop. Keep the existing URL, group, signing key and caller authentication.
+This setting is off by default. It affects only the signed GET service.
+
+1. Add `"request_receipt":true` to an ordinary `POST /api/fetch` for the
+   authorized page. Do not combine it with HAR recording. A completed
+   response without a service pause includes a private `receipt`.
+2. Within 120 seconds, use the same authenticated endpoint to report one
+   of `refused`, `incomplete` or `unavailable`. Send only these two fields.
+
+~~~json
+{"feedback":"incomplete","receipt":"REPLACE_WITH_THE_RETURNED_VALUE"}
+~~~
+
+3. Stop sending requests for at least the number of seconds in the
+   response's `Retry-After` header. The JSON body contains `paused: true`
+   and `retry_after`. The usual delay is 300 seconds. A longer existing
+   service deadline still applies. Timed limits include other pages and
+   groups for the same HTTPS origin in this working directory.
+
+Workbench retains only the hashes of up to 32 live receipts in memory.
+A successful report invalidates all outstanding receipts. They cannot
+be used after restart. A receipt does not replace caller authentication.
+A report never issues another GET, selects a different address, changes
+the pool or discloses an upstream credential. The stored pause follows
+the same rules as [a service refusal](#wait-after-a-service-refusal).

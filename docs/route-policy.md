@@ -100,6 +100,12 @@ Use `proxy-workbench route-policy to-pac` to choose a route **in one PAC-aware c
 
 ### Export from Desktop
 
+Chrome and Firefox both used an exported file in disposable profiles.
+Requests for the group rule reached the selected group. An explicitly
+approved direct destination reached the local test origin. An unlisted
+destination failed without a direct request. These are client routing
+checks. A program that ignores PAC does not inherit these rules.
+
 1. Start each group you plan to use. Open **Gateway → Group ports → Access rules → Client routes and PAC export**. The client list starts with the group's **saved** rules. Each `allow` becomes a route through that group and each `block` remains a block. Without saved rules the list starts empty and blocks everything. Changes here leave the group and system settings untouched.
 2. Enter a domain such as `docs.example.test` or `*.example.test`, select **Block** or a running group by its name and loopback port, then click **Add route**. Remove or move rules up to put exceptions before broader rules. The first match wins. Remove unsupported IP and network rules before exporting. Use **Replace routes from client JSON** to load the [client format below](#review-a-route). **Save routes as JSON** stores only the list. To extract destinations from an existing PAC, use [the restricted CLI import](#import-destination-rules-from-a-local-pac).
 3. For an exception you own, select **Direct to my domain** and enter one exact public name, or **Direct to my local device** for one [eligible device](#create-and-move-a-local-device-list). These routes bypass the gateway on all ports. The destination sees your IP and DNS may be local. No wildcard or protected service can receive a direct permission.

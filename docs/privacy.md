@@ -22,6 +22,8 @@ private WireGuard panel shares the chosen path and destination with the
 local Desktop process. The temporary password is shown only in the opening
 tab and disappears on reload.
 
+The optional signed GET feedback mode keeps up to 32 receipt hashes for two minutes in memory. An accepted report stores only the service pause deadline under the existing origin hash. It does not send the report to the site.
+
 An explicit Webshare replacement preview contacts the selected plan through the connected account. The provider receives the selected address and a dry-run request. No replacement is submitted. The ordinary local review stays offline.
 
 Maintainers can opt into release report lookups (`docs/download-warnings.md`).

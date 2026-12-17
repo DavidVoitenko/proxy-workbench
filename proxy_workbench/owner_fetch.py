@@ -272,14 +272,17 @@ class OwnerFetch:
                    token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256'),
                    allow_exit_ip=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_IP') == '1',
                    presets=os.environ.get('PROXY_WORKBENCH_FETCH_PRESETS'),
+                   allow_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_FEEDBACK') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1')
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
-                 allow_har=False, data=None, presets=None):
+                 allow_har=False, data=None, presets=None, allow_feedback=False):
         self._data = data
         self._presets = _presets(presets)
         self._memory_key = os.urandom(32) if data is None and allow_har is True else None
         self._allow_har = allow_har is True
+        self._allow_feedback = allow_feedback is True
+        self._receipts = {}
         self._url, self._group, self._agent, self._key = url, group, agent, key
         self._max_retries = max_retries if type(max_retries) is int and 0 <= max_retries <= _MAX_RETRIES else 0
         self._allow_exit_ip = allow_exit_ip is True
@@ -336,14 +339,51 @@ class OwnerFetch:
             self._retry_at = max(self._retry_at, tick + (until - now))
         return math.ceil(until - now)
 
+    def _receipt(self, origin):
+        # A receipt is not a bearer credential. A separately authenticated
+        # caller has two minutes to report an issue with this one response.
+        now = time.monotonic()
+        self._receipts = {k: v for k, v in self._receipts.items() if v[0] > now}
+        if len(self._receipts) >= 32:
+            del self._receipts[next(iter(self._receipts))]
+        token = os.urandom(32)
+        self._receipts[hashlib.sha256(token).digest()] = (now + 120, origin)
+        return token.hex()
+
+    def _feedback(self, body):
+        if not self._allow_feedback:
+            raise OwnerFetchError('scope_refused')
+        if (set(body) != {'feedback', 'receipt'}
+                or body['feedback'] not in ('refused', 'incomplete', 'unavailable')
+                or type(body['receipt']) is not str
+                or not re.fullmatch('[0-9a-f]{64}', body['receipt'])):
+            raise OwnerFetchError('invalid_request')
+        if not self._lock.acquire(blocking=False):
+            raise OwnerFetchError('busy')
+        try:
+            digest = hashlib.sha256(bytes.fromhex(body['receipt'])).digest()
+            item = self._receipts.pop(digest, None)
+            if item is None or item[0] <= time.monotonic() or item[1] != _target(self._url):
+                raise OwnerFetchError('scope_refused')
+            # Apply to the origin, not one exit. A client report can only
+            # pause requests, never unlock an address or trigger a new GET.
+            self._receipts.clear()
+            delay = self._pause(item[1], {'Retry-After': '300'})
+            return dict(paused=True, retry_after=delay), delay
+        finally:
+            self._lock.release()
+
     def submit(self, body, groups):
         reply, _ = self.submit_http(body, groups)
         return reply
 
     def submit_http(self, body, groups):
         """Keep the local Retry-After separate from the JSON body and private HAR."""
+        if type(body) is dict and 'feedback' in body:
+            return self._feedback(body)
         if (type(body) is not dict or set(body) - {
-                'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset'}
+                'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset', 'request_receipt'}
+                or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
                 or type(body.get('include_exit_ip', False)) is not bool
@@ -354,7 +394,10 @@ class OwnerFetch:
         retries = body.get('retries', 0)
         include_exit_ip = body.get('include_exit_ip', False)
         record_har = body.get('record_har', False)
-        if record_har and (retries or include_exit_ip):
+        receipt = body.get('request_receipt', False)
+        if receipt and not self._allow_feedback:
+            raise OwnerFetchError('scope_refused')
+        if record_har and (retries or include_exit_ip or receipt):
             raise OwnerFetchError('invalid_request')
         preset_name = body.get('preset')
         preset = self._presets.get(preset_name)
@@ -415,6 +458,8 @@ class OwnerFetch:
                 return capture.document(exc.code), retry_after
             if not current():
                 raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
+            if receipt and retry_after is None:
+                result = dict(result, receipt=self._receipt(origin))
             return (capture.document() if capture is not None else result), retry_after
         except group_ports.GroupPortError:
             raise OwnerFetchError('group_unavailable') from None

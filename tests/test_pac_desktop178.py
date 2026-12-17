@@ -3,6 +3,9 @@ import base64
 import hashlib
 import json
 import os
+import socket
+import subprocess
+import time
 from pathlib import Path
 import tempfile
 import unittest
@@ -139,3 +142,80 @@ class DesktopPAC(unittest.TestCase):
             page.goto(urls[2])
         self.assertIn('GET ' + urls[0] + ' HTTP/1.1', self.via)
         self.assertEqual(direct, ['GET /probe HTTP/1.1'])
+
+    @unittest.skipUnless(os.getenv('PWB_EXTENSION_FIREFOX'), 'requires an isolated Firefox test profile')
+    def test_firefox_consumes_the_owner_export_in_a_fresh_profile(self):
+        from tests.test_browser_extension_live import marionette_message
+
+        profile = self.home / 'browser-profile'
+        profile.mkdir(mode=0o700)
+        rules = [dict(match='own.example.test', action='direct'),
+                 dict(match='docs.example.test', action='group', group=self.key)]
+        fields = dict(id=self.key, target='docs.example.test',
+                      policy=json.dumps(dict(schema=1, rules=rules)),
+                      approved_group=[f'{self.key}:{self.port}'], approved_direct=['own.example.test'],
+                      approved_local=[])
+        review = self.post('pac-preview', **fields)
+        content = self.post('pac-export', confirm=review['confirm'], **fields)['pac']
+        pac = self.home / 'private.pac'
+        pac.write_bytes(content.encode('utf-8'))
+        self.assertEqual(hashlib.sha256(pac.read_bytes()).hexdigest(), review['pac_sha256'])
+        direct = []
+        origin = lab.GroupNetworkLabTests._start_upstream(self, b'direct route', visits=direct)
+        suffix = origin.rsplit(':', 1)[1]
+        urls = [f'http://{name}.example.test:{suffix}/probe' for name in ('docs', 'own', 'miss')]
+        prefs = {
+            'marionette.port': 0, 'network.dns.forceResolve': '127.0.0.1', 'network.trr.mode': 5,
+            'network.proxy.type': 2, 'network.proxy.autoconfig_url': pac.as_uri(),
+            'network.proxy.failover_direct': False, 'network.proxy.no_proxies_on': '',
+            'network.proxy.allow_hijacking_localhost': False, 'network.captive-portal-service.enabled': False,
+            'network.connectivity-service.enabled': False, 'browser.shell.checkDefaultBrowser': False,
+            'browser.aboutwelcome.enabled': False, 'browser.newtabpage.enabled': False,
+            'network.prefetch-next': False, 'network.dns.disablePrefetch': True,
+            'datareporting.healthreport.uploadEnabled': False, 'network.http.speculative-parallel-limit': 0,
+        }
+        (profile / 'user.js').write_text(''.join(
+            f'user_pref("{key}", {json.dumps(value)});\n' for key, value in prefs.items()), encoding='utf-8')
+        with subprocess.Popen([os.environ['PWB_EXTENSION_FIREFOX'], '-no-remote', '-headless',
+                               '-marionette', '-profile', str(profile), 'about:blank']) as browser:
+            try:
+                port = profile / 'MarionetteActivePort'
+                deadline = time.monotonic() + 30
+                while not (port.is_file() and port.read_text().strip()):
+                    if browser.poll() is not None or time.monotonic() >= deadline:
+                        self.fail('Firefox did not open its temporary WebDriver session')
+                    time.sleep(0.1)
+                address = ('127.0.0.1', int(port.read_text()))
+                with socket.create_connection(address, timeout=30) as conn, conn.makefile('rb') as stream:
+                    self.assertEqual(marionette_message(stream)['applicationType'], 'gecko')
+
+                    def command(number, name, **params):
+                        request = json.dumps([0, number, name, params]).encode()
+                        conn.sendall(str(len(request)).encode() + b':' + request)
+                        kind, reply, error, result = marionette_message(stream)
+                        self.assertEqual((kind, reply, error), (1, number, None))
+                        return result
+
+                    session = command(1, 'WebDriver:NewSession')
+                    self.assertTrue(profile.samefile(session['capabilities']['moz:profile']))
+                    self.assertFalse(session['capabilities']['acceptInsecureCerts'])
+                    print('Firefox', session['capabilities']['browserVersion'])
+                    command(2, 'WebDriver:Navigate', url=urls[0])
+                    self.assertIn('GET ' + urls[0] + ' HTTP/1.1', self.via)
+                    self.assertEqual(direct, [])
+                    command(3, 'WebDriver:Navigate', url=urls[1])
+                    self.assertIn('GET /probe HTTP/1.1', direct)
+                    # Verify the browser never silently retries an unlisted test
+                    # address directly when the PAC points at the unused port.
+                    request = json.dumps([0, 4, 'WebDriver:Navigate', {'url':urls[2]}]).encode()
+                    conn.sendall(str(len(request)).encode() + b':' + request)
+                    kind, reply, error, _ = marionette_message(stream)
+                    self.assertEqual((kind, reply), (1, 4))
+                    self.assertIsNotNone(error)
+                    self.assertEqual(direct.count('GET /probe HTTP/1.1'), 1)
+                    self.assertFalse(any('miss.example.test' in line for line in self.via))
+                    command(5, 'Marionette:Quit', flags=['eForceQuit'])
+                browser.wait(timeout=15)
+            finally:
+                if browser.poll() is None:
+                    browser.kill()
