@@ -202,7 +202,7 @@ def _policy(wb, config, minimum):
     return policy, denylist
 
 
-def _cached_measurements(conn, identity, members, window, now, *, compact=True):
+def _cached_measurements(conn, identity, members, window, valid_after, *, compact=True):
     """The current result key has at most one row per selected endpoint."""
     marks, ids = window
     # The same read transaction already bound each ID to its canonical
@@ -213,7 +213,7 @@ def _cached_measurements(conn, identity, members, window, now, *, compact=True):
               AND r.access_id=? AND r.access_revision=? AND r.endpoint_id IN ({marks})
               {engine._KEEP_POSSIBLY_FRESH}"""
     params = (identity.profile_id, identity.profile_id, identity.profile_revision,
-              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision, *ids, now - 1)
+              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision, *ids, valid_after - 1)
     long_digits = engine._long_integer_pattern()
     for address, raw, endpoint, short in conn.execute(sql, params):
         if raw is None or members.get(endpoint) != address:
@@ -227,12 +227,14 @@ def _cached_measurements(conn, identity, members, window, now, *, compact=True):
 
 
 def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *,
-             poll=None, members=None, cutoff=None, include_latency=False, type_evidence=None):
+             poll=None, members=None, cutoff=None, include_latency=False, type_evidence=None, min_valid_seconds=0):
     if not selected:
         return
     compact = type_evidence is None
     if members is not None:
-        rows = _cached_measurements(wb.conn, identity, members, window, now, compact=compact)
+        # A unique measurement already too short at the start cannot meet
+        # the stricter deadline at delivery, even if its check is future-dated.
+        rows = _cached_measurements(wb.conn, identity, members, window, now + min_valid_seconds, compact=compact)
     else:
         rows = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
                                            frozen=selected, compact=compact, window=window, fresh_at=now)
@@ -268,7 +270,8 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         yield item
 
 
-def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=None):
+def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=None,
+                       bounds=None, by_address=False):
     """Stop at the eligible prefix without building a job queue."""
     # One ordered range includes aliases (socks5 and socks5h). The exact
     # protocol and canonical identity are still checked by _eligible_member.
@@ -280,7 +283,7 @@ def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=
     # Use canonical order directly for dense ranges. Small, sparse collections
     # should sort their own members instead of probing unrelated endpoints.
     metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
-    if engine._prefer_protocol_index(conn, args.collection, [pattern]):
+    if by_address or engine._prefer_protocol_index(conn, args.collection, [pattern]):
         # Reject known country mismatches before looking up membership and access.
         source = f'endpoints e {metadata} CROSS JOIN membership m ON m.endpoint_id=e.id'
     else:
@@ -291,7 +294,13 @@ def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=
     if after is not None:
         query += ' AND e.canonical > ? AND m.added_at <= ?'
         params.extend((after, added_by))
-    if pattern != '*':
+    if bounds is not None:
+        # A versioned preview already established the exact address range.
+        # Avoid letting a broader protocol index range override these bounds.
+        query += (' AND e.canonical BETWEEN (SELECT canonical FROM endpoints WHERE id=?)'
+                  ' AND (SELECT canonical FROM endpoints WHERE id=?)')
+        params.extend(bounds)
+    elif pattern != '*':
         query += ' AND e.canonical GLOB ?'
         params.append(pattern)
     if countries:
@@ -343,6 +352,7 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
             cutoff = best[-1]['valid_until'] if len(best) == args.want else None
             rows = _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
                             members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
+                            min_valid_seconds=min_valid_seconds,
                             type_evidence=(lambda row: type_evidence(row, config['targets'])) if type_evidence else None)
             best = heapq.nsmallest(args.want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
         # A long read must not return an address already expired at delivery.
