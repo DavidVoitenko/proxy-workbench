@@ -34,6 +34,8 @@ proxy-workbench
 
 **Рабочая ветка.** В «Как это работает → Уведомления о версиях» можно включить [проверку локального подписанного каталога](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#signed-catalog-notifications) раз в сутки. После проверки локального каталога можно нажать **Скачать и проверить**. Сверьте версию, размер и имя файла. Для проверки происхождения нужен настроенный GitHub CLI (`gh`). Установщик сохраняется в `updates/`, запускать его надо отдельно. В подписанной версии для Mac выберите [Проверить подпись macOS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-macos-disk-image) для файла DMG. Может потребоваться связь с Apple.
 
+**Рабочая ветка.** Для подписанного приложения Windows доступна отдельная [проверка Authenticode](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-windows-installer). В CLI можно [получить выпуск с подтверждённого зеркала](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-and-check-a-release). Установщик не запускается.
+
 <a id="check"></a>
 
 ## Первая проверка
@@ -69,6 +71,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** Если проверка должна идти только в одной сети, [ограничьте личное расписание на час](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#limit-an-existing-personal-schedule-to-one-network). При потере доверия планировщик остановит его проверку. Ручной запуск и другие расписания останутся доступны. Для [порта одного устройства](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes) можно отдельно разрешить паузу при смене сети и возобновление после возврата. Пауза с телефона остаётся в силе. В Linux при смене интерфейса Ethernet или IP шлюза проверка приостанавливается даже при прежнем MAC.
 
+**Рабочая ветка.** Если несколько личных прокси подряд перестали отвечать, проверьте сеть и [продолжите незавершённые проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.ru.md#как-продолжить-прерванную-проверку). Чтобы оценить устойчивые отказы, запустите [предпросмотр возможных замен](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#run-the-preview) без обращения к поставщику.
+
 **Рабочая ветка.** Для порта устройства теперь можно выбрать несколько [доверенных сетей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes). Автоматический возврат разрешите только в нужных сетях. Ручная остановка остаётся в силе.
 
 **Рабочая ветка.** При [продолжении проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) сохраняйте прежние параметры. Полностью обработанные источники пропускаются. Для [переноса одной привязки Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#schedule-one-approved-move) проверьте снимок и подтвердите конкретный адрес.
@@ -88,6 +92,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 В [расширении браузера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gateway-lan.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
 
 **Рабочая ветка.** Для [одной доверенной команды CI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command) выберите остановленную группу. Укажите разрешённые имена, лимит байтов и время работы. Команда `allowlist-from-usage run` применяет эти ограничения к трафику через временный порт. По умолчанию правила не охватывают прямые подключения. В Linux для доверенного задания с HTTPS включите [изоляцию процессов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-private-networking-on-linux) и [проверку адресов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) флагами `--strict-linux --public-dns`. В этом режиме обычный HTTP отклоняется.
+
+**Рабочая ветка.** Чтобы направить одну программу через свой WireGuard, используйте [отдельный порт](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#use-several-profiles-or-existing-group-ports) из пакета Python на Linux или macOS. Укажите точные разрешённые назначения. Клиент подключается с временным паролем к 127.0.0.1. Системные маршруты остаются прежними.
 
 **Рабочая ветка.** В [DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-one-selection-for-the-gateway-and-mihomo) один замер выбирает сервер DoT или DoH для профиля Mihomo и [личного порта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resolve-the-personal-proxy-over-dot-or-doh). Для каждой программы подтвердите использование выбранного сервера отдельно.
 
@@ -113,6 +119,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 **Рабочая ветка.** [Поиск в личной коллекции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) использует имеющийся индекс адресов и пропускает посторонние записи при обновлении выдачи. Если провайдер ограничил частоту запросов, проверьте срок ожидания. Когда счётчик работающего устройства нельзя прочитать, приложение отмечает его как недоступный.
 
 Чтобы прочитать свежие результаты без новой проверки, используйте [запрос к сохранённым данным](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches) или добавьте `--cached-only` к `quick-find`. Параметр `--min-valid-seconds 120` оставит результаты со сроком действия больше двух минут. Недобор адресов не запускает повторную проверку.
+
+**Рабочая ветка.** При повторном запросе той же выборки передайте прежний `ETag` в `If-None-Match`. При ответе 304 сохраните данные первого ответа. Для своего сервиса можно [разрешить повторное подключение к локальному шлюзу](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#optional-connection-retries) до отправки запроса.
 
 **Рабочая ветка.** Чтобы несколько процессов одного агента расходовали [общий лимит MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts), создайте файл один раз через `--init-budget` и передавайте тот же путь в `--budget-file`. Перезапуск не восстанавливает запас байтов.
 
@@ -173,6 +181,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Рабочая ветка.** В Linux с NetworkManager можно включить [временный WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-profile.md#временный-wireguard-в-desktop-linux) в разделе «Шлюз». Задайте `PROXY_WORKBENCH_HOST_VPN=1` до запуска. Подтверждение подключения может изменить маршруты и DNS всего компьютера.
 
 **Рабочая ветка.** В разделе «Источники» откройте настройку VPN и создайте приглашение по HTTPS. Чтобы [показать свои снимки на телефоне](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#invitation-pictures), приложите их до передачи ссылки. Их увидит первый получатель, активировавший приглашение.
+
+**Рабочая ветка.** Перед сохранением файла можно [сверить версии с установленным ядром](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#create-a-snapshot-from-the-installed-server-core). Выбирая [прямые исключения для своих сайтов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/country-routes.ru.md#как-подключаться-к-своим-сайтам-напрямую), подтвердите показ IP вашей сети. [Отдельная выгрузка UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#separate-measured-exports) использует измеренный адрес.
 
 **Рабочая ветка.** В настройке VPN [проверьте до трёх портов с телефона](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#check-up-to-three-ports-on-the-same-server) по одной ссылке. Понадобятся частный HTTPS-адрес, настроенные порты и согласие получателя. Для WhatsApp доступен [отдельный запуск на своём сервере Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/whatsapp-proxy.md#review-and-start).
 

@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Use an approved private WireGuard profile on a dedicated local port from the Python CLI on Linux or macOS. Review explicit DIRECT exceptions and bind UDP exports to checked IPv4 addresses.
+- Pause manual checks on correlated loss of connectivity, retain uncertain entries for recovery and review provider replacements offline. Linux Desktop can consume native system sleep and network events.
+- Revalidate unchanged saved matches using an ETag. Optionally retry a failed TCP connection to the same local listener before a signed request.
+- Compare device profiles with an installed core, fetch releases from approved mirrors and verify a Windows installer against the running signed application.
+
 - Reuse an idle SQLite reader for paginated job events and results. Compare provider inventories in batches and show IPv6 target evidence separately from exit addresses.
 - Choose one encrypted DNS server for Mihomo and a personal gateway, approve several trusted networks per port and review up to three owner-operated HTTPS ports from a phone.
 - Run the pinned WhatsApp chat proxy on a private Linux host and generate an offline setup guide after Docker reports the container healthy.

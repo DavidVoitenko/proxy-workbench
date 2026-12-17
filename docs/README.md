@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Run dedicated WireGuard ports](wireguard-port.md#use-several-profiles-or-existing-group-ports), [use measured UDP exports](vpn-devices.md#separate-measured-exports) or [review direct site exceptions](country-routes.ru.md#как-подключаться-к-своим-сайтам-напрямую).
+- [Resume personal checks after an outage](personal.md#continue-an-interrupted-manual-check), [review replacement candidates](provider-replacement.md#run-the-preview) or [poll saved matches conditionally](api.md#read-saved-private-matches).
+- [Check the local server core](device-bundle.md#create-a-snapshot-from-the-installed-server-core), [fetch signed Desktop files from mirrors](update-mirrors.md#fetch-and-check-a-release) or [check Authenticode](update-preflight.md#verify-a-windows-installer).
+
 - [Check several HTTPS ports from a phone](vpn-share-tls.md#check-up-to-three-ports-on-the-same-server), [review a data release in Desktop](asset-catalog.md#review-a-local-release-in-desktop) or [select trusted networks for a device port](trusted-networks.md#pause-a-personal-gateway-when-the-network-changes).
 - [Start the WhatsApp service on a private host](whatsapp-proxy.md#review-and-start), [choose DNS for two clients](dns-lab.md#save-one-selection-for-the-gateway-and-mihomo) or [filter by IPv6 target evidence](personal-history.md#ipv6-for-a-selected-target).
 - [Archive a collection report](export-events.md#archive-reports-for-one-collection), [pull approved Docker Hub blobs](oci-cache.md#approve-docker-hub-blob-storage) or [stage the WinGet catalog offline](package-managers.md#stage-and-check-a-winget-catalog-offline).

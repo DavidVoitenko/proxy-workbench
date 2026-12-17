@@ -34,6 +34,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** In **How it works → Version notifications**, you can [check a local signed catalog](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#signed-catalog-notifications) once a day. After checking a local catalog, choose **Download and verify**. Confirm the version, size and filename. Origin checks require a configured GitHub CLI (`gh`). Workbench saves the installer in `updates/`. Installation is a separate step. In a signed Mac build, choose [Verify macOS signature](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-macos-disk-image) for a DMG. macOS may contact Apple.
 
+**Source checkout.** For a signed Windows app, use the separate [Authenticode check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-windows-installer). The CLI can [fetch a release from an approved mirror](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-and-check-a-release) without starting an installer.
+
 <a id="check"></a>
 
 ## First check
@@ -69,6 +71,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 **Source checkout.** If a check should run only on one network, [restrict its personal schedule for one hour](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#limit-an-existing-personal-schedule-to-one-network). Losing trust stops that schedule’s check. Other schedules and manual checks remain available. For [one device port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes), you can separately allow pausing when the network changes and resuming when it returns. A pause requested on the phone stays in force. On Linux, changing the Ethernet interface or gateway IP pauses the check even if the gateway MAC stays the same.
 
+**Source checkout.** If several personal proxies stop responding in sequence, check your connection and [resume unfinished checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#continue-an-interrupted-manual-check). For persistent failures, [preview replacement candidates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#run-the-preview) without contacting the provider.
+
 **Source checkout.** You can select several [trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes) for a device port. Allow automatic return only on the networks you choose. Manual stops stay in force.
 
 **Source checkout.** When [resuming a check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), keep the same inputs to skip completed sources. To [move one Webshare IP authorization](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#schedule-one-approved-move), review the snapshot and approve the exact address.
@@ -88,6 +92,8 @@ An owner can [let one phone choose a country](https://github.com/DavidVoitenko/p
 In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/browser-extension.md#optional-manual-ip-measurement), request an IP check only after selecting the group. Disconnecting clears the result. For [LAN access](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gateway-lan.md), use a separate password and check the selected network again after sleep or an address change.
 
 **Source checkout.** To [run one trusted CI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command), choose a stopped group and specify the allowed hostnames, byte limit and timeout. `allowlist-from-usage run` limits traffic through the temporary port. By default the rules exclude direct connections. For trusted HTTPS jobs on Linux, combine [process isolation](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-private-networking-on-linux) and [destination checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) with `--strict-linux --public-dns`. This mode rejects plain HTTP forwarding.
+
+**Source checkout.** To use your own WireGuard profile for one application, start a [dedicated port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#use-several-profiles-or-existing-group-ports) from the Python package on Linux or macOS. Approve exact destinations and connect the client to 127.0.0.1 with the temporary password. System routes remain unchanged.
 
 **Source checkout.** In [DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-one-selection-for-the-gateway-and-mihomo), one comparison selects a DoT or DoH server for both Mihomo and a [personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resolve-the-personal-proxy-over-dot-or-doh). Approve the selection separately in each client.
 
@@ -113,6 +119,8 @@ For HTTP 403, check the key's permissions and collection. For a lost response to
 **Source checkout.** [Private search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) uses existing per-address indexes to avoid reading the entire access history on each refresh. If a provider limits requests, check the next retry time before refreshing. A missing live device counter is shown as unavailable.
 
 To read fresh results without starting another check, use [the saved matches endpoint](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches) or add `--cached-only` to `quick-find`. For example, `--min-valid-seconds 120` keeps results with more than two minutes of validity left. A short list does not trigger a retry.
+
+**Source checkout.** When polling the same selection, send its previous `ETag` in `If-None-Match`. Keep the original data on a 304. For your own service, you can [allow another connection attempt to the local gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#optional-connection-retries) before sending a request.
 
 **Source checkout.** To [share an MCP budget](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts) across processes for a single agent, create the file once with `--init-budget` and use the same path for `--budget-file` in each process. Restarting does not renew the byte allowance.
 
@@ -173,6 +181,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 **Source checkout.** On Linux with NetworkManager, set `PROXY_WORKBENCH_HOST_VPN=1` before launch to enable [temporary WireGuard profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-profile.md#временный-wireguard-в-desktop-linux) in **Gateway**. Confirming a connection can change system routes and DNS.
 
 **Source checkout.** Open **Sources → VPN setup** and create an HTTPS invitation. To [include your screenshots](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#invitation-pictures), attach them before sharing the link. The first person to activate the invitation receives the images.
+
+**Source checkout.** Before saving a file, [check versions against the installed core](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#create-a-snapshot-from-the-installed-server-core). Review [direct connections for your own sites](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/country-routes.ru.md#как-подключаться-к-своим-сайтам-напрямую) and confirm exposure of your IP. [Separate UDP exports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#separate-measured-exports) use the measured address.
 
 **Source checkout.** In VPN setup you can [check up to three ports from a phone](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#check-up-to-three-ports-on-the-same-server) with one link. This requires a private HTTPS address, configured ports and recipient approval. For WhatsApp, [start the dedicated service on your Linux host](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/whatsapp-proxy.md#review-and-start).
 

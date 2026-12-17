@@ -15,6 +15,17 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
+`wireguard-port` passes your reviewed configuration to a local copy of the
+pinned core through stdin. The original file stays on disk. Keep the port
+password private. The core can exchange traffic with your selected peer.
+An application using its own DNS can still disclose hostnames. A DIRECT
+exception in a device file exposes the network address of the client to
+the selected site.
+
+The optional update mirror command contacts only the selected cloud
+buckets. Windows may contact certificate services during Authenticode
+verification. A provider replacement review reads local evidence only.
+
 The optional WhatsApp command uses a locally installed, digest-pinned
 `facebook/whatsapp_proxy` image. Starting the container allows it to
 contact WhatsApp and exposes chat and media ports on one private host
