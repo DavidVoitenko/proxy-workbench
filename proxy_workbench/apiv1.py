@@ -1216,6 +1216,9 @@ class Route:
                      'budget': {'type': 'object', 'additionalProperties': {'type': 'number'}}}
             out['responses']['200']['content']['application/json']['schema'].update(
                 required=list(props), properties=props)
+            props.update(advance_from={'type': 'string', 'pattern': '^job-[0-9a-f]{16}$'},
+                         carried=count, queue_want=count,
+                         budget_remaining={'type': 'object', 'additionalProperties': {'type': 'number'}})
         if self.operation == 'jobs.progress':
             out['parameters'] = [{
                 'name': 'ids', 'in': 'query', 'required': True, 'style': 'form', 'explode': False,
@@ -1278,6 +1281,11 @@ class Route:
         if self.operation == 'checks.plan':
             notes.append('Requires jobs.submit and read.results. No probes or source requests. '
                          'Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run.')
+        if self.operation in ('checks.plan', 'checks.run'):
+            advance = out['requestBody']['content']['application/json']['schema']['properties']['advance_from']
+            advance.update(pattern='^job-[0-9a-f]{16}$',
+                           description='Last completed private queue. Repeat the original plan options. '
+                           'Requires jobs.read, a new preview and confirmation. Shares the original budget.')
         if self.mutating:
             notes.append('mutation: Idempotency-Key is required, If-Match or body revision '
                          'guards concurrent changes')
@@ -1408,6 +1416,7 @@ RUN_BODY = CHECK_REUSE_BODY + (
     Field('require_robots', 'bool', allow_bool_strings=False),
     Field('private_find', 'bool', allow_bool_strings=False),
     Field('plan_id', max_len=48),
+    Field('advance_from', max_len=20),
     Field('confirm_plan', 'bool', allow_bool_strings=False),
     Field('countries', 'string', max_len=512),
     Field('no_sources', 'bool', allow_bool_strings=False),
@@ -1418,6 +1427,7 @@ RUN_BODY = CHECK_REUSE_BODY + (
                                             Field('max_items', 'int', minimum=1))),
 )
 PRIVATE_PLAN_BODY = (
+    Field('advance_from', max_len=20),
     Field('private_find', 'bool', allow_bool_strings=False),
     Field('no_sources', 'bool', allow_bool_strings=False),
     COLLECTION_FIELD, Field('profile_id', max_len=128), Field('profile_revision', 'int', minimum=1, maximum=2**31 - 1),
@@ -2521,6 +2531,8 @@ class ApiV1:
                     _guard_scope(principal, receipt)
                     if receipt.get('plan_confirmed') is True:
                         require_permission(principal, 'read.results', self.clock())
+                        if 'advance_from' in receipt:
+                            require_permission(principal, 'jobs.read', self.clock())
                         if principal.kind != 'api_key':
                             raise ApiError('E_AUTH_PERMISSION', status=403)
                 return cached

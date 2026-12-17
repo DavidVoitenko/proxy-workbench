@@ -19,6 +19,10 @@ Obtain these values through a trusted channel independent of the mirrors.
   A checksum of the installer or of a data catalog cannot be used here.
 
 Choose a dedicated private cache outside the application and data directories.
+For the [Desktop controls](#check-the-cache-in-desktop), use exactly the
+home folder path shown below. In PowerShell, the same path is
+`"$HOME/.proxy-workbench-desktop-updates"`. Other private caches work with
+[CLI staging](#stage-the-release-for-desktop).
 Replace the example buckets with one to three approved, distinct public buckets
 in priority order. Workbench supplies no hosted mirrors. A normal release may
 have no signed catalog.
@@ -28,14 +32,17 @@ proxy-workbench update-preflight \
   --fetch-version "${VERSION:?stable version required}" \
   --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
   --confirm-sha256 "${CATALOG_SHA256:?catalog digest required}" \
-  --cache ./desktop-updates \
+  --cache "$HOME/.proxy-workbench-desktop-updates" \
   --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket
 ```
 
 On success the JSON report has `ok: true`, `code: "update_fetched"` and
 `applied: false`. Check `version`, `key_id` (the SHA-256 of the raw public key),
 `catalog_sha256`, `artifact`, `size` and the installer's `sha256`. Both files
-appear together in `desktop-updates/vVERSION/` in one exclusive rename.
+appear together in `vVERSION/` inside the cache in one exclusive rename.
+In the Desktop cache only, the same operation also saves the independently
+supplied catalog digest as `updates.json.sha256`. Keep your separate record
+of this value and the fetch report for comparison.
 The command never overwrites a release.
 
 The client checks the catalog hash, the Ed25519 signatures of the catalog
@@ -43,6 +50,44 @@ and **every** pointer, the requested version, the host target and this build's
 supported data schema before requesting the installer. It checks the signed
 size, SHA-256 and basic PE or UDIF header on disk before publishing. The signed
 GitHub URLs must match the official release names. The client never follows them.
+
+## Check the cache in Desktop
+
+The installed, non-portable macOS and Windows apps can stage the release
+without a second command. On Windows, both the CLI and Desktop must be
+built with Python 3.13 or later for private directory creation. If an older
+Desktop reports `private_storage_unavailable`, use a supported CLI to stage
+the files with Desktop closed. Fetch under the same user account.
+Save the independently verified public key as
+[`DATA/update-publisher.pub`](update-preflight.md#signed-catalog-notifications).
+Use the same data folder for both launches. Keep other database writers stopped.
+
+1. Open **How it works → Version notifications → Signed desktop catalog**.
+   Turn off daily GitHub **catalog** checks before using the local source.
+   Choose **Check mirror cache**. This checks only the highest release in
+   `~/.proxy-workbench-desktop-updates`. It checks the saved digest, the
+   publisher’s signatures, this computer’s target and the local package bytes.
+   The running database is not inspected. No network request or installation
+   starts. A conflicting catalog or package in `DATA/updates/` blocks copying.
+2. Compare the version, platform, filename, size, Ed25519 key ID and both
+   SHA-256 digests with your independent records and the fetch report.
+   Stop on any difference. Choose **Quit and copy for verification** and
+   confirm only when ready to disconnect clients and stop jobs. Cancel keeps
+   Desktop running. Approval applies to this check only and expires in 24 hours.
+3. Wait for the result dialog. After normal shutdown the app runs the same
+   offline checks and copy as [CLI staging](#stage-the-release-for-desktop).
+   A busy, missing or incompatible database blocks the copy. A changed package
+   or different catalog cannot replace the approved release. If the check
+   fails or no result appears, keep the installer closed and use the CLI
+   staging command below with the original digest to diagnose or retry.
+4. After `update_staged`, reopen Desktop yourself. Choose **Check catalog**,
+   compare the release again and choose **Verify local package**. Confirm the
+   native signature check separately. The platform restrictions below still
+   apply. A cache check grants no permission to install or open the package.
+
+For a cache from an older CLI without the saved digest, use the next command
+with your independent record. Never derive a replacement digest from a
+download you are trying to authenticate.
 
 ## Stage the release for Desktop
 
@@ -58,7 +103,7 @@ folder containing your database. The cache and data folder must be separate.
 proxy-workbench update-preflight \
   --stage-version "${VERSION:?stable version required}" \
   --confirm-sha256 "${CATALOG_SHA256:?catalog digest required}" \
-  --cache ./desktop-updates --data /local/offline-data
+  --cache "$HOME/.proxy-workbench-desktop-updates" --data /local/offline-data
 ```
 
 This command authorizes copying only. It runs the signed catalog preview again
@@ -107,7 +152,7 @@ Stop Desktop and all database writers, then preview the two saved files against
 the stopped data directory. Replace the sample data path with your own.
 
 ```sh
-release="./desktop-updates/v${VERSION:?stable version required}"
+release="$HOME/.proxy-workbench-desktop-updates/v${VERSION:?stable version required}"
 proxy-workbench update-preflight \
   --catalog "$release/updates.json" --release-dir "$release" \
   --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
@@ -130,6 +175,7 @@ version history. The command cannot discover the latest published version.
 | `newer_stable_version_required`, `version_not_newer` | Fetch requires a release newer than both this build and the highest saved release. Use the offline preview to recheck a saved copy. |
 | `latest_cached_version_required`, `catalog_rollback` | Check the latest signed version in this cache and the version already accepted by Desktop. Keep the existing history. |
 | `trusted_public_key_required`, `database_required`, `instance_running` | Stage against the correct stopped Desktop data directory with its existing database and independent public key. |
+| `invalid_update_history` | Preserve the damaged Desktop update history and restore a verified copy before staging. |
 | `invalid_cache`, `changed_file`, `changed_during_check` | Stop concurrent writes and check the cache. Restore the last intact backup if needed. The highest cached catalog must authenticate under the supplied key and match its folder. |
 | `catalog_mismatch`, `version_mismatch`, `publisher_key_mismatch`, `invalid_publisher_signature`, `artifact_mismatch` | Leave all files closed. Confirm the publisher, version and original catalog digest independently. |
 | `invalid_mirrors`, `download_refused`, `download_failed`, `download_timeout` | Check the approved bucket names, direct object availability and connection. Never use files from a temporary `.pwb-kit-*` directory. |

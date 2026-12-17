@@ -4,18 +4,19 @@ from __future__ import annotations
 from contextlib import closing
 import hashlib
 import json
+import re
 import secrets
 import sqlite3
 import time
 
-from . import apiv1, collection_find, db, geoip, jobrunner, jobs, quick_find
+from . import apiv1, collection_find, db, geoip, jobrunner, jobs, private_find_advance, quick_find
 from . import proxytool as engine
 from .source_assessment import Refusal
 
 
 _FIELDS = frozenset({
     'collection_id', 'profile_id', 'profile_revision', 'private_find', 'no_sources',
-    'countries', 'protocol', 'want', 'max_seconds', 'workers', 'rate', 'budget',
+    'countries', 'protocol', 'want', 'max_seconds', 'workers', 'rate', 'budget', 'advance_from',
 })
 _BUDGET = frozenset({'max_items', 'max_seconds', 'max_bytes', 'max_requests'})
 
@@ -35,7 +36,10 @@ def _options(body):
     if cap > 5000:
         raise apiv1.field_error('budget.max_items', 'at most 5000 for a private search')
     time_limits = [b['max_seconds'] for b in (body, budget) if 'max_seconds' in b]
-    options = {k: v for k, v in body.items() if k not in ('no_sources', 'private_find', 'budget', 'max_seconds')}
+    if 'advance_from' in body and not re.fullmatch('job-[0-9a-f]{16}', body['advance_from']):
+        raise apiv1.field_error('advance_from', 'expected a private search job ID')
+    options = {k: v for k, v in body.items() if k not in (
+        'no_sources', 'private_find', 'budget', 'max_seconds', 'advance_from')}
     options.update(confirm=True, deadline=min(time_limits, default=60))
     for key in ('max_requests', 'max_bytes'):
         if key in budget:
@@ -50,11 +54,14 @@ def _options(body):
     return args, cap
 
 
-def _receipt(job, total):
-    return dict(job_id=job.id, state=job.state, kind=job.kind, items=total, collection_id=job.collection_id,
-                profile_id=job.profile_id, profile_revision=job.profile_revision, no_sources=True,
-                private_find=True, want=job.scope.filters['want'], countries=job.scope.filters['countries'],
-                budget=dict(job.scope.budgets))
+def _receipt(job, total, body):
+    receipt = dict(job_id=job.id, state=job.state, kind=job.kind, items=total, collection_id=job.collection_id,
+                   profile_id=job.profile_id, profile_revision=job.profile_revision, no_sources=True,
+                   private_find=True, want=body['want'], countries=job.scope.filters['countries'],
+                   budget=dict(job.scope.budgets))
+    if 'advance_from' in body:
+        receipt.update(advance_from=body['advance_from'], queue_want=job.scope.filters['want'])
+    return receipt
 
 
 def plan(service, call):
@@ -70,7 +77,7 @@ def submit(workbench, call, *, service=None):
     """The request digest survives restarts, separately from mutable collection contents."""
     started = time.monotonic()
     body = dict(call.body)
-    confirmed = 'plan_id' in body or 'confirm_plan' in body
+    confirmed = 'plan_id' in body or 'confirm_plan' in body or 'advance_from' in body
     if confirmed:
         from . import private_find_plan
         private_find_plan.authorize(call, workbench.clock())
@@ -97,17 +104,18 @@ def submit(workbench, call, *, service=None):
                     if (old.scope.filters.get('find_request') != request_hash
                             or old.collection_id != args.collection or old.kind != 'run'):
                         raise apiv1.ApiError('E_CONFLICT_IDEMPOTENCY', status=409)
-                    receipt = _receipt(old, store.queue_progress(old)['total'])
+                    receipt = _receipt(old, store.queue_progress(old)['total'], body)
                     if confirmed:
                         receipt['plan_confirmed'] = True
                     return receipt
             prepared = None
             if confirmed:
-                prepared, lease = private_find_plan.consume(service, workbench, call, args, cap, body)
+                prepared, lease, marker, spent = private_find_plan.consume(service, workbench, call, args, cap, body)
             job, selected, _, _ = quick_find._queue(
                 workbench, args, args.countries, geo, started, api_request=request_hash,
                 idempotency_key=durable_key, max_items=cap, prepared=prepared)
             if confirmed:
+                private_find_advance.attach(store, job, marker, spent)
                 private_find_plan.before_commit(call, workbench, lease)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
@@ -116,7 +124,7 @@ def submit(workbench, call, *, service=None):
     except jobs.Validation:
         raise apiv1.field_error('profile_revision', 'saved profile or collection unavailable') from None
     jobrunner.notify_queued(workbench.db_path, job)
-    receipt = _receipt(job, len(selected))
+    receipt = _receipt(job, len(selected), body)
     if confirmed:
         receipt['plan_confirmed'] = True
     return receipt
@@ -128,7 +136,7 @@ def matches(service, store, job):
             or job.scope.filters.get('no_sources') is not True):
         raise apiv1.field_error('matches', 'requires a private_find job')
     try:
-        return collection_find._results(service, store._conn, job, now=service.clock())
+        return private_find_advance.matches(service, store, job)
     except (Refusal, jobs.Validation, ValueError):
         raise apiv1.ApiError('E_CONFLICT_REVISION', status=409) from None
 

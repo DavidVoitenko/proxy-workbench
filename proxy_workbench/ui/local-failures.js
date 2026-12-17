@@ -189,7 +189,7 @@
   }
   const batchLabel = (key, values) => uiLabel('batchHealth.' + key, values);
   function batchSignal(key) {
-    if (/^http_50[234]$/.test(key)) return 'HTTP ' + key.slice(5);
+    if (/^http_[1-5]\d\d$/.test(key)) return 'HTTP ' + key.slice(5);
     if (['unknown', 'passed', 'unstable', 'connection', 'unavailable', 'device_network'].includes(key)) return text(key);
     if (key === 'rate_limit') return t('targetHealth.rate_limit');
     if (key === 'repeated_interruption') return text('interruption');
@@ -228,7 +228,17 @@
         if (!cause && win.corroborated_target === 0) block.append(node('p', '', service(0) + ' · ' + text('pairedTarget')));
       }
       if (win.reasons.length) block.append(node('p', 'hint', win.reasons.map(batchSignal).join(' · ')));
-      block.append(node('ul', '', ...win.targets.map(row => node('li', '', service(row.target) + ' · ' + counts(row.counts)))));
+      block.append(node('ul', '', ...win.targets.map(row => {
+        const item = node('li', '', service(row.target) + ' · ' + counts(row.counts));
+        const read = row.interruption;
+        if (read) {
+          if (read.finding !== win.finding) item.append(node('div', '', batchSignal(read.finding)));
+          item.append(node('div', '', batchLabel('readRange', {count:fmt(read.attempts), low:fmt(read.min_bytes),
+            high:fmt(read.max_bytes), limit:fmt(read.limit_bytes)})));
+          if (read.direct_status) item.append(node('div', 'hint', batchLabel('directStatus', {status:read.direct_status})));
+        }
+        return item;
+      })));
       if (Object.keys(win.first_target_pairs).length) {
         block.append(node('p', 'hint', batchLabel('pairs') + ' · ' + counts(win.first_target_pairs, true)));
       }

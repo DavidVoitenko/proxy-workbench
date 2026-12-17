@@ -66,16 +66,20 @@
     }
     return row;
   }
-  function networkExits(state, description) {
+  function networkExits(state, description, updateResume) {
     const port = state.port;
-    const name = n => portText('exit') + ' #' + n;
+    const name = n => n === 'home' ? portText('home') : portText('exit') + ' #' + n;
     const pair = (index, n) => '#' + (index + 1) + ' → ' + name(n);
     if (port.routes?.length) {
       content.append(hint(port.networks.map((index, i) => pair(index, port.routes[i])).join(' · ')));
+      if (port.routes.includes('home')) content.append(hint(portText('homeHint')));
       return;
     }
     if (!port.can_route) return;
-    const group = node('fieldset', '', node('legend', '', portText('routeTitle')));
+    const group = node('fieldset', '', node('legend', '', portText('routeTitle')), hint(portText('homeHint')));
+    const pauseHere = node('input');
+    pauseHere.type = 'checkbox';
+    pauseHere.autocomplete = 'off';
     const selectors = port.networks.map(index => {
       const field = node('select');
       field.autocomplete = 'off';
@@ -84,23 +88,30 @@
       for (const entry of port.exits) {
         field.add(new Option(name(entry.number) + ' · 127.0.0.1:' + entry.port, String(entry.number)));
       }
+      field.add(new Option(name('home'), 'home'));
       field.disabled = current;
       if (current) field.value = String(port.exit);
       group.append(node('label', '', '#' + (index + 1) + ' ', field));
+      if (current) group.append(node('label', '', pauseHere, ' #' + (index + 1) + ' ' + name('home')));
       return field;
     });
     const apply = button(portText('route'), () => {
-      const exits = selectors.map(field => Number(field.value));
+      const exits = selectors.map(field => field.value === 'home' ? 'home' : Number(field.value));
       const pairs = port.networks.map((index, i) => pair(index, exits[i]));
-      if (window.confirm([portText('routeConfirm'), description, ...pairs].join('\n'))) {
+      const prompt = exits.includes('home')
+        ? [portText('homeConfirm'), portText('homeHint'), '127.0.0.1:' + port.number]
+        : [portText('routeConfirm'), description];
+      if (window.confirm([...prompt, ...pairs].join('\n'))) {
         request({action:'route-port', confirm:true, revision:state.revision, port:port.number,
           rules:port.networks, exits});
       }
     });
     const update = () => {
+      selectors[port.networks.indexOf(port.rule)].value = pauseHere.checked ? 'home' : String(port.exit);
+      updateResume(selectors.some(field => field.value === 'home'));
       apply.disabled = selectors.some(field => !field.value) || new Set(selectors.map(field => field.value)).size < 2;
     };
-    for (const field of selectors) field.addEventListener('change', update);
+    for (const field of [...selectors, pauseHere]) field.addEventListener('change', update);
     update();
     group.append(apply);
     content.append(group);
@@ -117,9 +128,10 @@
     const list = (key, indices) => portText(key) + ' ' + indices.map(i => '#' + (i + 1)).join(', ');
     if (port.rule !== null) parts.push(text('Current') + ' #' + (port.rule + 1));
     if (port.phone) parts.push(portText('phone'));
-    if (port.exit) parts.push(portText('exit') + ' #' + port.exit);
+    if (port.routes?.[port.networks.indexOf(port.rule)] === 'home') parts.push(portText('home'));
+    else if (port.exit) parts.push(portText('exit') + ' #' + port.exit);
     if (port.remaining !== null) {
-      if (port.networks?.length) parts.push(list('available', port.networks));
+      if (port.networks?.length && !port.routes?.length) parts.push(list('available', port.networks));
       if (port.returns?.length) parts.push(list('returns', port.returns));
       parts.push(port.paused || port.phone ? t('sched.paused') : t('sched.enabled'));
       parts.push(portText(port.auto ? 'auto' : 'manual'));
@@ -166,17 +178,23 @@
       }
     }));
     if (port.can_limit) row.append(action('limit'));
-    if (port.can_resume) {
-      const resume = action('resume');
-      const update = () => { resume.disabled = boxes.length > 0 && !boxes.some(box => box.checked); };
-      for (const box of boxes) box.addEventListener('change', update);
-      update();
+    const resume = port.can_resume && action('resume');
+    let hasHome = false;
+    const updateResume = () => {
+      resume.disabled = hasHome || (boxes.length > 0 && !boxes.some(box => box.checked));
+    };
+    if (resume) {
+      for (const box of boxes) box.addEventListener('change', updateResume);
+      updateResume();
       row.append(resume);
     }
     if (port.revocation) row.append(action('revoke'));
     content.append(row);
     if (port.can_limit) content.append(hint(portText('exitHint')));
-    networkExits(state, description);
+    networkExits(state, description, selected => {
+      hasHome = selected;
+      updateResume();
+    });
     if (port.remaining === 0) content.append(hint(portText('ended')));
     if (port.remaining === null && !port.can_limit && !port.phone) content.append(hint(portText('watch')));
   }

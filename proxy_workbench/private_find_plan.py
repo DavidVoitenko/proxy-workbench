@@ -10,7 +10,7 @@ import secrets
 import sqlite3
 import time
 
-from . import apiv1, core, geoip, jobs, proxytool as engine, quick_find
+from . import apiv1, core, geoip, jobs, private_find_advance, proxytool as engine, quick_find
 from .source_assessment import Refusal
 
 
@@ -21,6 +21,8 @@ def _encoded(value):
 def authorize(call, now):
     for permission in ('jobs.submit', 'read.results'):
         apiv1.require_permission(call.principal, permission, now)
+    if 'advance_from' in call.body:
+        apiv1.require_permission(call.principal, 'jobs.read', now)
     if call.principal.kind != 'api_key':
         raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
     apiv1.require_scope(call.principal, 'collection', call.body.get('collection_id'))
@@ -35,10 +37,12 @@ def _binding(call, token):
     return hashlib.sha256(_encoded([call.principal.key_id, token])).digest()
 
 
-def _members(wb, args, cap, deny, digest, deadline, *, geo=None, by_address=False):
+def _members(wb, args, cap, deny, digest, deadline, *, geo=None, by_address=False, offset=0):
     """Keep only the approved prefix in memory, but account for every exclusion."""
     skipped = dict(origin=0, restricted_access=0, invalid=0, protocol=0,
                    unknown_country=0, country=0, denied=0, max_items=0)
+    if offset:
+        skipped['previous'] = 0
     items, selected = [], {}
     total = 0
     restricted_sql = quick_find._restricted_member_sql(wb.conn)
@@ -82,6 +86,9 @@ def _members(wb, args, cap, deny, digest, deadline, *, geo=None, by_address=Fals
             skipped['unknown_country' if not country else 'country'] += 1
         elif denied and denied(address):
             skipped['denied'] += 1
+        elif offset:
+            skipped['previous'] += 1
+            offset -= 1
         elif len(items) >= cap:
             skipped['max_items'] += 1
         else:
@@ -134,12 +141,28 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
             if (config.get('reputation') or {}).get('local_enabled', True) else None)
     engine._require_readable_denylist(deny)
     db = wb.db_path.stat()
-    digest = hashlib.sha256(_encoded([body, db.st_dev, db.st_ino, created, raw, config,
-                                      deny.digest if deny is not None else None]))
+    revision = wb.conn.execute('SELECT revision FROM collections WHERE id=?', (args.collection,)).fetchone()[0]
+    original = {key: value for key, value in body.items() if key != 'advance_from'}
+    binding = hashlib.sha256(_encoded([call.principal.key_id, original, db.st_dev, db.st_ino,
+                                       created, revision, raw, config, deny.digest if deny is not None else None]))
+    digest = binding.copy()
+    digest.update(_encoded(body))
+    limits = quick_find._search_limits(args, cap)
+    if named is not None:
+        for key, bound in (('max_requests', named.budget.max_probes), ('max_seconds', named.budget.max_duration_s)):
+            if bound is not None:
+                limits[key] = min(limits[key], bound)
+    marker = dict(binding=binding.hexdigest(), want=args.want)
+    offset, carried, spent = 0, [], None
+    if 'advance_from' in body:
+        marker['previous'] = body['advance_from']
+        parent, offset, carried, spent = private_find_advance.previous(
+            wb, marker['previous'], args, marker['binding'], limits, now, deadline)
+        digest.update(_encoded(carried))
     geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if args.countries else None
     # GeoIP can change outside SQLite. The ordered prefix reader also does
     # not apply a denylist, so use the full pass whenever rules are active.
-    simple = geo is None and not (deny and deny.rules)
+    simple = not offset and geo is None and not (deny and deny.rules)
     if simple and previous is not None:
         member_hash, total, excluded = previous
         members, selected = quick_find._cached_candidates(wb.conn, args, args.countries, None, cap)
@@ -154,24 +177,25 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
             'SELECT 1 FROM endpoints LIMIT 1 OFFSET ?', (2 * size,)).fetchone()
         member_digest = hashlib.sha256()
         total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline,
-                                                  geo=geo, by_address=by_address)
+                                                   geo=geo, by_address=by_address, offset=offset)
         if by_address and total != size:
             # A dangling membership has no index entry. Rebuild the digest
             # with the original LEFT JOIN so it still counts as invalid.
             member_digest = hashlib.sha256()
-            total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline, geo=geo)
+            total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline,
+                                                       geo=geo, offset=offset)
         member_hash = member_digest.digest()
+    marker['members'] = member_hash.hex()
+    if offset and (not items or marker['members'] != parent.get('members')):
+        raise private_find_advance.conflict()
     digest.update(member_hash)
     # Bind the actual ordered queue independently of how the prefix was read.
     digest.update(_encoded([(item.endpoint_id, address, country)
                             for item, (address, country) in zip(items, selected.items(), strict=True)]))
     evidence, expires = _evidence(wb, args, config, minimum, deny, items, selected, digest, now, deadline)
-    limits = quick_find._search_limits(args, cap)
-    if named is not None:
-        for key, bound in (('max_requests', named.budget.max_probes), ('max_seconds', named.budget.max_duration_s)):
-            if bound is not None:
-                limits[key] = min(limits[key], bound)
-    reusable = min(args.want, evidence['fresh_pass'])
+    if carried:
+        expires = min(expires, min(item['valid_until'] for item in carried))
+    reusable = min(args.want, len(carried) + evidence['fresh_pass'])
     missing = args.want - reusable
     pending = len(items) - evidence['fresh_pass'] - evidence['fresh_rejected']
     report = dict(private_find=True, no_sources=True, collection_id=args.collection,
@@ -181,6 +205,12 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
                   already_satisfied=reusable, missing=missing, needs_measurement=pending,
                   minimum_new_passes=missing, candidate_shortfall=max(0, missing - pending),
                   budget=limits, max_per_host=1)
+    if offset:
+        remaining = {key: limits['max_' + key] - cost for key, cost in spent.items()}
+        goal = args.want - len(carried)
+        limits['workers'] = min(limits['workers'], goal, remaining['requests'])
+        report.update(advance_from=marker['previous'], carried=len(carried), queue_want=goal,
+                      budget_remaining=remaining)
     digest.update(_encoded(report))
     if time.monotonic() >= deadline:
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
@@ -188,7 +218,7 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
         raise _conflict()
     summary = (member_hash, total, excluded.copy()) if simple else None
     return digest.digest(), dict(report, as_of=now, expires_at=expires), (
-        raw, config, minimum, total, items, selected), summary
+        (raw, config, minimum, total, items, selected), marker, spent), summary
 
 
 def preview(service, call, args, cap):
@@ -241,14 +271,17 @@ def consume(service, wb, call, args, cap, body):
         # without a database write or the plan reaching its expiry.
         if version is None or wb.conn.total_changes or service._progress_version.sample(wb.db_path) != version:
             summary = None
-        actual, _, prepared, _ = _snapshot(wb, args, cap, body, call, previous=summary)
+        actual, report, (prepared, marker, spent), _ = _snapshot(wb, args, cap, body, call, previous=summary)
     except (Refusal, jobs.Validation, ValueError, engine.WorkbenchError):
         raise _conflict() from None
     if (not secrets.compare_digest(expected, actual) or not issued <= wb.clock() < expiry
             or time.monotonic() >= deadline):
         raise _conflict()
     authorize(call, wb.clock())
-    return prepared, (issued, expiry, deadline)
+    if spent:
+        args.want = report['queue_want']
+        args.workers = report['budget']['workers']
+    return prepared, (issued, expiry, deadline), marker, spent
 
 
 def before_commit(call, wb, lease):

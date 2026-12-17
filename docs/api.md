@@ -247,6 +247,47 @@ After a lost HTTP 202 response, resend the identical approved body and
 original idempotency key to recover the job. Never drop the approval
 fields to work around a refusal.
 
+### Continue a private search after a short queue
+
+Start with a confirmed preview as above. Save the original `body` and the
+returned `job_id`. When the job has succeeded, checked the full
+`budget.max_items` queue and still has too few current matches, use the
+same API key with `jobs.read`, `jobs.submit` and `read.results`. Preview the
+next queue by adding the most recent job ID to the original options.
+
+```sh
+next=$(printf '%s\n' "${body:?}" | jq -ec --arg id "${job_id:?}" '. + {advance_from:$id}') &&
+plan=$(workbench_api "$base/checks/plan" -H 'Content-Type: application/json' --data "$next") &&
+  printf '%s\n' "$plan" | jq 'del(.plan_id)'
+```
+
+`excluded.previous` counts skipped addresses from earlier queues.
+`carried` counts their still eligible matches. `queue_want` is the number
+of additional matches needed for the original goal. `evidence` describes
+the new queue alone, while `already_satisfied` includes carried matches.
+`budget_remaining` shows the shared balance in requests, bytes and seconds
+before preparing the next queue. Only the item limit renews per queue.
+
+Review the plan before confirming. Its expiry also respects the earliest
+carried result expiry. Use a new idempotency key for each new queue.
+
+```sh
+approved=$(printf '%s\n' "${plan:?}" | jq -ec --argjson next "$next" \
+  'select(.advance_from == $next.advance_from) | $next + {plan_id,confirm_plan:true}') &&
+request_id=$(uuidgen) &&
+job_id=$(workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: ${request_id:?}" --data "${approved:?}" | jq -er '.job_id') &&
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true" | jq .matches
+```
+
+Progress refers to the new queue. With `read.results.detail`, `matches`
+includes current results from this job and all its predecessors. Their
+original expiry times still apply. The previous job can have only one
+successor. After a lost response, replay the identical confirmation with
+its original key. A stale job ID, changed collection or policy, exhausted
+budget, service refusal, met goal or empty next queue prevents continuation
+(HTTP 409). Earlier runs without the saved approval cannot be continued.
+
 ### Checking only an existing collection
 
 Set `no_sources` to the JSON boolean `true` on `POST /v1/checks/run`.

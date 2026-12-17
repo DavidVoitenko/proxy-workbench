@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import hashlib
 from http.client import HTTPException, IncompleteRead
 import os
+from pathlib import Path
 import re
 import sys
 
@@ -13,6 +14,15 @@ from .vpn_exits import VpnError
 
 
 _CATALOG = 'updates.json'
+_CACHE = '.proxy-workbench-desktop-updates'
+_PIN = 'updates.json.sha256'
+
+
+def _desktop_cache():
+    home = Path.home()
+    if not home.is_absolute():
+        raise check.Refusal('unsafe_path')
+    return home / _CACHE
 
 
 def _transfer(response, output, size, deadline):
@@ -145,6 +155,10 @@ def _fetch(args):
             _download(sources, version, artifact, stage, deadline, size=candidate.size)
             stage.check()
             original = check._verify_package(artifact, candidate)
+            # Only the dedicated Desktop cache carries the independently supplied
+            # digest into the UI. Publish it atomically with the checked release.
+            if cache.name == _CACHE and cache == dist._local(_desktop_cache()):
+                kit._write_new(root / _PIN, args.confirm_sha256.encode('ascii'), stage)
             if history != _history(cache, public, version, root):
                 raise check.Refusal('changed_during_check')
             check._require_unchanged(catalog, stamp)
@@ -218,12 +232,10 @@ def _publish(source, folder, candidate, pin, recheck):
     unchanged()
 
 
-def _stage(args):
-    from . import desktop_updates as updates, workspace_transfer as transfer
+def _trusted_paths(cache, data):
+    from . import desktop_updates as updates
 
-    version, pin = args.stage_version, args.confirm_sha256
-    name = _request(version, pin)
-    cache, data = dist._local(args.cache), dist._local(args.data)
+    cache, data = dist._local(cache), dist._local(data)
     if cache == data or cache in data.parents or data in cache.parents:
         raise check.Refusal('unsafe_path')
     dist._safe(cache.lstat(), directory=True)
@@ -237,15 +249,81 @@ def _stage(args):
     dist._safe(key_info, private=False)
     if os.name == 'posix' and (key_info.st_uid != os.geteuid() or key_info.st_mode & 0o022):
         raise check.Refusal('unsafe_permissions')
+    return cache, data, key_stamp, public
+
+
+def _require_history(version, state_path):
+    from . import desktop_updates as updates
+
+    highest = updates._load(state_path, strict=True)['highest']
+    if highest and desktop.compare_versions(version, highest) < 0:
+        raise check.Refusal('catalog_rollback')
+
+
+def _inspect_cache(data):
+    """Check only files for the running host. Never inspect a live database."""
+    from . import desktop_updates as updates
+
+    cache, data, key_stamp, public = _trusted_paths(_desktop_cache(), data)
+    with dist._writer(cache):
+        version = _highest(cache)
+        if not version:
+            raise check.Refusal('invalid_cache')
+        source = cache / ('v' + version)
+        with dist._read(source / _PIN) as (stream, _):
+            pin = stream.read(65).decode('ascii')
+        name = _request(version, pin)
+        _require_history(version, dist._local(data / updates.STATE_NAME))
+        catalog = source / _CATALOG
+        dist._safe(catalog.lstat())
+        stamp, signed = check._read_pointer(catalog, expected_sha256=pin)
+        selected, candidate = check._select_catalog(signed, public, require_newer=True)
+        if selected != name or candidate.version != version:
+            raise check.Refusal('version_mismatch')
+        check._check_schema(candidate, db.SCHEMA_VERSION)
+        folder = dist._local(data / updates.DIRECTORY)
+        if os.path.lexists(folder):
+            dist._safe(folder.lstat(), directory=True)
+            if os.path.lexists(folder / _CATALOG):
+                dist._safe((folder / _CATALOG).lstat())
+                check._read_pointer(folder / _CATALOG, expected_sha256=pin)
+            if os.path.lexists(folder / name):
+                dist._safe((folder / name).lstat())
+                check._verify_package(folder / name, candidate)
+        dist._safe((source / name).lstat())
+        check._verify_package(source / name, candidate)
+        check._require_unchanged(catalog, stamp)
+        check._require_unchanged(data / updates.PUBLIC_KEY, key_stamp)
+        if version != _highest(cache):
+            raise check.Refusal('changed_during_check')
+        return dict(version=version, artifact=name, size=candidate.size, sha256=candidate.sha256,
+                    catalog_sha256=pin, key_id=candidate.key_id, publisher_verified=True, package_verified=True)
+
+
+def inspect_cache(data):
+    try:
+        with kit._errors('file_unavailable'):
+            return _inspect_cache(data)
+    except (check.Refusal, VpnError) as exc:
+        return dict(code=str(exc))
+    except desktop.UpdateError:
+        return dict(code='invalid_manifest')
+
+
+def _stage(args):
+    from . import desktop_updates as updates, workspace_transfer as transfer
+
+    version, pin = args.stage_version, args.confirm_sha256
+    name = _request(version, pin)
+    cache, data, key_stamp, public = _trusted_paths(args.cache, args.data)
+    key_path = data / updates.PUBLIC_KEY
     if args.publisher_key is not None and args.publisher_key.lower() != public.lower():
         raise check.Refusal('publisher_key_mismatch')
     source = cache / ('v' + version)
     folder = dist._local(data / updates.DIRECTORY)
     state_path = dist._local(data / updates.STATE_NAME)
     state_stamp = check._stamp(state_path) if os.path.lexists(state_path) else None
-    highest = updates._load(state_path)['highest']
-    if highest and desktop.compare_versions(version, highest) < 0:
-        raise check.Refusal('catalog_rollback')
+    _require_history(version, state_path)
     database = data / db.DB_FILENAME
     if not os.path.lexists(database):
         raise check.Refusal('database_required')
@@ -298,6 +376,16 @@ def _stage(args):
         dist._safe((source / name).lstat())
         return check._preview(source / _CATALOG, source, data, publisher_key=public, catalog=True,
                               create=publish, expected_sha256=pin)
+
+
+def stage_desktop(data, selection):
+    """Use the same stopped-data path and the digest pinned before shutdown."""
+    from argparse import Namespace
+
+    if check._target(selection['version']) != selection['artifact']:
+        raise check.Refusal('changed_during_check')
+    return run(Namespace(stage_version=selection['version'], confirm_sha256=selection['catalog_sha256'],
+                         cache=_desktop_cache(), data=data, publisher_key=None))
 
 
 def run(args):

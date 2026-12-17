@@ -157,6 +157,8 @@ direct check is missing, too late, ambiguous or inconsistent.
 | `multiple_targets` | Several targets had that pattern. Read the zero-based `failed_targets` and each target's `counts`. A status may differ between targets. Even if `corroborated_target: 0` appears, no other target had a direct check. |
 | `single_address` | All targets failed to connect at one queue position. Every other position passed. With `cause: path` the first target also passed directly. Inspect `failed_item` using the same job ID and `--item` instead of `--batch`. |
 | `shared_connection` | Every path failed to connect to every target. With `cause: device_network` the saved device checks also indicated a network problem without an HTTP reply. |
+| `similar_interruptions` | Transfers stopped after similar byte counts on every measured path for each listed target. Other targets passed. The cause remains unknown. |
+| `different_lengths` | Read errors recurred on every measured path for the listed targets, but the byte counts were too far apart to establish a common stopping point. |
 | `unstable` | Attempts or paths disagree. These observations cannot distinguish intermittent connectivity from changes at the service. |
 | `passed` | Every target passed on every measured path. |
 | `unknown` | Read `reasons` for gaps, insufficient coverage or conflicting evidence. Authentication errors, tunnel refusals, read interruptions and client limits cannot establish a failed address. |
@@ -170,8 +172,10 @@ policy or prove a global outage.
 Measurements are sorted by saved time. Each window runs from the first
 remaining measurement through the next 60 seconds, inclusive. Offsets
 are seconds from the first timed measurement. A comparison needs three
-distinct endpoint hosts, at least two targets on separate hosts, and
-two or more complete attempts per target and row. Scheme and port changes
+distinct endpoint hosts and two or more complete attempts per target
+and row. Comparisons across services also need at least two targets on
+separate hosts. A single target suffices to compare read positions across
+paths. Scheme and port changes
 add no hosts. Hostnames may share infrastructure. Above 4,096 endpoint
 hosts in one window, `hosts_capped` marks a lower bound and the report
 withholds `single_address`.
@@ -182,6 +186,36 @@ and prevent isolating a single address. Invalid timed records make their
 window inconclusive. The `findings` totals cover every window. The report
 retains details for the most recent 20 and gives the number of earlier
 windows in `omitted_windows`. With no timed records the window list is empty.
+
+#### Compare interrupted downloads
+
+Expand a time window in **Compare the whole job**. For a service with
+interrupted reads on every row, Desktop shows the number of attempts,
+the range of bytes received after HTTP 200 and the effective response
+limit. In JSON, read `windows[].targets[].interruption`. Each target is
+compared separately. Each row must have a complete series of at least two
+verified HTTPS GETs with read errors strictly below the limit, as described
+under [failed transfers](#interpret-failed-transfers). A success, a
+timeout, an incomplete row or a client limit on that target prevents the
+comparison. Counts of `repeated_interruption` in a batch count queue
+positions with repeated errors. Read `interruption.finding` for agreement
+on the number of bytes.
+
+Across at least three distinct proxy hosts, `similar_interruptions` means
+the difference between `max_bytes` and `min_bytes` is at most 1% of the
+minimum rounded down, capped at 1,024 bytes (`tolerance_bytes`). For
+example, six interrupted reads spanning 500–505 bytes qualify. If one
+stopped at 506 bytes, the finding becomes `different_lengths`. This
+tolerance applies only to the batch comparison. A single series and the
+recovery timeline still require exact agreement.
+
+For target 0, `direct_status` appears when the same saved direct HTTP
+reply can be paired with every row. The `http_200` count in
+`first_target_pairs`, for example, counts rows paired with a single
+direct 200. This control records no body length. It cannot establish
+whether the direct reader got past the interruption point. Even a direct
+503 alongside interrupted 200 responses leaves `cause` unknown. The
+pattern cannot identify a faulty address, filtering or a service outage.
 
 ### Pair a saved direct control
 

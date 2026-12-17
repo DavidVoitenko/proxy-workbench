@@ -164,6 +164,8 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
             filters['find_request'] = api_request
         if desktop:
             filters['desktop_find'] = True
+            if max_items is not None:
+                filters['desktop_queue'] = True
         if planned:
             filters.update(quick_find_plan=1, cli_run='quick-find-v1')
         scope = jobs.Scope(args.collection, args.profile, args.profile_revision,

@@ -49,14 +49,14 @@ def _pin(path):
         yield
 
 
-def _dialog(text, *, confirm=False):
+def _dialog(text, *, confirm=False, info=False):
     import ctypes as c
     from ctypes import wintypes as w
 
     box = c.WinDLL('user32').MessageBoxW
     box.argtypes = [w.HWND, w.LPCWSTR, w.LPCWSTR, w.UINT]
     # OK/Cancel, default Cancel. Failure to display also refuses.
-    return box(None, text, PRODUCT_NAME, 0x131 if confirm else 0x10) == 1
+    return box(None, text, PRODUCT_NAME, 0x131 if confirm else (0x40 if info else 0x10)) == 1
 
 
 def _launch(package):
@@ -222,14 +222,46 @@ def _handoff(data, catalog, state, pins, password, stopped):
         return _launch(package)
 
 
+def _wait_for_shutdown():
+    # A listener's last request or server shutdown can still be returning.
+    deadline = time.monotonic() + 5
+    for thread in threading.enumerate():
+        if thread is not threading.current_thread():
+            thread.join(timeout=max(0, deadline - time.monotonic()))
+
+
+def finish_mirror(stage, artifact):
+    """Report the offline copy. No installation, approval or native verification."""
+    try:
+        _wait_for_shutdown()
+        result = stage()
+        ok = result.get('ok') is True and result['code'] == 'update_staged'
+        code = result['code']
+    except check.Refusal as exc:
+        ok, code = False, str(exc)
+    except Exception:
+        ok, code = False, 'storage_error'
+    if ok:
+        message = tr('Пакет скопирован. Откройте Desktop снова и проверьте каталог и локальный пакет.',
+                     'Package copied. Reopen Desktop, choose Check catalog, then Verify local package.')
+    else:
+        message = tr('Не удалось подготовить пакет. Проверьте кеш и базу данных.',
+                     'Could not stage the package. Check the cache and database.')
+    try:
+        text = f'{message}\n{artifact}\n{code}'
+        if artifact.endswith('.dmg'):
+            mac.dialog(text)
+        else:
+            _dialog(text, info=ok)
+    except Exception:
+        pass  # The native dialog itself may be unavailable.
+    return 0 if ok else 1
+
+
 def finish(data, catalog, state, pins, password, stopped):
     """No persisted installation intent, no automatic retry, no raw exceptions in the dialog."""
     try:
-        # A listener's last request or server shutdown can still be returning.
-        deadline = time.monotonic() + 5
-        for thread in threading.enumerate():
-            if thread is not threading.current_thread():
-                thread.join(timeout=max(0, deadline - time.monotonic()))
+        _wait_for_shutdown()
         _handoff(data, catalog, state, pins, password, stopped)
         return 0
     except check.Refusal as exc:

@@ -50,6 +50,7 @@
   const profile = field(main, 'profile', node('select'));
   collection.required = profile.required = true;
   const want = number(main, 'want', 20, 1000);
+  const maxItems = number(main, 'maxItems', 5000, 5000);
   const protocol = field(main, 'protocol', node('select'));
   for (const scheme of ['all','http','https','socks4','socks5']) protocol.add(new Option('', scheme));
   const countries = field(main, 'countries', node('input'));
@@ -66,6 +67,7 @@
     node('div','accordion-content', limits, text('p','quotaNote','hint')));
   const confirm = node('input');
   Object.assign(confirm, {type:'checkbox', required:true, autocomplete:'off', id:'find-desk-permission'});
+  confirm.addEventListener('change', render);
   const recent = node('select');
   const recentBox = node('label', '', text('span','history'), recent);
   recentBox.hidden = true;
@@ -80,7 +82,8 @@
     render();
     poll();
   });
-  const resume = button('resume','primary', resumeSearch);
+  const resume = button('resume','primary', () => resumeSearch(false));
+  const advance = button('advance','primary', () => resumeSearch(true));
   const refresh = button('refresh','light', load);
   const run = text('button','start','button primary');
   run.type = 'submit';
@@ -113,7 +116,7 @@
     target?.focus();
     target?.scrollIntoView({block:'center'});
   });
-  const report = node('div','',scope,progress,summary,metrics,message,node('div','button-row',resume,adjust,widen));
+  const report = node('div','',scope,progress,summary,metrics,message,node('div','button-row',resume,advance,adjust,widen));
   const list = node('textarea','mono-textarea');
   Object.assign(list, {readOnly:true, rows:6, spellcheck:false, autocomplete:'off'});
   const txt = button('saveText','light', () => save('txt'));
@@ -225,6 +228,7 @@
     if (wizard) wizard.choose = false;
   }
   function render() {
+    maxItems.min = want.valueAsNumber || 1;
     const ready = Boolean(catalog?.worker && collection.value && profile.value);
     for (const input of fields) input.disabled = busy || running;
     if (profile.value === 'wizard' && wizard?.purpose === 'telegram') {
@@ -239,7 +243,8 @@
     refresh.disabled = busy;
     recent.disabled = busy;
     resume.hidden = last?.state !== 'paused' || !catalog?.worker;
-    resume.disabled = busy || running;
+    advance.hidden = !last?.can_advance || !catalog?.worker;
+    advance.disabled = resume.disabled = busy || running;
     for (const control of [txt,json,copy,clash,telegram,adjust,widen,sources]) control.disabled = busy || running;
     sources.hidden = running || Boolean(catalog?.collections.length && !last?.missing);
     const hint = toast || (catalog && (!catalog.worker ? 'error_worker' :
@@ -269,8 +274,8 @@
     if (running && last.eta_s != null) metrics.textContent += ' · ' + label('eta', {seconds:Math.ceil(last.eta_s)});
     message.textContent = '';
     if (!running && last.missing) {
-      const reason = ['cancelled','paused','timed_out','failed'].includes(state) ? state : last.reason;
-      message.textContent = label('missing', {count:last.missing}) + ' ' + label('hint_' + reason);
+      const reason = !advance.hidden ? 'advance' : ['cancelled','paused','timed_out','failed'].includes(state) ? state : last.reason;
+      message.textContent = label('missing', {count:last.missing}) + ' ' + label('hint_' + reason, {count:last.limits.max_items});
       if (last.next_attempt_at) message.textContent += ' ' + label('retry', {
         when:new Date(last.next_attempt_at * 1000).toLocaleString()
       });
@@ -405,7 +410,7 @@
       {action:'start',profile_id:chosen.id,profile_revision:chosen.revision};
     const body = {...choice,confirm:true,collection_id:collection.value,
       protocol:protocol.value,countries:countries.value.trim(),
-      want:want.valueAsNumber,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
+      want:want.valueAsNumber,max_items:maxItems.valueAsNumber,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
       workers:workers.valueAsNumber,rate:rate.valueAsNumber,deadline:deadline.valueAsNumber};
     clearTimeout(timer);
     ++ticket;
@@ -435,17 +440,26 @@
       if (running) poll();
     }
   });
-  async function resumeSearch() {
-    if (busy || running || !job || last?.state !== 'paused' || last.job_id !== job) return;
+  async function resumeSearch(forward) {
+    if (busy || running || !job || last?.job_id !== job ||
+        (forward ? !last.can_advance : last.state !== 'paused')) return;
     const name = catalog.collections.find(c => c.id === last.collection_id)?.name || last.collection_id;
-    if (!window.confirm(label('resumePrompt', {name}))) return;
+    if (!window.confirm(label(forward ? 'advancePrompt' : 'resumePrompt', {
+      name, count:last.limits.max_items, profile:last.profile_id, revision:last.profile_revision
+    }))) return;
     ++ticket;
     busy = true;
     confirm.checked = false;
     toast = 'resuming';
     render();
     try {
-      await send({action:'resume',job_id:job,last_seq:last.last_seq,confirm:true});
+      const reply = await send({action:forward ? 'advance' : 'resume',job_id:job,last_seq:last.last_seq,confirm:true});
+      if (forward) {
+        job = catalog.current = reply.job_id;
+        catalog.recent = [{id:job, name, created_at:Date.now()/1000, state:reply.state},
+          ...(catalog.recent || [])].slice(0,20);
+        fill();
+      }
       running = true;
       toast = '';
       last = null;
@@ -487,6 +501,7 @@
     protocol.value = last.protocol;
     countries.value = anyCountry ? '' : last.countries.join(', ');
     want.value = last.requested;
+    maxItems.value = last.limits.max_items ?? 5000;
     deadline.value = last.limits.max_seconds;
     workers.value = last.limits.workers;
     requests.value = last.limits.max_requests;

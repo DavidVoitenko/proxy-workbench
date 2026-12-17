@@ -30,7 +30,7 @@ def _recovery_password(value):
         raise ValueError('invalid recovery passphrase') from None
 
 
-def _load(path):
+def _load(path, *, strict=False):
     empty = dict(enabled=False, checked_at=None, catalog=None, remote=False, remote_at=None, highest='')
     try:
         _, state = check._read_pointer(path)
@@ -48,6 +48,8 @@ def _load(path):
             return state
     except (OSError, ValueError, RecursionError, check.Refusal):
         pass
+    if strict and os.path.lexists(path):
+        raise check.Refusal('invalid_update_history')
     return empty
 
 
@@ -174,6 +176,7 @@ class _Catalog(version_notice.VersionNotice):
         self._downloading = False
         self._host = self._pins = self._pending = self._published = None
         self._installation = self._restore = None
+        self._mirror = None
 
     def _remaining(self):
         # A backwards clock must neither grant a new network slot nor extend trust.
@@ -263,14 +266,17 @@ class _Catalog(version_notice.VersionNotice):
                     or any(payload[key] != state[key] for key in fields)):
                 raise ValueError('invalid installation request')
             password = _recovery_password(payload['passphrase'])
-            self._pending = (self._path.parent, self._state['catalog'], state, self._pins, password)
+            self._pending = dict(install=(self._path.parent, self._state['catalog'], state, self._pins, password))
             self._pins = None
             self._checking = True
+        self._quit_for_update(self._finish_install)
+
+    def _quit_for_update(self, finish):
         # The host may read app status during shutdown. Never hold the condition here.
         try:
             if not self._host.quit(reason='update'):
                 raise ValueError('already closing')
-            self._host._finish_update = self._finish_install
+            self._host._finish_update = finish
         except Exception:
             with self._condition:
                 self._pending = None
@@ -283,14 +289,76 @@ class _Catalog(version_notice.VersionNotice):
 
         with self._condition:
             request, self._pending = self._pending, None
-            if not request or not self._closed:
+            if not request or 'install' not in request or not self._closed:
                 return 1
 
         def stopped():
             if not self._remaining() or self._clock() < self._state['checked_at'] or self._host.app.running():
                 raise check.Refusal('instance_running')
 
-        return installer.finish(*request, stopped)
+        return installer.finish(*request['install'], stopped)
+
+    def _can_use_mirror(self):
+        return (self._host is not None and not self._host._quitting and self._current == PRODUCT_VERSION
+                and self._host.server.server_address[0] == '127.0.0.1'
+                and self._host.app.version_notice.catalog is self and not self._state['remote'])
+
+    def _check_mirror(self, generation):
+        from . import update_preflight_mirrors as mirrors
+
+        result = mirrors.inspect_cache(self._path.parent)
+        with self._condition:
+            self._checking = False
+            self._condition.notify_all()
+            if self._closed or generation != self._generation:
+                return
+            if result.get('package_verified'):
+                highest = self._state['highest']
+                if highest and desktop.compare_versions(result['version'], highest) < 0:
+                    result = dict(code='catalog_rollback')
+                else:
+                    result.update(stage_token=secrets.token_hex(16), checked_at=int(self._clock()))
+            self._mirror = result
+
+    def request_mirror(self, payload):
+        with self._condition:
+            if (self._closed or self._pending or not self._can_use_mirror() or self.status()['checking']):
+                raise ValueError('mirror cache unavailable')
+            if payload == {'action': 'catalog-mirror-check'}:
+                self._checking = True
+                self._mirror = self._pins = None
+                self._result = {}
+                threading.Thread(target=self._check_mirror, args=(self._generation,),
+                                 name='desktop-mirror', daemon=True).start()
+                return
+            selected = self._mirror
+            if (not selected or not selected.get('stage_token')
+                    or not 0 <= self._clock() - selected['checked_at'] < version_notice.DAY
+                    or payload.get('confirm') is not True
+                    or payload != dict(action='catalog-mirror-stage', confirm=True, stage_token=selected['stage_token'])):
+                raise ValueError('invalid mirror selection')
+            self._pending = dict(mirror=selected)
+            self._mirror = self._pins = None
+            self._checking = True
+        self._quit_for_update(self._finish_mirror)
+
+    def _finish_mirror(self):
+        from . import desktop_updates_install as installer, update_preflight_mirrors as mirrors
+
+        with self._condition:
+            request, self._pending = self._pending, None
+            if not request or 'mirror' not in request or not self._closed or not self._host._quitting:
+                return 1
+        selection = request['mirror']
+
+        def stage():
+            if self._host.app.running():
+                raise check.Refusal('instance_running')
+            if not 0 <= self._clock() - selection['checked_at'] < version_notice.DAY:
+                raise check.Refusal('check_required')
+            return mirrors.stage_desktop(self._path.parent, selection)
+
+        return installer.finish_mirror(stage, selection['artifact'])
 
     def _loop(self):
         # Restore a recent notification without polling the source again. A cached
@@ -309,19 +377,28 @@ class _Catalog(version_notice.VersionNotice):
         with self._condition:
             if self._pending:
                 return dict(enabled=self._state['enabled'], available=False, checking=False,
-                            checked_at=None, code='closing', closing=True, closing_mac=bool(self._pending[2].get('macos_verified')))
+                            checked_at=None, code='closing', closing=True, closing_mirror='mirror' in self._pending,
+                            closing_mac=bool('install' in self._pending and
+                                             self._pending['install'][2].get('macos_verified')))
             checked = self._state['checked_at']
             state = dict(enabled=self._state['enabled'], remote=self._state['remote'],
                          checking=self._checking, checked_at=checked,
                          available=False, version='', publisher_verified=False, package_verified=False,
                          code='checking' if self._checking else 'unchecked', downloading=self._downloading)
-            if not self._checking and checked is not None:
+            if not self._checking and checked is not None and not self._mirror:
                 if self._remaining() and self._clock() >= checked:
                     state.update(self._result or {'code': 'check_required'})
                     if state['remote'] and self._state['catalog']:
                         state['cached'] = True
                 else:
                     state.update(code='expired')
+            if self._host is not None:
+                state['mirror_supported'] = True
+                if self._mirror and not self._checking:
+                    if ('stage_token' in self._mirror
+                            and not 0 <= self._clock() - self._mirror['checked_at'] < version_notice.DAY):
+                        self._mirror = dict(code='expired')
+                    state['mirror'] = self._mirror.copy()
             if self._installation:
                 state['installation'] = self._installation.copy()
                 if (self._installation['code'] == 'checking'
@@ -379,6 +456,7 @@ class _Catalog(version_notice.VersionNotice):
             # tag and asset hashes. A cache loaded from disk is not such evidence.
             if lookup:
                 self._published = catalog
+            self._mirror = None
             self._pins = result.pop('_pins', None)
             if result.get('macos_verified') and self._published != catalog:
                 self._pins = None
@@ -406,7 +484,7 @@ class _Catalog(version_notice.VersionNotice):
         self._generation += 1
         self._state = state
         self._result = {}
-        self._pins = self._published = None
+        self._mirror = self._pins = self._published = None
         self._condition.notify_all()
 
     def action(self, payload):
@@ -485,6 +563,9 @@ class DesktopUpdates(version_notice.VersionNotice):
         return dict(super().status(), catalog=self.catalog.status())
 
     def action(self, payload):
+        if isinstance(payload, dict) and payload.get('action') in ('catalog-mirror-check', 'catalog-mirror-stage'):
+            self.catalog.request_mirror(payload)
+            return self.status()
         if isinstance(payload, dict) and payload.get('action') == 'catalog-restore':
             self.catalog.request_restore(payload)
             return self.status()

@@ -10,12 +10,14 @@ import time
 from urllib.parse import urlsplit
 
 from . import db, geoip, jobrunner, jobs, proxytool, quick_find
+from . import quick_find_plan as plan
+from .http_outcomes import service_stop
 from .source_assessment import Refusal
 
 
 _START_FIELDS = frozenset({
     'action', 'confirm', 'collection_id', 'profile_id', 'profile_revision', 'protocol', 'countries',
-    'want', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate',
+    'want', 'max_items', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate',
 })
 
 
@@ -48,10 +50,14 @@ def _settings(payload):
         raise Refusal('countries') from None
     if (text.strip() and not countries) or 'ZZ' in countries:
         raise Refusal('countries')
+    want = _integer(payload.get('want'), 1000)
+    cap = _integer(payload.get('max_items', 5000), 5000)
+    if cap < want:
+        raise Refusal('invalid')
     return SimpleNamespace(
         collection=_identity(payload.get('collection_id')), profile=profile,
         profile_revision=_integer(payload.get('profile_revision'), 2**31 - 1),
-        protocol=protocol, countries=countries, want=_integer(payload.get('want'), 1000),
+        protocol=protocol, countries=countries, want=want, max_items=cap,
         max_requests=_integer(payload.get('max_requests', 100), 1_000_000),
         max_bytes=_integer(payload.get('max_bytes', 8 * 1024**2), 1024**3),
         deadline=_integer(payload.get('deadline', 60), 86400),
@@ -186,8 +192,10 @@ def _start(app, payload):
                     raise Refusal('cooldown')
             if wizard:
                 _ensure_wizard_profile(conn, wizard)
-            job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True,
-                                                   max_items=5000 if args.profile.startswith('quick-') else None)
+            job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True)
+            pointer = plan._policy(wb, job, desktop=True)[0]
+            store.save_checkpoint(job.id, 'quick_plan', dict(
+                digest=plan._digest(pointer), collection_revision=plan._collection_revision(wb, job)), emit=False)
         app._collection_find_job = job.id
     jobrunner.notify_queued(app.data / db.DB_FILENAME, job)
     return dict(job_id=job.id, state=job.state, requested=args.want, eligible=len(selected),
@@ -203,7 +211,86 @@ def _owned(store, key):
     return job
 
 
-def _resume(app, key, seq):
+def _marker(store, job):
+    return (store.checkpoint(job.id, 'quick_plan') or {}).get('state') or {}
+
+
+def _chain(store, job):
+    """Follow only paired, committed links. Earlier reports never include a later approval."""
+    chain = [job]
+    if job.scope.filters.get('desktop_queue') is not True:
+        return chain
+    seen = {job.id}
+    while True:
+        parent = _marker(store, job).get('previous')
+        if not parent:
+            if job.idempotency_key:
+                raise Refusal('changed')
+            return chain[::-1]
+        if parent in seen or job.idempotency_key != 'quick-advance:' + parent:
+            raise Refusal('changed')
+        earlier = _owned(store, parent)
+        if (earlier.scope.canonical() != job.scope.canonical() or earlier.state != 'succeeded'
+                or _marker(store, earlier).get('next') != job.id):
+            raise Refusal('changed')
+        seen.add(parent)
+        chain.append(earlier)
+        job = earlier
+
+
+def _validate(wb, chain):
+    store = wb.jobs()
+    root = chain[0]
+    if _marker(store, root).get('collection_revision') != plan._collection_revision(wb, root):
+        raise Refusal('changed')
+    after = None
+    for job in chain:
+        current = plan._policy(wb, job, desktop=True)
+        selected = current[1]
+        if (plan._digest(current[0]) != _marker(store, job).get('digest')
+                or after is not None and (not selected or min(selected) <= after)
+                or job != chain[-1] and (len(selected) != job.scope.budgets['max_items'] or store.unfinished(job.id))):
+            raise Refusal('changed')
+        after = max(selected, default=None)
+    return current
+
+
+def dispatch_goal(wb, job):
+    """Revalidate the sealed queue after waiting for the worker or resuming from pause."""
+    store = wb.jobs()
+    with store._write():
+        chain = _chain(store, job)
+        current = _validate(wb, chain)
+        if len(chain) == 1:
+            return job.scope.filters['want']
+        # A missing or rolled-back handoff must never restore the full allowance.
+        prior = (store.checkpoint(chain[-2].id, 'execution') or {}).get('state') or {}
+        saved = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+        plan._budgets(job, current[3], prior)
+        plan._budgets(job, current[3], saved)
+        if any(saved[key] < prior[key] for key in ('requests', 'bytes', 'seconds')):
+            raise Refusal('changed')
+        remaining = _combined(wb, wb.conn, chain[:-1])['missing']
+        if not remaining:
+            raise Refusal('changed')
+        return remaining
+
+
+def _next_queue(wb, chain, state, *, preview):
+    store = wb.jobs()
+    job = chain[-1]
+    if (job.scope.filters.get('desktop_queue') is not True or job.state != 'succeeded'
+            or _marker(store, job).get('next') or store.unfinished(job.id)):
+        raise Refusal('changed')
+    if service_stop(state, now=time.time(), started=job.created_at).get('next_attempt_at') is not None:
+        raise Refusal('cooldown')
+    current = _validate(wb, chain)
+    _, left = plan._budgets(job, current[3], state)
+    members = plan._next_members(wb, chain[0], job, current[1], state, left, preview=preview)
+    return members, left
+
+
+def _resume(app, key, seq, *, advance=False):
     if app._job_runner is None:
         raise Refusal('worker')
     if type(seq) is not int or seq < 0:
@@ -213,22 +300,35 @@ def _resume(app, key, seq):
         store = wb.jobs()
         with store._write():
             job = _owned(store, key)
-            if job.state != 'paused':
+            if job.state != ('succeeded' if advance else 'paused') or store.last_seq(key) != seq:
                 raise Refusal('changed')
-            if any(row['state'] in ('queued', 'running') for row in _recent(conn)):
+            recent = _recent(conn)
+            if any(row['state'] in ('queued', 'running') for row in recent) or store.jobs(state='running', limit=1):
                 raise Refusal('busy')
             state = (store.checkpoint(key, 'execution') or {}).get('state') or {}
             if (state.get('next_attempt_at') or 0) > time.time():
                 raise Refusal('cooldown')
-            jobrunner.check_desktop_queue(conn, job)
-            profile, revision, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
-            if ((profile, revision) != (job.profile_id, job.profile_revision) or
-                    jobrunner._sample_profile_digest(raw) != job.scope.profile_digest):
-                raise Refusal('changed')
-            queued = store.resume(key, expected_seq=seq)
-        app._collection_find_job = key
+            if advance:
+                if key != getattr(app, '_collection_find_job', None) and not any(row['id'] == key for row in recent):
+                    raise Refusal('changed')
+                chain = _chain(store, job)
+                members, left = _next_queue(wb, chain, state, preview=False)
+                if not members or not _combined(wb, conn, chain)['missing']:
+                    raise Refusal('changed')
+                queued, _ = plan._successor(wb, job, members, state, left, desktop=True)
+            else:
+                jobrunner.check_desktop_queue(conn, job)
+                if job.scope.filters.get('desktop_queue') is True:
+                    dispatch_goal(wb, job)
+                else:
+                    profile, revision, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
+                    if ((profile, revision) != (job.profile_id, job.profile_revision) or
+                            jobrunner._sample_profile_digest(raw) != job.scope.profile_digest):
+                        raise Refusal('changed')
+                queued = store.resume(key, expected_seq=seq)
+        app._collection_find_job = queued.id
     jobrunner.notify_queued(app.data / db.DB_FILENAME, queued)
-    return dict(job_id=key, state=queued.state)
+    return dict(job_id=queued.id, state=queued.state)
 
 
 def _stop(app, key):
@@ -244,6 +344,11 @@ def _stop(app, key):
 
 
 def _results(app, conn, job, *, now=None):
+    return _combined(app, conn, [job], now=now)
+
+
+def _combined(app, conn, chain, *, now=None):
+    job = chain[-1]
     if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                         (job.collection_id,)).fetchone():
         raise Refusal('changed')
@@ -263,7 +368,8 @@ def _results(app, conn, job, *, now=None):
     if conn.in_transaction and (desktop_read or (flags.get('find_request') and now is not None)):
         from . import private_matches
         now = time.time() if now is None else now
-        accepted = private_matches.accepted(wb, job, config, minimum, now, geo)
+        accepted = (item for queue in chain for item in
+                    private_matches.accepted(wb, queue, config, minimum, now, geo))
     else:
         _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                                owned_only=True, finished_job=job)
@@ -286,7 +392,15 @@ def _read(app, key, *, result):
         eta = store._run_eta_snapshot(job, execution=execution, progress=progress)
         flags = job.scope.filters
         target = flags['want']
+        chain = _chain(store, job)
         found = eta['found'] or 0
+        prior = (len(chain) - 1) * job.scope.budgets.get('max_items', 0)
+        for previous in chain[:-1]:
+            counts = store._run_eta_snapshot(previous)
+            found += counts['found'] or 0
+            for name in ('new_checks', 'reused_checks'):
+                eta[name] = None if None in (eta[name], counts[name]) else eta[name] + counts[name]
+        found = min(target, found)
         stop = execution.get('stop_reason')
         reason = ('target' if stop in ('RATE_LIMITED', 'TARGET_UNAVAILABLE') else
                   'network' if stop == 'LOCAL_NETWORK_UNAVAILABLE' else
@@ -295,12 +409,14 @@ def _read(app, key, *, result):
                   'empty' if progress['total'] == 0 else 'short')
         report = dict(job_id=job.id, state=job.state, last_seq=progress['last_seq'], collection_id=job.collection_id, profile_id=job.profile_id,
                       profile_revision=job.profile_revision, protocol=flags['protocol'], countries=flags['countries'],
-                      requested=target, eligible=progress['total'], checked=progress['finished'],
+                      requested=target, eligible=prior + progress['total'], checked=prior + progress['finished'],
                       pending=progress['unfinished'], found=found, missing=max(0, target - found),
                       new_checks=eta['new_checks'], reused_checks=eta['reused_checks'],
-                      eta_s=eta['eta_goal_s'], reason=reason,
+                      eta_s=None if prior else eta['eta_goal_s'], reason=reason, can_advance=False,
                       limits={key: job.scope.budgets[key] for key in
                               ('max_seconds', 'max_requests', 'max_bytes', 'workers', 'rate')})
+        if 'max_items' in job.scope.budgets:
+            report['limits']['max_items'] = job.scope.budgets['max_items']
         for field in ('requests', 'bytes', 'seconds', 'next_attempt_at'):
             value = execution.get(field)
             if type(value) in (float, int) and 0 <= value <= 2**53 and math.isfinite(value):
@@ -308,7 +424,19 @@ def _read(app, key, *, result):
         if result:
             if not job.terminal and job.state != 'paused':
                 raise Refusal('busy')
-            report.update(_results(app, conn, job))
+            report.update(_combined(app, conn, chain))
+            if report['missing'] and flags.get('desktop_queue') is True:
+                wb = proxytool.Workbench(app.data, conn=conn)
+                try:
+                    members, _ = _next_queue(wb, chain, execution, preview=True)
+                    report['can_advance'] = bool(members)
+                except Refusal:
+                    # Changed rights can preclude more checks while other results remain usable.
+                    pass
+            at = time.time()
+            items = [item for item in report['items'] if report['as_of'] <= at < item['valid_until']]
+            report.update(items=items, as_of=at, found=len(items), missing=target - len(items),
+                          reused=sum(item['reused'] for item in items))
             if report['found'] < min(target, found):
                 report['reason'] = 'expired'
         return report
@@ -342,10 +470,10 @@ def handler(app, payload):
             value = _options(app)
         elif action in ('start', 'wizard'):
             value = _start(app, payload)
-        elif action == 'resume' and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:
+        elif action in ('resume', 'advance') and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:
             if payload['confirm'] is not True:
                 raise Refusal('permission')
-            value = _resume(app, _identity(payload['job_id']), payload['last_seq'])
+            value = _resume(app, _identity(payload['job_id']), payload['last_seq'], advance=action == 'advance')
         elif action in ('status', 'result', 'clash', 'stop') and set(payload) == {'action', 'job_id'}:
             key = _identity(payload['job_id'])
             if key != getattr(app, '_collection_find_job', None):
@@ -364,6 +492,8 @@ def handler(app, payload):
     except Refusal as exc:
         code = {'worker_busy': 'busy', 'unknown_collection': 'changed',
                 'unknown_profile_revision': 'changed'}.get(str(exc), str(exc))
+        if code.startswith('plan_') or code == 'stale_advance':
+            code = 'changed'
     except (jobs.JobNotFound, jobs.Validation, jobs.Conflict, jobs.StateConflict):
         code = 'changed'
     except (jobs.Busy, RuntimeError):

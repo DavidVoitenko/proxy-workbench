@@ -4,7 +4,7 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   const label = (name, values) => uiLabel('signedUpdate.' + name, values);
   const title = node('h4', label('title'));
   if (data.closing) {
-    settings.append(title, node('p', label(data.closing_mac ? 'closingMac' : 'closing'), 'hint'));
+    settings.append(title, node('p', label(data.closing_mirror ? 'mirrorClosing' : data.closing_mac ? 'closingMac' : 'closing'), 'hint'));
     return;
   }
   const daily = (key, action, checked) => {
@@ -206,6 +206,38 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   settings.append(node('p', label('setup'), 'hint'),
     daily('daily', 'catalog-configure', data.enabled && !data.remote),
     daily('remote', 'catalog-remote', data.remote), row, status);
+  if (data.mirror_supported) {
+    settings.append(node('p', label('mirrorHint'), 'hint'));
+    const controls = node('div', '', 'button-row');
+    const inspect = button(label('mirrorCheck'), () => update({action: 'catalog-mirror-check'}));
+    inspect.disabled = busy || data.checking || data.remote;
+    controls.append(inspect);
+    const mirror = data.mirror;
+    if (mirror && !data.remote && !data.checking) {
+      const report = node('p', '', 'hint');
+      report.setAttribute('role', 'status');
+      report.style.overflowWrap = 'anywhere';
+      if (mirror.publisher_verified && mirror.package_verified && mirror.stage_token) {
+        const {version, artifact, sha256, catalog_sha256, key_id, size, stage_token} = mirror;
+        const platform = artifact.endsWith('.exe') ? 'Windows x64' :
+          artifact.endsWith('arm64.dmg') ? 'macOS ARM64' : 'macOS x86_64';
+        const details = [label('mirrorReady', {version, platform}), artifact + ' · ' + label('size', {size}),
+          'SHA-256 ' + sha256, 'updates.json SHA-256 ' + catalog_sha256, 'Ed25519 ID ' + key_id];
+        report.textContent = details.join(' · ');
+        const stage = button(label('mirrorStage'), () => {
+          if (window.confirm(details.join('\n') + '\n\n' + label('mirrorConfirm'))) {
+            update({action: 'catalog-mirror-stage', confirm: true, stage_token});
+          }
+        });
+        stage.disabled = busy;
+        controls.append(stage);
+      } else {
+        report.textContent = label('mirrorFailed') + ' · ' + mirror.code;
+      }
+      settings.append(report);
+    }
+    settings.append(controls);
+  }
   if (data.publisher_verified && data.available) {
     const details = node('p', data.artifact + ' · ' + label('size', {size: data.size}) +
       ' · SHA-256 ' + data.sha256 + ' · Ed25519 ID ' + data.key_id, 'hint');
