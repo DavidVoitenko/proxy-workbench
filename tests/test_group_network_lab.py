@@ -1,5 +1,6 @@
 """Integrated bad-network lab tests bound strictly to in-process GroupPorts."""
 from concurrent.futures import ThreadPoolExecutor
+import asyncio
 import contextlib
 import io
 import json
@@ -162,6 +163,33 @@ class GroupNetworkLabTests(unittest.TestCase):
             reopened = group_ports.GroupPorts(self.home)
             self.addCleanup(reopened.close)
             self.assertEqual(reopened.status()['groups'][0]['budget']['used_bytes'], 0)
+
+    def test_health_poll_does_not_discard_a_received_datagram(self):
+        self._publish([export_row(self._start_upstream(b'unused'), country='DE')])
+        group = self._save_group(country='DE')
+        self.lab.close()
+        self.lab = gnl.GroupNetworkLab(self.manager, udp_echo=gnl.UdpEchoLimits(1, 5))
+        self.addCleanup(self.lab.close)
+        with contextlib.closing(asyncio.new_event_loop()) as loop:
+            cls = type(loop)
+        receive = cls.sock_recvfrom
+
+        async def late(loop, sock, size):
+            # The kernel has consumed the packet, but a status poll runs
+            # before the coroutine returns it to the lab.
+            item = await receive(loop, sock, size)
+            await asyncio.sleep(.15)
+            return item
+
+        with patch.object(cls, 'sock_recvfrom', late):
+            session = self.lab.start(group['id'], start_group=True, overrides={'delay_ms': 1})['session']
+            endpoint = gnl.HOST, session['listen_port']
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+                client.settimeout(2)
+                client.sendto(b'delayed', endpoint)
+                self.assertEqual(client.recvfrom(2048), (b'delayed', endpoint))
+            counts = self._wait_for_lab_stop()['last_summary']['counters']
+            self.assertEqual((counts['received'], counts['delivered'], counts['unfinished']), (1, 1, 0))
 
     def test_udp_echo_group_stop_and_deadline_cancel_pending_reply(self):
         self._publish([export_row(self._start_upstream(b'unused'), country='DE')])

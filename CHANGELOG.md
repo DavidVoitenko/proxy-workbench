@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Keep a pending UDP echo read alive during group health polling. The listener still stops on group revocation and expiry.
+
 - Restore schema 20 collections from encrypted workspace transfers. Verify the schema before a managed workspace upgrade. Refresh the OpenAPI continuation fields and handle sub-millisecond timestamps in n8n.
 
 - Schema 21 records exit geography, the basis for hosting estimates and pool quota units. Keep the pre-upgrade backup. Preserve both generations of history archives and restrict observation reads by job scope.

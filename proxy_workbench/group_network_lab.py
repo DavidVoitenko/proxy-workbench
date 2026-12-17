@@ -388,15 +388,30 @@ class _BackgroundLab:
                         pass
                 return False
 
+            async def receive_one():
+                # Keep the same read across health polls. Cancelling it on
+                # every tick can drop data already dequeued by the OS.
+                pending = self._loop.create_task(self._loop.sock_recvfrom(sock, 65535))
+                try:
+                    while True:
+                        done, _ = await asyncio.wait((pending,), timeout=.1)
+                        if not await wait_until(0):
+                            return None
+                        if done:
+                            return pending.result()
+                finally:
+                    if not pending.done():
+                        pending.cancel()
+                        await asyncio.gather(pending, return_exceptions=True)
+
             index = 0
             while counts['received'] < self.udp_echo.datagrams:
                 if not await wait_until(0):
                     return
-                try:
-                    # Read a whole IPv4 datagram, never echo a truncated prefix.
-                    data, sender = await asyncio.wait_for(self._loop.sock_recvfrom(sock, 65535), .1)
-                except TimeoutError:
-                    continue
+                result = await receive_one()
+                if result is None:
+                    return
+                data, sender = result
                 counts['received'] += 1
                 if (sender[0] != HOST or not sender[1] or sender == endpoint
                         or (peer is not None and peer != sender) or not 1 <= len(data) <= UDP_MAX_BYTES):

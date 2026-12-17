@@ -143,6 +143,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** [Проверьте UDP-клиент локально](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#test-a-local-udp-client). При обычном опросе состояния приём пакета продолжается. Изменение группы или завершение сеанса останавливает ответы.
+
 **Рабочая ветка.** В «Шлюзе» [проверьте корпоративный PAC и запустите личный порт](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#запуск-из-desktop). В изолированной Linux можно проверить [отдельные маршруты TUN с DNS поверх TLS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vm-lab.md#personal-split-tun-with-dns-over-tls).
 
 **Рабочая ветка.** Включите [паузу для домашней сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-at-home-and-resume-away), [управляйте VPN Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/host-vpn.md#windows-desktop) или [ограничьте личный порт корпоративным PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-port). Для приложения без SOCKS можно [добавить локальный UDP-порт](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#send-udp-from-an-application-without-socks-support) в проверенный профиль.

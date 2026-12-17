@@ -374,7 +374,9 @@ Close the desktop app and choose a configured group with an available
 member. This example starts the group's usual TCP listener and a separate
 UDP echo port for one local client. The echo service never uses the TCP
 listener or any proxy, and the echo bytes do not consume the group's
-traffic budget.
+traffic budget. While waiting for a datagram, the lab checks that the
+group is still running without cancelling an in-progress receive.
+A binding change or expired session still prevents a reply.
 
 ```sh
 python -m proxy_workbench group-network-lab run --group "DE" --profile poor-wifi --udp-echo --datagrams 20 --udp-seconds 60 --json
