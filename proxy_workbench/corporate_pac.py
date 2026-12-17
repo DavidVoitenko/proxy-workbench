@@ -1054,8 +1054,13 @@ def _load_program(path: object, confirm_sha256: object = None, *, require_pin: b
             raw = download(*remote, limit=MAX_PAC_BYTES)
         except DownloadError as exc:
             raise CorporatePACError(str(exc)) from None
+    return _program_bytes(raw, confirm_sha256, require_pin=remote is not None or require_pin, only_proxy=only_proxy)
+
+
+def _program_bytes(raw: bytes, confirm_sha256: object, *, require_pin: bool,
+                   only_proxy: str | None) -> tuple[_Program, str]:
     pac_sha256 = hashlib.sha256(raw).hexdigest()
-    if remote is not None or require_pin or confirm_sha256 is not None:
+    if require_pin or confirm_sha256 is not None:
         _verify_sha256_pin(confirm_sha256, pac_sha256)
 
     source = _decode_pac(raw, pac_sha256)
@@ -1192,7 +1197,10 @@ def _error_report(exc: CorporatePACError) -> dict:
 
 
 def _read_targets(path: object) -> list[tuple[int, str]]:
-    raw = _read_local_bytes(path, 'urls')
+    return _target_bytes(_read_local_bytes(path, 'urls'))
+
+
+def _target_bytes(raw: bytes) -> list[tuple[int, str]]:
     try:
         text = raw.decode('utf-8-sig')
     except UnicodeDecodeError:

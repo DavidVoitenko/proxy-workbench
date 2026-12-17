@@ -109,7 +109,11 @@ def _compare(args, targets, rows):
     if not args.group or not args.data:
         raise ValueError('specify_data_and_group')
     manager = GroupPorts(routes._local_data(args.data))
-    document = manager.action(dict(action='policy-get', id=args.group))['policy']
+    return compare_group(manager, args.group, targets, rows)
+
+
+def compare_group(manager, group, targets, rows):
+    document = manager.action(dict(action='policy-get', id=group))['policy']
     previous = routes.Policy(document) if document is not None else None
     counts = dict(newly_allowed=0, newly_blocked=0, unchanged=0)
     for (_, url), row in zip(targets, rows, strict=True):
@@ -120,26 +124,36 @@ def _compare(args, targets, rows):
             change = 'newly_allowed' if row['action'] == 'allow' else 'newly_blocked'
         row['change'] = change
         counts[change] += 1
-    return dict(current_revision=routes.policy_revision(manager, args.group, document),
+    return dict(current_revision=routes.policy_revision(manager, group, document),
                 previous_rule_count=None if previous is None else len(previous.rules),
                 summary=counts,
                 message=(f"Across {len(rows)} test URLs, {counts['newly_allowed']} newly allowed, "
                          f"{counts['newly_blocked']} newly blocked, {counts['unchanged']} unchanged."))
 
 
-def convert(args):
-    """Report only line numbers and decisions. The new JSON contains only rules."""
-    approved, _, proxy_host, _ = pac._parse_proxy_uri(args.approved_proxy)
+def approved_proxy(value):
+    approved, _, proxy_host, _ = pac._parse_proxy_uri(value)
     if not pac._public_service_name(proxy_host):
         raise ValueError('unsupported_proxy_name')
+    return approved
+
+
+def policy_bytes(policy):
+    raw = (json.dumps(policy.document(), indent=2) + '\n').encode('utf-8')
+    if len(raw) > routes.MAX_BYTES:
+        raise ValueError('invalid_policy')
+    return raw
+
+
+def convert(args):
+    """Report only line numbers and decisions. The new JSON contains only rules."""
+    approved = approved_proxy(args.approved_proxy)
     program, digest = pac._load_program(args.pac, args.confirm_sha256, require_pin=True, only_proxy=approved)
     policy = _compile(program)
     targets = pac._read_targets(args.urls_file)
     rows = _preview(program, digest, policy, targets)
     comparison = _compare(args, targets, rows) if args.group is not None or args.data is not None else {}
-    raw = (json.dumps(policy.document(), indent=2) + '\n').encode('utf-8')
-    if len(raw) > routes.MAX_BYTES:
-        raise ValueError('invalid_policy')
+    raw = policy_bytes(policy)
     if args.save_destinations is not None:
         routes.verify_policy_pin(raw, args.confirm_policy_sha256)
         if not Path(args.save_destinations).is_absolute():

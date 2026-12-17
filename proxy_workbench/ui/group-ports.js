@@ -45,6 +45,9 @@
   };
   const errorText = code => ({
     invalid_policy: uiLabel('group.policyInvalid'),
+    invalid_corporate_pac: uiLabel('group.corpPacInvalid'),
+    pac_review_changed: uiLabel('group.corpPacChanged'),
+    pac_backup_failed: uiLabel('group.corpPacBackupError'),
     invalid_target: uiLabel('group.policyInvalid'),
     empty_group: uiLabel('group.noFreshProxiesMatchThisGroupCheck'),
     duplicate_port: uiLabel('group.anotherGroupAlreadyUsesThisPort'),
@@ -149,7 +152,7 @@
     return uiLabel(reply.action === 'allow' ? 'group.policyAllow' : 'group.policyBlock') + ' · ' + reason;
   }
 
-  async function editPolicy(group) {
+  async function editPolicy(group, pacResult) {
     const view = node('section');
     const title = uiLabel('group.policyFor', {name:group.name});
     const close = button(uiLabel('personal.close'), () => closeEditor());
@@ -230,14 +233,117 @@
         node('p', 'hint', uiLabel('group.policyHint')), field(uiLabel('group.policyInput'), code),
         field(uiLabel('group.policyImport'), file), field(uiLabel('group.policyMatch'), target),
         node('div', 'button-row', preview, save, apply, remove, close), result,
+        ...(!group.running ? [corporatePac(group, send, current, pacResult)] : []),
         pacEditor(group, reply.policy, send, current));
-      if (waiting && currentTab === 'gateway') (group.running ? target : code).focus();
+      if (waiting && !pacResult && currentTab === 'gateway') (group.running ? target : code).focus();
     } catch (error) {
       if (current()) {
         closeEditor(document.activeElement === close);
-        notice.textContent = errorText(error.code);
+        notice.textContent = [errorText(error.code), pacResult?.backup_sha256].filter(Boolean).join(' · ');
       }
     }
+  }
+
+  function corporatePac(group, send, current, saved) {
+    const panel = node('details', '', node('summary', '', uiLabel('group.corpPacTitle')));
+    const input = (max, accept) => {
+      const field = node('input');
+      field.autocomplete = 'off';
+      field.spellcheck = false;
+      if (accept) {
+        field.type = 'file';
+        field.accept = accept;
+      } else field.maxLength = max;
+      return field;
+    };
+    const source = input(null, '.pac,.dat,.txt,.js');
+    const urls = input(null, '.txt');
+    const pin = input(64);
+    const proxy = input(512);
+    proxy.placeholder = 'http://proxy.example:8080';
+    const backup = input(64);
+    const result = node('div');
+    const status = node('p', 'hint');
+    status.setAttribute('role', 'status');
+    let version = 0;
+    function reset() {
+      version++;
+      result.replaceChildren();
+      status.textContent = '';
+    }
+    for (const control of [source, urls, proxy, pin]) {
+      control.addEventListener(control.type === 'file' ? 'change' : 'input', reset);
+    }
+    const encode = async file => {
+      if (!file?.size || file.size > 65536) throw {code:'invalid_corporate_pac'};
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let raw = '';
+      for (const byte of bytes) raw += String.fromCharCode(byte);
+      return btoa(raw);
+    };
+    async function change(action, fields) {
+      reset();
+      const reply = await request({action, id:group.id, ...fields});
+      if (!current()) return;
+      if (reply) await editPolicy(group, reply);
+      else status.textContent = notice.textContent;
+    }
+    const preview = button(uiLabel('group.corpPacPreview'), async () => {
+      reset();
+      const seq = version;
+      const live = () => seq === version && current() && currentTab === 'gateway' && panel.open;
+      status.textContent = t('common.busy');
+      try {
+        const [pac_base64, urls_base64] = await Promise.all([encode(source.files[0]), encode(urls.files[0])]);
+        if (!live()) return;
+        const fields = {pac_base64, urls_base64, confirm_sha256:pin.value.trim(), approved_proxy:proxy.value.trim()};
+        const review = await send('corp-pac-preview', fields);
+        if (!live()) return;
+        const counts = review.summary;
+        status.textContent = uiLabel('group.corpPacSummary', {allowed:counts.newly_allowed,
+          blocked:counts.newly_blocked, same:counts.unchanged});
+        const list = node('ul');
+        for (const row of review.rows) {
+          list.append(node('li', '', uiLabel('group.corpPacRow', {line:row.input_line,
+            pac:row.pac_rule_line ?? '—', before:policyDecision(row.previous), after:policyDecision(row)})));
+        }
+        const rules = node('textarea', 'mono-textarea');
+        rules.readOnly = true;
+        rules.rows = 5;
+        rules.value = review.policy.rules.map(rule => rule.match).join('\n');
+        const apply = button(uiLabel('group.corpPacApply'), () => {
+          if (!live() || !confirm(uiLabel('group.corpPacConfirm', {name:group.name}))) return;
+          return change('corp-pac-import', {...fields, confirm:review.confirm, expect_revision:review.current_revision});
+        }, true);
+        result.replaceChildren(list, field(uiLabel('group.corpPacRules', {count:review.rule_count}), rules),
+          node('p', 'hint', uiLabel('group.corpPacScope')), node('div', 'button-row', apply));
+      } catch (error) {
+        if (live()) status.textContent = errorText(error.code);
+      }
+    });
+    const restore = button(uiLabel('group.corpPacUndo'), () => {
+      const digest = backup.value.trim().toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(digest)) {
+        status.textContent = uiLabel('group.corpPacBackupError');
+        return;
+      }
+      if (current() && confirm(uiLabel('group.corpPacUndoConfirm', {name:group.name}))) {
+        return change('corp-pac-restore', {confirm_backup_sha256:digest});
+      }
+    });
+    panel.append(node('p', 'hint', uiLabel('group.corpPacIntro')),
+      node('div', 'field-grid two', field(uiLabel('group.corpPacFile'), source),
+        field(uiLabel('group.corpPacUrls'), urls), field(uiLabel('group.corpPacPin'), pin),
+        field(uiLabel('group.corpPacProxy'), proxy)),
+      node('div', 'button-row', preview), status, result,
+      field(uiLabel('group.corpPacBackup'), backup), node('div', 'button-row', restore));
+    if (saved) {
+      panel.open = true;
+      status.textContent = uiLabel(saved.restored ? 'group.corpPacRestored' : 'group.corpPacSaved');
+      backup.value = saved.backup_sha256 || '';
+      queueMicrotask(() => { if (current() && currentTab === 'gateway') backup.focus(); });
+    }
+    return panel;
   }
 
   const localPort = value => Number.isInteger(value) && value > 0 && value <= 65535;
@@ -876,6 +982,7 @@
       data = next;
       if (['save','delete','policy-set','policy-clear'].includes(payload?.action)) closeEditor(false);
       draw();
+      return next.pac_result;
     } catch (error) {
       if (id !== revision) return;
       clearTargetSummaries();

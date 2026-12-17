@@ -99,9 +99,18 @@ Launch the installed, non-portable app with the same data folder. Open **How it 
 | Version or publisher mismatch | Stop and independently verify the app and release. Keep both versions and the backup separate. |
 | Signature or receipt could not be verified | Check the original public key, app and system verification tools. Keep the separately recorded recovery details. |
 
-**How to recover data** shows the manual procedure and, for a validated receipt, the previous version and recorded SHA-256. Stop all writers. Use the previous trusted CLI to [verify the encrypted point and restore to a new folder](#check-the-saved-point-and-rehearse-a-restore). Compare the digest with the one you saved at the native prompt before passing it to `--confirm-sha256`. The app check never opens, migrates or restores your data.
+**How to recover data** shows the manual procedure and, for a validated receipt, the previous version and recorded SHA-256. If the previous version is running and its publisher matches, you can [restore a separate copy in Desktop](#restore-a-separate-copy-in-desktop). The app check itself never restores data.
 
 The last receipt remains until the next approved handoff and is checked afresh at startup. It contains the signed package description, previous version, platform signer ID and encrypted recovery point digest. Only the package description carries the publisher's Ed25519 signature. Protect the local folder and keep the independent recovery record. No passphrase, local path, consent token or launch command is stored. The receipt cannot authorize another installation or restore.
+
+### Restore a separate copy in Desktop
+
+After a failed installation, use this option when the trusted **previous version** of Windows or macOS Desktop still runs with the original data folder and reports **Previous version**. Do not open a database already migrated by a newer build with an older app. If Desktop cannot open safely, the publisher check failed or the button is missing, stop all writers and use the [previous trusted CLI](#check-the-saved-point-and-rehearse-a-restore) with the independently recorded digest and key. Never enter your passphrase in an unverified app.
+
+1. Keep the original encrypted `pre-update-VERSION-CODE.pwr` beside the data folder. Allow space for the unencrypted database and settings on a private local drive. Leave the key, receipt and backup unchanged.
+2. Open **How it works → Version notifications → Signed desktop catalog → How to recover data → Restore to a new folder**. Use the 16 hexadecimal characters at the end of the filename before `.pwr`, the SHA-256 you saved at approval and the recovery passphrase. **Cancel** clears the password field and sends nothing.
+3. Choose **Decrypt and restore a copy** and keep Desktop open. The authenticated local session accepts no paths. It checks the original receipt and public key again, matches the encrypted bytes to both digests, then verifies the signed release, previous version, database and settings. The restore runs offline and saves no passphrase. It never starts another program, changes the active data folder or replaces an existing destination.
+4. On success, note the displayed `recovered-VERSION-RANDOM` folder beside the data folder. Its private files are **unencrypted**. Review the data and schedules before using them separately with the previous trusted version. Vaults remain separate. If the operation is interrupted or cannot be verified, keep any output, including a possible hidden `.pwb-recovery-*` staging directory, private and separate. Preserve the original point and check the recorded details before retrying.
 
 ## Preview a local candidate
 

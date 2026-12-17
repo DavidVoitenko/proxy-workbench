@@ -18,6 +18,18 @@ CATALOG = 'updates.json'
 _NATIVE_ACTIONS = {'catalog-verify-macos': '.dmg', 'catalog-verify-windows': '-windows-x64-setup.exe'}
 
 
+def _recovery_password(value):
+    from . import workspace_transfer as transfer
+
+    try:
+        transfer._require_crypto()
+        password = transfer._validate_passphrase(value)
+        password.encode('utf-8')
+        return password
+    except (transfer.WorkspaceTransferError, UnicodeError):
+        raise ValueError('invalid recovery passphrase') from None
+
+
 def _load(path):
     empty = dict(enabled=False, checked_at=None, catalog=None, remote=False, remote_at=None, highest='')
     try:
@@ -161,7 +173,7 @@ class _Catalog(version_notice.VersionNotice):
         self._result = {}
         self._downloading = False
         self._host = self._pins = self._pending = self._published = None
-        self._installation = None
+        self._installation = self._restore = None
 
     def _remaining(self):
         # A backwards clock must neither grant a new network slot nor extend trust.
@@ -185,22 +197,64 @@ class _Catalog(version_notice.VersionNotice):
         from . import desktop_updates_receipt as receipt
 
         try:
-            result = receipt.inspect(self._path.parent)
+            result, restore = receipt.inspect(self._path.parent)
         except (ImportError, OSError, ValueError, RecursionError, check.Refusal, desktop.UpdateError):
-            result = dict(code='invalid_receipt')
+            result, restore = dict(code='invalid_receipt'), None
         with self._condition:
-            self._installation = result
+            self._installation, self._restore = result, restore
+            self._condition.notify_all()
+
+    def request_restore(self, payload):
+        with self._condition:
+            state = self._installation
+            if (self._closed or self._pending or self._host is None or self._current != PRODUCT_VERSION
+                    or not self._restore or not state.get('restore_token')
+                    or self._host._quitting or self._host.server.server_address[0] != '127.0.0.1'
+                    or self._host.app.version_notice.catalog is not self
+                    or set(payload) != {'action', 'confirm', 'restore_token', 'point_id', 'sha256', 'passphrase'}
+                    or payload['confirm'] is not True or payload['restore_token'] != state['restore_token']
+                    or payload['sha256'] != state['recovery_sha256']
+                    or not isinstance(payload['point_id'], str) or not re.fullmatch('[a-f0-9]{16}', payload['point_id'])):
+                raise ValueError('invalid recovery request')
+            password = _recovery_password(payload['passphrase'])
+            del state['restore_token']
+            state['restore_state'] = 'working'
+            worker = threading.Thread(target=self._restore_copy, name='desktop-recovery', daemon=True,
+                                      args=(self._restore, payload['point_id'], password))
+            try:
+                worker.start()
+            except RuntimeError:
+                state.update(restore_state='failed', restore_token=secrets.token_hex(16))
+                raise ValueError('recovery unavailable') from None
+
+    def _restore_copy(self, restore, point_id, password):
+        def active():
+            with self._condition:
+                if self._closed or self._restore is not restore or self._host._quitting:
+                    raise check.Refusal('recovery_cancelled')
+
+        try:
+            folder = restore(point_id, password, active)
+        except Exception:
+            # Paths and decrypted details must not reach status, logs or thread tracebacks.
+            folder = None
+        with self._condition:
+            if self._restore is restore:
+                if folder is None:
+                    self._installation.update(restore_state='failed', restore_token=secrets.token_hex(16))
+                else:
+                    self._restore = None
+                    self._installation.update(restore_state='done', folder=folder)
             self._condition.notify_all()
 
     def request_install(self, payload):
-        from . import workspace_transfer as transfer
-
         with self._condition:
             state = self.status()
             mac = payload.get('action') == 'catalog-open-macos'
             signer = 'developer_team' if mac else 'certificate_sha256'
             fields = {'version', 'artifact', 'size', 'sha256', 'key_id', signer, 'install_token'}
             if (self._closed or self._pending or self._host is None or self._current != PRODUCT_VERSION
+                    or state.get('installation', {}).get('restore_state') == 'working'
                     or not self._pins or not state.get('install_token') or not state['package_verified']
                     or not state.get('macos_verified' if mac else 'windows_verified')
                     or (mac and (not state['remote'] or self._published != self._state['catalog']))
@@ -208,12 +262,7 @@ class _Catalog(version_notice.VersionNotice):
                     or payload['confirm'] is not True or type(payload['size']) is not int
                     or any(payload[key] != state[key] for key in fields)):
                 raise ValueError('invalid installation request')
-            try:
-                transfer._require_crypto()
-                password = transfer._validate_passphrase(payload['passphrase'])
-                password.encode('utf-8')
-            except (transfer.WorkspaceTransferError, UnicodeError):
-                raise ValueError('invalid recovery passphrase') from None
+            password = _recovery_password(payload['passphrase'])
             self._pending = (self._path.parent, self._state['catalog'], state, self._pins, password)
             self._pins = None
             self._checking = True
@@ -275,7 +324,8 @@ class _Catalog(version_notice.VersionNotice):
                     state.update(code='expired')
             if self._installation:
                 state['installation'] = self._installation.copy()
-                if self._installation['code'] == 'checking':
+                if (self._installation['code'] == 'checking'
+                        or self._installation.get('restore_state') == 'working'):
                     state['checking'] = True
             return state
 
@@ -435,6 +485,9 @@ class DesktopUpdates(version_notice.VersionNotice):
         return dict(super().status(), catalog=self.catalog.status())
 
     def action(self, payload):
+        if isinstance(payload, dict) and payload.get('action') == 'catalog-restore':
+            self.catalog.request_restore(payload)
+            return self.status()
         if isinstance(payload, dict) and payload.get('action') in ('catalog-install-windows', 'catalog-open-macos'):
             self.catalog.request_install(payload)
             return self.status()

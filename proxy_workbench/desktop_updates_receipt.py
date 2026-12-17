@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import suppress
+import hashlib
 import json
 import os
 import re
@@ -69,7 +70,7 @@ def inspect(data):
     try:
         info = path.lstat()
     except FileNotFoundError:
-        return None
+        return None, None
     from . import desktop_updates as updates, update_preflight_recovery as recovery
 
     vpn_distribution._safe(path.parent.lstat(), directory=True)
@@ -102,10 +103,53 @@ def inspect(data):
         publisher = native.verify_running(recheck)
     except check.Refusal:
         recheck()
-        return dict(result, code='unverified')
+        return dict(result, code='unverified'), None
     recheck()
     if publisher != signer:
-        return dict(result, code='publisher_mismatch')
+        return dict(result, code='publisher_mismatch'), None
     if PRODUCT_VERSION == target.version:
-        return dict(result, code='installed')
-    return dict(result, code='previous' if PRODUCT_VERSION == receipt['previous'] else 'version_mismatch')
+        return dict(result, code='installed'), None
+    if PRODUCT_VERSION != receipt['previous']:
+        return dict(result, code='version_mismatch'), None
+
+    def restore(point_id, password, active):
+        """Keep the original trust decision in this process. Never re-run platform tools."""
+        from . import db, workspace_transfer as transfer
+
+        home = transfer._local_path(data)
+        parent = home.parent.lstat()
+        if os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022):
+            raise check.Refusal('unsafe_permissions')
+        archive = transfer._local_path(home.parent / f'pre-update-{PRODUCT_VERSION}-{point_id}.pwr')
+        output = transfer._local_path(home.parent / f'recovered-{PRODUCT_VERSION}-{secrets.token_hex(8)}')
+        if os.path.lexists(output) or any(os.path.lexists(p / db.DB_FILENAME) for p in output.parents):
+            raise check.Refusal('reserved_output')
+
+        def guard():
+            active()
+            if (not os.path.samestat(parent, transfer._local_path(home).parent.lstat())
+                    or check._read_pointer(transfer._local_path(path)) != (stamp, receipt)
+                    or updates._read_key(key_path) != (key_stamp, key)):
+                raise check.Refusal('changed_during_check')
+
+        guard()
+        raw, original = transfer._read_regular_file(archive, recovery._MAX_POINT)
+        vpn_distribution._safe(original)
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != receipt['recovery_sha256']:
+            raise check.Refusal('pin_mismatch')
+        files, _, version = recovery._open(raw, password, key)
+        del raw
+        if version != target.version:
+            raise check.Refusal('invalid_recovery')
+
+        def unchanged():
+            guard()
+            if transfer._stat_stamp(original) != transfer._stat_stamp(transfer._local_path(archive).lstat()):
+                raise check.Refusal('recovery_changed')
+
+        unchanged()
+        recovery._publish(output, files, unchanged, digest, resume=False)
+        return output.name
+
+    return dict(result, code='previous', restore_token=secrets.token_hex(16)), restore
