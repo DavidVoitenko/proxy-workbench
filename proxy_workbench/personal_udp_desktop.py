@@ -2,14 +2,81 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 import secrets
 import threading
 import time
 from types import SimpleNamespace
 
-from . import personal, system_proxy_gateway, vpn_udp
+from . import file_vault, personal, proxytool, secrets as vaults, system_proxy_gateway, vpn_udp
 from .personal_udp import Approval
 from .proxybroker_serve import _fresh
+from .vpn_personal import _Grant
+
+
+@dataclass(frozen=True, repr=False)
+class _Observation:
+    """Display evidence only. Never keep a listener, grant, pool or credentials."""
+    identity: bytes
+    checked_at: float
+    measured_at: int
+    expires_at: float
+    deadline: float
+    proof: bytes
+    peer: vpn_udp._Peer
+    binding_key: bytes
+
+    def current(self, desk, item, settings, rules):
+        if (not settings or self.proof != vpn_udp._proof(settings)
+                or item['checked_at'] != self.checked_at or not _fresh(item)
+                or not self.measured_at <= time.time() < self.expires_at
+                or time.monotonic() >= self.deadline or rules.match(item['proxy'])
+                or not vpn_udp._allowed(rules, personal.parse_entry(item['proxy']).endpoint,
+                                        self.peer.address, settings[0], self.peer.relay_port)):
+            return False
+        # The encrypted file can be replaced, or an in-memory secret edited
+        # without advancing the revision. Never resolve a system-store login.
+        store = desk._store('file')
+        store.vault.require_current(store.vault.unlock_id)
+        with store.resolve(item['id'], access_revision=item['revision']) as login:
+            return (self.identity == _Grant.capture(item, store, login.access).identity
+                    and self.peer.matches(login, self.binding_key))
+
+
+def _remember(desk, approval, *, refused=None):
+    # Called under the desk lock after a signed echo or an explicit SOCKS
+    # command refusal. Silence, cancellation and invalid replies prove neither.
+    key = (*approval.account[:2], 'file')
+    record = approval.measurements._records.get(key)
+    if (getattr(desk.listener, '_udp_associate', None) is not approval
+            or not approval.live() or not record or not record.measured or not record.peer):
+        return
+    # A refused renewal leaves the previous live measurement intact.
+    peer = refused or record.peer
+    measured_at = int(time.time()) if refused else record.measured['measured_at']
+    passed = peer.relay_port is not None
+    if passed:
+        desk._udp_observations.pop((key, False), None)
+    desk._udp_observations[key, passed] = _Observation(
+        record.grant.identity, record.checked_at, measured_at, approval.limit.expires,
+        approval.limit.deadline, approval._proof, peer, approval.measurements._binding_key)
+
+
+def decorate(desk, items):
+    """Expose only dates for matching rows of the local Desktop listing."""
+    rows = {(row['id'], row['revision'], row['storage']): row for row in items if row['storage'] == 'file'}
+    settings = vpn_udp._settings()
+    rules = proxytool.load_local_denylist(desk.path.parent)
+    for (key, passed), fact in list(desk._udp_observations.items()):
+        row = rows.get(key)
+        try:
+            if row and fact.current(desk, row, settings, rules):
+                row['udp_echo_at' if passed else 'udp_refused_at'] = fact.measured_at
+                row['udp_history_until'] = fact.expires_at
+                continue
+        except (file_vault.VaultError, vaults.SecretError, personal.PersonalError, ValueError, OSError):
+            pass
+        del desk._udp_observations[key, passed]
 
 
 def _finish(desk, approval):
@@ -73,7 +140,12 @@ def start(desk, body):
         # The listener loop needs the desk lock for its heartbeat. During
         # the probe the port is withheld and UDP ASSOCIATE is refused.
         binding.probe(binding.port)
-        approval.measure(listener.gateway, body['seconds'])
+        try:
+            approval.measure(listener.gateway, body['seconds'])
+        finally:
+            # measure refuses to open the listener on SOCKS reply 0x07.
+            with desk.lock:
+                _remember(desk, approval)
         binding.probe(binding.port)
         with desk.lock:
             if desk.listener is not listener or not approval.live():
@@ -155,7 +227,11 @@ def extend(desk, body):
             if not request.permits_delivery():
                 raise personal.PersonalError('udp_extend_failed')
             listener.gateway.check_policy(peer.relay_port)
+            if peer.relay_port is None:
+                _remember(desk, approval, refused=peer)
+                raise personal.PersonalError('udp_extend_failed')
             approval.extend(peer, body['seconds'])
+            _remember(desk, approval)
             approval.renewing = False
             return desk.listing()
     except Exception:

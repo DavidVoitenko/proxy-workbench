@@ -41,9 +41,43 @@ For progress and page counts, omit `--format jsonl` or use
   A reused observation has no new verdict. Progress counts describe the
   queue, and the result stream excludes removed collection members.
 
-The client discards addresses, credentials, item IDs and free text.
+By default both formats discard addresses, credentials, item IDs and free text.
 Treat job IDs and timestamps as private. A cursor advances in either
 format. Use separate files if you want both views of the same history.
+
+## See partial results of one private search
+
+After [submitting your private search](api.md#find-matches-in-an-approved-private-collection),
+use its returned job ID and a key with `jobs.read`, `read.results` and
+`read.results.detail` for that collection. **This option prints private
+addresses to stdout.** Use a private terminal and keep the output out of
+shared logs.
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --max-seconds 45 --max-requests 150
+```
+
+With exactly one `--job`, `--matches` adds a `matches` line in either
+format before the usual measurements. The first snapshot can be empty.
+Each changed list **replaces** the previous one, including when `found`
+drops to zero. The line contains `job_id`, `as_of`, `found`, `missing`,
+`reused` and `items`. Each item carries a credential-free `proxy`,
+`country` (possibly null), `checked_at`, `valid_until` and `reused`.
+Times are Unix seconds. Check `valid_until` again before use. A result can
+expire or leave the collection while the check is still running.
+
+This mode polls `GET /v1/jobs/{id}?progress=true&matches=true` with a
+half-second pause between rounds. The detail endpoint has no long poll.
+`--wait-s` applies to the ordinary batch progress request. The client
+sends the last weak ETag when available. A 304 prints nothing and makes
+no result request. An untagged response clears the validator. A changed
+sample time alone does not repeat the list. An error stops the read
+without replaying an old answer.
+
+`--resume` and `--max-events` still apply to measurements. Match snapshots
+use the same request, time and byte limits but never advance the cursor.
+Restarting with `--matches` requests a new snapshot even when all earlier
+measurements have been delivered. In Python use `matches=True`.
 
 ## What survives a restart
 
@@ -62,7 +96,7 @@ output and replacement can replay a line. Flushing a pipe does not
 acknowledge processing by its reader. Without `--resume`, each invocation
 starts from the earliest available result.
 
-One conditional `GET /v1/jobs/progress` watches the selection with
+By default one conditional `GET /v1/jobs/progress` watches the selection with
 `If-None-Match` and `wait_s`. An unchanged snapshot costs no result
 requests. The client fetches up to 64 events per job per round through
 `GET /v1/jobs/{id}/results`. On HTTP 409 it refreshes that job's progress

@@ -125,8 +125,47 @@ attempt, the command exits with code 2 and reports `state` as
 `interrupted`. The `rows` array includes completed attempts, including
 an in-flight request that finished during cancellation. The same partial
 report is available when the core stops or fails to start the next row.
-Check `code` for the cause. The CLI keeps no checkpoint. Use Desktop
-if you need to continue a batch without repeating completed rows.
+Check `code` for the cause. A normal batch keeps no checkpoint.
+
+### Continue a CLI check
+
+For a full check of your own file, include `--resumable` from the first
+preview. Review the rows and set `APPROVAL` to its `confirm` value.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf --target status.example.test
+proxy-workbench "$@" --resumable
+proxy-workbench "$@" --resumable --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+If the interrupted report includes `resume`, save that value privately as
+`RECEIPT`. Keep the same arguments and replace `--resumable` with
+`--resume`. Review `completed` and the remaining `rows`. Set `APPROVAL`
+to the **new** preview’s `confirm` before proceeding.
+
+```sh
+proxy-workbench "$@" --resume "${RECEIPT:?}"
+proxy-workbench "$@" --resume "${RECEIPT:?}" --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+Each receipt is single-use. After another interruption, use only the latest
+receipt. The final report and exit code include earlier attempts. A timeout
+or unconfirmed path counts as a completed attempt. Any refusal ends the
+series, including HTTP 429 during shutdown. A hard kill cannot issue a
+receipt. There is no continuation for serving, downloads or TUN exports.
+
+The whole series expires five minutes after the first preview
+(`expires_at`, Unix seconds). Keep the original file, data directory,
+target, denylist, Workbench and pinned core versions. Workbench compares
+the local source addresses selected by the OS before and during checks.
+An unavailable or different address set blocks continuation. Two networks
+can use identical addresses. Start a fresh review after changing networks.
+
+The receipt authenticates the completed results without including links,
+passwords or addresses. Each approved run that reaches its first probe
+creates one empty `.pwb-node-used-*` file under `--data` to prevent replay.
+Keep that directory private and writable. Leave markers in place until
+their series expires.
 
 ## Fetch a pinned private subscription
 
@@ -218,6 +257,9 @@ and checked that the node and an unrelated address remained outside it.
 changed inputs, rejection, cleanup and Chrome with a simulated core.
 [Eight-row batch tests](../tests/test_batch206.py) simulate a core exit
 after a response, a refusal during shutdown and a CLI interruption.
+[CLI continuation tests](../tests/test_resumeprofile213.py) exercise
+Ctrl+C, local CONNECT and verified TLS with a simulated core, changed
+inputs, expiry and replay after refusal.
 [Desktop download tests](../tests/test_desktopnode209.py) cover the
 one-time approval, input changes during recheck and a Chrome download
 with simulated node traffic. Native Windows and macOS tunnel operation

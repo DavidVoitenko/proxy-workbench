@@ -31,16 +31,23 @@ def _matches(saved, pin):
     return saved is not None and saved == dict(pin, https=saved['https'])
 
 
-def _review(args, bookmarks):
+def valid_selection(profiles, deadline):
+    return (type(profiles) is list and 2 <= len(profiles) <= 8
+            and all(type(name) is str and ssh_port_saved.NAME.fullmatch(name) for name in profiles)
+            and len(set(profiles)) == len(profiles) and type(deadline) is int and 1 <= deadline <= 180)
+
+
+def review(profiles, deadline, bookmarks, confirm=None):
+    """Return a preview/refusal, or private worker records on an exact confirmation."""
     issued, nonce = int(time.time()), secrets.token_hex(16)
-    if args.confirm is not None:
-        match = _TICKET.fullmatch(args.confirm)
+    if confirm is not None:
+        match = _TICKET.fullmatch(confirm)
         _require(match and 0 <= issued - int(match[1]) < 60, 'review_expired')
         issued, nonce = int(match[1]), match[2]
 
     saved = bookmarks.read()
     rows, reviews = [], []
-    for name in args.profiles:
+    for name in profiles:
         try:
             _require(name in saved, 'profile_not_saved')
             with ssh_port_panel._session() as windows:
@@ -57,19 +64,17 @@ def _review(args, bookmarks):
 
     if len(reviews) != len(rows):
         results = [{'profile': row['profile'], 'result': row.get('code', 'not_started')} for row in rows]
-        print(json.dumps({'state': 'refused', 'results': results}))
-        return 2
+        return {'state': 'refused', 'results': results}
 
     # Reproduce each private, identity-bound worker ticket using the same issue
     # time and nonce. Only the digest of the ordered batch leaves the CLI.
-    digest = ssh_port_saved.digest(['ssh-batch-v1', _REQUEST, args.deadline,
+    digest = ssh_port_saved.digest(['ssh-batch-v1', _REQUEST, deadline,
                                     [(r.selection, r.token, r.pin) for r in reviews]])
     ticket = f'sb1.{issued}.{nonce}.{digest}'
-    if args.confirm is None:
-        print(json.dumps({'state': 'preview', 'profiles': rows, 'check_https': _REQUEST, 'deadline': args.deadline,
-                          'concurrency': 2, 'expires_in': 60, 'confirm': ticket}))
-        return 0
-    _require(secrets.compare_digest(ticket, args.confirm), 'review_changed')
+    if confirm is None:
+        return {'state': 'preview', 'profiles': rows, 'check_https': _REQUEST, 'deadline': deadline,
+                'concurrency': 2, 'expires_in': 60, 'confirm': ticket}
+    _require(secrets.compare_digest(ticket, confirm), 'review_changed')
     _require(0 <= time.time() - issued < 60, 'review_expired')
     return reviews
 
@@ -116,22 +121,21 @@ def _measure(review, bookmarks, guard):
     return result
 
 
-def _batch(reviews, bookmarks, seconds):
+def measure_all(reviews, bookmarks, seconds, check_owner, report=None):
     end, wall = time.monotonic() + seconds, time.time() + seconds
-    alive = launcher_alive()
 
     def guard():
-        _require(not stop and alive(), 'cancelled')
+        check_owner()
         _require(time.monotonic() < end and time.time() < wall, 'deadline')
 
     def check(review):
-        return _measure(review, bookmarks, guard)
+        row = _measure(review, bookmarks, guard)
+        if report:
+            report(row)
+        return row
 
-    with wireguard_port._signals() as stop, ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(check, reviews))
-    ok = all(row['result'] == 'passed' for row in results)
-    print(json.dumps({'state': 'finished', 'ok': ok, 'results': results}))
-    return 0 if ok else 1
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return list(pool.map(check, reviews))
 
 
 def _parser():
@@ -145,11 +149,20 @@ def _parser():
 
 def run(argv):
     args = _parser().parse_args(argv)
-    _require(2 <= len(args.profiles) <= 8 and len(set(args.profiles)) == len(args.profiles)
-             and all(ssh_port_saved.NAME.fullmatch(name) for name in args.profiles) and 1 <= args.deadline <= 180)
+    _require(valid_selection(args.profiles, args.deadline))
     _require(args.confirm_owner == (args.confirm is not None), 'owner_confirmation_required')
     bookmarks = ssh_port_saved.Bookmarks(paths.default_data())
-    reviewed = _review(args, bookmarks)
-    if isinstance(reviewed, int):
-        return reviewed
-    return _batch(reviewed, bookmarks, args.deadline)
+    reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm)
+    if isinstance(reviewed, dict):
+        print(json.dumps(reviewed))
+        return 0 if reviewed['state'] == 'preview' else 2
+    alive = launcher_alive()
+
+    def check_owner():
+        _require(not stop and alive(), 'cancelled')
+
+    with wireguard_port._signals() as stop:
+        results = measure_all(reviewed, bookmarks, args.deadline, check_owner)
+    ok = all(row['result'] == 'passed' for row in results)
+    print(json.dumps({'state': 'finished', 'ok': ok, 'results': results}))
+    return 0 if ok else 1

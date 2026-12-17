@@ -246,13 +246,57 @@ class _Review(wireguard_port_panel._Review):
     check_https: bool
 
 
+class _Batch(threading.Thread):
+    """Report only closed checks. Keep tickets and worker arguments off the status path."""
+
+    def __init__(self, reviews, bookmarks, deadline, check_owner):
+        super().__init__(target=self._check, args=(reviews, bookmarks, deadline, check_owner), daemon=True)
+        self.session = secrets.token_hex(16)
+        self.cancel = threading.Event()
+        self.lock = threading.Lock()
+        self.results = dict.fromkeys(review.selection[0] for review in reviews)
+
+    def _record(self, row):
+        with self.lock:
+            self.results[row['profile']] = row
+
+    def _check(self, reviews, bookmarks, deadline, check_owner):
+        from .ssh_port_batch import measure_all
+
+        def guard():
+            if self.cancel.is_set():
+                raise VpnError('cancelled')
+            check_owner()
+
+        try:
+            measure_all(reviews, bookmarks, deadline, guard, self._record)
+        except Exception:  # noqa: BLE001 - never publish local worker diagnostics
+            with self.lock:
+                for name, result in self.results.items():
+                    if result is None:
+                        self.results[name] = {'profile': name, 'result': 'cleanup_unconfirmed'}
+
+    def status(self):
+        with self.lock:
+            state = 'stopping' if self.cancel.is_set() else 'running'
+            return {'state': state if self.is_alive() else 'finished', 'session': self.session,
+                    'total': len(self.results), 'results': [r for r in self.results.values() if r]}
+
+
 class Panel(wireguard_port_panel.Panel):
     """Share the Desktop shutdown lock, child ownership and cleanup protocol."""
 
     def __init__(self, host):
         super().__init__(host)
         self._server = host.server
-        self.save_review = None
+        self.save_review = self.batch_review = self.batch = None
+
+    def close(self):
+        super().close()
+        self.batch_review = None
+        if self.batch:
+            self.batch.cancel.set()
+            self.batch.join()
 
     @property
     def bookmarks(self):
@@ -269,6 +313,42 @@ class Panel(wireguard_port_panel.Panel):
             if review and (gateway is not review.gateway or generation != review.generation):
                 raise VpnError('stale_review')
             return gateway, generation
+
+    def _batch_request(self, app, payload, pending, gateway, generation):
+        from . import ssh_port_batch
+
+        bookmarks = self.bookmarks
+        if payload['action'] == 'batch-preview':
+            if (set(payload) != {'action', 'profiles', 'deadline'}
+                    or not ssh_port_batch.valid_selection(payload['profiles'], payload['deadline'])):
+                raise VpnError('invalid_request')
+            names, deadline = list(payload['profiles']), payload['deadline']
+            row = ssh_port_batch.review(names, deadline, bookmarks)
+            self.batch = None
+            if row['state'] == 'refused':
+                return dict(ok=False, code='review_changed', **row)
+            pending = wireguard_port_panel._Review(
+                (names, deadline), row.pop('confirm'), secrets.token_urlsafe(32),
+                time.monotonic() + 60, gateway, generation)
+            self._owner(app, pending)
+            self.batch_review = pending
+            return dict(ok=True, confirmation=pending.handle, **row)
+
+        handle = payload.get('confirmation')
+        if (set(payload) != {'action', 'confirmation', 'confirm'} or not pending or payload['confirm'] is not True
+                or type(handle) is not str or not handle.isascii()
+                or not secrets.compare_digest(pending.handle, handle) or time.monotonic() >= pending.expires):
+            raise VpnError('stale_review')
+        self._owner(app, pending)
+        names, deadline = pending.selection
+        reviews = ssh_port_batch.review(names, deadline, bookmarks, pending.token)
+        if isinstance(reviews, dict):
+            return dict(ok=False, code='review_changed', **reviews)
+        self._owner(app, pending)
+        batch = _Batch(reviews, bookmarks, deadline, lambda: self._owner(app, pending))
+        batch.start()
+        self.batch = batch
+        return {'ok': True, 'batch': batch.status()}
 
     def request(self, app, payload):
         if self.child and (self.child.failed or self.child.process.poll() is not None):
@@ -294,6 +374,8 @@ class Panel(wireguard_port_panel.Panel):
             if checking and (not self.session or payload['session'] != self.session['session']):
                 raise VpnError('stale_review')
             if not self.session:
+                if self.batch:
+                    return dict(self._status(), batch=self.batch.status())
                 return self._status()
             child = self.child
             try:
@@ -311,7 +393,15 @@ class Panel(wireguard_port_panel.Panel):
                 return self._stop()
         review, self.review = self.review, None
         save_review, self.save_review = self.save_review, None
+        pending, self.batch_review = self.batch_review, None
         action = payload.get('action')
+        if action == 'batch-stop' and set(payload) == {'action', 'session'}:
+            if not self.batch or payload['session'] != self.batch.session:
+                raise VpnError('stale_review')
+            self.batch.cancel.set()
+            return {'ok': True, 'batch': self.batch.status()}
+        if self.batch and self.batch.is_alive():
+            raise VpnError('busy')
         if action == 'stop' and set(payload) == {'action', 'session'}:
             if not self.session or self.session['session'] != payload['session']:
                 raise VpnError('stale_review')
@@ -319,10 +409,13 @@ class Panel(wireguard_port_panel.Panel):
         if self.child:
             raise VpnError('busy')
         gateway, generation = self._owner(app)
+        if action in ('batch-preview', 'batch-apply'):
+            return self._batch_request(app, payload, pending, gateway, generation)
         if payload == {'action': 'list'}:
             return {'ok': True, 'profiles': _profiles()}
         if action == 'forget' and set(payload) == {'action', 'profile'}:
             self.bookmarks.forget(payload['profile'])
+            self.batch = None
             return self.request(app, {'action': 'saved'})
         check_https = payload.get('check_https', False)
         if type(check_https) is not bool:
@@ -343,6 +436,7 @@ class Panel(wireguard_port_panel.Panel):
                 pin = ssh_port_saved.binding(args, plan)
                 changed = bool(current and current != dict(pin, https=current['https']))
                 self.save_review = pin
+            self.batch = None
             self.review = pending
             return {
                 'ok': True, 'state': 'preview', 'profile': name, 'server': args.server, 'ssh_port': args.ssh_port,

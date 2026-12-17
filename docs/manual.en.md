@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** In Desktop, [review approved mirrors and install Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-mihomo-in-desktop) under **Signed data releases**. Review the signed version and hashes before confirming the separate installation. The core stays stopped.
+
 **Source checkout.** On a supported installed Mac or Windows x64 build, choose [Update to VERSION](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0 builds cannot complete this procedure.
 
 **Source checkout.** To [resume a Mihomo download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) use `asset-catalog update-core --preview --resume` with a signed catalog and approved mirrors. Confirm installation offline after checking the version and hashes.
@@ -87,6 +89,12 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** In the full form, **Find and check** now [checks addresses while lists are loading](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database.
+
+**Source checkout.** In **My proxies → My SSH servers**, [select 2–8 saved services](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#from-desktop) and confirm one HTTPS check per service. For your own TLS nodes in the CLI, start with `node-port --resumable` and use the [latest receipt](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#continue-a-cli-check) after an interruption.
+
+**Source checkout.** After an interrupted [Decodo refresh](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh), keep the same session unlocked for the next sync. To reuse an imported list later, [save the Scrapoxy group](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#reopen-a-group-after-restarting-desktop) in your encrypted file.
 
 **Source checkout.** In Desktop, [compare both proxy IP families](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-ipv4-and-ipv6-proxy-paths) across jobs. For [several saved SSH profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#check-several-saved-ssh-profiles), preview `ssh-port check-saved` and confirm the exact services before any request.
 
@@ -219,6 +227,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In [Windows Kerberos settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos-в-desktop), choose mutual authentication before reviewing the corporate proxy. A new [SOCKS5 UDP session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#socks5-udp-for-one-service) still needs a fresh check even if the previous reply is visible.
+
+**Source checkout.** If the network drops during a confirmed profile transfer, the [invitation page](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#automatic-recovery-on-the-invitation-page) can retry that delivery once within 30 seconds. Keep the original tab open.
+
 **Source checkout.** For Windows Kerberos, [require mutual authentication](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#взаимная-проверка-службы-и-многошаговый-обмен) with `--require-kerberos-mutual` in the CLI. On Linux you can [check the running Mihomo version](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#verify-the-running-mihomo-version-on-linux) with the owner’s PID and private configuration.
 
 **Source checkout.** On a Linux host without home sharing, [pause the tunnel when a sign-in page is detected](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#pause-on-a-captive-portal). This relies on NetworkManager and does not sign you in.
@@ -343,6 +355,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** To see addresses before a private search finishes, use [watch-jobs --job ID --matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) in a private terminal. The cursor file records positions only. Keep the printed addresses out of shared logs.
 
 **Source checkout.** When [polling a private job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job) with `matches=true`, send the last `ETag` unchanged in `If-None-Match`. A `304` keeps the previous sample and its original time. Check expiry before using each result.
 

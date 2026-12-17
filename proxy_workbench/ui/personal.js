@@ -125,11 +125,12 @@
   }
 
   // A new panel owns each visit. Late responses cannot repopulate a closed view.
-  let panel, timer, ticket, usageTimer, showingList = false;
+  let panel, timer, ticket, usageTimer, udpHistoryTimer, showingList = false;
   function discard(token) {
     if (token) post('discard', {ticket:token}).catch(() => {});
   }
   function reset() {
+    clearTimeout(udpHistoryTimer);
     clearTimeout(usageTimer);
     clearTimeout(timer);
     discard(ticket);
@@ -944,6 +945,7 @@
     // Filter changes reuse the listing. Consume mutation results just once.
     function render({failed, changed, ...data}) {
       clearTimeout(usageTimer);
+      clearTimeout(udpHistoryTimer);
       ++pollVersion;
       const {summary, running, progress} = data;
       const requested = initialSelection;
@@ -1330,7 +1332,7 @@
               if (measured.state === 'passed' && measured.source === 'probe' &&
                   measured.expires_at * 1000 > Date.now() && /^socks5:\/\/127\.0\.0\.1:\d{1,5}$/.test(url)) {
                 usage.append(hint(uiLabel('personalUdp.passed', {
-                  time:new Date(measured.measured_at * 1000).toLocaleTimeString(lang),
+                  time:new Date(measured.measured_at * 1000).toLocaleString(lang),
                   target:measured.target, end:new Date(measured.expires_at * 1000).toLocaleTimeString(lang)
                 })), node('code', '', url), counter(uiLabel('personalUdp.used'), measured.bytes));
                 if (measured.limit_at) usage.append(hint(uiLabel('personalUdp.remaining', {
@@ -1484,6 +1486,7 @@
           area.append(hint(uiLabel(data.items.length ? 'personal.freshOnly' : 'personal.yourListIsEmpty')));
         return;
       }
+      const udpHistory = [];
       const all = input('checkbox'), rows = node('tbody'), boxes = [];
       const head = node('tr', '', node('th', '', label(uiLabel('personal.all'), all)));
       for (const title of [uiLabel('personal.address'), providerTitle(), uiLabel('personal.latestExit'), uiLabel('personal.status'),
@@ -1522,6 +1525,23 @@
         const delay = result.checked_at === item.checked_at && Number.isFinite(item.latency_ms)
           ? Math.round(item.latency_ms) + (' ' + uiLabel('personal.ms')) : '—';
         const verdict = node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state])));
+        // The live panel tracks renewals. Historical dates never enable controls.
+        if (item.udp_history_until * 1000 > Date.now() && !(item.id === activeId && data.listener?.udp)) {
+          const notes = node('div', 'hint');
+          for (const [stamp, key] of [[item.udp_refused_at, 'personalUdp.refused'],
+                                     [item.udp_echo_at, 'personalUdp.lastEcho']]) {
+            if (!Number.isFinite(stamp)) continue;
+            const date = new Date(stamp * 1000);
+            const time = node('time', '', date.toLocaleString(lang));
+            time.dateTime = date.toISOString();
+            notes.append(node('div', '', uiLabel(key), ' · ', time));
+          }
+          if (notes.childElementCount) {
+            notes.append(uiLabel('personalUdp.scope'));
+            verdict.append(notes);
+            udpHistory.push({notes, until:item.udp_history_until * 1000});
+          }
+        }
         const observed = site || latestObservation(item);
         window.pwbPrivateAttempt?.(verdict, item, observed);
         if (observed?.reference_status === 'changed') {
@@ -1576,6 +1596,14 @@
         }
         rows.append(row);
       });
+      // Drop expired dates without rebuilding the form or triggering a check.
+      function expireUdpHistory() {
+        const now = Date.now();
+        while (udpHistory.length && udpHistory.at(-1).until <= now) udpHistory.pop().notes.remove();
+        if (udpHistory.length) udpHistoryTimer = setTimeout(expireUdpHistory, udpHistory.at(-1).until - now);
+      }
+      udpHistory.sort((a, b) => b.until - a.until);
+      expireUdpHistory();
       all.addEventListener('change', () => {
         selected.clear();
         if (all.checked) for (const id of ids) selected.add(id);
@@ -1785,10 +1813,18 @@
         if (!confirm(uiLabel('personalUdp.confirm', {proxy:item.proxy, target, seconds:seconds.value}))) return;
         udpOwner.checked = false;
         updateMeter();
-        run(() => {
+        run(async () => {
           status.textContent = uiLabel('personalUdp.pending');
-          return post('connect-udp', {ids:[item.id], expected_accesses:[[item.storage, item.revision]],
-            confirm:true, confirm_udp:true, udp_target:target, seconds:Number(seconds.value)});
+          try {
+            return await post('connect-udp', {ids:[item.id], expected_accesses:[[item.storage, item.revision]],
+              confirm:true, confirm_udp:true, udp_target:target, seconds:Number(seconds.value)});
+          } catch (error) {
+            if (error?.code === 'udp_unavailable' && active()) {
+              const latest = await post(networks ? 'network-inventory' : 'list', {});
+              if (active()) render(latest);
+            }
+            throw error;
+          }
         }, render);
       });
       if (data.udp_probe_ready) {

@@ -283,6 +283,26 @@ Reconnecting the same login while a manual copy still exists is refused
 to avoid replacing manual entries. A new connection needs a separate store
 or removal of that manual copy after you have preserved the required data.
 
+### Recovering a Decodo refresh
+
+If the public gateway catalog goes offline after the user list arrives,
+the last successful reading stays visible. Choose **Refresh Decodo** or
+leave automatic refresh enabled. The next permitted attempt checks the
+catalog first. While it remains unavailable, Workbench avoids repeating
+the authenticated user request. A provider pause still applies.
+
+Once the catalog passes validation, Workbench checks the user list again.
+If the provider permits caching and supplies a strong ETag, a matching
+HTTP 304 lets Workbench reuse the selected numeric ID and traffic figures
+without processing the list again. A changed response is checked in full.
+An ambiguous 304 requires a fresh download. A revoked key, exhausted
+quota or recreated login cannot replace the previous successful reading.
+
+This recovery is for connected accounts in the current session. Closing
+Workbench, locking the encrypted file, disconnecting the provider or
+changing its credentials starts the next refresh from the beginning.
+Preview does not save progress.
+
 ## Proxy-Seller
 
 Use **Sources → Providers → Proxy-Seller**. The account-wide [active-list endpoint](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) places your key inside the HTTPS path. The provider may retain the path in its server logs. Review the [access controls for your key](https://docs.proxy-seller.com/api-v2/authorization). Workbench makes a single GET without system proxies, redirects or HTTPX client URL logging. It never uses an entry's rotation or renewal link. Use **Add my proxies** with a saved JSON file if you prefer to keep the key outside Workbench.

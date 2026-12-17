@@ -7,7 +7,8 @@ confirmation in Desktop or `verify --install-profile` in the CLI.
 For a `profile_bundle`, choose profiles in
 [Desktop](#import-selected-profiles-in-desktop) or
 [the CLI](#install-selected-profiles-offline).
-For a signed Mihomo manifest, [review and install the pinned core](#install-the-mihomo-core-from-signed-mirrors) in the CLI.
+For a signed Mihomo manifest, use [Desktop](#install-mihomo-in-desktop)
+or [the CLI](#install-the-mihomo-core-from-signed-mirrors).
 For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
 You can also [select signed sources and checks](#select-signed-sources-and-checks)
 for explicit use in later commands. The `asset-catalog` commands never activate
@@ -41,7 +42,8 @@ time. Changing any input clears it.
 The browser may omit hidden files or empty directories and cannot prove
 that a selection is free of links. Use the CLI below to verify the folder
 on disk, for releases over 23 MiB total, or if your browser lacks folder
-selection. Releases containing Mihomo metadata require CLI review.
+selection. For Mihomo metadata, use the [dedicated Desktop panel](#install-mihomo-in-desktop)
+or the CLI. Use the CLI to import profiles from a release with Mihomo metadata.
 For releases containing GeoIP, use the CLI for profile
 imports and the [GeoIP panel](#install-or-restore-geoip-in-desktop) for
 country data. The Desktop limit leaves room for encoding within the local
@@ -686,6 +688,57 @@ Expect `geoip_restored`. Recovery preserves the highest accepted release
 number. A new installation still needs a higher number. If there was
 no previous file, the command reports `geoip_backup_unavailable`.
 Stop on a digest mismatch and recover from an independent trusted backup.
+
+## Install Mihomo in Desktop
+
+1. Obtain the publisher's Ed25519 public key, catalog release number and
+   SHA-256 of `catalog.json` independently of the mirrors. Save the public
+   key as 64 hex digits in `asset-publisher.pub` in your current Workbench
+   data folder. In the same folder, save `asset-mirrors.json` with exactly
+   these three fields. Replace the sample number, digest and buckets with
+   your approved values. Use a positive integer of up to 15 digits, a
+   64-digit lowercase hash and one to three distinct
+   [public mirrors](#mirror-behavior) in priority order.
+
+   ```json
+   {
+     "version": 7,
+     "catalog_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "mirrors": ["gcs:your-first-bucket", "s3:your-backup-bucket"]
+   }
+   ```
+
+   Use regular files without links. On POSIX, own both files and the data
+   folder and disable group and other writes. On Windows use private
+   storage with Python 3.13 or later. Keep these files in place through
+   installation. The browser cannot supply mirrors, paths, files or keys.
+2. Wait for checks to finish. In the owner window open **Sources and your
+   own lists → Signed data releases → Signed Mihomo core → Review approved
+   mirrors**. This reads the local settings offline. Compare the release,
+   catalog hash, publisher fingerprint and ordered bucket names with your
+   records. To use an already complete cache, choose **Verify cached core
+   offline** and skip to step 4.
+3. Choose **Download or resume and verify** and confirm the destinations.
+   Providers can see your IP address and the requested paths. Desktop
+   downloads missing files into the private caches `signed-assets` and
+   `signed-core`. No installation occurs here. If interrupted, review
+   the same settings again and repeat this step. The [CLI resume rules](#install-the-mihomo-core-from-signed-mirrors)
+   also apply in Desktop.
+4. Check the signed release, expiry, publisher, current installation,
+   proposed version, platform, archive and executable sizes and hashes.
+   Only the current Mihomo version pinned by this Workbench package can
+   be installed. Choose **Install verified Mihomo core** and confirm the
+   target version and executable hash. Desktop rechecks the signed release,
+   archive and current selection offline before installing in the private
+   `vpn-core` folder. This selects the core without starting it or applying
+   other assets.
+
+Each approval is single-use and lasts up to two minutes. Installation also
+requires an unexpired release. A new review replaces the prior approval.
+Cancel either dialog to leave the installed core unchanged. Closing the
+panel after confirming does not cancel an operation in progress. If you
+lose the result, check the installed version with `vpn --data "$DATA" --status`
+and repeat the offline verification before retrying. Avoid concurrent core changes.
 
 ## Install the Mihomo core from signed mirrors
 

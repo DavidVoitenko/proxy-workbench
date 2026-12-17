@@ -159,7 +159,7 @@ def prepare(args, core, unchanged):
     return dict(code='core_installed', applied=True, current=status)
 
 
-def update(args):
+def update(args, *, check=None):
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
     if not args.preview:
         _require(not args.mirror and not args.resume, 'preview_required')
@@ -167,7 +167,7 @@ def update(args):
     _require(not args.resume or args.mirror, 'invalid_mirrors')
     sources = dist._sources(args.mirror) if args.mirror else ()
     _require('github' not in sources, 'invalid_mirrors')
-    args.mirrors = catalog._Mirrors(sources, args.version) if sources else None
+    args.mirrors = catalog._Mirrors(sources, args.version, before_request=check) if sources else None
     cache, key, _ = bundles._locations(args.data, allow_missing_cache=True)
     args.public_key_file = key
     args.data = cache.parent
@@ -181,6 +181,8 @@ def update(args):
         catalog._fetch(fetch, required=('mihomo',), resume=args.resume, mirrors=args.mirrors)
 
     def guard():
+        if check is not None:
+            check()
         _require(workspace == _stamp(args.data, folder=True) and _stamp(key), 'changed_file')
         for folder in (cache, root):
             dist._safe(dist._local(folder).lstat(), directory=True)

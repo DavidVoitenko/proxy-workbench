@@ -420,7 +420,8 @@ def _get(source, version, name, limit, deadline):
 class _Mirrors:
     """Only advance on unavailability. Keep already authenticated metadata across attempts."""
 
-    def __init__(self, sources, version):
+    def __init__(self, sources, version, *, before_request=None):
+        self.before_request = before_request
         self.sources = list(sources)
         self.version = version
         self.deadline = dist.monotonic() + dist._DOWNLOAD_SECONDS
@@ -431,6 +432,8 @@ class _Mirrors:
 
     def request(self, operation):
         while True:
+            if self.before_request is not None:
+                self.before_request()
             try:
                 return operation(self.sources[0], self.until)
             except VpnError as exc:

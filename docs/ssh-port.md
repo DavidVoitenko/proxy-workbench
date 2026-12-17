@@ -134,8 +134,8 @@ seconds. Enter the SSH login in `user`.
    through SOCKS5. Check the service response in your client.
 5. Disconnect the client and select **Close port**. Closing or reloading
    the tab forgets the password. Reopen Gateway to check or stop the port,
-   then start a new session if necessary. Only one Desktop SSH port can
-   run at a time.
+   then start a new session if necessary. Only one interactive Desktop SSH
+   port can run at a time. Close it before checking a group of profiles.
 
 The port closes on timeout, Desktop exit, loss of the owner process, a
 Gateway change, or a change to the reviewed files or folders. Leave these
@@ -199,10 +199,36 @@ failure, follow [Failure and verification scope](#failure-and-verification-scope
 
 ## Check several saved SSH profiles
 
-Use the CLI from the same login and with the same data folder as Desktop.
 Select **2–8 distinct names** already saved in [My SSH servers](#my-ssh-servers-in-my-proxies).
 Each profile must allow an HTTPS service whose root you have permission to request.
 A folder without a saved bookmark is ineligible.
+
+### From Desktop
+
+1. Close any interactive SSH port and disable Gateway LAN access. In
+   **Sources → My proxies → My SSH servers**, tick the saved profiles.
+   A changed profile needs a separate review and save before selection.
+2. Set **Total time limit** (1–180 seconds, default 60) and choose
+   **Review selected profiles**. This step is offline. Verify every login,
+   server, port, Ed25519 fingerprint, destination and lifetime. Cancel to
+   change the selection or time limit.
+3. Tick the permission box and choose **Start HTTPS checks** within 60 seconds.
+   Approval works once. Workbench checks the saved settings and files again
+   before starting. If any profile no longer matches, the group is refused.
+4. Follow the results below the saved list. At most two workers run at once.
+   Each uses a private loopback port for [one HTTPS GET /](#checking-https-with-my-proxies)
+   and closes it even on failure. The time limit includes queueing and startup.
+   **Stop checks** cancels queued work and closes active ports. Allow time for
+   cleanup. A Gateway change or Desktop exit also stops the checks.
+
+Reloading the page returns to the running check or its report. The report
+stays in Desktop memory until the next review, a forgotten profile or exit.
+The saved **Last check** and regular proxy history stay unchanged. A closure
+warning overrides any HTTP result. Verify the worker has exited before retrying.
+
+### From the command line
+
+Use the CLI from the same login and with the same data folder as Desktop.
 
 1. Replace the two example names below. Run the first command for an offline
    preview. Keep its output private. Verify **each** SSH server, login, port,
@@ -345,9 +371,16 @@ Chrome, a local TLS service and a temporary certificate authority confined
 to the test worker. It covers HTTP 200, reconnecting without a check and
 a fresh HTTP 403. No test contacts an external HTTPS site.
 
-The saved-profile CLI test uses three disposable profiles and local TLS
-services in place of OpenSSH. It verifies the SOCKS5 path, HTTP 200 and 403
+The saved-profile CLI and Desktop browser tests use three disposable profiles
+and local TLS services in place of OpenSSH. They verify the SOCKS5 path, HTTP 200 and 403
 results, closed ports, supervisor cleanup and unchanged bookmarks.
+
+A separate `ssh-port check-saved` test ran two approved profiles under
+UID 1000 in a Linux ARM64 guest with loopback only. The real OpenSSH
+server accepted two connections using disposable keys. Two local HTTPS
+services returned 200 and 403. The CLI reported one pass and one refusal,
+then both connections closed and no worker socket directories remained.
+The guest had no default route and the host network stayed unchanged.
 
 In a separate Linux ARM64 run, the packaged AppImage opened the Desktop
 panel with an authenticated local session in an isolated guest. It loaded a

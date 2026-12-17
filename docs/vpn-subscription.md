@@ -337,8 +337,26 @@ exact profile. It recalculates usage headers. A retry never adds a second
 `uses` entry. Each successful full write still counts as a delivery, so
 two successful writes can correspond to one authorization. This does
 not refund network traffic. Recovery never extends the grant or restores
-a revoked link. Loopback HTTP and the invitation page check refuse this
-header.
+a revoked link. Loopback HTTP refuses this header.
+
+### Automatic recovery on the invitation page
+
+Keep the original tab open on the same network. **Check subscription**
+and a confirmed Mihomo YAML download each make one automatic retry if
+the connection breaks. The page discards partial data and verifies the
+entire new response against the activation snapshot before enabling
+import or saving a file. The retry needs the same IP address and must
+fit both the 30-second recovery window and the original one-minute page
+lifetime. **Stop waiting** cancels recovery. A new tap starts a new use.
+Server refusals, validation failures and a second interruption stop the
+operation. If the owner changed the profile, ask for a new invitation.
+
+These requests include `X-PWB-Invite-Check: 1` and a single `If-Match`
+with the private activation tag for the requested file. The server checks
+the claim, peer, revision and tag before issuing a receipt. A page retry
+cannot substitute for a client retry, request a conditional `304` or
+confirm receipt by an app. This is separate from
+[retrying activation](device-invite.md#claim-retry).
 
 ## Verify HTTPS refresh with Mihomo offline
 

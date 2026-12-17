@@ -980,6 +980,14 @@ class Subscriptions:
             else:
                 self._store._record_exchange(served.grant_id, event)
 
+    def _invite_current(self, share, served, peer):
+        key = served.grant_id
+        claim = share._claims.get(key)
+        return (claim is not None and claim.revision == served.refresh.revision
+                and 0 <= self._monotonic() - claim.monotonic < 60
+                and 0 <= self._clock() - claim.at < 60
+                and hmac.compare_digest(share.phone._peers.get(key, b''), share.phone._peer(key, peer)))
+
     def _refresh_request(self, handler, served, share, startup):
         # Both listeners serialize reads. Only a matching retry can spend
         # the receipt, and it does so before rendering, even on failure.
@@ -988,10 +996,21 @@ class Subscriptions:
             served.receipt = None
             return None, None
         match = _REFRESH_REQUEST.fullmatch(values[0]) if len(values) == 1 else None
-        if not match or share is None or 'X-PWB-Invite-Check' in handler.headers:
+        if not match or share is None:
             raise VpnError('denied')
-        scope = json.dumps([served.grant_id, match[2], handler.client_address[0], bool(startup),
-                            handler.headers.get_all('If-None-Match')]).encode('ascii')
+        peer = handler.client_address[0]
+        condition = handler.headers.get_all('If-None-Match')
+        # Page checks always require the full activation copy. Their receipts
+        # and those of an independent client must never be interchangeable.
+        expected = None
+        if 'X-PWB-Invite-Check' in handler.headers:
+            tags = handler.headers.get_all('If-Match', [])
+            if (handler.headers.get_all('X-PWB-Invite-Check') != ['1'] or condition is not None
+                    or len(tags) != 1 or not re.fullmatch(r'"[0-9a-f]{64}"', tags[0])
+                    or not self._invite_current(share, served, peer)):
+                raise VpnError('denied')
+            expected = tags[0]
+        scope = json.dumps([served.grant_id, match[2], peer, bool(startup), condition, expected]).encode('ascii')
         request = hmac.digest(self._approval_key, b'refresh\0' + scope, 'sha256')
         receipt = served.receipt
         if match[1] == 'start':
@@ -1099,6 +1118,10 @@ class Subscriptions:
                 self._record(served, 'refresh_pending')
                 return False
             if request is not None:
+                if 'X-PWB-Invite-Check' in handler.headers and (
+                        not self._invite_current(share, served, handler.client_address[0])
+                        or not hmac.compare_digest(handler.headers['If-Match'], tag)):
+                    return handler._reply(412)
                 proof = self._profile_proof(rows, body)
                 if receipt is None:
                     # Arm before writing. A successful socket write alone

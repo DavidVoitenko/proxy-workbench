@@ -6,7 +6,7 @@ import json
 import secrets
 import time
 
-from . import personal, personal_profiles, proxytool as engine
+from . import personal, personal_profiles, proxytool as engine, scrapoxy_saved
 
 
 def _stale():
@@ -23,7 +23,8 @@ class Group:
     def __init__(self, matches, entries):
         self.matches = dict(sorted(matches.items()))
         self.key = secrets.token_bytes(32)
-        self.bindings = {key: self._tag(entries[n].endpoint.canonical, entries[n].username, entries[n].password)
+        self.reopened = entries is None
+        self.bindings = {} if self.reopened else {key: self._tag(entries[n].endpoint.canonical, entries[n].username, entries[n].password)
                          for n, (key, _) in matches.items()}
         self.approval = self.run = None
 
@@ -38,6 +39,10 @@ class Group:
         if not self.matches or time.monotonic() >= batch.deadline:
             _stale()
         storage = batch.storage
+        if storage == 'file':
+            scrapoxy_saved.current(desk)
+        elif self.reopened:
+            _stale()
         rows = desk._selected(_selection(storage, self.matches.values()))
         if any(row['provider'] != 'Scrapoxy' or row.get('managed') for row in rows):
             _stale()
@@ -46,7 +51,8 @@ class Group:
         store = desk._store(storage)
         endpoints = {row['proxy'] for row in rows}
         seen = set()
-        verified = set()
+        expected = {key for key, _ in self.matches.values()}
+        verified = {}
         for row in personal._records(store.conn):
             if row['proxy'] not in endpoints:
                 continue
@@ -57,12 +63,16 @@ class Group:
                 if identity in seen:
                     raise personal.PersonalError('ambiguous_access')
                 seen.add(identity)
-                if access.id in self.bindings:
-                    verified.add(access.id)
+                if access.id in expected:
                     tag = self._tag(*identity, saved.password if access.secret_ref else None)
-                    if not hmac.compare_digest(tag, self.bindings[access.id]):
-                        _stale()
-        if verified != self.bindings.keys() or time.monotonic() >= batch.deadline:
+                    verified[access.id] = tag
+        if verified.keys() != expected or time.monotonic() >= batch.deadline:
+            _stale()
+        if self.reopened and not self.bindings:
+            # The sealed file binds the credentials to the saved revisions.
+            # Build fresh, short-lived proofs for later actions in this review.
+            self.bindings = verified
+        elif any(not hmac.compare_digest(tag, self.bindings[key]) for key, tag in verified.items()):
             _stale()
         return rows
 
@@ -142,7 +152,20 @@ def group_action(desk, payload):
     action = payload['action']
     if desk.closed:
         _stale()
-    if action == 'review-group' and payload.keys() == {'action', 'ticket', 'storage', 'comparison'}:
+    if action == 'forget-group':
+        if payload.keys() != {'action', 'slot', 'confirm'}:
+            raise personal.PersonalError('invalid_request')
+        return scrapoxy_saved.write(desk, payload)
+    if action == 'open-group':
+        if payload.keys() != {'action'}:
+            raise personal.PersonalError('invalid_request')
+        if desk.running or desk.sync.busy:
+            raise personal.PersonalError('busy')
+        matches, slot = scrapoxy_saved.read(desk)
+        if not matches:
+            raise personal.PersonalError('scrapoxy_empty')
+        batch = migration._Batch('file', {}, group=Group(matches, None))
+    elif action == 'review-group' and payload.keys() == {'action', 'ticket', 'storage', 'comparison'}:
         storage = payload['storage']
         if storage not in ('session', 'system', 'file') or not migration._matches(desk, payload['ticket']):
             _stale()
@@ -155,6 +178,8 @@ def group_action(desk, payload):
         fields = {'action', 'batch'}
         if action == 'check-group':
             fields.update(('approval', 'confirm', 'profile' if 'profile' in payload else 'target'))
+        elif action == 'save-group':
+            fields.update(('slot', 'approval', 'confirm'))
         elif action != 'review-group':
             fields.add('run')
         if payload.keys() != fields:
@@ -163,11 +188,26 @@ def group_action(desk, payload):
         if not batch or not batch.group or batch.token != payload['batch']:
             _stale()
     group = batch.group
-    if action == 'review-group':
+    if action == 'save-group':
+        return scrapoxy_saved.write(desk, payload, batch)
+    if action in ('review-group', 'open-group'):
         from .scrapoxy_port import choices
-        rows = group.rows(desk, batch)
+        try:
+            rows = group.rows(desk, batch)
+        except personal.PersonalError as exc:
+            if action != 'open-group' or exc.code not in (
+                    'scrapoxy_stale', 'invalid_selection', 'check_selection_changed', 'invalid_record', 'ambiguous_access'):
+                raise
+            # Keep removal available after a deletion or password change.
+            return dict(changed=True, slot=slot, lines=list(group.matches))
+        if action == 'open-group':
+            desk._forget()
+            desk.scrapoxy_batch = batch
         group.approval = secrets.token_hex(32)
-        return dict(batch=batch.token, approval=group.approval, storage=batch.storage,
+        extra = {}
+        if batch.storage == 'file':
+            extra.update(slot=scrapoxy_saved.read(desk)[1], reopened=group.reopened)
+        return dict(**extra, batch=batch.token, approval=group.approval, storage=batch.storage,
                     lines=list(group.matches), profiles=list(group.profiles(desk)), exits=list(choices(group, rows)),
                     expired=[n for n, r in zip(group.matches, rows, strict=True) if r['status'] == 'expired'])
     if action == 'check-group':

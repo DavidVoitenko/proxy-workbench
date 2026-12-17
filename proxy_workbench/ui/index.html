@@ -804,6 +804,12 @@
 
             <button type="button" class="button light" id="open-check-plan" data-tool-destination data-i18n="plan.title">Review check settings</button>
 
+            <label class="check-label">
+              <input type="checkbox" id="check-as-collected" aria-describedby="check-as-collected-hint" checked>
+              <span data-i18n="workspace.overlap.start">Check addresses while collecting</span>
+            </label>
+            <p id="check-as-collected-hint" class="hint" data-i18n="workspace.overlap.hint">Find and check can start with saved addresses while the selected lists are still loading. To continue after a stop, run it again with the same settings. Continue checks only the database.</p>
+
             <!-- Main Big Action Button -->
             <button class="button primary full mission-btn-start" id="start">
               <span data-i18n="monitor.start">Find and check</span> <span class="arrow-icon">↗</span>

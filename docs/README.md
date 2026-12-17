@@ -110,6 +110,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
 
+- [Check addresses as lists arrive in Desktop](run-stream-recovery.md#обычный-поиск-из-desktop), [follow one private search](watch-jobs.md#see-partial-results-of-one-private-search) and [continue a TLS node check](personal-nodes.md#continue-a-cli-check).
+- [Reopen a saved Scrapoxy group](migration-from-scrapoxy.md#reopen-a-group-after-restarting-desktop), [check several SSH services in Desktop](ssh-port.md#from-desktop), [resume Decodo sync](provider-adapters.md#recovering-a-decodo-refresh) or [install a verified core](asset-catalog.md#install-mihomo-in-desktop).
 - [Poll a private job without rereading an unchanged list](api.md#poll-the-results-of-a-private-job), [compare IPv4 and IPv6 paths](target-health.md#compare-ipv4-and-ipv6-proxy-paths) or [check several saved SSH profiles](ssh-port.md#check-several-saved-ssh-profiles).
 - [Update from a live notice](update-preflight.md#update-from-a-live-signed-release-notice), [verify a running Linux core](device-bundle.md#verify-the-running-mihomo-version-on-linux) or [resume a core download](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors).
 - [Recover a Webshare reply in Desktop](provider-replacement.md#recover-a-lost-reply-in-desktop), [check your own request headers](owner-fetch.md#check-the-headers-on-your-test-service) and [update a regional sing-box profile](dns-lab.md#update-a-regional-sing-box-profile).

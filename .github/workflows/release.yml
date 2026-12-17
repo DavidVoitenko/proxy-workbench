@@ -28,6 +28,8 @@ env:
 jobs:
   source-archive:
     runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.review.outputs.source }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
@@ -67,17 +69,31 @@ jobs:
           ' CHANGELOG.md > dist/notes.md
           test -s dist/notes.md || echo "See CHANGELOG.md." > dist/notes.md
       - name: Review existing VirusTotal reports by digest
+        id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
         env:
           PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
-        run: python packaging/review_release_reports.py --lookup-hashes dist/proxy-workbench-*.tar.gz
+        run: python packaging/review_release_reports.py --lookup-hashes --release-group source dist/proxy-workbench-*.tar.gz
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
           subject-path: |
             dist/proxy-workbench-*.tar.gz
             dist/proxy-workbench-*.tar.gz.sha256
+      - name: Stage reviewed files for the common release
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reviewed-source
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/proxy-workbench-*.tar.gz
+            dist/proxy-workbench-*.tar.gz.sha256
+            dist/notes.md
       - name: Publish GitHub release
+        if: vars.PWB_VT_REVIEW != 'enabled'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
@@ -93,6 +109,8 @@ jobs:
   python-package:
     needs: source-archive
     runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.review.outputs.python }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       NO_PROXY: 127.0.0.1,localhost
@@ -113,17 +131,30 @@ jobs:
           install-test/bin/python -m pip install dist/*.whl
           python packaging/smoke.py install-test/bin/proxy-workbench
       - name: Review existing VirusTotal reports by digest
+        id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
         env:
           PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
-        run: python packaging/review_release_reports.py --lookup-hashes dist/*.whl
+        run: python packaging/review_release_reports.py --lookup-hashes --release-group python dist/*.whl
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
           subject-path: |
             dist/*.whl
             dist/*.whl.sha256
+      - name: Stage reviewed files for the common release
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reviewed-python
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/*.whl
+            dist/*.whl.sha256
       - name: Attach the wheel to the release
+        if: vars.PWB_VT_REVIEW != 'enabled'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
@@ -142,7 +173,7 @@ jobs:
 
   pypi-publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner
-    needs: python-package
+    needs: python-package-and-desktop-release
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -174,6 +205,8 @@ jobs:
   windows-desktop:
     needs: source-archive
     runs-on: ${{ vars.PWB_WINDOWS_SIGNING == 'enabled' && vars.PROXY_WORKBENCH_SIGN_THUMBPRINT != '' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && 'pwb-windows-signing' || 'windows-2022' }}
+    outputs:
+      windows: ${{ steps.review.outputs.windows }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       NO_PROXY: 127.0.0.1,localhost
@@ -224,13 +257,14 @@ jobs:
             "$hash  $($_.Name)" | Set-Content -Encoding ascii "$($_.FullName).sha256"
           }
       - name: Review existing VirusTotal reports by digest
+        id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
         env:
           PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
         run: |
           $files = @(Get-ChildItem dist/*.exe, dist/*.zip -File | ForEach-Object { $_.FullName })
           if ($files.Count -lt 4) { throw "Missing desktop build" }
-          python packaging/review_release_reports.py --lookup-hashes @files
+          python packaging/review_release_reports.py --lookup-hashes --release-group windows @files
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
@@ -241,7 +275,23 @@ jobs:
             dist/proxy-workbench-*-windows-x64-setup.exe
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
+      - name: Stage reviewed files for the common release
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reviewed-windows
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/proxy-workbench-gui.exe
+            dist/proxy-workbench-cli.exe
+            dist/proxy-workbench-*-windows-x64-portable.zip
+            dist/proxy-workbench-*-windows-x64-setup.exe
+            dist/proxy-workbench-*.manifest.json
+            dist/*.sha256
       - name: Attach the artifacts to the release
+        if: vars.PWB_VT_REVIEW != 'enabled'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
@@ -267,6 +317,9 @@ jobs:
             arch: arm64
           - os: macos-15-intel
             arch: x86_64
+    outputs:
+      arm64: ${{ steps.review.outputs.arm64 }}
+      x86_64: ${{ steps.review.outputs.x86_64 }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       NO_PROXY: 127.0.0.1,localhost
@@ -318,10 +371,11 @@ jobs:
           cd dist
           shasum -a 256 proxy-workbench-*.zip proxy-workbench-*.dmg proxy-workbench-*.manifest.json > SHA256SUMS-macos-${{ matrix.arch }}
       - name: Review existing VirusTotal reports by digest
+        id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
         env:
           PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
-        run: python packaging/review_release_reports.py --lookup-hashes dist/proxy-workbench-*.zip dist/proxy-workbench-*.dmg
+        run: python packaging/review_release_reports.py --lookup-hashes --release-group ${{ matrix.arch }} dist/proxy-workbench-*.zip dist/proxy-workbench-*.dmg
       - name: Attest the final release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
         with:
@@ -330,7 +384,21 @@ jobs:
             dist/proxy-workbench-*-macos-${{ matrix.arch }}.dmg
             dist/proxy-workbench-*.manifest.json
             dist/SHA256SUMS-macos-${{ matrix.arch }}
+      - name: Stage reviewed files for the common release
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reviewed-${{ matrix.arch }}
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/proxy-workbench-*-macos-${{ matrix.arch }}.zip
+            dist/proxy-workbench-*-macos-${{ matrix.arch }}.dmg
+            dist/proxy-workbench-*.manifest.json
+            dist/SHA256SUMS-macos-${{ matrix.arch }}
       - name: Attach the artifacts to the release
+        if: vars.PWB_VT_REVIEW != 'enabled'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
@@ -341,8 +409,58 @@ jobs:
             dist/proxy-workbench-*.manifest.json
             dist/SHA256SUMS-macos-${{ matrix.arch }}
 
-  release-checksums:
+  # No release API lookup here. Manual dispatch may not have a tag yet.
+  # Without review the build jobs attach directly and this is just a join.
+  python-package-and-desktop-release:
     needs: [source-archive, python-package, windows-desktop, macos-desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      attestations: read
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out verification tools
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch this run's five reviewed sets separately
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: reviewed-*
+          path: staged
+          merge-multiple: false
+      - name: Verify the complete inventory, reviewed digests and build attestations
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_SOURCE: ${{ needs.source-archive.outputs.source }}
+          REVIEWED_PYTHON: ${{ needs.python-package.outputs.python }}
+          REVIEWED_WINDOWS: ${{ needs.windows-desktop.outputs.windows }}
+          REVIEWED_ARM64: ${{ needs.macos-desktop.outputs.arm64 }}
+          REVIEWED_X86_64: ${{ needs.macos-desktop.outputs.x86_64 }}
+        run: python3 packaging/review_release_reports.py --verify-staged --tag "$TAG" --commit "$GITHUB_SHA" staged
+      - name: Publish all reviewed packages together
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Proxy Workbench ${{ env.TAG }}
+          body_path: staged/reviewed-source/notes.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            staged/reviewed-source/proxy-workbench-*
+            staged/reviewed-python/*
+            staged/reviewed-windows/*
+            staged/reviewed-arm64/*
+            staged/reviewed-x86_64/*
+
+  release-checksums:
+    needs: python-package-and-desktop-release
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -379,7 +497,7 @@ jobs:
           python -m proxy_workbench.release_provenance "$TAG" published/SHA256SUMS --commit "$GITHUB_SHA"
 
   container-image:
-    needs: source-archive
+    needs: python-package-and-desktop-release
     strategy:
       fail-fast: false
       matrix:

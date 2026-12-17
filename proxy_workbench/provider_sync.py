@@ -446,6 +446,7 @@ class Sync:
         self._batch = None
         self._selection_nonce = secrets.token_bytes(32)
         self._pages = {}
+        self._decodo_retries = {}
         self._file_attempt = secrets.token_bytes(16)
         # A preview has no saved account. Match retries in this desk only,
         # without retaining the submitted API key or a reusable fingerprint.
@@ -455,6 +456,7 @@ class Sync:
     def _forget(self):
         if 'file' not in self.desk._db:
             self._discard_pages('file')
+            self._decodo_retries.pop('file', None)
         if self.expiry:
             self.expiry.cancel()
         self.expiry = self.preview = None
@@ -471,6 +473,7 @@ class Sync:
             self._discard_pages(storage)
         self._forget()
         self._pauses.clear()
+        self._decodo_retries.clear()
         if self.timer:
             self.timer.cancel()
             self.timer = None
@@ -893,7 +896,7 @@ class Sync:
             self.busy = True
         pause_key = pause_until = None
         contacted = False
-        pages = None
+        pages = decodo_retry = None
         try:
             with self.desk.lock:
                 if self.desk.closed:
@@ -931,12 +934,22 @@ class Sync:
                     if storage != 'file' and batch and batch.retry:
                         self._discard_pages(storage)
                     pages = self._begin_pages(storage, store, account, payload, pause_key[1])
+                elif source == 'decodo' and account and adapter is provider_decodo.decodo:
+                    # Bind to this connection and the entire credential, including
+                    # the chosen sub-user. A key alone may cover several logins.
+                    context = (storage, account['ref'], account['last_sync'], payload.revision, key)
+                    binding = hmac.digest(self._pause_secret, repr(context).encode(), 'sha256')
+                    decodo_retry = self._decodo_retries.pop(storage, None)
+                    if decodo_retry is None or not hmac.compare_digest(decodo_retry.binding, binding):
+                        decodo_retry = provider_decodo.GatewayRetry(binding)
             # Do not keep the GUI lock while waiting for an external service.
             options = {'data': self.desk.path.parent} if source == 'iproyal' else {'transport': self.transport}
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
                            provider_decodo.decodo, provider_iproyal.iproyal):
                 options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
                                                 or (pages is not None and pages.cancel.is_set()))
+            if decodo_retry:
+                options['retry'] = decodo_retry
             if pages:
                 options['resume'] = pages
                 if storage == 'file':
@@ -1090,6 +1103,9 @@ class Sync:
                                     _save_schedule(conn, source, minutes, floor)
                                 elif _has_schedule(conn):
                                     conn.execute('UPDATE provider_schedule SET rate_floor=NULL WHERE source=?', (source,))
+                        if (decodo_retry and decodo_retry.pending and saved.rowcount and not cancelled
+                                and current == account and code in ('provider_unavailable', 'provider_rate')):
+                            self._decodo_retries[storage] = decodo_retry
                         if (batch and not cancelled and contacted and saved.rowcount and code in _RETRY_CODES
                                 and not _awaiting_review(conn, account)):
                             key_id = _account_id(storage, source, account['ref'])
@@ -1257,6 +1273,8 @@ class Sync:
                     conn.execute('DELETE FROM provider_account WHERE source=?', (source,))
                 if source == SOURCE:
                     self._discard_pages(storage)
+                if source == 'decodo':
+                    self._decodo_retries.pop(storage, None)
                 if self.desk._vault(storage):
                     _cleanup(self.desk._store(storage))
             elif action == 'provider-configure':

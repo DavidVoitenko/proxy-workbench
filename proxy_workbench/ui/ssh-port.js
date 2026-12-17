@@ -38,6 +38,24 @@
   onOpen.type = 'checkbox';
   onOpen.autocomplete = 'off';
   option.append(onOpen, optionText);
+  const selected = new Set(), batchControls = node('div', 'button-row'), batchHint = node('p', 'hint');
+  const limit = node('label'), limitText = node('span'), deadline = node('input');
+  deadline.id = 'ssh-batch-deadline';
+  deadline.type = 'number';
+  deadline.min = '1';
+  deadline.max = '180';
+  deadline.value = '60';
+  deadline.addEventListener('input', updateSelection);
+  limit.append(limitText, deadline);
+  const batchReview = button(() => request('batch-preview')), batchStop = button(() => request('batch-stop'));
+  batchReview.id = 'ssh-batch-review';
+  batchStop.id = 'ssh-batch-stop';
+  batchControls.append(limit, batchReview, batchStop);
+  const batchReport = node('div'), batchFacts = node('div');
+  batchReport.id = 'ssh-batch-report';
+  batchReport.setAttribute('role', 'status');
+  let batch;
+  const running = () => batch?.state === 'running' || batch?.state === 'stopping';
   const dialog = node('dialog'), heading = node('h2'), scope = node('p');
   heading.id = 'ssh-port-review';
   dialog.setAttribute('aria-labelledby', heading.id);
@@ -52,10 +70,11 @@
   check.type = 'checkbox';
   check.addEventListener('change', render);
   approval.append(check, consent);
-  const actions = node('div', 'button-row'), cancel = button(dismiss), start = button(() => request('apply'), true);
+  const actions = node('div', 'button-row'), cancel = button(dismiss), start = button(() => request(review?.profiles ? 'batch-apply' : 'apply'), true);
   actions.append(cancel, start);
-  dialog.append(scope, approval, actions);
-  panel.append(title, intro, savedHint, warning, option, savedList, controls, status, verify, result, dialog);
+  dialog.append(batchFacts, scope, approval, actions);
+  panel.append(title, intro, savedHint, warning, option, batchHint, savedList, batchControls,
+    batchReport, controls, status, verify, result, dialog);
 
   let personal = false, saved = [], storageError = false, reload = false;
   function place() {
@@ -72,6 +91,7 @@
   function dismiss() {
     clearTimeout(expiry);
     review = null;
+    batchFacts.replaceChildren();
     check.checked = onOpen.checked = false;
     if (dialog.open) dialog.close();
     for (const fact of facts) fact.value.textContent = '';
@@ -95,6 +115,73 @@
       row.bytes + ' ' + uiLabel('traffic.bytes'), new Date(row.checked_at * 1000).toLocaleString()
     ].filter(Boolean).join(' · ');
   }
+  function updateSelection() {
+    batchReview.textContent = label('batchReview', {count: selected.size});
+    const seconds = Number(deadline.value);
+    batchReview.disabled = busy || running() || active || lan() || selected.size < 2 || selected.size > 8 ||
+      !Number.isInteger(seconds) || seconds < 1 || seconds > 180;
+  }
+  function renderBatch() {
+    const live = running();
+    batchHint.hidden = !personal || lan() || saved.length < 2 || live;
+    batchHint.textContent = label('batchHint');
+    batchControls.hidden = lan() || (!live && (!personal || saved.length < 2));
+    limit.hidden = batchReview.hidden = live;
+    limitText.textContent = label('batchDeadline');
+    deadline.disabled = Boolean(busy || live || active);
+    updateSelection();
+    batchStop.hidden = !live;
+    batchStop.disabled = busy || batch?.state === 'stopping';
+    batchStop.textContent = label('batchStop');
+    batchReport.replaceChildren();
+    batchReport.hidden = (!personal && !live) || lan() || !batch;
+    if (batchReport.hidden) return;
+    const {state, results, total} = batch;
+    const heading = node('p');
+    const key = {running: 'batchRunning', stopping: 'batchStopping', refused: 'batchRefused', finished: 'batchFinished'};
+    heading.textContent = label(key[state], {total, done: results.length, passed: results.filter(r => r.result === 'passed').length});
+    batchReport.append(heading);
+    if (!personal) return;
+    for (const row of results) {
+      const line = node('p', 'hint');
+      const issue = {cleanup_unconfirmed: 'batchCleanup', deadline: 'batchDeadlineReached',
+        cancelled: 'batchCancelled', not_started: 'batchNotStarted', review_changed: 'changed',
+        ssh_storage: 'storage', ssh_unavailable: 'failed'}[row.result];
+      const detail = issue ? label(issue) : row.checked_at ? measurement(row) : label(windows ? 'windowsInvalid' : 'invalid');
+      line.textContent = [row.profile, detail, row.checked_at && !issue ? '' : row.result, row.cause].filter(Boolean).join(' · ');
+      batchReport.append(line);
+    }
+  }
+  function renderReview() {
+    const many = Boolean(review.profiles);
+    heading.textContent = many ? label('batchHeading', {count: review.profiles.length}) : label('heading', review);
+    change.hidden = !review.changed;
+    change.textContent = review.changed ? label('changed') : '';
+    batchFacts.replaceChildren();
+    for (const {caption, value} of facts) caption.hidden = value.hidden = many;
+    if (many) {
+      const lifetime = new Intl.NumberFormat(document.documentElement.lang || undefined, {style: 'unit', unit: 'second'});
+      for (const row of review.profiles) {
+        const name = node('strong'), detail = node('pre', 'catalog-sample');
+        name.textContent = row.profile;
+        detail.textContent = [row.user + '@' + row.server + ':' + row.ssh_port + ' · ' + lifetime.format(row.seconds),
+          row.allow, 'Ed25519 · ' + row.fingerprint].join('\n');
+        batchFacts.append(name, detail);
+      }
+      scope.textContent = label('batchScope', {seconds: review.deadline});
+    } else {
+      const values = [review.user + '@' + review.server + ':' + review.ssh_port, review.allow, review.fingerprint];
+      facts.forEach(({caption, value, key}, index) => {
+        caption.textContent = label(key);
+        value.textContent = values[index];
+      });
+      scope.textContent = [label('scope', review), review.check_https && label('checkOnOpen')].filter(Boolean).join(' ');
+    }
+    consent.textContent = label(many ? 'batchApprove' : 'approve');
+    start.disabled = !check.checked || busy || lan();
+    start.textContent = many ? label('batchStart') : [label('start'), review.saving && label('save')].filter(Boolean).join(' · ');
+    cancel.textContent = uiLabel('hostVpn.cancel');
+  }
   function render() {
     title.textContent = label(personal ? 'savedTitle' : 'title');
     savedHint.hidden = savedList.hidden = !personal;
@@ -102,8 +189,9 @@
     warning.hidden = !storageError;
     warning.textContent = storageError ? label('storage') : '';
     option.hidden = Boolean(active || (!select.value && !(personal && saved.length)));
-    onOpen.disabled = Boolean(busy || active || lan());
+    onOpen.disabled = Boolean(busy || running() || active || lan());
     optionText.textContent = label('checkOnOpen');
+    renderBatch();
     savedList.replaceChildren();
     if (personal && !lan()) for (const row of saved) {
       const group = node('div', 'button-row'), name = node('strong'), detail = node('span', 'hint');
@@ -125,8 +213,25 @@
       });
       connect.textContent = label('preview');
       remove.textContent = label('forget');
-      connect.disabled = remove.disabled = Boolean(busy || active);
-      group.append(name, detail, connect, remove);
+      connect.disabled = remove.disabled = Boolean(busy || running() || active);
+      if (saved.length >= 2) {
+        const choose = node('input');
+        choose.type = 'checkbox';
+        choose.checked = selected.has(row.profile);
+        choose.disabled = connect.disabled || row.changed || (!choose.checked && selected.size >= 8);
+        choose.value = row.profile;
+        choose.setAttribute('aria-label', label('batchSelect', row));
+        choose.addEventListener('change', () => {
+          if (choose.checked) selected.add(row.profile);
+          else selected.delete(row.profile);
+          if (selected.size === 8 || selected.size === 7) render();
+          else updateSelection();
+        });
+        const choice = node('label', 'check-label');
+        choice.append(choose, name);
+        group.append(choice);
+      } else group.append(name);
+      group.append(detail, connect, remove);
       savedList.append(group);
     }
     intro.textContent = label(windows ? 'windowsIntro' : 'intro');
@@ -139,7 +244,7 @@
     password.textContent = visible && active ? secret : '';
     load.hidden = Boolean(active);
     field.hidden = preview.hidden = Boolean(active || !select.value);
-    load.disabled = select.disabled = preview.disabled = Boolean(busy || active || lan());
+    load.disabled = select.disabled = preview.disabled = Boolean(busy || running() || active || lan());
     refresh.disabled = stop.disabled = busy;
     stop.hidden = !active;
     reveal.hidden = !active || !secret;
@@ -158,25 +263,24 @@
       status.textContent = busy ? shared('busy') : lan() ? shared('lan') :
         note ? uiLabel(note) : '';
     }
-    if (!review) return;
-    heading.textContent = label('heading', review);
-    change.hidden = !review.changed;
-    change.textContent = review.changed ? label('changed') : '';
-    const values = [review.user + '@' + review.server + ':' + review.ssh_port, review.allow, review.fingerprint];
-    facts.forEach(({caption, value, key}, index) => {
-      caption.textContent = label(key);
-      value.textContent = values[index];
-    });
-    scope.textContent = [label('scope', review), review.check_https && label('checkOnOpen')].filter(Boolean).join(' ');
-    consent.textContent = label('approve');
-    start.disabled = !check.checked || busy || lan();
-    start.textContent = [label('start'), review.saving && label('save')].filter(Boolean).join(' · ');
-    cancel.textContent = uiLabel('hostVpn.cancel');
+    if (review) renderReview();
   }
   async function request(action, profile) {
     if (busy) return;
-    if (action === 'status' && personal && !lan()) action = 'saved';
+    if (action === 'batch-poll') action = 'status';
+    else if (action === 'status' && personal && !lan()) action = 'saved';
     const generation = epoch, payload = {action}, previewing = action === 'preview' || action === 'save-preview';
+    if (action === 'batch-preview') {
+      if (!personal || batchReview.disabled) return;
+      Object.assign(payload, {profiles: [...selected], deadline: Number(deadline.value)});
+    }
+    if (action === 'batch-apply') {
+      if (!personal || !review?.profiles || !dialog.open || !check.checked || lan() ||
+          review.deadline !== Number(deadline.value) || !review.profiles.every(row => selected.has(row.profile)) ||
+          review.profiles.length !== selected.size) return;
+      Object.assign(payload, {confirmation: review.confirmation, confirm: true});
+    }
+    if (action === 'batch-stop') payload.session = batch.session;
     if (previewing) {
       payload.profile = select.value;
       if (onOpen.checked) payload.check_https = true;
@@ -196,10 +300,20 @@
     try {
       const row = await api('/api/ssh-port', payload, {timeoutMs: 65000});
       if (generation !== epoch) return;
+      if (row?.state === 'refused') {
+        batch = row;
+        note = '';
+        return;
+      }
       if (!row?.ok) throw Object.assign(new Error(), {code: row?.code});
       windows = row.windows === true;
+      if (row.batch || ['status', 'saved', 'forget', 'batch-preview', 'save-preview', 'preview'].includes(action)) {
+        batch = row.batch;
+      }
+      if (action === 'batch-apply') selected.clear();
       if (row.saved) {
         saved = row.saved;
+        for (const name of selected) if (!saved.some(r => r.profile === name && !r.changed)) selected.delete(name);
         storageError = Boolean(row.storage_error);
       }
       if (personal && (action === 'apply' || action === 'stop')) reload = true;
@@ -208,9 +322,13 @@
         select.replaceChildren(...row.profiles.map(name => new Option(name, name)));
         select.value = row.profiles[0] || '';
         if (!select.value) note = windows ? 'sshPort.windowsEmpty' : 'sshPort.empty';
-      } else if (previewing) {
-        if (reload || lan() || row.profile !== select.value || Boolean(row.saving) !== personal) return;
-        if (row.check_https !== Boolean(payload.check_https)) throw new Error();
+      } else if (previewing || action === 'batch-preview') {
+        if (reload || lan()) return;
+        if (previewing) {
+          if (row.profile !== select.value || Boolean(row.saving) !== personal) return;
+          if (row.check_https !== Boolean(payload.check_https)) throw new Error();
+        } else if (!personal || row.deadline !== payload.deadline || row.profiles.length !== payload.profiles.length ||
+                   !row.profiles.every((r, i) => r.profile === payload.profiles[i])) return;
         review = row;
         render();
         dialog.showModal();
@@ -235,6 +353,8 @@
       else if (error.code === 'lan_enabled') note = 'wireguardPort.lan';
       else if (['stale_review', 'review_changed', 'review_expired'].includes(error.code)) note = 'wireguardPort.changed';
       else if (error.code === 'ssh_unavailable') note = 'sshPort.failed';
+      else if (error.code === 'busy') note = 'sshPort.batchBusy';
+      else if (action.startsWith('batch-') || running()) note = 'sshPort.batchUnknown';
       else if (previewing || action === 'list') note = windows ? 'sshPort.windowsInvalid' : 'sshPort.invalid';
       else note = 'wireguardPort.unknown';
     } finally {
@@ -242,7 +362,9 @@
         busy = false;
         render();
         if (reload) { reload = false; request('status'); }
-        else if (active) poll = setTimeout(() => request('status'), active.https?.result === 'checking' ? 500 : 3000);
+        else if (running() && !note && !lan() && (personal || currentTab === 'gateway')) {
+          poll = setTimeout(() => request('batch-poll'), 750);
+        } else if (active) poll = setTimeout(() => request('status'), active.https?.result === 'checking' ? 500 : 3000);
       }
     }
   }
@@ -266,6 +388,8 @@
     forget();
     select.replaceChildren();
     saved = [];
+    selected.clear();
+    batch = null;
     render();
   });
   window.addEventListener('pageshow', event => { if (event.persisted) request('status'); });

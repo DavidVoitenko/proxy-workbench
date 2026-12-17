@@ -146,6 +146,7 @@ def _current(desk, guard):
     service = runner.gateway
     if isinstance(guard, _KerberosGrant) and (
             not runner.thread.is_alive() or not runner.server.is_serving() or service.shutting_down
+            or service.require_mutual is not guard.require_mutual
             or not runner.token or runner.token != service.token or service.allow_local_without_auth
             or [sock.getsockname() for sock in runner.server.sockets] != [('127.0.0.1', runner.port)]):
         return False
@@ -158,13 +159,19 @@ def _status(desk):
     if guard is not None and guard.active:
         try:
             if _current(desk, guard):
+                mode = {}
                 if isinstance(guard, _KerberosGrant):
-                    account = dict(proxy=guard.proxy, spn='HTTP/' + desk.listener.gateway.endpoint.host)
+                    service = desk.listener.gateway
+                    account = dict(proxy=guard.proxy, spn='HTTP/' + service.endpoint.host)
+                    mode['require_kerberos_mutual'] = service.require_mutual
+                    if service.require_mutual:
+                        verified, failed = service.mutual_counts
+                        mode['mutual_checks'] = dict(verified=verified, failed=failed)
                 else:
                     account = dict(id=guard.account, proxy=guard.proxy, revision=guard.revision)
                 return dict(active=dict(listener=guard.binding, url=desk.listener.info()['url'],
                                         remaining=math.ceil(guard.time_remaining()), count=len(guard.hosts),
-                                        direct_count=len(guard.direct), pac_sha256=guard.digest, account=account))
+                                        direct_count=len(guard.direct), pac_sha256=guard.digest, account=account, **mode))
         except Exception:
             pass
         guard.stop.set()
@@ -177,9 +184,12 @@ def _status(desk):
 def _prepare(desk, body):
     start = body.get('action') == 'start'
     windows = 'approved_proxy' in body
+    mutual = body.get('require_kerberos_mutual', False)
     fields = {'action', 'confirm_sha256', 'confirm_owned_host', 'seconds'}
     if windows:
         fields.update(('approved_proxy', 'confirm_kerberos_spn'))
+        if 'require_kerberos_mutual' in body:
+            fields.add('require_kerberos_mutual')
         if start:
             fields.update(('confirm_kerberos', 'pac_confirm_proxy_positions'))
     else:
@@ -195,6 +205,7 @@ def _prepare(desk, body):
     pin = body.get('confirm_sha256')
     hosts = body.get('confirm_owned_host')
     if (body.get('action') not in ('preview', 'start') or set(body) != fields
+            or type(mutual) is not bool
             or not windows and (type(body['ids']) is not list or len(body['ids']) != 1)
             or type(pin) is not str or not re.fullmatch('[a-fA-F0-9]{64}', pin)
             or type(hosts) is not list or not 1 <= len(hosts) <= 64
@@ -235,7 +246,7 @@ def _prepare(desk, body):
         vault.require_current(vault.unlock_id)
         account, unlock = _account(item), vault.unlock_id
     # An abandoned review must not keep the entered service names in the desk.
-    inputs = (account, pin.lower(), hosts, positions, body['seconds'])
+    inputs = (account, pin.lower(), hosts, positions, body['seconds'], mutual)
     identity = (unlock, hashlib.sha256(json.dumps(inputs).encode()).digest())
     if start and (body['confirm'] is not True or body['confirm_pac'] is not True
                   or not review or body['review'] != review[0] or identity != review[1]
@@ -250,6 +261,7 @@ def _prepare(desk, body):
     try:
         if windows:
             args.pac, args.confirm_sha256 = path, pin.lower()
+            args.require_kerberos_mutual = mutual
             guard = _KerberosGrant(args, endpoint.canonical)
         else:
             args.pac, args.confirm_sha256, args.approved_proxy = [path], [pin.lower()], [item['proxy']]
@@ -263,8 +275,11 @@ def _prepare(desk, body):
     if not start:
         ticket = secrets.token_hex(16)
         desk._pac_review = (ticket, identity, time.monotonic() + 120, plan)
-        return dict(review=ticket, account=account, rows=guard.rows, pac_sha256=guard.digest,
-                    upstream_pinned=True, applied=False)
+        reply = dict(review=ticket, account=account, rows=guard.rows, pac_sha256=guard.digest,
+                     upstream_pinned=True, applied=False)
+        if windows:
+            reply['require_kerberos_mutual'] = guard.require_mutual
+        return reply
     if plan != review[3] or time.monotonic() >= review[2]:
         raise personal.PersonalError('preview_expired')
     guard.binding = secrets.token_hex(16)

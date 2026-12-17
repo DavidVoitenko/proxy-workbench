@@ -90,6 +90,30 @@
    позже. Если срок истёк, профиль изменился или открыт другой список,
    заново откройте файл и выберите хранилище.
 
+### Открытие группы после перезапуска Desktop
+
+1. При переносе выберите **Зашифрованный файл**. Нажмите **Сверить все
+   совпавшие записи** и проверьте номера строк. Выберите **Сохранить группу
+   в зашифрованном файле** и подтвердите замену предыдущей выборки.
+   В каждом файле хранится одна группа. Для неё записываются только номера
+   строк, внутренние идентификаторы доступов и их ревизии. Копии выгрузки
+   и паролей в выборке нет. Для сеанса и системного хранилища эта функция
+   недоступна.
+2. После перезапуска откройте тот же зашифрованный файл в **Моих прокси**.
+   Перейдите в **Источники → Переезд со Scrapoxy → Перенести свой список**
+   и нажмите **Открыть сохранённую группу Scrapoxy**. Выбирать выгрузку
+   не нужно. Номера относятся к исходному списку. Новые доступы в группу
+   автоматически не попадают. Если запись удалена, изменилась её ревизия
+   или метка, сверка всей группы остановится. Откройте свежую выгрузку
+   и сохраните группу заново.
+3. Открытие даёт две минуты на запуск. Сетевых запросов при открытии нет.
+   Подтвердите повторную проверку или выберите для шлюза одну строку
+   со свежим подтверждением страны по правилам ниже. Когда срок сверки
+   истечёт, откройте сохранённую группу ещё раз.
+4. Чтобы убрать выборку, остановите личный шлюз, дождитесь конца проверки,
+   откройте сохранённую группу и нажмите **Забыть сохранённую группу**.
+   Подтвердите удаление. Доступы и история проверок останутся в файле.
+
 ### Личная группа на постоянном порту с паролем
 
 1. Для запуска нужен доступ с логином и паролем и успешная проверка
@@ -409,6 +433,28 @@ the protocol.
    import or the original preview. A running check can finish later.
    After expiry, a profile change or opening another list, review the
    file again and select the store.
+
+### Reopen a group after restarting Desktop
+
+1. Import into the **Encrypted file**. Choose **Review all matching
+   accounts** and verify the record numbers. Choose **Save group in
+   encrypted file** and confirm replacing any previous selection.
+   Each encrypted file can hold one group. The selection stores only
+   record numbers, internal account IDs and revisions. It contains no copy
+   of the export or credentials. Session and system stores are ineligible.
+2. After restarting Desktop, unlock the same file in **My proxies**.
+   Go to **Sources → Move from Scrapoxy → Import my exported list**
+   and choose **Open saved Scrapoxy group**. No export is needed.
+   Numbers refer to the original list. Later additions stay outside the
+   group. A missing account, changed revision or different label blocks
+   the whole group. Review a fresh export and save a new selection.
+3. Opening the group starts a two-minute review without network requests.
+   Confirm a fresh check or select one account with recent verified exit
+   country evidence for the gateway as described below. If the review
+   expires, open the saved group again.
+4. To remove the selection, stop the private gateway, wait for any check
+   to finish, open the saved group and choose **Forget saved group**.
+   Confirm removal. The file keeps the accounts and their check history.
 
 ### Use a private group on a fixed port with a password
 

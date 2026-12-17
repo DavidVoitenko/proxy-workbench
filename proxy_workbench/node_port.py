@@ -35,6 +35,8 @@ def _parser():
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
     add('--conf', required=True, action=once, help='Private .conf containing up to eight personal TLS links')
     add('--target', required=True, action=once, help='One HTTPS hostname you operate, port 443')
+    add('--resumable', action='store_true', help='Enable one-use continuation for an interrupted full check')
+    add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
     add('--serve', metavar='ROW', type=int, action=once, help='Check this row and keep the port for the approved host')
     add('--tun', metavar='ROW', type=int, action=once, help='Check one node and export a split TUN for one IPv4')
     add('--route-ip', action=once, help='Approved public IPv4 of the target HTTPS name for --tun')
@@ -179,8 +181,14 @@ def _review(args):
             export = _destination(args)
         elif args.output is not None:
             raise VpnError('invalid_tun_selection')
-    # A Desktop continuation can only shorten this exact file's original
-    # queue. Never obtain a start position or a fingerprint from the page.
+    # Both interfaces derive the prefix from verified results, never a user offset.
+    series = None
+    if getattr(args, 'resumable', False) or getattr(args, 'resume', None) is not None:
+        from .node_port_resume import Continuation
+        source = [str(binary), version, digest, str(path), stamp, target, policy]
+        series = Continuation(args, raw, source, nodes)
+        args.series = series
+        args.resume_after = len(series.previous)
     after = getattr(args, 'resume_after', 0)
     if after:
         if row is not None or not 0 < after < len(selected):
@@ -194,7 +202,11 @@ def _review(args):
     scope = ['pwb-personal-node-v1', str(binary), version, digest, str(path), stamp,
              target, after, args.serve, args.port, args.seconds, args.tun, args.route_ip, args.platform,
              [str(export[0]), export[1].st_dev, export[1].st_ino] if export else None, policy]
+    if series:
+        scope.extend([series.scope, series.receipt])
     token = _approval(args, raw, scope)
+    if series:
+        series.bind(token)
     return path, stamp, core, selected, token, export, policy
 
 
@@ -262,13 +274,16 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
                 if (not rows or args.serve or args.tun or exc.code not in
                         ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
                     raise
-                emit(ok=False, state='interrupted', code=exc.code, rows=rows)
+                series = getattr(args, 'series', None)
+                emit(ok=False, state='interrupted', code=exc.code, rows=rows,
+                     **(series.interrupted(rows) if series else {}))
                 return 2
 
 
 def _run(args, runtime, emit, cancelled, supplied, rows):
     from .wireguard_port_runtime import launcher_alive
     path, stamp, pin, selected, token, export, policy = _review(args)
+    series = getattr(args, 'series', None)
     seconds = (args.seconds or 600) if args.serve else 0
     if args.confirm is None:
         if args.password_stdin:
@@ -276,6 +291,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
         emit(ok=True, state='preview', core=pin[2], target=args.target, requests=len(selected),
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
              port=args.port or 0, seconds=seconds, confirm=token,
+             **(dict(completed=series.previous, expires_at=series.issued + 300) if series else {}),
              **(dict(route=args.route_ip + '/32', platform=args.platform, contains_credentials=True,
                      system_routes_changed=False) if args.tun is not None else {}))
         return 0
@@ -291,6 +307,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     def current():
         if cancelled() or not still_running():
             raise VpnError('interrupted')
+        if series:
+            series.check()
         if (_private(path)[1] != stamp
                 or _policy(args.data, selected, args.target, args.route_ip) != policy):
             raise VpnError('profile_changed')
@@ -302,6 +320,10 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
             password = secret or secrets.token_urlsafe(32)
             with _listener(runtime, core, node, args.target, args.port, password, args.route_ip) as (child, port):
                 current()
+                if series and not rows:
+                    series.claim()
+                    current()
+                    rows.extend(series.previous)
                 measurement = _probe(args.target, port, password, tls_context, args.route_ip)
                 # Record the completed attempt before testing liveness. A core
                 # exit after HEAD must never turn a refusal into a retry.
@@ -326,7 +348,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                             current()
                             next_review = time.monotonic() + 1
                         time.sleep(.25)
-    success = len(rows) == len(selected) and all(row['result'] == 'passed' for row in rows)
+    total = series.total if series else len(selected)
+    success = len(rows) == total and all(row['result'] == 'passed' for row in rows)
     if args.tun is not None and success:
         current()
         profile = vpn_nodes.render(selected[0][1], args.target, None, None, address=args.route_ip,
@@ -343,13 +366,18 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     if secret and success:
         emit(ok=True, state='closed')
     else:
-        emit(ok=success, state='checked', rows=rows, skipped=len(selected) - len(rows))
+        emit(ok=success, state='checked', rows=rows, skipped=total - len(rows))
     return 0 if success else 1
 
 
 def main(argv=None):
     try:
-        return _execute(_parser().parse_args(argv))
+        args = _parser().parse_args(argv)
+        if args.resumable or args.resume is not None:
+            if ((args.resumable and args.resume is not None) or args.serve is not None
+                    or args.tun is not None or args.fetch_sha256 is not None):
+                raise VpnError('full_check_required')
+        return _execute(args)
     except (VpnError, wireguard_profile.WireGuardProfileError) as exc:
         wireguard_port._output(ok=False, code=exc.code)
     except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError):

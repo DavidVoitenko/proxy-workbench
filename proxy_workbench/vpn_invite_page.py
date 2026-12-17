@@ -178,6 +178,7 @@ _SCRIPT = r"""(() => {
       retry: 'Retry activation', stopWait: 'Stop waiting',
       stopped: 'Stopped waiting. Activation may already have succeeded. Retry once in this tab on the same network within 30 seconds of the first tap.',
       checkStopped: 'Check stopped. Check the subscription again before importing.',
+      recovering: 'Connection interrupted. Requesting the same file once more…',
       fileStopped: 'Download stopped. Tap Download again to start over.',
       interrupted: 'Connection interrupted. Stay on this network and retry once here within 30 seconds of the first tap. Do not reload.',
       invalid: 'Open the full invitation link sent by the owner.',
@@ -243,6 +244,7 @@ _SCRIPT = r"""(() => {
       retry: 'Повторить активацию', stopWait: 'Остановить ожидание',
       stopped: 'Ожидание остановлено. Сервер уже мог принять приглашение. В этой вкладке в той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия.',
       checkStopped: 'Проверка остановлена. Перед импортом снова проверьте подписку.',
+      recovering: 'Связь прервалась. Ещё раз запрашиваем тот же файл…',
       fileStopped: 'Загрузка остановлена. Нажмите кнопку скачивания ещё раз, чтобы загрузить файл заново.',
       interrupted: 'Связь прервалась. В той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия. Не обновляйте страницу.',
       invalid: 'Откройте полную ссылку на приглашение от владельца.',
@@ -373,9 +375,7 @@ _SCRIPT = r"""(() => {
     fileStatus = 'downloading';
     updateDownload();
     try {
-      const reply = await request(url, {signal, method:'GET', referrerPolicy:'no-referrer',
-        headers:{'X-PWB-Invite-Check':'1', 'X-PWB-Mihomo-Profile':'1'}});
-      const file = await verifyProfile(reply, true);
+      const file = await loadProfile(signal, true);
       const profile = JSON.parse(await file.text());
       if (signal.aborted) throw new Error();
       const provider = profile['proxy-providers']?.Approved;
@@ -395,7 +395,7 @@ _SCRIPT = r"""(() => {
     } finally {
       finishWait();
       button.disabled = id('check').disabled = false;
-      if (fileStatus === 'downloading') fileStatus = '';
+      if (fileStatus === 'downloading' || fileStatus === 'recovering') fileStatus = '';
       updateDownload();
     }
   }
@@ -504,7 +504,41 @@ _SCRIPT = r"""(() => {
   function validTag(tag) {
     return typeof tag === 'string' && /^"[0-9a-f]{64}"$/.test(tag);
   }
-  async function verifyProfile(response, startup = false) {
+  // Only network failures during fetch or a stream read can initiate a retry.
+  // Never reinterpret a refusal, a verification error or a user stop as one.
+  class Interrupted extends Error {}
+  function readFailed(error) {
+    if (error instanceof TypeError) throw new Interrupted();
+    throw error;
+  }
+  async function loadProfile(signal, startup = false) {
+    const started = Date.now();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const key = Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+    const headers = {'X-PWB-Invite-Check':'1', 'If-Match':startup ? snapshot.startup : snapshot.profile};
+    if (startup) headers['X-PWB-Mihomo-Profile'] = '1';
+    async function attempt(action) {
+      const response = await request(url, {signal, method:'GET', referrerPolicy:'no-referrer',
+        headers:{...headers, 'X-PWB-Refresh':action + ' ' + key}}).catch(readFailed);
+      return verifyProfile(response, startup);
+    }
+    try {
+      return await attempt('start');
+    } catch (error) {
+      const elapsed = Date.now() - started;
+      if (!(error instanceof Interrupted) || signal.aborted || !active() || document.hidden ||
+          elapsed < 0 || elapsed >= 30000) throw error;
+      if (startup) {
+        if (!canDownload() || !id('startup').open) throw error;
+        fileStatus = 'recovering';
+        updateDownload();
+      } else {
+        show('recovering');
+      }
+      return attempt('retry');
+    }
+  }
+  async function verifyProfile(response, startup) {
     // Match vpn_subscription._entity_tag over the original bytes. A new
     // body with a matching ETag must also match the independent claim.
     const expected = startup ? snapshot?.startup : snapshot?.profile;
@@ -527,7 +561,7 @@ _SCRIPT = r"""(() => {
     try {
       let offset = prefix.length;
       while (true) {
-        const {done, value} = await reader.read();
+        const {done, value} = await reader.read().catch(readFailed);
         if (!active()) throw new Error();
         if (done) break;
         if (value.byteLength > payload.length - offset) throw new Error();
@@ -694,9 +728,7 @@ _SCRIPT = r"""(() => {
       show('checking');
       const signal = startWait('check');
       try {
-        const response = await request(url, {signal, method:'GET', headers:{'X-PWB-Invite-Check':'1'},
-                                             referrerPolicy:'no-referrer'});
-        await verifyProfile(response);
+        await loadProfile(signal);
         if (signal.aborted) throw new Error();
         if (!active()) return;
         checked = true;

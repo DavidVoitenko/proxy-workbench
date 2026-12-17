@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** В Desktop откройте раздел подписанных данных и [проверьте зеркала для установки Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-mihomo-in-desktop). Сверьте версию и хеши, затем отдельно подтвердите установку. Ядро не запускается.
+
 **Рабочая ветка.** В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0 не поддерживают этот путь.
 
 **Рабочая ветка.** Для [докачки Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) используйте `asset-catalog update-core --preview --resume` с подписанным каталогом и согласованными зеркалами. После сверки версии и хешей подтвердите установку офлайн.
@@ -87,6 +89,12 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В полной форме **Найти и проверить** теперь [проверяет адреса во время загрузки списков](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). Чтобы продолжить сбор после остановки, снова нажмите **Найти и проверить** с теми же настройками. **Продолжить** проверяет только базу.
+
+**Рабочая ветка.** В разделе **Мои прокси → Мои серверы SSH** [выберите 2–8 сервисов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#from-desktop) и подтвердите одну проверку HTTPS для каждого. Для своих узлов TLS в CLI начните с `node-port --resumable`, а после прерывания используйте [последнюю квитанцию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#continue-a-cli-check).
+
+**Рабочая ветка.** После обрыва [обновления Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh) оставьте тот же сеанс разблокированным до следующей синхронизации. Чтобы повторно открыть список после импорта, [сохраните группу Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#открытие-группы-после-перезапуска-desktop) в зашифрованном файле.
 
 **Рабочая ветка.** В Desktop можно [сравнить оба семейства IP прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-ipv4-and-ipv6-proxy-paths) по нескольким заданиям. Чтобы проверить [несколько сохранённых SSH-профилей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#check-several-saved-ssh-profiles), сначала просмотрите список сервисов в `ssh-port check-saved` и подтвердите выбор.
 
@@ -219,6 +227,10 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В [настройках Kerberos для Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos-в-desktop) включите взаимную проверку до сверки корпоративного прокси. Для нового [сеанса SOCKS5 UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.ru.md#socks5-udp-для-одного-сервиса) нужен свежий замер, даже если на экране остался предыдущий результат.
+
+**Рабочая ветка.** При обрыве во время подтверждённой передачи профиля [страница приглашения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#automatic-recovery-on-the-invitation-page) может один раз повторить выдачу в течение 30 секунд. Оставьте исходную вкладку открытой.
+
 **Рабочая ветка.** Для Kerberos в Windows можно [потребовать взаимную проверку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#взаимная-проверка-службы-и-многошаговый-обмен) флагом `--require-kerberos-mutual` в CLI. В Linux укажите PID собственного процесса и закрытый файл конфигурации для [сверки запущенной версии Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#verify-the-running-mihomo-version-on-linux).
 
 **Рабочая ветка.** Для Linux без домашней раздачи можно [приостановить туннель при обнаружении страницы входа в сеть](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#pause-on-a-captive-portal). Требуется NetworkManager. Автоматического входа нет.
@@ -343,6 +355,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Рабочая ветка.** Чтобы видеть адреса ещё до завершения личного поиска, запустите [watch-jobs --job ID --matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) в закрытом терминале. Файл продолжения хранит только позиции. Не записывайте выведенные адреса в общие журналы.
 
 **Рабочая ветка.** При [опросе личного задания](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job) с `matches=true` отправьте последнюю метку `ETag` без изменений в `If-None-Match`. При `304` используйте прежнюю выборку с исходной отметкой времени. Сверяйте срок действия каждого результата.
 

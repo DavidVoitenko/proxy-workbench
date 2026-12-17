@@ -113,7 +113,13 @@ python packaging/review_release_reports.py --reports ./reports ./dist/proxy-work
 
 Команда не запускает сборку и не отправляет её содержимое. Код 0 означает, что во всех сопоставленных отчётах за последние семь дней нет подозрительных или вредоносных отметок и есть хотя бы один результат проверки. Код 1 требует разбора предупреждения, отсутствующего, устаревшего или неинформативного отчёта. Код 2 указывает на ошибку данных или транспорта. При любом предупреждении отложите выпуск, проверьте происхождение и разберите причину со специалистом. Решение об обращении к производителю антивируса остаётся за владельцем. Отсутствие отметок не гарантирует безопасность.
 
-Вместо `--reports ./reports` можно явно разрешить запросы по хешам флагом `--lookup-hashes`. Для этого требуется ключ `PWB_VT_API_KEY` из защищённого окружения. Проверьте [условия использования API](https://docs.virustotal.com/reference/public-vs-premium-api). Сам файл и его имя не отправляются, сервис увидит хеш и IP отправителя. Контроль для GitHub Actions выключен до установки переменной `PWB_VT_REVIEW=enabled` и одноимённого с ключом секрета. Каждая задача проверяет свои файлы до их добавления к выпуску. Отказ в одной задаче не отменяет предыдущие загрузки. Новые сборки часто ещё не имеют отчёта. Команда не отправляет образцы и не запрашивает повторный анализ.
+Вместо `--reports ./reports` можно явно разрешить запросы по хешам флагом `--lookup-hashes`. Для этого требуется ключ `PWB_VT_API_KEY` из защищённого окружения. Проверьте [условия использования API](https://docs.virustotal.com/reference/public-vs-premium-api). Сам файл и его имя не отправляются, сервис увидит хеш и IP отправителя. Команда не отправляет образцы и не запрашивает повторный анализ.
+
+В GitHub Actions проверка по умолчанию выключена. Для её включения задайте переменную репозитория `PWB_VT_REVIEW=enabled` и секрет `PWB_VT_API_KEY`. Только шаги запросов получают ключ. Каждая сборка сверяет свои пакеты. Новый файл часто ещё не имеет отчёта. Если хотя бы один отчёт отсутствует, просрочен, содержит предупреждение или не прошёл проверку, этот запуск не прикрепит к выпуску ни одного файла. Ошибка запроса или отсутствие ключа тоже останавливают выпуск.
+
+После успешной проверки исходного архива, wheel, сборок Windows и обеих архитектур macOS общее задание сверяет точный состав, имена и SHA-256 проверенных пакетов, а также аттестации всех вложений для исходного коммита. До этого момента сборки хранятся как артефакты GitHub Actions с обычными правами доступа репозитория. Срок хранения пяти наборов для сверки — один день. Если они недоступны, перезапустите весь процесс. После прикрепления файлов отдельное задание проверяет уже опубликованные вложения и добавляет общий `SHA256SUMS`. Сбой самой загрузки может оставить часть файлов на GitHub. Процесс не отзывает ранее опубликованные файлы.
+
+При выключенной проверке каждое задание по-прежнему прикрепляет свои файлы напрямую. В обоих режимах формирование общего списка сумм, публикация контейнера и разрешённая отдельно публикация в PyPI ждут успешного завершения всех сборок пакетов.
 
 ## Review existing reports before a release
 
@@ -123,7 +129,11 @@ Exit 0 means no alerts in the matching reports from the last seven days. It does
 
 To query existing reports, replace `--reports ./reports` with `--lookup-hashes` and provide `PWB_VT_API_KEY` through a secret manager. Check the [API terms and limits](https://docs.virustotal.com/reference/public-vs-premium-api) for your use first. The tool sends only a digest and authentication header to VirusTotal. A lookup reveals the caller's IP and interest in the file. The tool never uploads samples, requests rescans or contacts vendors.
 
-The release workflow opts in with the repository variable `PWB_VT_REVIEW=enabled` and secret `PWB_VT_API_KEY`. For each job, the gate checks that job's packages before attaching them. Missing reports, including those for never-seen binaries, stop the job. A failure cannot retract attachments already uploaded by another job.
+GitHub Actions review is off by default. To enable it, set the repository variable `PWB_VT_REVIEW=enabled` and secret `PWB_VT_API_KEY`. Only the lookup steps receive the key. Each build checks its packages. New binaries often have no report yet. Any missing, stale, flagged, inconclusive or invalid report blocks **all** attachments from this run. Missing credentials and lookup failures also stop publication.
+
+After the source archive, wheel, Windows builds and both macOS architectures pass, one job checks the exact inventory, compares package names and SHA-256 digests with the accepted sets and verifies every attachment's attestation against the source commit. The five staging sets are GitHub Actions artifacts with normal repository access rules and one-day retention. Rerun the whole workflow if they are unavailable. After attachment, a separate job checks the published files and adds the common `SHA256SUMS`. A failure during upload can still leave a partial release. Previously published files are never recalled.
+
+With review disabled the builds still attach their files directly. In both modes the common checksum job, container publication and any eligible PyPI publication wait for all package jobs to succeed.
 
 ### Приватный пакет для разбора предупреждения Windows
 

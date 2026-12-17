@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.client
 import json
 import os
@@ -236,22 +237,95 @@ def review(paths, *, reports=None, lookup=False, packet=None, tag=None, commit=N
     return outcome
 
 
+_GROUPS = ('source', 'python', 'windows', 'arm64', 'x86_64')
+
+
+def _group(name):
+    if name.endswith(('.tar.gz', '.tar.gz.sha256')):
+        return 'source'
+    if name.endswith(('.whl', '.whl.sha256')):
+        return 'python'
+    for arch in ('arm64', 'x86_64'):
+        if f'-macos-{arch}' in name:
+            return arch
+    return 'windows'
+
+
+def _fingerprint(digests):
+    return hashlib.sha256(origin.checksum_bytes(digests)).hexdigest()
+
+
+def _record_review(group, paths, outcome):
+    # Bind the job output to bytes actually looked up, never to a later re-read.
+    digests = {path.name: result['sha256']
+               for path, result in zip(paths, outcome['files'], strict=True)}
+    output = os.environ.get('GITHUB_OUTPUT')
+    if not output:
+        raise Refused('job_output_required')
+    with open(output, 'a', encoding='utf-8') as stream:
+        stream.write(f'{group}={_fingerprint(digests)}\n')
+
+
+def _verify_staged(root, tag, commit):
+    """Check all build outputs before creating even a manual release's tag."""
+    if not origin.TAG.fullmatch(tag or '') or not origin.COMMIT.fullmatch(commit or ''):
+        raise Refused('release_tag_and_commit_required')
+    if (root.is_symlink() or {d.name for d in root.iterdir()} != {'reviewed-' + g for g in _GROUPS}):
+        raise Refused('incomplete_staging')
+    expected = origin.asset_names(tag)
+    batches = {}
+    for group in _GROUPS:
+        directory = root / ('reviewed-' + group)
+        names = {name for name in expected if _group(name) == group}
+        extras = {'notes.md'} if group == 'source' else set()
+        if directory.is_symlink() or {p.name for p in directory.iterdir()} != names | extras:
+            raise Refused('incomplete_staging')
+        for extra in extras:
+            files._stamp(directory / extra)
+        digests = {name: check_download.sha256_file(directory / name) for name in sorted(names)}
+        packages = {name: digest for name, digest in digests.items() if name.endswith(_TYPES)}
+        if not packages or _fingerprint(packages) != os.environ.get('REVIEWED_' + group.upper()):
+            raise Refused('review_mismatch')
+        batches[directory] = digests
+
+    # release_info needs a published release. Attestations only need the
+    # workflow, commit and bytes. Check every attachment, including metadata.
+    for directory, digests in batches.items():
+        origin.verify_files(directory, sorted(digests), digests, commit)
+    return {'accepted': True, 'mode': 'staged', 'attachments': len(expected)}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--reports', type=Path, help='Local directory containing SHA256.json reports')
     source.add_argument('--lookup-hashes', action='store_true',
                         help='Send SHA-256 only, with a permitted account and PWB_VT_API_KEY')
+    source.add_argument('--verify-staged', action='store_true',
+                        help='CI: compare staged files with all review outputs and verify attestations')
+    parser.add_argument('--release-group', choices=_GROUPS,
+                        help='CI: record the accepted named package digests in GITHUB_OUTPUT')
     parser.add_argument('--review-packet', type=Path, metavar='NEW.json',
                         help='With --reports, save Windows alerts privately for manual review')
-    parser.add_argument('--tag', help='Declared release tag for the packet, e.g. v3.1.0')
-    parser.add_argument('--commit', help='Declared source commit for the packet (40 lowercase hex digits)')
+    parser.add_argument('--tag', help='Declared release tag for the packet or staging check, e.g. v3.1.0')
+    parser.add_argument('--commit', help='Declared source commit for the packet or staging check (40 lowercase hex digits)')
     parser.add_argument('--checksums', type=Path, help='Release checksum list for the packet (default: .sha256 sidecars)')
     parser.add_argument('artifacts', nargs='+', type=Path)
     args = parser.parse_args(argv)
     try:
-        outcome = review(args.artifacts, reports=args.reports, lookup=args.lookup_hashes,
-                         packet=args.review_packet, tag=args.tag, commit=args.commit, checksums=args.checksums)
+        if args.verify_staged:
+            if len(args.artifacts) != 1 or args.release_group or args.review_packet or args.checksums:
+                raise Refused('invalid_selection')
+            outcome = _verify_staged(args.artifacts[0], args.tag, args.commit)
+        else:
+            if args.release_group and not args.lookup_hashes:
+                raise Refused('lookup_required')
+            outcome = review(args.artifacts, reports=args.reports, lookup=args.lookup_hashes,
+                             packet=args.review_packet, tag=args.tag, commit=args.commit, checksums=args.checksums)
+            if args.release_group and outcome['accepted']:
+                _record_review(args.release_group, args.artifacts, outcome)
+    except origin.VerificationError:
+        outcome = {'accepted': False, 'code': 'staged_attestation_failed'}
     except Refused as exc:
         outcome = {'accepted': False, 'code': str(exc)}
     except (OSError, ValueError, NotImplementedError, files.Refusal, http.client.HTTPException):

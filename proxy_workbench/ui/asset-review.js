@@ -34,7 +34,7 @@
     ++revision;
     clearTimeout(expiry);
     root.replaceChildren(header(node('div', 'button-row',
-      button(text('open'), open), button(text('geoOpen'), openGeo))));
+      button(text('open'), open), button(text('geoOpen'), openGeo), button(text('coreOpen'), openCore))));
   }
 
   function digest(label, hex) {
@@ -83,6 +83,80 @@
     }
     if (!names.has('catalog.json') || !names.has('catalog.sig')) fail('invalid_files');
     if (files.reduce((sum, file) => sum + file.size, 0) > 23 * 1024 * 1024) fail('release_too_large');
+  }
+
+  function openCore() {
+    const status = hint(''), output = node('div');
+    status.setAttribute('role', 'status');
+    const mirrors = button(text('corePlan'), () => review('core-plan'));
+    const cache = button(text('coreCache'), () => review('core-cache'));
+    const coreErrors = {
+      core_busy:'coreBusy', download_failed:'coreInterrupted', download_timeout:'coreInterrupted',
+      mirror_plan_required:'coreConfig', invalid_mirror_plan:'coreConfig', invalid_mirrors:'coreConfig',
+      public_key_missing:'coreConfig', invalid_public_key:'coreConfig',
+      install_plan_mismatch:'coreStale', changed_file:'coreStale', version_not_newer:'geoFloor',
+      core_pin_mismatch:'coreMismatch', platform_mismatch:'coreMismatch', version_mismatch:'coreMismatch',
+      archive_mismatch:'coreMismatch', binary_mismatch:'coreMismatch', mihomo_unavailable:'coreMismatch',
+    };
+    root.replaceChildren(header(button(uiLabel('personal.close'), close)),
+      node('h3', '', text('coreOpen')), hint(text('coreScope')),
+      node('div', 'button-row', mirrors, cache), status, output);
+
+    async function review(action, ticket) {
+      const request = ++revision;
+      clearTimeout(expiry);
+      output.replaceChildren();
+      status.textContent = uiLabel('personal.working');
+      mirrors.disabled = cache.disabled = true;
+      const payload = ticket ? {action, ticket, confirm:true} : {action};
+      try {
+        const data = await api('/api/asset-review', payload, {timeoutMs:180000});
+        if (request !== revision) return;
+        if (!data?.ok) fail(data?.code);
+        if (action === 'core-install') {
+          if (!data.applied || data.code !== 'core_installed' || !data.current.ok) fail();
+          status.textContent = text('coreDone', data.current);
+          return;
+        }
+        const fetch = action === 'core-plan';
+        if (data.applied || !data.ticket || data.code !== (fetch ? 'core_mirrors' : 'core_planned')) fail();
+        output.append(digest(text('publisher'), data.publisher), digest('catalog.json', data.catalog_sha256));
+        let message;
+        if (fetch) {
+          status.textContent = text('coreExpected', data);
+          for (const source of data.mirrors) output.append(hint(source));
+          message = [text('coreAsk', data), ...data.mirrors, data.catalog_sha256];
+        } else {
+          const {current, core} = data;
+          status.textContent = text('coreReady', {version:data.version, offset:data.resume_offset,
+            expiry:new Date(data.expires_at * 1000).toISOString()});
+          const before = current.ok ? text('coreCurrent', current) :
+            text(current.code === 'not_installed' ? 'coreMissing' : 'coreBroken');
+          output.append(hint(before), node('strong', '', 'Mihomo · ', core.version, ' · ', core.target),
+            digest(core.archive + ' · ' + text('bytes', {size:core.archive_size}), core.archive_sha256),
+            digest('Mihomo · ' + text('bytes', core), core.sha256));
+          message = [text('coreAskInstall', core), before, core.target, 'SHA-256 · ' + core.sha256];
+        }
+        output.append(button(text(fetch ? 'coreFetch' : 'coreInstall'), () => {
+          if (request === revision && confirm(message.join('\n'))) {
+            review(fetch ? 'core-download' : 'core-install', data.ticket);
+          }
+        }));
+        expiry = setTimeout(() => {
+          if (request !== revision) return;
+          ++revision;
+          output.replaceChildren();
+          status.textContent = text('coreStale');
+        }, data.valid_seconds * 1000);
+      } catch (error) {
+        if (request !== revision) return;
+        const code = error?.code;
+        status.textContent = text(Object.hasOwn(coreErrors, code) ? coreErrors[code] :
+          Object.hasOwn(errors, code) ? errors[code] : 'coreFailed');
+      } finally {
+        if (request === revision) mirrors.disabled = cache.disabled = false;
+      }
+    }
   }
 
   function openGeo() {

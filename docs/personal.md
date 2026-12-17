@@ -127,6 +127,18 @@ See [provider support and replacement rules](provider-adapters.md), [importing s
    reply cannot reopen a stopped session. Once the original 15-minute
    check expires, check the account again and confirm a new session.
 
+After the gateway stops, look in the proxy’s **Status** cell for **Last
+signed UDP echo** and the local date and time, including seconds. An
+explicit SOCKS5 refusal appears separately as **Proxy refused UDP ASSOCIATE**.
+A refusal can appear alongside an earlier success. A timeout, invalid reply
+or successful web check establishes neither result. The echo check covers
+only your echo server. Each new session still requires your confirmation
+and a fresh signed reply.
+
+Desktop keeps these dates in memory only. They disappear when you lock
+the encrypted file or the original 15-minute check expires. Checking the
+account again or changing the credentials or echo settings clears the old result.
+
 The panel counts both directions including the SOCKS headers. Configured
 account and provider limits always apply. Closing a tab leaves the gateway
 running. Choose **Stop private gateway** to settle usage early. The earlier

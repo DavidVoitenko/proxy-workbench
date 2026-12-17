@@ -2631,6 +2631,11 @@ class App(SavedViewsMixin):
             if action not in ('run', 'scan', 'recheck', 'recheck_passing', 'collect', 'export'):
                 raise ValueError('Неизвестное действие.')
 
+            overlap = payload.get('check_as_collected', False)
+            if (type(overlap) is not bool or ('check_as_collected' in payload and
+                    (action != 'run' or payload.get('quick_start') is True))):
+                raise ValueError('check_as_collected: выберите обычный запуск поиска.')
+
             selection = None
             export_query = ''
             export_hosting = ''
@@ -2770,6 +2775,10 @@ class App(SavedViewsMixin):
                        '--progress-file', str(self.progress_path), '--stop-file', str(self.stop_path))
             if action == 'run' and payload.get('quick_start') is True:
                 command.extend(['--check-as-collected', '--cancel-on-goal', '--deadline', '180'])
+            elif overlap:
+                # The full form retains its selected sources, goal, pacing,
+                # watch interval and protocol. Only overlap the two stages.
+                command.append('--check-as-collected')
             if selection is not None:
                 command.extend(['--selection-file', str(selection_path)])
             if scope_collection and action in ('collect', 'run', 'scan', 'recheck', 'recheck_passing'):
@@ -2827,6 +2836,8 @@ class App(SavedViewsMixin):
                             anonymity=bool(settings['anonymity']['judge_url']), min_anonymity=settings['min_anonymity'],
                             collection=scope_collection or schema.PUBLIC_COLLECTION_ID,
                             selection_requested=len(selection) if selection is not None else 0)
+            if action == 'run' and payload.get('quick_start') is not True:
+                self.job['check_as_collected'] = overlap
             if eco_limits:
                 self.job['eco'] = eco_limits
             if self.log_handle:

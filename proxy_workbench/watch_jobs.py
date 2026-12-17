@@ -41,6 +41,8 @@ def _parser():
     parser = _Parser(prog='proxy-workbench watch-jobs', description=__doc__, allow_abbrev=False)
     parser.add_argument('--job', dest='job_ids', action='append', required=True, metavar='ID',
                         help='existing check job ID, repeat up to 50 times')
+    parser.add_argument('--matches', action='store_true',
+                        help='also print current private addresses for one private_find job')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
     parser.add_argument('--resume', metavar='FILE', help='private cursor file for this set of jobs')
     parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
@@ -163,17 +165,65 @@ def _progress(raw, ids):
     for job, item in zip(ids, items):
         _require(isinstance(item, dict) and item.get('id') == job)
         _require(item.get('status') == 200, 'job_unavailable')
-        _require(item.get('kind') in _KINDS, 'unsupported_job')
-        state, progress = item.get('state'), item.get('progress')
-        _require(isinstance(state, str) and state in jobs.JOB_STATES and isinstance(progress, dict))
-        counts = {k: progress.get(k) for k in ('total', 'finished', 'unfinished', 'last_seq')}
-        by_state = progress.get('by_state')
-        _require(all(map(_number, counts.values())) and counts['total'] == counts['finished'] + counts['unfinished']
-                 and isinstance(by_state, dict) and all(map(_number, by_state.values()))
-                 and sum(by_state.values()) == counts['total']
-                 and sum(by_state.get(k, 0) for k in jobs.TERMINAL_ITEM_STATES) == counts['finished'])
-        result[job] = dict(state=state, measured=by_state.get('done', 0) + by_state.get('unreachable', 0), **counts)
+        result[job] = _counts(item)
     return result
+
+
+def _counts(item):
+    _require(item.get('kind') in _KINDS, 'unsupported_job')
+    state, progress = item.get('state'), item.get('progress')
+    _require(isinstance(state, str) and state in jobs.JOB_STATES and isinstance(progress, dict))
+    counts = {k: progress.get(k) for k in ('total', 'finished', 'unfinished', 'last_seq')}
+    by_state = progress.get('by_state')
+    _require(all(map(_number, counts.values())) and counts['total'] == counts['finished'] + counts['unfinished']
+             and isinstance(by_state, dict) and all(map(_number, by_state.values()))
+             and sum(by_state.values()) == counts['total']
+             and sum(by_state.get(k, 0) for k in jobs.TERMINAL_ITEM_STATES) == counts['finished'])
+    return dict(state=state, measured=by_state.get('done', 0) + by_state.get('unreachable', 0), **counts)
+
+
+def _timestamp(value):
+    return type(value) in (float, int) and 0 <= value < 2**53
+
+
+def _matches(detail, job):
+    """Validate a private snapshot before emitting any part of it."""
+    from .proxytool import normalize_custom
+
+    _require(detail.get('id') == job and detail.get('kind') in ('run', 'recheck'))
+    scope = detail.get('scope')
+    _require(isinstance(scope, dict) and isinstance(scope.get('filters'), dict))
+    flags = scope['filters']
+    _require(flags.get('no_sources') is True and isinstance(flags.get('find_request'), str)
+             and flags['find_request'], 'unsupported_job')
+    _require(all(detail.get(k) and detail[k] == scope.get(k)
+                 for k in ('collection_id', 'profile_id', 'profile_revision')))
+    snapshot = detail.get('matches')
+    _require(isinstance(snapshot, dict))
+    rows, at = snapshot.get('items'), snapshot.get('as_of')
+    found, missing, reused = (snapshot.get(k) for k in ('found', 'missing', 'reused'))
+    _require(isinstance(rows, list) and _timestamp(at) and all(map(_number, (found, missing, reused)))
+             and len(rows) == found and 1 <= found + missing <= 1000)
+    items, seen = [], set()
+    for row in rows:
+        _require(isinstance(row, dict))
+        address, country = row.get('proxy'), row.get('country')
+        checked, until = row.get('checked_at'), row.get('valid_until')
+        _require(isinstance(address, str) and address not in seen and '@' not in address
+                 and '%' not in address and normalize_custom(address) == address
+                 and (country is None or isinstance(country, str) and re.fullmatch('[A-Z]{2}', country))
+                 and _timestamp(checked) and _timestamp(until) and checked <= at < until
+                 and type(row.get('reused')) is bool)
+        seen.add(address)
+        items.append(dict(proxy=address, country=country, checked_at=checked, valid_until=until,
+                          reused=row['reused']))
+    _require(sum(item['reused'] for item in items) == reused)
+    # A reply can outlive a measurement in transit.
+    now = time.time()
+    _require(at <= now, 'clock_rollback')
+    current = [item for item in items if now < item['valid_until']]
+    return dict(type='matches', job_id=job, as_of=at, items=current, found=len(current),
+                missing=found + missing - len(current), reused=sum(item['reused'] for item in current))
 
 
 def _events(raw, job, after):
@@ -257,6 +307,10 @@ class _Reader:
                             if stream:
                                 if not body or body.endswith(b'\n\n'):
                                     return bytes(body), None
+                            elif params.get('matches'):
+                                tag = reply.headers.get('etag')
+                                _require(tag is None or re.fullmatch(r'W/"[0-9a-f]{32}"', tag))
+                                return bytes(body), tag
                             else:
                                 tag = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
                                 _require(reply.headers.get('etag') == tag)
@@ -280,12 +334,33 @@ def _emit(output, item):
         raise WatchError('output_failed') from None
 
 
-async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining):
+def _private_progress(raw, job, position, output, previous):
+    detail = _decode(raw)
+    info = _counts(detail)
+    _require(info['last_seq'] >= position, 'cursor_ahead')
+    selection = _matches(detail, job)
+    # A fresh read can change as_of alone. Retain only a fingerprint between polls.
+    digest = apiv1.digest_of((selection['items'], selection['missing']))
+    if digest != previous:
+        _emit(output, selection)
+    return {job: info}, digest
+
+
+async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, matches=False):
     previous, tag = {}, None
+    last_selection = None
     while True:
-        raw, tag = await reader.get('jobs/progress', {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}, etag=tag)
+        if matches:
+            raw, tag = await reader.get('jobs/' + ids[0], {'progress': 'true', 'matches': 'true'}, etag=tag)
+        else:
+            query = {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}
+            raw, tag = await reader.get('jobs/progress', query, etag=tag)
         if raw is not None:
-            progress = _progress(raw, ids)
+            if matches:
+                progress, last_selection = _private_progress(raw, ids[0], positions[ids[0]], output, last_selection)
+                del raw
+            else:
+                progress = _progress(raw, ids)
             terminal = all(row['state'] in jobs.TERMINAL_JOB_STATES for row in progress.values())
             pending = {}
             for job, info in progress.items():
@@ -346,13 +421,14 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining):
         await asyncio.sleep(.5)
 
 
-async def watch_jobs(job_ids, *, api_port=8765, resume=None, format='summary', wait_s=12, max_seconds=300,
+async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None):
     """Deliver progress and measurements to a text stream. Raise WatchError on refusal or limits."""
     _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
              and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
                      and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
              and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
+    _require(type(matches) is bool and (not matches or len(job_ids) == 1), 'invalid_jobs')
     for value, lower, upper in ((api_port, 1, 65535), (wait_s, 1, 15), (max_seconds, 1, 3600),
                                 (max_requests, 1, 1000), (max_events, 1, 10000),
                                 (max_bytes, 1, 64 * 1024**2), (retries, 0, 10)):
@@ -370,7 +446,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, format='summary', w
                                                       'Accept-Encoding': 'identity'}) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries)
                     await _watch(reader, ids, positions, save, output if output is not None else sys.stdout,
-                                 format, wait_s, max_events)
+                                 format, wait_s, max_events, matches)
     except TimeoutError:
         raise WatchError('time_limit') from None
     except (OSError, RuntimeError, TypeError, ValueError):

@@ -80,6 +80,7 @@ class WheelResources(unittest.TestCase):
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections',
                        'asset_catalog_core', 'desktop_updates_bundle', 'device_bundle_running', 'ssh_port_batch',
+                       'node_port_resume', 'scrapoxy_saved',
                        'corporate_pac_policy',
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',
                        'desktop_updates_download', 'export_files',

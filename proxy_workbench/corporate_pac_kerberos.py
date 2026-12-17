@@ -88,14 +88,17 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
                          client_token=gateway.new_gateway_token())
         self.dll = dll
         self.ssl_context = context
+        self.require_mutual = guard.require_mutual
+        self.mutual_counts = (0, 0)
 
     async def _authorize(self):
-        if not await self._check_grant(fresh=True) or not self._grant_guard.active:
+        if (not await self._check_grant(fresh=True) or not self._grant_guard.active
+                or self.require_mutual is not self._grant_guard.require_mutual):
             raise gateway.UpstreamError('NO_PROXIES')
 
     def _refuse(self, writer, code, body):
         client = self._client.get(None)
-        if (self._grant_guard.require_mutual and code.startswith(b'HTTP/1.1 502 ')
+        if (self.require_mutual and code.startswith(b'HTTP/1.1 502 ')
                 and client and client.setup_failure == 'connection'):
             body = b'kerberos_mutual_not_verified'
         return super()._refuse(writer, code, body)
@@ -104,8 +107,7 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
         writer.write(request + b'\r\n')
         await writer.drain()
         await _response(reader, first=True)
-        context = sspi.KerberosContext(self.dll, 'HTTP/' + self.endpoint.host,
-                                       mutual=self._grant_guard.require_mutual)
+        context = sspi.KerberosContext(self.dll, 'HTTP/' + self.endpoint.host, mutual=self.require_mutual)
         try:
             success, incoming = False, None
             sent = 0
@@ -139,12 +141,26 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
 
     async def _tunnel(self, proxy, host, port, forward):
         grant = self._grant_guard
-        if (self.pool.route_policy is not grant or not grant.active or proxy != grant.proxy
+        if (self.pool.route_policy is not grant or not grant.active or self.require_mutual is not grant.require_mutual
+                or proxy != grant.proxy
                 or proxy != self.endpoint.canonical or host not in grant.hosts or port != 443 or forward):
             raise gateway.UpstreamError('NO_PROXIES')
         if host in grant.direct:
             return await super()._tunnel(proxy, host, port, forward)
 
+        # Publish one snapshot from the listener loop, never a host or token.
+        # Count only proxied setups, including TLS failures and timeouts.
+        verified = False
+        try:
+            result = await self._proxy_tunnel(host)
+            verified = True
+            return result
+        finally:
+            if self.require_mutual:
+                passed, failed = self.mutual_counts
+                self.mutual_counts = (passed + 1, failed) if verified else (passed, failed + 1)
+
+    async def _proxy_tunnel(self, host):
         address = str(ipaddress.ip_address(await personal_check.resolve_address(self.endpoint)))
         numeric = f'[{address}]' if ':' in address else address
         if self.pool.denylist.match(f'https://{numeric}:{self.endpoint.port}'):

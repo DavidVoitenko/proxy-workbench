@@ -2,7 +2,7 @@
   'use strict';
   const root = document.getElementById('corporate-pac');
   if (!root) return;
-  const label = key => uiLabel('pacPort.' + key);
+  const label = (key, values) => uiLabel('pacPort.' + key, values);
   const post = body => api('/api/personal/corporate-pac', body);
   const account = item => item.spn ? [label('kerberos'), item.proxy, item.spn].join(' · ') :
     [item.proxy, item.id, 'v' + item.revision].join(' · ');
@@ -35,13 +35,15 @@
 
   function choose(items, windows = false) {
     const select = node('select'), pin = node('input'), hosts = node('textarea'), seconds = node('input');
-    const proxy = node('input'), spn = node('input');
+    const proxy = node('input'), spn = node('input'), mutual = node('input');
     const identity = node('div');
     if (windows) {
+      mutual.type = 'checkbox';
       for (const field of [proxy, spn]) Object.assign(field, {type:'text', required:true,
         autocomplete:'off', spellcheck:false, maxLength:512});
       identity.append(node('h3', '', label('kerberos')), node('label', '', label('tlsProxy'), proxy),
-        node('label', '', label('spn'), spn));
+        node('label', '', label('spn'), spn),
+        node('label', '', mutual, ' ', label('requireMutual')), node('p', 'hint', label('mutualHint')));
     } else identity.append(node('label', '', label('proxy'), select));
     select.append(new Option(label('choose'), ''));
     items.forEach((item, index) => select.append(new Option(account(item), String(index))));
@@ -63,7 +65,8 @@
       const owned = lines(hosts);
       const body = {action:'preview', confirm_sha256:pin.value, confirm_owned_host:owned,
         seconds:Number(seconds.value)};
-      if (windows) Object.assign(body, {approved_proxy:proxy.value, confirm_kerberos_spn:spn.value});
+      if (windows) Object.assign(body, {approved_proxy:proxy.value, confirm_kerberos_spn:spn.value,
+        require_kerberos_mutual:mutual.checked});
       else {
         const item = items[select.value];
         Object.assign(body, {ids:[item.id], expected_accesses:[['file', item.revision]]});
@@ -190,9 +193,14 @@
     if (item.proxy.startsWith('http://')) content.append(node('p', 'hint', label('insecure')));
   }
 
+  function sameService(body, reply) {
+    return reply.account.proxy === body.approved_proxy && reply.account.spn === body.confirm_kerberos_spn &&
+      reply.require_kerberos_mutual === body.require_kerberos_mutual;
+  }
+
   function review({pac_direct_positions: positions = [], ...body}, reply) {
     const windows = 'approved_proxy' in body;
-    if ((windows && (reply.account.proxy !== body.approved_proxy || reply.account.spn !== body.confirm_kerberos_spn)) ||
+    if ((windows && !sameService(body, reply)) ||
         reply.rows.length !== body.confirm_owned_host.length ||
         reply.rows.some((row, i) => row.position !== i + 1 ||
           (row.route ?? 'proxy') !== (positions.includes(i + 1) ? 'direct' : 'proxy'))) {
@@ -236,18 +244,31 @@
     }
     content.append(list, node('p', '', label('seconds'), ' · ', body.seconds),
       node('label', '', consent, ' ', label('confirm')));
-    if (windows) content.append(node('label', '', kerberos, ' ', label('allowKerberos'), ' ', reply.account.spn));
+    if (windows) content.append(node('label', '', kerberos, ' ', label('allowKerberos'), ' ', reply.account.spn,
+      '. ', label(reply.require_kerberos_mutual ? 'mutualRequired' : 'mutualOptional')));
     content.append(node('div', 'button-row', start, button('cancel', reset)));
     timer = setTimeout(reset, 120000);
   }
 
   function active(item, id, key) {
     const remaining = node('p', 'hint', label('remaining'), ' · ', item.remaining);
+    const checks = node('p', 'hint');
+    checks.setAttribute('role', 'status');
+    function showChecks({verified, failed}) {
+      const text = verified || failed ? label('mutualResults', {verified, failed}) +
+        (failed ? ' ' + label('mutualRefused') : '') : label('mutualPending');
+      if (checks.textContent !== text) checks.textContent = text;
+    }
     message.textContent = label('running');
     content.append(node('code', '', item.url), remaining,
       button('stop', () => run({action:'stop', listener:item.listener, confirm:true})));
     let keyField;
     if (item.account.spn) {
+      content.append(node('p', '', label(item.require_kerberos_mutual ? 'mutualRequired' : 'mutualOptional')));
+      if (item.require_kerberos_mutual) {
+        showChecks(item.mutual_checks);
+        content.append(checks);
+      }
       if (key) {
         const secret = node('input');
         Object.assign(secret, {readOnly:true, autocomplete:'off', spellcheck:false, value:key});
@@ -263,12 +284,14 @@
       try {
         const reply = await post({action:'status'});
         if (id !== generation) return;
-        if (reply.active?.listener !== item.listener) {
+        if (reply.active?.listener !== item.listener ||
+            reply.active.require_kerberos_mutual !== item.require_kerberos_mutual) {
           content.replaceChildren();
           message.textContent = label('ended');
           return;
         }
         remaining.textContent = label('remaining') + ' · ' + reply.active.remaining;
+        if (item.require_kerberos_mutual) showChecks(reply.active.mutual_checks);
         timer = setTimeout(update, 1000);
       } catch {
         if (id === generation) {
@@ -294,8 +317,10 @@
       if (rotating) {
         content.replaceChildren();
         rotationResult(body, reply);
-      } else if (reply.active) active(reply.active, id, reply.local_key);
-      else if (reply.review) review(body, reply);
+      } else if (reply.active) {
+        if ('approved_proxy' in body && !sameService(body, reply.active)) throw new Error();
+        active(reply.active, id, reply.local_key);
+      } else if (reply.review) review(body, reply);
       else if (reply.accounts) {
         content.append(node('div', 'button-row', button('rotate', () => rotation(false)),
           button('restore', () => rotation(true))));

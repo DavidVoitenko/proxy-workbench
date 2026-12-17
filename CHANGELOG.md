@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Start checks while approved sources are still loading in the full Desktop form. Repeat the same run to recover completed work. Print changing private matches with `watch-jobs --matches` and resume a personal TLS node check with a short-lived receipt.
+- Save a Scrapoxy group in the encrypted file, recover interrupted Decodo refreshes, check multiple SSH profiles and show signed UDP responses or explicit relay refusals in Desktop.
+- Install a signed catalog’s pinned Mihomo core from Desktop, request mutual Windows Kerberos authentication and recover one interrupted invitation download.
+- When VirusTotal review is enabled, verify every release package and its attestation before attaching any of the reviewed files. No publication is triggered by this change.
 - Support conditional private job reads while rechecking access and expiration. Read small selections from large endpoint-keyed queues without sorting the entire queue when the initial range suffices.
 - Connect live signed release notices to download, native verification and the backup dialog. Offer a reversible Mac application exchange and a confirmed restart on supported builds.
 - Check multiple saved SSH services, show IPv4 and IPv6 path failures in Desktop, verify Webshare replacements after a lost reply and filter previous protocol evidence in existing ProxyBroker scripts.

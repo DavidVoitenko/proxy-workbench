@@ -1,7 +1,8 @@
-"""Owner-only local release review and confirmed profile or offline GeoIP changes."""
+"""Owner-only signed release review and confirmed profile, GeoIP or core changes."""
 from __future__ import annotations
 
 import base64
+import json
 import re
 import secrets
 import sqlite3
@@ -161,6 +162,106 @@ def _geoip(app, payload):
                     valid_seconds=min(_TTL, result['expires_at'] - int(review.wall)))
 
 
+def _core_source(data):
+    """The owner authorizes a particular catalog and an ordered set of public buckets on disk."""
+    from . import asset_catalog_bundles as bundles, vpn_distribution as dist
+    from .asset_catalog_geoip import _stamp
+
+    cache, key, _ = bundles._locations(data, allow_missing_cache=True)
+    path = cache.parent / 'asset-mirrors.json'
+    stamp = _stamp(path)
+    _require(stamp, 'mirror_plan_required')
+    raw = catalog.offline_delivery._read_bounded(path, 2048, 'invalid_mirror_plan')
+    try:
+        plan = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
+    except (ValueError, RecursionError):
+        raise VpnError('invalid_mirror_plan') from None
+    _require(type(plan) is dict and plan.keys() == {'version', 'catalog_sha256', 'mirrors'}
+             and bundles._version(plan['version']) and bundles._digest(plan['catalog_sha256']),
+             'invalid_mirror_plan')
+    sources = dist._sources(plan['mirrors'])
+    _require('github' not in sources, 'invalid_mirrors')
+    public = pipx_mirror._key(cache, key)
+    _require(stamp == _stamp(path), 'changed_file')
+    return dict(plan, publisher=catalog._sha(public)), _stamp(cache.parent, folder=True)
+
+
+def _core(app, payload):
+    from . import asset_catalog_core
+    from .asset_catalog_geoip import _stamp
+
+    action = payload['action']
+    download = action == 'core-download'
+    install = action == 'core-install'
+    confirmed = download or install
+    if confirmed:
+        _require(payload.keys() == {'action', 'confirm', 'ticket'} and payload['confirm'] is True
+                 and type(payload['ticket']) is str and re.fullmatch('[a-f0-9]{64}', payload['ticket']),
+                 'invalid_request')
+    else:
+        _require(payload.keys() == {'action'}, 'invalid_request')
+
+    def fresh():
+        _require(0 <= time.monotonic() - pending.mono < _TTL
+                 and 0 <= time.time() - pending.wall < _TTL, 'install_plan_mismatch')
+
+    with app.mutex:
+        _require(not getattr(app, '_asset_core_busy', False), 'core_busy')
+        if confirmed:
+            pending = getattr(app, '_asset_core_review', None)
+            _require(pending and secrets.compare_digest(payload['ticket'], pending.ticket), 'install_plan_mismatch')
+        app._asset_core_review = None
+        if confirmed:
+            _require(pending.action == action, 'install_plan_mismatch')
+            fresh()
+        _require(not app.running(), 'core_busy')
+        app._asset_core_busy = True
+
+    try:
+        source = _core_source(app.data)
+        if confirmed:
+            _require(pending.source == source, 'install_plan_mismatch')
+        plan, _ = source
+
+        def check():
+            if install:
+                fresh()
+            _require(not app.running(), 'core_busy')
+            _require(source == _core_source(app.data), 'changed_file')
+
+        if action == 'core-plan':
+            report = dict(ok=True, code='core_mirrors', applied=False, **plan)
+            pin = None
+        else:
+            args = SimpleNamespace(command='update-core', data=app.data, preview=not install,
+                                   version=plan['version'], confirm_sha256=plan['catalog_sha256'],
+                                   mirror=plan['mirrors'] if download else None, resume=download,
+                                   install_core=pending.pin if install else None)
+            if install:
+                _stamp(app.data / 'workbench.lock')
+                with profile_gallery._desktop_lock(app):
+                    result = asset_catalog_core.update(args, check=check)
+                    return dict(ok=True, code=result['code'], applied=True, current=result['current'])
+            # Never hold the Desktop mutex across a network request. The catalog
+            # writer serializes cache publication with offline CLI operations.
+            result = asset_catalog_core.update(args, check=check)
+            report = {key: result[key] for key in ('ok', 'code', 'applied', 'version', 'catalog_sha256',
+                                                   'publisher', 'expires_at', 'core', 'current', 'resume_offset')}
+            pin = result['install_sha256']
+
+        with app.mutex:
+            check()
+            review = SimpleNamespace(action='core-install' if pin else 'core-download', source=source,
+                                     ticket=secrets.token_hex(32), pin=pin, mono=time.monotonic(), wall=time.time())
+            valid = min(_TTL, result['expires_at'] - int(review.wall)) if pin else _TTL
+            _require(valid > 0, 'catalog_expired')
+            app._asset_core_review = review
+            return dict(report, ticket=review.ticket, valid_seconds=valid)
+    finally:
+        with app.mutex:
+            app._asset_core_busy = False
+
+
 def _issue_ticket(app, action, pin, doc):
     review = SimpleNamespace(action=action, ticket=secrets.token_hex(32), pin=pin,
                              mono=time.monotonic(), wall=time.time())
@@ -171,6 +272,13 @@ def _issue_ticket(app, action, pin, doc):
 def _handle(app, payload):
     fields = {'action', 'public_key', 'version', 'confirm_sha256', 'files'}
     action = payload.get('action') if type(payload) is dict else None
+    if action in ('core-plan', 'core-cache', 'core-download', 'core-install'):
+        try:
+            return _core(app, payload)
+        except RuntimeError:
+            return dict(ok=False, code='core_busy')
+        except OSError:
+            return dict(ok=False, code='core_unavailable')
     if action in ('geoip-plan', 'geoip-install', 'geoip-restore-plan', 'geoip-restore'):
         try:
             return _geoip(app, payload)

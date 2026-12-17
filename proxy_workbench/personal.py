@@ -450,6 +450,7 @@ class PersonalDesk:
         # Notify live private pools only after their own measured row commits.
         # These events carry no account details or references to a controller.
         self._pool_wakes = {}
+        self._udp_observations = {}
         self.ticket = None
         self.scrapoxy_lines = ()
         self.scrapoxy_batch = None
@@ -613,6 +614,9 @@ class PersonalDesk:
     def listing(self):
         from . import personal_pair_default, personal_recovery, vpn_udp
         items = list(self._items())
+        if self._udp_observations:
+            from . import personal_udp_desktop
+            personal_udp_desktop.decorate(self, items)
         status = Counter(item['status'] for item in items)
         return dict(items=items, system_available=self._vault('system') is not None,
                     profiles=personal_pair_default.profiles(self), file_unlocked=self._file is not None,
@@ -1515,6 +1519,7 @@ class PersonalDesk:
         if self._remaining and any(value[0] == 'file' for value in self._remaining.pending.values()):
             self._remaining = None
         self._family_preview = None
+        self._udp_observations.clear()
         self._file.close()
         self._file = None
         self._db.pop('file').close()

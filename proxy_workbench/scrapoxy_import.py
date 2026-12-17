@@ -539,7 +539,8 @@ def handler(app, payload):
         from .scrapoxy_inventory import apply
         with app.personal.lock:
             return apply(app.personal, payload)
-    if action in ('review-group', 'check-group', 'group-progress', 'stop-group'):
+    if action in ('review-group', 'check-group', 'group-progress', 'stop-group',
+                  'save-group', 'open-group', 'forget-group'):
         with app.personal.lock:
             return group_action(app.personal, payload)
     if action == 'preview' and payload.keys() == {'action', 'text'}:
