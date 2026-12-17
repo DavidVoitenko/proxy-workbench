@@ -287,6 +287,25 @@ existing UDP restrictions.
   The receiving client must support these rules and supply destination
   names to its rule engine. There is no direct route in the profile.
 
+After measuring, confirm ownership again. For a UDP-only profile, enable
+destination restrictions, add at least one exact allowed name and check
+the list before confirming the save. Changing the ordinary format selector
+does not enable UDP. Use the separate save buttons under **Your UDP results**.
+
+Both measured exports use the proxy IPv4 address that answered the check
+and the original SOCKS control port. If you entered a hostname, the file
+will keep using that address even if the name later changes. Repeat the
+measurement and replace the saved file if your provider moves. The ordinary
+format preview and ordinary exports keep the hostname. The check cannot
+guarantee that the receiving client will negotiate the same UDP relay.
+
+Workbench verifies the selection again after preparing the file. A changed
+login or password, a newer personal check, or a local denylist rule blocking
+the measured proxy, relay or echo service invalidates the result. If two
+names now identify the same SOCKS account and address, select only one.
+Saving makes no new DNS lookup or probe. The report omits the measured IP
+and credentials. Keep the saved file private.
+
 The separate credentials checkbox starts off. Including passwords
 requires an additional plaintext warning. Files are static. A later
 expiry or revocation cannot recall copies already saved. The device-level
