@@ -87,12 +87,53 @@ connectivity or DNS behavior.
 
 ## Apply the server's client requirements
 
-To check a specific server release offline, obtain the active version and
-its minimum client versions from the server owner. Save the reviewed
-values in a private UTF-8 JSON file, for example `server.json` (mode
-`0600`, up to 4096 bytes). This is a Workbench snapshot. Workbench
-cannot query the server, authenticate the snapshot or detect a server
-update that has not been recorded in the file.
+### Create a snapshot from the installed server core
+
+On the server host, pass the same local data directory used by the
+[Workbench core installer](vpn-distribution.md). Supply the approved
+server minimum for each selected program with `--server-minimum`. Mihomo
+reports its own version only. The client minima come from the server
+owner's policy. Keep the separate `--minimum-client` approval for each
+client target, even if it matches the server minimum.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.yaml --input-format clash \
+  --server-data ./data --server-minimum mihomo 1.19.35 \
+  --client clash --minimum-client clash 1.19.35 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --confirm-client-check --output ./checked-devices --confirm-owner
+```
+
+For multiple sing-box targets, add one `--server-minimum sing-box X.Y.Z`
+and a separate check and approval for each target. Supply exactly one
+server minimum per selected program. Only structured clients qualify.
+
+Even in preview, Workbench verifies the selected local executable against
+the packaged manifest and runs a private copy with `-v` under the same
+network isolation as the client checks. The server probe receives no
+profile. A version that differs from the selected release gives
+`server_version_mismatch`. The preview shows `server_version` and the
+proposed `server_snapshot` filename. After confirmation, Workbench
+checks the installation and version again before publishing `server.json`
+alongside the compatible profiles. If no client passes, nothing is written.
+
+To compare an earlier snapshot, add
+`--server-requirements ./checked-devices/server.json` to the same preview
+with a **new** output directory. Workbench compares the release and the
+entire program-to-minimum mapping. A difference stops the export with
+`stale_server_requirements`. Review the changes, then omit the old file
+to create a fresh snapshot. Workbench never replaces the previous bundle.
+This checks the local installation selected for the next run. It cannot
+identify a running process, query a remote host or verify connectivity.
+
+### Use a saved snapshot offline
+
+If the installation is elsewhere, obtain the snapshot from the server
+owner or save the reviewed values in a private UTF-8 JSON file, for
+example `server.json` (mode `0600`, up to 4096 bytes). With
+`--server-requirements` alone, Workbench cannot verify the file's origin
+or detect later changes on the server.
 
 ```json
 {
@@ -124,12 +165,12 @@ python -m proxy_workbench device-bundle \
 ```
 
 You can use `--minimum-client` without a server file to enforce a local
-minimum. Both options require installed-client checks. Once you specify
-either option, each structured target needs exactly one approved minimum.
+minimum. All server options and `--minimum-client` require installed-client
+checks and exactly one approved minimum per structured target.
 Use a release within the project limits in the table above. A missing
 approval gives `missing_client_minimum`. Invalid or duplicate approvals
-give `invalid_client_minimum`. Without either option, installed-client
-checks use the project minimum.
+give `invalid_client_minimum`. By default, installed-client checks use the
+project minimum.
 
 The preview shows `server_version` from the snapshot. Each `client_check`
 lists the profile's `versioned_fields`, `profile_minimum_version` and,
@@ -159,8 +200,10 @@ decision, requested targets and generated files. If the plan changes,
 preview it again. In installed-client mode keep all checker arguments
 when adding `--confirm "$CONFIRMATION"` to your preview command. The digest
 also covers checker paths, executable digests, results, approved minima
-and the server snapshot's path and exact bytes when supplied. Workbench
-repeats the checks before writing. The exporter stages the files privately
+and the server snapshot's path and exact bytes when supplied. With
+`--server-data` it also covers the active executable path, SHA-256,
+verified release and generated snapshot. Workbench repeats the checks
+before writing. The exporter stages the files privately
 and reads both the input and any server snapshot again before publishing.
 If either changes, repeat the preview. It refuses to replace an existing
 destination.

@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
 import os
+from pathlib import Path
 import re
 import sys
 from typing import NamedTuple
@@ -40,6 +42,10 @@ def _parser():
                         help='require an approved X.Y.Z minimum for each pinned structured target')
     parser.add_argument('--server-requirements', action='append', metavar='FILE',
                         help='check a local minClientVer policy against each approved client')
+    parser.add_argument('--server-data', action='append', metavar='DIRECTORY',
+                        help='probe the installed server core offline and include server.json in the bundle')
+    parser.add_argument('--server-minimum', nargs=2, action='append', metavar=('PROGRAM', 'VERSION'),
+                        help='with --server-data, specify the server minimum for each program (mihomo or sing-box)')
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
     parser.add_argument('--output', required=True, metavar='DIRECTORY', help='new private directory')
@@ -169,13 +175,9 @@ def _client_pins(args, targets):
     return pins, minimums
 
 
-def _server_requirements(paths, targets, minimums):
-    if len(paths) != 1 or any(kind in _URI for kind, _ in targets):
-        raise VpnError('invalid_server_requirements')
-    if not minimums:
-        raise VpnError('missing_client_minimum')
+def _server_requirements(source):
     try:
-        path = corporate_bundle.local_path(paths[0])
+        path = corporate_bundle.local_path(source)
         raw = _read(path, _MAX_REQUIREMENTS)
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         if (set(doc) != {'schema', 'serverVersion', 'minClientVer'}
@@ -183,13 +185,70 @@ def _server_requirements(paths, targets, minimums):
             raise ValueError
         device_bundle_check.release(doc['serverVersion'])
         limits = doc['minClientVer']
-        programs = device_bundle_check.PROGRAMS
-        if type(limits) is not dict or set(limits) - set(programs.values()):
+        if type(limits) is not dict or set(limits) - set(device_bundle_check.PROGRAMS.values()):
             raise ValueError
-        parsed = {name: device_bundle_check.release(text) for name, text in limits.items()}
-        return path, raw, doc['serverVersion'], {kind: parsed[programs[kind]] for kind, _ in targets}
+        for text in limits.values():
+            device_bundle_check.release(text)
+        return path, raw, doc
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         raise VpnError('invalid_server_requirements') from None
+
+
+@dataclass(frozen=True, repr=False)
+class _Server:
+    snapshot: dict
+    path: Path | None
+    raw: bytes | None
+    directory: Path | None
+    pin: device_bundle_check.Pin | None
+
+    def minimum(self, kind):
+        name = device_bundle_check.PROGRAMS[kind]
+        return device_bundle_check.release(self.snapshot['minClientVer'][name])
+
+    def recheck(self):
+        if self.pin:
+            if device_bundle_check.server_core(self.directory) != (self.pin, self.snapshot['serverVersion']):
+                raise VpnError('plan_changed')
+        if self.path and _read(self.path, _MAX_REQUIREMENTS) != self.raw:
+            raise VpnError('plan_changed')
+
+
+def _server(args, targets, minimums):
+    if not (args.server_requirements or args.server_data or args.server_minimum):
+        return None
+    if (len(args.server_requirements or []) > 1 or len(args.server_data or []) > 1
+            or bool(args.server_data) != bool(args.server_minimum)
+            or any(kind in _URI for kind, _ in targets)):
+        raise VpnError('invalid_server_requirements')
+    if not minimums:
+        raise VpnError('missing_client_minimum')
+    programs = device_bundle_check.PROGRAMS
+    required = {programs[kind] for kind, _ in targets}
+    path = raw = doc = directory = pin = None
+    if args.server_requirements:
+        path, raw, doc = _server_requirements(args.server_requirements[0])
+        if not required.issubset(doc['minClientVer']):
+            raise VpnError('invalid_server_requirements')
+    if args.server_data:
+        limits = {}
+        for program, text in args.server_minimum:
+            if program not in required or program in limits:
+                raise VpnError('invalid_server_requirements')
+            try:
+                device_bundle_check.release(text)
+            except VpnError:
+                raise VpnError('invalid_server_requirements') from None
+            limits[program] = text
+        if limits.keys() != required:
+            raise VpnError('invalid_server_requirements')
+        directory = corporate_bundle.local_path(args.server_data[0])
+        pin, version = device_bundle_check.server_core(directory)
+        current = dict(schema=1, serverVersion=version, minClientVer=limits)
+        if doc is not None and doc != current:
+            raise VpnError('stale_server_requirements')
+        doc = current
+    return _Server(doc, path, raw, directory, pin)
 
 
 def _keep_selector(data, kind, pool, tags):
@@ -284,6 +343,7 @@ def _publish(target, parent_info, files, recheck):
                     raise VpnError('changed_directory')
                 for name, content in files.items():
                     transfer._write_exclusive(stage_fd, stage, name, content, created)
+                recheck()
                 if set(os.listdir(stage if stage_fd is None else stage_fd)) != set(files):
                     raise VpnError('changed_directory')
                 for name, saved in created.items():
@@ -294,7 +354,6 @@ def _publish(target, parent_info, files, recheck):
                         raise VpnError('changed_file')
                 if stage_fd is not None:
                     os.fsync(stage_fd)
-            recheck()
             if (not os.path.samestat(parent_info, corporate_bundle.local_path(target).parent.lstat())
                     or not os.path.samestat(made, os.stat(ref, dir_fd=fd, follow_symlinks=False))):
                 raise VpnError('changed_directory')
@@ -332,18 +391,16 @@ def _bundle(args):
                 credentials_present=sum(item.entry.username is not None for item in pool),
                 include_credentials=args.include_credentials, destination_restricted=policy is not None,
                 client_import='unknown', clients=[])
-    server_limits = {}
-    if args.server_requirements:
-        server_path, server_bytes, server_version, server_limits = _server_requirements(
-            args.server_requirements, targets, minimums)
-        plan['server_version'] = server_version
+    server = _server(args, targets, minimums)
+    if server:
+        plan['server_version'] = server.snapshot['serverVersion']
     files = {}
     for kind, version in targets:
         row, data = _client(kind, version, pool, tags, policy, args.include_credentials)
         if (kind, version) in pins:
             check = device_bundle_check.check(kind, version, pins[kind, version], data,
                                               approved=minimums.get((kind, version)),
-                                              server=server_limits.get(kind))
+                                              server=server.minimum(kind) if server else None)
             row['client_check'] = check
             if data is not None and check['status'] != 'passed':
                 numbers = list(range(1, len(pool) + 1))
@@ -354,16 +411,21 @@ def _bundle(args):
         plan['clients'].append(row)
         if data is not None:
             files[row['filename']] = data
+    if server and server.pin and files:
+        plan['server_snapshot'] = 'server.json'
+        files[plan['server_snapshot']] = vpn_core._encode(server.snapshot).to_bytes()
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
     for value in (os.fsencode(source), os.fsencode(output), original, *files.values()):
         digest.update(hashlib.sha256(value).digest())
-    if args.server_requirements:
-        digest.update(hashlib.sha256(os.fsencode(server_path)).digest())
-        digest.update(hashlib.sha256(server_bytes).digest())
-    for target in targets:
-        if target in pins:
-            digest.update(hashlib.sha256(os.fsencode(pins[target].path)).digest())
-            digest.update(bytes.fromhex(pins[target].sha256))
+    if server and server.path:
+        digest.update(hashlib.sha256(os.fsencode(server.path)).digest())
+        digest.update(hashlib.sha256(server.raw).digest())
+    bound_pins = [pins[target] for target in targets if target in pins]
+    if server and server.pin:
+        bound_pins.append(server.pin)
+    for pin in bound_pins:
+        digest.update(hashlib.sha256(os.fsencode(pin.path)).digest())
+        digest.update(bytes.fromhex(pin.sha256))
     fingerprint = digest.hexdigest()
     if args.confirm is None:
         return dict(plan, ok=True, written=False, confirmation=fingerprint if files else None)
@@ -373,8 +435,9 @@ def _bundle(args):
         raise VpnError('plan_changed')
 
     def recheck():
-        if (_read(source) != original or
-                (args.server_requirements and _read(server_path, _MAX_REQUIREMENTS) != server_bytes)):
+        if server:
+            server.recheck()
+        if _read(source) != original:
             raise VpnError('plan_changed')
 
     _publish(output, parent, files, recheck)
@@ -384,6 +447,8 @@ def _bundle(args):
 def _show(plan):
     if 'server_version' in plan:
         print('Server version', plan['server_version'])
+    if 'server_snapshot' in plan:
+        print('Server snapshot', plan['server_snapshot'])
     print('Client | Supported input types | Rejected records by reason | File')
     for row in plan['clients']:
         label = row['client'] + ('@' + row['version'] if row['version'] else '')
