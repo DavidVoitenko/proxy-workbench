@@ -1,10 +1,11 @@
 # Review static provider entries for replacement
 
 Use this offline review before deciding whether to contact a provider. It reads
-the existing system-store index in your Workbench data directory. The planner never
+the existing system-store index in your Workbench data directory. The offline planner never
 reads credentials, performs a check, submits a request, purchases anything, changes
 provider settings or selects a new address. A manual decision updates only the
-local decision history.
+local decision history. The optional [Webshare dry run](#check-one-address-with-webshare)
+is the only mode here that contacts a provider.
 
 ## Review in Desktop
 
@@ -49,8 +50,8 @@ For the CLI, put the same choices in a local file.
 
 1. In **Sources → Providers**, identify your [connected account](provider-adapters.md)
    in the system store. Resolve any pending list review or refresh error first.
-   Check the date of the last successful sync. The tool cannot verify current
-   provider inventory or quota. Encrypted-file and session stores are outside
+   Check the date of the last successful sync. The offline preview cannot verify
+   current provider inventory or quota. Encrypted-file and session stores are outside
    this command's scope.
 2. In **Sources → My proxies**, identify the static entries covered by your
    agreement and separate control entries that you own. Use the existing
@@ -130,6 +131,70 @@ did not fit. Other rows explain the missing evidence, for example
 `missing_control`, `short_series`, `gap`, `stale`, `recovered`,
 `inconclusive`, `outside_scope` or `no_checks`. The report includes observed
 failure counts and first and last times in Unix seconds.
+
+## Check one address with Webshare
+
+Use this optional CLI step only for a fixed address on your own Webshare
+account when the proxy itself refuses TCP connections. Never use it in
+response to an access restriction, a verification page, HTTP 403 or HTTP
+429. Wait for any service or provider pause to end. Only persisted pauses
+and recorded checks are visible to the CLI.
+
+1. Run the offline preview. Verify the exact entry at the selected position
+   in your private policy and check that its state is `review`. Every failure
+   in the current series must be a refused TCP connection. A TCP timeout
+   can qualify for offline review only.
+2. Check the numeric ID of your active [Webshare plan](https://apidocs.webshare.io/subscription/plan).
+   Use a direct, non-residential plan with automatic refresh disabled and
+   at least one included replacement available. Confirm that the selected
+   IP belongs to that plan. The API key must already be in the connected
+   system vault. Never put it in the command or the policy.
+3. Set `REVISION` to the exact offline digest. Replace the sample plan ID
+   and item number. Running the following command approves **one online
+   Webshare dry run** for that plan, entry and revision.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --policy review.json \
+  --webshare-preview --plan-id 123 --item 1 --revision "$REVISION"
+```
+
+The command checks the plan and looks up the selected IP in Webshare's
+[direct list](https://apidocs.webshare.io/proxy-list/list). It checks the
+provider record ID, address, port and login against the local connection.
+It then rechecks the policy, evidence, account, credentials and local
+allowance. A conflict stops the operation. Refresh and review the list
+before making another decision.
+
+The [Webshare request](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_create)
+always sets `dry_run=true` and asks about exactly one IP with one unrestricted
+replacement. Webshare receives the plan ID and proxy IP and can keep a
+record of the calculation. The CLI sends no check history or service URLs.
+It cannot submit a real replacement, buy anything or change plan settings.
+
+- `validated` means Webshare estimated one address removed and one added.
+  The counts are hypothetical. The local allowance and submission log
+  stay unchanged. Do not record this result as `submitted`.
+- `failed` means Webshare declined the calculation. A repeated command for
+  the same review can return the stored terminal result with `cached=true`.
+- `preview_timeout` or a connection loss can interrupt the
+  [status check](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_retrieve).
+  The CLI waits one second between polls, with up to ten follow-up polls
+  and a 30-second request budget. If the job ID was saved, rerun the same
+  command to resume with GET requests only. If the revision changed,
+  review again and confirm the same entry and plan.
+- `provider_rate` pauses online previews in this data directory. HTTP 429
+  imposes at least one hour. Longer server deadlines and explicit HTTP 503
+  retry times are respected. `check_cooldown` indicates a saved service
+  pause. Wait before reviewing again.
+- `preview_mismatch` means the provider response did not confirm the expected
+  dry run. `preview_unknown` means a POST may still be in progress or its
+  reply was lost before a trustworthy ID was saved. Check Webshare directly.
+  The CLI blocks another POST for that address in this data directory
+  while the result is unknown, even after a new review.
+
+The private index keeps the address and approval digests, the numeric
+Webshare job ID when known, the calculation state and any provider pause.
+Keep this directory private and use the same one when resuming.
 
 ## Record one decision
 
