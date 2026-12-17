@@ -656,17 +656,24 @@
     const panel = node('details', 'advanced-accordion',
       node('summary', '', label('title')), hint(label('scope')), refresh, message, actions);
     panel.id = 'vpn-linux-tun';
-    const prompts = {start:'confirmStart', stop:'confirmStop', release:'confirmRelease'};
+    const prompts = {start:'confirmStart', stop:'confirmStop', release:'confirmRelease',
+      homeStart:'confirmHomeStart', homeStop:'confirmHomeStop'};
     const visible = () => current === generation && panel.open && panel.isConnected;
     const complete = (action, state) => {
-      if (action === 'start') return state.ready || state.core === 'failed';
-      if (action === 'stop') return state.core === 'stopped' && state.interface === 'missing';
+      const home = state.home_unit;
+      if (action === 'start') return state.core === 'failed' ||
+        (state.ready && (!home || home === 'active' || home === 'failed'));
+      if (action === 'stop') return state.core === 'stopped' && state.interface === 'missing' &&
+        (!home || home === 'stopped' || home === 'failed');
+      if (action === 'homeStart') return home === 'active' || home === 'failed';
+      if (action === 'homeStop') return home === 'stopped' || home === 'failed';
       if (action === 'release') return state.guard_unit === 'stopped';
       return true;
     };
-    async function run(action, token) {
+    async function run(action, token, sharing) {
       if (refresh.disabled || !visible()) return;
-      if (action && !confirm(label(prompts[action]))) return;
+      const prompt = action === 'start' && sharing ? 'confirmHomeTunnel' : prompts[action];
+      if (action && !confirm(label(prompt))) return;
       refresh.disabled = true;
       actions.replaceChildren();
       message.textContent = uiLabel('personal.working');
@@ -686,13 +693,18 @@
         const idle = state.core === 'stopped' && state.guard_unit === 'stopped';
         message.textContent = label(state.ready ? 'active' : state.guard_unit === 'active' ? 'held' :
           idle ? 'idle' : 'missing');
+        if (state.home_unit) {
+          const key = state.home_unit === 'active' && state.ready ? 'homeActive' :
+            state.home_unit === 'stopped' ? 'homeOff' : 'homeError';
+          message.textContent += ' ' + label(key);
+        }
         if (state.release_managed === true) message.textContent += ' ' + label('managed');
         if (action && (!complete(action, state) || state.core === 'failed')) {
           message.textContent += ' ' + label('failed');
         }
         if (/^[0-9a-f]{64}$/.test(state.token) && Array.isArray(state.actions)) {
-          for (const op of ['start','stop','release']) {
-            if (state.actions.includes(op)) actions.append(button(label(op), () => run(op, state.token)));
+          for (const op of ['start','stop','homeStart','homeStop','release']) {
+            if (state.actions.includes(op)) actions.append(button(label(op), () => run(op, state.token, state.home_unit)));
           }
         }
       } catch {

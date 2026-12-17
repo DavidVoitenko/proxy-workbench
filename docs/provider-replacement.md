@@ -213,7 +213,7 @@ addresses, logins, access IDs, profile IDs, service names and raw errors.
 Keep it private because decision counts, timestamps and the review digest
 can still reveal operational information.
 
-The planner reads the current revision's retained [seven-day history](personal-history.md).
+The default planner reads the current revision's retained [seven-day history](personal-history.md).
 A row reaches `review` only when all these conditions hold.
 
 - At least three distinct observation times in the latest failure series
@@ -235,6 +235,45 @@ did not fit. Other rows explain the missing evidence, for example
 `missing_control`, `short_series`, `gap`, `stale`, `recovered`,
 `inconclusive`, `outside_scope` or `no_checks`. The report includes observed
 failure counts and first and last times in Unix seconds.
+
+## Prepare a batch of proposals
+
+To set aside your remaining allowance for the longest observed outages,
+add one optional field to the [private policy](#prepare-a-private-policy).
+For example, add `"proposal_hours": 2,` immediately before `"limit"`.
+Use a whole number from 1 to 127. History retains at most 128 observations
+per entry and the gap between observations cannot exceed one hour.
+Frequent checks or long records can shorten the available history.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --policy review.json --dry-run
+```
+
+All [ordinary evidence requirements](#run-the-preview) still apply. The
+current series must span at least the requested hours and consist entirely
+of TCP refusals. A single TCP timeout in the series or a saved active
+service pause excludes the entry. A failed control prevents a nearby
+observation from counting, even when another control passed. These checks
+use the saved history of the exact revisions and profiles you selected.
+
+Read `proposals` in priority order. For example, `[3, 1]` means review
+the third static entry first and the first entry second. The longest
+observed span comes first. Ties favor more distinct failure times, then
+the original policy order. The list excludes prior decisions and contains
+at most `remaining` entries. The preview reserves no slots and sends nothing.
+
+`rows` stays in policy order. Check `state` for the decision or quota
+and `reason` for the evidence behind it. For example, a row can show
+`sustained_refusal` and still have `state=limit_reached`. Compare
+`span_seconds` with the requested duration for `duration_required`.
+`proxy_timeout`, `control_failed`, `check_cooldown` and saved check outcomes
+such as `service_error` or `network_down` identify inconclusive evidence.
+
+Keep the same policy for each individual decision or Webshare estimate.
+Only a row with `state=review` can proceed. Review again after each decision
+or change to the checks or policy, as the priority order and revision can
+change. There is no batch submission. Remove `proposal_hours` to return
+to ordinary policy order and local review of TCP timeouts.
 
 ## Check one address with Webshare
 

@@ -262,7 +262,9 @@ To operate the installed pair from Desktop, start the local Linux Desktop
 with `PROXY_WORKBENCH_HOST_VPN=1`. Open **Sources → VPN setup → Installed
 Linux tunnel**. If the panel is hidden, enable VPN setup for the session
 first. The administrator must have authorized this user to control the two
-specific units. The app does not change policy or request elevation.
+specific units. Controlling home sharing separately also needs permission
+to start and stop `proxy-workbench-home.service`. The app does not change
+policy or request elevation.
 With boot protection enabled, reserve guard stop permission for the local
 administrator. Leave any action without permission to that administrator.
 Desktop uses the installed profile, independent of the current selection
@@ -283,6 +285,35 @@ in the export form. Review each action and refresh stale status before retrying.
 start at one second, then two, four and eight seconds. The unit limits
 starts to five in 120 seconds. Check failures from the local console.
 If the desktop command times out, refresh status before taking further action.
+
+### Control home sharing in Desktop
+
+With the [dedicated gateway](#use-a-dedicated-home-gateway) installed,
+open **Sources → VPN setup → Installed Linux tunnel** and refresh the
+status. The panel checks the third service and its links to the guard and
+tunnel. A normal host-only installation has no sharing buttons.
+
+1. Choose **Start installed tunnel**. Check the warning about sharing
+   with the administrator's approved devices. A start can restore sharing
+   even if it was previously stopped.
+2. Check both the host route and home gateway messages. If the host
+   tunnel works but sharing is stopped, choose **Start sharing over the
+   tunnel** and confirm. A failed home service needs local review. A
+   network hold prevents a new start.
+3. Choose **Stop sharing and keep the tunnel** to disconnect LAN clients
+   while keeping the host's route and guard. This only stops the current
+   service. A tunnel restart can reactivate it. To withdraw approval
+   permanently, the administrator must replace the installed configuration
+   from the local console.
+4. To stop both, choose **Stop tunnel and keep protection**. Desktop
+   cannot remove the guard while the home service is bound to it. Follow
+   [local recovery](#local-recovery) for that last step.
+
+Changing the units, installed files, routes or network state can expire
+a pending confirmation. Refresh and review the current scope before
+retrying. A service may refuse the operation if your account lacks the
+specific systemd permission. No passwords or LAN client addresses are
+sent to the panel. An active unit alone cannot confirm client connectivity.
 
 ## Local recovery
 
@@ -376,3 +407,44 @@ service manager for the buttons. The [profile export](../tests/test_default_tun1
 used a real pinned syntax check in Chrome on macOS. No host routing
 changes were made. Linux AMD64, other distributions and public networks
 were not exercised in this test.
+
+### Home gateway with a separate router client
+
+Two diskless ARM64 Linux guests used separate kernels and a private
+Ethernet link over a Unix datagram socket pair. Neither had a bridge or
+NAT to the host. The gateway ran Debian with systemd 257, the reviewed
+three-unit installation and the pinned Mihomo core. The test exit,
+HTTPS origin and resolver were in a separate namespace behind the
+gateway. All example addresses were confined to the lab.
+
+The other guest used the OpenWrt 25.12.6 armsr/armv8 root filesystem in
+a chroot. Its own `ip` configured `192.168.65.10/24` with the gateway
+`192.168.65.1`. Its `wget` verified the local test CA and requested the
+origin by IPv4 address and DNS name. Each request carried a fresh random
+marker. The service echoed the marker and the source it observed.
+All eight HTTPS responses identified the configured exit. The router
+needed no Workbench, tunnel client or proxy setting.
+
+| Action | Observed outcome |
+| --- | --- |
+| Before startup | The approved client could not reach the service. |
+| Start the tunnel through the Desktop controller | Both HTTPS requests succeeded. An unlisted IP and connections to the gateway host were denied. |
+| Stop sharing | Client access stopped. The host retained its tunnel and could still reach the service. |
+| Start sharing again | Both HTTPS requests succeeded without restarting the core. |
+| Bring the client link down and back up | Access failed while down and both requests succeeded after the link and route returned. |
+| Force a core exit | Client access stopped during the outage. Both requests succeeded after systemd restarted the core. |
+| Stop the tunnel | The client lost access. The guard remained until separate local administrator recovery. |
+
+The non-root operator used the same Desktop controller as the buttons.
+A separate account failed to stop sharing. Chrome covered the
+[interactive decisions](../tests/test_home_controls200.py) with a stand-in
+service manager. A virtual link and the OpenWrt user space do not test
+a physical router, switch, television, Wi-Fi or vendor firmware.
+
+To repeat on your dedicated LAN, use a test HTTPS endpoint you control
+that returns the peer IP and a fresh marker. Verify each result against
+the known exit and its server log. Test the numeric address only if the
+certificate covers that IP too. Keep certificate verification enabled.
+Disconnect every alternative path before testing a stop. If a client
+can still reach the endpoint with sharing stopped, disconnect that
+client and review its routes before continuing.

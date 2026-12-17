@@ -333,6 +333,66 @@ trusted local installation. The export selects an isolated browser, one
 proxy URL and the approved HTTPS origins. The browser's origin list alone
 cannot restrict every redirect. Keep the port's destination policy enabled.
 
+### Test the Playwright MCP export in local Chrome
+
+A trusted Desktop integration can run one test before handing the export
+to a client. The test uses Python Playwright and installed Google Chrome.
+It never runs the command in the JSON, starts a model or installs software.
+Use a dedicated grant allowing just one owned hostname. Keep other clients
+off that port during the measurement.
+
+1. Download `workbench-playwright-mcp.json` as described above.
+2. Save your complete reviewed site rules in a separate local JSON file
+   such as `browser-rules.json`. The example below approves only one path.
+   The copy must be at most 24 hours old. Workbench never retrieves it.
+
+   ```json
+   {"origin":"https://status.example.test","robots_txt":"User-agent: *\nDisallow: /\nAllow: /probe$"}
+   ```
+
+3. Use the same [authenticated owner session](crawlee.md#read-the-approved-port-from-desktop)
+   as the host application. The host supplies the Desktop port, token and
+   selected access ID in memory. Desktop does not display this token. Keep
+   it out of MCP configuration, prompts, command arguments and logs.
+
+   ```python
+   import json
+   import subprocess
+   import sys
+
+   session = dict(api_port=desktop_port, api_token=owner_token, access_id=selected_access_id)
+   result = subprocess.run(
+       [sys.executable, "-m", "proxy_workbench.mcp_playwright",
+        "--config", "/private/path/workbench-playwright-mcp.json",
+        "--confirm-owner", "status.example.test", "--path", "/probe",
+        "--robots", "/private/path/browser-rules.json"],
+       input=json.dumps(session), text=True, capture_output=True, timeout=60,
+   )
+   report = json.loads(result.stdout)
+   ```
+
+The module reads the owner session from a pipe on standard input.
+It asks Desktop for `playwright-meter` on `POST /api/developer-export`
+before launching, before navigation and after closing Chrome. It compares
+the export, access, metering session and finite allowance. Use absolute
+local file paths. A missing listener or expired allowance can produce
+`desktop_unavailable`. A changed profile or session stops the test.
+
+The isolated context sends one HTTPS document GET with the Workbench
+User-Agent. An explicit matching Allow is required. Use a literal path
+without query, escapes, repeated slashes or dot segments. Scripts, service
+workers, further document requests, subresources and redirects are blocked.
+A refusal such as HTTP 429 ends the test. There is no automatic retry,
+alternate port or direct fallback.
+
+Exit 0 requires a successful 2xx navigation and an observed charge on the
+same meter. The JSON reports `ok`, `http_status`, `limit_bytes`,
+`remaining_bytes` and `measured_bytes`. These are session counters and
+include traffic in both directions. A failure exits 1 with a measured HTTP
+result or a short `error` code. Check the grant balance even if a test
+failed. This checks only this Python client. It cannot certify how an
+independent MCP executable will use the exported port.
+
 ### Browser Use
 
 This file targets the [0.11.9 BrowserProfile interface](https://github.com/browser-use/browser-use/blob/0.11.9/browser_use/browser/profile.py).

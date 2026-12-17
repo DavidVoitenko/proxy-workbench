@@ -15,7 +15,7 @@ from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from . import check_bundle, delivery_signature, domain_blocklist, offline_delivery, offline_kit as kit
-from . import db, gallery_bundle, geoip, servicecatalog
+from . import corporate_bundle as files, db, gallery_bundle, geoip, servicecatalog
 from . import pipx_mirror, profile_gallery, source_bundle, vpn_distribution as dist
 from .pipx_update import _json, _require, _sha
 from .vpn_exits import VpnError
@@ -360,8 +360,8 @@ def _history(cache, public, version, stage=None):
     for path in cache.iterdir():
         if path.name == '.lock' or path == stage:
             continue
-        if re.fullmatch(r'\.pwb-kit-[0-9a-f]{32}', path.name):
-            # A killed downloader can leave a private stage. Never read or promote it.
+        if re.fullmatch(r'\.pwb-(?:kit-[0-9a-f]{32}|resume-[0-9a-f]{64})', path.name):
+            # Neither an abandoned stage nor a partial download establishes a version.
             dist._safe(path.lstat(), directory=True)
             continue
         _require(re.fullmatch('v[1-9][0-9]{0,14}', path.name), 'invalid_cache')
@@ -373,7 +373,68 @@ def _history(cache, public, version, stage=None):
     return highest
 
 
-def _fetch(args, *, required=()):
+def _manifest(root, public, args, required, *, download=None):
+    if download is not None:
+        mirrors, stage = download
+        kit._write_new(root / _CATALOG, mirrors.get(_CATALOG, _MAX_CATALOG), stage)
+        kit._write_new(root / _SIGNATURE, mirrors.get(_SIGNATURE, 64), stage)
+    doc = _catalog(root, public, args.version)
+    _confirm(doc, args.confirm_sha256)
+    for kind in required:
+        _require(kind in doc['assets'], kind + '_unavailable')
+    return doc
+
+
+def _resume(args, mirrors, target, parent, public, highest, required):
+    """Under the cache writer lock, keep only signed metadata and complete objects."""
+    _require(args.confirm_sha256 is not None, 'catalog_pin_required')
+    cache = target.parent
+    root = dist._local(cache / ('.pwb-resume-' + args.confirm_sha256))
+    if not root.exists():
+        with kit._staged_folder(root, parent, 'destination_exists') as (folder, stage):
+            _manifest(folder, public, args, required, download=(mirrors, stage))
+
+    original = root.lstat()
+    dist._safe(original, directory=True)
+    doc = _manifest(root, public, args, required)
+    names = {_CATALOG, _SIGNATURE, *(_asset_name(kind) for kind in doc['assets'])}
+    present, unexpected = kit._inventory(root, names)
+    _require(not unexpected, 'unexpected_mirror_file')
+    for name in present:
+        dist._safe((root / name).lstat())
+
+    # Authenticate every saved object before contacting any mirror again.
+    reused = []
+    for kind, pin in doc['assets'].items():
+        name = _asset_name(kind)
+        if name in present:
+            raw = offline_delivery._read_bounded(root / name, pin['size'], 'asset_mismatch')
+            _checked_asset(kind, pin, raw)
+            reused.append(kind)
+    for kind, pin in doc['assets'].items():
+        if kind not in reused:
+            name = _asset_name(kind)
+            raw = mirrors.get(name, pin['size'])
+            _checked_asset(kind, pin, raw)
+            files.publish_private_file(root / name, raw, expected_parent=original)
+
+    def guard():
+        _require(os.path.samestat(parent, dist._local(cache).lstat())
+                 and os.path.samestat(original, dist._local(root).lstat())
+                 and highest == _history(cache, public, args.version), 'changed_file')
+
+    with files._directory(cache) as fd:
+        if fd is not None:
+            _require(os.path.samestat(parent, os.fstat(fd)), 'changed_file')
+        report = _verify(root, public, args, expected=doc, guard=guard)
+        try:
+            files._publish(fd, root if fd is None else root.name, target if fd is None else target.name)
+        except FileExistsError:
+            raise VpnError('destination_exists') from None
+    return dict(report, reused_assets=reused)
+
+
+def _fetch(args, *, required=(), resume=False):
     sources = dist._sources(args.mirror)
     _require('github' not in sources, 'invalid_mirrors')
     cache = dist._local(args.cache)
@@ -385,14 +446,11 @@ def _fetch(args, *, required=()):
     with dist._writer(cache):
         highest = _history(cache, public, args.version)
         target = cache / f'v{args.version}'
+        mirrors = _Mirrors(sources, args.version)
+        if resume:
+            return _resume(args, mirrors, target, parent, public, highest, required)
         with kit._staged_folder(target, parent, 'destination_exists') as (root, stage):
-            mirrors = _Mirrors(sources, args.version)
-            kit._write_new(root / _CATALOG, mirrors.get(_CATALOG, _MAX_CATALOG), stage)
-            kit._write_new(root / _SIGNATURE, mirrors.get(_SIGNATURE, 64), stage)
-            doc = _catalog(root, public, args.version)
-            _confirm(doc, args.confirm_sha256)
-            for kind in required:
-                _require(kind in doc['assets'], kind + '_unavailable')
+            doc = _manifest(root, public, args, required, download=(mirrors, stage))
             for kind, pin in doc['assets'].items():
                 name = _asset_name(kind)
                 raw = mirrors.get(name, pin['size'])
@@ -445,6 +503,8 @@ def _parser():
             cmd.add_argument('--data', type=Path, required=True, help='Workbench folder with asset-publisher.pub')
             cmd.add_argument('--mirror', action='append',
                              help='with --preview, fetch if missing from gcs:BUCKET or s3:BUCKET')
+            cmd.add_argument('--resume', action='store_true',
+                             help='with --preview and --mirror, save and recheck complete files between attempts')
             choice = cmd.add_mutually_exclusive_group(required=True)
             choice.add_argument('--preview', action='store_true', help='review both bundles with --confirm-sha256')
             choice.add_argument('--select-bundles', metavar='SHA256',

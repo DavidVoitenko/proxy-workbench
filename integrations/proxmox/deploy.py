@@ -17,7 +17,7 @@ HASH = re.compile('[a-f0-9]{64}')
 MAX = 330 << 20
 USER = 'proxy-workbench'
 BASE = '/var/lib/proxy-workbench'
-MANAGED = ('deploy', 'start', 'stop', 'restart', 'status', 'enable', 'disable')
+MANAGED = ('deploy', 'recover', 'start', 'stop', 'restart', 'status', 'enable', 'disable')
 
 # Runs as root only inside the selected guest. No input from the archive.
 CREATE_USER = """
@@ -100,6 +100,9 @@ def pct(*args, foreground=False):
 
 
 def deploy(args):
+    rollback = args.action == 'rollback' and args.from_sha256 is not None
+    if rollback and not HASH.fullmatch(args.from_sha256):
+        raise ValueError('invalid current release')
     if not re.fullmatch('[1-9][0-9]{2,8}', args.ctid) or (
             args.action not in ('status', 'snapshot') and not HASH.fullmatch(args.sha256)):
         raise ValueError('invalid CT or hash')
@@ -109,6 +112,8 @@ def deploy(args):
         plan = dict(status='preview', action=args.action, ctid=args.ctid, sha256=args.sha256)
         if args.action == 'deploy' and args.create_user:
             plan['create_user'] = USER
+        if rollback:
+            plan['from_sha256'] = args.from_sha256
         return plan
     ct = args.ctid
     config = pct('config', ct, '--current', '1').splitlines()
@@ -135,7 +140,7 @@ def deploy(args):
                 or not data['capacity'] or data['depth'] > data['capacity']):
             raise ValueError('invalid snapshot')
         return dict(status='snapshot', **data)
-    if args.action in MANAGED:
+    if args.action in MANAGED or rollback:
         if args.action == 'deploy':
             # A previous interrupted switch takes precedence over staging another release.
             result = json.loads(pct(*guest, 'stage', args.sha256, uploaded))
@@ -145,6 +150,8 @@ def deploy(args):
                 result = json.loads(pct(*guest, 'deploy', args.sha256, '-'))
             elif not isinstance(result, dict) or result.get('status') not in ('restored', 'recovery_failed'):
                 raise ValueError('release not staged')
+        elif rollback:
+            result = json.loads(pct(*guest, 'rollback-managed', args.sha256, args.from_sha256))
         else:
             result = json.loads(pct(*guest, args.action, args.sha256 or '-', '-'))
         if (not isinstance(result, dict)
@@ -158,16 +165,28 @@ def deploy(args):
         report = {key: result[key] for key in ('status', 'current', 'previous', 'enabled', 'ready')}
         if result.get('recovery_pending') is True:
             report['recovery_pending'] = True
-        if args.action == 'deploy':
+            if args.action == 'status' and 'candidate' in result:
+                if not HASH.fullmatch(result['candidate']):
+                    raise ValueError('invalid pending candidate')
+                report['candidate'] = result['candidate']
+        if args.action in ('deploy', 'recover') or rollback:
             # A ready service can belong to a different release after rollback.
             report['requested'] = args.sha256
-            report['deployed'] = (report['status'] == 'active' and report['current'] == args.sha256
-                                  and report['enabled'] and report['ready'] and not report.get('recovery_pending'))
+            selected = (report['status'] == 'active' and report['current'] == args.sha256
+                        and report['ready'] and not report.get('recovery_pending'))
             if report['status'] in ('restored', 'recovery_failed') and 'candidate' in result:
                 if (not HASH.fullmatch(result['candidate'])
                         or result.get('failure') not in ('start', 'readiness', 'activation', 'pending')):
                     raise ValueError('invalid recovery response')
                 report.update(candidate=result['candidate'], failure=result['failure'])
+            if rollback:
+                report['rolled_back'] = selected and report['previous'] in (args.from_sha256, args.sha256)
+            elif args.action == 'recover':
+                report['recovered'] = (report['status'] == 'restored' and report['current'] == report['previous']
+                                       and report.get('candidate') == args.sha256 and report.get('failure') == 'pending'
+                                       and not report.get('recovery_pending'))
+            else:
+                report['deployed'] = selected and report['enabled']
         return report
     command = (*guest, args.action, args.sha256, uploaded)
     if args.action == 'serve':
@@ -201,6 +220,8 @@ def main(argv=None):
         if action == 'deploy':
             command.add_argument('--create-user', action='store_true',
                                  help='first install only: create a dedicated account in the guest')
+        if action == 'rollback':
+            command.add_argument('--from-sha256', help='roll back the running service from this release')
         if action in ('install', 'deploy'):
             command.add_argument('--bundle', required=True, type=Path)
     args = parser.parse_args(argv)
@@ -210,8 +231,13 @@ def main(argv=None):
         print(json.dumps({'status': 'refused', 'action': args.action}), file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True))
-    if args.action == 'deploy' and args.apply:
-        return int(not result['deployed'])
+    if args.action != 'build' and args.apply:
+        if args.action == 'deploy':
+            return int(not result['deployed'])
+        if args.action == 'recover':
+            return int(not result['recovered'])
+        if args.action == 'rollback' and args.from_sha256 is not None:
+            return int(not result['rolled_back'])
     return int(result['status'] in ('restored', 'recovery_failed'))
 
 

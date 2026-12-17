@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from contextlib import closing
+from contextlib import closing, nullcontext
 import json
 import sqlite3
 import sys
@@ -35,6 +35,8 @@ def _parser():
                         help='Repeat the URL and both addresses you control in this order')
     parser.add_argument('--trust-proxies', action='store_true', required=True,
                         help='Confirm you trust and are authorized to use every access for two GETs')
+    parser.add_argument('--target-echo', action='store_true',
+                        help='Your target reports the client IP. Compare its family with each pinned destination')
     return parser
 
 
@@ -42,18 +44,20 @@ def _configs(args):
     if not args.trust_proxies or args.confirm_owned != [args.target, args.ipv4, args.ipv6]:
         raise ReferenceError('confirmation_mismatch')
     try:
-        return configs_for(args.target, args.ipv4, args.ipv6, args.confirm_owned)
+        return configs_for(args.target, args.ipv4, args.ipv6, args.confirm_owned, target_echo=args.target_echo)
     except ValueError:
         raise ReferenceError('invalid_target') from None
 
 
-def configs_for(target, ipv4, ipv6, confirmation):
+def configs_for(target, ipv4, ipv6, confirmation, *, target_echo=False):
     """Apply the same URL, pin, body and TLS requirements on both entry points."""
     if type(target) is not str or '?' in target:
         raise ValueError('invalid_target')
     config = personal_check.check_config(target, status=200)
+    if target_echo and personal_check.content_reference(config):
+        raise ValueError('invalid_target')
     rules = personal_check_ipv6.pair_rules(config['targets'][0], ipv4, ipv6, confirmation)
-    return [dict(config, targets=[rule], max_bytes=BODY_BYTES, exit_lookup=False) for rule in rules]
+    return [dict(config, targets=[rule], max_bytes=BODY_BYTES, exit_lookup=target_echo) for rule in rules]
 
 
 class _PairRun(personal._PrivateCheckRun):
@@ -84,11 +88,13 @@ async def _check(row, key, store, endpoint, access, config, limiter, rules):
         return
     # As in the private desk, a TCP deadline alone cannot blame an access.
     status = 'timeout' if result[3] == 'proxy_timeout' else result[3]
-    row[key] = dict(family.outcome(status, time.time()), ms=result[1], body_bytes=result[4])
+    observed = result[5] if config['exit_lookup'] and status == 'passed' else None
+    row[key] = dict(family.outcome(status, time.time(), observed), ms=result[1], body_bytes=result[4])
 
 
 async def _measure(rows, store, jobs, configs, rules):
     limiter = _PairRun(configs, jobs)
+    echo = configs[0]['exit_lookup']
     try:
         async with asyncio.timeout(DEADLINE):
             for row, (endpoint, access) in zip(rows, jobs):
@@ -96,8 +102,16 @@ async def _measure(rows, store, jobs, configs, rules):
                     break
                 # One pair at a time. Both tasks use the same credentials,
                 # in-flight proxy lookup, service pause and dispatch clock.
-                await asyncio.gather(*(_check(row, key, store, endpoint, access, config, limiter, rules)
-                                       for key, config in zip(_COLUMNS, configs)))
+                with personal_check_ipv6.PairNetwork(None) if echo else nullcontext() as network:
+                    try:
+                        await asyncio.gather(*(_check(row, key, store, endpoint, access, config, limiter, rules)
+                                               for key, config in zip(_COLUMNS, configs)))
+                    finally:
+                        if echo:
+                            tag = network.proof(sum(row[k]['result'] != 'missing' for k in _COLUMNS))
+                            row['_route'] = tag
+                if echo and network.changed:
+                    return 'network_changed'
     except TimeoutError:
         return 'deadline'
     return limiter.backoff.get('stop_reason')
@@ -114,6 +128,7 @@ def _run(args):
     rules = proxytool.load_local_denylist(data)
     if rules.error or rules.invalid:
         raise ReferenceError('invalid_denylist')
+    started = time.time()
     rows = [dict(line=i, ipv4=dict(result='missing'), ipv6=dict(result='missing'))
             for i in range(1, len(entries) + 1)]
     with closing(personal._connect(':memory:')) as conn, closing(secrets.SessionVault()) as vault:
@@ -125,11 +140,21 @@ def _run(args):
             stop = asyncio.run(_measure(rows, store, jobs, configs, rules))
         except KeyboardInterrupt:
             stop = 'interrupted'
+    now = time.time()
+    if args.target_echo:
+        current = personal_check_ipv6.route_tag(None)
     for row in rows:
         row['verdict'] = family.verdict(row['ipv4'], row['ipv6'])
-    return dict(stop_reason=stop, counts=dict(Counter(row['verdict'] for row in rows)), rows=rows,
-                limits=dict(requests=2 * len(rows), starts_per_second=RATE, seconds=DEADLINE,
-                            body_bytes=BODY_BYTES, response_bytes=personal_check_ipv6.PAIR_RESPONSE_BYTES))
+        if args.target_echo:
+            tag = row.pop('_route', None)
+            network = 'same' if tag == current else 'changed' if tag == b'' else 'unverified'
+            family.compare(row, network, started, now)
+    report = dict(stop_reason=stop, counts=dict(Counter(row['verdict'] for row in rows)), rows=rows,
+                  limits=dict(requests=2 * len(rows), starts_per_second=RATE, seconds=DEADLINE,
+                              body_bytes=BODY_BYTES, response_bytes=personal_check_ipv6.PAIR_RESPONSE_BYTES))
+    if args.target_echo:
+        report['matching_lines'] = family.matching_rows(rows, 'line')
+    return report
 
 
 def main(argv=None):
@@ -145,4 +170,12 @@ def main(argv=None):
         return 130
     if report['stop_reason'] or set(report['counts']) - {'both_passed', 'ipv4_failed', 'ipv6_failed', 'both_failed'}:
         return integrity.EXIT_INSUFFICIENT
+    for row in report['rows']:
+        if 'comparison' in row:
+            comparison = row['comparison']
+            if (comparison['network'] != 'same' or not comparison['fresh']
+                    or any(row[k]['result'] == 'passed' and not row[k]['exit_family'] for k in _COLUMNS)):
+                return integrity.EXIT_INSUFFICIENT
+    if any(row.get('comparison', {}).get('mismatches') for row in report['rows']):
+        return integrity.EXIT_DIFFERENCE
     return integrity.EXIT_CONSISTENT if set(report['counts']) == {'both_passed'} else integrity.EXIT_DIFFERENCE

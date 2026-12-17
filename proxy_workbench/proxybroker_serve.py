@@ -26,6 +26,11 @@ class ServeError(ValueError):
 def _validate(args):
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
+    if args.timeout is not None or args.max_conn is not None:
+        if (args.list_accounts or args.udp_target or args.preview_pac
+                or args.timeout is not None and not 1 <= args.timeout <= 8
+                or args.max_conn is not None and not 1 <= args.max_conn <= 24):
+            raise ServeError('invalid_arguments')
     if (args.pac or args.confirm_sha256 or args.approved_proxy or args.confirm_owned_host
             or args.preview_pac or args.confirm_direct_host):
         hosts = args.confirm_owned_host or ()
@@ -147,13 +152,17 @@ def _serve(desk, args, stop):
                 raise ServeError('udp_unavailable') from None
         try:
             desk._open_listener([item], request, port=args.port, upstream_dns=upstream_dns,
-                                udp_associate=udp, pac_guard=guard)
+                                udp_associate=udp, pac_guard=guard,
+                                client_timeout=args.timeout, client_limit=args.max_conn)
         except OSError:
             raise ServeError('listener_unavailable') from None
     try:
         # Use the same identity, policy, budget and live-loop checks as the
         # Python lease. Never attach to a replacement on a recycled port.
-        binding = system_proxy_gateway._Selection(SimpleNamespace(personal=desk), True)
+        # An occupied final slot is healthy when monitoring our own capped
+        # port. Keep every other readiness check, including the vault guard.
+        binding = system_proxy_gateway._Selection(SimpleNamespace(personal=desk), True,
+                                                 require_free_slot=args.max_conn is None)
         if udp is not None:
             binding.probe(binding.port)
             try:

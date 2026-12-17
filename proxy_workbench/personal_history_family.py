@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import Counter
 import time
 
-from . import personal_history as history, personal_profiles
+from . import local_network, personal_check_ipv6, personal_history as history, personal_profiles
 from .personal import PersonalError
 from .proxytool import _parse_source_url, _source_ip_literal
 
@@ -87,6 +87,55 @@ def verdict(v4, v6):
     return 'both_failed'
 
 
+def _coverage(versions):
+    if not versions:
+        return 'neither'
+    if len(versions) == 2:
+        return 'both'
+    return 'ipv4_only' if 4 in versions else 'ipv6_only'
+
+
+def compare(row, network, started, now):
+    """Match only the same attempt's exit and target. Unknown is never a negative."""
+    cells = {}
+    mismatches = []
+    observed = set()
+    passed = set()
+    sides = row['ipv4'], row['ipv6']
+    fresh = now - _MAX_GAP <= started <= now and all(
+        side['result'] == 'missing' or started <= side['checked_at'] <= now for side in sides)
+    usable = fresh and network == 'same'
+    for version, side in zip((4, 6), sides):
+        success = usable and side['result'] == 'passed'
+        if success:
+            passed.add(version)
+        exit_family = side.get('exit_family') if success else None
+        cells[f'target_ipv{version}'] = {
+            f'exit_ipv{v}': (exit_family == v if exit_family else None) for v in (4, 6)}
+        if exit_family:
+            observed.add(exit_family)
+            if exit_family != version:
+                mismatches.append(version)
+    targets = exits = 'unknown'
+    if usable and all(side['result'] in ('passed', 'site_failure') for side in sides):
+        targets = _coverage(passed)
+        if observed and all(row[f'ipv{v}']['exit_family'] for v in passed):
+            exits = _coverage(observed)
+    row['comparison'] = dict(matrix=cells, targets=targets, exits=exits,
+                             mismatches=mismatches, network=network, fresh=fresh)
+
+
+def matching_rows(rows, field):
+    """Filter by both families in the same response, preserving selection order."""
+    matches = {key: dict(exit_ipv4=[], exit_ipv6=[]) for key in ('target_ipv4', 'target_ipv6')}
+    for row in rows:
+        for target, exits in row['comparison']['matrix'].items():
+            for family, observed in exits.items():
+                if observed:
+                    matches[target][family].append(row[field])
+    return matches
+
+
 def report(connections, items, body):
     """Called under the desk lock after _selected pins store and revision."""
     if (set(body) != {'ids', 'expected_accesses', 'ipv4_profile', 'ipv6_profile', 'window'}
@@ -109,7 +158,7 @@ def report(connections, items, body):
                 counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)
 
 
-def save_attempt(conn, item, run, started, code, version, status, ms, size):
+def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None):
     """Keep the two sides together, even across cancellation or a later partial run.
 
     These are paired diagnostics, not two independent votes on access stability.
@@ -128,6 +177,14 @@ def save_attempt(conn, item, run, started, code, version, status, ms, size):
             PRIMARY KEY(id,run,version))""")
         conn.execute('INSERT INTO private_family_checks VALUES(?,?,?,?,?,?,?,?,?,?)',
                      (item['id'], item['revision'], run, started, code, version, time.time(), status, ms, size))
+        if echo is not None:
+            # Keep the original table readable and writable by older versions.
+            conn.execute("""CREATE TABLE IF NOT EXISTS private_family_echo(
+                id TEXT NOT NULL, run TEXT NOT NULL, version INTEGER NOT NULL,
+                family INTEGER, route BLOB, PRIMARY KEY(id,run,version),
+                FOREIGN KEY(id,run,version) REFERENCES private_family_checks(id,run,version)
+                ON DELETE CASCADE)""")
+            conn.execute('INSERT INTO private_family_echo VALUES(?,?,?,?,?)', (item['id'], run, version, *echo))
         conn.execute("""DELETE FROM private_family_checks WHERE id=? AND
                         (revision!=? OR started<? OR run IN
                          (SELECT DISTINCT run FROM private_family_checks WHERE id=?
@@ -144,6 +201,8 @@ def paired_runs(connections, items):
         conn = connections[item['storage']]
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_checks'").fetchone():
             continue
+        has_echo = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_echo'").fetchone()
         for run, started, code, version, stamp, status, ms, size in conn.execute(
                 """SELECT run,started,code,version,stamp,status,ms,size FROM private_family_checks
                    WHERE id=? AND revision=? AND started BETWEEN ? AND ? AND stamp<=?
@@ -157,14 +216,40 @@ def paired_runs(connections, items):
             if entry['started'] != started or entry['code'] != code:
                 raise PersonalError('invalid_record')
             row = entry['rows'].setdefault(position, dict(position=position))
-            row[f'ipv{version}'] = dict(outcome(status, stamp), ms=ms, body_bytes=size)
+            echo = has_echo and conn.execute(
+                'SELECT family,route FROM private_family_echo WHERE id=? AND run=? AND version=?',
+                (item['id'], run, version)).fetchone()
+            observed = None
+            if echo:
+                observed, tag = echo
+                if (observed is not None and (observed not in (4, 6) or status != 'passed')
+                        or tag is not None and (type(tag) is not bytes or len(tag) not in (0, 32))):
+                    raise PersonalError('invalid_record')
+                entry['target_echo'] = True
+                row.setdefault('_tags', []).append(tag)
+            row[f'ipv{version}'] = dict(outcome(status, stamp, observed), ms=ms, body_bytes=size)
+    routes = local_network.route_addresses() if any(run.get('target_echo') for run in runs.values()) else None
     for entry in runs.values():
         rows = entry['rows']
+        if entry.get('target_echo'):
+            current = personal_check_ipv6.route_tag(entry['run'], routes)
         for position in range(1, len(items) + 1):
             row = rows.setdefault(position, dict(position=position))
             for side in ('ipv4', 'ipv6'):
                 row.setdefault(side, dict(result='missing', checked_at=None, exit_family=None))
             row['verdict'] = verdict(row['ipv4'], row['ipv6'])
+            if entry.get('target_echo'):
+                tags = row.pop('_tags', [])
+                measured = sum(row[side]['result'] != 'missing' for side in ('ipv4', 'ipv6'))
+                if b'' in tags:
+                    network = 'changed'
+                elif not tags or len(tags) != measured or any(tag != current for tag in tags):
+                    network = 'unverified'
+                else:
+                    network = 'same'
+                compare(row, network, entry['started'], now)
         entry['rows'] = [rows[i] for i in sorted(rows)]
         entry['counts'] = dict(Counter(row['verdict'] for row in rows.values()))
+        if entry.get('target_echo'):
+            entry['matching_positions'] = matching_rows(entry['rows'], 'position')
     return dict(runs=sorted(runs.values(), key=lambda entry: entry['started'], reverse=True))

@@ -20,6 +20,7 @@ from .provider_replacement import (
     _digest,
     _has_ledger,
     _index,
+    _paused_origins,
     _plan,
     _policy,
     _record,
@@ -64,15 +65,8 @@ def _selection(conn, path, item, revision, plan_id, *, reserve=False):
     access = entry['id']
     series = _refused_series(row, samples[access])
     _require(series, 'refusal_required')
-    # A service Retry-After can be saved without a new observation. Literal
-    # origins are redacted in history, so a match cannot be excluded for them.
     if personal_recovery._has(conn, 'private_check_delay'):
-        origins = {e.stored_origin for e in series}
-        for salt, tag, retry_at in conn.execute('SELECT salt,site,retry_at FROM private_check_delay'):
-            _require(provider_sync._timestamp(retry_at) and isinstance(salt, bytes) and len(salt) == 16
-                     and isinstance(tag, bytes) and len(tag) == 32, 'invalid_storage')
-            _require(retry_at <= now or all('[' not in origin and
-                     personal_recovery._digest(salt, 'site', origin) != tag for origin in origins), 'check_cooldown')
+        _require(not _paused_origins(conn, {e.stored_origin for e in series}, now), 'check_cooldown')
     account = provider_sync._account(conn)
     _require(provider_sync._account_id('system', 'webshare', account['ref'])
              and provider_sync._timestamp(account['last_sync']) and account['last_sync'] <= now,

@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- В **Ошибках локальных проверок** откройте [сравнение соединений](target-health.md#check-whether-connectivity-returned) за несколько заданий. В **Моих прокси** [сопоставьте семейства цели и выхода](personal-history.md#compare-exit-and-target-families-in-one-run) по двум ответам собственного сервиса.
+- Для [домашнего шлюза Linux](vpn-linux-tun.md#control-home-sharing-in-desktop) в Desktop есть отдельные кнопки раздачи. После ручного входа в Wi-Fi [возврат личного порта](vpn-wake.md#events-and-limits) требует подтверждённой сети.
+- [Предложения замены](provider-replacement.md#prepare-a-batch-of-proposals) группируются в пределах квоты. В [ProxyBroker](proxybroker.md#select-from-several-local-provider-lists) можно передать несколько локальных файлов. [Настройки Playwright MCP](mcp-status.md#test-the-playwright-mcp-export-in-local-chrome) можно проверить в Chrome.
+- Для [подписанных файлов](asset-catalog.md#resume-an-interrupted-pair-download) предусмотрена дозагрузка целых объектов. В [Proxmox](proxmox.md#откат-работающей-службы-одной-командой) доступны отдельные команды восстановления и отката.
 - В отчёте по сбоям выберите [сравнение всего задания](target-health.md#read-the-overall-diagnosis). Кнопка в сводке открывает историю единственного проблемного пути независимо от фильтра.
 - В [Scrapoxy](migration-from-scrapoxy.md#сверка-и-повторный-перенос) совместите добавление и замену паролей. Для своих страниц можно [сравнить две группы](owner-fetch.md#compare-two-approved-groups) и [создать наблюдения на паузе](change-monitor.md#prepare-paused-watches).
 - Подготовьте [автообновление для Mihomo](vpn-subscription.md#schedule-exit-updates-in-mihomo) или [проверьте совместимость клиента и сервера](device-bundle.md#test-a-local-server-and-client-together) на Mac. После прерывания проверьте [журнал системного прокси](system-proxy.md#if-the-session-was-interrupted) и [сохранённую версию Windows](update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation).

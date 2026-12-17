@@ -1135,7 +1135,8 @@ def _parser():
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
-    parser.add_argument('--batch', action=_Once, nargs=0, help='diagnose one saved --data job across all queue positions')
+    parser.add_argument('--batch', action=_Once, nargs=0,
+                        help='diagnose a saved --data queue and compare connectivity across recent jobs')
     parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
     parser.add_argument('--peers', action=_Once, nargs=0,
                         help='compare --recovery with other addresses and review connectivity using stored controls')
@@ -1325,7 +1326,7 @@ def _saved_job(args, controls, now):
         config = _decode(profile)
         if args.batch:
             from . import target_health_batch
-            return target_health_batch.review(conn, scope, config, now)
+            return target_health_batch.review(conn, scope, config, now, keys=keys)
         _check_profile(config)
         if controls and any('***' in p['url'] for p in config['targets']):
             raise ValueError

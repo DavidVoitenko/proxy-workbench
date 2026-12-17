@@ -276,7 +276,10 @@ the download. Times are Unix seconds.
    deletion.
 2. Enter one HTTPS URL on a domain you operate and its two public addresses.
    Use an ASCII domain, a path without a query or fragment and literal IPs
-   without brackets or ports. Choose **Preview both checks**. This step
+   without brackets or ports. If the service [returns the connecting
+   client's address](#compare-exit-and-target-families-in-one-run), you can
+   select **My HTTPS service returns the caller’s IP** to compare exit
+   and destination families. Choose **Preview both checks**. This step
    validates locally and sends no probes.
 3. Review the list rows, URL, fixed IPv4 and IPv6 destinations and maximum
    request count. Confirm that you control the domain and both addresses,
@@ -292,8 +295,12 @@ Desktop uses one provider slot at a time. Each access uses the same proxy
 address and credentials for the two successive GETs. The proxy receives the
 numeric tunnel destination. Host, SNI and certificate verification use the
 original domain. Both checks require an uncompressed HTTP 200 response.
-There is no target DNS lookup, redirect, retry, direct fallback or exit
-lookup. A pass establishes neither an exit family nor identical page content.
+There is no target DNS lookup, redirect, retry or direct fallback. By
+default only reachability is checked. In echo mode, filter by the observed
+destination and exit families in **Compare IPv4 and IPv6**. The four counts
+use the same two responses. A mixed pair can occur when the proxy translates
+between families. Unverified results stay visible in the unfiltered table.
+No content comparison is performed.
 
 The limits are four request starts per second, eight seconds per request,
 64 KiB of content and 128 KiB of HTTP response per side, and 120 seconds
@@ -374,6 +381,58 @@ addresses, credentials and response bodies.
 The exit code is 0 for all pairs passed, 1 for a complete run with definite
 failures, 2 for invalid input or setup, 3 for incomplete or uncertain results,
 and 130 for Ctrl+C.
+
+### Compare exit and target families in one run
+
+Add `--target-echo` to the `ipv6-pair` command above **only if your own
+endpoint reports the client address it sees**. Use the same path on both
+addresses. Return one public IP as plain text or a JSON object with one
+`ip` or `origin` string, at most 4 KiB in total. Report the peer address
+from the connection and avoid cached responses or forwarded client headers.
+The two existing HTTPS requests supply all evidence. There is no separate
+echo service. Built-in static integrity files cannot serve as echoes.
+
+Read `rows[].comparison.matrix` by requested target and observed exit.
+For example, if both requests pass and both replies report IPv4, the result is
+
+| Requested destination | `exit_ipv4` | `exit_ipv6` |
+| --- | --- | --- |
+| `target_ipv4` | true | false |
+| `target_ipv6` | true | false |
+
+Here `targets` is `both`, `exits` is `ipv4_only` and `mismatches` is
+`[6]`. The list gives target families with a different exit family in the
+same reply. A false cell means the other family was reported on that request.
+A missing, ambiguous, private or oversized echo leaves both cells null for
+that side, even when the target passed. To find the lines that confirmed
+both IPv6 conditions together, read `matching_lines.target_ipv6.exit_ipv6`.
+The other three combinations work the same way.
+
+* `targets` describes which HTTPS checks passed. It reports `ipv4_only`
+  or `ipv6_only` when the other site check definitively failed, and
+  `neither` for two site failures. `exits` summarizes only successful
+  replies and stays `unknown` when any pass lacks a usable echo. No
+  result proves general support or lack of support for an address family.
+* A skipped request, proxy failure or timeout leaves both summaries
+  `unknown`. Inspect the individual results for the cause. The original
+  `verdict` and `counts` still refer to the target checks. Echo mode also
+  returns code 1 for a family mismatch and 3 for missing evidence on a
+  pass or an unverified comparison.
+* Only the current access revision and a single run up to an hour old
+  qualify. The two proxy connections must use the same local source and
+  proxy address. Workbench also compares the local route addresses during
+  the pair. A detected change stops further pairs. The matrix and match
+  lists exclude stale and unverified comparisons. These checks cannot
+  detect a network change that preserves all observed addresses.
+
+The local `family-check` API supports this mode with `target_echo: true`
+on **both** preview and start. Changing the checkbox invalidates the preview.
+The Desktop form defaults to a target-only check. In `family-history`, echo runs include `matching_positions` by selection
+position. History stores the family and a run-specific local route tag,
+never the peer IP or response body. A different route or application
+restart prevents verification of that tag. The historical results remain
+visible with `comparison.network` set to `unverified`. Separate saved
+profile checks cannot supply missing sides.
 
 ## Local labels for the last measured exit
 

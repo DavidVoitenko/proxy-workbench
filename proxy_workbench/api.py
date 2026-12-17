@@ -274,6 +274,8 @@ _NUMERIC_OR_NONE = frozenset((int, float, type(None)))
 _STR_TYPES = frozenset((str,))
 # Temporary columns are useful only for medium-size and large snapshots.
 _MAX_SORT_ROWS = 131_072
+# One 32-bit permutation (up to 1 MiB) for the latest broad numeric query.
+_MAX_BROAD_ROWS = 262_144
 _MAX_COUNTRY_ALIASES = 512
 
 # Only repeated large three-bound queries justify sorting timestamps.
@@ -298,6 +300,7 @@ class _ExportView:
         self._countries = None
         self._country_union = None
         self._subset_sorts = {}
+        self._broad_order = None
         self._by_name = None
         self._collections = None
         self._collection_sample = None
@@ -747,7 +750,7 @@ class _ExportView:
         return valid
 
     def large_candidates(self, sort, protocol, country, query):
-        """Cold orders too large to index by age or throughput."""
+        """Scan in publication order for large cold sorts or a reusable permutation."""
         if (sort not in _SORT_KEYS or _SORT_KEYS[sort] is not _DEFAULT_SORT_KEYS.get(sort)
                 or self.status.get('reader_state') != 'ok'):
             return None
@@ -757,10 +760,42 @@ class _ExportView:
             return None
         key = (sort, protocol, country) if country else (sort, protocol) if protocol else sort
         with self._lock:
+            if self._broad_order is not None and self._broad_order[0] == key:
+                return key, self._broad_order[1]
             if key in self._orders or sort in self._orders:
                 return None
         candidates = self.selection(None, protocol, country)
-        return candidates if len(candidates) > cap else None
+        return (key, candidates) if len(candidates) > cap else None
+
+    def broad_matches(self, key, candidates, sort, selected):
+        """Apply a publication-order subsequence to the full sorted partition."""
+        with self._lock:
+            cached = self._broad_order
+            if cached is None or cached[1] is not candidates or cached[0] != key:
+                try:
+                    if sort == 'quality' and _quality_ordered(candidates):
+                        self._orders[key] = tuple(candidates)
+                        return selected
+                    positions = _sort_order(candidates, sort)
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    return None
+                if positions is None:
+                    return None
+                self._orders[key] = tuple(map(candidates.__getitem__, positions))
+                cached = self._broad_order = key, candidates, array('I', positions)
+            order = self._orders[key]
+        if len(selected) == len(candidates):
+            return order
+        # The filter only drops rows. Merge by identity to avoid hashing
+        # addresses or conflating equal records. Never retain this mask.
+        mask = bytearray(len(candidates))
+        remaining = iter(selected)
+        wanted = next(remaining, None)
+        for index, row in enumerate(candidates):
+            if row is wanted:
+                mask[index] = 1
+                wanted = next(remaining, None)
+        return list(compress(order, map(mask.__getitem__, cached[2])))
 
     def country_union(self, sort, protocol, countries):
         """One shared order for a cursor walk, local to this exact freshness window."""
@@ -1764,37 +1799,33 @@ def _quality_ordered(rows):
 
 def _sort_order(rows, name):
     """Permutation of ``rows`` matching ``_DEFAULT_SORT_KEYS[name]``, or ``None``."""
-    if name == 'quality':
+    if name in ('quality', 'speed'):
         # A shuffled snapshot can be much larger than the CPU cache. Read
         # its three sort fields together before sorting the compact columns.
-        proxies, scores, lats = [], [], []
+        field = 'score' if name == 'quality' else 'reliability'
+        proxies, values, lats = [], [], []
         for row in rows:
             proxies.append(row['proxy'])
-            scores.append(row['score'])
+            values.append(row[field])
             lats.append(row['latency_ms'])
     else:
         proxies = [row['proxy'] for row in rows]
     if not (set(map(type, proxies)) <= _STR_TYPES):
         return None
     order = list(range(len(rows)))
-    if name == 'speed':
-        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
-        rels, _ = _numeric_column(rows, 'reliability', -math.inf)
-        if lats is None or rels is None:
-            return None
-        order.sort(key=proxies.__getitem__)
-        if len(set(rels)) > 1:
-            order.sort(key=rels.__getitem__, reverse=True)
-        order.sort(key=lats.__getitem__)
-        return order
-    if name == 'quality':
-        scores, _ = _numeric_values(scores, -math.inf)
+    if name in ('quality', 'speed'):
+        values, _ = _numeric_values(values, -math.inf)
         lats, _ = _numeric_values(lats, math.inf)
-        if scores is None or lats is None:
+        if values is None or lats is None:
             return None
         order.sort(key=proxies.__getitem__)
-        order.sort(key=lats.__getitem__)
-        order.sort(key=scores.__getitem__, reverse=True)
+        if name == 'speed':
+            if values and values.count(values[0]) != len(values):
+                order.sort(key=values.__getitem__, reverse=True)
+            order.sort(key=lats.__getitem__)
+        else:
+            order.sort(key=lats.__getitem__)
+            order.sort(key=values.__getitem__, reverse=True)
         return order
     if name == 'bandwidth':
         raw_mbps = [row['mbps'] for row in rows]
@@ -2152,18 +2183,25 @@ class WorkbenchService(apiv1.Service):
                 rows = view.country_union(query.get('sort'), indexed, countries)
             else:
                 sort = query.get('sort')
-                candidates = view.large_candidates(sort, indexed, country, query)
-                if candidates is not None:
+                large = view.large_candidates(sort, indexed, country, query)
+                if large is not None:
+                    key, candidates = large
                     # For a selective query, sort only the matches. A broad
                     # query still builds the reusable order for later pages.
                     filters = dict(query, country=None, max_age_seconds=None)
                     age = query.get('max_age_seconds')
+                    threshold = len(candidates) // 8
+                    use_positions = sort in ('speed', 'quality') and len(candidates) <= _MAX_BROAD_ROWS
                     selected = self._filter_rows(candidates, filters, now=clock,
                                                  fresh_age=None if age is None else float(age),
                                                  allowed_collections=None if in_scope else allowed,
-                                                 max_matches=len(candidates) // 8)
-                    if selected is not None and view.finite_sort(sort):
+                                                 max_matches=None if use_positions else threshold)
+                    if selected is not None and len(selected) <= threshold and view.finite_sort(sort):
                         return sort_rows(selected, sort), view, now
+                    if use_positions:
+                        matched = view.broad_matches(key, candidates, sort, selected)
+                        if matched is not None:
+                            return matched, view, now
                 rows = view.selection(sort, indexed, country)
             if indexed:
                 query = dict(query, protocol=None)

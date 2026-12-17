@@ -1,12 +1,15 @@
 """Owner-confirmed IP destinations for named private HTTPS checks."""
+from contextvars import ContextVar
+import hmac
 import ipaddress
+import secrets
 import re
 import ssl
 
 import httpcore
 import httpx
 
-from . import proxytool as engine
+from . import local_network, proxytool as engine
 
 
 def pin(body):
@@ -102,6 +105,54 @@ class _TLSStream:
         return _LimitedResponse(stream) if self.paired else stream
 
 
+# Only an explicitly requested echo comparison observes the existing proxy
+# sockets. Keep source and peer addresses in memory for the pair only.
+_observer = ContextVar('family_network', default=None)
+_route_key = secrets.token_bytes(32)
+
+
+def route_tag(run, routes=None):
+    """Run-specific, process-local equality check. Never expose a route or reusable ID."""
+    if routes is None:
+        routes = local_network.route_addresses()
+    return hmac.digest(_route_key, repr((run, routes)).encode(), 'sha256')
+
+
+class PairNetwork:
+    """Compare the real proxy legs even if the machine has no default route."""
+
+    def __init__(self, run):
+        self.run = run
+        self.tag = route_tag(run)
+        self.path = None
+        self.changed = False
+        self.observed = 0
+
+    def __enter__(self):
+        self.token = _observer.set(self)
+        return self
+
+    def __exit__(self, *_):
+        _observer.reset(self.token)
+
+    def connected(self, stream):
+        local = stream.get_extra_info('client_addr')
+        peer = stream.get_extra_info('server_addr')
+        if local and peer:
+            path = local[0], peer[:2]  # ephemeral source ports differ by design
+            if self.path is not None and path != self.path:
+                self.changed = True
+            self.path = path
+            self.observed += 1
+        self.changed |= self.tag != route_tag(self.run)
+
+    def proof(self, attempts):
+        self.changed |= self.tag != route_tag(self.run)
+        if self.changed:
+            return b''
+        return self.tag if attempts and self.observed == attempts else None
+
+
 class _Backend:
     def __init__(self, base, destination, hostname, proxy_name, paired):
         self.base, self.destination = base, destination
@@ -110,6 +161,8 @@ class _Backend:
 
     async def connect_tcp(self, *args, **kwargs):
         stream = await self.base.connect_tcp(*args, **kwargs)
+        if self.paired and (observer := _observer.get()) is not None:
+            observer.connected(stream)
         return _TLSStream(stream, self.destination, self.hostname, self.proxy_name, self.paired)
 
 

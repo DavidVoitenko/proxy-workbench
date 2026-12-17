@@ -7,7 +7,9 @@ import time
 
 from .host_vpn_linux import _ACTIVE, _NM, _ROOT, _SESSION
 
-_WIRELESS = _NM + '.Device.Wireless'
+_DEVICE = _NM + '.Device'
+_WIRELESS = _DEVICE + '.Wireless'
+_IP_CONNECTIVITY = frozenset({'Ip4Connectivity', 'Ip6Connectivity'})
 _PRIMARY_PROPERTIES = frozenset({'Devices', 'Default', 'Default6', 'Ip4Config', 'Ip6Config', 'State'})
 _LOGIN = 'org.freedesktop.login1'
 _MANAGER = _LOGIN + '.Manager'
@@ -48,6 +50,8 @@ class LinuxEvents:
         self._reported_online = False
         self._next_report = 0.
         self._sleeping = False
+        self._recheck = None
+        self._next_check = 0.
 
     def start(self):
         self._thread.start()
@@ -67,6 +71,7 @@ class LinuxEvents:
                 self.notify(name, details)
 
     def _network(self, *, urgent=False):
+        self._recheck = None
         self._pending = True
         self._flush(urgent=urgent or (self._reported_online and self._status != 'satisfied'))
         if self._pending and self._reported_online:
@@ -132,6 +137,7 @@ class LinuxEvents:
     def _power(self, asleep):
         if asleep and self._sleeping:
             return
+        self._recheck = None
         self._sleeping = asleep
         self._emit('sleep' if asleep else 'wake')
 
@@ -172,7 +178,59 @@ class LinuxEvents:
 
     def _properties(self, proxy, changed, invalidated):
         if self._owners.get(_NM) and proxy.get_name_owner() == self._owners[_NM]:
+            self._recheck = None
             self._read_path(proxy)
+
+    def _check_recovery(self, Gio, GLib, proxy):
+        # A PropertiesChanged notification can be missed across suspend.
+        # Read only cached NM properties. Never wait for the bus in the
+        # sleep handler or replace the opt-in watcher's association check.
+        owner = self._owners.get(_NM)
+        now = time.monotonic()
+        if (not self._awaiting_full or self._sleeping or self._lost or not owner
+                or self._pending or self._recheck or now < self._next_check
+                or not self._path or not _SESSION.fullmatch(self._path[0] or '')):
+            return
+        self._next_check = now + _RETRY_S
+        primary = self._path[0]
+        token = self._recheck = object()
+        readings = {}
+        fields = iter((('ConnectivityCheckEnabled', 'b', True),
+                       ('PrimaryConnection', 'o', primary), ('Connectivity', 'u', 4)))
+
+        def read_next():
+            field, signature, expected = next(fields)
+
+            def received(source, result, *_):
+                if self._recheck is not token:
+                    return
+                try:
+                    value = source.call_finish(result).get_child_value(0).get_variant()
+                    if (self._stop.is_set() or source.get_name_owner() != owner
+                            or value.get_type_string() != signature or value.unpack() != expected):
+                        self._recheck = None
+                        return
+                    readings[field] = value
+                    if field != 'Connectivity':
+                        read_next()
+                        return
+                    # Update the local proxy cache so an unrelated property
+                    # change cannot replay the old portal reading.
+                    self._recheck = None
+                    for key, entry in readings.items():
+                        source.set_cached_property(key, entry)
+                    self._read_path(source)
+                except Exception:
+                    # An unavailable or malformed property leaves the hold.
+                    self._recheck = None
+
+            proxy.call('org.freedesktop.DBus.Properties.Get', GLib.Variant('(ss)', (_NM, field)),
+                       Gio.DBusCallFlags.NO_AUTO_START, 1000, self._cancel, received)
+
+        try:
+            read_next()
+        except Exception:
+            self._recheck = None
 
     def _devices(self, bus, sender, path, interface, name, params, *_):
         if (not self._path or not sender or sender != self._owners.get(_NM)
@@ -184,12 +242,16 @@ class LinuxEvents:
         # Treat any radio's association change as an interruption. Only the
         # opt-in watcher determines the actual primary network afterwards.
         if ((kind == _ACTIVE and path == self._path[0] and keys & _PRIMARY_PROPERTIES)
-                or (kind == _WIRELESS and path.startswith(_ROOT + '/Devices/') and 'ActiveAccessPoint' in keys)):
+                or (kind == _WIRELESS and path.startswith(_ROOT + '/Devices/') and 'ActiveAccessPoint' in keys)
+                # The aggregate can stay FULL while one default family
+                # encounters or clears a portal. Signal change only. The
+                # watcher reads both default families on the primary device.
+                or (kind == _DEVICE and path.startswith(_ROOT + '/Devices/') and keys & _IP_CONNECTIVITY)):
             self._network()
 
-    def _observe(self, Gio, context, bus):
+    def _observe(self, Gio, GLib, context, bus):
         with contextlib.ExitStack() as stack:
-            for kind in (_WIRELESS, _ACTIVE):
+            for kind in (_WIRELESS, _ACTIVE, _DEVICE):
                 watch = bus.signal_subscribe(_NM, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
                                              None, kind, Gio.DBusSignalFlags.NONE, self._devices)
                 stack.callback(bus.signal_unsubscribe, watch)
@@ -204,6 +266,8 @@ class LinuxEvents:
                 for name, handler in (('notify::g-name-owner', self._owner), (signal, callback)):
                     stack.callback(proxy.disconnect, proxy.connect(name, handler))
                 self._owner(proxy)
+                if service == _NM:
+                    manager = proxy
             # Establish the network baseline even on logind-only systems.
             # Otherwise a later service loss would be consumed as a baseline.
             if not self._baseline:
@@ -211,6 +275,7 @@ class LinuxEvents:
             while not self._stop.is_set() and not bus.is_closed():
                 context.iteration(True)
                 self._flush()
+                self._check_recovery(Gio, GLib, manager)
 
     def _run(self):
         try:
@@ -233,7 +298,7 @@ class LinuxEvents:
                         'unix:path=/run/dbus/system_bus_socket', flags, None, self._cancel)
                     try:
                         bus.set_exit_on_close(False)
-                        self._observe(Gio, context, bus)
+                        self._observe(Gio, GLib, context, bus)
                     finally:
                         if not bus.is_closed():
                             bus.close_sync(None)

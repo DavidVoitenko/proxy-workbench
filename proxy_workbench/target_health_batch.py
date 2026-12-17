@@ -15,18 +15,21 @@ _MAX_WINDOWS = 20
 
 
 def desktop(conn, body):
-    """Use only the selected public job in the GUI's read-only transaction."""
-    if (type(body) is not dict or set(body) != {'job_id', 'batch'} or body['batch'] is not True
+    """Read the selected public queue and optionally its earlier checks in the same snapshot."""
+    if (type(body) is not dict or set(body) - {'connectivity'} != {'job_id', 'batch'}
+            or body.get('connectivity', True) is not True or body['batch'] is not True
             or type(body['job_id']) is not str or not re.fullmatch('job-[0-9a-f]{16}', body['job_id'])):
         raise local_failures.LocalFailureError('invalid_request')
     key = body['job_id']
-    if (conn is None or db.read_header(conn)[1] != db.APPLICATION_ID
-            or not any(job['job_id'] == key for job in local_failures.recent(conn)['jobs'])):
+    if conn is None or db.read_header(conn)[1] != db.APPLICATION_ID:
+        raise local_failures.LocalFailureError('job_unavailable')
+    keys = [job['job_id'] for job in local_failures.recent(conn)['jobs']]
+    if key not in keys:
         raise local_failures.LocalFailureError('job_unavailable')
     try:
         scope, raw = history._profile(conn, key)
         config = health._decode(raw)
-        return review(conn, scope, config, time.time())
+        return review(conn, scope, config, time.time(), keys=keys if body.get('connectivity') else None)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
         raise local_failures.LocalFailureError('batch_unavailable') from None
 
@@ -98,6 +101,7 @@ class _Window:
     def __init__(self, start, targets, *, peers=False):
         self.peers = peers
         self.blocker = None
+        self.direct_at = None
         self.start = self.end = start
         self.hosts = set()
         self.capped = False
@@ -137,6 +141,8 @@ class _Window:
             expected = 'passed' if paired == 'passed' else 'connection'
             if set(signals) == {expected}:
                 self.blocker = connectivity.blocker(row, pair['control'], paired == 'passed', config['targets'])
+        if pair:
+            self.direct_at = pair['control_at']
         self.pairs[paired or ('unusable' if record[6] is not None else 'missing')] += 1
         for counts, signal, report, reads in zip(self.counts, signals, reports, self.reads):
             counts[signal] += 1
@@ -237,7 +243,7 @@ class _Window:
             self.reasons.add('inconsistent_observations')
 
 
-def review(conn, scope, config, now):
+def _job(conn, scope, config, now):
     """Stream the entire queue. Keep recent details and totals over all windows."""
     health._check_profile(config)
     targets = config['targets']
@@ -272,10 +278,46 @@ def review(conn, scope, config, now):
         window.measure(conn, position, seq, at, scope, config, now)
     if window:
         finish()
-    return dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
-                target_hosts=len(hosts - {None}), window_seconds=TARGET_OUTAGE_WINDOW_S,
-                diagnosis=diagnosis.result(untimed=untimed),
-                findings=findings, omitted_windows=sum(findings.values()) - len(windows), windows=list(windows))
+    report = dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
+                  target_hosts=len(hosts - {None}), window_seconds=TARGET_OUTAGE_WINDOW_S,
+                  diagnosis=diagnosis.result(untimed=untimed),
+                  findings=findings, omitted_windows=sum(findings.values()) - len(windows), windows=list(windows))
+    # Keep absolute times private. A control that covers only part of a job
+    # cannot support that job as an independent observation.
+    evidence = None
+    if window and not untimed:
+        direct = window.direct_at if report['diagnosis'].get('control_times') else None
+        evidence = dict(start=origin, end=window.end, direct=direct, diagnosis=report['diagnosis'])
+    return report, evidence
+
+
+def review(conn, scope, config, now, *, keys=None):
+    """Keep the original queue report. Optionally compare earlier complete jobs."""
+    report, selected = _job(conn, scope, config, now)
+    if not keys or not selected:
+        return report
+    records = [selected]
+    cutoff = selected['direct'] or selected['end']
+    stopped = None
+    for key in keys[keys.index(scope['job_id']) + 1:]:
+        if not conn.execute('SELECT 1 FROM job WHERE id=? AND profile_id=? AND profile_revision=?',
+                            (key, scope['profile_id'], scope['profile_revision'])).fetchone():
+            continue
+        _, evidence = _job(conn, dict(scope, job_id=key), config, now)
+        # With no reliable order we cannot decide which observations a gap
+        # separated. Never use a later verdict to explain an earlier job.
+        if not evidence or (evidence['direct'] or evidence['end']) > cutoff:
+            stopped = 'untimed_items' if not evidence else 'later_observation'
+            break
+        records.append(evidence)
+    if len(records) > 1 or stopped:
+        records.reverse()
+        result = connectivity.from_jobs(records, TARGET_OUTAGE_WINDOW_S)
+        if stopped:
+            result['stopped_at'] = stopped
+        report['connectivity'] = result
+        report['diagnosis'] = target_health_diagnosis.with_connectivity(report['diagnosis'], result)
+    return report
 
 
 def _peers(conn, scope, config, now, row, at, direct):

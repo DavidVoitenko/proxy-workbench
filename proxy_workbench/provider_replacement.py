@@ -15,7 +15,7 @@ import sqlite3
 import time
 from urllib.parse import urlsplit
 
-from . import personal, personal_history as history, provider_sync
+from . import personal, personal_history as history, personal_recovery, provider_sync
 from .proxytool import _is_blocked_source_ip
 from .route_policy import unique_fields
 
@@ -96,10 +96,13 @@ def _valid_period(start, end):
 
 def _validate(p):
     try:
-        _require(isinstance(p, dict) and set(p) == {
+        _require(isinstance(p, dict) and set(p) - {'proposal_hours'} == {
             'schema', 'source', 'static', 'controls', 'owned_profiles', 'limit',
             'period_start', 'period_end', 'prior_used', 'already_submitted'})
         _require(p['schema'] == 'provider-replacement-policy/1' and p['source'] in provider_sync.LABELS)
+        if 'proposal_hours' in p:
+            _require(type(p['proposal_hours']) is int
+                     and 1 <= p['proposal_hours'] < history.MAX_HISTORY)
         entries = set()
         for name, bound in (('static', 500), ('controls', 20)):
             _require(isinstance(p[name], list) and 1 <= len(p[name]) <= bound)
@@ -185,12 +188,26 @@ def _match(stamps, at, used):
     return None
 
 
-def _evidence(events, controls, disputed, now):
+def _paused_origins(conn, origins, now):
+    # A Retry-After can be saved without an observation. Literal origins
+    # are redacted in history, so a match cannot be excluded for them.
+    paused = set()
+    for salt, tag, retry_at in conn.execute('SELECT salt,site,retry_at FROM private_check_delay'):
+        _require(provider_sync._timestamp(retry_at) and isinstance(salt, bytes) and len(salt) == 16
+                 and isinstance(tag, bytes) and len(tag) == 32, 'invalid_storage')
+        if retry_at > now:
+            paused.update(origin for origin in origins if '[' in origin or
+                          personal_recovery._digest(salt, 'site', origin) == tag)
+    return paused
+
+
+def _evidence(events, controls, disputed, now, *, proposal_hours=None, paused=()):
     # Work backwards through the current uninterrupted failure series only.
     # Each distinct observation time needs its own successful control.
     times = []
     used = set()
     reason = 'no_checks'
+    detail = None
     for at, group in groupby(reversed(events), key=lambda e: e.at):
         checks = list(group)
         if times and times[-1] - at > history.FAILURE_GAP_SECONDS:
@@ -198,6 +215,8 @@ def _evidence(events, controls, disputed, now):
             break
         if not all(e.status in _DIAL for e in checks):
             reason = 'recovered' if any(e.status == 'passed' for e in checks) else 'inconclusive'
+            if reason == 'inconclusive':
+                detail = min(e.status for e in checks if e.status not in _DIAL)
             break
         if any(e.task not in controls for e in checks):
             reason = 'outside_scope'
@@ -207,6 +226,7 @@ def _evidence(events, controls, disputed, now):
         index = bisect_left(disputed, at - _SKEW)
         if index < len(disputed) and disputed[index] <= at + _SKEW:
             reason = 'missing_control'
+            detail = 'control_failed'
             break
         # Multiple profiles at the same instant count once, and each
         # profile must have matching evidence. Never recycle a timestamp.
@@ -221,8 +241,26 @@ def _evidence(events, controls, disputed, now):
         reason = 'stale'
     elif len(times) >= _COUNT and times[0] - times[-1] >= _SPAN:
         reason = 'review'
-    return dict(state=reason, failures=len(times), first_at=times[-1] if times else None,
-                last_at=times[0] if times else None)
+    row = dict(state=reason, failures=len(times), first_at=times[-1] if times else None,
+               last_at=times[0] if times else None)
+    if proposal_hours is None:
+        return row
+
+    row['span_seconds'] = times[0] - times[-1] if times else 0
+    if reason == 'review':
+        # Do not shorten a mixed series to make it eligible online.
+        refused = _refused_series(row, events)
+        if not refused:
+            row.update(state='inconclusive', reason='proxy_timeout')
+        elif any(e.stored_origin in paused for e in refused):
+            row.update(state='inconclusive', reason='check_cooldown')
+        elif row['span_seconds'] < proposal_hours * 3600:
+            row.update(state='short_series', reason='duration_required')
+        else:
+            row['reason'] = 'sustained_refusal'
+    else:
+        row['reason'] = detail if reason in ('inconclusive', 'missing_control') and detail else reason
+    return row
 
 
 def _has_ledger(conn, name='provider_replacement'):
@@ -259,24 +297,35 @@ def _plan(conn, p, now):
     current = {key: row['decision'] for key, row in decisions.items()}
     used = p['prior_used'] + sum(v == 'submitted' for v in current.values())
     remaining = max(0, p['limit'] - used)
+    hours = p.get('proposal_hours')
+    paused = set()
+    if hours and personal_recovery._has(conn, 'private_check_delay'):
+        origins = {e.stored_origin for events in samples.values() for e in events if e.task in controls}
+        paused = _paused_origins(conn, origins, now)
     rows = []
-    planned = 0
+    candidates = []
     for number, item in enumerate(p['static'], 1):
         key = keys[item['id']]
-        row = _evidence(samples[item['id']], controls, disputed, now)
+        row = _evidence(samples[item['id']], controls, disputed, now, proposal_hours=hours, paused=paused)
+        row['item'] = number
         if key in prior or key in submitted:
             row['state'] = 'already_submitted'
         elif key in current:
             row['state'] = 'kept'
         elif row['state'] == 'review':
-            if planned < remaining:
-                planned += 1
-            else:
-                row['state'] = 'limit_reached'
-        rows.append(dict(item=number, **row))
+            candidates.append(row)
+        rows.append(row)
+    if hours:
+        candidates.sort(key=lambda row: (-row['span_seconds'], -row['failures'], row['item']))
+    planned = min(len(candidates), remaining)
+    for row in candidates[planned:]:
+        row['state'] = 'limit_reached'
     report = dict(schema='provider-replacement/1', source=p['source'], provider_changes=0,
                   period_start=p['period_start'], period_end=p['period_end'], limit=p['limit'],
                   used=used, remaining=remaining, planned=planned, rows=rows)
+    if hours:
+        report['proposal_hours'] = hours
+        report['proposals'] = [row['item'] for row in candidates[:planned]]
     report['revision'] = _digest([p, snapshot, current, report])
     return report, keys, prior, samples
 
@@ -798,7 +847,8 @@ def _parser():
                       help='compare a submitted request code with a new entry in a private JSON file')
     parser.add_argument('--confirm-replacement', action='append_const', const=True,
                         help='save the operator match locally with --reconcile and its exact --revision')
-    mode.add_argument('--dry-run', action='store_true', help='read-only preview (default)')
+    mode.add_argument('--dry-run', action='store_true',
+                      help='read-only preview (default). Set proposal_hours in the policy for a ranked batch')
     mode.add_argument('--webshare-preview', action='append_const', const=True,
                       help='approve one online dry run for this Webshare plan, item and revision')
     mode.add_argument('--webshare-prepare', action='append_const', const=True,

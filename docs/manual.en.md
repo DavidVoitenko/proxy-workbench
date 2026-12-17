@@ -68,6 +68,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** Under **Compare the whole job**, select [Compare connectivity across saved jobs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-whether-connectivity-returned) to see whether connectivity returned. When your own HTTPS service reports the caller’s IP, [compare the exit and target families](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#compare-exit-and-target-families-in-one-run) in **My proxies** and filter the results by both.
+
 **Source checkout.** Under **Results → Local check failures**, choose [Compare the whole job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#read-the-overall-diagnosis). If one path failed, open its recovery history directly. During a [Scrapoxy update](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list), review new records and selected password changes together.
 
 **Source checkout.** [Check IPv4 and IPv6 together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-both-families-in-desktop) for the same HTTPS name. For a VPN comparison, choose an [independent WebRTC file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#use-an-updating-webrtc-file). Missing measurements leave the report incomplete.
@@ -167,6 +169,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** On a dedicated Linux gateway, [stop sharing while keeping the tunnel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#control-home-sharing-in-desktop). Restarting the tunnel can resume sharing. For a trusted metered port, [automatic return](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) after Wi-Fi sign-in still requires a fresh check and prior authorization.
+
 **Source checkout.** For a compatible Android client, check the Clash invitation before [downloading the private YAML file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#schedule-exit-updates-in-mihomo). A new invitation can use the same tab and needs its own activation. Revocation stops downloads. Remove the profile and cached exits on the device too. On Mac you can [test a client and server together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) with temporary local credentials.
 
 **Source checkout.** [Replace a personal port with a password-protected VPN port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#open-a-password-protected-personal-port) after reviewing the connections that will close. A [Linux home gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#use-a-dedicated-home-gateway) requires an isolated wired segment, a local administrator console and a dedicated machine. Its guard can disconnect every user.
@@ -257,6 +261,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** [Test a Playwright MCP export in Chrome](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#test-the-playwright-mcp-export-in-local-chrome) before sharing it with a local client. Use [local lists with ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#select-from-several-local-provider-lists) or [review proposed replacements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#prepare-a-batch-of-proposals) without changing an account.
 
 **Source checkout.** You can [compare one owned page through two groups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-two-approved-groups) or [prepare paused watches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#prepare-paused-watches) for up to five pages. Review each route, limit and monitoring interval before enabling scheduled requests.
 
@@ -409,6 +415,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** After an interrupted [signed bundle download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#resume-an-interrupted-pair-download), retry with the same approval. For a [Proxmox deployment](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#если-обновление-прервалось), inspect the pending version before choosing recovery or rollback.
 
 **Source checkout.** For a connection problem, check the [approved network and exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#choose-a-private-exit-for-each-trusted-network). Before switching on [DIRECT in a PAC file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#запуск-из-desktop), confirm each name. The destination can see your direct address.
 

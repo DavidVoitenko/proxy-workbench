@@ -1,6 +1,7 @@
 """One-shot developer exports and explicitly confirmed personal user defaults."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -76,6 +77,13 @@ def _settings(tool, port):
 _BROWSER_TOOLS = ('playwright-mcp', 'browser-use')
 
 
+def _playwright_settings(proxy, approved):
+    origins = ';'.join('https://' + host for host in approved)
+    return {'mcpServers': {'workbench-browser': {
+        'command': 'playwright-mcp',
+        'args': ['--isolated', '--proxy-server', proxy, '--allowed-origins', origins]}}}
+
+
 def _browser_profile(tool, selection):
     """Project only a measured personal port's already approved, exact HTTPS host names."""
     from . import proxytool, vpn_devices, vpn_sensitive
@@ -101,10 +109,7 @@ def _browser_profile(tool, selection):
         raise DeveloperExportError('device_denied')
     proxy = f'http://127.0.0.1:{selection.port}'
     if tool == 'playwright-mcp':
-        origins = ';'.join('https://' + host for host in approved)
-        settings = {'mcpServers': {'workbench-browser': {
-            'command': 'playwright-mcp',
-            'args': ['--isolated', '--proxy-server', proxy, '--allowed-origins', origins]}}}
+        settings = _playwright_settings(proxy, approved)
         filename = 'workbench-playwright-mcp.json'
     else:
         settings = {'proxy': {'server': proxy}, 'allowed_domains': approved}
@@ -118,6 +123,24 @@ def _browser_profile(tool, selection):
 
 def _saved(app, payload):
     operation = payload['action']
+    if operation == 'playwright-meter' and set(payload) == {'action', 'access_id'}:
+        # Owner-only preflight. Keep meter identity out of downloadable files.
+        selection = system_proxy_gateway.select(app, allow_public=False)
+        if selection._runner.access_id != payload['access_id']:
+            raise DeveloperExportError('device_denied')
+        profile = _browser_profile('playwright-mcp', selection)
+        usage = selection._owner._listener_usage
+        if usage is None or not usage.controls_port(usage.device, selection._guard):
+            raise DeveloperExportError('device_denied')
+        budget = selection._service.traffic_budget
+        meter = budget.snapshot() if selection._runner._device_only else budget.session_snapshot()
+        if (not meter or meter['limit_bytes'] != usage.limit or meter['exhausted']
+                or selection._service._phone_paused):
+            raise DeveloperExportError('device_denied')
+        selection.probe(selection.port)
+        return dict(content=profile['content'], port=selection.port, limit_bytes=usage.limit,
+                    remaining_bytes=meter['remaining_bytes'],
+                    revision=hashlib.sha256(usage.session.encode('ascii')).hexdigest())
     if operation == 'user-plan' and set(payload) == {'action', 'tools'}:
         tools = payload['tools']
         if (type(tools) is not list or not 1 <= len(tools) <= 5

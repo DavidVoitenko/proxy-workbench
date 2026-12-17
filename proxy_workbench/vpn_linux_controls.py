@@ -1,4 +1,4 @@
-"""Non-elevated Desktop actions on two administrator-installed Linux system units."""
+"""Non-elevated Desktop actions on administrator-installed Linux system units."""
 from __future__ import annotations
 
 import hmac
@@ -17,7 +17,10 @@ from .vpn_exits import VpnError
 from .vpn_wake import NETWORK_HOLDS
 
 
-_COMMANDS = {'start': ('start', status._CORE), 'stop': ('stop', status._CORE), 'release': ('stop', status._GUARD)}
+_COMMANDS = {
+    'start': ('start', status._CORE), 'stop': ('stop', status._CORE), 'release': ('stop', status._GUARD),
+    'homeStart': ('start', status._HOME), 'homeStop': ('stop', status._HOME),
+}
 _ROOT = Path('/etc/systemd/system')
 
 
@@ -43,20 +46,20 @@ def _units():
             info = folder.lstat()
             if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
                 raise VpnError('unavailable')
-    for path in [*files, binary]:
+
+    def record(path):
         info = path.lstat()
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o6022
                 or (path.name == 'personal-default-tun.yaml' and info.st_mode & 0o007)):
             raise VpnError('unavailable')
         stamps.append((info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size))
-    for name in (status._CORE, status._GUARD):
+
+    def unit(name):
         path = _ROOT / name
-        info = path.lstat()
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
-            raise VpnError('unavailable')
+        record(path)
         proc = status._read('systemctl', '--system', '--no-pager', '--no-ask-password', 'show', '--all',
                             '--property=FragmentPath,DropInPaths,NeedDaemonReload,MainPID,InvocationID,'
-                            'UnitFileState,RequiredBy,BoundBy', name)
+                            'UnitFileState,RequiredBy,BoundBy,Wants,BindsTo,PartOf,ConsistsOf', name)
         if proc is None or proc.returncode:
             raise VpnError('unavailable')
         result = unique_fields(line.split('=', 1) for line in proc.stdout.decode('ascii').splitlines())
@@ -64,11 +67,30 @@ def _units():
                 or result.get('NeedDaemonReload') != 'no' or not result.get('MainPID', '').isdecimal()
                 or 'InvocationID' not in result):
             raise VpnError('unavailable')
-        stamps.append((info.st_dev, info.st_ino, info.st_ctime_ns, result['MainPID'], result['InvocationID']))
-        if name == status._GUARD:
-            release = _manual_release(result)
-            stamps.append((result.get('UnitFileState'), result.get('RequiredBy'), result.get('BoundBy')))
-    return stamps, release
+        stamps.append(result)
+        return result
+
+    for path in [*files, binary]:
+        record(path)
+    core = unit(status._CORE)
+    guard = unit(status._GUARD)
+    if 'Wants' not in core or 'BoundBy' not in guard:
+        raise VpnError('unavailable')
+    installed = dict(files=stamps)
+    shared = status._HOME in core['Wants'].split()
+    if shared != (status._HOME in guard['BoundBy'].split()):
+        # Without the whole unit set the start decision cannot name its scope.
+        raise VpnError('unavailable')
+    if shared:
+        home = unit(status._HOME)
+        if (set(home.get('BindsTo', '').split()) != {status._CORE, status._GUARD}
+                or home.get('PartOf') != status._CORE
+                or any(home.get(key) != '' for key in ('RequiredBy', 'BoundBy', 'ConsistsOf'))):
+            raise VpnError('unavailable')
+        for name in ('home-ready.py', 'home.sha256'):
+            record(base / name)
+        installed['home'] = status._unit(status._HOME)[0]
+    return installed, not shared and _manual_release(guard)
 
 
 def _conflict():
@@ -79,15 +101,21 @@ def _conflict():
 
 def _choices(snapshot, delivery):
     actions = []
+    can_start = (not delivery['sleeping'] and delivery['network_online'] is not False
+                 and delivery['network_state'] not in NETWORK_HOLDS)
+    home = snapshot.get('home_unit')
     if snapshot['core'] in ('stopped', 'failed') and snapshot['interface'] == 'missing':
         if snapshot['guard_unit'] == 'active':
             actions.append('release')
-        if (snapshot['guard_unit'] in ('active', 'stopped') and not delivery['sleeping']
-                and delivery['network_online'] is not False and delivery['network_state'] not in NETWORK_HOLDS
-                and not _conflict()):
+        if (snapshot['guard_unit'] in ('active', 'stopped') and can_start
+                and home in (None, 'stopped', 'failed') and not _conflict()):
             actions.append('start')
     elif snapshot['core'] in ('running', 'transition', 'restarting'):
         actions.append('stop')
+    if home == 'active':
+        actions.append('homeStop')
+    elif home in ('stopped', 'failed') and snapshot['ready'] and can_start:
+        actions.append('homeStart')
     return actions
 
 
@@ -122,6 +150,8 @@ class Panel:
         report = status._snapshot()
         try:
             installed, release = _units()
+            if 'home' in installed:
+                report['home_unit'] = installed['home']
             actions = _choices(report, state)
             if 'release' in actions and not release:
                 actions.remove('release')
@@ -132,7 +162,8 @@ class Panel:
             raise VpnError('unavailable') from None
         if host._quitting or preview.closed or not preview.delivery.matches_revision(state['revision']):
             raise VpnError('preview_expired')
-        binding = (installed, state['revision'], report['core'], report['guard_unit'], report['interface'])
+        binding = (installed, state['revision'], report['core'], report['guard_unit'], report['interface'],
+                   report['ipv4'], report['ipv6'])
         if reading:
             token = secrets.token_hex(32)
             self._review = (token, time.monotonic() + 60, actions, binding)

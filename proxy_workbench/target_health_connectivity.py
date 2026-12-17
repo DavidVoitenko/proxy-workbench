@@ -63,12 +63,14 @@ def blocker(row, control, passed, targets):
     return None
 
 
-def timeline(windows, blockers, control_times, seconds):
+def timeline(windows, blockers, control_times, seconds, *, whole_jobs=False):
     """Count controls by saved time, never by the number of paths paired with one GET."""
     result = []
+    controls = []
     for base in windows:
         indices = [i - 1 for i in base['rows']]
         times = {control_times[i] for i in indices} - {None}
+        controls.append(times)
         finding = base['finding']
         reasons = {blockers[i] for i in indices if blockers[i]}
         if finding in ('unknown', 'unstable'):
@@ -85,17 +87,21 @@ def timeline(windows, blockers, control_times, seconds):
 
     # A job can have just one direct check. Accept a repeat in an adjacent
     # window, but never bridge a contradictory window or a long gap.
-    confirmed = set()
+    confirmed = [set() for _ in result]
     for i, window in enumerate(result):
         if window['finding'] != 'device_network':
             continue
         if window['control_times'] >= 2:
-            confirmed.add(i)
+            confirmed[i].update(controls[i])
         if (i and result[i - 1]['finding'] == 'device_network'
-                and window['start_offset_s'] - result[i - 1]['start_offset_s'] <= 2 * seconds):
-            confirmed.update((i - 1, i))
+                and window['start_offset_s'] - result[i - 1]['start_offset_s'] <= 2 * seconds
+                and (not whole_jobs or min(controls[i]) - max(controls[i - 1]) <= 2 * seconds)):
+            for index in (i - 1, i):
+                confirmed[index].update(controls[i - 1], controls[i])
     for i, window in enumerate(result):
-        if i in confirmed:
+        if len(confirmed[i]) >= 2:
+            if whole_jobs:
+                window['supporting_control_times'] = len(confirmed[i])
             window.update(finding='internet_connection', reasons=['dns_tcp_and_all_paths_failed'])
         elif window['finding'] == 'device_network':
             window.update(finding='unknown', reasons=['insufficient_control_times'])
@@ -121,3 +127,39 @@ def from_history(config, history, comparisons, seconds):
                 blockers[position - 1] = blocker(entry['row'], entry['control'], window['finding'] == 'passed',
                                                  targets)
     return timeline(comparisons, blockers, [e.get('control_at') for e in history], seconds)
+
+
+def from_jobs(records, seconds):
+    """One vote per whole job. Preserve gaps and overlap with other jobs' controls."""
+    intervals = []
+    signals = []
+    controls = []
+    for i, record in enumerate(records):
+        direct = record['direct']
+        intervals.append((record['start'], direct or record['end'], i))
+        controls.append(direct)
+        verdict = record['diagnosis']
+        finding = verdict['finding']
+        if finding == 'possible_internet_connection':
+            finding = 'device_network'
+        elif finding == 'target':
+            finding = f"http_{verdict['status']}"
+        elif finding == 'path':
+            finding = 'connection'
+        elif finding == 'unknown':
+            finding = verdict['reason']
+        signals.append(finding)
+
+    groups = health._history_windows(intervals, seconds)
+    origin = min(r['start'] for r in records)
+    offsets = [r['start'] - origin for r in records]
+    windows = health._window_findings(groups, signals, times=offsets)
+    for indices, window in zip(groups, windows):
+        if max(intervals[i][1] for i in indices) - min(intervals[i][0] for i in indices) > seconds:
+            window.update(finding='unknown', reasons=['extended_window'])
+    result = timeline(windows, [None] * len(records), controls, seconds, whole_jobs=True)
+    result['jobs'] = len(records)
+    for window in result['windows']:
+        if len(records) in window['rows']:
+            window['selected'] = True
+    return result

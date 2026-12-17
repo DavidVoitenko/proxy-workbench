@@ -69,9 +69,10 @@ def _check_personal(desk, listener):
 class _Selection:
     """Keep the original runner and server alive as identity witnesses, not just their port."""
 
-    def __init__(self, app, personal):
+    def __init__(self, app, personal, *, require_free_slot=True):
         self._app = app
         self.personal = personal
+        self._require_free_slot = require_free_slot or not personal
         self._owner, self._lock = _owner(app, personal)
         with _locked(self._lock):
             runner = self._owner.listener if personal else self._owner.gateway
@@ -96,7 +97,7 @@ class _Selection:
                  and runner.thread.is_alive() and not runner.lan and not service.bind.lan
                  and not runner.token and not service.token and runner.port == self.port
                  and runner.listen_host == _HOST and service.bind.listen_host == _HOST
-                 and len(service.tasks) < service.max_clients)
+                 and (not self._require_free_slot or len(service.tasks) < service.max_clients))
         sock, = self._server.sockets
         _require(sock.family == socket.AF_INET and sock.getsockname() == (_HOST, self.port)
                  and sock.fileno() == self._fd and self._fd >= 0)

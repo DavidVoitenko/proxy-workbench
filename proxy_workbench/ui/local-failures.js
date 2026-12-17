@@ -221,6 +221,8 @@
         if (overall.finding === 'target') {
           fields.push(t('targetHealth.service', {number:fmt(overall.target + 1)}),
             'HTTP ' + overall.status, text('pairedTarget'));
+        } else if (overall.finding === 'internet_connection') {
+          fields.push(batchLabel('connectionLoss'));
         } else if (overall.finding === 'possible_internet_connection') {
           fields.push(batchLabel('shared_connection'), text('pairedDevice'));
         } else if (overall.finding === 'passed') {
@@ -230,6 +232,15 @@
           if (overall.reason === 'control_missing') fields.push(text('pairedMissing'));
         }
         headline.append(node('strong', '', fields.join(' · ')));
+      }
+      const history = report.connectivity;
+      if (history) {
+        const checks = history.windows.reduce((n, win) => n + win.control_times, 0);
+        const scope = batchLabel('priorScope', {jobs:fmt(history.jobs), checks:fmt(checks)});
+        const delay = history.episodes.at(-1)?.time_to_recovery_s;
+        if (overall.event === 'recovery' && Number.isFinite(delay))
+          headline.append(' ', batchLabel('connectionBack', {seconds:fmt(delay)}));
+        headline.append(node('span', 'hint', ' ' + scope));
       }
       summary.prepend(headline);
     }
@@ -319,20 +330,28 @@
       detail.focus();
       return {current, content};
     }
-    const compare = button(batchLabel('open'), async () => {
+    async function compareJob(earlier) {
       if (compare.disabled || !dialog.open) return;
       const job_id = jobs.value;
-      const {current, content} = openDetail(compare, batchLabel('open'), revision, job_id);
+      const title = batchLabel(earlier ? 'priorJobs' : 'open');
+      const {current, content} = openDetail(compare, title, revision, job_id);
       try {
-        const report = await api(path, {job_id, batch:true}, {timeoutMs:60000});
-        if (current()) content.replaceChildren(batchSummary(report,
+        const body = {job_id, batch:true};
+        if (earlier) body.connectivity = true;
+        const report = await api(path, body, {timeoutMs:60000});
+        if (!current()) return;
+        content.replaceChildren(batchSummary(report,
           item => historyButton({item}, revision, job_id, compare)));
+        if (!earlier && jobs.options.length > 1)
+          content.prepend(button(batchLabel('priorJobs'), () => compareJob(true)));
+        if (earlier && !report.connectivity) content.prepend(node('p', 'hint', text('unknown')));
       } catch (error) {
         if (current()) content.textContent = error?.code === 'batch_unavailable' ? batchLabel('profile') : text('failed');
       } finally {
         if (current()) compare.disabled = false;
       }
-    });
+    }
+    const compare = button(batchLabel('open'), () => compareJob(false));
     compare.id = 'compare-local-job';
     jobActions.append(compare);
     function hideAttempt() {

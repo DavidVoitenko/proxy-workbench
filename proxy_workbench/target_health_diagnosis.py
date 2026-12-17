@@ -150,3 +150,23 @@ def from_history(config, history, comparisons, connectivity):
             details.update(failed_rows=failed)
         review.add(pattern, finding, 'direct_and_peers_agree', **details)
     return review.result()
+
+
+def with_connectivity(selected, result):
+    """Explain the selected job, preserving any earlier incidents in the timeline."""
+    window = next(w for w in result['windows'] if w.get('selected'))
+    if window['finding'] == 'internet_connection':
+        review = Diagnosis()
+        review.add(None, 'internet_connection', window['reasons'][0], event=window['event'],
+                   control_times=window['supporting_control_times'])
+        return review.result()
+    if window['event'] == 'recovery':
+        return dict(selected, event='recovery', reason='all_paths_recovered',
+                    summary='All measured paths and the direct check passed after a shared connection loss.')
+    if len(window['rows']) > 1 and window['finding'] == 'unknown':
+        reason = window['reasons'][0]
+        if reason != 'insufficient_control_times':
+            review = Diagnosis()
+            review.add(None, 'unstable' if reason == 'inconsistent_observations' else 'unknown', reason)
+            return review.result()
+    return selected

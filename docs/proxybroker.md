@@ -24,11 +24,22 @@ local source or account. Use `-v` or `--version` to see the Workbench version.
 | `serve --host 127.0.0.1 --port 8888 --types HTTP -l 10` | Require an approved HTTP account. The pool contains only this account. Supply the vault directory, account, revision and confirmation. |
 | `from proxybroker import Broker` | Launch a trusted queue script with `run`, or use the temporary import inside the owner process. |
 
-Public providers, judges, anonymity levels, DNS blocklist lookups, POST
-checks and network tuning are unsupported. The adapter rejects options
-such as `--provider`, `--judge`, `--lvl`, `--timeout`, `--max-conn`,
+These commands use `python -m proxy_workbench proxybroker` followed by
+the arguments shown. Replace the sample paths and vault selection with
+your own. The port commands require [an approved account](#start-a-personal-port-from-the-cli).
+
+| Working arguments | Effect and differences from ProxyBroker |
+|---|---|
+| `find --file fresh.json --provider west.txt east.list -f txt` | Select checked entries appearing in either local list. No provider fetches. |
+| `--provider west.txt grab --file fresh.json --data - -f json < wanted.txt` | Intersect one local list with redirected input and current results. |
+| `serve --data DATA --account ACCOUNT_ID --revision REVISION --confirm-owner --max-conn 1 --timeout 2` | Admit one TCP client at a time and bound handshake and relay waits. No parallel checks. |
+| `run --file fresh.json --confirm-owner script.py` | The trusted script can use `Broker(queue, providers=['west.txt', 'east.list'])`. |
+
+Public providers, judges, anonymity levels, DNS blocklist lookups and POST
+checks remain unsupported. The adapter rejects `--judge`, `--lvl`,
 `--max-tries`, `--verify-ssl`, `--prefer-connect` and `--backlog`.
-The original package and its modules stay untouched.
+`find` and `grab` reject connection tuning. The original package and
+its modules stay untouched.
 
 ## Read a private collection directly
 
@@ -157,9 +168,11 @@ the whole request, even if other types are valid.
 
 For the CLI, put one entry per line in a private local ASCII file.
 Use `--input-file` (`-i`) alongside the collection arguments above or
-`--file` for Fresh JSON. On `find --file` only, the original
+`--file` for Fresh JSON. On `find --file` or `grab --file`, the original
 `--data addresses.txt` spelling works in place of `-i addresses.txt`.
-Supply one list. In collection mode `--data` names the Workbench directory.
+Use `-i -` or `--data -` to read redirected ASCII input through EOF.
+Interactive input is refused. In collection mode `--data` names the
+Workbench directory, so use `-i` for the list.
 
 ```sh
 python -m proxy_workbench proxybroker find "$@" -i addresses.txt --limit 10
@@ -180,6 +193,28 @@ python -m proxy_workbench proxybroker run "$@" -i addresses.txt examples/proxybr
 - `run -i` and `local_proxybroker(data=...)` apply the selection before
   the script starts. The script can narrow the queue further on each call.
   This filter only affects the adapter. Run trusted scripts only.
+
+### Select from several local provider lists
+
+Use `--provider` after `find` or `grab` with one or more local `.txt` or
+`.list` paths. You can also repeat `--provider FILE` before the command.
+These files follow the address rules above. Supply up to 16 regular files,
+with at most 2 MiB and 1,000 entries **combined**. One invalid file rejects
+the request. Empty files contribute no addresses.
+
+The union of the lists filters the Fresh file or private collection.
+An additional `-i` list or Python `data=` filter narrows that union.
+The adapter preserves result order and applies the limit after filtering.
+Keep the same combined set when resuming a page.
+
+Both Python imports accept `providers=[path1, path2]` at construction.
+The broker reads these lists once. Construct a new broker to reload them.
+In a temporary import the launch selection still applies to every call.
+
+```python
+broker = Broker(queue, file="fresh.json", providers=["west.txt", "east.list"])
+await broker.grab(countries=["DE"], limit=5)
+```
 
 ## Select by recorded latency
 
@@ -298,8 +333,9 @@ For a file or collection, use the following queue operations.
 - Both imports accept wrappers forwarding the original constructor defaults
   in order, as in `Broker(queue, 8, 200, 3, None, None, False, loop)`, or by
   keyword. Only `timeout=8`, `max_conn=200`, `max_tries=3`, `judges=None`,
-  `providers=None` and `verify_ssl=False` are accepted for those six options.
-  They configure no requests and change no certificate policy.
+  `providers=None` or [local lists](#select-from-several-local-provider-lists),
+  and `verify_ssl=False` are accepted for saved results.
+  These configure no requests and change no certificate policy.
 - Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
   or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
   filters by keyword. Positional calls can use
@@ -313,7 +349,7 @@ For a file or collection, use the following queue operations.
   remain with the application. Check `checked_at <= time.time() < valid_until`
   just before use.
 - Disabled defaults such as `data=None`, `post=False`, `strict=False` and
-  `dnsbl=None` are accepted. Custom sources, extra checks,
+  `dnsbl=None` are accepted. Network providers, extra checks,
   anonymity tuples, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
   host must [select a running personal listener](#serve-an-existing-personal-port).
@@ -579,6 +615,16 @@ A missing country fails a country filter. A mismatch returns
 account. It sets no client or request limit. Omit these filters with
 `--list-accounts`.
 
+To limit actual TCP clients, add `--max-conn N` (1–24). Handshakes count.
+An extra client receives HTTP 503. Existing connections keep their slots.
+Account, provider and traffic limits still apply. Use `--timeout S` (1–8
+whole seconds) to bound the complete client handshake, the upstream connect
+attempt, each HTTP response header wait and relay inactivity. Without
+`--timeout` these bounds are 30, 8, 15 and 90 seconds respectively.
+The listener lifetime remains separate. These flags also work before
+`serve`. Supply each at most once and omit both for `--list-accounts`,
+UDP or PAC preview. Limits apply before the CLI opens its socket.
+
 Specify a free port from 1024 to 65535, or omit `--port` for an
 OS-assigned port. A busy port fails without trying another one. The
 first line printed after admission is the local HTTP proxy URL. With
@@ -788,6 +834,18 @@ listener still handles admission, the account, destination rules, provider
 slots, traffic budgets and any device grant. Real client traffic through
 that listener still counts toward its limits. No traffic is produced by
 publishing or monitoring a lease.
+
+With an explicit queue, both Python imports accept
+`Broker(queue, timeout=2, max_conn=1, app=app)` for a personal listener.
+Omit `app=app` in the temporary import. These values affect only this
+lease's `connection()` contexts. A shorter timeout (1–3 whole seconds)
+bounds local connection setup including readiness checks. A limit (1–24)
+counts pending opens and active contexts together. Excess opens raise
+`connection_limit`. The legacy constructor defaults of 8 and 200 leave
+the usual three-second setup bound and gateway limits in place.
+The shared listener, its relay timeouts and clients using a copied URL
+stay under the owner's control. Synchronous scripts without a queue cannot
+set these limits.
 
 Use one dedicated, initially empty `asyncio.Queue` and one producer on
 the same asyncio loop. Pass `port` explicitly with the direct import,

@@ -4,6 +4,11 @@
 
 ## New in the development checkout
 
+For repeated failures, [compare connectivity across saved jobs](target-health.md#check-whether-connectivity-returned)
+before removing an address. [Compare target and exit families](personal-history.md#compare-exit-and-target-families-in-one-run)
+with your own HTTPS echo endpoint. On Linux you can [stop sharing with
+LAN devices](vpn-linux-tun.md#control-home-sharing-in-desktop) while keeping the host tunnel.
+
 Open **Results → Local check failures → Compare the whole job** for a
 [diagnosis across all intervals](target-health.md#read-the-overall-diagnosis).
 If one path failed, open its history from the summary. To maintain a private

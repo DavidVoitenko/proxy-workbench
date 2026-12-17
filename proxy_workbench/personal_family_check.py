@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from contextlib import nullcontext
 from datetime import date
 from functools import partial
 import hashlib
@@ -13,7 +14,7 @@ import time
 
 import httpx
 
-from . import ipv6_pair, personal, personal_check, personal_history_family, personal_recovery
+from . import ipv6_pair, personal, personal_check, personal_check_ipv6, personal_history_family, personal_recovery
 from . import proxytool as engine, secrets as vaults
 from .personal import PersonalError
 
@@ -31,8 +32,10 @@ def action(desk, items, name, body):
             raise PersonalError('invalid_request')
         return personal_history_family.paired_runs(desk._db, items)
     preview = body.get('action') == 'preview'
+    echo = body.get('target_echo', False)
+    fields = _FIELDS if preview else _FIELDS | {'ticket', 'trust_proxies', 'confirm_owned'}
     if (not preview and body.get('action') != 'start'
-            or body.keys() != (_FIELDS if preview else _FIELDS | {'ticket', 'trust_proxies', 'confirm_owned'})):
+            or type(echo) is not bool or body.keys() - {'target_echo'} != fields):
         raise PersonalError('invalid_request')
     if any(item['status'] in ('expired', 'delete_pending') for item in items):
         raise PersonalError('family_selection')
@@ -42,7 +45,7 @@ def action(desk, items, name, body):
     if not preview and (body['trust_proxies'] is not True or body['confirm_owned'] != values):
         raise PersonalError('family_stale')
     try:
-        configs = ipv6_pair.configs_for(*values, values if preview else body['confirm_owned'])
+        configs = ipv6_pair.configs_for(*values, values if preview else body['confirm_owned'], target_echo=echo)
     except ValueError:
         raise PersonalError('family_target') from None
     personal_recovery.check_delay(desk, items, configs[0])
@@ -50,13 +53,13 @@ def action(desk, items, name, body):
     if rules.error or rules.invalid:
         raise PersonalError('invalid_denylist')
     bindings = [(row['storage'], row['id'], row['revision'], row['proxy']) for row in items]
-    scope = hashlib.sha256(json.dumps([bindings, values]).encode()).digest()
+    scope = hashlib.sha256(json.dumps([bindings, values, echo]).encode()).digest()
     v6 = configs[1]['targets'][0]['ipv6_pin']['address']
     code = hashlib.sha256(json.dumps([*values[:2], v6]).encode()).hexdigest()[:12]
     if preview:
         ticket = secrets.token_hex(16)
         desk._family_preview = ticket, scope, time.monotonic() + personal.PREVIEW_SECONDS
-        return dict(ticket=ticket, code=code, requests=2 * len(items))
+        return dict(ticket=ticket, code=code, requests=2 * len(items), target_echo=echo)
     plan, desk._family_preview = desk._family_preview, None
     if not plan or body['ticket'] != plan[0] or scope != plan[1] or time.monotonic() >= plan[2]:
         raise PersonalError('family_stale')
@@ -134,9 +137,13 @@ async def _check(desk, items, configs, rules):
                     store = desk._store(item['storage'])
                     access = desk._access(store, item)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
-                stop = await _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules)
+                with personal_check_ipv6.PairNetwork(queue.run) if configs[0]['exit_lookup'] else nullcontext() as path:
+                    stop = await _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules, path)
                 with desk.lock:
                     desk.progress['checked'] += 1
+                    if path and path.changed:
+                        desk.progress['error'] = 'network_uncertain'
+                        return
                 if stop:
                     return
             finally:
@@ -167,13 +174,16 @@ async def _check(desk, items, configs, rules):
                                      proxy_pause=detail.get('proxy_status'))
 
 
-async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules):
-    def save(version, status, ms=None, size=0):
+async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules, path):
+    def save(version, status, ms=None, size=0, observed=None):
         with desk.lock:
             if desk.closed:
                 return
+            echo = None
+            if path:
+                echo = (observed if status == 'passed' else None, path.proof(1 if version == 4 else 2))
             personal_history_family.save_attempt(store.conn, item, queue.run, queue.started, queue.code,
-                                                 version, status, ms, size)
+                                                 version, status, ms, size, echo=echo)
             if item['storage'] == 'file':
                 desk._save_file()
 
@@ -197,7 +207,7 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
         return False
 
     for version, config in zip((4, 6), configs):
-        if desk.stop.is_set() or limiter.backoff:
+        if desk.stop.is_set() or limiter.backoff or path and path.changed:
             return True
         if item['storage'] == 'file':
             with desk.lock:
@@ -206,7 +216,7 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
         refusal = None
         try:
             result = await personal_check._single(store, access, endpoint, config, limiter, rules, address=address)
-            state, ms, _, status, size, _ = result
+            state, ms, _, status, size, observed = result
             lesson = getattr(result, 'lesson', None) or {}
             if lesson.get('status') in (401, 403, 451) and not lesson.get('proxy_status'):
                 refusal = lesson['status']
@@ -218,8 +228,8 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
             raise
         except (OSError, httpx.TransportError) as exc:
             status = 'timeout' if isinstance(exc, (TimeoutError, httpx.TimeoutException)) else 'unknown'
-            ms, size = None, 0
-        save(version, status, ms, size)
+            ms, size, observed = None, 0, None
+        save(version, status, ms, size, observed)
         if refusal or limiter.backoff or status in ('target_unavailable', 'network_down', 'blocked', 'verification_required'):
             with desk.lock:
                 desk.progress['error'] = 'network_down' if status == 'network_down' else 'target_unavailable'

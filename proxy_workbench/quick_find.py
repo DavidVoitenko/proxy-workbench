@@ -8,6 +8,7 @@ import json
 import math
 from os.path import commonprefix
 import re
+import sqlite3
 import sys
 import time
 
@@ -234,20 +235,55 @@ def _policy(wb, config, minimum):
     return policy, denylist
 
 
+def _cached_rows(conn, identity, window, fields, *, valid_after=None):
+    """Use the same indexed scope for deadline hints and full measurements."""
+    marks, ids = window
+    sql = f"""SELECT {fields} FROM results r
+              WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
+              AND r.access_id=? AND r.access_revision=? AND r.endpoint_id IN ({marks})"""
+    params = (identity.profile_id, identity.profile_id, identity.profile_revision,
+              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision, *ids)
+    if valid_after is not None:
+        sql += engine._KEEP_POSSIBLY_FRESH
+        params += (valid_after - 1,)
+    return conn.execute(sql, params)
+
+
+def _deadline_order(conn, identity, members, valid_after, started, timeout):
+    """Rank the approved prefix by lifetime, without trusting the SQL column."""
+    # SQLite's -> preserves the JSON number spelling. Comparing json_extract
+    # REALs could lose close ties to Python float rounding. An ambiguous key,
+    # missing TTL (legacy backfill) or undecodable value has no safe bound:
+    # read it first, through the ordinary admission path.
+    fields = """r.endpoint_id, CAST(r.payload AS BLOB),
+                CASE WHEN json_valid(r.payload)
+                     THEN CAST(r.payload -> '$.valid_until' AS BLOB) END"""
+    ranked = []
+    ids = list(members)
+    for start in range(0, len(ids), 400):
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        page = ids[start:start + 400]
+        window = (','.join('?' * len(page)), page)
+        for endpoint, raw, token in _cached_rows(conn, identity, window, fields):
+            until = None
+            if (token and len(token) <= 32 and token[:1].isdigit()
+                    and b'\\' not in raw and raw.count(b'"valid_until"') == 1):
+                until = core._number(float(token))
+            if until is None or until > valid_after:
+                ranked.append((-(until or math.inf), members[endpoint], endpoint))
+    ranked.sort()
+    return ranked
+
+
 def _cached_measurements(conn, identity, members, window, valid_after, *, compact=True):
     """The current result key has at most one row per selected endpoint."""
-    marks, ids = window
     # The same read transaction already bound each ID to its canonical
     # address and checked membership, origin and access in _cached_candidates.
     summary = engine._MEASUREMENT_SUMMARY if compact else 'NULL'
-    sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {summary}
-              FROM results r WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
-              AND r.access_id=? AND r.access_revision=? AND r.endpoint_id IN ({marks})
-              {engine._KEEP_POSSIBLY_FRESH}"""
-    params = (identity.profile_id, identity.profile_id, identity.profile_revision,
-              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision, *ids, valid_after - 1)
+    fields = f'r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {summary}'
     long_digits = engine._long_integer_pattern()
-    for address, raw, endpoint, short in conn.execute(sql, params):
+    for address, raw, endpoint, short in _cached_rows(conn, identity, window, fields, valid_after=valid_after):
         if raw is None or members.get(endpoint) != address:
             continue
         try:
@@ -368,18 +404,30 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
                 raise Refusal('deadline')
             return None
         members, selected = _cached_candidates(wb.conn, args, countries, geo, cap)
-        candidates = list(members)
         now = wb.clock()
         # Older keys can have several jobs per endpoint. Let the shared
         # reader resolve their recency before comparing any deadlines.
         unique = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
+        # Polls must also notice future observations among losing addresses.
+        ranked = None
+        if (unique and poll is None and sqlite3.sqlite_version_info >= (3, 38)
+                and len(members) >= max(400, args.want * 4)):
+            ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout)
+            candidates = [row[2] for row in ranked]
+        else:
+            candidates = list(members)
         best = []
-        for start in range(0, len(candidates), 400):
+        step = 64 if ranked is not None else 400
+        for start in range(0, len(candidates), step):
             if time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
-            ids = candidates[start:start + 400]
-            window = (','.join('?' for _ in ids), ids)
             cutoff = best[-1]['valid_until'] if len(best) == args.want else None
+            if ranked is not None and cutoff is not None:
+                if ranked[start][:2] >= (-cutoff, best[-1]['proxy']):
+                    break
+                cutoff = None  # An earlier ambiguous row need not win an address tie.
+            ids = candidates[start:start + step]
+            window = (','.join('?' for _ in ids), ids)
             rows = _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
                             members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
                             min_valid_seconds=min_valid_seconds,
@@ -393,7 +441,7 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         missing = args.want - len(items)
         return dict(cached_only=True, collection_id=args.collection, profile_id=args.profile,
                     profile_revision=args.profile_revision, requested=args.want, found=len(items),
-                    missing=missing, goal_met=not missing, eligible=len(candidates), max_items=cap,
+                    missing=missing, goal_met=not missing, eligible=len(members), max_items=cap,
                     min_valid_seconds=min_valid_seconds, reused=len(items), requests=0, bytes=0,
                     elapsed_s=round(time.monotonic() - started, 3), as_of=at, items=items)
     finally:

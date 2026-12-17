@@ -608,7 +608,15 @@ class _PrivateGateway(gateway.Gateway):
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
-                 device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None, protected=False):
+                 device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None,
+                 protected=False, client_timeout=None, client_limit=None):
+        if client_timeout is not None or client_limit is not None:
+            if (udp_associate is not None or network_handoff is not None or protected
+                    or client_timeout is not None and (type(client_timeout) is not int or not 1 <= client_timeout <= 8)
+                    or client_limit is not None and (type(client_limit) is not int or not 1 <= client_limit <= 24)):
+                raise ValueError('invalid_client_limits')
+        self._client_timeout = client_timeout
+        self._client_limit = client_limit
         if type(protected) is not bool or protected and (
                 port != 0 or network_handoff is not None or udp_associate is not None or grant_guard is not None):
             raise ValueError('incompatible_private_port')
@@ -667,6 +675,15 @@ class PersonalListener(gateway.Background):
             if self.protected_binding is not None and not token:
                 raise ValueError('missing_local_password')
             server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, client_token=token, **options)
+            # Configure the new service before binding even a predictable
+            # fixed port. No already-running listener is ever modified.
+            if self._client_limit is not None:
+                server_gateway.max_clients = self._client_limit
+            if self._client_timeout is not None:
+                server_gateway.handshake_timeout = self._client_timeout
+                server_gateway.connect_timeout = self._client_timeout
+                server_gateway.response_timeout = self._client_timeout
+                server_gateway.idle_timeout = self._client_timeout
         else:
             from .personal_udp import UdpGateway
             server_gateway = await asyncio.to_thread(UdpGateway, data, bind, approval=self._udp_associate, **options)

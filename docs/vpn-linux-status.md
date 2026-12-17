@@ -20,6 +20,10 @@ run `proxy-workbench vpn-policy linux-status --home`. The report adds
 `home_unit` and requires that unit to be active for `ready`. Add
 `--verify-firewall` to require a recent matching snapshot too. Test a real
 client separately. The command does not check the client's routes or DNS.
+To operate the sharing service independently, use [the installed tunnel
+panel](vpn-linux-tun.md#control-home-sharing-in-desktop). The panel shows
+the host route and sharing service separately. The CLI with `--home`
+combines them into one `ready` value.
 
 A successful default check looks like this.
 

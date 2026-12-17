@@ -108,9 +108,17 @@ You can leave the panel closed. Applications must reconnect to the same
 local port once it resumes.
 
 The host must no longer report a missing route, a login page or limited
-access. NetworkManager can supply fresh evidence automatically. On Mac
-and Windows, check the connection and confirm **I am online without a
-sign-in page** again. A file observer needs both a higher sequence number
+access. On Linux, finish Wi-Fi sign-in yourself. Leave **Watch NetworkManager**
+running. With automatic return already approved, Desktop rechecks the
+connection without asking you to confirm sign-in. A portal on either
+default IP family keeps the port paused even when the overall status
+shows full access. If the full-access notification was missed during sleep,
+Desktop can [reread NetworkManager's local status](vpn-wake.md#events-and-limits).
+The watcher still needs two matching readings of the approved connection,
+with full access on every default family. A manual pause remains in effect.
+
+On Mac and Windows, check the connection after a portal and confirm
+**I am online without a sign-in page** again. A file observer needs both a higher sequence number
 and a reading taken after the event. Waiting never extends the original
 hour or resets the traffic allowance. [Device subscription links](vpn-wake.md)
 stay revoked even when the gateway resumes.

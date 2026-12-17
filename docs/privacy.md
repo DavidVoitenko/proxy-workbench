@@ -17,6 +17,14 @@ the configured collection under approved rules and limits. [Crawlee](crawlee.md)
 uses the selected personal port. The target and proxy can record these
 requests. Review the permitted names, credentials and traffic budget.
 
+The optional [exit family comparison](personal-history.md) reads the IP
+from your own HTTPS service in the two existing responses. It keeps the IP
+family and a run-specific local route tag. It does not store the returned
+IP or body in the pair history. [Comparing saved jobs](target-health.md)
+does not issue new requests. A [Playwright export check](mcp-status.md)
+uses real Chrome and contacts the explicitly approved page through a
+metered personal port. Never share the session input or export.
+
 The [monitor setup](change-monitor.md) checks your approved pages and
 saves their URLs locally. It rejects `changedetection.io` share imports.
 Keep the datastore private. After you unpause a watch, its own scheduler

@@ -138,18 +138,62 @@ leave the cause unresolved.
 The authenticated Desktop request is `POST /api/results/local-failures`
 with only `{"job_id":"job-0123456789abcdef","batch":true}`. If the job
 has left the recent list, refresh and select another job. If the original
-service rules are missing, choose a job with saved URL rules. The reply
-uses the same anonymous report as the CLI. To compare in a terminal,
-use the latest eligible check or name one.
+service rules are missing, choose a job with saved URL rules. Desktop
+starts with one queue. When several jobs are available, choose **Compare
+connectivity across saved jobs** for the selected job and earlier checks.
+The report shows how many jobs and independent control times contributed.
+This request adds `"connectivity":true` to the same body. The CLI includes
+this comparison automatically. Use the latest eligible check or name one.
 
 ```sh
 python -m proxy_workbench service-evidence --data ./data --batch
 python -m proxy_workbench service-evidence --data ./data --batch --job-id job-0123456789abcdef
 ```
 
-This mode reads the entire original queue in one SQLite snapshot. It uses
-only the job's saved direct check. Omit `--item`, `--recovery` and external
-control options. No requests are sent and no results or selections change.
+Point `--data` at the directory containing `proxies.sqlite3`. Omit `--item`,
+`--recovery` and external control options. The command reads the queues
+and their own saved direct checks in one SQLite snapshot. It sends no
+requests and changes no results or selections.
+
+#### Check whether connectivity returned
+
+Use the first command above or the comparison button in Desktop after
+two or more checks of the public base.
+For each job, the [independent control](#pair-a-saved-direct-control)
+must have been saved while the original measurements were fresh.
+A single control shared by 30 addresses still counts once. The addresses
+and order can change between jobs. Each complete queue must independently
+meet the [coverage requirements](#check-for-a-shared-internet-connection-failure).
+
+For example, suppose all paths, DNS, TCP and the direct GET failed in
+two checks 100 seconds apart, each with its own control five seconds later.
+The second job reports `diagnosis.finding: internet_connection` and
+`control_times: 2`. A clean check at 200 seconds, including a successful
+control, gives `diagnosis.finding: passed` and `diagnosis.event: recovery`.
+The original episode remains in `connectivity.episodes` with
+`time_to_recovery_s: 200`. That is the time to the first observed
+recovery. A second confirmed loss appears as `recurrence`.
+
+The top-level queue counts and `windows` always describe the selected job.
+When available, `connectivity` compares that job with earlier jobs from
+the same profile ID and revision among the 20 most recently created
+eligible jobs. Use `--job-id` to stop at a particular job. Each numbered
+entry in `connectivity.windows[].rows` refers to a job in creation order
+starting at 1. The selected window has `selected: true`. Windows are
+ordered by measurement time, with offsets based on the first measurement
+of each job. Each row must match the profile's network ID and mode.
+The network ID cannot detect a physical change of network.
+
+Two distinct control times must agree within one 60-second window or
+two adjacent qualifying windows. In the latter case the window starts
+and the nearest pair of controls must each be at most 120 seconds apart.
+`supporting_control_times` includes the adjacent evidence. Contradictions
+in a window, intervals spanning more than 60 seconds and missing or stale
+controls prevent confirmation there. A timed gap breaks the sequence.
+If an earlier queue has untimed items or ends after the selected evidence,
+`connectivity.stopped_at` explains why the search stopped. An untimed
+selected queue cannot support a history. A lone job without a comparison
+keeps its original diagnosis.
 
 #### Read the overall diagnosis
 
@@ -164,12 +208,12 @@ command never removes a proxy or changes a route.
 | `target` | Every path and the matching direct check received the same rejected 502, 503 or 504. Other services passed. Check the service and gateway logs for `status` and zero-based `target`. |
 | `path` | Only one proxy path failed across services. Other paths and the direct check passed. Inspect the original one-based `failed_item` with `--item N --recovery --peers` in place of `--batch`. A history file gives `failed_rows` from the last window instead. |
 | `possible_internet_connection` | All measured paths failed, as did DNS, TCP and the direct request. Check the device connection first. One job can record only one direct check, even when many rows match it. |
-| `internet_connection` | A history file meets the [stricter connectivity requirements](#check-for-a-shared-internet-connection-failure), including at least two distinct control times. Check the device and local network before reviewing individual proxies. |
+| `internet_connection` | Saved jobs or a history file meet the [stricter connectivity requirements](#check-for-a-shared-internet-connection-failure), including at least two distinct control times. Check the device and local network before reviewing individual proxies. |
 | `passed` | All measured paths and the direct check passed. |
 | `unstable` | The observations changed or disagree. Compare windows before attributing a cause. |
 | `unknown` | Check `reason` and individual windows for incomplete records, insufficient coverage, conflicting summaries or missing, stale or contradictory direct checks. |
 
-The diagnosis includes earlier windows even when their details were
+Within a job the diagnosis includes earlier windows even when their details were
 omitted. A change of gateway status, failing service or affected path
 prevents a single attribution. A successful last window cannot erase
 earlier failures. When the evidence is mixed or incomplete,
@@ -177,8 +221,8 @@ earlier failures. When the evidence is mixed or incomplete,
 An untimed gap leaves the overall cause unknown. A control must fit each
 window it supports. The direct HTTP checks are GETs. In a history file,
 a matching profile with a different method or custom headers cannot
-establish a cause. `control_times`, when shown, counts distinct times
-in the last window. These checks cannot prove an IP ban, a filtering
+establish a cause. In the diagnosis, `control_times` counts distinct
+times supporting the finding. These checks cannot prove an IP ban, a filtering
 policy or an outage across the wider internet.
 
 #### Read the individual windows
@@ -460,14 +504,16 @@ whether the device changed networks.
 ### Check for a shared internet connection failure
 
 If every service failed, first check whether the device could connect
-directly. Run either command against saved data. Both work offline.
+directly. These commands work offline on saved data.
 
 ```sh
+python -m proxy_workbench service-evidence --data ./data --batch
 python -m proxy_workbench service-evidence --data ./data --item 4 --recovery --peers
 python -m proxy_workbench service-evidence --file ./history.json
 ```
 
-For a local job read `peers.connectivity.windows`. For a [version 2
+For [whole jobs](#check-whether-connectivity-returned) read `connectivity.windows`.
+For one address read `peers.connectivity.windows`. For a [version 2
 file](#review-incidents-and-recovery) read `connectivity.windows`.
 Each entry uses the row numbers and time offsets of the corresponding
 peer window or file comparison.

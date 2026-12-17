@@ -318,11 +318,18 @@ def clear_candidate(candidate, digest):
     candidate.unlink(missing_ok=True)
 
 
-def restore(unit, journal, candidate, failure):
-    """Replay the same compensation after either an ordinary error or a killed helper."""
+def deployment_record(journal):
     record = re.fullmatch(r'(-|[0-9a-f]{64}) ([0-9a-f]{64}) ([01]) ([01])\n', read_record(journal))
     if not record:
         raise ValueError('invalid deployment record')
+    return record
+
+
+def restore(unit, journal, candidate, failure, expected=None):
+    """Replay the same compensation after either an ordinary error or a killed helper."""
+    record = deployment_record(journal)
+    if expected is not None and record[2] != expected:
+        raise ValueError('unexpected recovery candidate')
     previous = None if record[1] == '-' else record[1]
     # A recovery-only request can carry an entirely different bundle.
     recovery = dict(previous=previous, candidate=record[2], failure=failure)
@@ -363,9 +370,13 @@ def restore(unit, journal, candidate, failure):
     return dict(status='restored', current=previous, enabled=enabled, ready=running, **recovery)
 
 
-def managed(action, digest):
+def managed(action, digest, expected=None):
     previous = current_digest()
-    if action not in ('status', 'deploy') and previous != digest:
+    rollback = action == 'rollback-managed'
+    if rollback:
+        if not expected or not DIGEST.fullmatch(expected) or previous not in (expected, digest):
+            raise ValueError('release changed')
+    elif action not in ('status', 'deploy', 'recover') and previous != digest:
         raise ValueError('release changed')
     journal = BASE / '.deploy.pending'
     pending = os.path.lexists(journal)
@@ -379,9 +390,11 @@ def managed(action, digest):
     while action == 'deploy' and not (runtime / 'bus').is_socket() and time.monotonic() < deadline:
         time.sleep(0.25)
     private(runtime)
-    if action == 'deploy':
+    if action == 'deploy' or rollback:
         control('daemon-reload')
     candidate = runtime / 'proxy-workbench.candidate'
+    if action == 'recover':
+        return restore(unit, journal, candidate, 'pending', expected=digest)
     if action == 'deploy' and pending:
         return restore(unit, journal, candidate, 'pending')
     state, enabled, pid = service_info(unit)
@@ -396,17 +409,26 @@ def managed(action, digest):
         result = report()
         if pending:
             result['recovery_pending'] = True
+            try:
+                result['candidate'] = deployment_record(journal)[2]
+            except (OSError, ValueError):
+                pass  # Still expose the pending state if the journal is damaged.
         return result
     if action in ('stop', 'enable', 'disable'):
         control(action, UNIT)
         return report()
+    if rollback and state != 'active':
+        raise ValueError('managed rollback requires an active service')
     prepare(digest)
     if action in ('start', 'restart'):
         control(action, UNIT)
         wait_ready(unit, digest)
         return report()
-    if action != 'deploy' or state in ('activating', 'deactivating'):
+    if not rollback and (action != 'deploy' or state in ('activating', 'deactivating')):
         raise ValueError('unstable service state')
+    if previous == digest and rollback:
+        # A retry after a lost reply must never start another switch.
+        return report()
     if previous == digest and state == 'active' and ready(digest, pid):
         if not enabled:
             control('enable', UNIT)
@@ -417,6 +439,7 @@ def managed(action, digest):
     # the durable pointer (including the next boot) still selects the old code.
     if os.path.lexists(candidate) or (state == 'active' and not previous):
         raise ValueError('unexpected service state')
+    target_enabled = enabled if rollback else True
     write_once(journal, f"{previous or '-'} {digest} {int(state == 'active')} {int(enabled)}\n")
     sync_base()
     failure = 'start'
@@ -426,11 +449,11 @@ def managed(action, digest):
         failure = 'readiness'
         wait_ready(unit, digest)
         failure = 'activation'
-        if not enabled:
+        if target_enabled and not enabled:
             control('enable', UNIT)
         publish(digest)
         result = report()
-        if not result['ready'] or not result['enabled']:
+        if result['current'] != digest or not result['ready'] or result['enabled'] != target_enabled:
             raise ValueError('activation failed')
         clear_candidate(candidate, digest)
         sync_base()
@@ -491,10 +514,16 @@ def dispatch(action, digest, source):
     with os.fdopen(os.open(BASE / '.management.lock', flags, 0o600), 'r+b') as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if os.path.lexists(BASE / '.deploy.pending'):
+            if action == 'recover':
+                return managed(action, digest)
             if action in ('stage', 'deploy'):
                 # Recover before validating or running another candidate.
                 return managed('deploy', digest)
             raise ValueError('deployment recovery required')
+        if action == 'recover':
+            raise ValueError('no pending deployment')
+        if action == 'rollback-managed':
+            return managed(action, digest, expected=str(source))
         if action == 'stage':
             prepare(digest, source)
             return {'staged': digest}

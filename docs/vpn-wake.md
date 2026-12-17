@@ -40,12 +40,13 @@ automatic return. The Windows hint applies only to the existing port.
 It cannot confirm connectivity for a schedule, subscription or new port.
 
 On Linux, leave Desktop and the NetworkManager watcher running. You can
-close the browser. After completing Wi-Fi sign-in, wait for full access
-and a local route. Desktop checks the current connection against your
-approved return networks. An unfamiliar access point keeps the port paused.
-When the approved connection returns, applications can reconnect to the
-same port with the remaining allowance. If the network changes during
-a grant check, Desktop discards that approval and checks again.
+close the browser. Complete any Wi-Fi sign-in yourself. With **Allow
+automatic return** already confirmed, you do not need to approve the port
+again after sign-in. Desktop waits for full access, a local route and a
+fresh match to a selected return network. An unfamiliar access point or a
+portal on either default IP family keeps the port paused. Applications can
+reconnect to the same port with the remaining allowance. If the network
+changes during a grant check, Desktop discards that approval and checks again.
 
 To replace a subscription, wait for wake, unlock the vault if needed and open **Sources →
 VPN setup**. Leave the panel visible. It checks Desktop's local network
@@ -196,6 +197,16 @@ browser. It uses whichever services are already running and starts neither.
   recovery reports during bursts but pauses immediately on another change.
   It checks the current local route on wake and on a positive system report.
   Desktop does not request a connectivity check or save device identifiers.
+- A change in IPv4 or IPv6 connectivity on a device also interrupts
+  delivery, even when the overall status stays the same. This can include
+  a secondary adapter. Only the opted-in NetworkManager watcher identifies
+  the primary network and checks each default IP family for port return.
+- If the full-access notification was missed during sleep, Desktop can
+  recover while waiting for full access. It rereads three cached properties
+  on the local bus at most once every five seconds while awake. Connectivity
+  checking must be enabled, the primary connection must still match and
+  NetworkManager must report full access. A new power or network event
+  invalidates an unfinished read. No request goes to the sign-in page.
 - After a portal or limited-access report, Desktop blocks new and replacement
   links, invitations and renewals until it receives full connectivity on a
   valid primary connection. An unknown result, a local address, waking up

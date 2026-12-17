@@ -254,7 +254,8 @@ in step 1 above. The command uses `$DATA/asset-publisher.pub` and
 1. Preview the exact release. Omit both `--mirror` options for offline
    review. With approved mirrors, preview downloads the complete release
    only if its folder is missing. A damaged local copy blocks the update.
-   Preview leaves the active selection unchanged.
+   Preview leaves the active selection unchanged. For unreliable connections,
+   [enable resume](#resume-an-interrupted-pair-download) on the first attempt.
 
    ```sh
    proxy-workbench asset-catalog update-bundles --data "$DATA" --version 8 \
@@ -285,6 +286,43 @@ private, unfinished staging folders. A cached release is verified again.
 the plan again before confirming. For `install_plan_mismatch`, check who
 changed the selection and repeat the preview. Never combine approval
 hashes from different releases or workspaces.
+
+### Resume an interrupted pair download
+
+Add `--resume` to the **first** mirror preview to keep complete files
+between attempts. Use the same independent version and manifest digest,
+trusted key and approved mirrors as above. Repeat this command after a
+connection failure or interruption.
+
+```sh
+proxy-workbench asset-catalog update-bundles --data "$DATA" --version 8 \
+  --confirm-sha256 "$CATALOG_SHA256" --preview --resume \
+  --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket
+```
+
+The client saves the signed manifest and signature together under
+`$DATA/signed-assets/.pwb-resume-<catalog_sha256>` after verifying both
+bundle declarations. Each complete data file is saved after checking its
+size, SHA-256 and format. Keep this folder private. It cannot be selected
+as an `@signed` release.
+
+On retry, the client checks the version history, signature, manifest
+digest, expiry and saved files again. Only missing files are requested,
+starting with the first listed mirror. An interrupted file starts from
+byte zero. Once the full release passes verification, the folder becomes
+`v8` in one rename. Check `reused_assets` for the data files read locally.
+An existing complete release needs no download.
+
+Continue with [step 2](#update-both-bundles-together) to review and confirm
+offline. Omit `--resume` and all mirrors from confirmation. A failed
+download leaves the previous selection intact. If confirmation itself
+was interrupted, repeat the preview and check `current` before retrying.
+
+For a failed check, stop and confirm the key, digest and files independently.
+An unexpected file, including a temporary file left by a crash during a
+disk write, blocks reuse. After resolving the cause, omit `--resume` for a
+fresh download. This leaves the partial folder in place. Never use its
+files directly or replace a published version with it.
 
 ### Roll back a bundle selection
 

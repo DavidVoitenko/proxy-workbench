@@ -71,6 +71,9 @@ def _read(path, public):
 def update(args):
     """Optionally fill an empty cache slot, then review or apply the exact local pair."""
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
+    if args.resume:
+        _require(args.preview, 'preview_required')
+        _require(args.mirror, 'invalid_mirrors')
     if not args.preview:
         _require(args.mirror is None, 'preview_required')
         _require(_digest(args.select_bundles), 'invalid_digest')
@@ -78,17 +81,21 @@ def update(args):
     public = pipx_mirror._key(cache, key)
     root = dist._local(cache / f'v{args.version}')
     pins = dict(version=args.version, confirm_sha256=args.confirm_sha256, public_key_file=key)
+    fetched = None
     if args.mirror and not root.exists():
         state = _read(target, public)
         _require(not state or args.version > state['highest'], 'version_not_newer')
         fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror, **pins)
-        catalog._fetch(fetch, required=_KINDS)
+        fetched = catalog._fetch(fetch, required=_KINDS, resume=args.resume)
     dist._safe(cache.lstat(), directory=True)
     dist._safe(dist._local(root).lstat(), directory=True)
     verify = SimpleNamespace(command='verify', directory=root, bundles=target.parent, pair=True,
                              preview=args.preview, select_bundles=args.select_bundles,
                              data=None, db=None, country=None, target=None, **pins)
-    return catalog._verify(root, public, verify)
+    result = catalog._verify(root, public, verify)
+    if args.resume:
+        result['reused_assets'] = fetched['reused_assets'] if fetched else sorted(result['assets'])
+    return result
 
 
 def _changes(cache, public, active, doc):
