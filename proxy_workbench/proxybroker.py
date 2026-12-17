@@ -1,9 +1,9 @@
-"""ProxyBroker-style queues for local exports and a running personal Workbench listener."""
+"""ProxyBroker-style queues for local Workbench results and a running personal listener."""
 from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, closing, contextmanager
 from dataclasses import dataclass
 import hashlib
 import json
@@ -14,7 +14,7 @@ import stat
 import struct
 import sys
 import time
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import NamedTuple
 
 from . import core, personal
@@ -95,6 +95,22 @@ def _local_path(file):
         raise BrokerError('invalid_file') from None
 
 
+def _proxy(uri, country, checked, until, latency=None):
+    if (type(uri) is not str or not uri.isascii() or '@' in uri or '%' in uri or contains_credential(uri)
+            or country is not None and (type(country) is not str or not _COUNTRY.fullmatch(country))
+            or not _number(checked) or not _number(until) or not 0 < checked < until < 253402300800
+            or latency is not None and not _number(latency)):
+        raise ValueError
+    entry = personal.parse_entry(uri)
+    endpoint = entry.endpoint
+    if (entry.username is not None or entry.password is not None or uri != endpoint.canonical
+            or endpoint.scheme.upper() not in _TYPES):
+        raise ValueError
+    return Proxy(endpoint.host, endpoint.port, endpoint.scheme, Geo(country),
+                 None if latency is None else latency / 1000, checked,
+                 min(until, checked + core.DEFAULT_MAX_AGE_SECONDS))
+
+
 def _read(file):
     try:
         raw = read_export(_local_path(file))
@@ -108,27 +124,113 @@ def _read(file):
         for row in rows:
             if type(row) is not dict or row.keys() != _FIELDS:
                 raise ValueError
-            uri, country = row['proxy'], row['country']
-            checked, until = row['checked_at'], row['valid_until']
-            latency, quality = row['latency_ms'], row['min_target_reliability']
-            if (type(uri) is not str or not uri.isascii() or '@' in uri or '%' in uri or contains_credential(uri)
-                    or country is not None and (type(country) is not str or not _COUNTRY.fullmatch(country))
-                    or not _number(checked) or not _number(until) or not 0 < checked < until < 253402300800
-                    or latency is not None and not _number(latency)
-                    or quality is not None and (not _number(quality) or quality > 1)):
-                raise ValueError
-            entry = personal.parse_entry(uri)
-            endpoint = entry.endpoint
-            if (entry.username is not None or entry.password is not None or uri != endpoint.canonical
-                    or endpoint.scheme.upper() not in _TYPES):
+            proxy = _proxy(row['proxy'], row['country'], row['checked_at'], row['valid_until'], row['latency_ms'])
+            quality = row['min_target_reliability']
+            if quality is not None and (not _number(quality) or quality > 1):
                 raise ValueError
             if quality:
-                result.append(Proxy(endpoint.host, endpoint.port, endpoint.scheme, Geo(country),
-                                    None if latency is None else latency / 1000, checked,
-                                    min(until, checked + core.DEFAULT_MAX_AGE_SECONDS)))
+                result.append(proxy)
         return raw, result
     except (ValueError, TypeError, RecursionError, personal.PersonalError):
         raise BrokerError('invalid_results') from None
+
+
+def _valid_scope(identifier, revision):
+    return (type(identifier) is str and re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}', identifier)
+            and not contains_credential(identifier) and type(revision) is int and 1 <= revision < 2**31)
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class PrivateCollection:
+    """One explicit, revision-pinned source of saved Workbench results."""
+
+    data: str | os.PathLike
+    collection: str
+    collection_revision: int
+    profile: str
+    profile_revision: int
+
+    def __post_init__(self):
+        if (not _valid_scope(self.collection, self.collection_revision)
+                or not _valid_scope(self.profile, self.profile_revision) or self.profile == 'unprofiled'):
+            raise BrokerError('invalid_scope')
+        # A trusted legacy program may change its working directory before find().
+        from .source_assessment import Refusal, _local
+        try:
+            object.__setattr__(self, 'data', _local(os.fspath(self.data)))
+        except (OSError, ValueError, TypeError, AttributeError, Refusal):
+            raise BrokerError('invalid_database') from None
+
+
+@contextmanager
+def _database(directory):
+    from . import db, proxytool
+    from .source_assessment import _local
+    try:
+        data = _local(os.fspath(directory)).resolve()
+        path = data / db.DB_FILENAME
+        if path.is_symlink() or not path.is_file():
+            raise BrokerError('invalid_database')
+        with closing(db.connect(path, read_only=True)) as conn:
+            yield proxytool.Workbench(data, conn=conn)
+    except BrokerError:
+        raise
+    except Exception:
+        # Even a profile validation error can include private targets or paths.
+        raise BrokerError('invalid_database') from None
+
+
+def _scopes(data):
+    with _database(data) as wb:
+        wb.conn.execute('BEGIN')
+        collections = wb.conn.execute("SELECT id, revision FROM collections WHERE kind='private' "
+                                      "AND archived_at IS NULL ORDER BY id")
+        profiles = wb.conn.execute("SELECT id, revision FROM profiles WHERE archived_at IS NULL ORDER BY id")
+        choices = [(key.removesuffix(f'@{rev}'), rev) for key, rev in profiles]
+        return dict(collections=[dict(id=key, revision=rev) for key, rev in collections if _valid_scope(key, rev)],
+                    profiles=[dict(id=key, revision=rev) for key, rev in choices
+                              if key != 'unprofiled' and _valid_scope(key, rev)])
+
+
+class _RevisionGuard:
+    """Use quick-find's poll hook inside its read transaction, before candidate lookup."""
+
+    def __init__(self, revision):
+        self.revision = revision
+
+    def unchanged(self, wb, identity, *_):
+        row = wb.conn.execute('SELECT revision FROM collections WHERE id=?', (identity.collection_id,)).fetchone()
+        if not row or row[0] != self.revision:
+            raise BrokerError('collection_revision_changed')
+        return False  # Always re-evaluate membership, policy, access and freshness.
+
+
+def _read_source(file, source):
+    if source is None:
+        return _read(file)
+    from . import jobs, quick_find
+    args = SimpleNamespace(collection=source.collection, profile=source.profile,
+                           profile_revision=source.profile_revision, protocol='all', want=personal.MAX_ROWS)
+    with _database(source.data) as wb:
+        try:
+            result = quick_find.cached(wb, args, (), cap=5000, poll=_RevisionGuard(source.collection_revision))
+        except (quick_find.Refusal, jobs.Validation):
+            raise BrokerError('scope_unavailable') from None
+        # The approved projection deliberately excludes latency and raw measurement data.
+        items = [item for item in result['items'] if item['proxy'].partition(':')[0].upper() in _TYPES]
+        rows = [_proxy(item['proxy'], item['country'], item['checked_at'], item['valid_until']) for item in items]
+        # Bind pages to this database and the entire ordered selection, even outside the page.
+        info = wb.db_path.stat()
+        scope = [str(wb.db_path), info.st_dev, info.st_ino, source.collection, source.collection_revision,
+                 source.profile, source.profile_revision, items]
+        return json.dumps(scope, sort_keys=True, allow_nan=False).encode(), rows
+
+
+def _check_source(file, source, confirm_owner):
+    if (file is None) == (source is None) or source is not None and type(source) is not PrivateCollection:
+        raise BrokerError('invalid_source')
+    if source is not None and confirm_owner is not True:
+        raise BrokerError('owner_confirmation_required')
 
 
 def _matches(rows, protocols, regions, limit, *, at=None):
@@ -145,8 +247,8 @@ def _matches(rows, protocols, regions, limit, *, at=None):
                 break
 
 
-def _results(file, types, countries, limit, page_size, cursor):
-    if type(limit) is not int or limit < 0:
+def _results(file, types, countries, limit, page_size, cursor, *, source=None):
+    if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
         raise BrokerError('invalid_limit')
     if page_size is not None and (type(page_size) is not int or not 1 <= page_size <= _MAX_PAGE or limit):
         raise BrokerError('invalid_page_size')
@@ -155,7 +257,7 @@ def _results(file, types, countries, limit, page_size, cursor):
     protocols = _codes(types)
     regions = _codes(countries, countries=True)
     # Validate and fingerprint the same read, including rows outside this page.
-    raw, rows = _read(file)
+    raw, rows = _read_source(file, source)
     if page_size is None:
         return list(_matches(rows, protocols, regions, limit)), None
 
@@ -327,11 +429,14 @@ async def _put_fresh(queue, row):
 class Broker:
     """One local producer. Consume the supplied asyncio.Queue through its None marker."""
 
-    def __init__(self, queue, *, file=None, app=None):
+    def __init__(self, queue, *, file=None, app=None, source=None, confirm_owner=False):
         if not isinstance(queue, asyncio.Queue):
             raise BrokerError('invalid_queue')
-        if (app is None) == (file is None):
+        if app is None:
+            _check_source(file, source, confirm_owner)
+        elif file is not None or source is not None:
             raise BrokerError('invalid_source')
+        self._source = source
         self.queue = queue
         self.file = file
         self._app = app
@@ -343,7 +448,7 @@ class Broker:
             raise BrokerError('file_required')
         try:
             rows, next_cursor = await asyncio.to_thread(
-                _results, self.file, types, countries, limit, page_size, cursor)
+                _results, self.file, types, countries, limit, page_size, cursor, source=self._source)
             for row in rows:
                 await _put_fresh(self.queue, row)
         except Exception:
@@ -416,7 +521,7 @@ class Broker:
 
 
 @contextmanager
-def local_proxybroker(*, file, confirm_owner=False):
+def local_proxybroker(*, file=None, source=None, confirm_owner=False):
     """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
     if confirm_owner is not True:
         raise BrokerError('owner_confirmation_required')
@@ -424,7 +529,8 @@ def local_proxybroker(*, file, confirm_owner=False):
         raise BrokerError('module_in_use')
     # Pin only the authorised results already fresh at entry. Neither replacing
     # the file nor waiting for a future observation can add more addresses.
-    _, rows = _read(file)
+    _check_source(file, source, confirm_owner)
+    _, rows = _read_source(file, source)
     now = time.time()
     snapshot = tuple(row for row in rows if row.checked_at <= now < row.valid_until)
     module = ModuleType('proxybroker')
@@ -440,8 +546,19 @@ def local_proxybroker(*, file, confirm_owner=False):
             self._loop = loop
             self._producer = None
 
-        async def _publish(self, selected):
-            for row in selected:
+        async def _publish(self, protocols, regions, limit):
+            rows = snapshot
+            if source is not None:
+                # A long-running legacy script can outlive a membership or access change.
+                # Revalidate each call, but never expand the launch-time approval.
+                try:
+                    _, current = await asyncio.to_thread(_read_source, None, source)
+                except BrokerError:
+                    self.queue.put_nowait(None)
+                    raise
+                approved = set(current)
+                rows = (row for row in snapshot if row in approved)
+            for row in _matches(rows, protocols, regions, limit):
                 await _put_fresh(self.queue, row)
                 # Even an unbounded consumer must have an opportunity to stop.
                 await asyncio.sleep(0)
@@ -458,14 +575,14 @@ def local_proxybroker(*, file, confirm_owner=False):
                     raise BrokerError('wrong_loop')
                 if options or data is not None or post is not False or strict is not False or dnsbl is not None:
                     raise BrokerError('unsupported_mode')
-                if type(limit) is not int or limit < 0:
+                if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
-                selected = _matches(snapshot, _codes(types), _codes(countries, countries=True), limit)
+                protocols, regions = _codes(types), _codes(countries, countries=True)
             except BrokerError:
                 self.queue.put_nowait(None)
                 raise
             active.add(self)
-            self._producer = asyncio.create_task(self._publish(selected))
+            self._producer = asyncio.create_task(self._publish(protocols, regions, limit))
             try:
                 await self._producer
             except asyncio.CancelledError:
@@ -509,7 +626,7 @@ def local_proxybroker(*, file, confirm_owner=False):
 def _run_script(args):
     import runpy
 
-    with local_proxybroker(file=args.file, confirm_owner=args.confirm_owner):
+    with local_proxybroker(file=args.file, source=_cli_source(args), confirm_owner=args.confirm_owner):
         try:
             script = _local_path(args.script)
             if not script.endswith('.py') or not stat.S_ISREG(os.lstat(script).st_mode):
@@ -531,16 +648,39 @@ class _Parser(argparse.ArgumentParser):
         raise BrokerError('invalid_arguments')
 
 
+def _source_options(command, *, launch=False):
+    mode = command.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--file', help='Workbench Fresh JSON for your own endpoints')
+    mode.add_argument('--data', help='Read saved private results in this local Workbench directory')
+    command.add_argument('--collection', help='Private collection ID from proxybroker scopes')
+    command.add_argument('--collection-revision', type=int, help='Approved collection revision')
+    command.add_argument('--profile', help='Saved profile ID without revision suffix')
+    command.add_argument('--profile-revision', type=int, help='Approved profile revision')
+    command.add_argument('--confirm-owner', required=launch, action='store_true',
+                         help='Confirm permission for every endpoint (required for --data and run)')
+
+
+def _cli_source(args):
+    selection = (args.collection, args.collection_revision, args.profile, args.profile_revision)
+    if args.data is None:
+        if any(value is not None for value in selection):
+            raise BrokerError('invalid_arguments')
+        return None
+    source = PrivateCollection(args.data, *selection)
+    _check_source(None, source, args.confirm_owner)
+    return source
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
     launch = commands.add_parser('run', allow_abbrev=False,
                                  help='Run a trusted local Python script with the temporary proxybroker import')
-    launch.add_argument('--file', required=True, help='Workbench Fresh JSON for your own endpoints')
-    launch.add_argument('--confirm-owner', required=True, action='store_true',
-                        help='Confirm permission to use every endpoint in the export')
+    _source_options(launch, launch=True)
     launch.add_argument('script', help='Trusted local .py script, executed with your normal Python permissions')
     launch.add_argument('script_args', nargs=argparse.REMAINDER, help='Arguments passed to the script')
+    scopes = commands.add_parser('scopes', allow_abbrev=False, help='List private collection and profile revisions')
+    scopes.add_argument('--data', required=True, help='Local Workbench data directory')
     serve = commands.add_parser('serve', allow_abbrev=False,
                                 help='Serve one recently checked account from your encrypted file on loopback')
     serve.add_argument('--data', required=True, help='Private Workbench data directory, with Desktop stopped')
@@ -565,12 +705,12 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
     for name in ('find', 'grab'):
         command = commands.add_parser(name, allow_abbrev=False, help='Filter local checked results')
-        command.add_argument('--file', required=True, help='Workbench Fresh JSON for your own endpoints')
+        _source_options(command)
         command.add_argument('-p', '--types', nargs='+', help='Endpoint schemes: ' + ', '.join(_TYPES))
         command.add_argument('-c', '--countries', nargs='+', help='Two-letter endpoint country codes')
         command.add_argument('-l', '--limit', type=int, default=0, help='Maximum results, 0 for all')
         command.add_argument('--page-size', type=int, help=f'JSON page of 1–{_MAX_PAGE} items, requires limit 0')
-        command.add_argument('--cursor', help='Resume a JSON page with the same file and filters')
+        command.add_argument('--cursor', help='Resume a JSON page with the same source and filters')
         output = command.add_mutually_exclusive_group()
         output.add_argument('--format', choices=('text', 'json'))
         output.add_argument('--json', dest='format', action='store_const', const='json')
@@ -580,6 +720,9 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        if args.command == 'scopes':
+            print(json.dumps(_scopes(args.data)))
+            return 0
         if args.command == 'run':
             return _run_script(args)
         if args.command == 'serve':
@@ -590,7 +733,8 @@ def main(argv=None):
                 raise BrokerError(str(exc)) from None
         if args.page_size is not None and args.format == 'text':
             raise BrokerError('invalid_arguments')
-        rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size, args.cursor)
+        rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size,
+                                     args.cursor, source=_cli_source(args))
     except BrokerError as error:
         print(json.dumps(dict(error=str(error))), file=sys.stderr)
         return 2
