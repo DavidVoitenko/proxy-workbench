@@ -18,6 +18,7 @@ import zipfile
 
 
 BASE = Path('/var/lib/proxy-workbench')
+RUNTIME = Path('/run/user') / str(os.geteuid())
 DIGEST = re.compile('[a-f0-9]{64}')
 APP = re.compile(r'proxy_workbench-([0-9][A-Za-z0-9.]{0,40})-py3-none-any\.whl')
 UNIT = 'proxy-workbench.service'
@@ -213,7 +214,7 @@ def unit_file(create):
 
 
 def control(*args):
-    runtime = f'/run/user/{os.geteuid()}'
+    runtime = str(RUNTIME)
     env = dict(environment(), XDG_RUNTIME_DIR=runtime, DBUS_SESSION_BUS_ADDRESS='unix:path=' + runtime + '/bus')
     return subprocess.run(['/usr/bin/systemctl', '--user', '--no-pager', *args], env=env, cwd=BASE,
                           stdin=subprocess.DEVNULL, capture_output=True, check=True,
@@ -279,32 +280,121 @@ def wait_ready(unit, digest):
     raise TimeoutError('service not ready')
 
 
+def write_once(path, text):
+    # Publish a complete record even if killed just before systemd starts.
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        staged = Path(folder) / 'record'
+        with staged.open('x', encoding='ascii') as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(staged, path)
+
+
+def sync_base():
+    fd = os.open(BASE, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def read_record(path):
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+            or info.st_mode & 0o022 or info.st_size > 160):
+        raise ValueError('unsafe deployment record')
+    return path.read_bytes().decode('ascii')
+
+
+def clear_candidate(candidate, digest):
+    try:
+        content = read_record(candidate)
+    except FileNotFoundError:
+        return
+    if content != f'PWB_RELEASE=releases/{digest}\n':
+        raise ValueError('unexpected candidate')
+    candidate.unlink(missing_ok=True)
+
+
+def restore(unit, journal, candidate):
+    """Replay the same compensation after either an ordinary error or a killed helper."""
+    record = re.fullmatch(r'(-|[0-9a-f]{64}) ([0-9a-f]{64}) ([01]) ([01])\n', read_record(journal))
+    if not record:
+        raise ValueError('invalid deployment record')
+    previous = None if record[1] == '-' else record[1]
+    running, enabled = record[3] == '1', record[4] == '1'
+    if current_digest() not in (previous, record[2]) or (running and not previous):
+        raise ValueError('release changed during recovery')
+    state, autostart, pid = service_info(unit)
+    try:
+        if previous:
+            prepare(previous)
+        clear_candidate(candidate, record[2])
+        already_running = running and state == 'active' and ready(previous, pid)
+        if not already_running and state != 'inactive':
+            control('stop', UNIT)
+        if current_digest() != previous:
+            if previous:
+                publish(previous)
+            else:
+                (BASE / 'current').unlink()
+        if autostart != enabled:
+            control('enable' if enabled else 'disable', UNIT)
+            autostart = enabled
+        if running:
+            if not already_running:
+                control('start', UNIT)
+            wait_ready(unit, previous)
+        state, autostart, pid = service_info(unit)
+        if (current_digest() != previous or autostart != enabled
+                or (running and (state != 'active' or not ready(previous, pid)))
+                or (not running and state not in ('inactive', 'failed'))):
+            raise ValueError('restoration incomplete')
+        sync_base()
+        journal.unlink()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return dict(status='recovery_failed', current=current_digest(), previous=previous,
+                    enabled=autostart, ready=False, recovery_pending=True)
+    sync_base()
+    return dict(status='restored', current=previous, previous=previous, enabled=enabled, ready=running)
+
+
 def managed(action, digest):
     previous = current_digest()
     if action not in ('status', 'deploy') and previous != digest:
         raise ValueError('release changed')
-    unit = unit_file(action == 'deploy')
+    journal = BASE / '.deploy.pending'
+    pending = os.path.lexists(journal)
+    unit = unit_file(action == 'deploy' and not pending)
     if unit is None:
         if action == 'status':
             return dict(status='absent', current=previous, previous=None, enabled=False, ready=False)
         raise ValueError('deploy first')
-    runtime = Path('/run/user') / str(os.geteuid())
+    runtime = RUNTIME
     deadline = time.monotonic() + 10
     while action == 'deploy' and not (runtime / 'bus').is_socket() and time.monotonic() < deadline:
         time.sleep(0.25)
     private(runtime)
     if action == 'deploy':
         control('daemon-reload')
+    candidate = runtime / 'proxy-workbench.candidate'
+    if action == 'deploy' and pending:
+        return restore(unit, journal, candidate)
     state, enabled, pid = service_info(unit)
 
-    def report(status=None):
+    def report():
         current = current_digest()
         active, autostart, main_pid = service_info(unit)
-        return dict(status=status or active, current=current, previous=previous, enabled=autostart,
+        return dict(status=active, current=current, previous=previous, enabled=autostart,
                     ready=active == 'active' and ready(current, main_pid))
 
     if action == 'status':
-        return report()
+        result = report()
+        if pending:
+            result['recovery_pending'] = True
+        return result
     if action in ('stop', 'enable', 'disable'):
         control(action, UNIT)
         return report()
@@ -323,10 +413,12 @@ def managed(action, digest):
         prepare(previous)
     # The candidate is consumed by ExecStartPost. Until readiness succeeds,
     # the durable pointer (including the next boot) still selects the old code.
-    candidate = runtime / 'proxy-workbench.candidate'
-    with candidate.open('x', encoding='ascii') as stream:
-        stream.write(f'PWB_RELEASE=releases/{digest}\n')
+    if os.path.lexists(candidate) or (state == 'active' and not previous):
+        raise ValueError('unexpected service state')
+    write_once(journal, f"{previous or '-'} {digest} {int(state == 'active')} {int(enabled)}\n")
+    sync_base()
     try:
+        write_once(candidate, f'PWB_RELEASE=releases/{digest}\n')
         control('restart', UNIT)
         wait_ready(unit, digest)
         if not enabled:
@@ -335,27 +427,13 @@ def managed(action, digest):
         result = report()
         if not result['ready'] or not result['enabled']:
             raise ValueError('activation failed')
-        return result
+        clear_candidate(candidate, digest)
+        sync_base()
+        journal.unlink()
     except (OSError, ValueError, subprocess.SubprocessError):
-        candidate.unlink(missing_ok=True)
-        try:
-            if current_digest() != previous:
-                if previous is None:
-                    (BASE / 'current').unlink()
-                else:
-                    publish(previous)
-            control('stop', UNIT)
-            if not enabled:
-                control('disable', UNIT)
-            if state == 'active' and previous:
-                control('start', UNIT)
-                wait_ready(unit, previous)
-            return report('restored')
-        except (OSError, ValueError, subprocess.SubprocessError):
-            return dict(status='recovery_failed', current=current_digest(), previous=previous,
-                        enabled=False, ready=False)
-    finally:
-        candidate.unlink(missing_ok=True)
+        return restore(unit, journal, candidate)
+    sync_base()
+    return result
 
 
 def snapshot():
@@ -407,6 +485,11 @@ def dispatch(action, digest, source):
     flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW
     with os.fdopen(os.open(BASE / '.management.lock', flags, 0o600), 'r+b') as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if os.path.lexists(BASE / '.deploy.pending'):
+            if action in ('stage', 'deploy'):
+                # Recover before validating or running another candidate.
+                return managed('deploy', digest)
+            raise ValueError('deployment recovery required')
         if action == 'stage':
             prepare(digest, source)
             return {'staged': digest}
