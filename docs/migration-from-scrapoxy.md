@@ -36,6 +36,26 @@
    получают метку Scrapoxy и статус «Не проверено». Приложение не начинает
    проверку, не открывает шлюз и не добавляет записи в публичную коллекцию.
 
+### Проверка новых записей
+
+Если добавлены новые записи, нажмите **Выбрать новые записи для проверки**.
+В разделе **Мои прокси** откроются только добавленные при этом переносе
+записи из выбранного хранилища. Все они отмечены. Номера соответствуют
+исходному файлу, у повторов используется первое вхождение. Прежние записи
+с меткой Scrapoxy и пропущенные совпадения в выборку не входят.
+
+Снимите лишние отметки, укажите разрешённый HTTP(S)-адрес без секретов
+и нажмите **Проверить выбранные**. Сверьте число записей, хранилище
+и адрес сайта. Сетевые запросы начнутся только после отдельного
+подтверждения. Отмена оставляет импортированные записи на месте.
+
+Запустить проверку по этой выборке можно один раз в течение двух минут
+после импорта. Новый предпросмотр личного списка или блокировка открытого
+файла сбрасывают выборку. Если запись удалена, уже проверена или её пароль
+изменился, сверяйте текущие записи вручную в **Мои прокси**. Там же можно
+остановить проверку и посмотреть подробности. Сводка в окне переноса
+показывает результаты выбранных строк, включая ошибки и непроверенные записи.
+
 ### Сверка и повторный перенос
 
 Откройте свежую выгрузку тем же способом и выберите то же хранилище.
@@ -168,6 +188,26 @@ https,edge.invalid,8443,demo-b,sample@two
    endpoint in that store keep their passwords. Use **Change password**
    separately. New records are labeled Scrapoxy and start unchecked.
    Import starts no connection tests or gateways and changes no public pool.
+
+### Check the newly added accounts
+
+If the import added accounts, choose **Review new accounts for checking**.
+**My proxies** opens with only the accounts added by this import in the
+chosen store. All are selected. Numbers refer to the original file, using
+the first occurrence of duplicates. Earlier Scrapoxy entries and skipped
+matches are excluded.
+
+Clear any unwanted rows, enter an authorized HTTP(S) URL without secrets
+and choose **Check selected**. Review the count, store and URL. Network
+requests start only after this separate confirmation. Canceling leaves
+the imported accounts in place.
+
+Start a check from this selection once within two minutes of import.
+A new private import preview or locking the open encrypted file clears
+the selection. If an account has been removed, checked or had its password
+changed, review the current accounts manually in **My proxies**. You can
+also stop a check and inspect individual results there. The batch summary
+covers the selected rows, including failures and unchecked accounts.
 
 ### Compare and reimport a fresh list
 

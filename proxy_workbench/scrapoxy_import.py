@@ -3,11 +3,13 @@ from __future__ import annotations
 
 from collections import Counter
 import csv
+from dataclasses import dataclass, field
 import hashlib
 import hmac
 import io
 import json
 import re
+import secrets
 import sqlite3
 import time
 
@@ -213,8 +215,71 @@ def _verify(desk, payload, differences=None):
         raise personal.PersonalError('preview_expired')
 
 
+@dataclass
+class _Batch:
+    """One local handoff. No endpoints, file contents or credentials survive the import."""
+    storage: str
+    created: dict[int, tuple[str, int]]
+    token: str = field(default_factory=lambda: secrets.token_hex(32))
+    deadline: float = field(default_factory=lambda: time.monotonic() + 120)
+    progress: dict | None = None
+    outcomes: Counter | None = None
+
+
+def _batch(desk, token):
+    batch = desk.scrapoxy_batch
+    if (not batch or type(token) is not str or not re.fullmatch('[a-f0-9]{64}', token)
+            or not hmac.compare_digest(token, batch.token)
+            or (batch.progress is None and time.monotonic() >= batch.deadline)):
+        raise personal.PersonalError('scrapoxy_stale')
+    return batch
+
+
+def _rows(desk, batch, lines):
+    # The desk lock covers lookup, validation and admission to the usual check worker.
+    try:
+        items = desk._selected(dict(
+            ids=[batch.created[line][0] for line in lines],
+            expected_accesses=[[batch.storage, batch.created[line][1]] for line in lines]))
+    except personal.PersonalError as error:
+        if error.code not in ('invalid_selection', 'check_selection_changed'):
+            raise
+        raise personal.PersonalError('scrapoxy_stale') from None
+    if any(row['provider'] != 'Scrapoxy' or row['status'] != 'unchecked' for row in items):
+        raise personal.PersonalError('scrapoxy_stale')
+    return items
+
+
+def check_items(desk, body):
+    """The client can narrow the new selection by file line, never supply account IDs."""
+    if body.get('confirm') is not True:
+        raise personal.PersonalError('confirmation_required')
+    # A saved owner reference can already be bound by PersonalDesk.handle.
+    if set(body) - {'scrapoxy_batch', 'confirm', 'target', 'lines', 'reference'}:
+        raise personal.PersonalError('invalid_request')
+    batch = _batch(desk, body['scrapoxy_batch'])
+    if batch.progress is not None:
+        raise personal.PersonalError('scrapoxy_stale')
+    lines = body.get('lines')
+    if (type(lines) is not list or not 1 <= len(lines) <= len(batch.created)
+            or any(type(n) is not int or n not in batch.created for n in lines)
+            or len(set(lines)) != len(lines)):
+        raise personal.PersonalError('invalid_selection')
+    return batch, _rows(desk, batch, lines)
+
+
 def selection(desk, payload):
-    """Resolve one changed line inside the locked private desk, never in the preview response."""
+    """Resolve a file selection inside the locked private desk."""
+    if payload.keys() == {'batch'}:
+        batch = _batch(desk, payload['batch'])
+        if batch.progress is None:
+            _rows(desk, batch, batch.created)
+            return dict(storage=batch.storage, lines=list(batch.created))
+        # Counters belong to this worker even if another check has since started.
+        progress = batch.progress
+        return dict(running=progress is desk.progress and desk.running,
+                    checked=progress['checked'], total=progress['total'], skipped=progress['skipped'],
+                    passed=batch.outcomes['passed'], error=progress.get('error'))
     if (payload.keys() != {'ticket', 'storage', 'comparison', 'line'}
             or payload['storage'] not in ('session', 'system', 'file')
             or type(payload['line']) is not int or payload['line'] < 1):
@@ -244,6 +309,8 @@ def handler(app, payload):
             # Keep accepting the original add-only import from older desktops.
             if 'comparison' in payload:
                 fields.add('comparison')
+                if payload.get('include_batch') is True:
+                    fields.add('include_batch')
         if payload.keys() != fields:
             raise personal.PersonalError('invalid_request')
         if action == 'import' and payload['confirm'] is not True:
@@ -277,6 +344,10 @@ def handler(app, payload):
             if 'comparison' in payload:
                 _verify(desk, payload)
             result = desk.handle('import', dict(ticket=native, storage=payload['storage'], provider='Scrapoxy'))
-            return dict(added=result['added'], skipped=result['skipped'])
+            summary = dict(added=result['added'], skipped=result['skipped'])
+            if payload.get('include_batch') and result['added']:
+                desk.scrapoxy_batch = _Batch(payload['storage'], result['_scrapoxy_created'])
+                summary['batch'] = desk.scrapoxy_batch.token
+            return summary
     except (sqlite3.Error, vaults.SecretError, OSError, ValueError):
         raise personal.PersonalError('unavailable') from None
