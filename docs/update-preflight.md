@@ -65,7 +65,7 @@ Busy writers, pending journals, expired checks, changed files, a failed rehearsa
 
 Review the version, size, filename and SHA-256, then confirm **Verify Windows signature**. Windows may contact certificate services. Cancelling leaves the installer closed and skips the system checks.
 
-Desktop verifies the publisher key, signed catalog and setup bytes again. It runs `signtool verify /pa` on the running app's executable and the setup. It requires [Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature?view=powershell-5.1) to report valid embedded signatures on both files and compares the SHA-256 fingerprints of their signing certificates. The setup's product name must be `Proxy Workbench` and its [textual product version](https://jrsoftware.org/ishelp/topic_setup_versioninfoproducttextversion.htm) must equal the signed release version.
+Desktop verifies the publisher key, signed catalog and setup bytes again. It runs `signtool verify /pa` on the running app's executable and the setup. PowerShell checks the SHA-256 of the open GUI executable against the bytes Desktop read before the probes. Desktop checks the same file again afterward. It requires [Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature?view=powershell-5.1) to report valid embedded signatures on both files and compares the SHA-256 fingerprints of their signing certificates. The setup's product name must be `Proxy Workbench` and its [textual product version](https://jrsoftware.org/ishelp/topic_setup_versioninfoproducttextversion.htm) must equal the signed release version.
 
 | Result | Next step |
 | --- | --- |
@@ -90,7 +90,7 @@ A busy writer, pending journal, changed file, failed rehearsal or expired select
 
 After final approval and the last package checks, Desktop saves a private receipt in `.desktop-install/last.json` in the data folder before handing off to Windows or macOS. If saving fails, the handoff stops. Cancelling the native confirmation keeps the backup and leaves any earlier receipt unchanged. Approval does not prove that the system completed the installation.
 
-Launch the installed, non-portable app with the same data folder. Open **How it works → Version notifications → Signed desktop catalog**, even if daily checks are off. Desktop verifies the selected release pointer again with `update-publisher.pub`. It checks the running app's signature, compares the Developer ID team or Authenticode certificate with the one recorded at approval, and checks the exact version. Windows uses the version embedded in the signed one-file GUI and needs the SDK and PowerShell. macOS checks the live process and its signed bundle metadata. System tools may contact certificate services.
+Launch the installed, non-portable app with the same data folder. Open **How it works → Version notifications → Signed desktop catalog**, even if daily checks are off. Desktop verifies the selected release pointer again with `update-publisher.pub`. It checks the running app's signature, compares the Developer ID team or Authenticode certificate with the one recorded at approval, and checks the exact version. Windows uses the version embedded in the signed one-file GUI and needs the SDK and PowerShell. macOS checks the live process and its signed bundle metadata. System tools may contact certificate services. On Windows this startup check and the recovery steps below work even if you moved the setup file or it became damaged. Leave that file closed. A new installation attempt requires all the package checks again.
 
 | Result | Next step |
 | --- | --- |
@@ -111,6 +111,18 @@ After a failed installation, use this option when the trusted **previous version
 2. Open **How it works → Version notifications → Signed desktop catalog → How to recover data → Restore to a new folder**. Use the 16 hexadecimal characters at the end of the filename before `.pwr`, the SHA-256 you saved at approval and the recovery passphrase. **Cancel** clears the password field and sends nothing.
 3. Choose **Decrypt and restore a copy** and keep Desktop open. The authenticated local session accepts no paths. It checks the original receipt and public key again, matches the encrypted bytes to both digests, then verifies the signed release, previous version, database and settings. The restore runs offline and saves no passphrase. It never starts another program, changes the active data folder or replaces an existing destination.
 4. On success, note the displayed `recovered-VERSION-RANDOM` folder beside the data folder. Its private files are **unencrypted**. Review the data and schedules before using them separately with the previous trusted version. Vaults remain separate. If the operation is interrupted or cannot be verified, keep any output, including a possible hidden `.pwb-recovery-*` staging directory, private and separate. Preserve the original point and check the recorded details before retrying.
+
+#### Retry a Windows Desktop restore after a forced exit
+
+Wait for the previous process to exit. Leave the encrypted point, the private data folder and any partial or completed output in place. Start the same trusted previous version, check for **Previous version** and repeat steps 2 and 3 with the original code, saved SHA-256 and passphrase. Startup alone never resumes a restore.
+
+Windows Desktop compares the GUI file with the SHA-256 checked at startup and requires the signed setup description inside the encrypted point to match the receipt exactly. After authentication it records a random folder suffix and checksum in `.desktop-install/restore-SHA256` for that point. Keep this local record private and unchanged. It contains no password or approval.
+
+* If the process stopped before writing any files, Desktop can start the copy. With a matching `.pwb-recovery-*` directory it checks the saved files and any partial last file against the decrypted point before continuing.
+* If the final folder is already present, Desktop only checks it. An exact match reports the same folder without rewriting it. Desktop stops if the contents differ or both folders exist.
+* If the check fails, keep all copies separate. For a different destination, an interrupted restore from an older build without this record, or a damaged record, use the [previous trusted CLI with a fresh destination](#check-the-saved-point-and-rehearse-a-restore).
+
+Tests interrupted a local recovery process before staging, during database writing and after the final rename. The Windows signature tools and platform were simulated.
 
 ## Preview a local candidate
 

@@ -1,15 +1,17 @@
-"""Verify the signed Windows setup without executing it or loading it as a module."""
+"""Verify Windows files without launching them and recover a separate copy after interruption."""
 from __future__ import annotations
 
+import hashlib
 import os
-from pathlib import Path
 import re
-from subprocess import DEVNULL, SubprocessError, run
+import secrets
 import sys
+from pathlib import Path
+from subprocess import DEVNULL, SubprocessError, run
 
-from . import desktop, update_preflight as check, vpn_distribution, vpn_local_routes
+from . import desktop, vpn_distribution, vpn_local_routes
+from . import update_preflight as check
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
-
 
 _HOST = 'windows_signed_app_required'
 _SETUP = 'windows_signature_failed'
@@ -17,7 +19,7 @@ _TOOL = 'windows_tool_unavailable'
 
 # SignTool verifies policy but does not return a machine-readable identity.
 # Use the system cmdlet for the embedded signer. Hold both files open for read
-# sharing only and hash the same setup while the signatures are checked.
+# sharing only and hash both files while the signatures are checked.
 _REPORT = r"""
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -35,6 +37,8 @@ $setup = $null
 if ($env:PWB_SETUP) { $setup = [IO.File]::OpenRead($env:PWB_SETUP) }
 $sha = [Security.Cryptography.SHA256]::Create()
 try {
+    $appHash = [BitConverter]::ToString($sha.ComputeHash($app)).Replace('-', '')
+    if ($appHash -cne $env:PWB_APP_SHA256) { exit 10 }
     $publisher = Fingerprint $exe
     if (!$env:PWB_SETUP) {
         [Console]::WriteLine($publisher)
@@ -83,11 +87,21 @@ def verify_setup(package, candidate, recheck):
     return _verify(recheck, package, candidate)
 
 
-def verify_running(recheck):
+def verify_running(recheck, *, with_pin=False):
     """The one-file GUI embeds PRODUCT_VERSION in the signed executable."""
     if sys.platform != 'win32':
         raise check.Refusal(_HOST)
-    return _verify(recheck)
+    publisher, pin = _verify(recheck)
+    return (publisher, pin) if with_pin else publisher
+
+
+def recheck_running(pin):
+    """Match the GUI authenticated at startup without contacting certificate services again."""
+    host, original, digest = pin
+    if (sys.platform != 'win32' or not desktop.frozen()
+            or vpn_distribution._local(Path(sys.executable)) != host):
+        raise check.Refusal(_HOST)
+    check._artifact_digest(host, original, digest)
 
 
 def _verify(recheck, package=None, candidate=None):
@@ -110,13 +124,13 @@ def _verify(recheck, package=None, candidate=None):
     except (OSError, ValueError, ImportError):
         raise check.Refusal(_TOOL) from None
     shell = system / 'WindowsPowerShell' / 'v1.0' / 'powershell.exe'
-    env = dict(SystemRoot=str(system.parent), PATH=str(system), PSModulePath=str(shell.parent / 'Modules'))
+    env = {'SystemRoot': str(system.parent), 'PATH': str(system), 'PSModulePath': str(shell.parent / 'Modules')}
 
     def probe(argv, **extra):
         recheck()
         check._require_unchanged(host, original)
         try:
-            done = run(argv, stdin=DEVNULL, capture_output=True, timeout=60, cwd=str(system),
+            done = run(argv, stdin=DEVNULL, capture_output=True, timeout=60, cwd=str(system), check=False,
                        env=dict(env, **extra), creationflags=0x08000000)
         except (OSError, SubprocessError):
             raise check.Refusal(_TOOL) from None
@@ -136,7 +150,8 @@ def _verify(recheck, package=None, candidate=None):
             raise check.Refusal(error)
 
     report = probe([str(shell), '-NoProfile', '-NonInteractive', '-Command', _REPORT],
-                   PWB_PID=str(os.getpid()), PWB_APP=str(host), PWB_SETUP=str(package) if package is not None else '')
+                   PWB_PID=str(os.getpid()), PWB_APP=str(host), PWB_APP_SHA256=digest.upper(),
+                   PWB_SETUP=str(package) if package is not None else '')
     if report.returncode == 10:
         raise check.Refusal(_HOST)
     lines = report.stdout.splitlines()
@@ -144,7 +159,7 @@ def _verify(recheck, package=None, candidate=None):
         if report.returncode or report.stderr or len(lines) != 1 or not re.fullmatch(rb'[A-F0-9]{64}', lines[0]):
             raise check.Refusal(_HOST)
         check._artifact_digest(host, original, digest)
-        return lines[0].decode('ascii').lower()
+        return lines[0].decode('ascii').lower(), (host, original, digest)
     if (report.returncode or report.stderr or len(lines) != 5
             or not re.fullmatch(rb'[A-F0-9]{64}', lines[0]) or lines[0] != lines[1]):
         raise check.Refusal(_SETUP)
@@ -154,3 +169,51 @@ def _verify(recheck, package=None, candidate=None):
         raise check.Refusal('windows_product_mismatch')
     check._artifact_digest(host, original, digest)
     return lines[0].decode('ascii').lower(), (host, original, digest)
+
+
+def restore_copy(home, folder, files, digest, recheck):
+    """Remember only a random destination suffix, never a path or permission to resume."""
+    from . import corporate_bundle
+    from . import update_preflight_recovery as recovery
+    from . import workspace_transfer as transfer
+
+    marker = transfer._local_path(folder / ('restore-' + digest))
+    directory = folder.lstat()
+    vpn_distribution._safe(directory, directory=True)
+
+    def encode(suffix):
+        # Detect a damaged suffix or a marker accidentally copied from another point.
+        return suffix + hashlib.sha256(bytes.fromhex(digest) + suffix).hexdigest().encode('ascii')
+
+    retry = os.path.lexists(marker)
+    if not retry:
+        suffix = secrets.token_hex(8)
+        if os.path.lexists(home.parent / f'recovered-{PRODUCT_VERSION}-{suffix}'):
+            raise check.Refusal('reserved_output')
+        created = encode(suffix.encode('ascii'))
+        corporate_bundle.publish_private_file(marker, created, expected_parent=directory)
+    raw, info = transfer._read_regular_file(marker, 80)
+    vpn_distribution._safe(info)
+    if (not re.fullmatch(rb'[a-f0-9]{80}', raw) or raw != encode(raw[:16])
+            or (not retry and raw != created)):
+        raise check.Refusal('restore_conflict')
+    output = transfer._local_path(home.parent / f"recovered-{PRODUCT_VERSION}-{raw[:16].decode('ascii')}")
+
+    def unchanged():
+        recheck()
+        saved, current = transfer._read_regular_file(transfer._local_path(marker), len(raw))
+        if saved != raw or transfer._stat_stamp(current) != transfer._stat_stamp(info):
+            raise check.Refusal('restore_conflict')
+
+    unchanged()
+    if retry:
+        try:
+            recovery._publish(output, files, unchanged, digest, resume=True)
+            return output.name
+        except check.Refusal as exc:
+            # The process may have exited after saving the suffix but before mkdir.
+            if str(exc) != 'restore_not_found':
+                raise
+            unchanged()
+    recovery._publish(output, files, unchanged, digest, resume=False)
+    return output.name
