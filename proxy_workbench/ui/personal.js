@@ -311,6 +311,21 @@
     return site.status === 'passed' && Number.isFinite(site.checked_at) && age >= 0 && age <= 7 * 86400
       ? site.target_family : null;
   }
+  function matchesIPv6(site, target, exit, windowName) {
+    const now = Date.now() / 1000;
+    const since = now - (windowName.endsWith('_24h') ? 1 : 7) * 86400;
+    if (site.status !== 'passed' || !Number.isFinite(site.checked_at) ||
+        site.checked_at < since || site.checked_at > now) return false;
+    for (const [kind, required] of [['target', target], ['exit', exit]]) {
+      if (!required) continue;
+      if (site[kind + '_family'] !== 6) return false;
+      if (windowName.startsWith('two_')) {
+        const previous = site.ipv6?.['previous_' + kind + '_at'];
+        if (!Number.isFinite(previous) || previous < since || previous >= site.checked_at) return false;
+      }
+    }
+    return true;
+  }
   function evidence(site) {
     const labels = [];
     if (site.reference_parts && Object.hasOwn(comparisons, site.reference_parts.text) &&
@@ -344,6 +359,7 @@
   }
   function latestObservation(item) {
     const site = item.history?.sites?.[0];
+    if (site && item.history.sites[1]?.checked_at === site.checked_at) return;
     if (site && site.checked_at === item.checked_at && site.reference_status === item.history.reference_status &&
         site.https_connect === item.history.https_connect) return site;
   }
@@ -387,6 +403,10 @@
       const observed = evidence(site);
       if (observed) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
         stamp(site.checked_at) + ' · ' + observed));
+      if (site.ipv6) score.append(hint(uiLabel('personal.ipv6Counts', {
+        exitDay:site.ipv6.exit_24h, exitWeek:site.ipv6.exit_7d,
+        targetDay:site.ipv6.target_24h, targetWeek:site.ipv6.target_7d,
+      })));
       if (site.last_ok) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
         uiLabel('personal.lastOk') + ' ' + stamp(site.last_ok)));
     }
@@ -406,6 +426,7 @@
     interval.min = 0;
     interval.max = 10080;
     let onlyStable = false, profile = '', comparison = '', family = null, targetIPv6 = false;
+    let profileExitIPv6 = false, ipv6Window = 'last_7d';
     let statusFilter = 'all', providerFilter = '';
     let networks = false, subnetCap = 0, observedRunning = false;
     const file = input('file'), notice = hint(''), fileNotice = hint('');
@@ -872,7 +893,7 @@
       }
       if (profile && !tasks.has(profile)) {
         // If a selection ages out, keep the IPv6 filter empty until the user clears it.
-        if (targetIPv6) tasks.set(profile, '—');
+        if (targetIPv6 || profileExitIPv6) tasks.set(profile, '—');
         else profile = comparison = '';
         selected.clear();
       }
@@ -887,7 +908,7 @@
         }
         const site = siteFor(item);
         return !!site && (comparison === 'changed' || site.status === 'passed') &&
-          (!targetIPv6 || reachedFamily(site) === 6) &&
+          (!(targetIPv6 || profileExitIPv6) || matchesIPv6(site, targetIPv6, profileExitIPv6, ipv6Window)) &&
           (!comparison || site.reference_status === comparison);
       }
       // A mutation may return a regular list. Never apply the previous
@@ -968,7 +989,8 @@
           profile = comparison = providerFilter = '';
           onlyStable = false;
           family = null;
-          targetIPv6 = false;
+          targetIPv6 = profileExitIPv6 = false;
+          ipv6Window = 'last_7d';
           subnetCap = 0;
           selected.clear();
           render(data);
@@ -1057,7 +1079,8 @@
         bySite.disabled = Boolean(running);
         bySite.addEventListener('change', () => {
           [profile, comparison = ''] = bySite.value.split(':');
-          targetIPv6 = false;
+          targetIPv6 = profileExitIPv6 = false;
+          ipv6Window = 'last_7d';
           selected.clear();
           render(data);
         });
@@ -1067,12 +1090,36 @@
           render(data);
         }, targetIPv6 ? 'primary' : 'light');
         v6.setAttribute('aria-pressed', String(targetIPv6));
-        v6.title = uiLabel('personal.profileIPv6Hint');
+        v6.title = uiLabel(profile ? 'personal.ipv6Rules' : 'personal.profileIPv6Hint');
         v6.disabled = Boolean(running) || !profile;
-        filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite), v6);
+        const exit6 = button(uiLabel('personal.profileIPv6Exit'), () => {
+          profileExitIPv6 = !profileExitIPv6;
+          selected.clear();
+          render(data);
+        }, profileExitIPv6 ? 'primary' : 'light');
+        exit6.setAttribute('aria-pressed', String(profileExitIPv6));
+        exit6.disabled = Boolean(running) || !profile;
+        exit6.title = uiLabel('personal.ipv6Rules');
+        filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite), v6, exit6);
+        if (targetIPv6 || profileExitIPv6) {
+          const windowChoice = node('select');
+          windowChoice.append(new Option(uiLabel('personal.ipv6LastWeek'), 'last_7d'),
+            new Option(uiLabel('personal.ipv6LastDay'), 'last_24h'),
+            new Option(uiLabel('personal.ipv6TwiceWeek'), 'two_7d'),
+            new Option(uiLabel('personal.ipv6TwiceDay'), 'two_24h'));
+          windowChoice.value = ipv6Window;
+          windowChoice.disabled = Boolean(running);
+          windowChoice.addEventListener('change', () => {
+            ipv6Window = windowChoice.value;
+            selected.clear();
+            render(data);
+          });
+          filters.append(label(uiLabel('personal.ipv6Checks'), windowChoice));
+        }
       }
       area.append(filters);
-      if (profile) area.append(hint(uiLabel('personal.profileIPv6Hint')));
+      if (profile) area.append(hint(uiLabel(targetIPv6 || profileExitIPv6 ?
+        'personal.ipv6Rules' : 'personal.profileIPv6Hint')));
       if (compared.size) area.append(hint(uiLabel('integrityNow.scope')));
       // Keep the existing actions next to the summary, even when gateway
       // options, history and provider controls occupy multiple screens.
@@ -1856,6 +1903,11 @@
             if (onlyStable) body.stable_only = true;
             if (family) body.exit_family = family;
             if (targetIPv6) body.target_family = 6;
+            if (profileExitIPv6) body.profile_exit_family = 6;
+            if ((targetIPv6 || profileExitIPv6) && ipv6Window !== 'last_7d') body.ipv6_window = ipv6Window;
+            if (profileExitIPv6 || body.ipv6_window) {
+              body.expected_accesses = body.ids.map(id => [byId.get(id).storage, byId.get(id).revision]);
+            }
             if (profile) body.profile_id = profile;
             if (comparison && profile) body.reference_status = comparison;
             if (comparison && !profile) {

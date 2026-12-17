@@ -86,28 +86,50 @@ Traffic is the recorded number of response-body bytes from checks, excluding pro
 
 ## IPv6 for a selected target
 
-In **My proxies**, select the successful check profile for your service and
-turn on **Confirmed IPv6 target**. The filter uses the latest attempt for
-that exact profile in the last seven days. A failed or inconclusive retry
-clears the confirmation. A newer check of a different path, rule or service
-leaves this profile unchanged. Changing the profile clears the IPv6 filter.
+In **My proxies**, select a check profile. Choose one or both filters.
 
-A successful HTTPS check of an explicit public IPv6 address confirms that
-target. The certificate must be valid for the address. A hostname, an HTTP
+* **IPv6 exit for this profile** requires a successful HTTPS check with exit
+  lookup enabled. The service must have returned a single public IPv6 address.
+* **Confirmed IPv6 target** requires a successful HTTPS check to an explicit
+  public IPv6 address.
+
+Under **Required IPv6 checks**, choose the latest attempt or the last two
+attempts in 24 hours or seven days. The default is the latest attempt in
+seven days. With both filters on, every required attempt must confirm both
+conditions. A failed or inconclusive attempt breaks the sequence. A newer
+check of a different path, rule or service leaves this profile unchanged.
+Changing the profile clears these filters.
+
+Expand the score to see how many retained checks confirmed each condition
+in 24 hours and seven days. For example, two IPv6 exits with an IPv4 exit
+between them contribute two confirmations but fail the last-two filter.
+The counts appear for profiles with at least one IPv6 confirmation.
+These results describe past checks and cannot establish continuous service.
+
+The certificate must be valid for the target address. A hostname, an HTTP
 check or a successful proxy handshake alone leaves the destination family
 unknown. IPv4-mapped IPv6 addresses count as IPv4. Reading history and
 filtering use existing results without DNS lookups or additional requests.
 
 **Last exit** shows the family returned by the latest check across profiles
-when it supplied a valid HTTPS echo. You can combine this filter with the
+when it supplied a valid HTTPS echo. If several profiles share the latest
+timestamp, the last exit is unknown. You can combine this filter with the
 target filter. For example, an IPv6 echo from another service can establish
 the last exit family while the selected target remains unverified.
 
 The local list returns `history.sites[].target_family` as `4`, `6` or `null`.
-The corresponding `exit_family` belongs to that attempt. For export, send
-`target_family: 6` with the exact `profile_id`. Export checks the current
-history again. The separate `exit_family` filter uses the latest check
-across profiles.
+The corresponding `exit_family` belongs to that attempt. The optional
+`ipv6` object contains `exit_24h`, `exit_7d`, `target_24h` and `target_7d`
+counts. The fields `previous_exit_at` and `previous_target_at` give the
+preceding attempt's Unix timestamp if it confirmed that condition, otherwise
+`null`. Ambiguous attempts and observations at a split retention boundary
+cannot confirm either condition.
+
+For `POST /api/personal/export`, send the exact `profile_id` and
+`profile_exit_family: 6`, `target_family: 6` or both. The optional
+`ipv6_window` accepts `last_7d` (default), `last_24h`, `two_7d` or `two_24h`.
+Export checks the current history again. The separate `exit_family` filter
+uses the latest check across profiles.
 
 New history events replace literal target addresses with a family marker
 and retain the IPv4 prefix used in provider reports. The profile identifier
