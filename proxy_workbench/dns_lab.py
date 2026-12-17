@@ -1023,6 +1023,9 @@ def _parser():
                               '(SHA-256 of its exact bytes) and verifies the loopback IP')
     servers.add_argument('--save-client-pair', nargs=2, action='append', metavar=('INPUT', 'DIRECTORY'),
                          help='save one measured DoT/DoH selection for both Mihomo and a personal gateway')
+    servers.add_argument('--save-desktop-pair', nargs=2, action='append', metavar=('INPUT', 'DATA'),
+                         help='prepare a new dns-lab folder in existing Desktop data with the gateway '
+                              'selection, redacted source, public CA and a separate Mihomo profile')
     servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
                          help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
     for command in (servers, profile, region, export):
@@ -1091,7 +1094,8 @@ def main(argv=None):
                     from .dns_lab_profile import run_profile
                     report = run_profile(args, cases, **options)
                 elif args.command == 'servers' and (
-                        args.apply_to_clash or args.save_lab_profile or args.save_client_pair or args.confirm_mihomo_ca_sha256
+                        args.apply_to_clash or args.save_lab_profile or args.save_client_pair
+                        or args.save_desktop_pair or args.confirm_mihomo_ca_sha256
                         or args.confirm_owner or args.confirm_credentials):
                     from .dns_lab_profile import compare_for_profile
                     report = compare_for_profile(args, cases, **options)

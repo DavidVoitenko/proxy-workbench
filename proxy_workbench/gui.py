@@ -8024,6 +8024,8 @@ class App(SavedViewsMixin):
         host_vpn_panel.close(self)
         if getattr(self, '_wireguard_port', None) is not None:
             self._wireguard_port.close()
+        if getattr(self, '_ssh_port', None) is not None:
+            self._ssh_port.close()
         network_trust_panel.close(self)
         if getattr(self, 'vpn_lab', None) is not None:
             self.vpn_lab.close()
@@ -8101,7 +8103,7 @@ UI_ASSETS = {
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
                     'asset-review', 'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
-                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'purchase-claim',
+                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'ssh-port', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
@@ -8117,7 +8119,7 @@ UI_ASSETS = {
 _OWNER_PANELS = {
     '/api/asset-review': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
-    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536,
+    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/ssh-port': 1024,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
@@ -8139,7 +8141,7 @@ _OWNER_JSON_LIMITS = {
     '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
-    '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 2048,
+    '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 12 * 1024 * 1024,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
     '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
     '/api/gallery-bundle': 1400000, '/api/proposal-sample': 16384,
@@ -8335,6 +8337,8 @@ class Handler(BaseHTTPRequestHandler):
                                           '<script src="/provider-replacement.js" defer></script>'
                                           '<script src="/personal.js" defer></script>')
                 content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
+                if self._ssh_port_enabled():
+                    content = content.replace('</head>', '<script src="/ssh-port.js" defer></script></head>')
                 if self._wireguard_port_enabled():
                     content = content.replace('</head>', '<script src="/wireguard-port.js" defer></script></head>')
                 if self._host_vpn_enabled():
@@ -8679,6 +8683,13 @@ class Handler(BaseHTTPRequestHandler):
             self.app._view_transfer.release()
         return self.respond(code, result)
 
+    def _ssh_port_enabled(self):
+        panel = getattr(self.app, '_ssh_port', None)
+        return (sys.platform in ('darwin', 'linux') and panel is not None
+                and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
     def _wireguard_port_enabled(self):
         panel = getattr(self.app, '_wireguard_port', None)
         return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
@@ -8704,6 +8715,10 @@ class Handler(BaseHTTPRequestHandler):
             from .collection_find import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
+        elif path == '/api/ssh-port':
+            if not self._ssh_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .ssh_port_panel import handler
         elif path == '/api/wireguard-port':
             if not self._wireguard_port_enabled():
                 return self.respond(404, dict(code='disabled'))

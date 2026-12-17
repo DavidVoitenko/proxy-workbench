@@ -22,7 +22,7 @@ class _Parser(argparse.ArgumentParser):
         raise _Error('invalid arguments, see owner-har --help')
 
 
-def _arguments(argv):
+def _parser():
     parser = _Parser(prog='proxy-workbench owner-har', description=__doc__, allow_abbrev=False,
                      epilog='Set PROXY_WORKBENCH_FETCH_URL and PROXY_WORKBENCH_FETCH_GROUP as on Desktop.')
     parser.add_argument('--port', required=True, type=int, help='trusted Desktop GUI port on 127.0.0.1')
@@ -33,7 +33,7 @@ def _arguments(argv):
     parser.add_argument('--before', help='earlier private HAR from the same configuration')
     parser.add_argument('--confirm-get', action='store_true', required=True,
                         help='authorize a single signed GET to your configured page')
-    return parser.parse_args(argv)
+    return parser
 
 
 def _request(args):
@@ -155,7 +155,7 @@ def _run(args):
 
 def main(argv=None):
     try:
-        args = _arguments(argv)
+        args = _parser().parse_args(argv)
         if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW'):
             raise _Error('private recording requires POSIX file protection')
         return _run(args)

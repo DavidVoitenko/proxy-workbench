@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import sys
 
 from . import corporate_bundle, corporate_ca, device_policy_review, dns_lab as lab, router_profile
 from . import vpn_core, vpn_distribution
@@ -115,10 +117,35 @@ def run_profile(args, cases, *, rounds, timeout, qps):
     return lab._run_single(port, exchange, transport, cases, rounds, timeout, qps)
 
 
+def _desktop_inputs(document, ca):
+    # Re-encode the reviewed snapshot. A private login is eligible only
+    # for the separately approved client, never the gateway input file.
+    from . import proxytool, route_policy
+
+    rows = [{k: v for k, v in row.items() if k not in ('username', 'password')}
+            for row in document['proxies']]
+    try:
+        if not any('.' in row['server'] and route_policy._host(row['server']) == row['server']
+                   and not proxytool._is_blocked_source_hostname(row['server']) for row in rows):
+            raise lab.LabInputError('unsupported_dns_upstream')
+        source = vpn_core._encode(dict(document, proxies=rows)).to_bytes()
+        if len(source) > device_policy_review._MAX_BYTES:
+            raise lab.LabInputError('invalid_profile')
+        pem = corporate_ca._read(ca.path)
+        if hashlib.sha256(pem).hexdigest() != ca.sha256:
+            raise lab.LabInputError('profile_input_changed')
+    except lab.LabInputError:
+        raise
+    except (OSError, ValueError):
+        raise lab.LabInputError('invalid_lab_profile') from None
+    return {'device.yaml': source, 'lab-ca.pem': pem}
+
+
 def compare_for_profile(args, cases, **options):
     """Bind the winner to this exact tuple. Never accept a saved report or an index from the caller."""
     pair = getattr(args, 'save_client_pair', None)
-    exports = (args.apply_to_clash or []) + (args.save_lab_profile or []) + (pair or [])
+    desktop = getattr(args, 'save_desktop_pair', None)
+    exports = (args.apply_to_clash or []) + (args.save_lab_profile or []) + (pair or []) + (desktop or [])
     if len(exports) != 1 or not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
     lab_only = bool(args.save_lab_profile)
@@ -129,7 +156,7 @@ def compare_for_profile(args, cases, **options):
     approved = args.confirm_mihomo_ca_sha256
     if approved and (lab_only or not encrypted):
         raise lab.LabInputError('invalid_option')
-    if ((lab_only or pair) and not encrypted) or (encrypted and not lab_only and not approved):
+    if ((lab_only or pair or desktop) and not encrypted) or (encrypted and not lab_only and not approved):
         raise lab.LabInputError('unsupported_profile_transport')
     source, destination = exports[0]
     document, source_hash = _profile(source, args.confirm_credentials)
@@ -138,10 +165,16 @@ def compare_for_profile(args, cases, **options):
         raise lab.LabInputError('mihomo_ca_mismatch')
     try:
         target = corporate_bundle.local_path(destination)
+        if desktop:
+            target = corporate_bundle.local_path(target / 'dns-lab')
         parent = target.parent.lstat()
+        if desktop and ((os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022))
+                        or (os.name == 'nt' and sys.version_info < (3, 13))):
+            raise ValueError
     except (OSError, ValueError):
         raise lab.LabInputError('output_unwritable') from None
-    lab.validate_output_path(destination, disallow=(args.output, args.cases))
+    lab.validate_output_path(target, disallow=(args.output, args.cases))
+    desktop_inputs = _desktop_inputs(document, ca) if desktop else {}
 
     servers = tuple(args.server)
     report = lab.compare_servers(servers, cases, transport=transport, ca_file=ca, **options)
@@ -187,11 +220,13 @@ def compare_for_profile(args, cases, **options):
         }
     try:
         content = vpn_core._encode(document).to_bytes()
-        if pair:
+        if pair or desktop:
             from . import device_bundle
-            selection = _selection(endpoint, transport, source_hash, ca)
+            binding = hashlib.sha256(desktop_inputs['device.yaml']).hexdigest() if desktop else source_hash
+            selection = _selection(endpoint, transport, binding, ca)
             device_bundle._publish(target, parent, {
                 'mihomo.json': content, 'gateway.json': vpn_core._encode(selection).to_bytes(),
+                **desktop_inputs,
             }, recheck)
         else:
             corporate_bundle.publish_private_file(target, content, expected_parent=parent)
@@ -202,8 +237,9 @@ def compare_for_profile(args, cases, **options):
     except (OSError, ValueError, NotImplementedError):
         raise lab.LabInputError('output_unwritable') from None
     report['profile'] = dict(status='written', server=winner, transport=transport)
-    if pair:
-        report['profile'].update(target='mihomo_and_gateway', trust='client_store_and_pinned_ca')
+    if pair or desktop:
+        report['profile'].update(target='mihomo_and_desktop' if desktop else 'mihomo_and_gateway',
+                                 trust='client_store_and_pinned_ca')
     elif lab_only:
         report['profile']['target'] = 'dns_lab'
     elif encrypted:

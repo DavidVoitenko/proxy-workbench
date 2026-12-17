@@ -444,6 +444,7 @@ class PersonalDesk:
         self._pool_wakes = {}
         self.ticket = None
         self.scrapoxy_lines = ()
+        self.scrapoxy_batch = None
         self.timer = None
         self.worker = None
         self._provider_limits = {}
@@ -488,6 +489,7 @@ class PersonalDesk:
             self.timer.cancel()
         self.timer = self.ticket = None
         self.scrapoxy_lines = ()
+        self.scrapoxy_batch = None
 
     def _expire(self, ticket):
         with self.lock:
@@ -521,6 +523,8 @@ class PersonalDesk:
         meta = _meta(body)
         store = self._store(body.get('storage'))
         entries = self.ticket[2]
+        lines = self.scrapoxy_lines
+        created = {}
         self._forget()
         conn = store.conn
         store = vaults.AccessStore(conn, store.vault, commit=False)
@@ -529,7 +533,7 @@ class PersonalDesk:
         try:
             conn.execute('BEGIN IMMEDIATE')
             identities, existing = _import_endpoints(store, entries)
-            for item in entries:
+            for index, item in enumerate(entries):
                 endpoint = identities[item.endpoint.canonical]
                 if item.username in existing.get(endpoint, ()):
                     skipped += 1
@@ -539,6 +543,8 @@ class PersonalDesk:
                     staged.append(access.secret_ref)
                 conn.execute('INSERT INTO personal(id,revision,provider,note,expires,limit_mb) VALUES(?,?,?,?,?,?)',
                              (access.id, access.access_revision, *meta))
+                if lines:
+                    created[lines[index]] = (access.id, access.access_revision)
                 added += 1
             store.finish_pending()
             conn.commit()
@@ -552,7 +558,10 @@ class PersonalDesk:
                 except vaults.SecretError:
                     continue
             raise
-        return dict(self.listing(), added=added, skipped=skipped)
+        result = dict(self.listing(), added=added, skipped=skipped)
+        if lines:
+            result['_scrapoxy_created'] = created
+        return result
 
     def _items(self, *, access_ids=None):
         from .provider_sync import linked
@@ -1743,7 +1752,12 @@ class PersonalDesk:
         if action == 'export-templates':
             from .export_templates import library
             return library(self.path.parent, body)
-        items = self._selected(body)
+        batch = None
+        if action == 'check' and 'scrapoxy_batch' in body:
+            from . import scrapoxy_import
+            batch, items = scrapoxy_import.check_items(self, body)
+        else:
+            items = self._selected(body)
         if action == 'family-report':
             from . import personal_history_family
             return personal_history_family.report(self._db, items, body)
@@ -1765,7 +1779,10 @@ class PersonalDesk:
         if action == 'update':
             return self.update(items, body)
         if action == 'check':
-            return self.start(items, body, launch_limits=launch_limits, manual=manual, scheduled=scheduled)
+            result = self.start(items, body, launch_limits=launch_limits, manual=manual, scheduled=scheduled)
+            if batch:
+                batch.progress, batch.outcomes = self.progress, self.outcomes
+            return result
         if action == 'export':
             return self.export(items, body)
         raise PersonalError('invalid_request')

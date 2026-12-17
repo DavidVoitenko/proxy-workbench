@@ -121,10 +121,15 @@
           const visible = !sample.hidden && !sample.unknown && (sample.IPv4.size || sample.IPv6.size);
           const summary = {captured_at:Math.floor(Date.now()/1000), comparison:{},
             state:!success ? 'unavailable' : visible ? 'visible' : 'partial'};
+          if (baseline) summary.baseline_matches = {};
           for (const family of families) {
             const key = family.toLowerCase();
             summary[key] = sample[family].size;
             summary.comparison[key] = baseline ? compare(baseline, sample, family) : 'rtcUnknown';
+            if (baseline) {
+              summary.baseline_matches[key] = summary.comparison[key] === 'rtcUnknown' ? null :
+                [...baseline[family]].filter(ip => sample[family].has(ip)).length;
+            }
           }
           if (phase === 'before') baseline = sample;
           else clear();

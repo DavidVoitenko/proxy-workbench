@@ -44,7 +44,8 @@ def verify(path):
                        'system_proxy_gnome', 'personal_udp', 'owner_fetch_pause', 'personal_schedule_recovery', 'local_failures',
                        'provider_allowlist_desktop', 'personal_udp_desktop', 'corporate_pac_fetch',
                        'route_listener', 'dns_lab_sing_box',
-                       'ssh_port', 'desktop_updates_receipt', 'dns_gateway_desktop', 'personal_history_family',
+                       'ssh_port', 'ssh_port_panel', 'desktop_updates_receipt', 'dns_gateway_desktop', 'personal_history_family',
+                       'owner_fetch_cli', 'corporate_pac_desktop', 'target_health_batch',
                        'provider_replacement', 'provider_replacement_webshare', 'provider_sync_pages', 'route_pac', 'owner_fetch_har',
                        'wireguard_port_guard', 'wireguard_port_panel', 'wireguard_schedule', 'desktop_linux_events', 'desktop_windows_events',
                        'desktop_updates_windows', 'desktop_updates_install', 'target_health_history',
@@ -88,7 +89,7 @@ def verify(path):
                          'allowlist-from-usage.js', 'attempt-report.js', 'network-trust.js',
                          'asset-review.js', 'provider-replacement.js', 'collection-find.js', 'desktop-batch.js', 'scrapoxy-import.js', 'archive-panel.js',
                          'workspace-panel.js', 'outage-retry.js', 'renewal-panel.js',
-                         'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'dns-gateway.js', 'purchase-claim.js',
+                         'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'ssh-port.js', 'dns-gateway.js', 'purchase-claim.js',
                          'personal-ca-panel.js', 'observe-panel.js', 'device-replacement.js', 'tray-settings.js', 'blocklist-panel.js', 'error-help.js',
                          'connection-review.js', 'tailnet-panel.js',
                          'version-notice.js', 'desktop-updates.js', 'quick-start.js', 'glossary.js'):

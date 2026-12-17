@@ -140,9 +140,10 @@ def _grammar(names):
     flags(audit_compare._parser(), 'audit-compare')
     flags(target_health._parser(), 'service-evidence')
     flags(vpn_platform_evidence._parser(), 'vpn-platform-evidence')
-    from . import har_report_compare, har_report_export, mcp_status, redirect_report
+    from . import har_report_compare, har_report_export, mcp_status, owner_fetch_cli, redirect_report
     flags(har_report_export._parser(), 'har-export')
     flags(har_report_compare._parser(), 'har-compare')
+    flags(owner_fetch_cli._parser(), 'owner-har')
     flags(mcp_status._parser(), 'mcp-status')
     flags(redirect_report._parser(), 'redirect-report')
     flags(export_events._parser(), 'export-events')

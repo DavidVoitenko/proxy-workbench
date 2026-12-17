@@ -56,6 +56,9 @@ def worker(argv):
 
 
 class _Child:
+    worker_flag = '--wireguard-desktop'
+    closed_event = {'ok': True, 'state': 'closed'}
+
     def __init__(self):
         self.current = self.monitor = None
         self.failed = False
@@ -68,7 +71,7 @@ class _Child:
                 env['APPDIR'] = os.environ['APPDIR']
         try:
             self.process = subprocess.Popen(
-                paths.worker_command('--wireguard-desktop', str(reader)),
+                paths.worker_command(self.worker_flag, str(reader)),
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 pass_fds=(reader,), cwd=paths.PACKAGE.parent, env=env, umask=0o077,
                 start_new_session=True)
@@ -140,7 +143,7 @@ class _Child:
         def read():
             try:
                 for row in self.events:
-                    if row == {'ok': True, 'state': 'closed'}:
+                    if row == self.closed_event:
                         break
                     check_owner()
                     if row is None:

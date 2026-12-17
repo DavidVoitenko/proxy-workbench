@@ -8567,6 +8567,7 @@ Additional commands (use COMMAND --help)
   asset-catalog                                 sign, verify or fetch data files without activating them
   update-preflight                              check a signed update and manage recovery files
   mcp-status                                    run an MCP monitor or create a shared budget
+  owner-har                                    record an approved signed GET and compare a private HAR
   redirect-report, har-export, har-compare      inspect, export and compare HAR files offline
   whatsapp-proxy                               manage an official chat proxy on a private Linux host
   proxybroker                                  read saved results or serve one private account
@@ -8630,6 +8631,7 @@ EPILOG_RU = """примеры:
   asset-catalog                                 подпись, проверка и загрузка данных без активации
   update-preflight                              проверка обновления и работа с резервными копиями
   mcp-status                                    запуск MCP и общий лимит для процессов агента
+  owner-har                                    запись согласованного подписанного GET и сравнение с HAR
   redirect-report, har-export, har-compare      анализ, экспорт и сравнение локальных файлов HAR
   whatsapp-proxy                               официальный прокси WhatsApp на своём сервере Linux
   proxybroker                                  сохранённые результаты или порт личной записи

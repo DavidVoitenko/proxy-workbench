@@ -6,6 +6,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Resume Webshare downloads at the saved page, reconcile uncertain removals with read-only requests and check just the newly imported Scrapoxy rows.
+- Skip empty and archived collections in job result streams. Compare failures across a saved job and apply ProxyBroker input filters to approved records.
+- Choose one encrypted DNS server for Desktop and Mihomo, import the three trust files in Gateway, review a private SSH port and restore group rules after a local PAC import.
+- Export Passwall2 files from VPN setup, account for partial WebRTC overlaps and bind a macOS curl call to the authorized route.
+- Record and compare an approved private HAR, retain the last successful page fingerprint, enforce local MCP wildcard rules and recover update backups into a separate folder.
+
 - Use one authorized TCP service through a pinned SSH host from a temporary local SOCKS5 port. Allow a single automatic restart of the verified guest tunnel or start a personal gateway with an approved DNS selection in Desktop.
 - Compare saved address families, recall provider submissions after a removal and check the running app against an approved update. Reduce repeated work on the first two scoped result pages.
 - Export Passwall2 links, select ProxyBroker results by measured latency and read one approved Desktop gateway from Crawlee. Process a verified owner page with the isolated Firecrawl converter.

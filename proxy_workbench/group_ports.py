@@ -850,6 +850,11 @@ class GroupPorts:
         group = self._groups[identifier]
         operation = payload['action']
         fields = set(payload) - {'action', 'id'}
+        if operation in ('corp-pac-preview', 'corp-pac-import', 'corp-pac-restore'):
+            from .corporate_pac_desktop import action
+            if identifier in self._listeners:
+                raise GroupPortError('stop_first')
+            return action(self, payload, include_dns=include_dns)
         if operation in ('pac-validate', 'pac-preview', 'pac-export', 'router-preview', 'router-start'):
             from . import route_pac
             try:
@@ -912,6 +917,7 @@ class GroupPorts:
                 if action != 'stop':
                     self._check_config()
                 if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear',
+                              'corp-pac-preview', 'corp-pac-import', 'corp-pac-restore',
                               'pac-validate', 'pac-preview', 'pac-export', 'router-preview', 'router-start'):
                     try:
                         return self._policy_action(payload, include_dns=include_dns)

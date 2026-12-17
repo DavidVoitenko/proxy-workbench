@@ -141,6 +141,9 @@ def _start(module, argv):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     # Internal bootloader callback, outside the user's command grammar.
+    if argv and argv[0] == '--ssh-desktop':
+        from .ssh_port_panel import worker
+        return worker(argv[1:])
     if argv and argv[0] == '--wireguard-desktop':
         from .wireguard_port_panel import worker
         return worker(argv[1:])
@@ -440,6 +443,9 @@ def main(argv=None):
     if argv[:1] == ['har-export']:
         from . import har_report_export
         return har_report_export.main(argv[1:])
+    if argv[:1] == ['owner-har']:
+        from . import owner_fetch_cli
+        return owner_fetch_cli.main(argv[1:])
     if argv[:1] == ['har-compare']:
         from . import har_report_compare
         return har_report_compare.main(argv[1:])

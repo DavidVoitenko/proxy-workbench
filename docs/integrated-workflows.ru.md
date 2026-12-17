@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- [Проверка новых записей Scrapoxy](migration-from-scrapoxy.md#проверка-новых-записей), [продолжение Webshare](provider-adapters.md#resume-an-interrupted-webshare-list) и [сверка смены IP](provider-allowlist.md#verify-an-interrupted-home-move) доступны по отдельности. Для разбора неудач есть [отчёт по всей очереди](target-health.md#compare-the-whole-saved-job).
+- В «Шлюзе» доступны [личный порт SSH](ssh-port.md#desktop-gateway), [откат PAC](corporate-pac.md#импорт-и-откат-в-desktop) и [общий выбор DNS для двух клиентов](dns-lab.md#prepare-desktop-and-mihomo-together). Настройки VPN выдают [ссылки Passwall2 и измерения](router-profile.md#save-passwall2-links-directly-from-vpn-setup).
+- Для своих скриптов можно [сузить выборку адресов](proxybroker.md#filter-by-an-existing-address-list), [сопоставить HAR](owner-fetch.md#record-and-compare-with-the-local-client) или [сохранить отпечаток страницы](change-monitor.md#compare-with-the-last-successful-check).
+
 - **Своя инфраструктура.** [Порт через SSH](ssh-port.md) привязан к одному серверу и сервису. В Desktop можно [подтвердить защищённый DNS](dns-lab.md#start-the-personal-gateway-in-desktop), а в лаборатории VPN [разрешить один перезапуск](vpn-lab-desktop.md#allow-one-automatic-restart). Для OpenWrt доступен [файл Passwall2](router-profile.md#prepare-passwall2-links-from-the-cli).
 - **Проверки.** В личном списке [сравните IPv4 и IPv6](personal-history.md#compare-ipv4-and-ipv6), откройте [историю заявок](provider-replacement.md#follow-up-in-desktop). В [ProxyBroker](proxybroker.md#read-a-private-collection-directly) можно сортировать результаты по задержке. Для своей страницы доступны [Crawlee](crawlee.md#read-the-approved-port-from-desktop) и [конвертер Firecrawl](change-monitor.md#firecrawl).
 - **Обновление.** Состояние [после установки](update-preflight.md#check-the-running-app-after-an-update) видно при следующем запуске подписанного Desktop.

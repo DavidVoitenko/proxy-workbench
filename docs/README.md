@@ -52,6 +52,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Resume Webshare](provider-adapters.md#resume-an-interrupted-webshare-list), [verify an interrupted IP change](provider-allowlist.md#verify-an-interrupted-home-move) or [check only newly imported accounts](migration-from-scrapoxy.md#check-the-newly-added-accounts).
+- [Review a whole job](target-health.md#compare-the-whole-saved-job), [filter ProxyBroker inputs](proxybroker.md#filter-by-an-existing-address-list), [record one approved HAR](owner-fetch.md#record-and-compare-with-the-local-client) or [compare the last page snapshot](change-monitor.md#compare-with-the-last-successful-check).
+- [Prepare Desktop and Mihomo together](dns-lab.md#prepare-desktop-and-mihomo-together), [run an SSH port](ssh-port.md#desktop-gateway), [compare WebRTC observations](vpn-leaks.md#browser-evidence), [export Passwall2](router-profile.md#save-passwall2-links-directly-from-vpn-setup) or [restore a separate backup](update-preflight.md#restore-a-separate-copy-in-desktop).
+- [Импорт и откат PAC](corporate-pac.md#импорт-и-откат-в-desktop) · [Системный curl в macOS](app-routes.md#запуск-системного-curl-на-mac) · [Правила для MCP](mcp-status.md#require-the-owners-local-robotstxt-rules).
+
 - [Connect one application through your SSH server](ssh-port.md), [choose an encrypted resolver in Desktop](dns-lab.md#start-the-personal-gateway-in-desktop) or [allow one guest tunnel restart](vpn-lab-desktop.md#allow-one-automatic-restart).
 - [Review previous provider requests](provider-replacement.md#follow-up-in-desktop), [compare IPv4 with IPv6](personal-history.md#compare-ipv4-and-ipv6) and [check the active application after an update](update-preflight.md#check-the-running-app-after-an-update).
 - [Choose Passwall2 links](router-profile.md#prepare-passwall2-links-from-the-cli), [filter by measured latency in ProxyBroker](proxybroker.md#read-a-private-collection-directly), [use one approved port with Crawlee](crawlee.md#read-the-approved-port-from-desktop) or [compare a page with the Firecrawl converter](change-monitor.md#firecrawl).

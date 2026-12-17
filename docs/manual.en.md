@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** After returning to the verified previous version, [recover into a separate private folder](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#restore-a-separate-copy-in-desktop). The active data folder stays in place.
+
 **Source checkout.** After a confirmed update, [check the installed version and publisher](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update) at the next launch. If they differ, examine the saved recovery point before taking further action.
 
 **Source checkout.** On a signed Mac build, [back up and open the DMG](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#open-a-dmg-from-macos-desktop) only after verifying the GitHub catalog in this session. Keep the backup password and confirm opening the disk image after Desktop stops. Installation remains manual.
@@ -47,6 +49,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** [Resume Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list) at the saved page or [verify a home IP move](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#verify-an-interrupted-home-move) after a lost response. After [Scrapoxy import](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#check-the-newly-added-accounts), review the new accounts before starting a check. Use [service-evidence --batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-the-whole-saved-job) to examine coincident failures without repeating requests.
 
 **Source checkout.** In My proxies, select the rows and [compare IPv4 and IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#compare-ipv4-and-ipv6) for two matching HTTPS profiles. For a removed entry, use [Request history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-in-desktop) and select the original provider and billing period. A missing entry cannot prove that a replacement was supplied.
 
@@ -123,6 +127,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In Gateway, [review one SSH port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway), [import local PAC destinations](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#импорт-и-откат-в-desktop) into a stopped group or [compare browser observations](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#browser-evidence). [Choose one encrypted DNS server](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#prepare-desktop-and-mihomo-together) for the personal gateway and local Mihomo. Start each client separately after review.
+
 **Source checkout.** In [Gateway → DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#start-the-personal-gateway-in-desktop), select an eligible personal account and review the saved resolver fingerprint. Confirm the choice for this session. For an isolated Linux guest, you can separately [authorize one automatic restart](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-lab-desktop.md#allow-one-automatic-restart). The host keeps its original routes.
 
 **Source checkout.** To [use your own SSH server](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#review-and-connect), review the host fingerprint and one approved TCP destination with `ssh-port`. Confirm ownership and set a separate password for the local SOCKS5 port. A listening port does not prove delivery to the service.
@@ -186,6 +192,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** [Filter saved ProxyBroker results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#filter-by-an-existing-address-list) by your own list, [compare two approved GETs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-and-compare-with-the-local-client) or [compare a page with the last successful check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#compare-with-the-last-successful-check). MCP checks [local robots rules](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules) when resuming. On Mac, [curl_get](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#запуск-системного-curl-на-mac) binds a single request to a verified client.
+
 **Source checkout.** In [ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-private-collection-directly), use `--max-latency-ms` and `--sort latency` for fresh measured results. For a single page you own, [Crawlee can use the approved local port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#read-the-approved-port-from-desktop). A [Firecrawl converter](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#firecrawl) can compare page content offline after the approved request.
 
 **Source checkout.** Use [proxybroker scopes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-private-collection-directly) to choose an existing collection and profile. Supply their revisions to read fresh results without exporting a JSON file. Repeat the selection after a revision changes.
@@ -227,6 +235,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** In VPN setup, [save the Passwall2 links and measurements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#save-passwall2-links-directly-from-vpn-setup) from the same selection.
 
 **Source checkout.** For an OpenWrt router, [preview Passwall2 links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#prepare-passwall2-links-from-the-cli) and approve saving the new file. Keeping it up to date from local files requires a separate approval.
 

@@ -366,6 +366,55 @@ only the selected upstream name. Neither client starts automatically.
 If the source contains credentials, both the original and the Mihomo
 file contain readable secrets. Review `--confirm-credentials` before use.
 
+### Prepare Desktop and Mihomo together
+
+Use this for an existing Desktop data folder on the **same computer** as the
+client. You need a checked account with a hostname in the unlocked file
+vault, the matching Workbench Clash export and two local encrypted resolvers.
+First verify that Mihomo already trusts your CA for the loopback IP. Set
+`MIHOMO_CA_SHA256` to the independently verified SHA-256 of the entire PEM.
+Replace `./data` with the actual private Desktop data directory. Its
+`dns-lab` subfolder must be absent.
+
+```sh
+proxy-workbench dns-lab servers --transport doh --rounds 3 \
+  --server 127.0.0.1:8853 --server 127.0.0.1:8854 \
+  --ca-file lab-ca.pem --cases cases.json --confirm-owner \
+  --confirm-mihomo-ca-sha256 "$MIHOMO_CA_SHA256" \
+  --save-desktop-pair personal-device.yaml ./data
+```
+
+For DoT use `--transport dot` and the matching ports. If the source includes
+a login, protect it with mode `0600` on POSIX and pass `--confirm-credentials`
+only if you approve saving that login in plaintext in **mihomo.json**. A
+redacted source cannot supply credentials to Mihomo. Choose a suitable
+source for the intended client. The gateway takes its login from the vault.
+
+1. Look for `profile.status` equal to `written` and `profile.target` equal to
+   `mihomo_and_desktop`. A failed alternative can still give exit code 1.
+   Check the chosen server against the command. No eligible server or a
+   failed file write leaves no new selection.
+2. Keep the entire `dns-lab` folder private. It contains `mihomo.json`, the
+   redacted `device.yaml`, the verified public `lab-ca.pem` and the selection
+   `gateway.json`. Inspect the latter immediately and keep its
+   `binding_sha256` separately. The binding covers the redacted snapshot,
+   CA and resolver. Do not copy it later from a file of unknown origin.
+3. In **Gateway → DNS Lab for a personal gateway**, use **Check status**,
+   select the matching account, enter the saved binding and review the
+   choice. Approve the session separately. Load `mihomo.json` in the
+   intended local client. This command never starts either service, updates
+   system trust or changes system DNS. To replace a choice, stop both
+   clients and move the old folder to private storage first.
+
+In an isolated Linux ARM64 guest with no external network adapter, the CLI
+selected the correct server over both DoT and DoH when another resolver
+returned a different address. Mihomo 1.19.35 used that same selection for
+a DNS query, and the Desktop gateway resolved its upstream and returned a
+unique response from a local HTTP fixture. The test enabled a loopback
+DNS listener in the client for measurement. Only the account's prior
+check was seeded. The DNS exchange and the gateway request used real sockets.
+This exercise covers local client use, without a system VPN or mobile client.
+
 ### Reuse a DoT or DoH selection in DNS Lab
 
 Use a reviewed personal Workbench Clash export to identify your local

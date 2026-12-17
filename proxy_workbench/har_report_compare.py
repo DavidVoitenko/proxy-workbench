@@ -85,6 +85,11 @@ def _owner_capture(log, entries, domains, name):
 
 def _load(path, name, domains, max_bytes, max_steps):
     document = rr.read_har(path, max_bytes, name)
+    return analyze(document, name, domains, max_steps)
+
+
+def analyze(document, name, domains, max_steps=rr.DEFAULT_MAX_STEPS):
+    """Build a private comparison sample from one in-memory HAR document."""
     entries, counts = rr.parse_entries(document, domains, name)
     scope, metrics = _owner_capture(document['log'], entries, domains, name)
     raw = document['log']['entries']
@@ -204,8 +209,15 @@ def compare(before, after, domains, *, max_bytes=rr.DEFAULT_MAX_BYTES, max_steps
                                  ('max-steps', max_steps, rr.MAX_STEPS_LIMIT), ('max-rows', max_rows, MAX_ROWS)):
         if type(value) is not int or not 1 <= value <= limit:
             raise rr.InputError(f'--{option} must be between 1 and {limit}')
-    first, left, before_set, before_scope = _load(before, 'before', allowed, max_bytes, max_steps)
-    last, right, after_set, after_scope = _load(after, 'after', allowed, max_bytes, max_steps)
+    earlier = _load(before, 'before', allowed, max_bytes, max_steps)
+    later = _load(after, 'after', allowed, max_bytes, max_steps)
+    return compare_samples(earlier, later, max_rows)
+
+
+def compare_samples(earlier, later, max_rows=DEFAULT_ROWS):
+    """Compare two analyzed samples once, without reopening either input."""
+    first, left, before_set, before_scope = earlier
+    last, right, after_set, after_scope = later
     if before_scope != after_scope:
         raise rr.InputError('incompatible signed GET recordings, check page, group, signer and request preset')
     if before_set != after_set:

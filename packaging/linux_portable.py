@@ -370,8 +370,8 @@ def frozen_main(argv):
         if argv == ['ssh-port', '--supervise']:
             from proxy_workbench import ssh_port
             return ssh_port.main(argv[1:])
-        if argv and argv[0] in ('--wireguard-guard', '--wireguard-desktop'):
-            # A private re-exec reads the pinned core from its staging area.
+        if argv and argv[0] in ('--wireguard-guard', '--wireguard-desktop', '--ssh-desktop'):
+            # A private re-exec receives a pinned launch through private pipes.
             # It must not open another portable profile inside the mounted image.
             from proxy_workbench.__main__ import main as launch_guard
             return launch_guard(argv)
