@@ -11,7 +11,7 @@ from .personal import PersonalError
 MAX_PROFILES = 50
 # Old clients recompute every private_profiles key without a reference and
 # reject the entire desk on a mismatch. Keep new rules out of that table.
-_TABLES = ('private_profiles', 'private_reference_profiles', 'private_pair_profiles')
+_TABLES = ('private_profiles', 'private_reference_profiles', 'private_pair_profiles', 'private_ipv6_profiles')
 
 
 def validate(body):
@@ -33,6 +33,9 @@ def validate(body):
         rule['reference'] = body['reference'].copy()
     if 'reference_pair' in body:
         rule['reference_pair'] = body['reference_pair']
+    if 'ipv6_pin' in body:
+        from . import personal_check_ipv6
+        rule['ipv6_pin'] = personal_check_ipv6.pin(body)
     task = personal_history.profile_id(rule)
     minutes = body.get('interval_min', 0)
     if type(lookup) is not bool or (lookup and urlsplit(target).scheme != 'https'):
@@ -47,7 +50,7 @@ def _tables(conn):
     if conn is None:
         return []
     found = {row[0] for row in conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?)", _TABLES)}
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?,?)", _TABLES)}
     return [table for table in _TABLES if table in found]
 
 
@@ -92,6 +95,9 @@ def change(desk, action, body):
     fields = {k: body[k] for k in ('target', 'expected_status', 'contains', 'interval_min', 'exit_lookup', 'reference')
               if k in body}
     try:
+        if 'ipv6_pin' in body:
+            from . import personal_check_ipv6
+            fields['ipv6_pin'] = personal_check_ipv6.pin(body)
         if 'reference_pair' in body:
             from . import personal_pair
             pair = personal_pair.snapshot(desk.path.parent, body, desk._db)
@@ -104,6 +110,8 @@ def change(desk, action, body):
     table = 'private_reference_profiles' if 'reference' in fields else 'private_profiles'
     if 'reference_pair' in fields:
         table = 'private_pair_profiles'
+    if 'ipv6_pin' in fields:
+        table = 'private_ipv6_profiles'
     with conn:
         conn.execute('BEGIN IMMEDIATE')
         conn.execute(f"""CREATE TABLE IF NOT EXISTS {table}(

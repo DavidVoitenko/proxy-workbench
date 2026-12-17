@@ -10,6 +10,20 @@ Lock the file before copying it to a separate backup location. Restore only with
 
 ## Workbench database backups
 
+**Source checkout.** Schema 21 adds six optional fields for endpoint hosting
+evidence, measured exit geography and the pool quota unit. On first opening
+an existing schema 20 workspace, Workbench verifies a pre-migration backup.
+Keep that backup and the matching older application together. Do not open
+the upgraded file in an older build or edit the version number manually.
+
+Existing measurements keep their original verdicts. The four new observation
+fields remain empty for them. A present-day database cannot establish what an
+old measurement showed. Existing valid pool policies supply their count unit.
+The [history archive](orphans.md) supports both versions and retains original
+fields when restoring a version 20 transfer into an upgraded workspace.
+A new scan can record an exit IP already present in the judge response in a
+separate database column. Keep the workspace, its backups and archives private.
+
 An ordinary Workbench backup copies the scan database. Keep your encrypted
 file separate. A checksum confirms the contents of a copy, but old copies
 can still contain sensitive fields.

@@ -1,14 +1,12 @@
-"""The geographical columns of migration 1 are the ones this module fills.
+"""Endpoint geography and measurement snapshots in migrations 1 and 21.
 
 ``geo.py`` owns no table and writes no DDL, so the contract it depends on is the
 one ``db.py`` creates.  These cases run the real migrator on a temporary
 database and write a resolved endpoint through the names both sides use, which
 is the check that the two agree.
 
-The columns this module asks for and does not have yet are listed in
-``REQUESTED`` below.  While they are missing, the test that
-looks for them skips and says so; it does not pretend they exist and it does not
-fail for a column the owner has not added yet.
+Missing projection columns are a schema defect. They must be present
+even when an installation has no country database and no observations.
 """
 from pathlib import Path
 import sqlite3
@@ -32,7 +30,7 @@ ENDPOINT_COLUMNS = {
     'hosting': 'hosting',
     'cidr': 'cidr',
 }
-# Requested by the geo module, not declared by the migrator yet.
+# The six additive fields introduced in schema 21.
 REQUESTED = (
     ('endpoints', 'hosting_basis'),
     ('observations', 'exit_ip'),
@@ -96,11 +94,7 @@ class SchemaTests(unittest.TestCase):
         self.assertIsNone(country)
         self.assertEqual(source, geo.SOURCE_UNRESOLVED)
 
-    def test_the_requested_columns_are_reported_until_the_owner_adds_them(self):
-        missing = ['%s.%s' % (table, column) for table, column in REQUESTED
-                   if column not in self.columns(table)]
-        if missing:
-            self.skipTest('not in the schema yet: %s'
-                          % ', '.join(missing))
+    def test_migration_21_supplies_all_geography_and_quota_columns(self):
+        self.assertGreaterEqual(self.report.schema_version, 21)
         for table, column in REQUESTED:
             self.assertIn(column, self.columns(table))

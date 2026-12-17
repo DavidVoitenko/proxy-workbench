@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Schema 21 records exit geography, the basis for hosting estimates and pool quota units. Keep the pre-upgrade backup. Preserve both generations of history archives and restrict observation reads by job scope.
+- Reuse one GeoIP lookup across private search queues. Pin a checked HTTPS hostname to an IPv6 destination, recover scheduled Webshare pages, import native Scrapoxy lists and enforce independent MCP rules per origin.
+- Install signed country data, start a PAC-controlled personal port and save Podkop settings in Desktop. Verify DNS exports with sing-box. Add opt-in DNS over TLS for selected guest TUN routes.
+- Validate a pinned Scoop package on the Windows runner. Include pool policy support in the offline gallery and allow up to 1,024 entries in the portable ZIP with existing byte limits.
+
 - Continue a short private search through Desktop or the API while retaining the original allowance. Refuse an inconsistent cost record before probing.
 - Check interrupted downloads by byte range, correlate optional receipt tags and run a private CONNECT port subject to an employer-approved PAC file.
 - Pause the personal gateway on selected home networks. Add Windows RAS controls to Desktop, a single local UDP input for measured devices, opt-in DIRECT names for local subscriptions and invitation delivery status.

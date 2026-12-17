@@ -175,7 +175,7 @@ Start with a dry run. It checks the artifact and prints the fields it would sign
 ```sh
 python packaging/sign_update.py \
   --artifact dist/proxy-workbench-VERSION-macos-arm64.dmg \
-  --min-data-schema 18 --max-data-schema 20 --target-data-schema 20 \
+  --min-data-schema 18 --max-data-schema 21 --target-data-schema 21 \
   --public-key "${PUBLIC_KEY_HEX:?published public key required}"
 ```
 
@@ -204,12 +204,12 @@ Before publishing, run the preview above on a copy of real user data with the in
 
 Put the final verified release files for **one stable version** together in `dist/`. The signer checks the top level only. It includes every supported DMG and Windows setup EXE present and ignores other assets such as ZIPs, checksums and release manifests. Check the target list against the intended release. A subset of the three targets is allowed. Preview labels such as `3.2.0b6` are ineligible.
 
-Use the actual schema bounds for the release. The numbers here illustrate a release that accepts schemas 18 through 20 and writes schema 20. Omit `--sign --output updates.json` for a dry run.
+Use the actual schema bounds for the release. The numbers here illustrate a release that accepts schemas 18 through 21 and writes schema 21. Omit `--sign --output updates.json` for a dry run.
 
 ```sh
 python packaging/sign_update.py \
   --release-dir dist \
-  --min-data-schema 18 --max-data-schema 20 --target-data-schema 20 \
+  --min-data-schema 18 --max-data-schema 21 --target-data-schema 21 \
   --public-key "${PUBLIC_KEY_HEX:?published public key required}" \
   --sign --output updates.json
 ```

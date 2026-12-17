@@ -6,6 +6,9 @@
 
 ## Новые команды и действия
 
+- [В истории API](api.md#recorded-exit-geography) появились сведения о проверенном выходе. Подписанную базу стран можно [обновить и вернуть в Desktop](asset-catalog.md#install-or-restore-geoip-in-desktop), а свой HTTPS-сервис [проверить по закреплённому IPv6](personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain).
+- В Desktop доступны [личный порт с корпоративным PAC](corporate-pac.md#запуск-из-desktop), [экспорт Podkop](router-profile.md#save-a-podkop-outbound-directly-from-vpn-setup) и [импорт Scrapoxy Proxy List](migration-from-scrapoxy.md#scrapoxy-proxy-list).
+
 - [Продолжение поиска в Desktop](quick-find.md#продолжить-со-следующего-адреса-в-desktop) и [в API](api.md#continue-a-private-search-after-a-short-queue) сохраняет общий лимит и учитывает срок предыдущих измерений. Для анализа отказов доступны [сравнение объёмов при обрывах](target-health.md#compare-interrupted-downloads) и [метка ответа](owner-fetch.md#match-an-exit-to-a-receipt).
 - В Desktop доступны [управление VPN Windows](host-vpn.md#windows-desktop), [домашняя пауза](trusted-networks.md#pause-at-home-and-resume-away), [профиль UDP для приложения без SOCKS](vpn-devices.md#send-udp-from-an-application-without-socks-support) и [подготовка обновления из кеша](update-mirrors.md#check-the-cache-in-desktop).
 

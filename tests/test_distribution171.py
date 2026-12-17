@@ -200,6 +200,6 @@ class DistributionTests(unittest.TestCase):
         self.assertIn('package-catalogs-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}', prepare)
         self.assertIn('path: catalogs/', prepare)
         self.assertEqual(prepare.count('retention-days: 30'), 2)
-        self.assertEqual(prepare.count('if-no-files-found: error'), 2)
+        self.assertEqual(prepare.count('if-no-files-found: error'), 3)
         for forbidden in ('git push', 'gh pr create', 'gh release upload', ': write', 'secrets.'):
             self.assertNotIn(forbidden, workflow_text)

@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Read recorded exit geography](api.md#recorded-exit-geography), [upgrade an existing database](storage.md#workbench-database-backups) or [install a signed country file in Desktop](asset-catalog.md#install-or-restore-geoip-in-desktop).
+- [Pin IPv6 for a domain](personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain), [resume background Webshare downloads](provider-adapters.md#resume-an-interrupted-webshare-list), [import Scrapoxy Proxy List](migration-from-scrapoxy.md#import-a-scrapoxy-proxy-list) or [apply per-site MCP rules](mcp-status.md#require-the-owners-local-robotstxt-rules).
+- [Open a personal PAC port in Desktop](corporate-pac.md#запуск-из-desktop), [prepare a Podkop JSON file](router-profile.md#save-a-podkop-outbound-directly-from-vpn-setup), [check a sing-box DNS profile](dns-lab.md#check-the-dns-profile-with-an-installed-sing-box) or [try a split TUN with DNS over TLS](vm-lab.md#personal-split-tun-with-dns-over-tls).
+
 - [Continue a short search in Desktop](quick-find.md#продолжить-со-следующего-адреса-в-desktop) or [through the API](api.md#continue-a-private-search-after-a-short-queue). [Compare interrupted downloads](target-health.md#compare-interrupted-downloads) and [compare receipt tags](owner-fetch.md#match-an-exit-to-a-receipt).
 - [Use a local UDP port](vpn-devices.md#send-udp-from-an-application-without-socks-support), [pause at home](trusted-networks.md#pause-at-home-and-resume-away), [control a Windows VPN](host-vpn.md#windows-desktop) or [run a PAC-bound port](corporate-pac.md#personal-pac-port).
 - [Approve local DIRECT exceptions](vpn-subscription.md#allow-exact-direct-exceptions-on-a-local-subscription), [read invitation delivery status](device-invite.md#как-читать-проверку-подключения) or [export to Podkop](router-profile.md#prepare-a-podkop-outbound-from-the-cli).

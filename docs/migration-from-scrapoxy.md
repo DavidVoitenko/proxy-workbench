@@ -220,7 +220,7 @@ https,edge.invalid,8443,demo-b,sample@two
 ### Import a local list in Desktop
 
 1. Export only the private accounts you control. Choose a UTF-8 list of
-   up to 1,000 records and 2 MiB. Use [Scrapoxy Proxy List](#scrapoxy-proxy-list-1), URI lines, a labeled CSV or TSV
+   up to 1,000 records and 2 MiB. Use [Scrapoxy Proxy List](#import-a-scrapoxy-proxy-list), URI lines, a labeled CSV or TSV
    table, a JSON array, or a JSON object containing only a `proxies` array.
    Do not select a database, session, project or connector configuration.
 2. Open **Sources → Move from Scrapoxy → Import my exported list**.
@@ -243,7 +243,7 @@ https,edge.invalid,8443,demo-b,sample@two
    separately. New records are labeled Scrapoxy and start unchecked.
    Import starts no connection tests or gateways and changes no public pool.
 
-### Scrapoxy Proxy List
+### Import a Scrapoxy Proxy List
 
 If you saved a `sourcesfreeproxies` response from your own **Proxy List**
 connector, choose the JSON response body without HTTP headers. Check that

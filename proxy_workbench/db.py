@@ -94,7 +94,7 @@ __all__ = [
 # version identity
 # ---------------------------------------------------------------------------
 
-SCHEMA_VERSION = 20
+SCHEMA_VERSION = 21
 #: Magic number of this package. 0 means "no application id yet" (pre-versioning file).
 APPLICATION_ID = 0x50574231
 DB_FILENAME = "proxies.sqlite3"
@@ -609,7 +609,7 @@ def describe(conn):
 
 
 # ---------------------------------------------------------------------------
-# migrations 0..18
+# migrations 0..21
 # ---------------------------------------------------------------------------
 
 
@@ -1399,6 +1399,30 @@ def _m20(conn, context):
     conn.execute("CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log(at)")
 
 
+def _m21(conn, context):
+    """Preserve measured exits apart from endpoint metadata and the pool count unit.
+
+    Old measurements have no trusted lookup snapshot. Never reinterpret them
+    with a newer country file or rewrite a potentially very large history.
+    Pool units, in contrast, are determined by their saved policy alone.
+    """
+    _add_column(conn, "endpoints", "hosting_basis", "TEXT")
+    for name in ("exit_ip", "exit_country", "exit_country_source"):
+        _add_column(conn, "observations", name, "TEXT")
+    _add_column(conn, "observations", "exit_country_at", "REAL")
+    if _add_column(conn, "pools", "quota_basis", "TEXT"):
+        from .pools import Policy, PoolError
+        for key, raw in conn.execute("SELECT id, policy_json FROM pools WHERE policy_json IS NOT NULL"):
+            try:
+                policy = json.loads(raw)
+                if not isinstance(policy, dict):
+                    continue
+                basis = Policy.from_dict(policy).quota_basis
+            except (TypeError, ValueError, PoolError, OverflowError, RecursionError):
+                continue
+            conn.execute("UPDATE pools SET quota_basis=? WHERE id=?", (basis, key))
+
+
 MIGRATIONS = (
     Migration(0, "application_id_and_journal", _m0),
     Migration(1, "endpoints", _m1),
@@ -1421,6 +1445,7 @@ MIGRATIONS = (
     Migration(18, "candidate_scope_exclusion", _m18),
     Migration(19, "schedule_activation_and_catch_up", _m19),
     Migration(20, "collection_revision_and_audit_index", _m20),
+    Migration(21, "measured_exit_geography_and_pool_quota", _m21),
 )
 
 #: Migrations that rewrite data they did not create: a `DROP TABLE` plus a copy, so

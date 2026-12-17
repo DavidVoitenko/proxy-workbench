@@ -300,6 +300,26 @@ def new_job_id() -> str:
     return 'job-' + secrets.token_hex(8)
 
 
+def scope_sql(collection_ids, pool_ids):
+    """SQL predicates for job alias j, shared by history and progress reads."""
+    conditions, params = [], []
+    if collection_ids is not None:
+        conditions.append('j.collection_id IN (SELECT value FROM json_each(?))')
+        params.append(json.dumps(sorted(collection_ids)))
+    if pool_ids is not None:
+        # Only a pool-restricted caller needs this one field from the
+        # scope. Missing pool bindings on pool jobs must fail closed.
+        conditions.append("""
+            CASE WHEN json_valid(j.scope_json) THEN
+                CASE WHEN json_type(j.scope_json, '$.filters.pool_id') = 'text'
+                     THEN json_extract(j.scope_json, '$.filters.pool_id') IN (SELECT value FROM json_each(?))
+                     ELSE json_extract(j.scope_json, '$.filters.pool_id') IS NULL
+                          AND substr(j.kind, 1, 5) <> 'pool_' END
+            ELSE 0 END""")
+        params.append(json.dumps(sorted(pool_ids)))
+    return conditions, params
+
+
 def _input_digest(kind: str, scope: Scope, queue: Sequence[QueueItem]) -> str:
     """What a job was asked to do: kind, scope and the exact queue of the request."""
     rows = ((item.item_id, item.endpoint_id, item.access_id, item.access_revision) for item in queue)
@@ -2138,20 +2158,9 @@ class JobStore:
         marks = ','.join('?' for _ in job_ids)
         params = list(job_ids)
         conditions = [f'j.id IN ({marks})']
-        if collection_ids is not None:
-            conditions.append('j.collection_id IN (SELECT value FROM json_each(?))')
-            params.append(json.dumps(sorted(collection_ids)))
-        if pool_ids is not None:
-            # Only a pool-restricted caller needs this one field from the
-            # scope. Missing pool bindings on pool jobs must fail closed.
-            conditions.append("""
-                CASE WHEN json_valid(j.scope_json) THEN
-                    CASE WHEN json_type(j.scope_json, '$.filters.pool_id') = 'text'
-                         THEN json_extract(j.scope_json, '$.filters.pool_id') IN (SELECT value FROM json_each(?))
-                         ELSE json_extract(j.scope_json, '$.filters.pool_id') IS NULL
-                              AND substr(j.kind, 1, 5) <> 'pool_' END
-                ELSE 0 END""")
-            params.append(json.dumps(sorted(pool_ids)))
+        scope, values = scope_sql(collection_ids, pool_ids)
+        conditions.extend(scope)
+        params.extend(values)
         # Seek distinct states only for authorized jobs. Carry their event
         # positions through the recursion so each journal is probed once.
         # The final NULL counts legacy NULL states and preserves empty jobs.

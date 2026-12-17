@@ -6202,6 +6202,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                           min_host_interval_s=max(0.0, float(min_host_interval_s)),
                           targets=targets)
     access_store = None
+    observation_location = None
     # What the scope already holds when the run starts.  ``completed`` counts a
     # row from the moment the scope is satisfied, so "how much of the scope is
     # done" is one number throughout the run and not one that jumps when the
@@ -6320,7 +6321,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     def write_measurement(proxy, endpoint, merged):
         # A deferred write must retain its original job, not the current
         # batch's scope, input set, history cache or transport.
-        nonlocal access_store
+        nonlocal access_store, observation_location
         observation_id = None
         payload = encode_result(merged)
         # The measurement of record is written first and the result row points
@@ -6329,11 +6330,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if job_store is not None and job_id:
             if access_store is None:
                 schema.ensure_observation_lookup(db)
+                from .observation_geo import Snapshot
                 access_store = _observation_access_store(db)
+                observation_location = Snapshot(db, country_of)
             observation_id = record_observation(
                 db, merged, job_id=job_id, endpoint_id=endpoint, access=access,
                 profile=profile, profile_revision=profile_revision, provider_of=provider_of,
-                access_store=access_store, _result_json=payload)
+                access_store=access_store, _result_json=payload, _location=observation_location)
         db.execute(result_sql, (
             profile, proxy, payload, endpoint,
             access.access_id or '', int(access.access_revision or 0), profile,
@@ -6927,7 +6930,7 @@ def anonymous_access(db, endpoint_id, scheme, *, store=None):
 
 
 def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile_revision,
-                       provider_of=None, access_store=None, _result_json=None):
+                       provider_of=None, access_store=None, _result_json=None, _location=None):
     """Write one finished measurement as an ``observations`` row and return its id.
 
     The observation is the measurement of record: the row the item refers to and
@@ -6960,16 +6963,21 @@ def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile
     stored = anonymous_access(db, endpoint_id, scheme, store=access_store)
     access = core.Access(stored.id, stored.access_revision)
     observation_id = uuid.uuid4().hex
-    db.execute(
-        '''INSERT OR REPLACE INTO observations(
-               id, job_id, endpoint_id, access_id, access_revision,
-               profile_id, profile_revision, started_at, finished_at, verdict,
-               error_code, error_stage)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''',
-        (observation_id, job_id or None, endpoint_id, access.access_id or '',
-         int(access.access_revision or 0), profile, int(profile_revision or 1),
-         row.get('checked_at'), time.time(), verdict,
-         row.get('error_code'), row.get('error_stage')))
+    if _location is None:
+        from .observation_geo import Snapshot
+        _location = Snapshot(db)
+    values = (observation_id, job_id or None, endpoint_id, access.access_id or '',
+              int(access.access_revision or 0), profile, int(profile_revision or 1),
+              row.get('checked_at'), time.time(), verdict, row.get('error_code'), row.get('error_stage'))
+    sql = ('INSERT OR REPLACE INTO observations(id, job_id, endpoint_id, access_id, access_revision, '
+           'profile_id, profile_revision, started_at, finished_at, verdict, error_code, error_stage')
+    if _location.supported:
+        if has_asn:
+            _location.record_basis(endpoint_id, provider)
+        db.execute(sql + ', exit_ip, exit_country, exit_country_source, exit_country_at) '
+                   'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', values + _location.exit_fields(row))
+    else:
+        db.execute(sql + ') VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', values)
     return observation_id
 
 
@@ -7169,6 +7177,8 @@ def country_resolver(db, geo=None, *, job_id=None):
         if proxy not in cache:
             cache[proxy] = meta.get(proxy) or (geo.country_of(proxy) if geo else None)
         return cache[proxy]
+    if isinstance(geo, geoip.CountryDB):
+        country_of._exit_lookup = geo.lookup
     return country_of
 
 

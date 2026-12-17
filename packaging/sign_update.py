@@ -5,7 +5,7 @@ downloads, uploads, opens or installs them. Without ``--sign`` it only prints th
 fields it would sign and writes nothing.
 
     python packaging/sign_update.py --artifact dist/proxy-workbench-3.2.0-macos-arm64.dmg \\
-        --min-data-schema 18 --max-data-schema 20 --target-data-schema 20 \\
+        --min-data-schema 18 --max-data-schema 21 --target-data-schema 21 \\
         --public-key "$PUBLIC_KEY_HEX"
     ... --sign --output dist/update.json            # key typed at a hidden prompt
     ... --sign --output dist/update.json --key-stdin  # key piped on stdin

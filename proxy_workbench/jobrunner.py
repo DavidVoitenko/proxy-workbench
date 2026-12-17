@@ -905,7 +905,9 @@ class JobRunner:
                     if job.kind != 'run' or filters.get('no_sources') is not True:
                         raise jobs.Validation('invalid policy scope')
                     try:
-                        mcp_robots.require(workbench.data, job.collection_id, profile, revision, raw)
+                        policy_digest = mcp_robots.require(workbench.data, job.collection_id, profile, revision, raw)
+                        if policy_digest != filters.get('robots_digest'):
+                            raise jobs.Validation('local robots policy changed')
                     except apiv1.ApiError:
                         raise jobs.Validation('local robots policy refused') from None
                 config, named, groups = _scan_config(workbench, raw)

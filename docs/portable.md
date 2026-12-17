@@ -116,7 +116,7 @@ sorted order without compression, with Unix file mode 0600 and the ZIP date
 replacing any destination. An error exits with code 2.
 
 The verifier accepts only this canonical ZIP format. Limits are 32 MiB for
-the archive, 512 files including the manifest, 4 MiB per file and 128 KiB for
+the archive, 1024 files including the manifest, 4 MiB per file and 128 KiB for
 the central directory. The verifier checks paths, types, duplicates, CRCs,
 metadata and the SHA-256 manifest reconstructed from the entries. Supplying
 the independently trusted `--sha256` also detects a replacement archive

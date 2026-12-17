@@ -23,9 +23,9 @@ class NativeCatalogTests(unittest.TestCase):
         self.root = self.build.kits
         self.tools = self.root.parent / 'tools'
         self.tools.mkdir()
-        for exe in ('winget.exe', 'pwsh.exe', 'brew'):
+        for exe in ('winget.exe', 'brew'):
             (self.tools / exe).touch()
-        self.enterContext(mock.patch.object(Path, 'home', return_value=self.tools))
+        self.scoop_check = self.enterContext(mock.patch.object(native.scoop, 'check'))
         self.enterContext(mock.patch.dict(os.environ, PATH=str(self.tools)))
 
     def prepare(self):
@@ -48,10 +48,6 @@ class NativeCatalogTests(unittest.TestCase):
             self.assertEqual(command[1:], ['validate', '--manifest', str(folder.resolve()), '--disable-interactivity'])
             self.assertEqual(len(list(folder.glob('*.yaml'))), 3)
             return fixtures.done(stdout=b'OK')
-        if command[0] == self.tools / 'pwsh.exe':
-            self.assertIn('Test-Json', command[-1])
-            self.assertEqual(options['input'], (self.root / native.SCOOP).read_bytes())
-            return fixtures.done(stdout=b'')
         self.assertEqual(command[0], self.tools / 'brew')
         self.assertEqual(command[1], 'ruby')
         self.assertEqual(Path(command[2]), fixtures.ROOT / 'packaging/package_managers_native.rb')
@@ -73,7 +69,7 @@ class NativeCatalogTests(unittest.TestCase):
     def windows(self):
         self.command('win32')
         evidence = self.outputs()
-        os.environ.update(VALIDATED_SHA256=evidence['validated_sha256'], SCOOP_STATUS=evidence['scoop'])
+        os.environ.update(VALIDATED_SHA256=evidence['validated_sha256'], SCOOP_SHA256=evidence['scoop_sha256'])
 
     def test_exact_native_results_and_log_pin_cover_every_file(self):
         self.prepare()
@@ -93,18 +89,16 @@ class NativeCatalogTests(unittest.TestCase):
         self.assertEqual(result['review_sha256'], native.catalog.sha((self.build.review / 'package-managers.json').read_bytes()))
         self.assertEqual(result['checks']['homebrew']['architectures'], ['arm64', 'x86_64'])
         self.assertEqual({k: v['status'] for k, v in result['checks'].items()},
-                         dict(winget='passed', homebrew='passed', scoop='not_checked'))
+                         dict(winget='passed', homebrew='passed', scoop='passed'))
 
-    def test_unnotarized_cask_skipped_and_local_scoop_schema_checked(self):
+    def test_unnotarized_cask_skipped_and_scoop_still_required(self):
         self.job.release.macos('arm64', notarized=False)
         self.job.index_release()
-        schema = self.tools / 'scoop/apps/scoop/current/schema.json'
-        schema.parent.mkdir(parents=True)
-        schema.touch()
         self.prepare()
         self.windows()
         self.command('darwin')
-        self.assertEqual(self.invoke_tool.call_count, 2)
+        self.assertEqual(self.invoke_tool.call_count, 1)
+        self.scoop_check.assert_called_once()
         checks = json.loads((self.root / native.REPORT).read_bytes())['checks']
         self.assertEqual(checks['scoop']['status'], 'passed')
         self.assertEqual(checks['homebrew']['status'], 'not_checked')

@@ -48,7 +48,8 @@ def verify(path):
                        'owner_fetch_cli', 'corporate_pac_desktop', 'target_health_batch',
                        'vpn_port_windows', 'export_events_live', 'vpn_two_hop', 'vpn_trust',
                        'host_vpn_windows', 'host_vpn_windows_api', 'private_find_advance',
-                       'corporate_pac_gateway', 'asset_catalog_geoip',
+                       'corporate_pac_gateway', 'asset_catalog_geoip', 'corporate_pac_port',
+                       'personal_check_ipv6', 'observation_geo', 'vpn_tun_dns',
                        'provider_replacement', 'provider_replacement_webshare', 'provider_sync_pages', 'route_pac', 'owner_fetch_har',
                        'wireguard_port_guard', 'wireguard_port_panel', 'wireguard_schedule', 'desktop_linux_events', 'desktop_windows_events',
                        'desktop_updates_windows', 'desktop_updates_install', 'target_health_history',
@@ -92,7 +93,7 @@ def verify(path):
                          'allowlist-from-usage.js', 'attempt-report.js', 'network-trust.js',
                          'asset-review.js', 'provider-replacement.js', 'collection-find.js', 'desktop-batch.js', 'scrapoxy-import.js', 'archive-panel.js',
                          'workspace-panel.js', 'outage-retry.js', 'renewal-panel.js',
-                         'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'ssh-port.js', 'dns-gateway.js', 'purchase-claim.js',
+                         'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'ssh-port.js', 'dns-gateway.js', 'corporate-pac.js', 'purchase-claim.js',
                          'personal-ca-panel.js', 'observe-panel.js', 'device-replacement.js', 'tray-settings.js', 'blocklist-panel.js', 'error-help.js',
                          'connection-review.js', 'tailnet-panel.js',
                          'version-notice.js', 'desktop-updates.js', 'quick-start.js', 'glossary.js'):

@@ -265,7 +265,8 @@ class AuditPruningTests(unittest.TestCase):
         self.addCleanup(self.conn.close)
 
     def test_migration_20_adds_the_revision_and_the_index(self):
-        self.assertEqual(db.SCHEMA_VERSION, 20)
+        self.assertEqual(db.MIGRATIONS[20].name, 'collection_revision_and_audit_index')
+        self.assertGreaterEqual(db.SCHEMA_VERSION, 20)
         self.assertIn('revision', db.columns(self.conn, 'collections'))
         indexes = [row[1] for row in self.conn.execute('PRAGMA index_list(audit_log)')]
         self.assertIn('audit_log_at', indexes)

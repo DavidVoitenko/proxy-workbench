@@ -128,14 +128,24 @@ class WebsharePages:
                         expected=self.expected)
 
 
+def _check_page_time(deadline, resume, code='provider_limit'):
+    if time.monotonic() >= deadline:
+        # The time budget belongs to one attempt. A later encrypted-file
+        # refresh can retry the unfinished page, even if sealing the previous
+        # page consumed the last of the budget. Size errors remain terminal.
+        if resume and resume.checkpoint and resume.expected is not None:
+            resume.retryable = True
+            raise personal.PersonalError('provider_unavailable')
+        raise personal.PersonalError(code)
+
+
 def _webshare_page(client, url, params, headers, cached, resume, cancelled, deadline, remaining):
     # A validator is local to this exact account and page. A weak, missing or
     # mismatched response tag cannot authorize reusing rows, even on a 304.
     for candidate in ((cached, None) if cached else (None,)):
         if cancelled and cancelled():
             raise personal.PersonalError('unavailable')
-        if time.monotonic() >= deadline:
-            raise personal.PersonalError('provider_unavailable')
+        _check_page_time(deadline, resume, 'provider_unavailable')
         request_headers = dict(headers)
         if candidate:
             request_headers['If-None-Match'] = candidate[0]
@@ -150,8 +160,9 @@ def _webshare_page(client, url, params, headers, cached, resume, cancelled, dead
                 if tag != candidate[0]:
                     continue
                 _, size, result = candidate
-                if size > remaining or time.monotonic() >= deadline:
+                if size > remaining:
                     raise personal.PersonalError('provider_limit')
+                _check_page_time(deadline, resume)
                 return result, tag, size
             if reply.status_code != 200:
                 raise personal.PersonalError('provider_unavailable')
@@ -162,13 +173,13 @@ def _webshare_page(client, url, params, headers, cached, resume, cancelled, dead
             for chunk in reply.iter_bytes():
                 if cancelled and cancelled():
                     raise personal.PersonalError('unavailable')
-                if len(raw) + len(chunk) > remaining or time.monotonic() >= deadline:
+                if len(raw) + len(chunk) > remaining:
                     raise personal.PersonalError('provider_limit')
+                _check_page_time(deadline, resume)
                 raw.extend(chunk)
             if declared is not None and len(raw) != declared:
                 raise _invalid()
-        if time.monotonic() >= deadline:
-            raise personal.PersonalError('provider_limit')
+        _check_page_time(deadline, resume)
         return provider_lists._decode(raw.decode('utf-8')), tag, len(raw)
 
 

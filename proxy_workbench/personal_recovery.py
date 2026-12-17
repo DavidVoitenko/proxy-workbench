@@ -148,7 +148,7 @@ class Remaining:
             raise PersonalError('check_cooldown')
         if (body.get('confirm') is not True or body.get('retry_quarantined', False) is not self.retry or
                 set(body) - {'token', 'confirm', 'retry_quarantined', 'target', 'expected_status',
-                             'reference', 'reference_pair', 'contains', 'interval_min', 'exit_lookup'}):
+                             'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup'}):
             raise PersonalError('invalid_request')
         try:
             task, config, minutes = personal_profiles.validate(body)
@@ -323,7 +323,7 @@ class Saved:
             raise PersonalError('check_cooldown')
         if (body.get('confirm') is not True or body.get('retry_quarantined', False) is not self.retry or
                 set(body) - {'token', 'confirm', 'retry_quarantined', 'target', 'expected_status',
-                             'reference', 'reference_pair', 'contains', 'interval_min', 'exit_lookup'}):
+                             'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup'}):
             raise PersonalError('invalid_request')
         try:
             task, config, minutes = personal_profiles.validate(body)

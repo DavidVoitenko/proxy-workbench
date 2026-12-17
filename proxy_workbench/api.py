@@ -2409,10 +2409,17 @@ class WorkbenchService(apiv1.Service):
             # The index orders starts, not finishes. Keep large verdicts out
             # of the sorter. CROSS JOIN keeps the ordered window as SQLite's
             # outer loop, with one primary-key lookup per returned row.
+            from .jobs import scope_sql
+            clauses, args = scope_sql(_scope_values(call.principal, 'collections'),
+                                      _scope_values(call.principal, 'pools'))
+            # A published address can also have observations from unrelated
+            # private jobs. Apply job visibility before the 200-row window.
+            visible = ("AND EXISTS (SELECT 1 FROM job j WHERE j.id=observations.job_id AND "
+                       + " AND ".join(clauses) + ") ") if clauses else ""
             rows = conn.execute(
                 'SELECT o.* FROM (SELECT rowid AS rid FROM observations '
-                'WHERE endpoint_id=? ORDER BY finished_at DESC LIMIT 200) recent '
-                'CROSS JOIN observations o ON o.rowid=recent.rid', (endpoint,))
+                f'WHERE endpoint_id=? {visible}ORDER BY finished_at DESC LIMIT 200) recent '
+                'CROSS JOIN observations o ON o.rowid=recent.rid', (endpoint, *args))
             items = [dict(item) for item in rows]
         except sqlite3.Error:
             items = []
@@ -3897,7 +3904,9 @@ class WorkbenchService(apiv1.Service):
             digest = profile_id
             if kind == 'run' and body.get('require_robots'):
                 from . import mcp_robots
-                mcp_robots.require(workbench.data, collection, profile_id, revision, raw)
+                policy_digest = mcp_robots.require(workbench.data, collection, profile_id, revision, raw)
+                if policy_digest is not None:
+                    filters['robots_digest'] = policy_digest
                 digest = jobrunner._sample_profile_digest(raw)
                 filters['require_robots'] = True
             scope = jobs_module.Scope(collection_id=collection,

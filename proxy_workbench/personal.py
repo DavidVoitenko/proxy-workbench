@@ -1414,7 +1414,10 @@ class PersonalDesk:
             self.listener.prior_hold = item.get('reserved_bytes')
             if self.listener.prior_hold is not None:
                 self.listener.prior_hold = max(item['traffic_bytes'], self.listener.prior_hold)
-        return self.listing()
+        # PAC callers publish only after their readiness probe. A full
+        # listing would also initialize the OS vault for a file-only job.
+        if pac_guard is None:
+            return self.listing()
 
     @staticmethod
     def _settle_hold(conn, access_id, prior):

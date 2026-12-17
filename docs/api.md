@@ -706,6 +706,32 @@ reports execution counters when they match the committed queue position.
 
 ## Stream committed measurements
 
+### Recorded exit geography
+
+On schema 21, `GET /v1/results/{id}/observations` returns the following
+nullable fields in each observation alongside its original verdict.
+
+| Field | Meaning |
+| --- | --- |
+| `exit_ip` | Normalized global IP reported by the judge for this check |
+| `exit_country` | Country from the local IP database available to that scan |
+| `exit_country_source` | `observed_exit` when the observed IP could be classified |
+| `exit_country_at` | Time of the underlying echo, in Unix seconds |
+
+A credential-free endpoint with only a source country has no measured
+exit. If the judge is inconclusive, the new fields stay empty. A missing
+country file can leave an IP with no country. A scan loads its lookup at
+most once, when an eligible exit first needs it. Older verdicts are not
+backfilled. A scoped caller receives only observations with a visible job,
+even if several collections use the same endpoint. The 200-row limit
+applies after this filter. Treat these responses as sensitive.
+
+The local `endpoints.hosting_basis` field labels an ASN organization-name
+heuristic, never proof that an address is residential. The `pools.quota_basis`
+field follows the saved policy. Its values are `exit_ips` for policies with
+an exit IP cap and `endpoints` otherwise. Public pool responses keep the
+existing `count_unit` names.
+
 `GET /v1/jobs/{id}/results` returns a bounded window of server-sent events
 in completion order. Use it for `run`, `check`, `recheck` or `quick-test`.
 

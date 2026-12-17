@@ -170,7 +170,7 @@ class PasswallBrowser(unittest.TestCase):
         panel.get_by_role('checkbox', name='QA').check()
         target = panel.locator('#vpn-router-target')
         router = panel.locator('details:has(#vpn-router-target)').last
-        router.get_by_text('Router export · OpenClash, HomeProxy or Passwall2', exact=True).click()
+        router.locator('summary').first.click()
         target.select_option('passwall2')
         trust = panel.get_by_label('I trust these personal proxies for this operation.')
         consent = router.get_by_label('I will manage routing')

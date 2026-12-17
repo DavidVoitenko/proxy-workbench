@@ -18,7 +18,7 @@ _TEMPLATES = Path('packaging/gallery_repository')
 # Include the offline checker's import closure, never a working tree or user data.
 _MODULES = (
     '__init__', 'branding', 'backup_guard', 'db', 'gallery_bundle', 'i18n',
-    'probes', 'profile_gallery', 'profiles', 'servicecatalog',
+    'pools', 'probes', 'profile_gallery', 'profiles', 'servicecatalog',
 )
 _FILES = (
     'LICENSE', 'packaging/check_gallery.py', 'proxy_workbench/data/service_sets.json',

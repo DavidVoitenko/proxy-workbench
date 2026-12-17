@@ -50,7 +50,7 @@ def manifest_for(files):
 ZIP_ROOT = 'Proxy Workbench/'
 MAX_ARCHIVE = 32 << 20
 MAX_MEMBER = 4 << 20
-MAX_ENTRIES = 512
+MAX_ENTRIES = 1024
 REQUIRED = {bundle_name(name) for name in STATIC} | {
     'proxy_workbench/__init__.py', 'proxy_workbench/__main__.py',
     'proxy_workbench/ui/index.html', 'proxy_workbench/ui/app.js',

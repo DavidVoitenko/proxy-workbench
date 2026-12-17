@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** [Keep the backup created before schema 21](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#workbench-database-backups). New country data can be [installed or restored in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-or-restore-geoip-in-desktop) using the previously trusted key.
+
 **Source checkout.** [Review the mirror cache in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#check-the-cache-in-desktop) before staging an update. The CLI can [install and restore a signed country database](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-or-update-the-offline-country-database).
 
 **Source checkout.** After a verified mirror download, [stage the package for Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#stage-the-release-for-desktop) with the app closed. Repeat the same command after an interruption. Verify the local package before installation.
@@ -53,6 +55,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** [Use a fixed IPv6 destination](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain) while retaining the original HTTPS name. Desktop can [resume an interrupted Webshare schedule](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list) and [import owned Scrapoxy Proxy List records](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#import-a-scrapoxy-proxy-list).
 
 **Source checkout.** If a bounded job finishes short of its goal, [continue from the next address](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-со-следующего-адреса-в-desktop). The queues share the original limits. To diagnose incomplete transfers, [compare where downloads stopped](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-interrupted-downloads).
 
@@ -137,6 +141,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In Gateway, [review a corporate PAC and start a personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#запуск-из-desktop). For isolated Linux testing, see the [split TUN with DNS over TLS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vm-lab.md#personal-split-tun-with-dns-over-tls).
+
 **Source checkout.** [Pause your gateway at home](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-at-home-and-resume-away), [manage a personal Windows VPN](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/host-vpn.md#windows-desktop) or [limit one port to a corporate PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-port). For an application without SOCKS support, [add a local UDP input](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#send-udp-from-an-application-without-socks-support) to a measured profile.
 
 **Source checkout.** [Manage a saved personal VPN on Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/host-vpn.md#windows-cli) from the CLI, [compare rules for three trust classes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#compare-the-three-trust-classes) and [review what happens after sleep](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits). The [regional DNS command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-a-regional-choice-for-desktop-and-mihomo) can prepare both clients after a fresh check.
@@ -208,6 +214,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** [View the country recorded at check time](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#recorded-exit-geography). [Read several private queues together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#continue-a-private-search-after-a-short-queue) and [authorize each HTTPS origin in an MCP run](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules).
+
 **Source checkout.** [Preview the next private queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#continue-a-private-search-after-a-short-queue) using `advance_from`. For a signed GET, a [temporary receipt tag](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#match-an-exit-to-a-receipt) can compare the addresses reported by your service.
 
 **Source checkout.** [Read several job counters in one request](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-several-jobs-in-one-snapshot). In ProxyBroker, [require evidence of every requested protocol](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#require-verified-protocols) with `--strict` on a private collection.
@@ -257,6 +265,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** [Save one Podkop outbound](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#save-a-podkop-outbound-directly-from-vpn-setup) in VPN setup. For an encrypted DNS profile, [check the export in your installed sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#check-the-dns-profile-with-an-installed-sing-box).
 
 **Source checkout.** [Confirm exact DIRECT names for local subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#allow-exact-direct-exceptions-on-a-local-subscription) separately. [Check device delivery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#как-читать-проверку-подключения) after activation or [export one Podkop outbound](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#prepare-a-podkop-outbound-from-the-cli) for a router.
 
