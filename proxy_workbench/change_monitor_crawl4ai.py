@@ -146,7 +146,7 @@ def checked_html(route, page, marker, *, delay):
 
 
 def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='crawl4ai', state_dir=None,
-            desktop=None, also_pages=(), compose_worker=None):
+            desktop=None, also_pages=(), compose_worker=None, compose_server=False):
     if (engine not in _IMAGES or (state_dir is not None and baseline is not None)
             or not isinstance(also_pages, (tuple, list)) or len(also_pages) > 4
             or (also_pages and state_dir is None)):
@@ -159,30 +159,42 @@ def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='
     host = validate_pages(urls, owner, marker)
     route = _Route(port, confirmed, desktop, owner)
 
-    def check(page):
-        body = checked_html(route, page, marker, delay=page != url)
-        digest = convert(body) if convert else _fingerprint(body, engine)
-        route.verify()
-        return digest
-
     converter = nullcontext()
-    if compose_worker is not None:
+    if compose_server:
+        if desktop is None or compose_worker is not None:
+            raise MonitorError('invalid_arguments')
+        from . import change_monitor_servers
+        converter = change_monitor_servers.worker(engine)
+    elif compose_worker is not None:
         from . import change_monitor_compose
         converter = change_monitor_compose.worker(engine, _IMAGES[engine], compose_worker)
-    with converter as convert:
-        if state_dir is not None:
-            # Bind every row to the full set so a truncated file cannot become a
-            # smaller watch. Keep the original one-page record byte-compatible.
-            settings = [host, marker, engine, _IMAGES[engine], route.binding]
-            if compose_worker is not None:
-                settings.append(['compose', compose_worker])
-            if also_pages:
-                settings.append(sorted(urls))
-            configs = {page: [page, *settings] for page in urls}
-            digests, previous = watch(state_dir, configs, check)
-        else:
-            digests = {url: check(url)}
-            previous = None if baseline is None else {url: baseline}
+    def measure():
+        # Keep one stack across all approved pages. Do not advance the
+        # baseline if shutting it down failed or the grant changed meanwhile.
+        measured = {}
+        with converter as convert:
+            for page in urls:
+                body = checked_html(route, page, marker, delay=page != url)
+                measured[page] = convert(body) if convert else _fingerprint(body, engine)
+                route.verify()
+        if compose_server:
+            route.verify()
+        return measured
+
+    if state_dir is not None:
+        # Bind every row to the full set so a truncated file cannot become a
+        # smaller watch. Keep existing one-page records byte-compatible.
+        runtime = change_monitor_servers.binding(engine) if compose_server else _IMAGES[engine]
+        settings = [host, marker, engine, runtime, route.binding]
+        if compose_worker is not None:
+            settings.append(['compose', compose_worker])
+        if also_pages:
+            settings.append(sorted(urls))
+        configs = {page: [page, *settings] for page in urls}
+        digests, previous = watch(state_dir, configs, measure)
+    else:
+        digests = measure()
+        previous = None if baseline is None else {url: baseline}
 
     results = [dict(markdown_sha256=digest,
                     changed=None if previous is None else not hmac.compare_digest(previous[page], digest))

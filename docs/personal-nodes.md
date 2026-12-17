@@ -236,6 +236,52 @@ and leaves one empty replay marker. The second GET also consumes the
 receipt, even if the download fails. If that happens, start a new series.
 This workflow cannot serve a port or export a tunnel.
 
+## Export a local port for Mihomo or sing-box
+
+Use this CLI option when a separate client should run the port. It needs
+one of your own TLS nodes and a hostname you operate. Choose a free port
+from 1024 through 65535 on the client machine and a new private output
+directory. Start with a preview.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf --target status.example.test \
+  --export-port 2 --client sing-box --port 8899 --output ./private-client
+proxy-workbench "$@"
+```
+
+Check the row, protocol, hostname, client and port. Set `APPROVAL` privately
+to the preview's `confirm` value. Within five minutes run the same selection
+with approval to include credentials.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${APPROVAL:?}"
+```
+
+Workbench checks the selected row through the pinned Mihomo core on a
+temporary port. A successful HTTPS check permits one private profile.
+The preview does not reserve the client port. Changing the port, client,
+file or output requires a fresh preview.
+
+| CLI selection | File in the new directory | Where to read the generated local password |
+| --- | --- | --- |
+| `--client sing-box` | `personal-node.json` | `inbounds[0].users[0].password` |
+| `--client mihomo` | `personal-node.yaml` | The part after `workbench:` in `authentication[0]` |
+
+**The file contains both the node credential and a new local password.**
+Keep it private. Load it as the complete configuration of a trusted core
+in a separate working directory. Check that the core owns the selected
+port before connecting an application. Use HTTP CONNECT or SOCKS5 at
+`127.0.0.1`, username `workbench` and the generated local password. Pass the
+original hostname through the proxy and keep HTTPS verification enabled.
+Only TCP to the reviewed hostname on port 443 is allowed. The profile has
+no direct fallback. Disable direct retries in the application as well.
+
+This profile starts no TUN and changes no system routes. The external
+client controls the listener's lifetime. Workbench cannot revoke the
+file, stop that client or apply subsequent denylist changes to it.
+Stop the application and client when finished. If a copy escapes,
+rotate the node credential and export a fresh profile.
+
 ## Export a split tunnel
 
 This separate operation is for a service with a stable public IPv4 that
@@ -313,5 +359,17 @@ node responses. They cover separate approvals, changed response bytes,
 interruption, replay and refusal.
 [Desktop download tests](../tests/test_desktopnode209.py) cover the
 one-time approval, input changes during recheck and a Chrome download
-with simulated node traffic. Native Windows and macOS tunnel operation
+with simulated node traffic.
+
+[Native macOS tests](../tests/test_personalclient215.py) run Mihomo
+1.19.35 and sing-box 1.14.9 on Apple silicon. The test substitutes loopback
+for public node addresses and adds a disposable CA to the test profiles
+and test process. Both cores load the saved profiles unchanged. Each of
+the six client and protocol combinations reaches the HTTPS fixture through
+HTTP CONNECT and SOCKS5 with status 204. Other destinations, missing
+credentials and loss of the node fail while the origin stays up.
+A wrong node TLS name and HTTP 429 prevent export. No system trust or
+routing settings are changed.
+
+Native Windows and macOS tunnel operation
 and external providers were not tested. There is no public-node collection or automatic rotation.

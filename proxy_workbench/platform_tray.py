@@ -472,6 +472,7 @@ class PlatformTray:
         self._stopped = threading.Event()
         self._ready = threading.Event()
         self._settled = threading.Event()
+        self._wake_poll = threading.Event()
         self._shown = ('', [], 'idle')
         self._lock = threading.Lock()
         self._thread = None
@@ -621,6 +622,7 @@ class PlatformTray:
         finally:
             self._running = False
             self._stopped.set()
+            self._wake_poll.set()
             self._settled.set()
 
     def _on_ready(self, report):
@@ -645,6 +647,11 @@ class PlatformTray:
                     self.backend.set_indicator(current[2])
                 self.backend.update(*current[:2])
 
+    def request_refresh(self):
+        # The GUI can become available during the first status request or
+        # before the backend confirms the icon. Keep the wakeup in either case.
+        self._wake_poll.set()
+
     def _poll(self):
         if not self._settled.wait(self.ready_timeout) and not self._stopped.is_set():
             # The panel may connect later. Its current registration state
@@ -655,8 +662,11 @@ class PlatformTray:
                               'the tray did not confirm its icon in time')
                     self.reason = f'{late}; {self.reason}' if self.reason else late
             self._settled.set()
-        while not self._stopped.wait(self.poll_s):
-            self.refresh()
+        while not self._stopped.is_set():
+            self._wake_poll.wait(self.poll_s)
+            self._wake_poll.clear()
+            if not self._stopped.is_set():
+                self.refresh()
 
     def reap(self, previous=None):
         """``desktop.Tray`` parity: an in-process icon leaves no helper to reap."""
@@ -670,6 +680,7 @@ class PlatformTray:
     def stop(self, timeout=5.0):
         was_running = self._running
         self._stopped.set()
+        self._wake_poll.set()
         try:
             self.backend.stop()
         except Exception:

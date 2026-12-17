@@ -45,6 +45,19 @@ with the same executable to check your saved profiles before retiring the
 old copy. If the list is unexpectedly empty, stop and check the Windows
 marker or the exact spelling of the AppImage's sibling profile folder.
 
+When moving an ext4 USB drive between Linux computers, compare `id -u` on
+both computers. The numeric owner of the private folders must match the
+account running the image. Matching login names alone do not ensure this.
+If the IDs differ, use a private copy owned by the receiving account or
+arrange an authorized transfer. Keep the profile folders at mode 0700.
+
+For credentials you need on the other computer, save the entry in the
+[encrypted file](personal.md) and lock it before quitting. Keep the
+passphrase separate from the drive. After reconnecting, unlock the file,
+check the saved entry and lock it again. Session-only credentials expire
+on exit. Use `--quit` and wait for the desktop host to stop before using
+the desktop's safe eject action.
+
 ### If startup is refused
 
 * **Read-only, full drive, locking or permissions error.** Copy the program
@@ -750,6 +763,32 @@ executable ran from a read-only FUSE mount owned by UID 1000. Both launches
 returned HTTP 200 for the local interface and released the mount after
 `--quit`. The saved gallery profile retained its ID and contents.
 
+The [USB probe](../tests/test_portable215.py) ran the 3.2.0b6 arm64
+AppImage in two fresh, loopback-only Ubuntu Base 24.04.5 VMs. The same
+256 MiB ext4 virtual USB mass storage device moved from
+`/media/Первый USB` to `/run/media/traveller/USB B` after a clean unmount
+and shutdown. The USB device exposed a fixed medium (`removable=0`).
+On each guest the probe ran Desktop twice as UID 1000 with a read-only
+FUSE mount, checked the HTTP interface and stopped it with `--quit`.
+It verified the image digest, full saved gallery profile, new data paths
+and a synthetic credential decrypted after unlocking the file vault.
+An inotify watch detected no writes to the empty login home. A URL recorder
+stood in for the browser. The test did not simulate an unexpected unplug.
+
+To repeat this opt-in test, use two disposable Linux guests with different
+machine IDs, FUSE, an X display, Python 3.11+ for the test driver and
+only loopback networking. Attach the same private USB disk as `/dev/sda`,
+first to A, then to B. Prepare an empty private `Kit` folder on the
+mounted disk for the same unprivileged UID. Supply both guests with the
+same random test passphrase in `/lab/key` and set `PWB_TEST_IMAGE_SHA256`
+from a trusted build record. Only A needs the image at `/lab/image` and
+the example `/lab/service-basic.json` from `examples/gallery`. Set
+`PWB_TEST_USB215` to `A` or `B` and `PWB_TEST_MOUNT215` to the guest's
+absolute mount point. Use a different mount point on B. From a private
+working directory with an empty login home run
+`python3 -I -B /lab/test_portable215.py -v` in each guest. Unmount
+the drive cleanly after each pass. The probe skips outside this setup.
+
 A separate offline Linux arm64 CLI check used two real AppImage builds with
 `APPIMAGE_EXTRACT_AND_RUN=1` as UID 1000. The confirmed upgrade preserved
 the gallery profile ID and contents in the new directory, left the original
@@ -764,7 +803,7 @@ launcher using synthetic type-2 images and a simulated mount. It also
 injects a full-disk error before publication and checks a successful retry.
 Native AppImage recovery and physical device loss need separate checks.
 
-Both desktop checks used a program that recorded the browser URL. Rendering
+The desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need
 separate checks. The simulated Windows fixture does not verify native
 Windows startup. `tests.test_winportable209` runs the Windows kit upgrade

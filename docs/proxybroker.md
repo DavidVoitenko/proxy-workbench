@@ -14,7 +14,7 @@ Neither needs an export.
 
 ## What carries over
 
-The adapter covers a local subset of the [original commands](https://github.com/constverum/ProxyBroker/blob/master/proxybroker/cli.py)
+The adapter covers a local subset of the [0.3.2 commands](https://github.com/constverum/ProxyBroker/blob/v0.3.2/proxybroker/cli.py)
 and [Python examples](https://proxybroker.readthedocs.io/en/latest/examples.html).
 Replace the executable with `proxy-workbench proxybroker` and supply the
 local source or account. Use `-v` or `--version` to see the Workbench version.
@@ -43,6 +43,60 @@ checks remain unsupported. The adapter rejects `--judge`, `--lvl`,
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
 The original package and its modules stay untouched.
 
+## Keep ProxyBroker 0.3.2 output
+
+If your consumer reads `geo.country.code` or iterates over a list of
+`types` in JSON, add `--legacy-output` after `find`, `grab` or `run`.
+A Python host can use `local_proxybroker(..., legacy_output=True)` with
+a file or collection. The option affects display and serialization only.
+
+```sh
+python -m proxy_workbench proxybroker -t 8 find --file fresh.json --types HTTP HTTPS --legacy-output -f json
+python -m proxy_workbench proxybroker grab --file fresh.json --legacy-output --countries US --limit 10 --outfile proxies.txt
+python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner --legacy-output basic.py
+```
+
+- The default line, `str(proxy)` and `repr(proxy)` look like
+  `<Proxy DE 0.10s [HTTP, HTTPS] 192.0.2.1:8080>`. Missing country or
+  timing prints as `?`. This display includes the address. Keep logs private.
+  For a reusable URI choose `-f text` or read `proxy.uri`.
+- JSON and `proxy.as_json()` include `host`, `port`, `geo`, `types`,
+  `avg_resp_time` in seconds and `error_rate`. Region code and name,
+  city and missing measurements are `null`. Each type has a `type` name
+  and an empty `level`. On the Python object, `proxy.types` remains a
+  dictionary. Use [verified types](#match-any-verified-protocol-in-an-existing-script)
+  when a URI scheme alone is insufficient.
+- Omit the option for Workbench JSON including the scheme and timestamps.
+  The two formats use the same freshness, owner and filter checks.
+
+### Release examples and limits
+
+The [PyPI release](https://pypi.org/project/proxybroker/0.3.2/) contains
+the CLI and Python API. The [v0.3.2 examples](https://github.com/constverum/ProxyBroker/tree/v0.3.2/examples)
+are separate. The following results apply to the temporary import on Python 3.14.
+
+| Example | Local result |
+|---|---|
+| `basic.py` | Runs unchanged and prints the HTTP(S) queue. |
+| `find_and_save.py`, `only_grab.py` | Run unchanged. Each opens `proxies.txt` for writing in the current directory and can overwrite it. Use a separate empty directory. The first script builds its own scheme from the type names, which can differ from a saved tunnel's URI. |
+| `proxy_server.py` | Requires changes. Use an approved running loopback port, one attempt, matching backlog and CONNECT preference, HTTP(S) types without levels, and your own local target. Remove pool rejection thresholds and status-code lists. Its original settings are refused. |
+| `find_and_use.py` | Requires a separate pool, external providers and judges, anonymity checks and obsolete asyncio arguments. Unsupported. |
+| `proxy_smtp_port.py` | Requires SMTP, CONNECT:25 and DNS blocklist checks. Unsupported. |
+
+The upstream README's `grab` flags work with a local source and a new
+output file. Its `find` and `serve` examples request `--lvl High`, which
+saved results cannot establish. The original `--log` and `-ssl` options
+are unavailable. On `serve`, `--data` selects the Workbench directory.
+There is no `--strict`, `--min-req-proxy`, `--max-error-rate` or
+`--http-allowed-codes` on that command. One account handles the traffic.
+
+To repeat the release tests from this repository, set
+`PROXY_WORKBENCH_TEST_PROXYBROKER_032` to the absolute path of the tagged
+`examples` directory and run `python -m unittest -v tests.test_livebroker215`.
+The tests check SHA-256 before running each example in temporary storage.
+They need no upstream installation. The local server case uses an existing
+`aiohttp` installation and restricts test sockets to loopback.
+
 ## Keep a shared command prefix
 
 Wrappers can put `--provider`, `--show-stats` and the explicit Broker
@@ -57,6 +111,7 @@ python -m proxy_workbench proxybroker "$@" find --file fresh.json -c DE -f json
 python -m proxy_workbench proxybroker "$@" grab --file fresh.json -f txt
 ```
 
+Use `-t` as a short form of `--timeout`, including for `serve`.
 The three numeric options are optional. Supply each at most once with
 the exact value shown. They let a wrapper forward its defaults unchanged.
 No connection, retry or new check occurs. Other values fail with
@@ -474,7 +529,8 @@ supply an overall failure rate. For that source and for private rows with missin
 counts, `stat` and `error_rate` are `None` and `get_log()` returns `()`.
 The example skips these items. Older collection results with counts alone
 can still supply a rate. Untimed attempts contribute to counts only.
-The CLI and `as_json()` retain the Workbench schema. The original network
+The CLI and `as_json()` use the Workbench schema unless you select
+[legacy output](#keep-proxybroker-032-output). The original network
 methods, mutable statistics and full negotiation logs are unavailable.
 
 ## Python migration
@@ -649,11 +705,12 @@ The flag alone selects `default`. The file extension has no effect.
 
 | Format | Contents |
 | --- | --- |
-| `default` or `text` | One canonical URI per line, including the scheme. |
+| `default` | One canonical URI per line, or a [ProxyBroker display line](#keep-proxybroker-032-output) with `--legacy-output`. |
+| `text` | One canonical URI per line, including the scheme. |
 | `txt` | One `host:port` per line, with brackets around IPv6 addresses. Different schemes at the same address can produce identical lines. |
 | `json` or the flag `--json` | An array of `proxy.as_json()` records, or one [page](#resume-a-saved-queue) including its cursor. |
 
-Text files can feed [`-i` address filters](#filter-by-an-existing-address-list).
+URI and `host:port` files can feed [`-i` address filters](#filter-by-an-existing-address-list).
 Use URI lines to keep the scheme restriction. JSON output uses the queue
 schema and cannot replace a Fresh download for `--file`. Empty selections
 produce a zero-byte text file, an empty JSON array or an empty page.

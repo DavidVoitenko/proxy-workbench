@@ -62,6 +62,13 @@ does not issue new requests. A [Playwright export check](mcp-status.md)
 uses real Chrome and contacts the explicitly approved page through a
 metered personal port. Never share the session input or export.
 
+When [running a local API server](change-monitor.md) with `--compose-server`,
+Docker processes the complete approved HTML. It receives no Workbench access
+token or provider credentials. The isolated project has no external network
+or published ports. Preparing the images separately can contact the listed
+registries. Keep your Docker host private and remove a stranded project after
+an abnormal exit.
+
 The [monitor setup](change-monitor.md) checks your approved pages and
 saves their URLs locally. It rejects `changedetection.io` share imports.
 Keep the datastore private. After you unpause a watch, its own scheduler

@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** On Linux, [check the tray at sign-in](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#x11-sign-in-check). The menu now refreshes as soon as the local interface becomes available.
+
 **Source checkout.** [Deploy or recover the LXC service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#развернуть-одной-командой-с-автозапуском). To see the latest saved queue status, [enable the administrative sidebar panel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#снимок-из-lxc) in Home Assistant Supervisor.
 
 **Source checkout.** For Windows release builds, the [SignPath route](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#signpath-foundation-for-windows) requires an approved project and separate signing approvals. It does not sign existing downloads.
@@ -93,6 +95,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** In [IP review](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#what-the-offline-check-covers), expired or overridden signals cannot establish the current risk. Neither signal proves someone is using your device.
 
 **Source checkout.** For your own domain, [review an IPv6 destination](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-one-ipv6-destination-by-domain) before checking a list. The system resolver sees the hostname. [Compare the service with its controls](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery) to see which paths recovered.
 
@@ -235,6 +239,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** After refreshing a [Hiddify subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-an-import-in-hiddify), verify the actual list in the client. A successful command can still show the previous cached profile. Read the [Linux guard recovery limits](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#five-consecutive-core-crashes-on-a-protected-gateway) before enabling the system tunnel.
+
 **Source checkout.** For a private IKEv2 service on Mac, [inspect the separate Personal VPN app](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#use-a-signed-app) with `host-vpn personal --app PATH --team-id TEAM`. It requires a provisioned build. Choose **Disconnect** before quitting if you want to stop the tunnel.
 
 **Source checkout.** After reopening your encrypted Scrapoxy group, [assign clients to different accounts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#assign-clients-to-different-accounts-on-one-protected-port). Keep one local port and give each client its own temporary credentials. A failure does not switch the account.
@@ -370,6 +376,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** For [self-hosted Firecrawl and Crawl4AI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-self-hosted-http-servers-with-compose), review the pinned server images and add `--compose-server` to an approved Desktop page check. Workbench retrieves the page through one personal port. The local API receives the verified HTML. For changedetection.io, [prepare the dedicated proxy file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#native-changedetectionio).
+
+**Source checkout.** To reuse an older Python consumer, [preserve ProxyBroker 0.3.2 output](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-proxybroker-032-output) with `--legacy-output`. The adapter reads approved private results.
+
 **Source checkout.** For a private job, [watch-jobs --matches --wait-s 12](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) can wait on an unchanged result. Use [owner-har](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#keep-and-repeat-several-verified-checks-in-one-har) for a private log of explicitly approved requests to your own test page.
 
 **Source checkout.** To see addresses before a private search finishes, use [watch-jobs --job ID --matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) in a private terminal. The cursor file records positions only. Keep the printed addresses out of shared logs.
@@ -469,6 +479,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** For a verified personal TLS node, [export a password-protected local port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) for Mihomo or sing-box. Keep the output directory private. Check the client with the single approved service.
 
 **Source checkout.** In **Rotating Gateway → Group ports**, [export local HTTP ports as CSV](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/group-csv.md). Match the column order and delimiter to your client. The file contains no passwords.
 

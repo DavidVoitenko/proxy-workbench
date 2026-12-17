@@ -240,7 +240,9 @@ def _grammar(names):
     flags(provider_allowlist._parser(), 'provider-allowlist')
     flags(source_sample._parser(), 'source-sample')
     from . import change_monitor, mobile_kit, proxybroker, proxy_pool
+    from . import change_monitor_servers
     flags(change_monitor._parser(), 'change-monitor')
+    flags(change_monitor_servers._parser(), 'change-monitor/server-images')
     flags(mobile_kit._parser(), 'mobile-kit')
     flags(proxybroker._parser(), 'proxybroker')
     flags(proxy_pool._parser(), 'proxy-pool')

@@ -280,7 +280,7 @@ def _save(directory, content, *, initial):
                     os.unlink(stage, dir_fd=directory)
 
 
-def watch(state_dir, configs, check):
+def watch(state_dir, configs, measure):
     """Check in command order, but persist in URL order in one atomic replacement."""
     import fcntl
     try:
@@ -291,7 +291,9 @@ def watch(state_dir, configs, check):
             except BlockingIOError:
                 raise MonitorError('state_busy') from None
             previous = _previous(directory, root, configs)
-            digests = {url: check(url) for url in configs}
+            digests = measure()
+            if digests.keys() != configs.keys():
+                raise MonitorError('incomplete_result')
             if _previous(directory, root, configs) != previous:
                 raise MonitorError('state_conflict')
             if digests != previous:
@@ -342,6 +344,8 @@ def _parser():
                         help='Run 2 to 12 checks of one --changedetection page with --compose-worker')
     parser.add_argument('--confirm-periodic', action='store_true',
                         help='I approve repeated GETs and saving text history in this new private project')
+    parser.add_argument('--compose-server', action='store_true',
+                        help='Use the pinned self-hosted HTTP API in isolated Docker Compose. See server-images --help')
     parser.add_argument('--compose-worker', action=_Once, metavar='IMAGE_ID',
                         help='Use local Docker Compose instead of Podman, with a reviewed sha256: image ID')
     parser.add_argument('--also-page', action='append', metavar='HTTPS_URL',
@@ -358,8 +362,16 @@ def _parser():
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['server-images']:
+        from . import change_monitor_servers
+        return change_monitor_servers.manifest(argv[1:])
     args = _parser().parse_args(argv)
     try:
+        if args.compose_server and (args.compose_worker is not None or not args.desktop_stdin
+                                    or args.changedetection is not None
+                                    or (args.firecrawl is None and args.crawl4ai is None)):
+            raise MonitorError('invalid_arguments')
         desktop = None
         if args.trusted_port and not args.desktop_stdin:
             raise MonitorError('invalid_arguments')
@@ -396,7 +408,7 @@ def main(argv=None):
             result = monitor(url, engine=engine, port=args.personal_port, confirmed=args.confirm_personal,
                              owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline,
                              state_dir=args.state_dir, desktop=desktop, also_pages=args.also_page or (),
-                             compose_worker=args.compose_worker)
+                             compose_worker=args.compose_worker, compose_server=args.compose_server)
         else:
             if any(value is not None for value in (args.owner_meta, args.baseline, args.state_dir, args.also_page,
                                                    args.compose_worker)):

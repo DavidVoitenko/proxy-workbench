@@ -203,6 +203,99 @@ service. Treat the returned setting as valid for this run only. External
 software must stop on refusal or loss of the approved route. Workbench
 cannot control requests an independent application sends outside its proxy.
 
+## Run the self-hosted HTTP servers with Compose
+
+Use `--compose-server` to run the full [Firecrawl](https://github.com/firecrawl/firecrawl/blob/main/docker-compose.yaml)
+or [Crawl4AI](https://github.com/unclecode/crawl4ai/blob/main/docker-compose.yml)
+service locally for a check. This mode needs native Linux, a non-root
+user authorized to run local Docker Compose, and an approved
+[Desktop personal port](#select-the-approved-port-through-desktop).
+Docker access is powerful. Use a private, trusted system with enough
+memory and disk for the entire stack. Keep the Desktop session and
+selected personal port active until the command exits.
+
+### Prepare the pinned images
+
+Choose `arm64` or `amd64` for the machine that runs Docker. The first
+command only prints the image inventory. Verify the repository names and
+digests before pulling anything. Pulling contacts the named registries.
+Use a trusted connected staging machine if your monitoring machine is offline.
+
+```sh
+proxy-workbench change-monitor server-images firecrawl --arch arm64
+proxy-workbench change-monitor server-images crawl4ai --arch arm64
+```
+
+After reviewing the list, the following example pulls only the chosen
+stack. It requires `jq` and targets the same local Docker socket that the
+monitor uses. Replace `firecrawl` with `crawl4ai` for the other service.
+
+```sh
+proxy-workbench change-monitor server-images firecrawl --arch arm64 |
+  jq -r '.[] | .ref' |
+  while IFS= read -r ref; do
+    docker --host unix:///var/run/docker.sock pull "$ref" || exit 1
+  done
+```
+
+Each `ref` identifies a platform manifest. The `image` field must match
+the local Docker image ID, which hashes the configuration. The monitor
+will not pull, build, select a newer tag or switch to another runtime if
+a required image is unavailable.
+
+### Check the page through one approved address
+
+Publish the owner marker on your HTTPS page as described in
+[Compare one page](#compare-one-page). Use the `run_monitor` helper from
+[the Desktop instructions](#select-the-approved-port-through-desktop)
+or its [two-network version](#keep-one-port-across-two-trusted-networks).
+Supply your own approved `page` and `marker` and choose a new empty private
+directory for each engine. Leave out `--state-dir` for a single reading.
+
+```python
+reply = run_monitor("--firecrawl", page, "--owner-meta", marker,
+                    "--state-dir", firecrawl_history, "--compose-server")
+if reply.returncode not in (0, 3):
+    reply.check_returncode()
+print(json.loads(reply.stdout)["changed"])
+```
+
+For Crawl4AI, use `--crawl4ai` with its own history directory.
+Exit 3 means the verified text changed. On the first run `changed` is
+null. When changing trusted networks between commands, keep the same
+port, assignment, page and state directory. Use the current access ID.
+The remaining metered allowance follows the assignment.
+
+Only Workbench retrieves the page, through the approved personal gateway.
+It checks the HTTPS response, ownership marker and current route. Docker
+Compose then supplies a private HTTP API for conversion. Firecrawl uses
+`POST /v2/parse` with a file named `page.html` alongside Redis, PostgreSQL,
+RabbitMQ and the browser service. Crawl4AI uses `POST /md` with the checked
+HTML as raw input. This avoids handing a URL or proxy credentials to a
+web-facing crawler. Neither API can make a second site request. This
+mode monitors static content. An independent crawler schedule, JavaScript
+rendering of a live site and transparent fallback to a direct connection
+are outside this procedure.
+
+The project has no published ports or external network. The services
+share only their stack’s loopback interface. The command creates temporary
+credentials, disables container logs, checks a local sample through the
+API before requesting your page, and receives only the Markdown SHA-256
+from the API client. The application inside Docker can read the entire
+approved page. Use only a page suitable for local processing. On normal
+exit and handled errors, Workbench removes the isolated project and its
+volumes. A failed shutdown blocks the baseline update. If you see
+`compose_server_cleanup_failed` or kill the process, review the
+`pwb-api-` projects on your own Docker host. Never remove unrelated projects.
+
+[The installed-service check](../tests/test_monitorserver215.py) ran the
+actual CLI twice per server on Linux ARM64, with a personal listener,
+two controlled HTTPS exits and an isolated Docker daemon. The returned
+hashes changed, the port and budget carried over, and an old access ID
+or closed listener did not produce another page request. The test did
+not contact public sites. AMD64 inventory is provided separately and its
+service execution has not been verified.
+
 ## Run the converters with Docker Compose
 
 This opt-in path uses the same [owner marker and HTTPS limits](#compare-one-page)
@@ -636,6 +729,27 @@ reordering pages. The private `markdown.sha256` file holds one record per
 URL, updated together after the entire set succeeds. Reordering preserves
 the comparisons. Adding, removing or replacing a URL needs a new directory.
 
+### Verify delivery with the real interval
+
+In a disposable Linux ARM64 guest with Docker Compose and changedetection.io
+0.71.3, the [real-interval test](../tests/test_monitorserver215.py) ran the
+normal Desktop-approved command with two checks, an unmodified 300-second
+delay, and the same gateway port in `proxies.json`. The HTTPS service saw
+both requests. The report contained one text change and ended paused.
+A separate API check read the stored history.
+
+To repeat on an isolated test machine with the images already loaded,
+use a non-root account authorized to run Docker. Each line starts local
+services and temporary HTTP fixtures. The last line requires at least
+five minutes. Set `IMAGE_ID` to the reviewed local changedetection.io image
+ID described under [Run a bounded series](#run-a-bounded-series).
+
+```sh
+PWB_MONITOR_SERVER_TEST=firecrawl python -m unittest tests.test_monitorserver215.Installed
+PWB_MONITOR_SERVER_TEST=crawl4ai python -m unittest tests.test_monitorserver215.Installed
+PWB_MONITOR_REAL_WAIT=1 PROXY_WORKBENCH_TEST_CHANGEDETECTION_IMAGE="$IMAGE_ID" python -m unittest tests.test_monitorserver215.RealInterval
+```
+
 ### Two snapshots in one second
 
 The offline changedetection.io worker can process the same text twice in
@@ -674,7 +788,7 @@ converter and the compiled Firecrawl Go converter each detected the change.
 Stopping the listener prevented a third read and kept the prior digest.
 The test used temporary client credentials and a non-forwarding loopback
 endpoint. The images were assembled from local inputs. External page access,
-the online image builds and a complete Firecrawl server were not tested.
+the online image builds and a complete Firecrawl server were not tested in that converter run. See the [separate HTTP service run](#run-the-self-hosted-http-servers-with-compose).
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the

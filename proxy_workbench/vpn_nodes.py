@@ -152,3 +152,29 @@ def render(node, target, port, password, *, address=None, platform=None):
         'auto-redirect': False, 'auto-detect-interface': False, 'route-address': [address + '/32'],
     }
     return vpn_core._device_document(config, platform, whole_device=False)
+
+
+def client_profile(node, target, port, client, password):
+    """External mixed listener, restricted to the same TLS host as the approval probe."""
+    if client == 'mihomo':
+        return render(node, target, port, password)
+    if client != 'sing-box' or type(port) is not int or not 1024 <= port <= 65535 or not password:
+        raise VpnError('invalid_client_selection')
+    outbound = dict(type=node.kind, tag='Personal', server=node.server, server_port=node.port,
+                    network='tcp', tls=dict(enabled=True, server_name=node.sni, insecure=False))
+    if node.kind == 'trojan':
+        outbound.update(password=node.credential)
+    else:
+        outbound.update(uuid=node.credential)
+        if node.kind == 'vmess':
+            outbound.update(security='auto', alter_id=0)
+    return vpn_core._encode({
+        'log': {'disabled': True},
+        'inbounds': [dict(type='mixed', listen='127.0.0.1', listen_port=port,
+                          users=[dict(username='workbench', password=password)])],
+        'outbounds': [outbound],
+        'route': {'rules': [
+            dict(domain=[hostname(target)], network='tcp', port=443, action='route', outbound='Personal'),
+            dict(action='reject'),
+        ]},
+    })

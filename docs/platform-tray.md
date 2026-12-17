@@ -37,6 +37,11 @@ gateway binds to `127.0.0.1` and grants no LAN or system proxy access.
 You can still start a local gateway manually. An explicit `--no-gateway`
 disables manual start as well. A normal foreground launch is unchanged.
 
+At login the icon can appear before the local interface is ready.
+**Open the interface** stays disabled until Desktop has a local address.
+Desktop then requests an immediate menu and gateway indicator refresh on
+Windows and Linux, even if the tray is still registering with the panel.
+
 ## What it needs
 
 The optional tray uses two packages.
@@ -200,6 +205,32 @@ the icon, opens the menu, starts and pauses the loopback listener, removes
 the login entry and quits. A browser command records the URL from a left
 click and the test loads the interface over HTTP. It does not launch a full
 browser or exercise a display manager, Wayland or an AppIndicator panel.
+
+### X11 sign-in check
+
+To check the login itself, use a disposable Linux guest with only loopback,
+XDM, an LXSession desktop, an XEmbed panel such as trayer and a browser.
+XDM can use Xvfb for the display. Let LXSession discover the saved XDG
+entry on its own. Leave Desktop out of the session startup script.
+
+1. In **Help** enable the tray and **Start when I log in**. Leave the gateway
+   unchecked, apply the change and quit Desktop. Sign out and back in via XDM.
+2. Check for an idle icon, no browser window and no gateway listener.
+   Choose **Open the interface** as soon as the interface is ready.
+   Verify the browser opens the local Proxy Workbench page.
+3. Choose **Start local gateway** and check for a green icon and a listener
+   on `127.0.0.1:8899`. Choose **Pause gateway** and verify both return
+   to idle. The interface should still respond.
+4. Save **Start the local gateway at login** and repeat the sign-in.
+   Expect a green icon and a listener immediately, with no browser window.
+   Check **Open the interface** and **Pause gateway** again.
+5. Turn off **Start at login** in the menu. Restart the gateway and choose
+   **Quit**. Verify that the XDG entry and icon are gone and that neither
+   the gateway nor the interface accepts connections.
+
+The offline regression in `tests/test_wintray215.py` checks the startup
+refresh over the Desktop control channel using a test backend. It cannot
+establish that a display manager, browser or panel works.
 
 ### Wayland graphical acceptance
 

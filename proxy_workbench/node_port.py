@@ -38,17 +38,19 @@ def _parser():
     add('--resumable', action='store_true', help='Enable one-use continuation for an interrupted full check')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
     add('--serve', metavar='ROW', type=int, action=once, help='Check this row and keep the port for the approved host')
+    add('--export-port', metavar='ROW', type=int, action=once, help='Check one node and export a private loopback client profile')
+    add('--client', choices=('mihomo', 'sing-box'), action=once, help='External core for --export-port')
     add('--tun', metavar='ROW', type=int, action=once, help='Check one node and export a split TUN for one IPv4')
     add('--route-ip', action=once, help='Approved public IPv4 of the target HTTPS name for --tun')
     add('--platform', choices=('linux','macos','windows'), action=once, help='External client platform for --tun')
-    add('--output', action=once, help='New private directory for --tun or --fetch-sha256')
+    add('--output', action=once, help='New private directory for --export-port, --tun or --fetch-sha256')
     add('--fetch-sha256', action=once, metavar='HEX',
         help='Fetch one owner-hosted TLS list, matching the independently approved SHA-256')
     add('--subscription-host', action=once, metavar='HOST',
         help='Review a pinned private list in memory for --resumable or --resume with --fetch-sha256')
     add('--confirm-route', action='store_true', help='Authorize the single-host route in the exported file')
     add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
-    add('--port', type=int, action=once, help='Local port for --serve, omitted for automatic allocation')
+    add('--port', type=int, action=once, help='Required local port for --export-port, optional for --serve')
     add('--seconds', type=int, action=once, help='Lifetime of the checked local port, default 600')
     add('--confirm-owner', action='store_true', help='I control these nodes, the target and any subscription host and authorize this operation')
     add('--confirm', action=once, help='Five-minute preview approval')
@@ -228,7 +230,8 @@ def _review(args):
         target = vpn_nodes.hostname(args.target)
     except ValueError:
         raise VpnError('invalid_target') from None
-    if args.serve is None and (args.port is not None or args.seconds is not None or args.password_stdin):
+    client_row = getattr(args, 'export_port', None)
+    if args.serve is None and client_row is None and (args.port is not None or args.seconds is not None or args.password_stdin):
         raise VpnError('serve_required')
     if ((args.port is not None and not 1024 <= args.port <= 65535)
             or (args.seconds is not None and not 1 <= args.seconds <= 86400)):
@@ -244,16 +247,19 @@ def _review(args):
             vpn_nodes.public_ipv4(args.route_ip)
         except ValueError:
             raise VpnError('invalid_destination') from None
-    elif any(x is not None for x in (args.platform, args.output, args.route_ip)) or args.confirm_route or args.confirm_credentials:
+    elif client_row is None and (any(x is not None for x in (args.platform, args.output, args.route_ip))
+                                 or args.confirm_route or args.confirm_credentials):
         raise VpnError('tun_required')
     row = args.tun if args.tun is not None else args.serve
+    if client_row is not None:
+        row = client_row
     if row is not None and not 1 <= row <= len(nodes):
         raise VpnError('invalid_row')
     core = vpn_distribution.resolve_pinned(Path(args.data))
     binary, digest, version = core
     selected = list(enumerate(nodes, 1)) if row is None else [(row, nodes[row - 1])]
     policy = _policy(args.data, selected, target, args.route_ip)
-    export = None
+    export = _destination(args) if client_row is not None else None
     if args.tun is not None:
         if selected[0][1].server == args.route_ip:
             raise VpnError('route_conflict')
@@ -284,6 +290,8 @@ def _review(args):
     scope = ['pwb-personal-node-v1', str(binary), version, digest, str(path), stamp,
              target, after, args.serve, args.port, args.seconds, args.tun, args.route_ip, args.platform,
              [str(export[0]), export[1].st_dev, export[1].st_ino] if export else None, policy]
+    if client_row is not None:
+        scope.extend(['export-port', client_row, args.client])
     if series:
         scope.extend([series.scope, series.receipt])
     token = _approval(args, raw, scope)
@@ -353,7 +361,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
             try:
                 return _run(args, runtime, emit, lambda: bool(stop), None, rows)
             except VpnError as exc:
-                if (not rows or args.serve or args.tun or exc.code not in
+                if (not rows or args.serve or args.tun or args.export_port or exc.code not in
                         ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
                     raise
                 series = getattr(args, 'series', None)
@@ -374,6 +382,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
         return 0
     path, stamp, pin, selected, token, export, policy = review
     series = getattr(args, 'series', None)
+    exporting_port = getattr(args, 'export_port', None) is not None
     seconds = (args.seconds or 600) if args.serve else 0
     if args.confirm is None:
         if args.password_stdin:
@@ -382,10 +391,13 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
              port=args.port or 0, seconds=seconds, confirm=token,
              **(dict(completed=series.previous, expires_at=series.issued + 300) if series else {}),
+             **(dict(client=args.client, host=_LOCAL, contains_credentials=True, system_routes_changed=False)
+                if exporting_port else {}),
              **(dict(route=args.route_ip + '/32', platform=args.platform, contains_credentials=True,
                      system_routes_changed=False) if args.tun is not None else {}))
         return 0
-    if not args.confirm_owner or (args.tun is not None and not (args.confirm_route and args.confirm_credentials)):
+    if (not args.confirm_owner or (args.tun is not None and not (args.confirm_route and args.confirm_credentials))
+            or (exporting_port and not args.confirm_credentials)):
         raise VpnError('confirmation_required')
     secret = (supplied or wireguard_port._password(args.password_stdin)) if args.serve else None
     if not 0 <= int(time.time()) - int(token.split('.')[1]) < 300:
@@ -410,7 +422,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
         for index, node in selected:
             current()
             password = secret or secrets.token_urlsafe(32)
-            with _listener(runtime, core, node, args.target, args.port, password, args.route_ip) as (child, port):
+            listen_port = args.port if args.serve else None
+            with _listener(runtime, core, node, args.target, listen_port, password, args.route_ip) as (child, port):
                 current()
                 if series and not rows:
                     if subscription is None:
@@ -443,6 +456,15 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                         time.sleep(.25)
     total = series.total if series else len(selected)
     success = len(rows) == total and all(row['result'] == 'passed' for row in rows)
+    if exporting_port and success:
+        current()
+        profile = vpn_nodes.client_profile(selected[0][1], args.target, args.port, args.client,
+                                           secrets.token_urlsafe(32))
+        filename = 'personal-node.json' if args.client == 'sing-box' else 'personal-node.yaml'
+        device_bundle._publish(*export, {filename: profile.to_bytes()}, current)
+        emit(ok=True, state='exported', rows=rows, client=args.client, filename=filename,
+             host=_LOCAL, port=args.port, username='workbench', system_routes_changed=False)
+        return 0
     if args.tun is not None and success:
         current()
         profile = vpn_nodes.render(selected[0][1], args.target, None, None, address=args.route_ip,
@@ -467,6 +489,12 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         continuing = args.resumable or args.resume is not None
+        if args.export_port is not None or args.client is not None:
+            if (args.export_port is None or not args.client or not args.output or args.port is None
+                    or continuing or args.confirm_route or args.password_stdin
+                    or any(x is not None for x in (args.serve, args.seconds, args.tun, args.route_ip,
+                                                   args.platform, args.fetch_sha256, args.subscription_host))):
+                raise VpnError('invalid_client_selection')
         if args.subscription_host is not None and not continuing:
             raise VpnError('full_check_required')
         if continuing and ((args.resumable and args.resume is not None) or args.serve is not None

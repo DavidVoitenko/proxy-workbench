@@ -67,6 +67,7 @@ class Proxy:
     _working: bool = False
     _counts: tuple[int, int] | None = None
     _events: tuple[tuple[bool, float], ...] = ()
+    _legacy_output: bool = False
 
     @property
     def is_working(self):
@@ -99,11 +100,28 @@ class Proxy:
         # Evidence-based calls expose only the requested, witnessed protocols.
         return dict.fromkeys(self._checked_types or (self.scheme.upper(),))
 
-    def __str__(self):
+    @property
+    def uri(self):
         host = f'[{self.host}]' if ':' in self.host else self.host
         return f'{self.scheme}://{host}:{self.port}'
 
+    def __repr__(self):
+        if not self._legacy_output:
+            return object.__repr__(self)
+        latency = '?' if self.avg_resp_time is None else f'{self.avg_resp_time:.2f}s'
+        address = self.uri.partition('://')[2]
+        return f"<Proxy {self.geo.code or '?'} {latency} [{', '.join(self.types)}] {address}>"
+
+    def __str__(self):
+        return repr(self) if self._legacy_output else self.uri
+
     def as_json(self):
+        if self._legacy_output:
+            return dict(host=self.host, port=self.port,
+                        geo=dict(country=dict(code=self.geo.code, name=self.geo.name),
+                                 region=dict(code=None, name=None), city=None),
+                        types=[dict(type=name, level='') for name in self.types],
+                        avg_resp_time=self.avg_resp_time, error_rate=self.error_rate)
         item = dict(host=self.host, port=self.port, scheme=self.scheme, country=self.geo.code,
                     avg_resp_time=self.avg_resp_time, checked_at=self.checked_at, valid_until=self.valid_until)
         if self._checked_types:
@@ -366,7 +384,7 @@ def _addresses(data, *, required=None, verified=False):
 def _selected(row, addresses):
     if addresses is None:
         return True
-    uri = str(row)
+    uri = row.uri
     return uri in addresses or uri.partition('://')[2] in addresses
 
 
@@ -589,7 +607,7 @@ class _CollectionReader:
                 _, fresh = current.read(size, bounds=(first, last))
             allowed = set(fresh)
             rows = [row for row in rows if row in allowed]
-            rows.sort(key=lambda row: (-row.valid_until, str(row)))
+            rows.sort(key=lambda row: (-row.valid_until, row.uri))
             return members[last] if len(members) == size else None, rows
         except BrokerError:
             raise
@@ -630,7 +648,7 @@ def _verified_types(proxy, protocols, strict, launch, selection):
     for addresses in (launch, selection):
         if addresses is None or _selected(proxy, addresses.plain):
             continue
-        hints = addresses.hints.get(str(proxy).partition('://')[2], ())
+        hints = addresses.hints.get(proxy.uri.partition('://')[2], ())
         if strict:
             if not any(matched <= hint for hint in hints):
                 return ()
@@ -661,8 +679,8 @@ def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at
                 or maximum is not None and (proxy.avg_resp_time is None or proxy.avg_resp_time > maximum)
                 or not proxy.checked_at <= (time.time() if at is None else at) < proxy.valid_until):
             continue
-        if str(proxy) not in seen:
-            seen.add(str(proxy))
+        if proxy.uri not in seen:
+            seen.add(proxy.uri)
             matches.append(proxy if proxy._checked_types == requested else replace(proxy, _checked_types=requested))
             if not fastest and limit and len(seen) == limit:
                 break
@@ -728,13 +746,20 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
     return page, None
 
 
+def _output_rows(rows, legacy):
+    # Convert only the admitted rows. Never change selection, identity or a pinned snapshot.
+    return [replace(row, _legacy_output=True) for row in rows] if legacy else rows
+
+
 def _render(rows, format, page_size=None, next_cursor=None):
     if page_size is not None:
         return json.dumps(dict(items=[row.as_json() for row in rows], next_cursor=next_cursor)) + '\n'
     if format == 'json':
         return json.dumps([row.as_json() for row in rows]) + '\n'
     if format == 'txt':
-        return ''.join(str(row).partition('://')[2] + '\n' for row in rows)
+        return ''.join(row.uri.partition('://')[2] + '\n' for row in rows)
+    if format == 'text':
+        return ''.join(row.uri + '\n' for row in rows)
     return ''.join(f'{row}\n' for row in rows)
 
 
@@ -1010,11 +1035,13 @@ class _QueueProducer:
             await asyncio.sleep(0)
 
     async def _stream(self, reader, protocols, regions, limit, maximum, selection, strict, *,
-                      launch=None, fastest=False, destination=None, format=None, verified_types=False):
+                      launch=None, fastest=False, destination=None, format=None, verified_types=False,
+                      legacy_output=False):
         def select(rows):
             rows = (row for row in rows if _selected(row, self._providers))
-            return _matches(rows, protocols, regions, remaining, maximum, fastest, selection,
-                            strict=strict, launch=launch, verified_types=verified_types)
+            matches = _matches(rows, protocols, regions, remaining, maximum, fastest, selection,
+                               strict=strict, launch=launch, verified_types=verified_types)
+            return _output_rows(matches, legacy_output)
 
         ordered = fastest or destination is not None
         collected = []
@@ -1023,7 +1050,7 @@ class _QueueProducer:
             if ordered:
                 # A global order and atomic file publication require the full selection.
                 collected.extend(rows)
-                collected.sort(key=lambda row: (-row.valid_until, str(row)))
+                collected.sort(key=lambda row: (-row.valid_until, row.uri))
                 del collected[personal.MAX_ROWS:]
                 continue
             await self._deliver(select(rows))
@@ -1242,10 +1269,12 @@ def _personal_session(app, port):
 
 @contextmanager
 def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_owner=False,
-                      max_latency_ms=None, sort=None, data=None, verified_types=False):
+                      max_latency_ms=None, sort=None, data=None, verified_types=False, legacy_output=False):
     """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
     if confirm_owner is not True:
         raise BrokerError('owner_confirmation_required')
+    if type(legacy_output) is not bool or legacy_output and app is not None:
+        raise BrokerError('unsupported_mode')
     if type(verified_types) is not bool or verified_types and source is None:
         raise BrokerError('unsupported_mode')
     if any(key == 'proxybroker' or key.startswith('proxybroker.') for key in sys.modules.copy()):
@@ -1338,9 +1367,11 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                         maximum = min(ceiling, maximum) if maximum is not None else ceiling
                     return await self._stream(reader, protocols, regions, limit, maximum, selection, strict,
                                               launch=addresses, fastest=fastest or ordered,
-                                              destination=destination, format=format, verified_types=verified_types)
+                                              destination=destination, format=format, verified_types=verified_types,
+                                              legacy_output=legacy_output)
                 rows = (row for row in snapshot if _selected(row, self._providers))
                 matches = _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict)
+                matches = _output_rows(matches, legacy_output)
                 if destination:
                     await asyncio.to_thread(_save, destination, _render(matches, format))
                 await self._deliver(matches)
@@ -1486,7 +1517,8 @@ def _run_script(args, app):
     elif app is not None:
         raise BrokerError('invalid_source')
     scope = local_proxybroker(file=args.file, source=_cli_source(args), confirm_owner=args.confirm_owner,
-                              app=app, port=args.port[0] if args.port else None, verified_types=args.verified_types,
+                              legacy_output=args.legacy_output, verified_types=args.verified_types,
+                              app=app, port=args.port[0] if args.port else None,
                               max_latency_ms=args.max_latency_ms, sort=args.sort, data=_input_data(args))
     argv, path = sys.argv, sys.path
     runner = None
@@ -1533,6 +1565,8 @@ def _source_options(command, *, launch=False):
     if launch:
         mode.add_argument('--port', action='append', type=int, metavar='PORT',
                           help='Running personal port, only with main(..., app=app) inside Desktop')
+    command.add_argument('--legacy-output', action='store_true',
+                         help='Use ProxyBroker 0.3.2 display and nested JSON for saved results')
     mode.add_argument('--file', help='Workbench Fresh JSON for your own endpoints')
     mode.add_argument('--data', action='store' if launch else 'append',
                       help='Local Workbench directory' + ('' if launch else ' or, with --file, one address list'))
@@ -1579,7 +1613,7 @@ def _parser() -> argparse.ArgumentParser:
                         help='One or more local .txt or .list filters for find/grab')
     parser.add_argument('--show-stats', action='store_true',
                         help='Print local find/grab selection counts as JSON on stderr')
-    parser.add_argument('--timeout', dest='global_timeout', action='append', type=int,
+    parser.add_argument('-t', '--timeout', dest='global_timeout', action='append', type=int,
                         help='Personal listener timeout in seconds (find/grab accept only the legacy default 8)')
     parser.add_argument('--max-conn', dest='global_connections', action='append', type=int,
                         help='Concurrent listener clients (find/grab accept only the legacy default 200)')
@@ -1601,7 +1635,7 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument('--host', default=_LOOPBACK, help='Only 127.0.0.1 is allowed')
     serve.add_argument('--port', type=int, default=0, help='0 for automatic allocation or a free port 1024–65535')
     serve.add_argument('--seconds', type=int, default=300, help='Listener lifetime in seconds (1–900)')
-    serve.add_argument('--timeout', type=int, action='append', metavar='SECONDS',
+    serve.add_argument('-t', '--timeout', type=int, action='append', metavar='SECONDS',
                        help='Bound each handshake, upstream connection, HTTP response header and relay idle wait (1–8)')
     serve.add_argument('--max-conn', type=int, action='append', metavar='N',
                        help='Accept at most N concurrent TCP clients, including handshakes (1–24)')
@@ -1651,7 +1685,8 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument('-c', '--countries', nargs='+', help='Two-letter endpoint country codes')
         command.add_argument('-l', '--limit', type=int, default=0, help='Maximum results, 0 for all')
         for flag, value in (('--timeout', '8'), ('--max-conn', '200'), ('--max-tries', '3')):
-            command.add_argument(flag, choices=(value,), action='append',
+            names = ('-t', flag) if flag == '--timeout' else (flag,)
+            command.add_argument(*names, choices=(value,), action='append',
                                  help='Accept the legacy default only. No connections are made')
         command.add_argument('--show-stats', action='store_true', default=argparse.SUPPRESS,
                              help='Print local selection counts as JSON on stderr')
@@ -1739,7 +1774,8 @@ def main(argv=None, *, app=None):
         rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size,
                                      args.cursor, source=source, max_latency_ms=args.max_latency_ms,
                                      sort=args.sort, data=_input_data(args), strict=args.strict,
-                                     providers=_provider_lists(providers or None, cli=True))
+                                     providers=_provider_lists(providers or None, cli=True), details=args.legacy_output)
+        rows = _output_rows(rows, args.legacy_output)
         content = _render(rows, format, args.page_size, next_cursor)
         if destination:
             _save(destination, content)

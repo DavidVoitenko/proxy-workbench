@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** На Linux [проверьте трей при входе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#x11-sign-in-check). Меню теперь обновляется сразу после появления адреса локального интерфейса.
+
 **Рабочая ветка.** [Установите службу в LXC или восстановите её](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#развернуть-одной-командой-с-автозапуском). Для просмотра последнего снимка очереди [включите административную панель](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#снимок-из-lxc) в Home Assistant Supervisor.
 
 **Рабочая ветка.** Для выпуска Windows через [SignPath](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#signpath-foundation-for-windows) нужны принятый проект и отдельные подтверждения подписи. Старые загрузки остаются без изменений.
@@ -93,6 +95,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** При [проверке IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#what-the-offline-check-covers) истёкшие или изменённые правилами отметки не подтверждают текущий риск. Даже сочетание двух признаков не доказывает использование вашего устройства посторонними.
 
 **Рабочая ветка.** Для своего домена [сверьте адрес IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-one-ipv6-destination-by-domain) перед проверкой списка. Системный DNS увидит имя цели. [Сравните сервис с контрольными запросами](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery), чтобы увидеть восстановившиеся подключения.
 
@@ -235,6 +239,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** После [обновления подписки Hiddify](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-an-import-in-hiddify) сверьте список внутри клиента. Даже успешная команда может вернуть прежний профиль из кеша. Перед включением системного туннеля изучите [ограничения восстановления в Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#five-consecutive-core-crashes-on-a-protected-gateway).
+
 **Рабочая ветка.** Для своего сервера IKEv2 на Mac [проверьте отдельное приложение Personal VPN](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#use-a-signed-app) командой `host-vpn personal --app PATH --team-id TEAM`. Нужна сборка с разрешением Apple. Чтобы остановить туннель, нажмите **Отключить** до закрытия окна.
 
 **Рабочая ветка.** Откройте сохранённую группу Scrapoxy из зашифрованного файла и [назначьте клиентам разные доступы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту). Номер порта общий, у каждого клиента свои временные логин и пароль. При отказе доступ не переключается.
@@ -370,6 +376,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** Для [локальных серверов Firecrawl и Crawl4AI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-self-hosted-http-servers-with-compose) проверьте список образов и добавьте `--compose-server` к согласованной проверке страницы через Desktop. Workbench получает страницу через один личный порт и передаёт серверу проверенный HTML. Для changedetection.io [подготовьте файл прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#native-changedetectionio).
+
+**Рабочая ветка.** Для старого скрипта Python [сохраните формат вывода ProxyBroker 0.3.2](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-proxybroker-032-output) флагом `--legacy-output`. Адаптер читает разрешённые результаты личной коллекции.
+
 **Рабочая ветка.** Для личного задания [watch-jobs --matches --wait-s 12](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) может ждать изменения выдачи. Для журнала запросов к собственной тестовой странице используйте [owner-har](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#keep-and-repeat-several-verified-checks-in-one-har) с отдельным согласием на каждый запрос.
 
 **Рабочая ветка.** Чтобы видеть адреса ещё до завершения личного поиска, запустите [watch-jobs --job ID --matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) в закрытом терминале. Файл продолжения хранит только позиции. Не записывайте выведенные адреса в общие журналы.
@@ -469,6 +479,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Для проверенного личного узла TLS [выгрузите профиль локального порта с паролем](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) для Mihomo или sing-box. Храните файлы в закрытой папке. Проверьте подключение к выбранному разрешённому сервису.
 
 **Рабочая ветка.** Откройте **Ротирующий шлюз → Порты групп** и [сохраните локальные HTTP-порты в CSV](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/group-csv.md). Задайте порядок столбцов и разделитель под свой клиент. Файл не содержит паролей.
 

@@ -33,11 +33,23 @@ separate from the port and WebRTC observations described below.
   credentials, other records and service names are not sent. Review again
   if the publication changes, the selection expires or you navigate away.
 
-Workbench distinguishes a proxy signal, a possible compromise signal,
-both, neither and insufficient information. It reads the provider's
-[separate detection flags](https://github.com/proxycheck/proxycheck-php).
+Workbench reads two separate flags in the [provider's v3 specification](https://proxycheck.io/resources/proxycheck-openapi.yaml).
+`proxy` indicates a detected proxy. **Possible compromise** corresponds to
+`compromised`, which means the provider observed attacks from that IP.
+A VPN, anonymity, residential allocation or high risk score alone cannot
+trigger either finding. Two explicit negative flags mean neither signal
+appeared in this report.
+
+Workbench accepts a matching single-address response with status `ok` or
+a [successful `warning` with a message](https://proxycheck.io/api/#status_codes_v3).
+It ignores the message text. List overrides, an explicitly delisted positive
+result or an invalid or expired [delisting date](https://proxycheck.io/api/#api_responses_v3)
+on a positive result give **Insufficient information**. A recent record
+update alone cannot renew a detection. If the provider supplies no expiry,
+Workbench relies on its current flags.
+
 Only a positive result for **both** flags on a selected exit triggers a
-one-hour pause. This affects new connections through all published entries
+one-hour local pause. This affects new connections through all published entries
 with that measured IP in the common gateway and group ports in this Desktop
 process. A new gateway in the same process observes the same pause.
 Open connections, personal ports, independent processes and exported files
@@ -56,9 +68,26 @@ without a key. The local process caps attempted lookups at 100 per rolling
 24 hours. Other clients on a shared address can exhaust the provider's quota
 earlier. Workbench never follows redirects or retries a failed request here.
 Lookup results and pauses stay in memory. The two providers may keep logs.
-The Desktop controls, HTTP request format, sticky sessions and actual local
-listeners were tested with synthetic provider responses. Current external
-coverage and detection accuracy were not measured.
+
+### What the offline check covers
+
+Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208`
+with the project test dependencies. Set `PROXY_WORKBENCH_TEST_CHROME=1`
+to include the Chrome controls. [The replay test](../tests/test_ipresults215.py)
+uses fields from all nine single public IP examples in the
+[v3 test console](https://proxycheck.io/api/#test_console_v3) (24 June 2026
+version, selections 3–11) and its near-quota warning. It sends them over
+loopback HTTPS with certificate verification, using fresh local publications
+and a fixed clock for the historical detection window. The tests make no
+external lookups.
+
+The examples include a proxy without an attack flag and a VPN with an
+attack flag. None contains both required flags. The [provider's dashboard
+example](https://proxycheck.io/blog/post/introducing-our-new-v3-api-and-enhanced-dashboard)
+describes that combination. A separate synthetic response exercises the
+pause and recovery through a local gateway. These checks verify how
+Workbench interprets reports. The console uses dummy data, so current
+coverage, false positive rates and missed detections remain unmeasured.
 
 ## Run one check
 

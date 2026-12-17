@@ -110,6 +110,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
 
+- [Monitor approved pages with the full Firecrawl or Crawl4AI server](change-monitor.md#run-the-self-hosted-http-servers-with-compose) · [Check a saved subscription in Hiddify](vpn-subscription.md#check-an-import-in-hiddify).
 - [Install and recover an LXC service with pct](proxmox.md#проверка-штатного-pct) · [Install and update the sidebar app through Home Assistant Supervisor](home-assistant.md#проверка-через-supervisor).
 - [Inspect the native IKEv2 app for Mac](personal-vpn-macos.md) · [Личный IKEv2 на Mac](vpn-preview.ru.md#личный-ikev2-на-mac).
 - [Пакетная проверка 31 направления](acceptance-31.ru.md) с результатами по каждому пункту и границами испытаний.

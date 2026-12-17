@@ -417,6 +417,15 @@ start at one second, then two, four and eight seconds. The unit limits
 starts to five in 120 seconds. Check failures from the local console.
 If the desktop command times out, refresh status before taking further action.
 
+When systemd refuses the next restart, `vpn-policy linux-status` reports
+`core=failed` with `ready=false`. The guard has a separate status.
+Check the journal, the dedicated table and the installed profile from
+the local console. After correcting the cause, an administrator can clear
+the start limit for the tunnel alone with
+`systemctl reset-failed proxy-workbench-tun.service`. This leaves the
+guard running. Choose **Start installed tunnel** again and verify the exit
+before resuming work. For a gateway, check sharing on the client too.
+
 ### Control home sharing in Desktop
 
 With the [dedicated gateway](#use-a-dedicated-home-gateway) installed,
@@ -548,6 +557,48 @@ service manager for the buttons. The [profile export](../tests/test_default_tun1
 used a real pinned syntax check in Chrome on macOS. No host routing
 changes were made. Linux AMD64, other distributions and public networks
 were not exercised in this test.
+
+### Five consecutive core crashes on a protected gateway
+
+The [crash probe](../packaging/vm_lab/kill_switch.py) ran in a diskless
+Debian ARM64 guest with systemd 257. The gateway used boot protection,
+home sharing and systemd restarts, with network recovery disabled. A
+second ARM64 guest supplied the LAN client. A virtual Ethernet pair
+connected the gateway to a separate namespace hosting the authenticated
+HTTPS exit and the echo service. Neither guest had a path to the host
+network or the internet.
+
+Five SIGKILLs terminated five successive Mihomo processes in under two
+minutes. The first four replacements became active after 1.19, 2.19,
+4.20 and 8.23 seconds. After each restart, the gateway and the client
+could reach the echo service through the exit. After the fifth crash,
+systemd refused the next start. The ordinary user's status command
+reported a failed core, a missing TUN and an active guard. The probe
+verified the live rules separately with administrator privileges.
+
+During each outage, after the final failure and after an operator stop,
+both IP families had a route to the virtual uplink. Each round added
+14 drops to the output counter. Probes covered TCP, UDP on ports 53,
+443 and 3478, another UID using the exit address and port, and the core
+UID using the wrong port. Loopback still worked. The LAN client could
+not connect. The uplink capture across the crash cycle and operator
+recovery recorded 165 outgoing IP packets, all TCP to the approved
+exit port, with zero capture drops.
+
+Clearing the tunnel's start limit allowed the operator to start it
+through the Desktop controller. Stopping it through the same controller
+left the original guard active. The direct QUIC echo succeeded after
+separate administrator removal of the guard.
+
+To repeat this destructive test, use only a disposable two-guest
+fixture with the same closed links. Inside the prepared gateway, call
+`kill_switch.exercise(operate, echo, client)` once both clients have
+a working tunnel. The fixture provides the authorized Desktop action,
+a fresh marker round trip to the specified test IP, and an independent
+LAN check accepting `ok` or `deny`. Check the final
+`CRASH_STOP_PROTECTED` record before releasing the guard for the direct
+control. The [offline checks](../tests/test_killtest215.py) cover the
+generated units and capture filter. They do not boot the guests.
 
 ### Recovery after an uplink disappears
 

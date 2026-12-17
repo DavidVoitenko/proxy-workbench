@@ -115,6 +115,40 @@ The server never runs probes on demand or adds another account from the
 pool. Incomparable check histories can prevent saving a ranked selection.
 Repeat the same checks in **My proxies** or choose a fixed subset.
 
+## Check an import in Hiddify
+
+After adding the remote URL, check the exit names or addresses inside the
+app. Save a smaller selection in **Device subscription updates**. Refresh
+the saved subscription in Hiddify, then check both the new exit list and a
+higher **Last request #** on the desktop. If the number stays unchanged,
+the client may be showing a saved copy. Reopening an existing profile can
+leave that copy intact. A one-hour interval in the profile is a suggestion.
+
+[Hiddify Core 6.1.0](https://github.com/hiddify/hiddify-core/releases/tag/v6.1.0)
+was tested on Linux ARM64 in a disposable guest with only loopback, a
+temporary CA and synthetic HTTPS exits. Its `profile` command imported
+sing-box, Clash and Base64 from activated Workbench HTTPS links. All three
+kept TLS enabled for the exits. A fresh client database picked up the new
+selection and the change from one to four hours. Repeating `profile` with
+the same database returned the old record without contacting Workbench.
+The command also printed the private URL and could exit successfully on a
+refused import. Keep real device URLs out of commands and logs.
+
+For a **Base64** subscription, the core’s linked-subscription reader
+fetched the same URL again when parsing the same local list. The parsed
+list changed from two exits to one. The next read failed after revocation
+or grant expiry. Files downloaded earlier remained readable. This test
+did not exercise a phone, QR scanning, a background timer, routing rules
+or a live VPN connection.
+
+Developers can repeat the client checks in a disposable Linux ARM64 guest
+with only `lo` and an unprivileged user. Set `PROXY_WORKBENCH_TEST_HIDDIFY`
+to the absolute path of the extracted `hiddify-core` binary from
+`hiddify-core-linux-arm64.tar.gz` in the release above. Run
+`python -m unittest -v tests.test_mobileclient215`. The test verifies
+the executable SHA-256 and uses a private, temporary CA for the child
+process. It advances only the grant store clock to test expiry.
+
 ## Schedule exit updates in Mihomo
 
 Use this option with Mihomo 1.19.35 and a client that preserves HTTP

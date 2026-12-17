@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+from datetime import datetime, timezone
 import ipaddress
 import json
 from pathlib import Path
@@ -73,20 +74,54 @@ async def _body(client, url, *, ip=None):
         return bytes(data)
 
 
+def _listed(history):
+    """Check explicit expiry in both the v3 console and OpenAPI history formats."""
+    if history is None:
+        return True
+    if type(history) is not dict:
+        return False
+    # The console uses delisted/delist_datetime, OpenAPI uses anonymous.delisted/date.
+    for entry, field in ((history, 'delist_datetime'), (history.get('anonymous'), 'date')):
+        if entry is None:
+            continue
+        if type(entry) is not dict or entry.get('delisted', False) is not False:
+            return False
+        deadline = entry.get(field)
+        if deadline is not None:
+            if not isinstance(deadline, str):
+                return False
+            try:
+                stamp = datetime.fromisoformat(deadline)
+            except ValueError:
+                return False
+            if stamp.tzinfo is None or stamp <= datetime.now(timezone.utc):
+                return False
+    return True
+
+
 def _classify(raw, ip):
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
-    if type(doc) is not dict or doc.get('status') != 'ok':
+    if type(doc) is not dict or doc.get('status') not in ('ok', 'warning'):
+        raise ValueError
+    if doc['status'] == 'warning' and not (isinstance(doc.get('message'), str) and doc['message'].strip()):
         raise ValueError
     # Match the exact requested address, including alternative IPv6 spellings.
     rows = [(key, item) for key, item in doc.items() if _ip(key)]
     if len(rows) != 1 or _ip(rows[0][0]) != ip or type(rows[0][1]) is not dict:
         raise ValueError
-    result = rows[0][1].get('detections')
+    row = rows[0][1]
+    result = row.get('detections')
     if type(result) is not dict:
         raise ValueError
     proxy, compromised = result.get('proxy'), result.get('compromised')
     if any(v is not None and type(v) is not bool for v in (proxy, compromised)):
         raise ValueError
+    # A list override is policy, not observation. A recent last_updated timestamp
+    # can accompany a detection that has already reached its delist date.
+    if result.get('detections_modified_by'):
+        return 'unknown'
+    if (proxy or compromised) and not _listed(row.get('detection_history')):
+        return 'unknown'
     if proxy and compromised:
         return 'flagged'
     if proxy:

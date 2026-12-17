@@ -6,6 +6,9 @@
 
 ## Новые команды и действия
 
+- [Полные серверы Firecrawl и Crawl4AI](change-monitor.md#run-the-self-hosted-http-servers-with-compose) работают в изолированных проектах Compose. Для своего сайта можно сохранить один адрес и измеренный остаток лимита при смене двух разрешённых сетей.
+- [Установка и откат LXC](proxmox.md#проверка-штатного-pct) и [обновление панели в Supervisor](home-assistant.md#проверка-через-supervisor) проверены с настоящими пакетами платформ. Меню [трея Linux](platform-tray.md#x11-sign-in-check) обновляется сразу после регистрации адреса интерфейса.
+- Для [личного узла TLS](personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) доступен локальный вход через Mihomo или sing-box. При [обновлении подписки Hiddify](vpn-subscription.md#check-an-import-in-hiddify) проверяйте фактический состав. Для старых скриптов есть [формат ProxyBroker 0.3.2](proxybroker.md#keep-proxybroker-032-output).
 - [Отдельная сборка macOS для IKEv2](personal-vpn-macos.md) работает через NetworkExtension. Команда `host-vpn personal` проверяет приложение. Включение доступно только с разрешением Apple.
 - На [одном порту Scrapoxy](migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) можно закрепить разные личные доступы за клиентами. Для локальных клиентов доступна [выгрузка CSV](group-csv.md).
 - [Ожидание изменения поиска](watch-jobs.md#see-partial-results-of-one-private-search) уменьшает число обращений к API. Для своей цели можно [выбрать AAAA](personal-history.md#check-one-ipv6-destination-by-domain), [сопоставить результаты с контрольными запросами](target-health.md#compare-a-service-with-its-controls-and-follow-recovery) и [вести журнал HAR](owner-fetch.md#keep-and-repeat-several-verified-checks-in-one-har).

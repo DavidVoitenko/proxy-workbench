@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Run the pinned self-hosted Firecrawl and Crawl4AI HTTP APIs from change-monitor. Retrieve each approved page through a single personal gateway and update history only after successful cleanup.
+- Export authenticated local client ports for Mihomo and sing-box. Preserve ProxyBroker 0.3.2 output on request. Refresh tray actions when the interface becomes available and ignore expired or overridden IP risk signals.
 - Keep operator environment variables out of Proxmox container operations. Stop the Home Assistant panel cleanly during a Supervisor upgrade and preserve its settings.
 - Build a separate universal macOS IKEv2 client using Apple Personal VPN. Inspect its bundle with `host-vpn personal`. Connecting requires Apple provisioning and user confirmation.
 - Let a private search wait for changed matches over HTTP and in watch-jobs. Compare service failures and recovery with timed controls. Choose an IPv6 destination from a reviewed domain lookup.

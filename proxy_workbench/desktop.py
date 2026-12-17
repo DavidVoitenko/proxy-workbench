@@ -3469,6 +3469,9 @@ class DesktopHost:
                 started_at=self.started_at, tray_pid=(self.tray.process.pid if self.tray and self.tray.process else 0),
                 version=self.instance.version, platform=self.platform))
         journal(self.layout, 'instance.address', url=url)
+        tray = self.tray
+        if self.platform in ('linux', 'win32') and tray is not None:
+            tray.request_refresh()
 
     # -- status ------------------------------------------------------------
 
