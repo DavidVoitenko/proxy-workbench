@@ -387,6 +387,21 @@ For an export containing a login, keep it private and add
   system DNS and trust stores unchanged. To stop using the selection, omit
   `run-profile` from your workflow.
 
+### Use the saved choice for a personal proxy
+
+After saving the selection, you can separately opt in to
+[encrypted upstream DNS in proxybroker serve](proxybroker.md#resolve-the-personal-proxy-over-dot-or-doh).
+Use the same original export, private selection and CA file on the same
+host. Keep your selected authoritative server running on its loopback
+port. Configure direct A and AAAA answers for the proxy hostname on that
+server. A family without an address must return authoritative NODATA.
+
+DNS Lab cases still require `.test` or `.invalid` names. The gateway can
+ask only for the exact upstream hostname shared by the approved export
+and the selected checked account. It sends no client destinations to DNS
+Lab. A successful lab comparison alone cannot establish that the server
+has the correct records for your proxy.
+
 ## Single-server transport options
 
 `--transport auto` (default) uses UDP. If a reply with a matching ID arrives with TC (truncated) set, the query is retried once over TCP with a new ID, and the reply time includes both exchanges. With `udp` a truncated reply is the outcome `truncated`. `tcp` uses TCP only.

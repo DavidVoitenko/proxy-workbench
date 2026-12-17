@@ -220,13 +220,14 @@ class _PrivateGateway(gateway.Gateway):
     _client = ContextVar('personal_gateway_client')
 
     def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None, media_filter=None,
-                 domain_blocklist=None, asset_cache=None, grant_guard=None):
+                 domain_blocklist=None, asset_cache=None, grant_guard=None, upstream_dns=None):
         cache_options = {'asset_cache': asset_cache} if asset_cache is not None else {}
         super().__init__(_PrivatePool(data, endpoint, access, asset_cache), bind=bind, attempts=1, max_clients=24,
                          private=True, drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget, **cache_options)
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
         self.slots = slots
+        self._upstream_dns = upstream_dns
         self._media_filter = media_filter
         self._domain_blocklist = domain_blocklist
         self._grant_guard = grant_guard
@@ -501,7 +502,10 @@ class _PrivateGateway(gateway.Gateway):
         rules = await asyncio.to_thread(engine.load_local_denylist, self.pool.data)
         if rules.error or rules.match(proxy):
             raise gateway.UpstreamError('NO_PROXIES')
-        address = await personal_check.resolve_address(self.endpoint)
+        if self._upstream_dns is None:
+            address = await personal_check.resolve_address(self.endpoint)
+        else:
+            address = await self._upstream_dns(self.endpoint)
         numeric = f'[{address}]' if ':' in address else address
         if rules.match(f'{self.endpoint.scheme}://{numeric}:{self.endpoint.port}'):
             raise gateway.UpstreamError('NO_PROXIES')
@@ -542,7 +546,7 @@ class _PrivateGateway(gateway.Gateway):
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
-                 device_limit=None, grant_guard=None):
+                 device_limit=None, grant_guard=None, upstream_dns=None):
         self.replay_binding = secrets.token_hex(16) if asset_cache is not None else None
         # A replacement listener for the same grant never inherits phone rights.
         self.phone_binding = (secrets.token_hex(16) if grant_guard is not None
@@ -561,7 +565,7 @@ class PersonalListener(gateway.Background):
         super().__init__(data, host='127.0.0.1', port=port, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
                          slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist,
-                         asset_cache=asset_cache, grant_guard=grant_guard)
+                         asset_cache=asset_cache, grant_guard=grant_guard, upstream_dns=upstream_dns)
 
     def close(self):
         self.slots.close()

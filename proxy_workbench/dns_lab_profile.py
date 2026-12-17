@@ -43,13 +43,11 @@ def _selection(endpoint, transport, source_hash, ca):
     return dict(**fields, binding_sha256=hashlib.sha256(binding).hexdigest())
 
 
-def run_profile(args, cases, *, rounds, timeout, qps):
-    """Apply a saved selection to this DNS Lab run only."""
-    if not args.confirm_owner:
-        raise lab.LabInputError('profile_confirmation_required')
-    source, selection = args.profile
-    _, source_hash = _profile(source, args.confirm_credentials)
-    ca = _pin(args.ca_file)
+def _load_selection(profile, ca_file, *, confirm_credentials):
+    """Review both inputs and verify the binding before allowing TLS setup."""
+    source, selection = profile
+    document, source_hash = _profile(source, confirm_credentials)
+    ca = _pin(ca_file)
     try:
         path = corporate_bundle.local_path(selection)
         with vpn_distribution._read(path) as (stream, info):
@@ -67,6 +65,15 @@ def run_profile(args, cases, *, rounds, timeout, qps):
     except (OSError, ValueError, RecursionError):
         raise lab.LabInputError('invalid_lab_profile') from None
 
+    return document, port, transport, ca
+
+
+def run_profile(args, cases, *, rounds, timeout, qps):
+    """Apply a saved selection to this DNS Lab run only."""
+    if not args.confirm_owner:
+        raise lab.LabInputError('profile_confirmation_required')
+    _, port, transport, ca = _load_selection(
+        args.profile, args.ca_file, confirm_credentials=args.confirm_credentials)
     cases = lab._validate(cases, rounds, timeout, qps, 1)
     exchange = _build_exchange(transport, ca)
     return lab._run_single(port, exchange, transport, cases, rounds, timeout, qps)

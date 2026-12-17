@@ -422,6 +422,11 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument('--account', help='One account ID from --list-accounts')
     serve.add_argument('--revision', type=int, help='Approved revision of this account')
     serve.add_argument('--confirm-owner', action='store_true', help='Approve local use of this personal account')
+    serve.add_argument('--dns-profile', nargs=2, metavar=('EXPORT', 'SELECTION'), action='append',
+                       help='Use a saved DNS Lab DoT/DoH selection for this upstream only')
+    serve.add_argument('--ca-file', action='append', metavar='PEM', help='Local CA bound to the DNS selection')
+    serve.add_argument('--confirm-dns', action='store_true', help='Approve this local DNS server and CA')
+    serve.add_argument('--confirm-credentials', action='store_true', help='Allow a private export containing logins')
     serve.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
     serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
     for name in ('find', 'grab'):
