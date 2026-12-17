@@ -42,6 +42,7 @@ WizardStyle=modern
 ; Per-user install: no elevation prompt, no machine-wide writes.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
+; The payload is x64 even on Windows 11 Arm64 (x64 emulation).
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #ifdef CiFilesOnly

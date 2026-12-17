@@ -26,34 +26,34 @@ import json
 import os
 from pathlib import Path
 import shutil
-import struct
 import subprocess
 import sys
+import tempfile
 import time
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop
+from proxy_workbench import desktop, vpn_distribution
+from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 import windows_signing
 from verify_delivery import (CheckError, child_environment, stop as stop_process,
                              verify_service_catalog, wait_for_gui_page)
 
-GUI_EXE = 'proxy-workbench-gui.exe'
-CLI_EXE = 'proxy-workbench-cli.exe'
 THUMBPRINT_ENV = 'PROXY_WORKBENCH_SIGN_THUMBPRINT'
 TIMESTAMP_URL = 'http://timestamp.digicert.com'
 PORTABLE_README_NAME = 'portable-README.txt'
 #: Where Inno Setup usually lives on a Windows machine or a GitHub runner.
 ISCC_HINTS = (r'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
               r'C:\Program Files\Inno Setup 6\ISCC.exe')
-#: PE subsystem values: what a program is, not what it prints.
-PE_SUBSYSTEM = {2: 'windows-gui', 3: 'windows-console'}
-PORTABLE_README = '''Proxy Workbench - portable build
-=================================
+PORTABLE_README = '''Proxy Workbench - Windows x64
+=============================
 
-This folder is the portable variant. Nothing is installed.
+The desktop runs natively on x64 and via x64 emulation on Windows 11
+Arm64. The optional VPN core is separate and uses the host architecture.
+Windows 10 on Arm cannot run these x64 desktop executables.
 
   proxy-workbench-gui.exe   opens the interface in your browser
   proxy-workbench-cli.exe   the command line tool
@@ -61,7 +61,7 @@ This folder is the portable variant. Nothing is installed.
 Data location:
   by default a per-user folder
     %LOCALAPPDATA%\\proxy-workbench
-  portable mode (data next to this file) is opt-in:
+  to keep data beside an extracted ZIP copy in a private writable folder:
     set PROXY_WORKBENCH_PORTABLE=1
 
 The files in this folder may be read-only. The application never writes here
@@ -115,40 +115,15 @@ def build_executable(root, dist, spec, name, pyinstaller=None):
     return built
 
 
-def pe_subsystem(path):
-    """The PE subsystem of an .exe, read from the file itself.
-
-    ``console=False`` in a spec is a claim about this byte.  Reading it back
-    out of the produced executable is the only check that cannot be satisfied
-    by a spec that was edited and not built.  Returns the name from
-    :data:`PE_SUBSYSTEM`, or None when the file is not a PE image.
-    """
-    with open(path, 'rb') as handle:
-        header = handle.read(0x100)
-        if len(header) < 0x40 or header[:2] != b'MZ':
-            return None
-        offset = struct.unpack_from('<I', header, 0x3C)[0]
-        handle.seek(offset)
-        rest = handle.read(0x100)
-    if len(rest) < 0x50 or rest[:4] != b'PE\0\0':
-        return None
-    optional = 0x18                       # COFF header is 20 bytes after the signature
-    magic = struct.unpack_from('<H', rest, optional)[0]
-    if magic not in (0x10B, 0x20B):
-        return None
-    return PE_SUBSYSTEM.get(struct.unpack_from('<H', rest, optional + 68)[0])
-
-
 def check_subsystems(gui, cli):
-    """Both binaries have to be the kind of program F23 asks for."""
-    found = {GUI_EXE: pe_subsystem(gui), CLI_EXE: pe_subsystem(cli)}
-    problems = []
-    if found[GUI_EXE] != 'windows-gui':
-        problems.append(f'{GUI_EXE} is {found[GUI_EXE] or "not a PE image"}, expected a windowed program')
-    if found[CLI_EXE] != 'windows-console':
-        problems.append(f'{CLI_EXE} is {found[CLI_EXE] or "not a PE image"}, expected a console program')
-    if problems:
-        raise BuildError('; '.join(problems))
+    """Check both payloads before launching, signing or labeling them as x64."""
+    found = {}
+    for name, path, kind in ((GUI_EXE, gui, 'windows-gui'), (CLI_EXE, cli, 'windows-console')):
+        with open(path, 'rb') as handle:
+            info = pe_info(handle.read(0x10000))
+        if info != (PE_MACHINE_AMD64, kind):
+            raise BuildError(f'{name} must be an x64 PE32+ {kind} program')
+        found[name] = kind
     return found
 
 
@@ -173,16 +148,17 @@ def sign(thumbprint, target, *, timestamp=True):
 def make_portable_zip(dist, version, *, executables, out=None):
     """Zip the GUI and CLI binaries plus the note that says where data goes."""
     out = Path(out or dist / f'proxy-workbench-{version}-windows-x64-portable.zip')
-    staging = Path(out).with_suffix('')
-    if staging.exists():
-        shutil.rmtree(staging)
-    staging.mkdir(parents=True)
-    for source in executables:
-        shutil.copy2(source, staging / Path(source).name)
-    (staging / PORTABLE_README_NAME).write_text(PORTABLE_README, encoding='utf-8')
-    archive = shutil.make_archive(str(out.with_suffix('')), 'zip', root_dir=staging)
-    shutil.rmtree(staging, ignore_errors=True)
-    return Path(archive)
+    # The ZIP stem is also the portable kit's unpacked folder. It may
+    # already hold a user's profile, so never use it for staging.
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as temp:
+        staged = Path(temp) / 'portable.zip'
+        with zipfile.ZipFile(staged, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for source in executables:
+                archive.write(source, Path(source).name)
+            archive.write(write_portable_readme(staged.parent), PORTABLE_README_NAME)
+        os.replace(staged, out)
+    return out
 
 
 def write_portable_readme(dist):
@@ -220,6 +196,49 @@ def build_installer(root, dist, version, *, compiler=None):
     return setup, None
 
 
+def verify_portable_cli(cli, *, timeout=120):
+    """Probe the frozen CLI offline in a private, marked copy with Unicode paths."""
+    try:
+        target = vpn_distribution._target()
+        if target not in ('windows-amd64', 'windows-arm64'):
+            raise NotThisPlatform('Windows CLI verification needs a compatible Windows host')
+    except vpn_distribution.VpnError as exc:
+        raise BuildError('Cannot determine the native Windows core architecture') from exc
+    with tempfile.TemporaryDirectory(prefix='pw-win-cli-') as temp:
+        home = Path(temp).resolve()
+        folder = home / 'Программа 測試'
+        desktop.write_portable_marker(folder)
+        program = folder / CLI_EXE
+        shutil.copy2(cli, program)
+        env = child_environment(home)
+        data = folder / 'data'
+
+        def report(expected_exit, *args):
+            result = subprocess.run([str(program), *args], env=env, cwd=home,
+                                    capture_output=True, timeout=timeout)
+            if result.returncode == expected_exit:
+                try:
+                    value = json.loads(result.stdout.decode('utf-8'))
+                    if isinstance(value, dict):
+                        return value
+                except ValueError:
+                    pass
+            raise BuildError(f'Portable CLI failed {args[0]} (exit {result.returncode}, expected UTF-8 JSON)')
+
+        paths = report(0, '--print-paths')
+        layout = paths.get('layout')
+        if (paths.get('frozen') is not True or paths.get('executable') != str(program)
+                or not isinstance(layout, dict) or layout.get('mode') != 'portable'
+                or layout.get('data') != str(data)):
+            raise BuildError('Portable CLI did not preserve the Unicode program and data paths')
+        status = report(1, 'vpn', '--data', str(data), '--status')
+        if (status.get('ok') is not False or status.get('code') != 'not_installed'
+                or status.get('platform') != target):
+            raise BuildError(f'Portable CLI must resolve the {target} core without installing it')
+        return dict(unicode_paths=True, core_target=target,
+                    desktop_mode='x64-emulated' if target == 'windows-arm64' else 'x64-native')
+
+
 def verify_launch(gui, *, timeout=120):
     """Start the built GUI executable and confirm what a user would see.
 
@@ -228,7 +247,6 @@ def verify_launch(gui, *, timeout=120):
     to the executable, a second start reaches the first, and the program folder
     is byte-for-byte unchanged afterwards.
     """
-    import tempfile
     home = Path(tempfile.mkdtemp(prefix='pw-win-'))
     env = child_environment(home)
     before = _folder_state(gui.parent)
@@ -300,7 +318,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.sign_local and args.channel not in (None, 'local'):
         parser.error('--sign-local is restricted to the local channel')
-    dist = Path(args.dist)
+    dist = Path(args.dist).resolve()
 
     from proxy_workbench.branding import PRODUCT_VERSION
     signed_build = args.sign or args.sign_local
@@ -323,7 +341,10 @@ def main(argv=None):
         gui = build_executable(root, dist, 'proxy-workbench-windows-gui.spec', GUI_EXE, args.pyinstaller)
         cli = build_executable(root, dist, 'proxy-workbench-windows-cli.spec', CLI_EXE, args.pyinstaller)
         subsystems = check_subsystems(gui, cli)
-        launch = None if args.no_verify else verify_launch(gui)
+        launch = None
+        if not args.no_verify:
+            launch = verify_launch(gui)
+            launch['portable_cli'] = verify_portable_cli(cli)
         signatures = {}
         if signed_build:
             for target in (gui, cli):
@@ -363,6 +384,7 @@ def main(argv=None):
         print(f'installer skipped: {skipped}', file=sys.stderr)
     if launch:
         print(f'  second launch: {json.dumps(launch["second_launch"], ensure_ascii=False)}')
+        print(f'  portable CLI: {json.dumps(launch["portable_cli"])}')
     for entry in manifest['artifacts']:
         print(f"  {entry['name']}: signed={entry['signature']['signed']} "
               f"({entry['signature']['reason']})")
