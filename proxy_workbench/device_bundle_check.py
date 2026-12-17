@@ -1,6 +1,7 @@
 """Run only explicitly pinned client validators on a private device-bundle candidate."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -102,7 +103,8 @@ def _verify(binary, pin):
         vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash')
 
 
-def _check(kind, requested, pin, data, report, minimum):
+@contextmanager
+def _versioned_binary(kind, pin):
     prefix = _isolation()
     with tempfile.TemporaryDirectory(prefix='pwb-client-') as name:
         work = Path(name)
@@ -118,13 +120,37 @@ def _check(kind, requested, pin, data, report, minimum):
         match = _BANNERS[kind].match(banner)
         if not match:
             raise VpnError('invalid_version')
-        version = tuple(map(int, match[1].split(b'.')))
+        _verify(executable, pin)
+        yield work, command, tuple(map(int, match[1].split(b'.')))
+
+
+def server_core(directory):
+    """Check only the active Workbench installation. Never pass it a profile."""
+    binary, digest, tag = vpn_distribution.resolve_pinned(directory)
+    pin = Pin(str(binary), digest)
+    try:
+        with _versioned_binary('clash', pin) as (_, _, version):
+            if 'v' + '.'.join(map(str, version)) != tag:
+                raise VpnError('server_version_mismatch')
+    except VpnError:
+        raise
+    except subprocess.TimeoutExpired:
+        raise VpnError('timeout') from None
+    except (OSError, ValueError, subprocess.SubprocessError, NotImplementedError):
+        raise VpnError('check_unavailable') from None
+    if vpn_distribution.resolve_pinned(directory) != (binary, digest, tag):
+        raise VpnError('plan_changed')
+    return pin, tag[1:]
+
+
+def _check(kind, requested, pin, data, report, minimum):
+    sing = kind == 'sing-box'
+    with _versioned_binary(kind, pin) as (work, command, version):
         report['installed_version'] = '.'.join(map(str, version))
         if version < minimum:
             raise VpnError('version_too_old')
         if sing and report['installed_version'] != requested:
             raise VpnError('version_mismatch')
-        _verify(executable, pin)
         filename = 'config.json' if sing else 'config.yaml'
         with vpn_core._new_file(work / filename) as config:
             config.write(data)
