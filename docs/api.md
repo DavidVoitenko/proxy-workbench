@@ -776,6 +776,11 @@ stored in the index. It expires on a freshness transition or publication.
   the countries and protocol, even in a larger publication. It retains
   one such order of up to 131,072 rows. Later pages can use the same
   latency column without reading throughput or walking earlier pages.
+- For `sort=quality&country=DE,NL&min_mbps=4&max_age_seconds=300`, the server
+  can skip sorting on the first page when the selected rows already follow
+  the quality order. It can also narrow a previously ordered set that
+  covers the requested countries and protocol. It checks descending score,
+  then ascending latency and proxy address. Exact ties keep publication order.
 - `sort=bandwidth&min_mbps=4` uses binary search on descending throughput.
   Equal readings are included. A missing measurement never meets a limit.
 - You can combine `min_mbps` with `max_latency_ms`, multiple countries,
