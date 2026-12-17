@@ -8,6 +8,7 @@ import secrets
 import stat
 import sys
 import threading
+import time
 
 from . import trusted_networks as tn
 from .vpn_exits import VpnError
@@ -107,6 +108,29 @@ class _PortLimit(_NetworkLimit):
         self.returns = ()
         self.paused = False
         self.revocation = secrets.token_hex(16)
+        self.routes = {}
+        self.active_network = identity
+        self.switching = False
+        self.deadline = None
+
+    def remaining(self):
+        left = super().remaining()
+        if self.deadline is not None:
+            wall, mono = self.deadline
+            left = min(left, wall - time.time(), mono - time.monotonic())
+            if left <= 0:
+                self.expired = True
+                return 0
+        return left
+
+    def pin_deadline(self):
+        guard = self.listener.gateway._grant_guard
+        wall = guard._expires_at
+        hours = guard.time_remaining()
+        mono = time.monotonic() + min(wall - time.time(), hours if hours is not None else 3600)
+        if self.deadline:
+            wall, mono = min(wall, self.deadline[0]), min(mono, self.deadline[1])
+        self.deadline = wall, mono
 
     @property
     def auto(self):
@@ -115,7 +139,51 @@ class _PortLimit(_NetworkLimit):
     def _matches(self, identity):
         # The grant monitor calls allowed() off the listener loop before
         # attempting a return. A stay-only connection cannot clear a pause.
-        return identity in self.returns
+        return identity in self.returns and self._right_exit(identity)
+
+    def _right_exit(self, identity):
+        return not self.routes or (not self.switching and identity == self.active_network
+                                   and self.routes[identity].fresh()
+                                   and self.routes[identity].matches(self.listener.gateway._grant_guard))
+
+    def follow_network(self):
+        # Called by the observer only, after permits() has closed admission.
+        # Neither the listener loop nor the phone may initiate a change.
+        from .network_trust_routes import switch
+        panel = self.panel
+        desk = panel.desk
+        with desk.lock:
+            old = self.listener
+            if (old is not _current_port(desk) or old.phone_paused or desk.running or desk.sync.busy
+                    or not old.gateway.can_admit_device()):
+                return
+            with panel.guard._lock, self.tracker._lock:
+                if (not self.paused or not self.remaining() or panel.guard._tracker is not self.tracker
+                        or not self.auto):
+                    return
+                identity = panel._network_identity(self.tracker, self.tracker.status())
+                if identity not in self.returns or self._right_exit(identity):
+                    return
+                target = self.routes[identity]
+                self.switching = True
+            try:
+                if self.routes[self.active_network] != target:
+                    switch(desk, self, target)
+                else:
+                    target.resolve(desk, opening=False)
+                with panel.guard._lock:
+                    self.listener = desk.listener
+                    self.pin_deadline()
+                    self.active_network = identity
+                    self.switching = False
+                # Only the existing idle, fresh-grant monitor clears the pause.
+            except Exception:
+                # A failed settlement or admission can leave no live socket.
+                # Never retry automatically or fall back to the previous exit.
+                panel.route_failed = True
+                with panel.guard._lock:
+                    self.pause(permanent=True)
+                    self.switching = False
 
     def pause(self, *, permanent=False):
         # Called with the delivery lock. Close admission before scheduling
@@ -136,7 +204,8 @@ class _PortLimit(_NetworkLimit):
             try:
                 identity = panel._network_identity(self.tracker, self.tracker.status(), verify_file=False)
                 valid = (self.remaining() and panel.guard._tracker is self.tracker
-                         and _current_port(panel.desk) is self.listener and identity in self.networks)
+                         and _current_port(panel.desk) is self.listener and identity in self.networks
+                         and self._right_exit(identity))
             except (OSError, ValueError, RuntimeError):
                 valid = False
             if not valid:
@@ -156,6 +225,8 @@ class _Panel:
         # One exact association and route per trusted rule reviewed in the
         # panel. The watcher alone never populates this list or grants consent.
         self.port_choices = {}
+        self.exits = {}
+        self.route_failed = False
         self.restricted = False
         self.source = Path(app.data) / 'network-snapshot.json'
         self.path = Path(app.data) / 'trusted-networks.json'
@@ -365,8 +436,8 @@ class _Panel:
     def _notify_limits(self):
         listener = getattr(self.desk, 'listener', None)
         limit = getattr(getattr(listener, 'gateway', None), 'network_limit', None)
-        if limit:
-            limit.permits()
+        if limit and not limit.permits() and limit.routes and limit.auto:
+            limit.follow_network()
         self._wake_schedule()
 
     def _wake_schedule(self):
@@ -480,8 +551,50 @@ class _Panel:
                    remaining=0 if limit and limit.expired else remaining,
                    paused=bool(limit and limit.paused), auto=bool(limit and limit.auto),
                    revocation=limit.revocation if limit and not limit.expired else None)
+        saved = next((entry for entry in self.exits.values() if entry.matches(gateway._grant_guard)
+                      and entry.fresh()), None)
+        row['can_save_exit'] = bool(eligible and not limit and not saved and gateway._asset_cache is None
+                                    and len(self.exits) < tn.MAX_NETWORKS)
+        row['exit'] = saved.number if saved else None
+        row['exits'] = [dict(number=entry.number, port=entry.port) for entry in self.exits.values()
+                        if entry.fresh() and entry.document == gateway._grant_guard._destination_document]
+        row['can_route'] = bool(can_resume and saved and len(indices) > 1 and len(row['exits']) > 1
+                                and gateway._asset_cache is None)
+        row['routes'] = [limit.routes[item].number for item in choices] if limit and limit.routes else []
         return row, (listener.phone_binding, listener.port, choices, tuple(returns), eligible,
+                     row['can_save_exit'], row['exit'], row['can_route'], tuple(e['number'] for e in row['exits']),
                      row['phone'], row['paused'], row['revocation'])
+
+    def _select_exits(self, payload, port, listener, identity):
+        from . import network_trust_routes as routes
+        if (payload['revision'] != self.revision or not port or payload['port'] != port['number']):
+            raise VpnError('stale_review')
+        try:
+            if payload['action'] == 'save-exit':
+                if not port['can_save_exit']:
+                    raise VpnError('stale_review')
+                number = len(self.exits) + 1
+                self.exits[number] = routes.capture(self.desk, listener, number)
+            else:
+                numbers = payload['exits']
+                if (not port['can_route'] or payload['rules'] != port['networks']
+                        or numbers[port['networks'].index(port['rule'])] != port['exit']
+                        or not set(numbers) <= {entry['number'] for entry in port['exits']}):
+                    raise VpnError('stale_review')
+                for number in set(numbers):
+                    self.exits[number].resolve(self.desk, opening=number != port['exit'])
+                limit = listener.gateway.network_limit
+                if (not limit.remaining() or identity != self._network_identity(limit.tracker, limit.tracker.status())
+                        or not listener.gateway.can_admit_device()):
+                    raise VpnError('stale_review')
+                limit.pin_deadline()
+                limit.active_network = identity
+                limit.routes = dict(zip(limit.networks, (self.exits[n] for n in numbers)))
+                limit.returns = limit.networks
+            self.route_failed = False
+            self.review = None
+        except Exception:
+            raise VpnError('stale_review') from None
 
     def _select_port(self, payload, port, listener, identity, rules):
         initial = payload['action'] == 'limit-port'
@@ -555,6 +668,9 @@ class _Panel:
                 if self.review != stamp or identity and now >= self.review_deadline:
                     self.review, self.revision = stamp, secrets.token_hex(16)
                     self.review_deadline = now + tn.MAX_EVENT_AGE if identity else None
+                if payload['action'] in ('save-exit', 'route-port'):
+                    self._select_exits(payload, port, listener, identity)
+                    return None
                 if payload['action'] in ('limit-port', 'resume-port'):
                     self._select_port(payload, port, listener, identity, rules)
                     return None
@@ -620,7 +736,7 @@ class _Panel:
                     live_available=sys.platform in _LIVE, live_platform=_LIVE.get(sys.platform),
                     observer=self.observer, live_problem=self.problem, can_confirm_network=can_confirm,
                     state=state['state'], reason=state['reason'], interruption=self.guard._reason,
-                    can_trust=can_trust, medium=medium, plans=plans, port=port,
+                    can_trust=can_trust, medium=medium, plans=plans, port=port, route_failed=self.route_failed,
                     rules=[dict(medium=row['medium'], vpn=row['vpn'], pinned=row['profile'] is not None,
                                 current=row['label'] == state['label']) for row in rules])
 
@@ -660,14 +776,16 @@ class _Panel:
                         raise VpnError('stale_review')
                     limit.pause(permanent=True)
                     self.review = None
-            elif action in ('trust', 'limit-plan', 'limit-port', 'resume-port') and self.observer in _LIVE.values():
+            elif (action in ('trust', 'limit-plan', 'limit-port', 'resume-port', 'save-exit', 'route-port')
+                  and self.observer in _LIVE.values()):
                 previous = self._view({'action': 'status'})
                 if action == 'trust':
                     eligible = previous['can_trust']
                 elif action == 'limit-plan':
                     eligible = any(p['index'] == payload['index'] and p['can_limit'] for p in previous['plans'])
                 else:
-                    field = 'can_limit' if action == 'limit-port' else 'can_resume'
+                    field = {'limit-port': 'can_limit', 'resume-port': 'can_resume',
+                             'save-exit': 'can_save_exit', 'route-port': 'can_route'}[action]
                     eligible = previous['port'] and previous['port'][field]
                 if not eligible or previous['revision'] != payload['revision']:
                     raise VpnError('stale_review')
@@ -722,12 +840,24 @@ def action(app, payload):
               'windows-connectivity': {'state', 'confirm', 'revision'},
               'limit-plan': {'confirm', 'revision', 'index'},
               'limit-port': {'confirm', 'revision'}, 'resume-port': {'confirm', 'revision'},
+              'save-exit': {'confirm', 'revision', 'port'},
+              'route-port': {'confirm', 'revision', 'port', 'rules', 'exits'},
               'revoke-port': {'confirm', 'revocation'},
               'forget': {'confirm', 'revision', 'index'}}
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
     keys = fields.get(payload['action'])
-    if payload['action'] in ('limit-port', 'resume-port') and ('port' in payload or 'rules' in payload):
+    if payload['action'] == 'save-exit' and (type(payload.get('port')) is not int
+                                             or not 1 <= payload['port'] <= 65535):
+        raise VpnError('invalid_request')
+    if payload['action'] == 'route-port':
+        numbers = payload.get('exits')
+        if (type(numbers) is not list or type(payload.get('rules')) is not list
+                or len(numbers) != len(payload['rules']) or len(numbers) > tn.MAX_NETWORKS
+                or any(type(n) is not int or not 1 <= n <= tn.MAX_NETWORKS for n in numbers)
+                or len(set(numbers)) < 2):
+            raise VpnError('invalid_request')
+    if payload['action'] in ('limit-port', 'resume-port', 'route-port') and ('port' in payload or 'rules' in payload):
         keys = keys | {'port', 'rules'}
         selected = payload.get('rules')
         if (type(payload.get('port')) is not int or not 1 <= payload['port'] <= 65535

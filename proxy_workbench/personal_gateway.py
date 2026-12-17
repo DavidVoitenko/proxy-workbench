@@ -546,7 +546,20 @@ class _PrivateGateway(gateway.Gateway):
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
-                 device_limit=None, grant_guard=None, upstream_dns=None):
+                 device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None):
+        if network_handoff is not None:
+            # The replacement is born paused. It can only claim the reviewed
+            # grant, the reserved socket and the unused part of the old ceiling.
+            prior = network_handoff.listener.gateway
+            target = network_handoff.target
+            if (grant_guard is None or type(device_limit) is not int or device_limit <= 0
+                    or not target.matches(grant_guard) or asset_cache is not None
+                    or network_handoff.sock.getsockname() != ('127.0.0.1', port)):
+                raise ValueError('invalid_handoff')
+            device_limit = min(device_limit, prior.traffic_budget.remaining_bytes)
+            if device_limit <= 0:
+                raise ValueError('budget_exhausted')
+            media_filter, domain_blocklist = prior._media_filter, prior._domain_blocklist
         self.replay_binding = secrets.token_hex(16) if asset_cache is not None else None
         # A replacement listener for the same grant never inherits phone rights.
         self.phone_binding = (secrets.token_hex(16) if grant_guard is not None
@@ -565,19 +578,25 @@ class PersonalListener(gateway.Background):
         super().__init__(data, host='127.0.0.1', port=port, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
                          slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist,
-                         asset_cache=asset_cache, grant_guard=grant_guard, upstream_dns=upstream_dns)
+                         asset_cache=asset_cache, grant_guard=grant_guard, upstream_dns=upstream_dns,
+                         network_handoff=network_handoff)
 
     def close(self):
         self.slots.close()
         super().close()
 
-    async def _listen(self, data, *, bind, token, **options):
+    async def _listen(self, data, *, bind, token, network_handoff=None, **options):
         server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, **options)
 
         def protocol():
             return asyncio.StreamReaderProtocol(_ClientReader(limit=gateway.MAX_HEAD), server_gateway.handle)
 
-        server = await asyncio.get_running_loop().create_server(protocol, '127.0.0.1', bind.port, reuse_address=False)
+        loop = asyncio.get_running_loop()
+        if network_handoff is None:
+            server = await loop.create_server(protocol, '127.0.0.1', bind.port, reuse_address=False)
+        else:
+            server_gateway.network_limit = network_handoff.limit
+            server = await loop.create_server(protocol, sock=network_handoff.sock.dup())
         server.gateway = server_gateway
         server_gateway.start_grant_monitor(server)
         return server
