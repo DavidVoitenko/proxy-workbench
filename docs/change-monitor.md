@@ -1,11 +1,12 @@
-# Monitor your own pages with changedetection.io
+# Monitor your own pages with changedetection.io or Crawl4AI
 
 Use a dedicated **personal gateway** for an authorized monitoring job on a
 trusted machine. Workbench keeps the upstream password. The exported
 [changedetection.io proxy list](https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration)
 contains one fixed HTTP loopback endpoint. It contains no upstream addresses,
 credentials, watched pages or direct fallback. A monitor still needs to
-select that entry for each watch.
+select that entry for each watch. For a single static page with no UI or scheduler,
+use the [Crawl4AI command](#crawl4ai) after verifying the listener.
 
 ## Verify the listener
 
@@ -20,7 +21,7 @@ read -r personal_port
 python -m proxy_workbench change-monitor --personal-port "$personal_port" --confirm-personal
 ```
 
-With no output option, this checks readiness only. Each invocation makes
+With no output or page option, this checks readiness only. The check makes
 one direct, unauthenticated `GET /status` request to the selected port on
 `127.0.0.1`. It expects one available route, the default binding, no published
 generation and an empty upstream list. This check never contacts a watched
@@ -97,23 +98,92 @@ python -m proxy_workbench change-monitor --personal-port "$personal_port" \
 Start paused with the UI bound to loopback. Review the existing watches
 before enabling any checks.
 
-## Reuse the same listener
+## Crawl4AI
 
-For a **native Crawl4AI worker** on this machine, adapt the
-[per-run proxy configuration](https://docs.crawl4ai.com/advanced/proxy-security/).
-Pass the verified URL through `ProxyConfig` and keep the page selection in your
-own application.
+This Linux command checks **one static HTML page you operate**. Workbench
+sends the HTTPS GET through the personal listener. After validating the
+response it passes the HTML on stdin to a disposable local container.
+The [Crawl4AI 0.9.0 Markdown generator](https://github.com/unclecode/crawl4ai/blob/v0.9.0/crawl4ai/markdown_generation_strategy.py)
+runs without a browser or API server. The worker has
+[networking disabled](https://docs.podman.io/en/latest/markdown/podman-run.1.html),
+no host mounts and no access to the gateway. No changedetection.io setup
+is needed.
 
-```python
-from crawl4ai import CrawlerRunConfig, ProxyConfig
-from proxy_workbench.change_monitor import prepare
+### Prepare the worker once
 
-def monitoring_config(personal_port):
-    address = prepare(personal_port, confirmed=True)["url"]
-    return CrawlerRunConfig(proxy_config=ProxyConfig(server=address))
+Use a trusted Linux host with local rootless Podman at `/usr/bin/podman`.
+From the checkout root, build the [worker](../integrations/crawl4ai/Containerfile)
+as the same non-root user who will run the command. Building needs access
+to the base image and Python packages. The monitor never pulls an image.
+Test the local installation with synthetic text first.
+
+```sh
+/usr/bin/podman --remote=false build --http-proxy=false \
+  -t localhost/workbench-crawl4ai:0.9.0 integrations/crawl4ai
+printf '%s' '<html><body>Local probe</body></html>' | \
+  /usr/bin/podman --remote=false run --rm -i --pull=never --network=none \
+    --http-proxy=false --log-driver=none --read-only --cap-drop=all \
+    --security-opt=no-new-privileges --timeout=45 localhost/workbench-crawl4ai:0.9.0
 ```
 
-Use the result as the `config` argument for the single approved request.
+Expect one lowercase 64-character SHA-256 digest and a newline. Keep the
+local image tag under your control. Stop if the probe fails.
+
+### Compare one page
+
+Publish a unique, public marker in the static HTML of your page, directly
+inside an explicit `<head>…</head>`. Replace the example value below.
+Use a simple head without templates or scripted insertion of the marker.
+
+```html
+<meta name="proxy-workbench-owner" content="replace-with-your-public-marker">
+```
+
+Use a lowercase ASCII hostname, HTTPS on its default port and a plain
+absolute path. Credentials, IP literals, query strings, fragments and
+redirects are refused. The URL and marker can appear in the local process
+list, so keep secrets out of both. The marker is checked **after** the GET.
+It confirms the page matches your setup and cannot prove legal ownership.
+
+Set `personal_port` as in [Verify the listener](#verify-the-listener). Replace
+both example hostnames independently with your own host, then set the marker.
+
+```sh
+page='https://status.example.com/health'
+owner='status.example.com'
+marker='replace-with-your-public-marker'
+check_page() {
+  python -m proxy_workbench change-monitor --personal-port "$personal_port" \
+    --confirm-personal --crawl4ai "$page" --confirm-owner "$owner" \
+    --owner-meta "$marker" "$@"
+}
+check_page
+```
+
+A successful first check returns `markdown_sha256` and `changed: null`.
+Save that digest privately. Later, with the same page, image and listener,
+paste the saved digest when prompted.
+
+```sh
+read -r baseline
+check_page --baseline "$baseline"
+```
+
+`changed` is now true or false. It compares UTF-8 raw Markdown from the
+SDK with citations disabled. Changes to markup or scripts alone may be
+invisible. No page, Markdown, URL or baseline is saved by Workbench.
+The JSON field `identity_verified: false` refers to the listener.
+
+Only a complete HTTP 200 response with uncompressed UTF-8 `text/html`
+up to 256 KiB within ten seconds is eligible. Errors stop the command with
+a nonzero exit code. This includes redirects, a missing or mismatched
+marker, detected verification forms, failed conversion and an unavailable
+worker. Never treat errors as an unchanged page. Stop on service refusals
+or rate limits. Each invocation makes at most one page request, without
+retries, direct fallback, linked resources or an automatic schedule.
+`--reuse-seconds` is for changedetection.io only.
+
+## Reuse the same listener
 
 For **self-hosted Firecrawl** workers that already share the same loopback
 namespace, supply the [proxy server setting](https://github.com/firecrawl/firecrawl/blob/main/apps/api/.env.example)
@@ -132,9 +202,12 @@ No proxy username or password is required.
 
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162`
+`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175`
 checks file contents, permissions, refusal of unsafe destinations and CLI
-preparation against a live loopback personal listener.
+preparation against a live loopback personal listener. The Crawl4AI tests
+exercise an actual HTTPX CONNECT refusal on loopback, use synthetic responses
+and substitute the worker and SDK interfaces. The Podman probe above is
+the separate check for the installed SDK.
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the

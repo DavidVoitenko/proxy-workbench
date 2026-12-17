@@ -1,0 +1,134 @@
+"""One fixed HTTPS request, followed by network-isolated Markdown conversion."""
+from __future__ import annotations
+
+import asyncio
+import hmac
+from html.parser import HTMLParser
+import os
+import re
+import subprocess
+import sys
+
+import httpx
+
+from . import browser_check, http_outcomes, owned_chain, personal_reference
+from .change_monitor import MonitorError, prepare
+
+
+_IMAGE = 'localhost/workbench-crawl4ai:0.9.0'
+_LIMIT = 262144
+
+
+class _Owner(HTMLParser):
+    """Require a single static owner tag directly inside an explicit head."""
+
+    def __init__(self):
+        super().__init__()
+        self.state = 'start'
+        self.marker = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'html' and self.state == 'start':
+            self.state = 'html'
+        elif tag == 'head' and self.state in ('start', 'html'):
+            self.state = 'head'
+        elif tag == 'meta':
+            if self.state not in ('head', 'done'):
+                raise ValueError
+            if ('name', 'proxy-workbench-owner') in attrs:
+                fields = dict(attrs)
+                if self.state != 'head' or self.marker is not None or len(fields) != len(attrs):
+                    raise ValueError
+                self.marker = fields.get('content') or ''
+        elif self.state == 'head' and tag in ('title', 'script', 'style'):
+            self.state = tag
+        elif self.state != 'done' and tag not in ('base', 'link'):
+            raise ValueError
+
+    def handle_data(self, data):
+        if self.state in ('start', 'html', 'head') and data.strip():
+            raise ValueError
+
+    def handle_endtag(self, tag):
+        if tag == self.state and tag in ('title', 'script', 'style'):
+            self.state = 'head'
+        elif tag == 'head' and self.state == 'head':
+            self.state = 'done'
+
+
+def _verify(body, marker):
+    try:
+        parser = _Owner()
+        parser.feed(body.decode('utf-8-sig'))
+        parser.close()
+        if parser.state != 'done' or not hmac.compare_digest((parser.marker or '').encode(), marker.encode()):
+            raise ValueError
+    except (ValueError, AssertionError, RecursionError):
+        raise MonitorError('ownership_unverified') from None
+    if http_outcomes.verification_form(body, 'text/html'):
+        raise MonitorError('service_refused')
+
+
+async def _page(url, proxy):
+    async with asyncio.timeout(10), httpx.AsyncClient(
+            proxy=proxy, trust_env=False, follow_redirects=False, timeout=8) as client:
+        async with client.stream('GET', url, headers={'Accept-Encoding': 'identity'}) as response:
+            if response.status_code != 200:
+                raise MonitorError('rate_limited' if response.status_code == 429 else 'service_refused')
+            headers = response.headers
+            if (not re.fullmatch(r'text/html(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?',
+                                 headers.get('content-type', '').lower())
+                    or headers.get('content-encoding', 'identity').lower() != 'identity'
+                    or 'content-range' in headers):
+                raise MonitorError('invalid_page')
+            body = bytearray()
+            async for chunk in response.aiter_raw():
+                if len(body) + len(chunk) > _LIMIT:
+                    raise MonitorError('page_too_large')
+                body.extend(chunk)
+            if not personal_reference._complete(response, len(body)):
+                raise MonitorError('invalid_page')
+            return bytes(body)
+
+
+def _fingerprint(body):
+    # No remote engine, host mounts, network, proxy credentials or retained logs.
+    command = ['/usr/bin/podman', '--remote=false', 'run', '--rm', '-i', '--pull=never',
+               '--network=none', '--http-proxy=false', '--log-driver=none', '--read-only',
+               '--cap-drop=all', '--security-opt=no-new-privileges', '--timeout=45', _IMAGE]
+    env = {k: os.environ[k] for k in ('HOME', 'USER', 'XDG_RUNTIME_DIR')
+           if k in os.environ}
+    env['PATH'] = '/usr/bin:/bin'
+    try:
+        run = subprocess.run(command, input=body, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             env=env, timeout=60, check=True)
+    except (OSError, subprocess.SubprocessError):
+        raise MonitorError('crawl4ai_unavailable') from None
+    if not re.fullmatch(rb'[a-f0-9]{64}\n', run.stdout):
+        raise MonitorError('invalid_worker_result')
+    return run.stdout[:-1].decode('ascii')
+
+
+def monitor(url, *, port, confirmed, owner, marker, baseline=None):
+    if sys.platform != 'linux' or os.geteuid() == 0:
+        raise MonitorError('linux_non_root_required')
+    if baseline is not None and (not isinstance(baseline, str) or not re.fullmatch('[a-f0-9]{64}', baseline)):
+        raise MonitorError('invalid_baseline')
+    try:
+        host = owned_chain._host(url)
+        if '?' in url or marker is None:
+            raise ValueError
+        browser_check.validate_ownership(host, owner, marker)
+    except (ValueError, TypeError):
+        raise MonitorError('owned_page_required') from None
+    route = prepare(port, confirmed=confirmed)
+    try:
+        body = asyncio.run(_page(url, route['url']))
+    except MonitorError:
+        raise
+    except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
+        raise MonitorError('fetch_failed') from None
+    _verify(body, marker)
+    digest = _fingerprint(body)
+    return dict(ok=True, identity_verified=False, markdown_sha256=digest,
+                changed=None if baseline is None else not hmac.compare_digest(digest, baseline))
