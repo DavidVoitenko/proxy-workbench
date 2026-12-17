@@ -97,6 +97,12 @@ confirmations, even when both networks are online. A repeated snapshot of
 the same network and state or an ignored old event does not rotate the
 revision. The recovery report omits the tracker's private reference and label.
 
+In a separate Linux ARM64 guest without an external adapter, two virtual
+Ethernet profiles were switched and restored through NetworkManager. With
+the address poll interval set to 90 seconds, the system bus delivered
+each change and the Desktop HTTP endpoint reported a new delivery revision.
+This test did not exercise physical sleep or a radio network.
+
 ## Preview API
 
 The authenticated `status` action at `/api/personal/vpn-preview` includes
