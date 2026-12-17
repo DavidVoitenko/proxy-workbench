@@ -29,7 +29,7 @@ def _expected(config):
 
 
 def _facts(config, control):
-    """Only store the fixed device checks and first direct GET performed by diagnose."""
+    """Only store the fixed device checks and first direct GET from CLI or Desktop."""
     from . import target_health as health
     health._check_control(control)
     expected = _expected(config)
@@ -79,15 +79,19 @@ def save_control(conn, config, profile, revision, control, started, finished):
             if match is None:
                 return
             scope, stored = match
-            binding = _binding(scope, stored, finished, facts)
-            payload = json.dumps(dict(binding=binding, facts=facts), allow_nan=False)
-            # Repeated controls are ambiguous. Never choose the most favourable result.
-            conn.execute("""INSERT INTO checkpoint(job_id,name,at,state_json) VALUES(?,?,?,?)
-                            ON CONFLICT(job_id,name) DO UPDATE SET state_json='{}'""",
-                         (scope['job_id'], _CONTROL, finished, payload))
+            _write_control(conn, scope, stored, finished, facts)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, sqlite3.Error):
         # Bad or unwritable history cannot change the diagnostic's own verdict.
         return
+
+
+def _write_control(conn, scope, config, finished, facts):
+    """Call under BEGIN IMMEDIATE. Desktop also refuses a second probe before sending."""
+    payload = json.dumps(dict(binding=_binding(scope, config, finished, facts), facts=facts), allow_nan=False)
+    # Repeated controls are ambiguous. Never choose the most favourable result.
+    conn.execute("""INSERT INTO checkpoint(job_id,name,at,state_json) VALUES(?,?,?,?)
+                    ON CONFLICT(job_id,name) DO UPDATE SET state_json='{}'""",
+                 (scope['job_id'], _CONTROL, finished, payload))
 
 
 def saved_control(scope, config, row, at, payload, now):
@@ -205,3 +209,144 @@ def read(directory, job_id, position, *, recovery=False):
             return scope, profile, total, records
     except (sqlite3.Error, db.DbError):
         raise ValueError from None
+
+
+def desktop_target(conn, key, position, now):
+    """Select one recent measured failure. Never accept a destination from the UI."""
+    from urllib.parse import urlsplit
+    from . import browser_check, proxytool, target_health as health
+    from .workload_proxy import FORBIDDEN_HOSTS
+    from .jobrunner import _sample_profile_digest
+
+    if (conn is None or db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID)
+            or not any(job['job_id'] == key for job in local_failures.recent(conn)['jobs'])):
+        raise local_failures.LocalFailureError('control_unavailable')
+    if conn.execute('SELECT 1 FROM checkpoint WHERE job_id=? AND name=?', (key, _CONTROL)).fetchone():
+        raise local_failures.LocalFailureError('control_exists')
+    scope, raw = _profile(conn, key)
+    config = health._decode(raw)
+    health._check_profile(config)
+    selected, = _records(conn, scope, position)
+    row, reports, _ = health._saved_observation(selected, scope, config, {}, now)
+    if (not row or row.get('network_id') != proxytool.snapshot_network(config)
+            or row.get('mode') != config.get('mode', 'services')
+            or not health._timestamp(row.get('valid_until'))):
+        raise local_failures.LocalFailureError('control_unavailable')
+    finished, = conn.execute('SELECT finished_at FROM job WHERE id=?', (key,)).fetchone()
+    until = min(row['valid_until'], row['checked_at'] + proxytool.TARGET_OUTAGE_WINDOW_S)
+    if not health._timestamp(finished) or not row['checked_at'] <= finished <= now < until:
+        raise local_failures.LocalFailureError('control_expired')
+    if (not reports[0]['complete'] or not any(s['target'] == 0 and not s['ok']
+                                             and local_failures._eligible(s) for s in row['samples'])):
+        raise local_failures.LocalFailureError('control_first')
+    try:
+        # Match the CLI's unique first GET and allow only an unambiguous,
+        # displayable HTTPS path without credentials or hidden parameters.
+        url = _expected(config)[-1][1]
+        parts = urlsplit(url)
+        host = browser_check.normalize_domain(parts.hostname)
+        normalized, (_, _, port) = browser_check.parse_target_url(url, host)
+        path = parts.path or '/'
+        if (not url.isascii() or port != 443 or host in FORBIDDEN_HOSTS or host.endswith('.svc') or '?' in url
+                or normalized.lower() != url.lower() or browser_check._safe_path(path) != path
+                or path == browser_check._HIDDEN_PATH
+                or any((other.hostname, other.path or '/') == (host, path)
+                       for other in (urlsplit(t['url']) for t in config['targets'][1:]))):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise local_failures.LocalFailureError('control_target') from None
+    binding = _sample_profile_digest([scope, position, finished, config, row])
+    return scope, config, binding, until
+
+
+def _lookup(host, timeout):
+    """Bound the system resolver without changing the GUI's global socket timeout."""
+    import queue
+    import socket
+    import threading
+
+    result = queue.SimpleQueue()
+
+    def resolve():
+        try:
+            rows = socket.getaddrinfo(host + '.', 443, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP)
+        except OSError:
+            rows = ()
+        result.put(rows)
+
+    threading.Thread(target=resolve, daemon=True).start()
+    try:
+        return result.get(timeout=timeout)
+    except queue.Empty:
+        return ()
+
+
+async def _direct_status(url, address, limits, remaining):
+    """Use one verified literal, preserving Host and TLS SNI. Read headers only."""
+    import asyncio
+    import httpx
+    from .branding import merge_headers
+    from .doctor_connectivity import _context
+
+    target = httpx.URL(url)
+    headers = merge_headers(limits.request_profile, {'Host': target.host, 'Connection': 'close'})
+    request = httpx.Request('GET', target.copy_with(host=address), headers=headers,
+                            extensions={'sni_hostname': target.host, 'timeout': {'connect': limits.connect_timeout_s}})
+    async with asyncio.timeout(limits.per_check_timeout_s), httpx.AsyncHTTPTransport(
+            verify=_context(), trust_env=False, retries=0) as transport:
+        remaining()
+        response = await transport.handle_async_request(request)
+        try:
+            return response.status_code
+        finally:
+            await response.aclose()
+
+
+def run_desktop_control(config, remaining, verify):
+    from dataclasses import replace
+    from urllib.parse import urlsplit
+    from .allowlist_from_usage_limits import _public_address
+    from .corporate_pac_status import _run
+    from .workload_proxy import FORBIDDEN_HOSTS
+
+    limits = diagnostics.ControlLimits(max_redirects=0, request_profile=config['request_profile'])
+    host = urlsplit(config['targets'][0]['url']).hostname
+    rows = _lookup(host, min(remaining(), limits.connect_timeout_s))
+    if not rows:
+        raise local_failures.LocalFailureError('control_dns')
+    try:
+        address = _public_address(rows)
+        if address in FORBIDDEN_HOSTS or len({row[4][0] for row in rows}) != 1:
+            raise ValueError
+    except ValueError:
+        raise local_failures.LocalFailureError('control_address') from None
+
+    # check_control turns checker exceptions into evidence. A failed
+    # authorization must abort the whole operation instead.
+    refusal = None
+
+    def check(probe, limits):
+        nonlocal refusal
+        try:
+            if refusal:
+                return dict(ok=False)
+            if probe.kind == 'http':
+                verify()
+            left = remaining()
+        except local_failures.LocalFailureError as exc:
+            refusal = exc
+            return dict(ok=False)
+        limits = replace(limits, connect_timeout_s=min(limits.connect_timeout_s, left),
+                         per_check_timeout_s=min(limits.per_check_timeout_s, left))
+        if probe.kind == 'resolve':
+            ok = bool(_lookup(probe.target, limits.connect_timeout_s))
+            return dict(ok=ok, code=None if ok else 'DEVICE_DNS_FAILURE')
+        if probe.kind == 'connect':
+            return diagnostics._default_control_check(probe, limits)
+        status = _run(_direct_status(probe.target, address, limits, remaining))
+        return diagnostics._control_http_status(status)
+
+    verdict = diagnostics.check_control(targets=config['targets'], limits=limits, checker=check)
+    if refusal:
+        raise refusal
+    return verdict.to_dict()

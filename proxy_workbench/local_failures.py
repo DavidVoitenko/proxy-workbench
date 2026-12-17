@@ -1,8 +1,11 @@
-"""Read-only, anonymous view of failures from one completed public job."""
+"""Anonymous saved failure views and a separate, explicitly authorized direct check."""
+from contextlib import closing, nullcontext
 import json
 from itertools import islice
 import re
+import secrets
 import sqlite3
+import threading
 import time
 
 from . import check_explanation, db, http_outcomes, jobrunner, jobs, quality
@@ -262,3 +265,91 @@ def build(conn, body):
         raise LocalFailureError('job_unavailable') from None
     return dict(job, quick=quick, offset=offset, limit=limit, total=total,
                 counts=counts, rows=rows, rate_limited=limited)
+
+
+class DirectControl:
+    """One in-memory preview per Desktop instance. No app lock during network I/O."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._pending = None
+
+    def action(self, app, body):
+        if type(body) is not dict:
+            raise LocalFailureError('invalid_request')
+        base = {'job_id', 'item', 'action'}
+        preview = body.get('action') == 'preview' and set(body) == base
+        run = (body.get('action') == 'run' and set(body) == base | {'preview_token', 'owner', 'confirm'}
+               and body['confirm'] is True and body['owner'] is True and type(body['preview_token']) is str
+               and re.fullmatch('[a-f0-9]{64}', body['preview_token']))
+        key, item = body.get('job_id'), body.get('item')
+        if (not (preview or run) or type(key) is not str or not re.fullmatch('job-[0-9a-f]{16}', key)
+                or type(item) is not int or not 1 <= item < 2**53):
+            raise LocalFailureError('invalid_request')
+        if not self._lock.acquire(blocking=False):
+            raise LocalFailureError('control_busy')
+        try:
+            return self._action(app, key, item, None if preview else body['preview_token'])
+        finally:
+            self._lock.release()
+
+    def _action(self, app, key, item, token):
+        from . import target_health_history as history
+
+        pending, self._pending = self._pending, None
+        if token is not None:
+            if not pending or not secrets.compare_digest(pending[0], token):
+                raise LocalFailureError('control_preview')
+            _, expected, issued, deadline = pending
+            if time.monotonic() >= deadline or not 0 <= time.time() - issued < 30:
+                raise LocalFailureError('control_preview')
+
+        def read():
+            try:
+                if app.running():
+                    raise LocalFailureError('control_busy')
+                conn = app.read_connection()
+                with closing(conn) if conn is not None else nullcontext():
+                    selection = history.desktop_target(conn, key, item, time.time())
+                    if token is not None and selection[2] != expected:
+                        raise LocalFailureError('control_changed')
+                    return selection
+            except LocalFailureError:
+                raise
+            except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, AttributeError, RecursionError, OverflowError):
+                raise LocalFailureError('control_unavailable') from None
+
+        scope, config, binding, until = read()
+        started = time.time()
+        clock = time.monotonic()
+        if token is None:
+            seconds = min(30, until - started)
+            if seconds <= 0:
+                raise LocalFailureError('control_expired')
+            preview_token = secrets.token_hex(32)
+            self._pending = preview_token, binding, started, clock + seconds
+            return dict(preview_token=preview_token, target=config['targets'][0]['url'],
+                        revision=scope['profile_revision'], expires_ms=int(seconds * 1000))
+        if clock >= deadline or not 0 <= started - issued < 30:
+            raise LocalFailureError('control_preview')
+
+        def remaining():
+            now = time.time()
+            left = min(until - now, until - started - (time.monotonic() - clock))
+            if left <= 0 or now < started:
+                raise LocalFailureError('control_expired')
+            return left
+
+        control = history.run_desktop_control(config, remaining, read)
+        finished = time.time()
+        remaining()
+        try:
+            facts = dict(history._facts(config, control), started=started)
+            with app.collection_write() as conn, conn:
+                conn.execute('BEGIN IMMEDIATE')
+                if history.desktop_target(conn, key, item, finished)[2] != binding:
+                    raise LocalFailureError('control_changed')
+                history._write_control(conn, scope, config, finished, facts)
+        except (OSError, RuntimeError, sqlite3.Error, ValueError, TypeError, KeyError, OverflowError):
+            raise LocalFailureError('control_unsaved') from None
+        return dict(saved=True, status=control['probes'][-1].get('status'))

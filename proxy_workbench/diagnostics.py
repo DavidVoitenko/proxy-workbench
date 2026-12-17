@@ -1319,6 +1319,14 @@ class ControlVerdict:
                 'reason': self.reason, 'probes': [dict(probe) for probe in self.probes]}
 
 
+def _control_http_status(status):
+    if status == 429:
+        return dict(status=status, ok=False, code='RATE_LIMITED')
+    if status >= 500:
+        return dict(status=status, ok=False, code='TARGET_OUTAGE')
+    return dict(status=status, ok=True, code=None)
+
+
 def _default_control_check(probe: ControlProbe, limits: ControlLimits) -> dict[str, Any]:
     """One bounded control attempt.  Never sends a body, never follows long chains."""
     started = time.monotonic()
@@ -1353,13 +1361,7 @@ def _default_control_check(probe: ControlProbe, limits: ControlLimits) -> dict[s
                    else {'user-agent': limits.user_agent, 'accept': '*/*'})
         with httpx.Client(trust_env=False, verify=True, max_redirects=limits.max_redirects, **limits_kw) as client:
             with client.stream('GET', probe.target, headers=headers) as response:
-                outcome['status'] = response.status_code
-                if response.status_code == 429:
-                    outcome['code'] = 'RATE_LIMITED'
-                elif response.status_code >= 500:
-                    outcome['code'] = 'TARGET_OUTAGE'
-                else:
-                    outcome['ok'] = True
+                outcome.update(_control_http_status(response.status_code))
                 for _ in response.iter_bytes():
                     break
     except Exception as exc:  # the control must not raise into the caller
