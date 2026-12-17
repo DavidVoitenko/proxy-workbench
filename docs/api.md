@@ -662,6 +662,11 @@ while collection was running. A retry creates a new job, so start that
 stream without a cursor. Cancellation leaves committed measurements
 available. Results exclude addresses removed from the collection.
 
+The local HTTP server can reuse one idle read-only SQLite connection for
+job events and results. Each results batch reads a fresh committed snapshot
+and releases it before sending frames or waiting. Reconnecting with a
+cursor checks your current access and collection membership again.
+
 The server retains a bounded history shared by streams. Replaying a
 result refreshes its cursor without consuming another slot. A cursor
 from a different stream is rejected (HTTP 400). If a cursor has expired
