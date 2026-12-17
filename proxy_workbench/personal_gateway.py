@@ -546,7 +546,11 @@ class _PrivateGateway(gateway.Gateway):
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
-                 device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None):
+                 device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None):
+        if udp_associate is not None and any(option is not None for option in
+                (grant_guard, device_limit, upstream_dns, network_handoff, asset_cache, media_filter, domain_blocklist)):
+            raise ValueError('incompatible_udp_mode')
+        self._udp_associate = udp_associate
         if network_handoff is not None:
             # The replacement is born paused. It can only claim the reviewed
             # grant, the reserved socket and the unused part of the old ceiling.
@@ -586,7 +590,11 @@ class PersonalListener(gateway.Background):
         super().close()
 
     async def _listen(self, data, *, bind, token, network_handoff=None, **options):
-        server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, **options)
+        if self._udp_associate is None:
+            server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, **options)
+        else:
+            from .personal_udp import UdpGateway
+            server_gateway = await asyncio.to_thread(UdpGateway, data, bind, approval=self._udp_associate, **options)
 
         def protocol():
             return asyncio.StreamReaderProtocol(_ClientReader(limit=gateway.MAX_HEAD), server_gateway.handle)

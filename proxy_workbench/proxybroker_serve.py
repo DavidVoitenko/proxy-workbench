@@ -26,6 +26,11 @@ class ServeError(ValueError):
 def _validate(args):
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
+    if args.udp_target or args.confirm_udp:
+        if args.list_accounts or args.dns_profile or len(args.udp_target or ()) != 1:
+            raise ServeError('invalid_arguments')
+        if not args.confirm_udp:
+            raise ServeError('udp_confirmation_required')
     if args.dns_profile or args.ca_file or args.confirm_dns or args.confirm_credentials:
         if (args.list_accounts or len(args.dns_profile or ()) != 1
                 or len(args.ca_file or ()) != 1):
@@ -103,14 +108,27 @@ def _serve(desk, args, stop):
         if stop.is_set():
             return
         upstream_dns = _upstream_dns(desk, args, item) if args.dns_profile else None
+        udp = None
+        if args.udp_target:
+            from .personal_udp import Approval
+            try:
+                udp = Approval(desk, item, args.udp_target[0], stop)
+            except ValueError:
+                raise ServeError('udp_unavailable') from None
         try:
-            desk._open_listener([item], request, port=args.port, upstream_dns=upstream_dns)
+            desk._open_listener([item], request, port=args.port, upstream_dns=upstream_dns, udp_associate=udp)
         except OSError:
             raise ServeError('listener_unavailable') from None
     try:
         # Use the same identity, policy, budget and live-loop checks as the
         # Python lease. Never attach to a replacement on a recycled port.
         binding = system_proxy_gateway._Selection(SimpleNamespace(personal=desk), True)
+        if udp is not None:
+            binding.probe(binding.port)
+            try:
+                udp.measure(desk.listener.gateway, args.seconds)
+            except ValueError:
+                raise ServeError('udp_unavailable') from None
         deadline = time.monotonic() + args.seconds
         wall = time.time() + args.seconds
         announced = False
@@ -120,14 +138,21 @@ def _serve(desk, args, stop):
             remaining = min(deadline - time.monotonic(), wall - time.time())
             if remaining <= 0 or stop.is_set():
                 break
+            if udp is not None:
+                try:
+                    udp.recheck()
+                except ValueError:
+                    raise ServeError('udp_unavailable') from None
             if not announced:
-                address = f'http://127.0.0.1:{binding.port}'
+                scheme = 'socks5' if udp is not None else 'http'
+                address = f'{scheme}://127.0.0.1:{binding.port}'
                 print(json.dumps(dict(address=address, seconds=args.seconds)) if args.json else address, flush=True)
                 announced = True
             stop.wait(min(1.0, remaining))
     finally:
         # The CLI owns this desk exclusively. Settle the durable reservation
         # before releasing the desktop lock, including on an interrupted lease.
+        stop.set()
         desk.handle('disconnect', {})
 
 

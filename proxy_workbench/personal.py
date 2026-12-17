@@ -1265,7 +1265,8 @@ class PersonalDesk:
                     personal_check.require_current_ca(config)
                 record(network.release())
 
-    def _open_listener(self, items, body, *, port=0, upstream_dns=None, network_handoff=None):
+    def _open_listener(self, items, body, *, port=0, upstream_dns=None, network_handoff=None,
+                       udp_associate=None):
         from . import personal_blocklist, personal_usage, provider_budget
         from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
@@ -1338,6 +1339,8 @@ class PersonalDesk:
                                                  provider_limit=provider_limit, media_filter=media_filter,
                                                  domain_blocklist=domain_blocklist, asset_cache=asset_cache,
                                                  upstream_dns=upstream_dns,
+                                                 **({'udp_associate': udp_associate}
+                                                    if udp_associate is not None else {}),
                                                  **({'network_handoff': network_handoff}
                                                     if network_handoff is not None else {}))
             except Exception:

@@ -197,6 +197,53 @@ new selection. For automation, `--passphrase-stdin` accepts a single line
 from a private pipe that is then closed. Keep the passphrase out of
 arguments, environment variables, logs and shell history.
 
+### Relay UDP to one application on your own server
+
+Choose a fresh, authenticated SOCKS5 or SOCKS5h account as above.
+Use this mode only on a trusted single-user computer. Local processes
+can reach the control port without a password. SOCKS5 does not encrypt
+your upstream login or your data.
+
+1. On your server and on the Workbench computer, [configure the UDP
+   echo address and private key](vpn-devices.md#measuring-one-approved-socks-exit).
+   Start `python -m proxy_workbench.vpn_udp --serve-once` on your server.
+2. Run your application on the **same public IPv4 address**. It can use
+   a different UDP port from the echo responder. Replace `SERVER_IPV4`
+   and `4321` below with the application's exact address and port
+   (1024–65535). Both services must be yours.
+3. Start the CLI. The two confirmations approve the account, one live
+   UDP measurement and the exact application destination.
+
+```sh
+proxy-workbench proxybroker serve --data DATA --account ACCOUNT_ID \
+  --revision REVISION --confirm-owner --seconds 120 \
+  --udp-target SERVER_IPV4:4321 --confirm-udp
+```
+
+Wait for `socks5://127.0.0.1:PORT`. Each launch verifies a signed reply
+through that account and pins the measured proxy IPv4 address. A manual
+note or an earlier Desktop check cannot replace the live UDP exchange.
+The application port is authorized separately and might still be
+unreachable. There is no direct retry or alternate proxy.
+
+Use a SOCKS5 client that binds its UDP socket to `127.0.0.1` first and
+sends the actual UDP source port (1024–65535) in UDP ASSOCIATE. A zero
+address means the TCP peer. A zero port is refused. Keep the TCP
+connection open and send from that socket to the returned loopback port.
+Use unfragmented IPv4 SOCKS frames for the approved address and port
+with 1–1,200 payload bytes. Workbench accepts replies only from the
+negotiated relay at the pinned IP, with the same destination header,
+up to one reply per request and 64 outstanding replies. Account and
+provider budgets cover whole relayed frames in both directions, including
+the ten-byte SOCKS header. A frame cannot be sent in part.
+
+Closing either TCP connection ends its association. A 30-second idle
+timeout, the CLI lifetime and the original account check's 15-minute
+validity also limit use. Changed vault or echo settings and matching
+denylist rules stop forwarding. This mode refuses HTTP, SOCKS CONNECT,
+hostnames, IPv6 and DNS Lab overrides. Omit both UDP options to return
+to the ordinary TCP listener, which refuses UDP ASSOCIATE.
+
 ### Resolve the personal proxy over DoT or DoH
 
 First [save a DNS Lab selection](dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab)
