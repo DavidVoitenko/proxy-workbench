@@ -44,6 +44,10 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** Для [импорта подписанного профиля в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#import-one-profile-in-desktop) проверьте пакет, откройте предпросмотр и подтвердите импорт в течение двух минут. Перед запуском проверки выберите добавленный профиль.
+
+**Рабочая ветка.** В «Моих прокси» [отберите IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#ipv6-for-a-selected-target) отдельно для выхода и для цели. Можно потребовать два недавних подтверждения. В [панели замен](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#estimate-one-replacement-in-desktop) выберите тариф и подтвердите расчёт для одной подходящей записи. Для поданных заявок доступна [повторная сверка](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-in-desktop). Расчёт не отправляет заявку на замену.
+
 **Рабочая ветка.** Для [проверки IPv6 конкретной цели](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#ipv6-for-a-selected-target) выберите профиль. Отметка требует успешной проверки HTTPS с явным IPv6-адресом. Семейство IP выхода показано отдельно.
 
 **Рабочая ветка.** В разделе «Источники и свои списки» откройте [Подписанные пакеты данных](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#review-a-local-release-in-desktop). Укажите доверенный открытый ключ, версию и SHA-256 манифеста. Проверка не запускает импорт.
@@ -101,6 +105,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В [панели личного порта WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#schedule-profiles-in-desktop) выберите расписание на сутки, укажите от двух до восьми файлов и время начала в UTC. Подтвердите каждую пару. В панели меняется номер профиля, порт остаётся прежним. При необходимости переподключите клиентов с долгоживущими соединениями.
+
 **Рабочая ветка.** [Проверьте соединение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md) через собственный HTTPS-сервис. [Системный прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md) изначально выключен и действует на приложения, которые учитывают настройки ОС. Чтобы APT и Docker CLI подхватывали настройки в новых терминалах, [выберите файл запуска оболочки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dev-clients.md#activate-apt-and-docker-in-new-shells). Для активированного устройства [измените подписку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#refresh-an-activated-device) и обновите её в клиенте.
 
 Владелец может [разрешить телефону выбрать страну](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-with-installed-clients).
@@ -139,6 +145,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Рабочая ветка.** Пауза [подписанного GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-response) сохраняется после перезапуска Desktop. Соблюдайте срок Retry-After для всех страниц этого сервиса. При [чтении результатов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list) сохраняйте фильтры, чтобы повторно использовать индекс.
 
 **Рабочая ветка.** [Поиск в личной коллекции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) использует имеющийся индекс адресов и пропускает посторонние записи при обновлении выдачи. Если провайдер ограничил частоту запросов, проверьте срок ожидания. Когда счётчик работающего устройства нельзя прочитать, приложение отмечает его как недоступный.
 

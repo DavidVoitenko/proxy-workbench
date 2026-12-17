@@ -44,6 +44,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** To [import a signed profile in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#import-one-profile-in-desktop), verify the package, preview the profile and confirm the import within two minutes. Choose the imported profile yourself before starting a check.
+
+**Source checkout.** In **My proxies**, [filter by IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#ipv6-for-a-selected-target) at the exit and at the target separately. You can require two recent successes. In [Review replacements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#estimate-one-replacement-in-desktop), choose the account and approve an estimate for one eligible entry. Use [follow-up](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-in-desktop) to compare previously recorded decisions. An estimate never submits a replacement.
+
 **Source checkout.** Select a profile to [filter for IPv6 target evidence](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#ipv6-for-a-selected-target). This requires a successful HTTPS check with a literal IPv6 address. The exit IP family is shown separately.
 
 **Source checkout.** In **Sources and custom lists**, open [Signed data releases](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#review-a-local-release-in-desktop). Provide the trusted public key, version and manifest SHA-256. Reviewing the package does not import it.
@@ -101,6 +105,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In the [private WireGuard panel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#schedule-profiles-in-desktop), select a daily schedule, enter two to eight files and their UTC start times, then approve each pair. The displayed profile number changes on the same port. Reconnect long-lived clients if needed.
+
 **Source checkout.** [Check a connection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md) through your own HTTPS observer before changing settings. [System proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md) starts off and affects applications that honor the operating system preferences. To use APT or Docker CLI in new terminals, [review a shell profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dev-clients.md#activate-apt-and-docker-in-new-shells). For an activated device, [edit its subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#refresh-an-activated-device) and refresh it in the client.
 
 An owner can [let one phone choose a country](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-with-installed-clients).
@@ -139,6 +145,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** A service pause on [your signed GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-response) survives a Desktop restart. Respect the local Retry-After header across pages of that service. When viewing [filtered results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list), keep the same filters to reuse the current index.
 
 **Source checkout.** [Private search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) uses existing per-address indexes to avoid reading the entire access history on each refresh. If a provider limits requests, check the next retry time before refreshing. A missing live device counter is shown as unavailable.
 

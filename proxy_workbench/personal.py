@@ -713,6 +713,14 @@ class PersonalDesk:
         target_family = body.get('target_family')
         if 'target_family' in body and (not task or type(target_family) is not int or target_family not in (4, 6)):
             raise PersonalError('invalid_selection')
+        profile_exit = body.get('profile_exit_family')
+        if 'profile_exit_family' in body and (not task or type(profile_exit) is not int or profile_exit != 6):
+            raise PersonalError('invalid_selection')
+        ipv6_window = body.get('ipv6_window', 'last_7d')
+        if 'ipv6_window' in body and ((target_family != 6 and not profile_exit)
+                                     or ipv6_window not in ('last_24h', 'last_7d', 'two_24h', 'two_7d')):
+            raise PersonalError('invalid_selection')
+        now = time.time()
         comparison = body.get('reference_status')
         if 'reference_status' in body and (comparison not in ('matched', 'changed') or not task):
             raise PersonalError('invalid_selection')
@@ -760,6 +768,8 @@ class PersonalDesk:
                 site = next((s for s in history.get('sites', ()) if s['profile_id'] == task), None)
                 if (not site or (comparison and site.get('reference_status') != comparison)
                         or (target_family and site.get('target_family') != target_family)
+                        or ((target_family == 6 or profile_exit) and not personal_history.matches_ipv6(
+                            site, ipv6_window, now, target=target_family == 6, exit_required=profile_exit == 6))
                         or (comparison != 'changed' and site['status'] != 'passed')):
                     continue
             endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)

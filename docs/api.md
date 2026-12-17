@@ -236,8 +236,10 @@ workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
 
 The same key must present the original fields and both confirmation
 fields. The plan expires after at most 60 seconds or at the first
-reusable result expiry. The server retains hashes and deadlines for up
-to 128 pending plans. Restart, eviction, reuse or a changed snapshot
+reusable result expiry. The server retains hashes, deadlines, an optional SQLite version and
+exclusion counts for up to 128 pending plans. It does not retain the
+address list. Confirmation can reuse counts while the database stays
+unchanged. It always checks measurement freshness and caller access. Restart, eviction, reuse or a changed snapshot
 requires another preview (HTTP 409). The first confirmation attempt
 claims the plan. The server compares the selection, measurements, rules,
 profile and options in the transaction that freezes the queue.

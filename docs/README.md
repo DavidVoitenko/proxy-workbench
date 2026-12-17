@@ -52,6 +52,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Schedule WireGuard profiles in Desktop](wireguard-port.md#schedule-profiles-in-desktop), [import one signed profile](asset-catalog.md#import-one-profile-in-desktop) and [filter recent IPv6 checks](personal-history.md#ipv6-for-a-selected-target).
+- [Estimate one Webshare replacement](provider-replacement.md#estimate-one-replacement-in-desktop), [review recorded requests](provider-replacement.md#follow-up-in-desktop) and [respect saved service pauses](owner-fetch.md#read-the-response).
+
 - [Search saved measurements](quick-find.md#получить-только-готовые-результаты), [resume a job within its budget](run-stream-recovery.md#поведение-после-возобновления) or [pause repeated service errors](personal.md#continue-an-interrupted-manual-check).
 - [Open a personal WireGuard port in Desktop](wireguard-port.md#open-one-port-in-desktop), [choose exits for trusted networks](trusted-networks.md#choose-a-private-exit-for-each-trusted-network) or [bind a local connection on macOS](app-routes.md#отдельное-соединение-своего-клиента-на-mac).
 - [Limit device refresh by core version](vpn-subscription.md#require-a-compatible-core-on-an-activated-device), [save measurements for HomeProxy](router-profile.md#choose-the-best-measured-nodes), [use a regional DNS selection](dns-lab.md#run-a-regional-dns-selection) or [export group ports privately](export-events.md#private-archive-of-local-group-ports).

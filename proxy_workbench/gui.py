@@ -1079,7 +1079,7 @@ class App(SavedViewsMixin):
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
         from .owner_fetch import OwnerFetch
-        self.owner_fetch = OwnerFetch.configured()
+        self.owner_fetch = OwnerFetch.configured(self.data)
         from .proposal_sample import Proposals
         self.proposal_samples = Proposals()
         self.vpn_preview = None
@@ -8111,7 +8111,7 @@ UI_ASSETS = {
 _OWNER_PANELS = {
     '/api/asset-review': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
-    '/api/wireguard-panel': 8192, '/api/wireguard-port': 16384,
+    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
@@ -8171,7 +8171,7 @@ class Handler(BaseHTTPRequestHandler):
     COMPRESSIBLE = frozenset(('application/json', 'text/html', 'text/javascript', 'text/css'))
 
     def respond(self, code, payload, mime='application/json; charset=utf-8', *, etag=None, cache='no-store',
-                attachment=None, result_count=None):
+                attachment=None, result_count=None, retry_after=None):
         if not isinstance(payload, bytes):
             payload = json.dumps(payload, ensure_ascii=False).encode()
         if etag and self.etag_matches(etag):
@@ -8179,6 +8179,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type', mime)
         self.send_header('Cache-Control', cache)
+        if type(retry_after) is int and 0 < retry_after <= 253402300799:
+            self.send_header('Retry-After', str(retry_after))
         if attachment is not None:
             self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
             self.send_header('X-Result-Count', str(result_count))
@@ -8880,18 +8882,18 @@ class Handler(BaseHTTPRequestHandler):
             if self.app.owner_fetch is None:
                 return self.respond(404, dict(code='disabled'))
             try:
-                reply = self.app.owner_fetch.submit(payload, self.app.groups)
+                reply, retry_after = self.app.owner_fetch.submit_http(payload, self.app.groups)
             except OwnerFetchError as exc:
                 status = {'invalid_request':400, 'scope_refused':403, 'busy':409,
                           'group_changed':409, 'group_unavailable':409, 'service_pause':429,
-                          'timeout':504, 'signer_unavailable':503}.get(exc.code, 502)
+                          'timeout':504, 'signer_unavailable':503, 'pause_unavailable':503}.get(exc.code, 502)
                 error = dict(code=exc.code)
                 if exc.attempts is not None:
                     error['attempts'] = exc.attempts
-                return self.respond(status, error)
+                return self.respond(status, error, retry_after=exc.retry_after)
             except Exception:
                 return self.respond(502, dict(code='fetch_failed'))
-            return self.respond(200, reply)
+            return self.respond(200, reply, retry_after=retry_after)
         if path in ('/api/browser-groups', '/api/group-network-lab'):
             from . import browser_groups, group_network_lab, group_ports
             if self.path != path or type(payload) is not dict:
