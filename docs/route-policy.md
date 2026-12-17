@@ -126,7 +126,26 @@ The example returns `decision.action` of `group`, rule 3 and port 8901. Check `d
 
 Both review and export check every approved ID and port against the selected profile, then read only `GET /status` on those ports at `127.0.0.1` without credentials or redirects. The reported pool binding must match. A stopped port, invalid status or mismatched binding aborts the operation. This local check assumes a trusted computer. It cannot authenticate the listening process or predict availability of a working upstream. Rules without groups need no `--data` or group approvals.
 
-Use qualified ASCII DNS names or `*.example.test` for subdomains of any depth. Direct routes accept only exact names. IPs, networks, local and metadata names, and permissions covering protected services are refused. The preview uses canonical lowercase names. Use a client that supplies lowercase hosts to the PAC. A trailing DNS dot is accepted. The JSON limits are 128 KiB and 256 rules. The generated PAC must also fit the [PAC parser limits](corporate-pac.md), including 64 KiB and the expression count.
+Use qualified ASCII DNS names or `*.example.test` for subdomains of any depth. The public `direct` action accepts only exact names. Public routes refuse IPs, networks, local and metadata names, and permissions covering protected services. The preview uses canonical lowercase names. Use a client that supplies lowercase hosts to the PAC. A trailing DNS dot is accepted. The JSON limits are 128 KiB and 256 rules. The generated PAC must also fit the [PAC parser limits](corporate-pac.md), including 64 KiB and the expression count.
+
+### Create and move a local device list
+
+Use `local-direct` only for devices you own on a trusted LAN. The command creates a new private client JSON file in the supplied order. It adds no default devices. A file containing only this list **blocks all other destinations** in the PAC. Copy the JSON privately to another machine and confirm that the devices still belong to you on that network.
+
+```sh
+proxy-workbench route-policy local-direct --host 192.168.1.20 --host printer.local \
+  --out /local/lan.json
+proxy-workbench route-policy to-pac /local/lan.json \
+  --approved-local 192.168.1.20 --approved-local printer.local --target printer.local
+```
+
+The preview reports `action: direct`, `reason: approved_local` and rule 2. Try `192.168.1.21` for `default_block`. To save the PAC, repeat the preview command with `--confirm` from that preview and `--out /local/lan.pac`. **Every preview and save requires one separate `--approved-local` per listed device**, in the lowercase spelling saved in the file. The file carries no approval. The command makes no connection for a device list alone.
+
+Each entry has the form `{"match":"printer.local","action":"local-direct"}`. You can include these entries in an ordered client policy alongside public rules. An earlier exact `block` for the same device wins. All local permissions need approval even if an earlier rule blocks them. Group policies cannot import these permissions.
+
+- Use a single private IPv4 address in `10/8`, `172.16/12` or `192.168/16`, excluding last octets 0 and 255. Alternatively use one ASCII device label starting with a letter under `.local`, `.lan` or `.home.arpa`. Reserved infrastructure labels and Punycode are excluded.
+- Duplicate devices, IPv6, loopback, link-local, metadata endpoints, single labels, wildcards, subnets, ports and URLs are refused. The rule covers all ports for that exact host.
+- The PAC compares host strings without a lookup. It cannot verify ownership or the address a name resolves to. The client may resolve names locally and connect directly to the result. Use literal addresses if you cannot trust local name resolution. Disable the PAC before changing networks.
 
 ### Save and use the reviewed PAC
 
@@ -236,5 +255,9 @@ Restore checks the exact backup bytes and the installed policy revision. A revis
 Команда [`route-policy to-pac`](#export-client-routes-to-a-local-pac) читает отдельный JSON. Первое совпадение определяет маршрут. Действие `block` и отсутствие совпадений блокируют запрос. Для `group` запустите выбранную группу и укажите `--approved-group ID:ПОРТ`. Для `direct` подтвердите точное имя собственного сайта через `--approved-direct`. Сайт увидит ваш внешний IP, а запрос DNS может пройти через локальную сеть.
 
 Сначала проверьте адрес через `--target`. Поле `decision` показывает действие и номер правила, а `group_policy` — отдельное решение группы. Команда сверяет настройки с локальным ответом `/status` каждого указанного порта. При отказе другая группа не подбирается. Для записи добавьте `--confirm` со значением `confirm` из проверки и `--out` с абсолютным путём к новому файлу `.pac`.
+
+Для своих устройств в доверенной сети создайте [отдельный список](#create-and-move-a-local-device-list) командой `route-policy local-direct --host 192.168.1.20 --host printer.local --out /local/lan.json`. Укажите только точные частные IPv4 или имена устройств в `.local`, `.lan` и `.home.arpa`. При переносе JSON проверьте, кому принадлежат адреса в новой сети. Каждый раз при проверке и записи PAC добавляйте к `to-pac /local/lan.json` оба подтверждения `--approved-local 192.168.1.20 --approved-local printer.local` и цель `--target printer.local`. Для второго правила результатом будет `direct` с причиной `approved_local`. Более ранний `block` имеет приоритет. Без других правил все остальные адреса блокируются.
+
+PAC сравнивает имена без DNS. Клиент может разрешить имя локально и напрямую подключиться к полученному адресу на любом порту. Если не доверяете разрешению имён, используйте числовые адреса. Отключите PAC перед сменой сети.
 
 Подключите файл вручную в клиенте, который соблюдает PAC без автоматического прямого подключения. Для блокировки используется `127.0.0.1:9`, этот порт должен быть свободен. Перед остановкой или изменением группы отключите PAC в клиенте. Статический файл не отслеживает смену владельца порта.

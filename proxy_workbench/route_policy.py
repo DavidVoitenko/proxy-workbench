@@ -271,6 +271,9 @@ def _restore(manager, args):
 
 
 def _run(args):
+    if args.command == 'local-direct':
+        from .route_pac import create_local
+        return create_local(args)
     if args.command == 'to-pac':
         from .route_pac import convert
         return convert(args)
@@ -376,6 +379,12 @@ def _parser():
         if name == 'dry-run':
             command.add_argument('target', help='Host, IP address or HTTP(S) URL without credentials or query')
             command.add_argument('--file', type=Path, help='Test a JSON policy before importing it')
+    command = commands.add_parser('local-direct', allow_abbrev=False,
+                                  help='Create client JSON for exact LAN devices you own. No network changes.')
+    command.add_argument('--host', action='append', required=True,
+                         help='One private IPv4 or device name under .local, .lan or .home.arpa. Repeat as needed.')
+    command.add_argument('--out', type=Path, action=_SingleValue, required=True,
+                         help='Absolute path for a new private client .json file')
     command = commands.add_parser('to-pac', allow_abbrev=False,
                                   help='Preview ordered client routes and save a reviewed local PAC.')
     command.add_argument('file', type=Path, help='Absolute path to the local client rules JSON')
@@ -385,6 +394,8 @@ def _parser():
                          help='Check this running loopback group via /status. Repeat for each group.')
     command.add_argument('--approved-direct', action='append', metavar='DOMAIN',
                          help='Approve direct access to one exact domain you own. Repeat for each domain.')
+    command.add_argument('--approved-local', action='append', metavar='HOST',
+                         help='Approve one exact local-direct device you own. Repeat for each device.')
     command.add_argument('--out', type=Path, action=_SingleValue, help='Absolute path for a new private .pac file')
     command.add_argument('--confirm', action=_SingleValue, help='Required with --out. Use confirm from preview.')
     command = commands.add_parser('from-pac', allow_abbrev=False,
