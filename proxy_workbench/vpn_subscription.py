@@ -43,7 +43,7 @@ Rules:
 from __future__ import annotations
 
 from collections import deque
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass, replace
 import hashlib
 import hmac
@@ -421,6 +421,7 @@ class Subscriptions:
         self._server = None
         self._thread = None
         self._closed = False
+        self._pin_review = None
 
     def __repr__(self):
         return 'Subscriptions(<private>)'
@@ -518,13 +519,13 @@ class Subscriptions:
         plan['confirmation'] = hmac.digest(self._approval_key, b'rollover\0' + private, 'sha256').hex()
         return served, plan, binding, body
 
-    def rollover_client(self, grant_id, *, pin, version, minimum, confirm=None) -> dict:
+    def rollover_client(self, grant_id, *, pin, version, minimum, confirm=None, _scope=nullcontext) -> dict:
         """Preview, then validate the exact profile with an owner-pinned local core."""
         key = vpn_grants._grant_id(grant_id)
         if type(pin) is not device_bundle_check.Pin:
             raise VpnError('invalid_client_pin')
         client = ClientVersion(minimum, version)
-        with self._lock, self._desk.lock:
+        with _scope(), self._lock, self._desk.lock:
             served, plan, binding, body = self._rollover_plan(key, pin, client)
             if confirm is None:
                 return plan
@@ -536,12 +537,18 @@ class Subscriptions:
         # executable the profile. Do not block owner revocation on a process.
         kind = served.kind
         with device_bundle_check.verified_versions([(kind, pin, version)]):
+            # Desktop may have closed or withdrawn consent during the version probe.
+            if _scope is not nullcontext:
+                with _scope():
+                    if not binding.current() or served.refresh.revision != plan['revision']:
+                        raise VpnError('plan_changed')
+                    self._check_shared(served)
             report = device_bundle_check.check(kind, version, pin, body, approved=device_bundle_check.release(minimum))
             if report['status'] != 'passed':
                 raise VpnError(report['status'])
             if report['installed_version'] != version:
                 raise VpnError('version_mismatch')
-        with self._lock, self._desk.lock:
+        with _scope(), self._lock, self._desk.lock:
             current, fresh, _, _ = self._rollover_plan(key, pin, client)
             if current is not served or fresh != plan or not binding.current() or not self._permits_delivery():
                 raise VpnError('plan_changed')
@@ -640,6 +647,7 @@ class Subscriptions:
             served, self._served = list(self._served.values()), {}
             self._https_only.clear()
             self._refresh_reports.clear()
+            self._pin_review = None
             self._closed = True
             # Every approval has its own finally. Revoking the pool here
             # would wait for the desk lock held by a pending vault prompt,

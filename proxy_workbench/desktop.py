@@ -3451,6 +3451,9 @@ class DesktopHost:
             if self.platform == 'linux' and sys.platform == 'linux' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
                 from .vpn_linux_controls import Panel as LinuxTunPanel
                 self.app._linux_tun_panel = LinuxTunPanel()
+            if self.platform == 'win32' and sys.platform == 'win32' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
+                from .vpn_windows_service import Panel as WindowsTunPanel
+                self.app._windows_tun_panel = WindowsTunPanel()
             if self.platform == 'win32' and frozen() and not self.layout.portable:
                 self.app.version_notice.catalog.bind_installer(self)
             if self._defer_gateway:

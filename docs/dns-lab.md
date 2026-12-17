@@ -666,6 +666,40 @@ proxy-workbench dns-lab run-region --data ./data --region-preset DE \
   For `previous_pair_retained`, inspect private `.pwb-dns-*` leftovers in
   the data directory. They may contain a login.
 
+### Apply a transferred release
+
+After [importing a signed release](region-presets.md#transfer-a-signed-dns-reference-to-another-computer),
+use the receiving computer’s own approved selection, export, trusted CA
+and test cases. Keep the sender’s independently verified `release_sha256`
+as `RELEASE_SHA`. Add `--region-sha256 "$RELEASE_SHA"` to `run-region`
+for measurements, first save or refresh. It checks the complete installed
+file against the transferred digest before queries and again before
+publication. A mismatch gives `release_digest_mismatch`.
+
+For example, to refresh an existing revision 7 pair after installing
+revision 8, stop both clients and keep the local DNS stand running.
+Follow the [refresh prerequisites](#refresh-a-saved-regional-pair),
+including separate credentials approval if needed.
+
+```sh
+proxy-workbench dns-lab run-region --data ./data --region-preset DE \
+  --region-key "$PUBLIC_KEY" --region-revision 8 --region-sha256 "$RELEASE_SHA" --confirm-region \
+  --local-profile branch personal-device.yaml branch-doh.json "$BRANCH_BINDING" \
+  --ca-file lab-ca.pem --cases cases.json --rounds 2 --confirm-owner \
+  --confirm-mihomo-ca-sha256 "$MIHOMO_CA_SHA256" \
+  --refresh-desktop-pair 7 "$DESKTOP_BINDING"
+```
+
+If the command was interrupted, repeat it with the same digest and inputs.
+Before the exchange, the working pair remains in place. If all four files
+already match the new selection byte for byte, the pinned refresh checks
+fresh answers and returns `profile.status` of `unchanged` without rewriting
+them. This confirms the current contents only. A replacement still requires
+the previous signed history and Desktop binding. For either `updated` or
+`unchanged`, review the files and record the current revision and Desktop
+binding before restarting clients. A hard interruption can leave private
+`.pwb-dns-*` directories containing credentials. Keep them protected.
+
 ### Use the saved choice for a personal proxy
 
 After saving the selection, you can separately opt in to

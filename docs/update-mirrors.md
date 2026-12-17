@@ -1,11 +1,55 @@
 # Fetch a signed Desktop update from public mirrors
 
-`update-preflight --fetch-version` downloads one signed `updates.json` and
-the installer for this computer. It supports macOS ARM64 and x86_64 DMGs
-and Windows x64 setup EXEs. It never opens the installer, touches the live
-database or starts an installation. After checking the report, you can
+[Installed Desktop](#download-in-desktop) and
+[`update-preflight --fetch-version`](#fetch-and-check-a-release) can download
+a signed `updates.json` and this computer’s installer from public buckets.
+Both support macOS ARM64 and x86_64 DMGs and Windows x64 setup EXEs.
+The download never opens the installer, inspects the live database or starts
+an installation. After checking the report, you can
 [stage the saved release for Desktop](#stage-the-release-for-desktop) offline.
 The regular [local preview](update-preflight.md) and recovery commands stay offline.
+
+## Download in Desktop
+
+Use the installed, non-portable app. On Windows this requires a build with
+Python 3.13 or later. Obtain the exact version, the SHA-256 of the original
+`updates.json`, the publisher’s public key and the approved bucket names
+independently of the mirrors. Workbench supplies no hosted mirrors.
+
+1. Save the [publisher key](update-preflight.md#signed-catalog-notifications)
+   in `DATA/update-publisher.pub`. Save `DATA/update-mirrors.json` beside it
+   as UTF-8. Replace all example values below. Use the three fields shown
+   and one to three distinct public GCS or S3 buckets in priority order.
+   URLs, commands, keys and extra fields in the JSON file are rejected.
+   Use regular local files without links. On POSIX, your account must own
+   both files and the data folder. Only the owner may have write access.
+
+   ```json
+   {
+     "version": "2.3.4",
+     "catalog_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+     "mirrors": ["gcs:your-first-bucket", "s3:your-backup-bucket"]
+   }
+   ```
+
+2. Open **How it works → Version notifications → Signed desktop catalog**.
+   Turn off daily GitHub **catalog** checks. Choose **Review mirror download**.
+   This reads the saved settings offline. Compare the version, installer name,
+   catalog SHA-256, Ed25519 key ID and bucket order against your own records.
+   The key ID is the SHA-256 of the raw public key.
+3. Choose **Download or resume from mirrors** and confirm. Cancel sends no
+   request. Approval covers one attempt with the reviewed values and expires
+   after 24 hours. Desktop rechecks those values before each request. The
+   providers see your IP address and the requested object paths. A failed
+   connection or overloaded mirror can trigger a retry on the next bucket.
+4. Desktop checks the release and the saved copy in
+   `~/.proxy-workbench-desktop-updates`. On success, continue at
+   [step 2 of the cache check](#check-the-cache-in-desktop).
+   Copying, native signature verification and installation require separate
+   actions. Mirror downloads leave the daily GitHub preferences unchanged.
+
+If you already fetched this release, use **Check mirror cache** directly.
+A saved mirror list alone never starts a download.
 
 ## Fetch and check a release
 
@@ -54,9 +98,10 @@ GitHub URLs must match the official release names. The client never follows them
 ## Resume an interrupted fetch
 
 If the installer transfer breaks, Workbench asks the next approved bucket
-for the remaining bytes automatically. If all mirrors fail, **repeat the
-same fetch command** with the same cache, publisher, version and catalog
-digest. Each invocation downloads and authenticates the catalog again.
+for the remaining bytes automatically. If all mirrors fail, repeat
+**Review mirror download** and **Download or resume from mirrors** in Desktop
+or repeat the same fetch command. Keep the same cache, publisher, version and
+catalog digest. Each attempt downloads and authenticates the catalog again.
 The previous release stays available throughout.
 
 Workbench keeps interrupted installer bytes in a private `.pwb-*.part`
@@ -91,7 +136,7 @@ Use the same data folder for both launches. Keep other database writers stopped.
    The running database is not inspected. No network request or installation
    starts. A conflicting catalog or package in `DATA/updates/` blocks copying.
 2. Compare the version, platform, filename, size, Ed25519 key ID and both
-   SHA-256 digests with your independent records and the fetch report.
+   SHA-256 digests with your independent records and any CLI fetch report.
    Stop on any difference. Choose **Quit and copy for verification** and
    confirm only when ready to disconnect clients and stop jobs. Cancel keeps
    Desktop running. Approval applies to this check only and expires in 24 hours.
@@ -227,6 +272,7 @@ version history. The command cannot discover the latest published version.
 
 | Refusal | What to check |
 | --- | --- |
+| `mirror_plan_required`, `invalid_mirror_plan`, `invalid_digest` | Check the data folder and the three fields in `update-mirrors.json`. Use the original catalog’s SHA-256 in 64 lowercase hexadecimal digits. |
 | `newer_stable_version_required`, `version_not_newer` | Fetch requires a release newer than both this build and the highest saved release. Use the offline preview to recheck a saved copy. |
 | `latest_cached_version_required`, `catalog_rollback` | Check the latest signed version in this cache and the version already accepted by Desktop. Keep the existing history. |
 | `trusted_public_key_required`, `database_required`, `instance_running` | Stage against the correct stopped Desktop data directory with its existing database and independent public key. |

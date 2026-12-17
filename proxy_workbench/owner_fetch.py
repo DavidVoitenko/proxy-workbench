@@ -45,12 +45,23 @@ class _PendingPair(NamedTuple):
     digest: str
 
 
+class _Delivery(NamedTuple):
+    identifier: str
+    har_scope: str
+    size: int
+
+
 class _Receipt(NamedTuple):
     expires: float
     scope: bytes
     route: bytes | None
     status: int
     exit_tag: str | None
+    delivery: _Delivery | None = None
+
+
+def _valid_delivery(body):
+    return type(body.get('delivery_id')) is str and bool(re.fullmatch('[0-9a-f]{32}', body['delivery_id']))
 
 
 def _scope(target, group):
@@ -211,7 +222,7 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
             status = response.status_code
             capture = transfer.capture
             fixture = capture is not None and capture.fixture_sha256 is not None
-            strict_pause = capture is not None and (capture.paired or fixture)
+            strict_pause = capture is not None and (capture.paired or capture.session or fixture)
             if on_pause is not None and (status in (429, 503) or strict_pause and any(
                     name in response.headers for name in sourcedesk.RETRY_AFTER_HEADERS)):
                 on_pause(response.headers)
@@ -252,7 +263,10 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                 capture.fixture = owner_fetch_har.verified_fixture(
                     data, response.request.headers['accept-language'], capture.fixture_sha256)
             if capture is not None:
-                return dict(status=status)
+                result = dict(status=status)
+                if tag_exit is not None and (address := _reported_ip(fields)):
+                    result['exit_tag'] = tag_exit(address)
+                return result
             headers = {}
             for name in _FIELDS:
                 values = fields.get_list(name)
@@ -435,17 +449,38 @@ class OwnerFetch:
             self._tag_until = now + _RECEIPT_TTL
         return hmac.digest(self._tag_key, route + address.encode('ascii'), 'sha256')[:16].hex()
 
-    def _receipt(self, target, group, route, status, exit_tag):
+    def _receipt(self, target, group, route, status, exit_tag, *, session=None, delivery=None):
         # A receipt is not a bearer credential. A separately authenticated
         # caller has two minutes to report an issue with this one response.
         now = time.monotonic()
         self._receipts = {k: v for k, v in self._receipts.items() if v.expires > now}
         if len(self._receipts) >= 32:
             del self._receipts[next(iter(self._receipts))]
-        token = os.urandom(32)
-        item = _Receipt(now + _RECEIPT_TTL, _scope(target, group), route, status, exit_tag)
+        token = os.urandom(32) if session is None else bytes.fromhex(session)
+        item = _Receipt(now + _RECEIPT_TTL, _scope(target, group), route, status, exit_tag, delivery)
         self._receipts[hashlib.sha256(token).digest()] = item
         return token.hex()
+
+    def _live(self, token, now, *, session=False, identifier=None):
+        if type(token) is not str or not re.fullmatch('[a-f0-9]{64}', token):
+            raise OwnerFetchError('invalid_request')
+        digest = hashlib.sha256(bytes.fromhex(token)).digest()
+        item = self._receipts.get(digest)
+        if (item is None or item.expires <= now or item.scope != _scope(self._url, self._group)
+                or session != (item.delivery is not None)
+                or identifier is not None and not hmac.compare_digest(identifier, item.delivery.identifier)):
+            raise OwnerFetchError('scope_refused')
+        return digest, item
+
+    @staticmethod
+    def _card(token, item, now):
+        # The listener label is comparable only within this private session.
+        label = hmac.digest(bytes.fromhex(token), item.route, 'sha256')[:16].hex()
+        card = dict(delivery_id=item.delivery.identifier, listener_tag=label,
+                    status=item.status, bytes=item.delivery.size, expires_in=math.ceil(item.expires - now))
+        if item.exit_tag is not None:
+            card.update(exit_tag=item.exit_tag, exit_tag_source=_IP_SOURCE)
+        return card
 
     def _diagnose(self, item, signal, now):
         # Account against the *original* listener even if it has since stopped.
@@ -468,20 +503,24 @@ class OwnerFetch:
     def _feedback(self, body):
         if not self._allow_feedback:
             raise OwnerFetchError('scope_refused')
-        if (set(body) - {'diagnostics'} != {'feedback', 'receipt'}
+        session = 'client_session' in body
+        lookup = set(body) == {'client_session'}
+        if session:
+            if not lookup and (set(body) != {'client_session', 'delivery_id', 'feedback'}
+                               or body['feedback'] != 'unavailable' or not _valid_delivery(body)):
+                raise OwnerFetchError('invalid_request')
+        elif (set(body) - {'diagnostics'} != {'feedback', 'receipt'}
                 or type(body.get('diagnostics', False)) is not bool
-                or body['feedback'] not in _REPORTS
-                or type(body['receipt']) is not str
-                or not re.fullmatch('[0-9a-f]{64}', body['receipt'])):
+                or body['feedback'] not in _REPORTS):
             raise OwnerFetchError('invalid_request')
         if not self._lock.acquire(blocking=False):
             raise OwnerFetchError('busy')
         try:
-            digest = hashlib.sha256(bytes.fromhex(body['receipt'])).digest()
-            item = self._receipts.pop(digest, None)
             now = time.monotonic()
-            if item is None or item.expires <= now or item.scope != _scope(self._url, self._group):
-                raise OwnerFetchError('scope_refused')
+            token = body['client_session' if session else 'receipt']
+            _, item = self._live(token, now, session=session, identifier=body.get('delivery_id'))
+            if lookup:
+                return self._card(token, item, now), None
             self._receipts.clear()
             summary, listener_delay = self._diagnose(item, body['feedback'], now)
             try:
@@ -504,11 +543,12 @@ class OwnerFetch:
 
     def submit_http(self, body, groups):
         """Keep the local Retry-After separate from the JSON body and private HAR."""
-        if type(body) is dict and 'feedback' in body:
+        if type(body) is dict and ('feedback' in body or set(body) == {'client_session'}):
             return self._feedback(body)
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
-                'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256'}
+                'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256',
+                'save_session', 'client_session', 'delivery_id'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -521,7 +561,14 @@ class OwnerFetch:
         include_exit_ip = body.get('include_exit_ip', False)
         record_har = body.get('record_har', False)
         receipt = body.get('request_receipt', False)
-        if receipt and not self._allow_feedback:
+        session = 'save_session' in body
+        continuing = 'client_session' in body
+        if session or continuing or 'delivery_id' in body:
+            if (body.get('save_session') is not True or not record_har or 'preset' not in body
+                    or {'repeat_scope', 'compare_group', 'fixture_sha256'} & body.keys()
+                    or continuing != ('delivery_id' in body) or continuing and not _valid_delivery(body)):
+                raise OwnerFetchError('invalid_request')
+        if (receipt or session) and not self._allow_feedback:
             raise OwnerFetchError('scope_refused')
         if 'repeat_scope' in body and (not record_har or type(body['repeat_scope']) is not str
                                        or not re.fullmatch('[a-f0-9]{64}', body['repeat_scope'])):
@@ -612,7 +659,19 @@ class OwnerFetch:
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
                     raise OwnerFetchError('scope_refused')
             tag_exit = None
-            if receipt and self._allow_exit_tag and route is not None:
+            if session:
+                if route is None:
+                    raise OwnerFetchError('group_changed')
+                capture.session = True
+                if continuing:
+                    digest, previous = self._live(body['client_session'], time.monotonic(), session=True,
+                                                  identifier=body['delivery_id'])
+                    if previous.route != route or previous.delivery.har_scope != capture.scope:
+                        raise OwnerFetchError('scope_refused')
+                    # Invalidate before any network attempt. A failed transfer must
+                    # never leave the preceding delivery looking like a fresh one.
+                    del self._receipts[digest]
+            if (receipt or session) and self._allow_exit_tag and route is not None:
                 tag_exit = partial(self._tag_exit, route)
 
             # A second leg must be the next transfer. Consume before the first
@@ -641,7 +700,15 @@ class OwnerFetch:
                 token = self._receipt(target, group, route, result['status'], result.get('exit_tag'))
                 result = dict(result, receipt=token)
             if capture is not None:
+                tag = result.get('exit_tag')
                 result = capture.document()
+                if session and retry_after is None and 200 <= capture.status < 300:
+                    delivery = _Delivery(os.urandom(16).hex(), capture.scope, capture.received)
+                    token = self._receipt(target, group, route, capture.status, tag,
+                                          session=body.get('client_session'), delivery=delivery)
+                    now = time.monotonic()
+                    _, item = self._live(token, now, session=True)
+                    result = dict(recording=result, client_session=token, delivery=self._card(token, item, now))
                 if paired and not second and retry_after is None and 200 <= capture.status < 300:
                     self._pending_pair = _PendingPair(time.monotonic() + 120, nonce,
                                                       owner_fetch_har.recording_digest(result))

@@ -12,6 +12,9 @@ controller can run a cooperating child process under the same ordinary
 account. It installs no service and creates no public listener, tunnel or
 host network changes.
 
+For Windows, see the separate [demand-start Go service](vpn-windows-service.md).
+It does not use this Unix stream protocol or the Rust helper.
+
 ## Run the local example
 
 Run the [local controller](../native/vpn-helper/src/local.rs) from a source

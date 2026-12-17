@@ -17,6 +17,15 @@ the configured collection under approved rules and limits. [Crawlee](crawlee.md)
 uses the selected personal port. The target and proxy can record these
 requests. Review the permitted names, credentials and traffic budget.
 
+The [Windows tunnel service](vpn-windows-service.md) uses a separately
+installed private profile for all users. Protect the original and the
+administrator's copy. Disconnection can allow direct traffic. The
+[peer-family endpoint](personal-history.md) reads the TCP peer address
+and returns only its IP family. A [delivery session file](owner-fetch.md)
+contains a private key for reading the latest result. Keep it out of logs
+and backups. [Browser Use](mcp-status.md) receives the approved destination
+and local port. The Desktop token stays in the parent process.
+
 When you [show private nodes in Results](personal-nodes.md), the current
 Desktop session retains row outcomes and a binding to the local file.
 The public selection and export exclude these rows. Clear the results

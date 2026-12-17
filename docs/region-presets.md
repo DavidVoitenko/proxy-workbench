@@ -66,6 +66,59 @@ language="en")` for use. Refusals raise `PresetError` with a fixed `.code`.
 No country, language or profile fallback is applied. The optional `now`
 argument exists for deterministic tests.
 
+## Transfer a signed DNS reference to another computer
+
+On the sender, check the installed revision with `show`. To transfer
+revision 8 with a DE [DNS Lab reference](#dns-lab-reference), choose
+a **new** file outside the managed folders.
+
+```sh
+proxy-workbench region-presets export-dns --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --revision 8 --output release.json
+```
+
+Check for `exported`. The file contains the exact signed schema 1 release,
+including **all** countries, warnings and scan options. Removing entries
+would invalidate the signature. Workbench adds no local server, CA, digest
+of a local selection, credential or signing key. Copy only `release.json`
+to local storage on the recipient. Convey `release_sha256` separately over
+a trusted channel. Verify the publisher’s public key independently on both
+computers. Compare `publisher_sha256` with the fingerprint of the raw key.
+
+On the receiver, set `RELEASE_SHA` to the trusted file digest. Use the
+existing Desktop data folder for a refresh. Review before installing.
+
+```sh
+proxy-workbench region-presets import-dns release.json --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --sha256 "$RELEASE_SHA"
+```
+
+- `preview` writes nothing. Check the revision against the operator’s
+  announcement, the validity dates, `warning`, `options` and the change
+  from `previous_dns_lab` to `dns_lab`. Review the lists of country codes
+  `added`, `removed` and `changed`. Installation updates the whole catalog.
+- `release_digest_mismatch` includes changes to formatting alone.
+  `invalid_signature` means verification with the trusted key failed.
+  Stop and check the source. Never take a replacement key from the file.
+  A missing reference, expired or future release, rollback or different
+  file at the installed revision also stops import.
+- To approve, set `PREVIEW_SHA` to `preview_sha256` from this review.
+  This binds approval to the destination path, installed revision and
+  digest, publisher, requested country and incoming release.
+
+```sh
+proxy-workbench region-presets import-dns release.json --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --sha256 "$RELEASE_SHA" --confirm-import "$PREVIEW_SHA"
+```
+
+After an interruption repeat the command. `installed` means the release was
+published. `unchanged` means the exact file is already current. For
+`plan_changed`, review the new state first. If `storage_warning` is
+`directory_sync_failed`, verify the installation again after restart.
+Installation leaves existing client files intact. To use the signed
+reference, [apply it with local approvals](dns-lab.md#apply-a-transferred-release)
+on the receiver. These commands do not update a subscription.
+
 ## Automatic local updates
 
 Put the operator’s signed files in an existing local directory, for example

@@ -8132,7 +8132,7 @@ _OWNER_PANELS = {
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
     '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096,
     '/api/signed-gallery': 2 * 1024 * 1024, '/api/blocklist-panel': 4 * 1024 * 1024,
-    '/api/linux-tun': 512, '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
+    '/api/linux-tun': 512, '/api/windows-tun': 512, '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
     '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
     '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
     '/api/provider-ledger': 16384, '/api/renewal-panel': 4096,
@@ -8360,6 +8360,9 @@ class Handler(BaseHTTPRequestHandler):
                     content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
                 if getattr(self.app, 'system_proxy', None) is not None:
                     content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
+                if self._windows_tun_enabled():
+                    content = content.replace('<section class="card" id="personal-providers">',
+                                              '<section class="card" id="personal-providers" data-windows-tun="1">')
                 if self._linux_tun_enabled():
                     content = content.replace('<section class="card" id="personal-providers">',
                                               '<section class="card" id="personal-providers" data-linux-tun="1">')
@@ -8721,6 +8724,13 @@ class Handler(BaseHTTPRequestHandler):
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)
 
+    def _windows_tun_enabled(self):
+        host = getattr(self.app, '_desktop_host', None)
+        return (sys.platform == 'win32' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+                and getattr(self.app, '_windows_tun_panel', None) is not None and host is not None
+                and host.app is self.app and host.server is self.server and not host._quitting
+                and self.server.server_port == self.app._gui_port)
+
     def _linux_tun_enabled(self):
         host = getattr(self.app, '_desktop_host', None)
         return (sys.platform == 'linux' and self._host_vpn_enabled() and self.app.vpn_preview is not None
@@ -8747,6 +8757,12 @@ class Handler(BaseHTTPRequestHandler):
             from .collection_find import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
+        elif path == '/api/windows-tun':
+            if not self._windows_tun_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .vpn_windows_service import handler
         elif path == '/api/linux-tun':
             if not self._linux_tun_enabled():
                 return self.respond(404, dict(code='disabled'))

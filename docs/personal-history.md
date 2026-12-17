@@ -385,12 +385,71 @@ and 130 for Ctrl+C.
 ### Compare exit and target families in one run
 
 Add `--target-echo` to the `ipv6-pair` command above **only if your own
-endpoint reports the client address it sees**. Use the same path on both
-addresses. Return one public IP as plain text or a JSON object with one
-`ip` or `origin` string, at most 4 KiB in total. Report the peer address
-from the connection and avoid cached responses or forwarded client headers.
-The two existing HTTPS requests supply all evidence. There is no separate
-echo service. Built-in static integrity files cannot serve as echoes.
+endpoint reports the TCP peer address or its family**. Use the same path
+on both addresses. The two existing HTTPS requests supply all evidence.
+Built-in static integrity files cannot serve as echoes.
+
+If you already operate an IP echo, return one public IP as plain text or
+a JSON object with one `ip` or `origin` string, at most 4 KiB in total.
+Use the socket peer and disable caching. Ignore forwarded client headers.
+Private and loopback IPs remain invalid in these formats.
+
+#### Run the temporary family echo on your server
+
+Use a machine with both addresses already assigned, Proxy Workbench installed
+and a free TCP port on both interfaces. Choose a domain with a certificate
+trusted by the checking machine. Use local, regular PEM files with no links.
+The unencrypted private key must belong to the server user with owner-only
+permissions on Unix (e.g. `0600`). Keep access to this unauthenticated
+diagnostic port limited to your trusted exits. It runs in a separate process
+and exposes no Workbench controls. Connect directly to the listener. Behind
+a reverse proxy or CDN you would measure that intermediary's connection.
+
+Replace the domain, file paths and example addresses throughout. On the server,
+start the HTTPS endpoint and leave this terminal open.
+
+```sh
+proxy-workbench ipv6-pair serve-echo --port 8443 --seconds 300 \
+  --ipv4 192.0.2.10 --ipv6 2001:db8::10 \
+  --confirm-owned 192.0.2.10 2001:db8::10 \
+  --cert ./fullchain.pem --key ./privkey.pem
+```
+
+Wait for the JSON status `listening` with `scheme` set to `https`. Then
+run the paired check on the client with the same port and both public IPs.
+
+```sh
+proxy-workbench ipv6-pair --data ./workbench-data --input ./private.txt \
+  --target https://status.example.org:8443/peer-family \
+  --ipv4 192.0.2.10 --ipv6 2001:db8::10 \
+  --confirm-owned https://status.example.org:8443/peer-family 192.0.2.10 2001:db8::10 \
+  --trust-proxies --target-echo
+```
+
+Only `GET /peer-family` returns the family of the socket peer. The response
+is one exact ASCII line, `proxy-workbench/peer-family/1 ipv4` or
+`proxy-workbench/peer-family/1 ipv6`, ending in a single LF. Only the paired
+echo check accepts this format. The process ignores forwarding headers,
+sends `Cache-Control: no-store` and neither returns nor logs peer addresses.
+This identifies the family on the final connection. It cannot establish
+a particular public exit IP, its country or the absence of translation.
+
+* Press Ctrl+C to stop early. The server stops accepting connections after
+  64 accepts or `--seconds` (1–900, default 300), whichever comes first.
+  It allows four concurrent clients and up to five seconds per connection.
+* If either bind fails, both listeners close. Check both local addresses
+  and the shared port for `listener_unavailable`. For `invalid_tls_files`,
+  check the key permissions, chain and key match. Non-loopback listeners
+  require both `--confirm-owned` and TLS. Wildcards are rejected.
+* To check the server locally, run `proxy-workbench ipv6-pair serve-echo`
+  without options. In another terminal, run
+  `curl --noproxy '*' http://127.0.0.1:8443/peer-family` and
+  `curl --noproxy '*' 'http://[::1]:8443/peer-family'`. Expect `ipv4`
+  then `ipv6`. Use `--port 0` to have the OS select a shared port and
+  substitute the printed port. Plain HTTP is loopback-only. The paired
+  client still requires public destinations and verified HTTPS.
+
+#### Interpret the comparison
 
 Read `rows[].comparison.matrix` by requested target and observed exit.
 For example, if both requests pass and both replies report IPv4, the result is

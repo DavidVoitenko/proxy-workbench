@@ -18,6 +18,7 @@ class _Previous:
     release: Path
     directory: os.stat_result
     files: dict[str, os.stat_result]
+    already_current: bool
 
 
 def _exchange_operation():
@@ -51,7 +52,7 @@ def check_history(args, release):
         raise lab.LabInputError('invalid_previous_release') from None
 
 
-def review(args, target, document, inputs, ca):
+def review(args, target, document, inputs, ca, candidate):
     """Match all four old files, including the unredacted login and every non-DNS setting."""
     _exchange_operation()
     revision, binding = args.refresh_desktop_pair[0]
@@ -71,10 +72,18 @@ def review(args, target, document, inputs, ca):
         if args.output and os.path.samefile(Path(args.output).parent, target):
             raise lab.LabInputError('output_unwritable')
         reference = check_history(args, release)
-        _, port, transport, _ = dns_lab_profile._load_selection(
-            (target / 'device.yaml', target / 'gateway.json'), target / 'lab-ca.pem',
-            confirm_credentials=False, expected_binding=binding.lower())
-        if transport != reference['transport']:
+        try:
+            _, port, transport, _ = dns_lab_profile._load_selection(
+                (target / 'device.yaml', target / 'gateway.json'), target / 'lab-ca.pem',
+                confirm_credentials=False, expected_binding=binding.lower())
+        except lab.LabInputError as error:
+            if error.code != 'lab_binding_mismatch' or not args.region_sha256:
+                raise
+            # A previous invocation may have completed the exchange and lost
+            # its receipt. Only allow a read-only match of ALL candidate files.
+            port, transport = candidate
+        already_current = bool(args.region_sha256 and (port, transport) == candidate)
+        if not already_current and transport != reference['transport']:
             raise lab.LabInputError('dns_transport_mismatch')
         endpoint = f'{lab.HOST}:{port}'
         client = dns_lab_profile._client_bytes(document, endpoint, transport)
@@ -87,7 +96,7 @@ def review(args, target, document, inputs, ca):
                 if info.st_size != len(content) or stream.read(info.st_size + 1) != content:
                     raise ValueError
                 files[name] = info
-        return _Previous(revision, release, directory, files)
+        return _Previous(revision, release, directory, files, already_current)
     except lab.LabInputError:
         raise
     except (OSError, ValueError):
@@ -112,6 +121,13 @@ def replace(target, parent, files, recheck, previous):
     with corporate_bundle._directory(target.parent) as fd:
         if not os.path.samestat(parent, os.fstat(fd)):
             raise lab.LabInputError('pair_changed')
+        if previous.already_current:
+            recheck()
+            with corporate_bundle._directory(target.name, fd) as old:
+                if transfer._stat_stamp(os.fstat(old)) != transfer._stat_stamp(previous.directory):
+                    raise lab.LabInputError('pair_changed')
+                _check_files(old, previous.files)
+            return warnings
         os.mkdir(stage, 0o700, dir_fd=fd)
         made = os.stat(stage, dir_fd=fd, follow_symlinks=False)
         created = {}

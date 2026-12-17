@@ -78,11 +78,14 @@ members without restricted access can qualify. Saved results must match
 the collection, profile revision, network and access revision and pass
 the profile and local denylist policy. No check starts if the list is short.
 
-The lookup considers up to 5,000 eligible addresses in canonical order and
-keeps up to 1,000 matches, longest remaining validity first, then by URI.
+The lookup considers up to 5,000 eligible addresses in canonical order.
+CLI `find` and `grab`, pages, file output and latency sorting keep up to
+1,000 matches, longest remaining validity first, then by URI.
 Broker applies its supported schemes, 900-second age ceiling, filters and
 limit to that snapshot. Large collections can have further matches outside
-these bounds. Use a limit of 0–1,000. Country comes from stored endpoint
+these bounds. For a [streaming Python queue](#stream-a-collection-to-several-consumers),
+the order and the point where the limit applies differ. Use a limit of
+0–1,000. Country comes from stored endpoint
 metadata. Broker takes the timing directly from the same admitted result
 as the timestamps, including the selected profile and revision. It never
 borrows a value from another check of that address.
@@ -345,7 +348,7 @@ For a file or collection, use the following queue operations.
   [require verified protocols](#require-verified-protocols).
 - Read through the final `None` and await the producer to catch errors.
   Calling `broker.stop()` on the producer loop withdraws pending results
-  from an active queue and leaves a single `None`. Already consumed items
+  from an active queue and leaves one `None` per consumer. Already consumed items
   remain with the application. Check `checked_at <= time.time() < valid_until`
   just before use.
 - Disabled defaults such as `data=None`, `post=False`, `strict=False` and
@@ -401,7 +404,7 @@ The same `source=` and `confirm_owner=True` arguments work with
 `file`, `source` and the listener's `app`.
 
 The direct `Broker` import rereads the file or database on each call.
-A successful call sends zero or more immutable `Proxy` objects followed by `None`. Invalid input
+By default, a successful call sends zero or more immutable `Proxy` objects followed by `None`. Invalid input
 signals completion and raises `BrokerError` on the producer. Keep draining a
 bounded queue through its sentinel. Use one producer per queue at a time.
 
@@ -412,6 +415,54 @@ anonymity level is known. `proxy.geo.code` is the endpoint country or
 `None`. It does not certify the exit country. By default, `proxy.as_json()` returns
 a dictionary with host, port, scheme, country, avg_resp_time, checked_at
 and valid_until. Recheck the deadline before using an item held in a queue.
+
+## Stream a collection to several consumers
+
+For ordinary Python `find` and `grab` calls, both imports read the selected
+collection in groups of up to 64 eligible addresses in URI order. Within
+each group the longest validity comes first, with ties by URI. Filters
+apply before the queue limit (up to 1,000 matches across all groups).
+A matching address in a later group can have a longer lifetime than the
+first item. To get global ordering use [pages](#resume-a-saved-queue) or
+[sort by latency](#select-by-recorded-latency). Those options and
+`outfile` need a complete selection before the first item. Fresh files
+still undergo full validation before delivery.
+
+A full queue pauses delivery and the next database read. The reader keeps
+a read-only SQLite snapshot open for the call, or for the whole temporary
+import with `run` or `local_proxybroker`. Keep that scope short so SQLite
+can reclaim its write-ahead log. Before each group the adapter checks
+current approval again. A new measurement cannot enter the pinned set.
+An item already selected for the group can expire while waiting. Check
+its deadline at use. An error in a later group can follow earlier output.
+
+To share one queue, set `consumers` on either broker and start that many
+readers. The default is 1. Each result goes to one reader and each reader
+gets one `None`. Use 1–100 readers. A bounded queue needs at least one slot
+per reader so all end markers fit even if every reader has stopped.
+For example, reuse `source` and `consume` from the Python example above.
+
+```python
+async def share(source):
+    queue = asyncio.Queue(maxsize=2)
+    broker = Broker(queue, source=source, confirm_owner=True, consumers=2)
+    async with asyncio.TaskGroup() as group:
+        group.create_task(broker.grab(["DE"], 100))
+        group.create_task(consume(queue))
+        group.create_task(consume(queue))
+    await queue.join()
+```
+
+Call `queue.task_done()` for every retrieved item, including `None`.
+Use a dedicated empty queue. A concurrent call on the same broker raises
+`queue_busy` and leaves the first producer alone. To end an active call,
+use `broker.stop()` on its event loop and await the producer. Cancelling
+the running producer instead raises `asyncio.CancelledError` after cleanup.
+Both withdraw unclaimed rows and leave the outstanding end markers.
+Drain those markers before `queue.join()` or reuse. If a reader fails and
+the task group cancels the other readers, discard the dedicated queue or
+drain the remaining markers yourself. The personal listener always has one
+consumer.
 
 ## CLI
 

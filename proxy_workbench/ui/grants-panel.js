@@ -265,8 +265,9 @@
   subscriptions.id = 'device-refresh';
   updateMessage.setAttribute('role', 'status');
   root.append(subscriptions);
-  let generation = 0, updating = false;
+  let generation = 0, updating = false, pinTimer;
   function clearUpdates() {
+    clearTimeout(pinTimer);
     generation++;
     devices.inert = updating = false;
     devices.replaceChildren();
@@ -278,6 +279,7 @@
     const label = updates('core', {program:core.program});
     const editor = node('details', '', node('summary', '', label + ' · ' + updates('core_' + core.status)));
     const enable = Object.assign(node('input'), {type:'checkbox', checked:core.status !== 'off'});
+    enable.disabled = row.pinned;
     const field = value => Object.assign(node('input'), {type:'text', autocomplete:'off', maxLength:11,
       value:value || '', placeholder:'X.Y.Z', pattern:'(?:0|[1-9][0-9]{0,2})(?:\\.(?:0|[1-9][0-9]{0,2})){2}'});
     const minimum = field(core.minimum), version = field(core.version);
@@ -308,6 +310,35 @@
     editor.append(node('label', 'check-label', enable, updates('coreEnable')),
       hint(core.program + ' ' + limits), fields, hint(updates('coreHint')), save);
     return editor;
+  }
+  function showPinReview(reply, change) {
+    const plan = reply.plan;
+    if (plan.id !== change.id || plan.revision !== change.revision || plan.kind !== 'clash' ||
+        plan.program !== 'mihomo' || typeof plan.credentials !== 'boolean' ||
+        !/^[a-f0-9]{64}$/.test(plan.sha256) || !/^[a-f0-9]{64}$/.test(reply.ticket) ||
+        !plan.members.length || plan.minimum !== plan.previous_minimum) throw new Error();
+    const apply = node('button', 'button primary', updates('pinApply'));
+    apply.type = 'button';
+    apply.addEventListener('click', () => {
+      if (apply.isConnected && !updating) loadUpdates({action:'pin-apply', id:plan.id,
+        revision:plan.revision, ticket:reply.ticket, confirm:true});
+    });
+    const cancel = button('cancel', () => loadUpdates());
+    const info = node('fieldset', '', node('legend', '', updates('pinPreview') + ' · ' + short(plan.id)),
+      hint(plan.id + ' · ' + date(plan.expires_at)),
+      hint(updates('coreVersion') + ' · ' + (reply.declared || '—') + ' → ' + plan.version),
+      node('strong', '', 'Mihomo ' + plan.version + ' · ' + updates('coreMinimum') + ' ' + plan.minimum),
+      hint('SHA-256 · ' + plan.sha256), hint(updates('limit') + ' · ' + plan.members.join(', ')),
+      hint(updates('pinScope')), node('strong', '', updates(plan.credentials ? 'pinSecrets' : 'pinPublic')),
+      hint(updates('pinFixed')), node('div', 'button-row', cancel, apply));
+    devices.replaceChildren(info);
+    info.scrollIntoView({block:'nearest'});
+    updateMessage.textContent = '';
+    pinTimer = setTimeout(() => {
+      if (!info.isConnected) return;
+      devices.replaceChildren(button('refresh', () => loadUpdates()));
+      updateMessage.textContent = text('stale');
+    }, reply.valid_seconds * 1000);
   }
   function showAttempt(group, row) {
     const attempt = row.attempt;
@@ -356,6 +387,13 @@
     group.append(hint(updates('lastFile') + ' · ' + (row.sent_at ? date(row.sent_at) : '—')));
     if (row.client) group.append(clientEditor(row));
     else group.append(hint(updates('no_core')));
+    if (row.can_pin) {
+      if (row.pinned) group.append(node('strong', '', updates('pinBound')), hint(updates('pinFixed')));
+      const verify = node('button', 'button light', updates('pinPreview'));
+      verify.type = 'button';
+      verify.addEventListener('click', () => loadUpdates({action:'pin-preview', id:row.id, revision:row.revision}));
+      group.append(verify);
+    }
     if (row.pending) group.append(hint(updates('pending')));
     const editor = node('details', '', node('summary', '', updates('edit', {count:row.limit, hours:row.hours})));
     const inputs = row.members.map((label, index) => {
@@ -382,7 +420,8 @@
       const positions = selected();
       const chosen = positions.map(n => row.members[n - 1]).join(', ');
       const summary = updates('confirm', {id:short(row.id), count:limit.value, hours:interval.value});
-      if (positions.length && window.confirm([summary, chosen, updates('scope')].join('\n\n'))) {
+      const scope = row.pinned && row.kind === 'clash' ? updates('pinFixed') : updates('scope');
+      if (positions.length && window.confirm([summary, chosen, scope].join('\n\n'))) {
         loadUpdates({action:'refresh-save', id:row.id, revision:row.revision, confirm:true,
           positions, limit:limit.valueAsNumber, hours:interval.valueAsNumber});
       }
@@ -396,6 +435,8 @@
   }
   async function loadUpdates(change) {
     if (updating || !subscriptions.open || document.hidden) return;
+    clearTimeout(pinTimer);
+    const pinning = change?.action === 'pin-apply';
     const view = ++generation;
     const currentView = () => view === generation && subscriptions.open && root.isConnected && !document.hidden;
     const refresh = button('refresh', () => loadUpdates());
@@ -405,8 +446,12 @@
       if (change) {
         const reply = await post(change);
         if (!currentView()) return;
-        if (reply.row.id !== change.id) throw new Error();
-        if (change.action === 'client-save') {
+        if (change.action === 'pin-preview') return showPinReview(reply, change);
+        if (pinning) {
+          if (reply.checked !== true || reply.id !== change.id || reply.revision !== change.revision + 1)
+            throw new Error();
+        } else if (reply.row.id !== change.id) throw new Error();
+        else if (change.action === 'client-save') {
           const saved = reply.row.client;
           if (change.client === 'off' ? saved.status !== 'off' : saved.status === 'off' ||
               saved.minimum !== change.client.minimum || saved.version !== change.client.version ||
@@ -423,7 +468,9 @@
       for (const row of state.rows) devices.append(deviceForm(row));
       for (const row of state.history) devices.append(historyRow(row));
       const current = change && state.rows.find(r => r.id === change.id);
-      updateMessage.textContent = !change ? '' : !current ? updates('ended') :
+      if (pinning && current && (!current.pinned || current.revision !== change.revision + 1))
+        throw new Error();
+      updateMessage.textContent = !change ? '' : !current ? updates('ended') : pinning ? updates('pinBound') :
         change.action === 'client-save' ? updates('core_' + current.client.status) : updates('saved');
     } catch (error) {
       if (!currentView()) return;
@@ -432,7 +479,9 @@
         return;
       }
       devices.replaceChildren(refresh);
-      updateMessage.textContent = error.code === 'incomparable_checks' ? updates('incomparable') :
+      updateMessage.textContent = (pinning || change?.action === 'pin-preview') && error.code &&
+        errorKey(error) === 'unavailable' ? updates('pinFailed') :
+        error.code === 'incomparable_checks' ? updates('incomparable') :
         error.code === 'selection_changed' ? updates('changed') :
           text(change && errorKey(error) === 'unavailable' ? 'uncertain' : errorKey(error));
     } finally {

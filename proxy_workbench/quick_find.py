@@ -249,7 +249,14 @@ def _cached_rows(conn, identity, window, fields, *, valid_after=None):
     return conn.execute(sql, params)
 
 
-def _deadline_order(conn, identity, members, valid_after, started, timeout):
+def _time_hint(raw, key, token):
+    if (token and len(token) <= 32 and token[:1].isdigit()
+            and b'\\' not in raw and raw.count(key) == 1):
+        return core._number(float(token))
+    return None
+
+
+def _deadline_order(conn, identity, members, valid_after, started, timeout, *, poll_at=None):
     """Rank the approved prefix by lifetime, without trusting the SQL column."""
     # SQLite's -> preserves the JSON number spelling. Comparing json_extract
     # REALs could lose close ties to Python float rounding. An ambiguous key,
@@ -258,6 +265,11 @@ def _deadline_order(conn, identity, members, valid_after, started, timeout):
     fields = """r.endpoint_id, CAST(r.payload AS BLOB),
                 CASE WHEN json_valid(r.payload)
                      THEN CAST(r.payload -> '$.valid_until' AS BLOB) END"""
+    if poll_at is not None:
+        fields += """, CASE WHEN json_valid(r.payload)
+                             THEN CAST(r.payload -> '$.checked_at' AS BLOB) END"""
+    else:
+        fields += ', NULL'
     ranked = []
     ids = list(members)
     for start in range(0, len(ids), 400):
@@ -265,11 +277,14 @@ def _deadline_order(conn, identity, members, valid_after, started, timeout):
             raise Refusal('deadline')
         page = ids[start:start + 400]
         window = (','.join('?' * len(page)), page)
-        for endpoint, raw, token in _cached_rows(conn, identity, window, fields):
-            until = None
-            if (token and len(token) <= 32 and token[:1].isdigit()
-                    and b'\\' not in raw and raw.count(b'"valid_until"') == 1):
-                until = core._number(float(token))
+        for endpoint, raw, token, observed in _cached_rows(conn, identity, window, fields):
+            until = _time_hint(raw, b'"valid_until"', token)
+            if poll_at is not None and until is not None:
+                # A possible future observation must reach _matches even if
+                # its deadline cannot win. Only an in-scope one blocks an ETag.
+                checked = _time_hint(raw, b'"checked_at"', observed)
+                if checked is None or checked > poll_at:
+                    until = None
             if until is None or until > valid_after:
                 ranked.append((-(until or math.inf), members[endpoint], endpoint))
     ranked.sort()
@@ -408,11 +423,10 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         # Older keys can have several jobs per endpoint. Let the shared
         # reader resolve their recency before comparing any deadlines.
         unique = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
-        # Polls must also notice future observations among losing addresses.
         ranked = None
-        if (unique and poll is None and sqlite3.sqlite_version_info >= (3, 38)
-                and len(members) >= max(400, args.want * 4)):
-            ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout)
+        if (unique and sqlite3.sqlite_version_info >= (3, 38) and len(members) >= max(400, args.want * 4)):
+            ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
+                                     poll_at=now if poll is not None else None)
             candidates = [row[2] for row in ranked]
         else:
             candidates = list(members)

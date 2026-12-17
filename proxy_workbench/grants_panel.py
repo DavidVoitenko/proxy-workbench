@@ -1,14 +1,17 @@
 """Desktop owner review for restrictions on this VPN preview's live subscriptions."""
 from __future__ import annotations
 
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
 import hashlib
 import hmac
+import os
 import re
 import secrets
+import sys
 import time
 
-from . import grant_hours, vpn_grants, vpn_subscription
+from . import device_bundle_check, grant_hours, vpn_distribution, vpn_grants, vpn_subscription
 from .vpn_exits import VpnError
 
 
@@ -145,17 +148,113 @@ def _selected(rows, ids):
     return tuple(rows[key] for key in ids)
 
 
+def _pin_supported():
+    return sys.platform in ('darwin', 'linux') and os.getuid() == os.geteuid() != 0
+
+
 def _refresh_row(served, expiry, report):
     settings = served.refresh
     result, stamp = served.last_result or (None, None)
     return dict(id=served.grant_id, kind=served.kind, expires_at=int(expiry),
                 credentials=served.credentials, restricted=served.policy_digest is not None,
-                country_routed=served.country_plan is not None,
+                country_routed=served.country_plan is not None, pinned=served.binding is not None,
+                can_pin=served.kind == 'clash' and _pin_supported() and not served.direct_options(),
                 members=[key[0][-10:] for key in served.identities], last_members=list(served.last_members),
                 positions=list(settings.positions), limit=settings.limit,
                 hours=settings.hours, revision=settings.revision, client=served.client_summary(),
                 attempt=report.snapshot(), result=result, at=stamp, checked_at=served.last_checked_at,
                 sent_at=served.last_sent_at, pending=served.last_revision != settings.revision)
+
+
+@dataclass(frozen=True, repr=False)
+class _PinReview:
+    ticket: str
+    key: str
+    revision: int
+    delivery: str | None
+    wall: float
+    mono: float
+    confirmation: str
+    minimum: str
+    installation: tuple
+
+
+def _pin(preview, payload):
+    """The browser selects only a live grant. The installation belongs to Desktop."""
+    applying = payload['action'] == 'pin-apply'
+    fields = {'action', 'id', 'revision'}
+    if applying:
+        fields.update(('ticket', 'confirm'))
+        if (payload.get('confirm') is not True or type(payload.get('ticket')) is not str
+                or not _TICKET.fullmatch(payload['ticket'])):
+            raise VpnError('confirmation_required')
+    if set(payload) != fields or type(payload['revision']) is not int:
+        raise VpnError('invalid_request')
+    key = vpn_grants._grant_id(payload['id'])
+    if not _pin_supported():
+        raise VpnError('check_unavailable')
+    owner, desk = preview.subscriptions, preview.desk
+    delivery = preview.delivery.state()['revision']
+    review = None
+
+    @contextmanager
+    def scope():
+        # Never retain any of the three locks across a validator subprocess.
+        with ExitStack() as stack:
+            for lock in (preview.lock, owner._lock, desk.lock):
+                if not lock.acquire(blocking=False):
+                    raise VpnError('busy')
+                stack.callback(lock.release)
+            _live(preview, delivery)
+            if owner is not preview.subscriptions or not preview.delivery.permits_delivery():
+                raise VpnError('preview_expired')
+            if desk.running or desk.sync.busy:
+                raise VpnError('busy')
+            share = preview.share
+            if (share.ready != 'ready' or share.settings is None or not share.accepts(key)
+                    or key not in owner._https_only):
+                raise VpnError('not_active')
+            served = next((item for item in owner._served.values() if item.grant_id == key), None)
+            if not served or served.kind != 'clash' or served.direct_options():
+                raise VpnError('invalid_kind')
+            if served.refresh.revision != payload['revision']:
+                raise VpnError('plan_changed')
+            share.settings.context()
+            if review is not None:
+                if vpn_distribution.resolve_pinned(desk.path.parent) != review.installation:
+                    raise VpnError('plan_changed')
+                if (review.delivery != delivery or not 0 <= preview._now() - review.wall < _TTL
+                        or not 0 <= time.monotonic() - review.mono < _TTL):
+                    raise VpnError('preview_expired')
+            _live(preview, delivery)
+            yield served
+
+    with scope() as served:
+        if applying:
+            review = owner._pin_review
+            if (review is None or review.key != key or review.revision != payload['revision']
+                    or not hmac.compare_digest(review.ticket, payload['ticket'])):
+                raise VpnError('preview_expired')
+            owner._pin_review = None
+            installation, minimum = review.installation, review.minimum
+        else:
+            owner._pin_review = None
+            installation = vpn_distribution.resolve_pinned(desk.path.parent)
+            minimum = served.client_summary()['minimum']
+        binary, digest, tag = installation
+        pin = device_bundle_check.Pin(str(binary), digest)
+        if not applying:
+            plan = owner.rollover_client(key, pin=pin, version=tag[1:], minimum=minimum)
+            _live(preview, delivery)
+            ticket = secrets.token_hex(32)
+            owner._pin_review = _PinReview(ticket, key, plan['revision'], delivery, preview._now(),
+                                           time.monotonic(), plan.pop('confirmation'), minimum, installation)
+            return dict(ok=True, plan=plan, ticket=ticket, valid_seconds=_TTL,
+                        declared=served.client_summary()['version'])
+
+    result = owner.rollover_client(key, pin=pin, version=tag[1:], minimum=minimum,
+                                   confirm=review.confirmation, _scope=scope)
+    return dict(ok=True, **result)
 
 
 def _refresh(preview, payload, revision):
@@ -320,6 +419,8 @@ def handler(app, payload):
         raise VpnError('disabled')
     if type(payload) is not dict:
         raise VpnError('invalid_request')
+    if payload.get('action') in ('pin-preview', 'pin-apply'):
+        return _pin(preview, payload)
     if payload == {'action': 'hours-status'}:
         # A periodic read must not hold up issue, revoke, or a sleep/vault
         # interruption while the independent usage database is being read.

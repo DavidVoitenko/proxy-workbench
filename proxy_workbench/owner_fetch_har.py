@@ -84,6 +84,7 @@ class Capture:
         self.fixture = None
         self.scope = scope
         self.paired = paired
+        self.session = False
         self.start = self.tls = self.secure = self.send = self.sent = self.headers = self.end = None
         self.request_size = -1
         self.version = ''

@@ -63,6 +63,14 @@ def pair_rules(rule, ipv4, ipv6, confirmation):
 
 PAIR_RESPONSE_BYTES = 128 * 1024
 
+# Exact wire values reserved for the paired HTTPS check. A family token
+# conveys no IP and must never be used for geography or IP comparisons.
+PEER_FAMILY = {4: b'proxy-workbench/peer-family/1 ipv4\n', 6: b'proxy-workbench/peer-family/1 ipv6\n'}
+
+
+def peer_family(body):
+    return next((version for version, token in PEER_FAMILY.items() if body == token), None)
+
 
 class _LimitedResponse:
     """Bound even chunk framing and headers before the HTTP reader sees them."""

@@ -229,6 +229,88 @@ use [har-compare](#record-one-private-har).
   `0600` and a single link. Use local paths without symlinks or `..` in
   directories you own that others cannot write to.
 
+## Look up the latest delivery in a private session
+
+Use a session to check which running group listener delivered your last
+signed GET to the configured test page. Follow the [local recording setup](#record-and-compare-with-the-local-client)
+and export `PROXY_WORKBENCH_FETCH_FEEDBACK=1` before starting Desktop.
+Optionally enable [exit tags](#match-an-exit-to-a-receipt) if the service
+reports its connection peer. No raw address permission is needed.
+
+Record one GET and keep the session file private. The second command
+reads the card on Desktop without contacting the site.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --output first.har --save-session first.session
+
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --session-file first.session
+~~~
+
+Check `status`, `bytes` and `expires_in` (remaining seconds). The
+`listener_tag` identifies the same listener run within this session.
+An optional `exit_tag` describes the address the service reported for
+this specific response. A missing, invalid or duplicate header gives
+no exit tag. Neither tag identifies an individual upstream proxy or
+guarantees that the next request will use the same exit.
+
+Only if you want another authorized GET, continue with the latest file
+and two new filenames. Keep the same page, group, running listener,
+country selection, signing configuration and preset.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --output second.har \
+  --session-file first.session --save-session second.session
+~~~
+
+- A complete 2xx without a pause creates a card for 120 seconds. Each
+  continuation replaces the previous card and starts a fresh interval.
+  An older file can still read the latest card with `current:false`
+  and exit 1. Only the current file can continue or report.
+- Desktop retires the prior card before trying the transfer. A failure,
+  refusal or pause leaves no replacement. An available HAR is still saved
+  for review with `session_saved:false` and exit 1. On exit 2 check the
+  error and pause before proceeding. A file error can leave a HAR alone.
+- The new session file contains only a random session key and the delivery
+  ID. Both stay out of the HAR, console summary and signed GET. The same
+  private file rules apply as for HAR. Keep earlier files private as well.
+  Sessions share the 32 most recent live slots with receipts. Eviction,
+  Desktop restart or an accepted report invalidates the affected files.
+  Use single recordings without timeline, comparison, fixture or repeat flags.
+
+If the latest completed response indicates an availability problem, report
+it once using the matching file. This command makes no GET.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --session-file second.session --report-unavailable
+~~~
+
+Honor the full HTTP `Retry-After`. The [existing pause](#report-an-incomplete-response)
+applies to the configured HTTPS origin for at least 300 seconds, including
+other pages and groups for that origin in this data folder. Longer service
+deadlines remain in effect. Reporting never rotates, replaces or bans a proxy.
+
+### Session requests from local scripts
+
+Use the same authenticated loopback `POST /api/fetch` for every operation.
+Keep secrets in private request bodies and responses. A session key alone
+cannot authorize a POST.
+
+1. Add `"save_session":true` to a `record_har:true` request with a named
+   preset. Success wraps the private HAR under `recording`, alongside
+   `client_session` and `delivery`. Save the key and `delivery.delivery_id`
+   together. A recording without a card retains the usual top-level `log`.
+2. Send only `{"client_session":"<key>"}` to read the latest card. Compare
+   its `delivery_id` with the one from your recording before acting.
+3. To continue, add both `client_session` and `delivery_id` to the request
+   from step 1. To report instead, send only
+   `{"client_session":"<key>","delivery_id":"<id>","feedback":"unavailable"}`.
+   An expired key, mismatched delivery or stale report returns HTTP 403.
+   The server accepts neither a caller-supplied route nor a feedback target URL.
+
 ## Repeat one recorded GET
 
 To check the same page again, choose a private HAR made by
@@ -630,7 +712,7 @@ This setting is off by default. It affects only the signed GET service.
 Workbench keeps up to 32 live receipt hashes in memory, each with its
 expiration, scope digest, listener digest when available, site status
 and [optional exit tag](#match-an-exit-to-a-receipt).
-A successful report invalidates all outstanding receipts. They cannot
+A successful report invalidates all outstanding receipts and sessions. They cannot
 be used after restart. A receipt does not replace caller authentication.
 A report never issues another GET, selects a different address, changes
 the pool or discloses an upstream credential. The stored pause follows
@@ -669,7 +751,7 @@ For example, the third incomplete report for this route can return
   reports omitted diagnostics. `interrupted_reads` counts separately
   observed failures while reading the body of a 2xx response,
   including truncation and timeouts. Only requests with
-  `request_receipt:true` contribute. A failed transfer issues no receipt.
+  `request_receipt:true` contribute to the interrupted read count. A failed transfer issues no receipt.
 - Counts cover the last 30 minutes for the same HTTPS origin and the
   same run of the approved group listener. Desktop keeps at most 32
   reports and 32 interrupted reads in memory across listeners. A late

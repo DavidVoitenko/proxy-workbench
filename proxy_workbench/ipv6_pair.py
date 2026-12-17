@@ -25,7 +25,8 @@ _COLUMNS = ('ipv4', 'ipv6')
 
 
 def _parser():
-    parser = reference_store._Parser(prog='proxy-workbench ipv6-pair', description=__doc__, allow_abbrev=False)
+    parser = reference_store._Parser(prog='proxy-workbench ipv6-pair', description=__doc__, allow_abbrev=False,
+                                     epilog='To run your own peer-family endpoint, see ipv6-pair serve-echo --help.')
     parser.add_argument('--data', required=True, help='Existing local data directory for denylist.txt')
     parser.add_argument('--input', required=True, help=f'Private proxy file, one access per line (1–{MAX_ROWS})')
     parser.add_argument('--target', required=True, help='Your HTTPS URL without credentials or query')
@@ -36,7 +37,7 @@ def _parser():
     parser.add_argument('--trust-proxies', action='store_true', required=True,
                         help='Confirm you trust and are authorized to use every access for two GETs')
     parser.add_argument('--target-echo', action='store_true',
-                        help='Your target reports the client IP. Compare its family with each pinned destination')
+                        help='Compare the reported client IP or peer family with each pinned destination')
     return parser
 
 
@@ -158,6 +159,11 @@ def _run(args):
 
 
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == 'serve-echo':
+        from . import ipv6_pair_echo
+        return ipv6_pair_echo.main(argv[1:])
     try:
         report = _run(_parser().parse_args(argv))
     except (ValueError, OSError, sqlite3.Error, personal.PersonalError, secrets.SecretError,

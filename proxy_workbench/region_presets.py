@@ -198,12 +198,16 @@ def _filename(payload, raw):
     return f"{payload['revision']:016d}-{hashlib.sha256(raw).hexdigest()}.json"
 
 
-def _stored(path, public_key):
+def _stored_release(path, public_key):
     raw = _read(path)
     payload = _verified(raw, public_key)
     if path.name != _filename(payload, raw):
         raise PresetError('invalid_store')
-    return payload
+    return raw, payload
+
+
+def _stored(path, public_key):
+    return _stored_release(path, public_key)[1]
 
 
 def install(data, path, public_key, *, confirmed=False, now=None):
@@ -248,11 +252,13 @@ def _install_lock(folder, *, blocking):
     return exclusive_lock(lock, blocking=blocking)
 
 
-def _publish(data, raw, payload, public_key, now, *, updating=False):
+def _publish(data, raw, payload, public_key, now, *, updating=False, expected_previous=None):
     try:
         folder = _directory(data, create=True)
         with _install_lock(folder, blocking=not updating):
             current = _latest(folder)
+            if expected_previous is not None and (current.name if current else '') != expected_previous:
+                raise PresetError('plan_changed')
             if current is not None:
                 # An expired release still sets the revision floor.
                 previous = _stored(current, public_key)
@@ -416,7 +422,7 @@ def _watch(args):
     return 0
 
 
-def show(data, country, public_key, *, language='en', now=None):
+def show(data, country, public_key, *, language='en', now=None, release_sha256=None):
     """Review all check settings and one localized warning without applying them."""
     if type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country):
         raise PresetError('invalid_country')
@@ -429,6 +435,9 @@ def show(data, country, public_key, *, language='en', now=None):
         if path is None:
             raise PresetError('not_installed')
         payload = _current(_stored(path, public_key), _clock(now))
+        if release_sha256 is not None and (type(release_sha256) is not str
+                                           or path.stem.split('-')[1] != release_sha256.lower()):
+            raise PresetError('release_digest_mismatch')
         if path != _latest(folder):
             raise PresetError('revision_changed')
     except PresetError:
@@ -445,11 +454,110 @@ def show(data, country, public_key, *, language='en', now=None):
     return result
 
 
-def select(data, country, public_key, *, confirmed=False, language='en', now=None):
+def select(data, country, public_key, *, confirmed=False, language='en', now=None, release_sha256=None):
     """Return reviewed settings after explicit approval and fresh verification."""
     if confirmed is not True:
         raise PresetError('confirmation_required')
-    return show(data, country, public_key, language=language, now=now)
+    return show(data, country, public_key, language=language, now=now, release_sha256=release_sha256)
+
+
+def _dns_details(payload, raw, country, key):
+    if not re.fullmatch('[a-zA-Z]{2}', country):
+        raise PresetError('invalid_country')
+    code = country.upper()
+    item = payload['countries'].get(code)
+    if item is None:
+        raise PresetError('country_unavailable')
+    if 'dns_lab' not in item:
+        raise PresetError('dns_reference_unavailable')
+    return dict(**_summary(payload), country=code, **item,
+                publisher_sha256=hashlib.sha256(bytes.fromhex(key)).hexdigest(),
+                release_sha256=hashlib.sha256(raw).hexdigest())
+
+
+def _export_dns(args, data):
+    from .corporate_bundle import local_path, publish_private_file
+
+    folder = _directory(data)
+    with _install_lock(folder, blocking=False):
+        path = _latest(folder)
+        if path is None:
+            raise PresetError('not_installed')
+        raw, payload = _stored_release(path, args.public_key)
+        _current(payload, _clock(None))
+        if payload['revision'] != args.revision:
+            raise PresetError('revision_changed')
+        result = _dns_details(payload, raw, args.country, args.public_key)
+        try:
+            target = local_path(args.output)
+            for managed in (folder, data / 'dns-lab'):
+                if managed.exists() and os.path.samefile(target.parent, managed):
+                    raise PresetError('output_unavailable')
+            publish_private_file(target, raw)
+        except PresetError:
+            raise
+        except FileExistsError:
+            raise PresetError('output_exists') from None
+        except (ValueError, OSError, NotImplementedError):
+            raise PresetError('output_unavailable') from None
+    return dict(result, status='exported')
+
+
+def _import_dns(args, data):
+    """Review exactly one release. Bind consent to both the candidate and the local revision floor."""
+    from .corporate_bundle import local_path
+
+    raw = _read(local_path(args.file))
+    if hashlib.sha256(raw).hexdigest() != args.sha256.lower():
+        raise PresetError('release_digest_mismatch')
+    payload = _current(_verified(raw, args.public_key), _clock(None))
+    result = _dns_details(payload, raw, args.country, args.public_key)
+    try:
+        current = _latest(_directory(data))
+    except PresetError as error:
+        if error.code != 'not_installed':
+            raise
+        current = None
+    previous = _stored(current, args.public_key) if current else None
+    if previous:
+        if payload['revision'] < previous['revision']:
+            raise PresetError('revision_not_newer')
+        if payload['revision'] == previous['revision']:
+            if current.name != _filename(payload, raw):
+                raise PresetError('revision_conflict')
+            return dict(result, status='unchanged')
+
+    before = previous['countries'] if previous else {}
+    after = payload['countries']
+    result.update(previous_revision=previous and previous['revision'],
+                  previous_dns_lab=before.get(result['country'], {}).get('dns_lab'),
+                  added=sorted(after.keys() - before.keys()), removed=sorted(before.keys() - after.keys()),
+                  changed=sorted(code for code in before.keys() & after.keys() if before[code] != after[code]))
+    baseline = current.name if current else ''
+    plan = json.dumps(['region-dns-import-v1', str(data), baseline, result], sort_keys=True).encode()
+    preview = hashlib.sha256(plan).hexdigest()
+    if args.confirm_import is None:
+        return dict(result, status='preview', preview_sha256=preview)
+    if args.confirm_import.lower() != preview:
+        raise PresetError('plan_changed')
+    published = _publish(data, raw, payload, args.public_key, None, updating=True, expected_previous=baseline)
+    if 'warning' in published:
+        result['storage_warning'] = published['warning']
+    return dict(result, status=published['status'])
+
+
+def _transfer_dns(args):
+    from .corporate_bundle import local_path
+
+    try:
+        data = local_path(args.data)
+        if args.command == 'export-dns':
+            return _export_dns(args, data)
+        return _import_dns(args, data)
+    except PresetError:
+        raise
+    except (OSError, ValueError, RuntimeError):
+        raise PresetError('storage_error') from None
 
 
 def sign(path, output, public_key):
@@ -497,15 +605,22 @@ def _parser() -> argparse.ArgumentParser:
     signer.add_argument('--output', required=True)
     signer.add_argument('--public-key', required=True)
     signer.add_argument('--key-stdin', required=True, action='store_true')
-    for name in ('verify', 'install', 'show', 'select', 'update'):
+    for name in ('verify', 'install', 'show', 'select', 'update', 'export-dns', 'import-dns'):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument('--public-key', required=True, help='Independent Ed25519 public key in hex')
-        if name in ('verify', 'install'):
+        if name in ('verify', 'install', 'import-dns'):
             command.add_argument('file')
         if name != 'verify':
             command.add_argument('--data', required=True)
-        if name in ('show', 'select'):
+        if name in ('show', 'select', 'export-dns', 'import-dns'):
             command.add_argument('--country', required=True)
+        if name == 'export-dns':
+            command.add_argument('--revision', type=int, required=True, help='reviewed installed revision')
+            command.add_argument('--output', required=True, help='new local file for the complete signed release')
+        if name == 'import-dns':
+            command.add_argument('--sha256', required=True, help='independently approved release_sha256')
+            command.add_argument('--confirm-import', metavar='HEX', help='install the exact preview_sha256 plan')
+        if name in ('show', 'select'):
             command.add_argument('--language', choices=_LANGUAGES, default='en')
         if name == 'update':
             origin = command.add_mutually_exclusive_group(required=True)
@@ -525,6 +640,8 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         if args.command == 'sign':
             result = sign(args.file, args.output, args.public_key)
+        elif args.command in ('export-dns', 'import-dns'):
+            result = _transfer_dns(args)
         elif args.command == 'verify':
             result = verify(args.file, args.public_key)
         elif args.command == 'install':

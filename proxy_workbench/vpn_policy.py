@@ -478,6 +478,13 @@ def main(argv=None):
         action = controls.add_parser(operation, allow_abbrev=False)
         action.add_argument('--profile', required=True)
         action.add_argument('--team-id', required=True)
+    service = commands.add_parser('windows-service', allow_abbrev=False,
+                                  help='Prepare the approval digest for the administrator-installed Windows tunnel')
+    service.add_argument('--profile', type=Path, required=True, help='Exact private Windows default-route export')
+    service.add_argument('--output', type=Path, required=True, help='New approval directory')
+    service.add_argument('--arch', choices=('amd64', 'arm64'), required=True)
+    service.add_argument('--confirm-owner', action='store_true', required=True)
+    service.add_argument('--confirm', help='Write only the approved digest, without credentials')
     mac = commands.add_parser('macos-service', allow_abbrev=False,
                               help='Check a macOS profile and prepare launchd files. Never installs or starts')
     mac.add_argument('--profile', type=Path, required=True, help='Exact macos-personal-default-tun.yaml')
@@ -539,6 +546,11 @@ def main(argv=None):
         command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
     try:
         args = parser.parse_args(argv)
+        if args.command == 'windows-service':
+            from . import vpn_windows_service
+            print(json.dumps(vpn_windows_service.prepare(args.profile, args.output, args.arch,
+                             confirm_owner=args.confirm_owner, confirm=args.confirm)))
+            return 0
         if args.command == 'macos-service':
             from . import vpn_macos_service
             plan = vpn_macos_service.plan(args.profile, args.output, args.data,

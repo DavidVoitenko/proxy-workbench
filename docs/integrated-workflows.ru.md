@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- [Установленный туннель Windows](vpn-preview.ru.md#установленная-служба-windows) управляется через системную службу. На Mac проверены сборка и элементы управления с имитацией диспетчера. Независимой защиты WFP нет.
+- Для [проверки семейств IP](personal-history.md#run-the-temporary-family-echo-on-your-server) есть временный ответчик. В Desktop можно [закрепить локальный Mihomo](vpn-subscription.md#check-the-installed-mihomo-core-from-desktop) для согласованного устройства.
+- [Browser Use](mcp-status.md#browser-use) проверяет один разрешённый адрес, [ProxyBroker](proxybroker.md#stream-a-collection-to-several-consumers) поддерживает несколько читателей, [сессия доставки](owner-fetch.md#look-up-the-latest-delivery-in-a-private-session) позволяет узнать итог последнего запроса.
+- [Согласуйте загрузку с зеркал в Desktop](update-mirrors.md#download-in-desktop), [перенесите подписанные региональные параметры](region-presets.md#transfer-a-signed-dns-reference-to-another-computer) или [проверьте состояние после прерванного отката LXC](proxmox.md#если-обновление-прервалось).
 - [Результаты личных узлов](personal-nodes.md#see-live-results-and-continue-a-stopped-check) можно показать в общей таблице. Проверка после остановки продолжится с оставшихся строк после нового подтверждения. В Linux отдельное согласие разрешает [возвращать запущенный туннель](vpn-preview.ru.md#восстановление-после-потери-сети) после смены сетевого интерфейса.
 - В результатах доступны [точные интервалы прямого контроля](control-intervals.md), а в CLI — [сравнение сохранённых DNS-ответов](target-health.md#compare-saved-dns-answers).
 - В Desktop подключены [повторная проверка совпадений Scrapoxy](migration-from-scrapoxy.md#повторная-проверка-совпавших-записей), [подбор кандидатов на замену](provider-replacement.md#rank-webshare-proposals-in-desktop) и [Windows Kerberos](corporate-pac.md#windows-kerberos-в-desktop). После потери ответа Webshare [сверьте добавление IP](provider-allowlist.md#recover-an-interrupted-home-addition).

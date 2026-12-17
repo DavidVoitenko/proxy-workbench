@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, asynccontextmanager, closing, contextmanager
 from dataclasses import dataclass, replace
 import hashlib
@@ -420,6 +421,102 @@ def _read_source(file, source, *, evidence=False):
         return json.dumps(scope, sort_keys=True, allow_nan=False).encode(), rows
 
 
+class _CollectionView:
+    """One read transaction. Use quick-find admission on short canonical ranges."""
+
+    def __init__(self, wb, source):
+        from . import jobs, proxytool, quick_find
+
+        self.wb = wb
+        self.args = SimpleNamespace(collection=source.collection, profile=source.profile,
+                                    profile_revision=source.profile_revision, protocol='all')
+        wb.conn.execute('BEGIN')
+        try:
+            _, _, config, _, self.minimum = quick_find._search_profile(wb, self.args)
+            self.identity = core.Scope(source.collection, source.profile, source.profile_revision,
+                                       proxytool.snapshot_network(config))
+            _RevisionGuard(source.collection_revision).unchanged(wb, self.identity)
+            self.policy, self.denylist = quick_find._policy(wb, config, self.minimum)
+        except (quick_find.Refusal, jobs.Validation):
+            raise BrokerError('scope_unavailable') from None
+        self.at = wb.clock()
+        self.targets = config['targets']
+
+    def read(self, size, after=None, bounds=None):
+        from . import quick_find
+
+        members, selected = quick_find._cached_candidates(
+            self.wb.conn, self.args, (), None, size, after=after, added_by=self.at, bounds=bounds)
+        if not members:
+            return {}, []
+        window = (','.join('?' * len(members)), tuple(members))
+        # The scoped reader also resolves older databases with multiple jobs per endpoint.
+        items = quick_find._matches(
+            self.wb, self.identity, selected, self.policy, self.denylist, self.minimum, self.at, window,
+            include_latency=True, type_evidence=lambda row: _checked_types(row, self.targets))
+        rows = [_proxy(item['proxy'], item['country'], item['checked_at'], item['valid_until'],
+                       item.get('latency_ms'), item['checked_types'])
+                for item in items if item['proxy'].partition(':')[0].upper() in _TYPES]
+        return members, rows
+
+
+class _CollectionReader:
+    """Keep the launch snapshot and its SQLite connection on one worker."""
+
+    def __init__(self, source):
+        self.source = source
+        self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='broker-read')
+        self.stack = ExitStack()
+        self.view = None
+
+    def pin(self):
+        if self.view is None:
+            wb = self.stack.enter_context(_database(self.source.data))
+            try:
+                self.view = _CollectionView(wb, self.source)
+            except BrokerError:
+                raise
+            except Exception:
+                raise BrokerError('invalid_database') from None
+
+    def close(self):
+        # Serialize closure after an in-flight batch even if its awaiter was cancelled.
+        closed = self.worker.submit(self.stack.close)
+        self.worker.shutdown(wait=False)
+        return closed
+
+    def _batch(self, after, size):
+        try:
+            self.pin()
+            members, rows = self.view.read(size, after)
+            # Launch approval is an upper bound. Recheck the same range against
+            # current membership, access, revision, policy and observed evidence.
+            with _database(self.source.data) as wb:
+                current = _CollectionView(wb, self.source)
+                if not members:
+                    return None, []
+                first, last = next(iter(members)), next(reversed(members))
+                _, fresh = current.read(size, bounds=(first, last))
+            allowed = set(fresh)
+            rows = [row for row in rows if row in allowed]
+            rows.sort(key=lambda row: (-row.valid_until, str(row)))
+            return members[last] if len(members) == size else None, rows
+        except BrokerError:
+            raise
+        except Exception:
+            raise BrokerError('invalid_database') from None
+
+    async def batches(self):
+        after, remaining = None, 5000
+        while remaining:
+            size = min(64, remaining)
+            after, rows = await asyncio.wrap_future(self.worker.submit(self._batch, after, size))
+            yield rows
+            if after is None:
+                break
+            remaining -= size
+
+
 def _check_source(file, source, confirm_owner):
     if (file is None) == (source is None) or source is not None and type(source) is not PrivateCollection:
         raise BrokerError('invalid_source')
@@ -732,18 +829,96 @@ def _summary(rows):
                 with_latency=sum(row.avg_resp_time is not None for row in rows))
 
 
-class _QueueStats:
+class _QueueProducer:
+    """One running call per broker, with one completion marker per consumer."""
+
     _stats = None
+    _producer = None
+
+    def _set_consumers(self, consumers, personal):
+        # Even with no readers left, stop/cancel must fit every end marker
+        # without spawning a background task or waiting for more queue space.
+        if (type(consumers) is not int or not 1 <= consumers <= 100
+                or self.queue.maxsize > 0 and consumers > self.queue.maxsize
+                or personal and consumers != 1):
+            raise BrokerError('invalid_consumers')
+        self._consumers = consumers
+
+    def _withdraw(self):
+        # Only the dedicated queue's pending items belong to this producer.
+        # A marker that has already reached its consumer must not be repeated.
+        while not self.queue.empty():
+            if self.queue.get_nowait() is None:
+                self._sent -= 1
+            self.queue.task_done()
+        for _ in range(self._sent, self._consumers):
+            self.queue.put_nowait(None)
+
+    async def _run(self, publish):
+        if self._producer is not None or not self.queue.empty():
+            raise BrokerError('queue_busy')
+        self._stats = None
+        self._counts = _summary(())
+        self._sent = 0
+
+        async def produce():
+            if self._loop is not None and self._loop is not asyncio.get_running_loop():
+                raise BrokerError('wrong_loop')
+            cursor = await publish()
+            for _ in range(self._consumers):
+                await self.queue.put(None)
+                self._sent += 1
+            self._stats = self._counts
+            return cursor
+
+        self._producer = asyncio.create_task(produce())
+        try:
+            return await self._producer
+        except asyncio.CancelledError:
+            self._withdraw()
+            if asyncio.current_task().cancelling():
+                raise
+        except Exception:
+            self._withdraw()
+            raise
+        finally:
+            self._producer = None
 
     async def _deliver(self, rows):
-        delivered = []
+        counts = self._counts
         for row in rows:
             if await _put_fresh(self.queue, row):
-                delivered.append(row)
+                counts['selected'] += 1
+                counts['by_scheme'][row.scheme] += 1
+                counts['by_country'][row.geo.code or 'unknown'] += 1
+                counts['with_latency'] += row.avg_resp_time is not None
             # Even an unbounded consumer must have an opportunity to stop.
             await asyncio.sleep(0)
-        await self.queue.put(None)
-        self._stats = _summary(delivered)
+
+    async def _stream(self, reader, protocols, regions, limit, maximum, selection, strict, *,
+                      launch=None, fastest=False, destination=None, format=None):
+        ordered = fastest or destination is not None
+        collected = []
+        remaining = limit or personal.MAX_ROWS
+        async for rows in reader.batches():
+            if ordered:
+                # A global order and atomic file publication require the full selection.
+                collected.extend(rows)
+                collected.sort(key=lambda row: (-row.valid_until, str(row)))
+                del collected[personal.MAX_ROWS:]
+                continue
+            rows = (row for row in rows if _selected(row, launch) and _selected(row, self._providers))
+            matches = _matches(rows, protocols, regions, remaining, maximum, False, selection, strict=strict)
+            await self._deliver(matches)
+            remaining = (limit or personal.MAX_ROWS) - self._counts['selected']
+            if not remaining:
+                return
+        if ordered:
+            rows = (row for row in collected if _selected(row, launch) and _selected(row, self._providers))
+            matches = _matches(rows, protocols, regions, remaining, maximum, fastest, selection, strict=strict)
+            if destination:
+                await asyncio.to_thread(_save, destination, _render(matches, format))
+            await self._deliver(matches)
 
     def show_stats(self, verbose=False, **options):
         """Print aggregate counts for the most recent completed find or grab."""
@@ -758,11 +933,12 @@ class _QueueStats:
         print(json.dumps(self._stats if verbose else dict(selected=self._stats['selected']), sort_keys=True))
 
 
-class Broker(_QueueStats):
+class Broker(_QueueProducer):
     """One local producer. Consume the supplied asyncio.Queue through its None marker."""
 
     def __init__(self, queue=None, timeout=8, max_conn=200, max_tries=3, judges=None, providers=None,
-                 verify_ssl=False, loop=None, *, file=None, app=None, source=None, confirm_owner=False):
+                 verify_ssl=False, loop=None, *, file=None, app=None, source=None, confirm_owner=False,
+                 consumers=1):
         _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
                         personal=app is not None, streams=app is not None and queue is not None)
         if queue is None and app is None:
@@ -779,6 +955,7 @@ class Broker(_QueueStats):
         self._max_conn = max_conn
         self._loop = loop
         self.queue = queue
+        self._set_consumers(consumers, app is not None)
         self.file = file
         self._app = app
         self._lease = None
@@ -790,13 +967,25 @@ class Broker(_QueueStats):
         """Return the next cursor after the queue marker, or None when complete."""
         if self._app is not None:
             raise BrokerError('file_required')
-        self._stats = None
-        try:
-            if self._loop is not None and self._loop is not asyncio.get_running_loop():
-                raise BrokerError('wrong_loop')
+
+        async def publish():
             if post is not False or dnsbl is not None:
                 raise BrokerError('unsupported_mode')
             destination = _destination(outfile, format, page_size)
+            if (self._source is not None and page_size is None and cursor is None
+                    and sort is None and destination is None):
+                if type(limit) is not int or not 0 <= limit <= personal.MAX_ROWS:
+                    raise BrokerError('invalid_limit')
+                protocols = _protocols(types, strict, self._source)
+                regions = _codes(countries, countries=True)
+                maximum, _ = _latency_options(max_latency_ms, sort)
+                selection = await asyncio.to_thread(_addresses, data)
+                reader = _CollectionReader(self._source)
+                try:
+                    await self._stream(reader, protocols, regions, limit, maximum, selection, strict)
+                finally:
+                    await asyncio.shield(asyncio.wrap_future(reader.close()))
+                return None
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
                 max_latency_ms=max_latency_ms, sort=sort, data=data, strict=strict, providers=self._providers)
@@ -804,16 +993,27 @@ class Broker(_QueueStats):
                 # Publish before queue delivery, so an output failure releases no rows.
                 await asyncio.to_thread(_save, destination, _render(rows, format, page_size, next_cursor))
             await self._deliver(rows)
-        except Exception:
-            await self.queue.put(None)
-            raise
-        return next_cursor
+            return next_cursor
 
-    # Legacy grab callers get the same verified subset, never unchecked rows.
-    grab = find
+        return await self._run(publish)
+
+    async def grab(self, *args, **options):
+        """Accept legacy grab(countries, limit) as well as Workbench scheme-first calls."""
+        if len(args) == 1 and 'countries' not in options or len(args) == 2 and type(args[1]) is int:
+            try:
+                _codes(args[0], countries=True)
+            except BrokerError:
+                pass
+            else:
+                if len(args) == 2:
+                    return await self.find(countries=args[0], limit=args[1], **options)
+                return await self.find(countries=args[0], **options)
+        return await self.find(*args, **options)
 
     def stop(self):
-        """End serve on this loop without stopping the owner's gateway."""
+        """End a queue producer or lease without stopping the owner's gateway."""
+        if self._producer is not None:
+            self._producer.cancel()
         if self._lease is not None:
             self._lease.close()
 
@@ -919,6 +1119,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
     closed = False
     approved_port = port
     make_broker = None
+    reader = None
     if app is not None:
         if file is not None or source is not None:
             raise BrokerError('invalid_source')
@@ -933,16 +1134,24 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         _check_source(file, source, confirm_owner)
         ceiling, ordered = _latency_options(max_latency_ms, sort)
         addresses = _addresses(data)
-        _, rows = _read_source(file, source, evidence=True)
-        now = time.time()
-        snapshot = tuple(row for row in rows if _selected(row, addresses) and row.checked_at <= now < row.valid_until
-                         and (ceiling is None or row.avg_resp_time is not None and row.avg_resp_time <= ceiling))
+        if source is not None:
+            reader = _CollectionReader(source)
+            try:
+                reader.worker.submit(reader.pin).result()
+            except BaseException:
+                reader.close().result()
+                raise
+        else:
+            _, rows = _read_source(file, source, evidence=True)
+            now = time.time()
+            snapshot = tuple(row for row in rows if _selected(row, addresses) and row.checked_at <= now < row.valid_until
+                             and (ceiling is None or row.avg_resp_time is not None and row.avg_resp_time <= ceiling))
     module = ModuleType('proxybroker')
     active = set()
 
-    class Broker(_QueueStats):
+    class Broker(_QueueProducer):
         def __init__(self, queue=None, timeout=8, max_conn=200, max_tries=3, judges=None, providers=None,
-                     verify_ssl=False, loop=None, **options):
+                     verify_ssl=False, loop=None, *, consumers=1, **options):
             _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
                             personal=approved_port is not None, streams=approved_port is not None and queue is not None)
             self._sync = queue is None and approved_port is not None
@@ -957,6 +1166,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             self._timeout = timeout
             self._max_conn = max_conn
             self.queue = queue
+            self._set_consumers(consumers, approved_port is not None)
             self._loop = loop
             self._producer = None
             self._server = None
@@ -965,61 +1175,43 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             if self._producer is not None or self._server is not None or not self.queue.empty():
                 raise BrokerError('queue_busy')
             if closed or sys.modules.get('proxybroker') is not module:
-                self.queue.put_nowait(None)
+                for _ in range(self._consumers):
+                    self.queue.put_nowait(None)
                 raise BrokerError('scope_closed')
             if self._loop is not None and self._loop is not asyncio.get_running_loop():
-                self.queue.put_nowait(None)
+                for _ in range(self._consumers):
+                    self.queue.put_nowait(None)
                 raise BrokerError('wrong_loop')
-
-        async def _publish(self, protocols, regions, limit, maximum, fastest, selection, strict, destination, format):
-            rows = snapshot
-            if source is not None:
-                # A long-running legacy script can outlive a membership or access change.
-                # Revalidate each call, but never expand the launch-time approval.
-                _, current = await asyncio.to_thread(_read_source, None, source, evidence=True)
-                approved = set(current)
-                rows = (row for row in snapshot if row in approved)
-            if self._providers is not None:
-                rows = (row for row in rows if _selected(row, self._providers))
-            matches = _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict)
-            if destination:
-                await asyncio.to_thread(_save, destination, _render(matches, format))
-            await self._deliver(matches)
 
         async def find(self, types=None, data=None, countries=None, post=False, strict=False, dnsbl=None,
                        limit=0, *, max_latency_ms=None, sort=None, outfile=None, format=None, **options):
             self._check_call()
-            self._stats = None
-            try:
+
+            async def publish():
                 if make_broker is not None or options or post is not False or dnsbl is not None:
                     raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
                 protocols, regions = _protocols(types, strict, source), _codes(countries, countries=True)
-                selection = _addresses(data)
+                selection = await asyncio.to_thread(_addresses, data)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
                 destination = _destination(outfile, format)
-            except BrokerError:
-                self.queue.put_nowait(None)
-                raise
+                if reader is not None:
+                    if ceiling is not None:
+                        maximum = min(ceiling, maximum) if maximum is not None else ceiling
+                    return await self._stream(reader, protocols, regions, limit, maximum, selection, strict,
+                                              launch=addresses, fastest=fastest or ordered,
+                                              destination=destination, format=format)
+                rows = (row for row in snapshot if _selected(row, self._providers))
+                matches = _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict)
+                if destination:
+                    await asyncio.to_thread(_save, destination, _render(matches, format))
+                await self._deliver(matches)
+
             active.add(self)
-            self._producer = asyncio.create_task(
-                self._publish(protocols, regions, limit, maximum, fastest, selection, strict, destination, format))
             try:
-                await self._producer
-            except BrokerError:
-                self.queue.put_nowait(None)
-                raise
-            except asyncio.CancelledError:
-                # Withdraw unclaimed rows so a full queue cannot block shutdown.
-                while not self.queue.empty():
-                    self.queue.get_nowait()
-                    self.queue.task_done()
-                self.queue.put_nowait(None)
-                if asyncio.current_task().cancelling():
-                    raise
+                return await self._run(publish)
             finally:
-                self._producer = None
                 active.discard(self)
 
         async def grab(self, countries=None, limit=0, *, types=None, **options):
@@ -1120,6 +1312,8 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             for name, item in reversed(modules.items()):
                 if sys.modules.get(name) is item:
                     del sys.modules[name]
+            if reader is not None:
+                reader.close().result()
 
 
 def _input_data(args):

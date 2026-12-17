@@ -34,7 +34,7 @@ def _reset(output):
         raise check.Refusal('storage_error') from None
 
 
-def _transfer(response, output, size, deadline, offset):
+def _transfer(response, output, size, deadline, offset=0):
     if 300 <= response.status < 400:
         raise check.Refusal('download_refused')
     mismatch = 'catalog_mismatch' if size is None else 'artifact_mismatch'
@@ -87,9 +87,11 @@ def _transfer(response, output, size, deadline, offset):
         raise check.Refusal(mismatch)
 
 
-def _download(sources, version, name, output, deadline, *, size=None):
+def _download(sources, version, name, output, deadline, *, size=None, guard=None):
     """Retry only unavailable objects. Never change the pinned catalog on failover."""
     for index, source in enumerate(sources):
+        if guard:
+            guard()
         provider, _, bucket = source.partition(':')
         resource = f'/{bucket}/proxy-workbench/desktop/v{version}/{name}'
         remaining = len(sources) - index
@@ -110,7 +112,7 @@ def _download(sources, version, name, output, deadline, *, size=None):
                 raise VpnError('download_failed') from None
 
 
-def _installer(sources, candidate, pin, artifact, stage, deadline):
+def _installer(sources, candidate, pin, artifact, stage, deadline, guard):
     """Only a signed target can select a reusable prefix. Never publish that file directly."""
     identity = hashlib.sha256(f'{pin}:{artifact.name}:{candidate.sha256}'.encode('ascii')).hexdigest()
     partial = stage.parent / f'.pwb-{identity}.part'
@@ -132,7 +134,8 @@ def _installer(sources, candidate, pin, artifact, stage, deadline):
                 raise check.Refusal('artifact_mismatch')
             output.seek(0, os.SEEK_END)
             try:
-                _download(sources, candidate.version, artifact.name, output, deadline, size=candidate.size)
+                _download(sources, candidate.version, artifact.name, output, deadline, size=candidate.size,
+                          guard=guard)
             except (VpnError, KeyboardInterrupt):
                 output.flush()
                 os.fsync(output.fileno())
@@ -203,10 +206,15 @@ def _request(version, pin):
     return name
 
 
-def _fetch(args):
-    sources = dist._sources(args.mirror)
+def _sources(mirrors):
+    sources = dist._sources(mirrors)
     if 'github' in sources:
         raise check.Refusal('invalid_mirrors')
+    return sources
+
+
+def _fetch(args, *, guard=None):
+    sources = _sources(args.mirror)
     version, public = args.fetch_version, args.publisher_key
     if not re.fullmatch('[a-fA-F0-9]{64}', public):
         raise check.Refusal('trusted_public_key_required')
@@ -221,7 +229,7 @@ def _fetch(args):
             deadline = dist.monotonic() + dist._DOWNLOAD_SECONDS
             catalog = root / _CATALOG
             with stage.write(catalog) as output:
-                _download(sources, version, _CATALOG, output, deadline)
+                _download(sources, version, _CATALOG, output, deadline, guard=guard)
             stage.check()
             stamp, payload = check._read_pointer(catalog, expected_sha256=args.confirm_sha256)
             selected, candidate = check._select_catalog(payload, public, require_newer=True)
@@ -229,7 +237,7 @@ def _fetch(args):
                 raise check.Refusal('version_mismatch')
             check._check_schema(candidate, db.SCHEMA_VERSION)
             artifact = root / name
-            _installer(sources, candidate, args.confirm_sha256, artifact, stage, deadline)
+            _installer(sources, candidate, args.confirm_sha256, artifact, stage, deadline, guard)
             stage.check()
             original = check._verify_package(artifact, candidate)
             # Authenticate the final on-disk catalog again after assembling the installer.
@@ -243,6 +251,8 @@ def _fetch(args):
                 raise check.Refusal('changed_during_check')
             check._require_unchanged(catalog, stamp)
             check._require_unchanged(artifact, original)
+            if guard:
+                guard()
     return dict(ok=True, code='update_fetched', version=version, artifact=name, size=candidate.size,
                 sha256=candidate.sha256, catalog_sha256=args.confirm_sha256, key_id=candidate.key_id,
                 publisher_verified=True, package_verified=True, applied=False)
@@ -312,24 +322,29 @@ def _publish(source, folder, candidate, pin, recheck):
     unchanged()
 
 
-def _trusted_paths(cache, data):
+def _trusted_paths(cache, data, *, creating=False):
     from . import desktop_updates as updates
 
     cache, data = dist._local(cache), dist._local(data)
     if cache == data or cache in data.parents or data in cache.parents:
         raise check.Refusal('unsafe_path')
-    dist._safe(cache.lstat(), directory=True)
+    if not creating or os.path.lexists(cache):
+        dist._safe(cache.lstat(), directory=True)
     info = data.lstat()
     dist._safe(info, directory=True, private=False)
     if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o022):
         raise check.Refusal('unsafe_permissions')
     key_path = data / updates.PUBLIC_KEY
     key_stamp, public = updates._read_key(key_path)
-    key_info = key_path.lstat()
-    dist._safe(key_info, private=False)
-    if os.name == 'posix' and (key_info.st_uid != os.geteuid() or key_info.st_mode & 0o022):
-        raise check.Refusal('unsafe_permissions')
+    _trusted_file(key_path)
     return cache, data, key_stamp, public
+
+
+def _trusted_file(path):
+    info = path.lstat()
+    dist._safe(info, private=False)
+    if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o022):
+        raise check.Refusal('unsafe_permissions')
 
 
 def _require_history(version, state_path):
@@ -338,6 +353,60 @@ def _require_history(version, state_path):
     highest = updates._load(state_path, strict=True)['highest']
     if highest and desktop.compare_versions(version, highest) < 0:
         raise check.Refusal('catalog_rollback')
+
+
+def _desktop_plan(data):
+    """Only local, independently saved values may authorize a mirror request."""
+    from . import desktop_updates as updates
+
+    _, data, key_stamp, public = _trusted_paths(_desktop_cache(), data, creating=True)
+    path = data / 'update-mirrors.json'
+    if not os.path.lexists(path):
+        raise check.Refusal('mirror_plan_required')
+    _trusted_file(path)
+    stamp, plan = check._read_pointer(path)
+    if (type(plan) is not dict or set(plan) != {'version', 'catalog_sha256', 'mirrors'}
+            or type(plan['version']) is not str or type(plan['catalog_sha256']) is not str):
+        raise check.Refusal('invalid_mirror_plan')
+    plan['mirrors'] = _sources(plan['mirrors'])
+    name = _request(plan['version'], plan['catalog_sha256'])
+    _require_history(plan['version'], dist._local(data / updates.STATE_NAME))
+    check._require_unchanged(path, stamp)
+    check._require_unchanged(data / updates.PUBLIC_KEY, key_stamp)
+    key_id = hashlib.sha256(bytes.fromhex(public)).hexdigest()
+    return dict(plan, artifact=name, key_id=key_id), public
+
+
+def desktop_download(data, approved, active):
+    """Preview offline or fetch the reviewed release and recheck the published cache."""
+    from argparse import Namespace
+
+    try:
+        with kit._errors('file_unavailable'):
+            plan, public = _desktop_plan(data)
+            if approved is None:
+                return plan
+
+            def guard():
+                active()
+                if _desktop_plan(data)[0] != approved:
+                    raise check.Refusal('changed_during_check')
+
+            if plan != approved:
+                raise check.Refusal('changed_during_check')
+            active()
+            args = Namespace(fetch_version=plan['version'], confirm_sha256=plan['catalog_sha256'],
+                             mirror=plan['mirrors'], publisher_key=public, cache=_desktop_cache())
+            fetched = _fetch(args, guard=guard)
+            guard()
+            result = _inspect_cache(data)
+            if any(result[key] != fetched[key] for key in result):
+                raise check.Refusal('changed_during_check')
+            return result
+    except (check.Refusal, VpnError) as exc:
+        return dict(code=str(exc))
+    except desktop.UpdateError:
+        return dict(code='invalid_manifest')
 
 
 def staged_digest(data, version):

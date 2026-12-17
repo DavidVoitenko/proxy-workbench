@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import json
 import os
 import re
@@ -34,9 +35,15 @@ def _parser():
                      epilog='Set PROXY_WORKBENCH_FETCH_URL and PROXY_WORKBENCH_FETCH_GROUP as on Desktop.')
     parser.add_argument('--port', required=True, type=int, help='trusted Desktop GUI port on 127.0.0.1')
     parser.add_argument('--header-file', required=True, help='private fetch.header file (mode 0600)')
-    parser.add_argument('--preset', required=True, help='named preset configured on Desktop')
+    parser.add_argument('--preset', help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
-    parser.add_argument('--output', required=True, help='new private HAR file')
+    parser.add_argument('--output', help='new private HAR file, required for a GET')
+    parser.add_argument('--save-session', metavar='FILE', action=_Selection,
+                        help='save a new private session file alongside one successful HAR')
+    parser.add_argument('--session-file', metavar='FILE', action=_Selection,
+                        help='read latest delivery locally, or continue with --save-session and a GET')
+    parser.add_argument('--report-unavailable', action='store_true',
+                        help='pause the service for the latest delivery in --session-file, without a GET')
     source = parser.add_mutually_exclusive_group()
     source.add_argument('--before', help='compare with an earlier private HAR after the GET')
     source.add_argument('--repeat', metavar='HAR', action=_Selection,
@@ -49,12 +56,14 @@ def _parser():
                         help='select one entry from a --repeat timeline, numbered from 1')
     parser.add_argument('--timeline', action='store_true',
                         help='save local UTC start times and extend the timeline from --before in a new file')
-    parser.add_argument('--confirm-get', action='store_true', required=True,
+    parser.add_argument('--confirm-get', action='store_true',
                         help='authorize a single signed GET to your configured page')
     return parser
 
 
 def _request(args):
+    if not args.confirm_get or not args.preset or not args.output:
+        raise _Error('recording requires --confirm-get, --preset and --output')
     url = os.getenv('PROXY_WORKBENCH_FETCH_URL', '')
     group = os.getenv('PROXY_WORKBENCH_FETCH_GROUP', '')
     if (not 1 <= args.port <= 65535 or not owner_fetch._LABEL.fullmatch(args.preset)
@@ -125,6 +134,8 @@ def _post(port, token, body):
             }.get(response.status_code, 'unexpected Desktop response')
             if response.status_code == 502 and 'fixture_sha256' in body:
                 reason = 'check transfer, fixture consent, headers, body and SHA-256'
+            if response.status_code == 403 and ('client_session' in body or 'save_session' in body):
+                reason = 'check access, HAR and feedback permission, scope and session expiry or reuse'
             raise _Error(f'Desktop HTTP {response.status_code}, {reason}')
         if (response.headers.get('content-type', '').split(';')[0] != 'application/json'
                 or response.headers.get('content-encoding', 'identity') != 'identity'):
@@ -168,12 +179,79 @@ def _group_comparison(first, second):
                 wait_delta_ms=round(comparison['wait_ms'] - primary['wait_ms'], 3))
 
 
+def _session_file(path):
+    try:
+        pair = json.loads(_read(path, 256).decode('ascii'), object_pairs_hook=unique_fields)
+        if (type(pair) is dict and set(pair) == {'client_session', 'delivery_id'}
+                and re.fullmatch('[a-f0-9]{64}', pair['client_session']) and owner_fetch._valid_delivery(pair)):
+            return pair
+    except (OSError, ValueError, TypeError, RecursionError):
+        pass
+    raise _Error('check the private 0600 session file')
+
+
+def _public_card(card):
+    fields = {'delivery_id', 'listener_tag', 'status', 'bytes', 'expires_in'}
+    if 'exit_tag' in card:
+        fields.update(('exit_tag', 'exit_tag_source'))
+        if (card['exit_tag_source'] != owner_fetch._IP_SOURCE
+                or not re.fullmatch('[0-9a-f]{32}', card['exit_tag'])):
+            raise ValueError
+    if (type(card) is not dict or set(card) != fields or not owner_fetch._valid_delivery(card)
+            or not re.fullmatch('[0-9a-f]{32}', card['listener_tag'])
+            or type(card['status']) is not int or not 200 <= card['status'] < 300
+            or type(card['bytes']) is not int or not 0 <= card['bytes'] <= owner_fetch.MAX_BODY
+            or type(card['expires_in']) is not int or not 1 <= card['expires_in'] <= owner_fetch._RECEIPT_TTL):
+        raise ValueError
+    return {k: v for k, v in card.items() if k != 'delivery_id'}
+
+
+def _local(args, token, pair):
+    body = dict(pair, feedback='unavailable') if args.report_unavailable else dict(client_session=pair['client_session'])
+    try:
+        raw, paused = _post(args.port, token, body)
+        result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+        if args.report_unavailable:
+            if (not paused or set(result) != {'paused', 'retry_after'} or result['paused'] is not True
+                    or type(result['retry_after']) is not int or not 300 <= result['retry_after'] < 10**12):
+                raise ValueError
+            report = result
+        else:
+            report = _public_card(result)
+            report['current'] = result['delivery_id'] == pair['delivery_id']
+    except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError, RecursionError):
+        raise _Error('session operation failed, check Desktop and service pause') from None
+    print(json.dumps(report))
+    return int(not report.get('current', True))
+
+
+def _destination(stack, path):
+    parent, name = stack.enter_context(web_bot_keys._parent(path))
+    try:
+        os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        return parent, name
+    raise _Error('choose a new --output or --save-session file')
+
+
 def _run(args):
     if args.repeat is not None and args.timeline:
         raise _Error('use --repeat without --timeline, choose --entry N for a saved timeline')
     if args.entry is not None and args.repeat is None:
         raise _Error('--entry requires --repeat')
-    body = _request(args)
+    local = args.session_file is not None and args.save_session is None
+    if args.report_unavailable and not local:
+        raise _Error('--report-unavailable requires --session-file without a recording')
+    if local or args.save_session is not None:
+        if (not 1 <= args.port <= 65535 or args.timeline
+                or any(v is not None for v in (args.before, args.repeat, args.fixture_sha256, args.compare_group))):
+            raise _Error('check the port and use session options without comparison, timeline or fixture')
+        if local and (args.confirm_get or any(v is not None for v in (args.preset, args.country, args.output))):
+            raise _Error('use --session-file alone for lookup, add --save-session for another recording')
+    pair = _session_file(args.session_file) if args.session_file is not None else {}
+    body = None if local else _request(args)
+    if args.save_session is not None:
+        body.update(save_session=True, **pair)
     try:
         header = _read(args.header_file)
         match = re.fullmatch(rb'X-Workbench-Fetch-Token: (pwb_fetch_[0-9a-f]{64})\n?', header)
@@ -181,6 +259,8 @@ def _run(args):
             raise ValueError
     except (OSError, ValueError):
         raise _Error('check the private 0600 fetch header file') from None
+    if local:
+        return _local(args, match[1].decode('ascii'), pair)
     before = None
     history = []
     source = args.repeat if args.repeat is not None else args.before
@@ -205,13 +285,12 @@ def _run(args):
             if args.timeline:
                 raise _Error('expected a private 0600 --timeline file for --before') from None
             raise _Error('expected a private 0600 signed GET recording for --before') from None
-    with web_bot_keys._parent(args.output) as (parent, name):
-        try:
-            os.stat(name, dir_fd=parent, follow_symlinks=False)
-        except FileNotFoundError:
-            pass
-        else:
-            raise _Error('choose a new --output file')
+    with ExitStack() as stack:
+        parent, name = _destination(stack, args.output)
+        if args.save_session is not None:
+            folder, filename = _destination(stack, args.save_session)
+            if name.casefold() == filename.casefold() and os.path.samestat(os.fstat(parent), os.fstat(folder)):
+                raise _Error('use separate HAR and session files')
         if args.timeline:
             started = owner_fetch_har.utc_start()
             previous = history[-1]['startedDateTime'] if history else owner_fetch_har.PLACEHOLDER_DATE
@@ -224,12 +303,34 @@ def _run(args):
         try:
             if args.fixture_sha256 is not None and paused:
                 raise _Error('service paused, no fixture saved')
+            session = None
+            if args.save_session is not None:
+                envelope = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+                if type(envelope) is dict and 'recording' in envelope:
+                    token = envelope['client_session']
+                    card = envelope['delivery']
+                    if (set(envelope) != {'recording', 'client_session', 'delivery'} or paused
+                            or not re.fullmatch('[0-9a-f]{64}', token)
+                            or pair and (token != pair['client_session'] or card['delivery_id'] == pair['delivery_id'])):
+                        raise ValueError
+                    public = _public_card(card)
+                    session = dict(client_session=token, delivery_id=card['delivery_id'])
+                    raw = json.dumps(envelope['recording']).encode('ascii')
             document, after = _sample(raw, fixture_sha256=args.fixture_sha256)
         except (ValueError, KeyError, TypeError, RecursionError):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None
         item = document['log']['entries'][0]
         report = _summary(item)
         review = item['_result'] != 'success' or paused
+        if args.save_session is not None:
+            if review:
+                if session is not None:
+                    raise _Error('unexpected delivery for failed recording')
+                report['session_saved'] = False
+            elif session is None or public['status'] != report['status'] or public['bytes'] != report['received_bytes']:
+                raise _Error('missing or inconsistent delivery, check Desktop version')
+            else:
+                report.update(session_saved=True, delivery=public)
         if args.compare_group is not None and before is None:
             report['comparison_ready'] = not review
         if before is not None:
@@ -252,6 +353,8 @@ def _run(args):
             document['log'].update(comment=owner_fetch_har.TIMELINE_COMMENT, entries=[*history, item])
             report['timeline_entries'] = len(history) + 1
         web_bot_keys._publish(parent, name, json.dumps(document, allow_nan=False).encode('ascii'))
+        if session is not None:
+            web_bot_keys._publish(folder, filename, json.dumps(session).encode('ascii'))
     print(json.dumps(report, allow_nan=False))
     return int(review)
 

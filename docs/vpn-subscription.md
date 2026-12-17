@@ -136,7 +136,7 @@ have no core check. A different format requires a new invitation.
    version or unsupported minimum leaves the previous settings in place.
 4. After a core upgrade, edit the version here and save again. When the
    declared version meets the limits, refresh the same URL in the app.
-   To remove the check, clear the checkbox and confirm the change.
+   To remove a declaration-only check, clear the checkbox and confirm the change.
 
 The check starts when you save it. Existing links and new invitations
 start with it off. Renewal and changes to exits, country or interval keep
@@ -148,11 +148,39 @@ to test a local executable against an exported profile.
 
 ## Verify a core upgrade on the same HTTPS link
 
-Use the in-process owner API for a **fixed profile** after upgrading
-sing-box or Mihomo. Keep the existing activated invitation and a trusted
-local copy of the exact core release. This check covers the local file.
-It cannot inspect a phone. For ordinary automatic exit changes, use the
-declaration above instead.
+Choose a **fixed profile** when you can verify the exact release locally.
+This checks a local file and cannot inspect a phone. For automatic changes
+to the exit list, keep the declaration-only check above.
+
+### Check the installed Mihomo core from Desktop
+
+1. Run Desktop as a regular user on macOS or Linux with offline client
+   isolation available. [Install Mihomo](vpn-distribution.md) in the same
+   Workbench data directory. This check never downloads a file.
+2. Open **Sources → Device subscription updates**. Find the activated
+   Clash invitation and select **Review installed Mihomo**. The preview
+   runs no program. Desktop uses the active Workbench installation and
+   the packaged hash. The page cannot supply a path, binary or hash.
+3. Match the device ID, expiry, exit endings, SHA-256, release and minimum.
+   Desktop uses the saved minimum or 1.19.35 if checks were off. A release
+   below it cannot pass. Confirm that the device uses the same release.
+   Pinning replaces the declared version with the local release.
+4. Choose **Verify and pin this profile** within two minutes only if you
+   trust Mihomo with the **full profile**, including any approved credentials.
+   Desktop checks the release and tests the profile with networking blocked.
+   **Cancel preview** returns to the list without running a program.
+5. Look for **Pinned Mihomo profile**. Refresh the original URL in the
+   device app and check the latest response. A changed exit list, including
+   a different ranking result, cannot update automatically. Repeat the
+   review after a change. To remove the pin, revoke and replace the link.
+
+If verification fails, check the installed core, minimum and freshness
+of the original exits. After an interrupted session, check that the link
+is still active. Select **Refresh devices** before a new review.
+
+### Check a private executable from the owner API
+
+Use the in-process API for sing-box or Mihomo.
 
 Use the live `preview.subscriptions` instance that owns the link. Get the
 full grant ID from the invitation result. Obtain the expected SHA-256 from
@@ -188,7 +216,7 @@ decision, expiry and URL. Refresh the same URL on the device.
 
 - The minimum can only increase on a verified link. You can still enter
   an unknown or older installed version in Desktop to pause delivery.
-  Use the API again for another release. To remove the check, revoke
+  Repeat the local check for another release. To remove the check, revoke
   this link and issue a new invitation.
 - Every GET rechecks the local file identity and timestamps, selected
   accounts and exact profile bytes before responding, even with a

@@ -445,27 +445,63 @@ the personal port's destination and traffic limits.
 
 ### Browser Use
 
-This file targets the [0.11.9 BrowserProfile interface](https://github.com/browser-use/browser-use/blob/0.11.9/browser_use/browser/profile.py).
-Load the JSON only in the trusted local project you exported it for.
+Use the [Browser Use 0.11.9 export](https://github.com/browser-use/browser-use/blob/0.11.9/browser_use/browser/profile.py)
+to check one owned HTTPS path with the official local client. This checks
+the HTTP status. It never gives page content to a model or opens a cloud
+browser.
+
+1. Download `workbench-browser-use.json` for one owned hostname. Keep this
+   measured port dedicated to the probe. Prepare the same reviewed
+   [site rules and owner session](#test-the-playwright-mcp-export-in-local-chrome)
+   as for Playwright. The exact path needs an explicit Allow.
+2. Use a separate trusted Python environment with `browser-use==0.11.9`
+   and `pydantic-settings` (imported by this release). For example, run
+   `python -m pip install "browser-use==0.11.9" pydantic-settings` inside
+   that environment. Keep the environment and interpreter under your
+   control. This mode requires POSIX and sandboxed Google Chrome installed
+   in `/Applications`, `/opt/google/chrome/chrome` or `/usr/bin/google-chrome`.
+3. From the trusted host, run the Workbench module with the client
+   interpreter's absolute path. Supply the Desktop session only on stdin.
 
 ```python
 import json
-from pathlib import Path
-from browser_use.browser.profile import BrowserProfile, ProxySettings
-from browser_use.browser.session import BrowserSession
+import subprocess
+import sys
 
-settings = json.loads(Path("workbench-browser-use.json").read_text(encoding="utf-8"))
-profile = BrowserProfile(
-    proxy=ProxySettings(**settings["proxy"]),
-    allowed_domains=settings["allowed_domains"],
-    user_data_dir=None,
+session = dict(api_port=desktop_port, api_token=owner_token, access_id=selected_access_id)
+result = subprocess.run(
+    [sys.executable, "-m", "proxy_workbench.mcp_browser_use",
+     "--client-python", "/private/browser-use/bin/python",
+     "--config", "/private/workbench-browser-use.json",
+     "--confirm-owner", "status.example.test", "--path", "/probe",
+     "--robots", "/private/browser-rules.json"],
+    input=json.dumps(session), text=True, capture_output=True, timeout=60,
 )
-browser = BrowserSession(browser_profile=profile)
+report = json.loads(result.stdout)
 ```
 
-Pass this browser to your own local client. The example creates the
-configuration only. It never authenticates an agent or installs a model.
-Do not pass this file to an incompatible version or a cloud browser.
+Workbench validates the exact export against the live single-host grant.
+Both browser formats share Desktop's `playwright-meter` operation. The
+host checks the selected access, port, session revision and finite
+allowance before startup, immediately before navigation and after the
+client exits. The Desktop credentials stay in the host process.
+
+The isolated Browser Use process starts a temporary Chrome profile with
+extensions, cloud sync, telemetry and version checks disabled. Only the
+probe's blank browser context gets the exported proxy. The client calls
+`Page.goto` once with the Workbench User-Agent. Chrome permits one exact
+document GET and stops at response headers, before rendering, downloading
+or following redirects. A refusal or a lost port ends the probe without
+retry, direct fallback or an exit change.
+
+Exit 0 requires HTTP 2xx and a charge on the same meter. A measured
+response includes `browser_use` set to `0.11.9`, `ok`, `http_status`,
+`limit_bytes`, `remaining_bytes` and `measured_bytes`. These session
+counters include TLS traffic in both directions. Other HTTP statuses
+such as 302 and 429 return exit 1. Setup or measurement failures return
+exit 1 and a short `error` code. Check the client environment and Chrome
+for `browser_use_unavailable` or `browser_use_version_refused`. After a
+timeout or blocked navigation, check the meter even if no status appeared.
 
 ### What the limits cover
 

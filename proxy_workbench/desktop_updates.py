@@ -199,7 +199,7 @@ class _Catalog(version_notice.VersionNotice):
         super().__init__(data, clock=clock, current_version=current_version, transport=transport,
                          state_name=STATE_NAME, load_state=_load)
         self._result = {}
-        self._downloading = False
+        self._downloading = self._mirror_fetching = False
         self._host = self._pins = self._pending = self._published = None
         self._installation = self._restore = None
         self._mirror = None
@@ -332,43 +332,65 @@ class _Catalog(version_notice.VersionNotice):
     def _can_use_mirror(self):
         return self._desktop_ready() and not self._state['remote']
 
-    def _check_mirror(self, generation):
+    def _check_mirror(self, generation, action, approved):
         from . import update_preflight_mirrors as mirrors
 
-        result = mirrors.inspect_cache(self._path.parent)
+        def active():
+            with self._condition:
+                if self._closed or generation != self._generation or not self._can_use_mirror():
+                    raise check.Refusal('download_cancelled')
+
+        if action == 'catalog-mirror-check':
+            result = mirrors.inspect_cache(self._path.parent)
+        else:
+            result = mirrors.desktop_download(self._path.parent, approved, active)
         with self._condition:
-            self._checking = False
+            self._checking = self._mirror_fetching = False
             self._condition.notify_all()
             if self._closed or generation != self._generation:
                 return
-            if result.get('package_verified'):
+            review = action == 'catalog-mirror-plan' and 'version' in result
+            if review or (result.get('publisher_verified') and result.get('package_verified')):
                 highest = self._state['highest']
                 if highest and desktop.compare_versions(result['version'], highest) < 0:
                     result = dict(code='catalog_rollback')
                 else:
-                    result.update(stage_token=secrets.token_hex(16), checked_at=int(self._clock()))
+                    token = 'fetch_token' if review else 'stage_token'
+                    result[token] = secrets.token_hex(16)
+                    result['checked_at'] = int(self._clock())
             self._mirror = result
 
     def request_mirror(self, payload):
         with self._condition:
-            if (self._closed or self._pending or not self._can_use_mirror() or self.status()['checking']):
+            if self._closed or self._pending or not self._can_use_mirror() or self.status()['checking']:
                 raise ValueError('mirror cache unavailable')
-            if payload == {'action': 'catalog-mirror-check'}:
-                self._checking = True
-                self._mirror = self._pins = None
-                self._result = {}
-                threading.Thread(target=self._check_mirror, args=(self._generation,),
-                                 name='desktop-mirror', daemon=True).start()
-                return
+            action = payload['action']
             selected = self._mirror
-            if (not selected or not selected.get('stage_token')
-                    or not 0 <= self._clock() - selected['checked_at'] < version_notice.DAY
-                    or payload.get('confirm') is not True
-                    or payload != dict(action='catalog-mirror-stage', confirm=True, stage_token=selected['stage_token'])):
-                raise ValueError('invalid mirror selection')
-            self._pending = dict(mirror=selected)
+            approved = None
+            if action in ('catalog-mirror-fetch', 'catalog-mirror-stage'):
+                token = 'fetch_token' if action == 'catalog-mirror-fetch' else 'stage_token'
+                if (not selected or not selected.get(token)
+                        or not 0 <= self._clock() - selected['checked_at'] < version_notice.DAY
+                        or payload.get('confirm') is not True
+                        or payload != {'action': action, 'confirm': True, token: selected[token]}):
+                    raise ValueError('invalid mirror selection')
+                if action == 'catalog-mirror-fetch':
+                    approved = {k: v for k, v in selected.items() if k not in (token, 'checked_at')}
+            elif action not in ('catalog-mirror-plan', 'catalog-mirror-check') or set(payload) != {'action'}:
+                raise ValueError('invalid mirror request')
             self._mirror = self._pins = None
             self._checking = True
+            if action != 'catalog-mirror-stage':
+                self._mirror_fetching = action == 'catalog-mirror-fetch'
+                self._result = {}
+                try:
+                    threading.Thread(target=self._check_mirror, args=(self._generation, action, approved),
+                                     name='desktop-mirror', daemon=True).start()
+                except RuntimeError:
+                    self._checking = self._mirror_fetching = False
+                    raise ValueError('mirror check unavailable') from None
+                return
+            self._pending = dict(mirror=selected)
         self._quit_for_update(self._finish_mirror)
 
     def _finish_mirror(self):
@@ -423,10 +445,12 @@ class _Catalog(version_notice.VersionNotice):
                     state.update(code='expired')
             if self._host is not None:
                 state['mirror_supported'] = True
+                if self._mirror_fetching:
+                    state['mirror_fetching'] = True
                 if state['available'] and not state['package_verified'] and self._desktop_ready():
                     state['signature_download'] = True
                 if self._mirror and not self._checking:
-                    if ('stage_token' in self._mirror
+                    if ('checked_at' in self._mirror
                             and not 0 <= self._clock() - self._mirror['checked_at'] < version_notice.DAY):
                         self._mirror = dict(code='expired')
                     state['mirror'] = self._mirror.copy()
@@ -656,7 +680,8 @@ class DesktopUpdates(version_notice.VersionNotice):
         return dict(super().status(), catalog=self.catalog.status())
 
     def action(self, payload):
-        if isinstance(payload, dict) and payload.get('action') in ('catalog-mirror-check', 'catalog-mirror-stage'):
+        if isinstance(payload, dict) and payload.get('action') in (
+                'catalog-mirror-plan', 'catalog-mirror-fetch', 'catalog-mirror-check', 'catalog-mirror-stage'):
             self.catalog.request_mirror(payload)
             return self.status()
         if isinstance(payload, dict) and payload.get('action') == 'catalog-restore':

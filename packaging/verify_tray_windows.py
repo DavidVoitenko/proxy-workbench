@@ -4,14 +4,17 @@ from __future__ import annotations
 import argparse
 import ctypes as ct
 from ctypes import wintypes as wt
+import errno
 import os
 from pathlib import Path
+import runpy
 import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+from unittest.mock import patch
 from urllib.parse import urlsplit
 import webbrowser
 
@@ -84,13 +87,57 @@ def profile(home):
     return env
 
 
+class NotificationArea:
+    """One icon in a service session. The HWND, HICON and HMENU remain real."""
+
+    def __init__(self, win32):
+        self.w = win32
+        self.online = True
+        self.key = None
+        self.fields = {}
+        self.lock = threading.Lock()
+
+    def __call__(self, code, pointer):
+        w = self.w
+        data = ct.cast(pointer, ct.POINTER(w.NOTIFYICONDATAW)).contents
+        key = data.hWnd, data.uID
+        with self.lock:
+            if not self.online:
+                return False
+            if code == w.NIM_ADD:
+                if self.key is not None or not data.hWnd:
+                    return False
+                self.key = key
+            elif self.key != key:
+                return False
+            elif code == w.NIM_DELETE:
+                self.fields.clear()
+                self.key = None
+                return True
+            elif code != w.NIM_MODIFY:
+                return False
+            for flag, attr in ((w.NIF_ICON, 'hIcon'), (w.NIF_TIP, 'szTip'),
+                               (w.NIF_MESSAGE, 'uCallbackMessage')):
+                if data.uFlags & flag:
+                    self.fields[attr] = getattr(data, attr)
+            return True
+
+    def matches(self, icon):
+        with self.lock:
+            return (self.key == (icon._hwnd, ct.c_uint(id(icon)).value)
+                    and bool(icon._icon_handle)
+                    and self.fields == dict(hIcon=icon._icon_handle, szTip=icon.title,
+                                            uCallbackMessage=self.w.WM_NOTIFY))
+
+
 class NativeTray:
     """Read the actual HMENU. Only the test icon's HWND receives messages."""
 
-    def __init__(self):
+    def __init__(self, area):
         from pystray import Icon
         from pystray._util import win32
         self.win32 = win32
+        self.area = area
         self.icon, = Icon._HWND_TO_ICON.values()
         self.hwnd = self.icon._hwnd
         self.data = win32.NOTIFYICONDATAW(cbSize=ct.sizeof(win32.NOTIFYICONDATAW),
@@ -101,6 +148,9 @@ class NativeTray:
 
     def shell(self, code):
         # An idempotent update tests membership, including icons in overflow.
+        if self.area:
+            # Membership probes must not repair the simulated tooltip.
+            return self.area(code, ct.byref(self.data))
         if code == self.win32.NIM_MODIFY:
             self.data.uFlags = self.win32.NIF_TIP
             self.data.szTip = self.icon.title
@@ -109,17 +159,28 @@ class NativeTray:
     def post(self, message, wparam=0, lparam=0):
         require(self.win32.PostMessage(self.hwnd, message, wparam, lparam), 'PostMessageW failed')
 
-    def recover(self):
+    def recover(self, status):
         w = self.win32
         require(self.shell(w.NIM_DELETE), 'Explorer did not contain the test icon')
         require(not self.shell(w.NIM_MODIFY), 'test icon was not removed')
+        if self.area:
+            self.area.online = False
         self.post(w.WM_TASKBARCREATED)
+        if self.area:
+            def lost():
+                tray = status('status')['tray']
+                return not tray['running'] and tray['issue'] == 'explorer'
+            wait('missing Explorer diagnostic', lost)
+            self.area.online = True
         wait('Explorer did not accept the restored icon', lambda: self.shell(w.NIM_MODIFY))
 
     def menu(self, state):
         """Map action names to native command IDs after pystray has caught up."""
         w = self.win32
-        hmenu, callbacks = self.icon._menu_handle
+        handle = self.icon._menu_handle
+        if not handle:
+            return None
+        hmenu, callbacks = handle
         if len(callbacks) != len(state['menu']):
             return None
         actions = {}
@@ -137,7 +198,7 @@ class NativeTray:
                     or bool(item.fState & w.MFS_CHECKED) != bool(entry.get('checked'))):
                 return None
             if action and entry.get('enabled', True):
-                require(1 <= item.wID <= len(callbacks), 'invalid native command ID')
+                require(item.wID == pos + 1, 'invalid native command ID')
                 actions[action] = callbacks[item.wID - 1]
         return actions
 
@@ -168,27 +229,36 @@ def settings(url, enabled):
                 'wrong tray or login state in Help')
 
 
-def exercise(home, enabled):
+def exercise(home, enabled, simulated):
+    """Run inside the login interpreter. Keep all test substitutions here."""
     sys.path.insert(0, str(ROOT))
-    from proxy_workbench import desktop, gateway, platform_tray
+    from proxy_workbench import desktop, gateway, platform_tray, tray_windows
     import pystray
+    from pystray._util import win32
 
     require(pystray.Icon.__module__ == 'pystray._win32', 'requires pystray Win32')
     registry = MemoryRun()
     sys.modules['winreg'] = registry
+    area = NotificationArea(win32) if simulated else None
+    if area:
+        tray_windows._notify_icon = lambda w: area
     opened = []
     webbrowser.open = opened.append
     gateway.DEFAULT_PORT = 0  # OS-assigned loopback port, never a shared service
     layout = desktop.resolve_layout({desktop.DATA_ENV: str(home / 'Data Folder')})
-    desktop.ensure_layout(layout)
-    platform_tray.remember(layout, True)
-    entry = desktop.enable_autostart(layout, gateway=enabled)
-    require(entry.enabled and registry.line == subprocess.list2cmdline(entry.command)
-            and entry.command[:2] == (str(desktop._windows_programs(sys.executable)[0]), str(Path(desktop.__file__).resolve()))
-            and entry.command[2:] == ('--background', '--data', str(layout.data)),
-            'incorrect Windows login command')
+    login = desktop.read_preferences(layout)['autostart']
+    require(login['gateway'] is enabled and login['command'] == [sys.executable, *sys.argv],
+            'Windows did not preserve the saved login arguments')
+    registry.line = subprocess.list2cmdline(login['command'])
     result = []
-    thread = threading.Thread(target=lambda: result.append(desktop.main(entry.command[2:])), daemon=True)
+
+    def launch():
+        try:
+            runpy.run_path(sys.argv[0], run_name='__main__')
+        except SystemExit as exc:
+            result.append(exc.code)
+
+    thread = threading.Thread(target=launch, daemon=True)
     thread.start()
 
     def request(action):
@@ -206,7 +276,7 @@ def exercise(home, enabled):
             return None
         tray = state['tray']
         if not tray['running']:
-            require(tray['starting'], tray['reason'] or 'tray failed to start')
+            require(tray['starting'] or tray['issue'] == 'explorer', tray['reason'] or 'tray failed to start')
             return None
         require(tray['ready']['status_item'] and tray['ready']['backend_module'] == 'pystray._win32',
                 'unconfirmed Windows backend')
@@ -217,13 +287,14 @@ def exercise(home, enabled):
         indicator = 'gateway' if running else 'idle'
         if (state and state['gateway']['running'] is running and state['gateway']['controllable']
                 and state['indicator'] == state['tray']['indicator'] == indicator
-                and native.icon.title == platform_tray.tray_title(state) and native.menu(state)):
+                and native.icon.title == platform_tray.tray_title(state) and native.menu(state)
+                and (area is None or area.matches(native.icon))):
             require(not state['gateway']['lan'], 'LAN gateway active')
             return state
 
     try:
         wait('quiet login did not start Desktop and tray', ready)
-        native = NativeTray()
+        native = NativeTray(area)
         state = wait('wrong initial gateway or icon', lambda: gateway_state(enabled))
         settings(state['url'], enabled)
         require(not opened, 'quiet login tried to open a browser')
@@ -236,54 +307,105 @@ def exercise(home, enabled):
         require(host == '127.0.0.1', 'unexpected gateway host')
         with socket.create_connection((host, int(port)), timeout=3):
             pass
-        native.recover()
+        active_pixels = native.icon.icon.tobytes()
+        native.recover(request)
         state = wait('gateway status lost after TaskbarCreated', lambda: gateway_state(True))
         native.choose(state, 'activate')
         wait('left click did not request the GUI', lambda: opened == [state['url']])
         settings(opened[0], enabled)
         native.choose(state, 'gateway-pause')
         state = wait('gateway did not pause', lambda: gateway_state(False))
-        with socket.socket() as sock:
-            sock.settimeout(2)
-            require(sock.connect_ex((host, int(port))) != 0, 'gateway still listening')
+        require(native.icon.icon.tobytes() != active_pixels, 'idle icon unchanged')
+        closed(host, int(port))
         native.choose(state, 'autostart')
         wait('login command still present', lambda: registry.line is None)
         state = wait('login still enabled', lambda: (s := ready()) and not s['autostart']['enabled'] and s)
+        require(not desktop.read_preferences(layout)['autostart']['gateway'], 'login gateway still enabled')
+        # Quit with a live listener, so that pausing cannot mask a shutdown leak.
+        native.choose(state, 'gateway-resume')
+        state = wait('gateway did not resume', lambda: gateway_state(True))
+        host, port = state['gateway']['address'].rsplit(':', 1)
+        require(host == '127.0.0.1' and native.icon.icon.tobytes() == active_pixels,
+                'wrong resumed gateway or icon')
+        with socket.create_connection((host, int(port)), timeout=3):
+            pass
         native.choose(state, 'quit')
         thread.join(20)
         require(result in ([0], [None]) and not desktop.read_instance(layout), 'unclean Desktop exit')
         require(not pystray.Icon._HWND_TO_ICON and not native.shell(native.win32.NIM_MODIFY),
                 'tray remained after quit')
-        print(f'Windows login gateway={enabled}, HMENU, TaskbarCreated, HTTP, pause and quit passed')
+        require(area is None or area.key is None, 'registered icon leaked')
+        closed(host, int(port))
+        closed('127.0.0.1', urlsplit(state['url']).port)
+        (home / 'passed').touch()
     finally:
         if thread.is_alive():
             request('quit')
             thread.join(10)
 
 
+def closed(host, port):
+    with socket.socket() as sock:
+        sock.settimeout(3)
+        require(sock.connect_ex((host, port)) == errno.ECONNREFUSED, 'listener did not refuse the connection')
+
+
+def login_command(home, enabled, simulated):
+    """Wrap the generated source command with an explicit, process-local test driver."""
+    from proxy_workbench import desktop
+
+    registry = MemoryRun()
+    with patch.dict(sys.modules, winreg=registry):
+        layout = desktop.resolve_layout({desktop.DATA_ENV: str(home / 'Data Folder')})
+        desktop.ensure_layout(layout)
+        entry = desktop.enable_autostart(layout, platform='win32', gateway=enabled, tray_enabled=True)
+    program = str(desktop._windows_programs(sys.executable)[0])
+    require(entry.enabled and registry.line == subprocess.list2cmdline(entry.command)
+            and entry.command == (program, str(Path(desktop.__file__).resolve()),
+                                  '--background', '--data', str(layout.data)),
+            'incorrect Windows login command')
+    # Preserve the executable and the complete quoted argument tail. Windows
+    # parses both. -c installs the in-memory Run key before desktop.py runs.
+    driver = ("import pathlib, runpy, sys; sys.argv.pop(0); "
+              f"runpy.run_path({str(Path(__file__).resolve())!r})['exercise']"
+              f"(pathlib.Path.cwd(), {enabled}, {simulated})")
+    prefix = subprocess.list2cmdline([program])
+    return subprocess.list2cmdline([program, '-I', '-B', '-c', driver]) + registry.line[len(prefix):]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--timeout', type=int, default=120, help='timeout per login in seconds (default 120)')
+    parser.add_argument('--simulate-shell', action='store_true',
+                        help='test Win32 without Explorer using a private notification area')
     args = parser.parse_args()
     if sys.platform != 'win32':
         parser.error('requires a disposable Windows user session with Explorer')
     shell_window = ct.WinDLL('user32.dll', winmode=0x800).GetShellWindow
     shell_window.restype = wt.HWND
-    if not shell_window():
+    if not args.simulate_shell and not shell_window():
         parser.error('requires a disposable Windows user session with Explorer')
     if args.timeout <= 0:
         parser.error('timeout must be positive')
     # Fresh Python processes keep winreg, browser interception and application
     # state private to one login. The parent owns cleanup even on timeout.
+    sys.path.insert(0, str(ROOT))
     for enabled in (False, True):
         with tempfile.TemporaryDirectory(prefix='pwb-tray-') as tmp:
             home = Path(tmp).resolve()
-            subprocess.run([sys.executable, '-I', '-B', '-c',
-                            "import runpy, sys, pathlib; runpy.run_path(sys.argv[1])['exercise']"
-                            "(pathlib.Path.cwd(), sys.argv[2] == '1')",
-                            str(Path(__file__).resolve()), str(int(enabled))],
-                           cwd=home, env=profile(home), timeout=args.timeout, check=True)
-    print('WINDOWS_TRAY_PASS')
+            env = profile(home)
+            with patch.dict(os.environ, env, clear=True):
+                command = login_command(home, enabled, args.simulate_shell)
+            # pythonw has no console. Explicit handles preserve worker failures.
+            with (home / 'worker.log').open('w+b') as log:
+                worker = subprocess.run(command, cwd=home, env=env, timeout=args.timeout,
+                                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+                if worker.returncode:
+                    log.seek(0)
+                    raise RuntimeError(log.read().decode(errors='replace') or 'login worker failed')
+            require((home / 'passed').is_file(), 'worker exited without verifying shutdown')
+            print(f'Windows login gateway={enabled}, HMENU, TaskbarCreated, HTTP, pause and quit passed')
+    print('WINDOWS_TRAY_SIMULATED_SHELL_PASS' if args.simulate_shell else 'WINDOWS_TRAY_PASS')
 
 
 if __name__ == '__main__':

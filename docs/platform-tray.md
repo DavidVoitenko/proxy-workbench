@@ -70,7 +70,9 @@ unavailable at login or during a restart, Desktop retries after delays of
 Check `--status` for the Explorer diagnostic. While **Help** is open, it
 checks the Windows tray every five seconds and updates the message when
 Explorer reconnects. Unsaved checkbox changes stay in the form. Desktop
-can still recover on a later taskbar notification. You can also click
+can still recover on a later taskbar notification. If a previously working
+icon disappears and the notification never arrives, each new icon or
+tooltip update makes one more registration attempt. You can also click
 **Apply** in **Help → The background layer** to try again. Turning off
 the tray or quitting cancels pending retries. Windows may put the restored icon under **Show hidden icons**.
 
@@ -133,36 +135,45 @@ It does not restart Explorer or verify the Windows notification area visually.
 
 ### Windows graphical acceptance
 
-Use a disposable Windows user session with Explorer and a taskbar. Install the
-tray extra in the Python environment, then run from the checkout root
+On a disposable Windows account with the tray extra installed, run either
+command from the checkout root. Both checks run without pointer input or
+manual confirmation. The default timeout is 120 seconds per launch.
+Use `--timeout SECONDS` to change it.
 
-```powershell
-python packaging/verify_tray_windows.py
-```
+| Command | Required result with exit code 0 |
+| --- | --- |
+| `python packaging/verify_tray_windows.py` | `WINDOWS_TRAY_PASS` with an interactive Explorer desktop |
+| `python packaging/verify_tray_windows.py --simulate-shell` | `WINDOWS_TRAY_SIMULATED_SHELL_PASS` with a private notification area |
 
-The check requires an interactive desktop. A service session without a shell
-fails the check. The default timeout is 120 seconds per launch. Use
-`--timeout SECONDS` to change it. Require exit code 0 and the final line
-`WINDOWS_TRAY_PASS`.
+The Windows runtime CI job runs the second command on both x64 and ARM64
+hosts, even in a service session. It also runs the first check when Explorer
+is present. Without Explorer, the first command fails and the CI runtime
+report leaves real shell registration unverified.
 
-Each launch gets a clean process and temporary profile. The check stores the
-Windows Run value in memory, validates the generated login command, and
-passes its arguments to Desktop with the gateway off and on. It checks quiet
-startup, the authenticated Help settings, the loopback listener on an
-OS-assigned port, the pystray Win32 backend and the native menu labels,
-states and command IDs.
+Each launch gets a temporary profile. The check saves the tray and login
+preferences with the gateway off, then repeats with the gateway on in a
+fresh profile. It holds the Run value in memory. Windows starts the selected
+Python interpreter with the generated command’s quoted script and arguments.
+An extra `-I -B -c` test driver provides the private Run value, intercepts
+browser requests and selects a free loopback gateway port before running
+`desktop.py`. The worker checks its actual arguments against the saved
+command, verifies a quiet launch and reads the authenticated Help settings.
 
-The check removes only its own notification icon, sends `TaskbarCreated`
-only to its own window, then checks that Explorer accepts updates again.
-It sends the left-click message, records the browser request and loads the
-interface over HTTP. It invokes pystray’s menu callbacks by native command
-ID to control the gateway, switch off the in-memory login item and quit.
-It checks that the listener, tray and Desktop close.
+Both modes use the Win32 pystray window and native menu. The check removes
+only its own icon and directs `TaskbarCreated` to its window. In simulated
+mode it also delays notification-area availability, checks the Explorer
+diagnostic and verifies the restored icon handle, tooltip and callback.
+The check sends a left-click message, loads the requested interface over
+HTTP and invokes pystray callbacks by native menu command ID. It pauses
+the gateway, checks the icon change, switches off login, resumes the
+gateway and quits with the listener active. It checks that both the gateway
+and interface ports close and the icon and Desktop instance disappear.
 
-This check never restarts Explorer or writes the user's Run key. It does
-not simulate a full Windows sign-in, move the pointer, open a real browser
-or verify notification-area pixels. Windows can hide the registered icon
-in the overflow panel.
+Neither mode changes the user's Run key, signs in to Windows, restarts
+Explorer, opens a real browser or checks notification-area pixels. Windows
+may place the registered icon in the overflow panel. The offline regression
+in `tests/test_wintray203.py` exercises the flow with Win32 and pystray
+stand-ins, a real Desktop control channel and loopback HTTP.
 
 ### Linux graphical acceptance
 

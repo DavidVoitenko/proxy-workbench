@@ -26,7 +26,8 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   const status = node('p', '', 'hint');
   status.setAttribute('role', 'status');
   let message = '';
-  if (data.downloading) message = label('downloading');
+  if (data.mirror_fetching) message = label('mirrorFetching');
+  else if (data.downloading) message = label('downloading');
   else if (data.checking) message = uiLabel('notice.checking');
   else if (data.publisher_verified && data.version) {
     message = label(data.available ? 'available' : 'current', {version: data.version});
@@ -219,15 +220,28 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   if (data.mirror_supported) {
     settings.append(node('p', label('mirrorHint'), 'hint'));
     const controls = node('div', '', 'button-row');
+    const plan = button(label('mirrorPlan'), () => update({action: 'catalog-mirror-plan'}));
     const inspect = button(label('mirrorCheck'), () => update({action: 'catalog-mirror-check'}));
-    inspect.disabled = busy || data.checking || data.remote;
-    controls.append(inspect);
+    plan.disabled = inspect.disabled = busy || data.checking || data.remote;
+    controls.append(plan, inspect);
     const mirror = data.mirror;
     if (mirror && !data.remote && !data.checking) {
       const report = node('p', '', 'hint');
       report.setAttribute('role', 'status');
       report.style.overflowWrap = 'anywhere';
-      if (mirror.publisher_verified && mirror.package_verified && mirror.stage_token) {
+      if (mirror.fetch_token) {
+        const {version, artifact, catalog_sha256, key_id, mirrors, fetch_token} = mirror;
+        const details = ['v' + version, artifact, 'updates.json SHA-256 ' + catalog_sha256,
+          'Ed25519 ID ' + key_id, ...mirrors];
+        report.textContent = details.join(' · ');
+        const fetch = button(label('mirrorFetch'), () => {
+          if (window.confirm(details.join('\n') + '\n\n' + label('mirrorFetchConfirm'))) {
+            update({action: 'catalog-mirror-fetch', confirm: true, fetch_token});
+          }
+        });
+        fetch.disabled = busy;
+        controls.append(fetch);
+      } else if (mirror.publisher_verified && mirror.package_verified && mirror.stage_token) {
         const {version, artifact, sha256, catalog_sha256, key_id, size, stage_token} = mirror;
         const platform = artifact.endsWith('.exe') ? 'Windows x64' :
           artifact.endsWith('arm64.dmg') ? 'macOS ARM64' : 'macOS x86_64';

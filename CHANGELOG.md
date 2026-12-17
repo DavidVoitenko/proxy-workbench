@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Add an experimental demand-start Windows TUN service for one administrator-installed personal profile, a CLI digest review and Desktop controls. Windows routing and driver operation remain unverified. No independent Windows firewall block is included.
+- Speed up private API matches after collection changes. Stream approved records to multiple queue consumers and show the latest delivery in a private owner session.
+- Check Browser Use on an approved page and run a temporary dual-stack peer-family endpoint. Verify the installed Mihomo core before pinning an activated device profile.
+- Download signed mirror updates from Desktop, transfer approved regional DNS settings and preserve the previous LXC digest across interrupted rollbacks. Recover the Windows tray icon after exhausted timers.
+
 - Recover a running Linux TUN after an uplink change with separate administrator approval. Show private TLS checks in Results and continue the uncompleted rows of a cancelled batch after review.
 - Compare direct-check intervals in Desktop and review saved DNS answers against owner references. Repeat Scrapoxy checks for all matching records and rank Webshare replacement proposals. Reconcile interrupted IP additions.
 - Open a Windows Kerberos PAC port from Desktop. Test a Playwright MCP export through the installed client and recheck a pinned client release for a fixed subscription. Resume interrupted installer downloads from approved mirrors.

@@ -80,7 +80,7 @@ def _region_choice(args):
 
     try:
         preset = region_presets.select(args.data, args.region_preset, args.region_key,
-                                       confirmed=args.confirm_region)
+                                       confirmed=args.confirm_region, release_sha256=args.region_sha256)
     except region_presets.PresetError as error:
         raise lab.LabInputError(error.code) from None
     if preset['revision'] != args.region_revision:
@@ -130,7 +130,7 @@ def run_profile(args, cases, *, rounds, timeout, qps):
         inputs = _desktop_inputs(document, ca)
         if refresh:
             from . import dns_lab_refresh
-            previous = dns_lab_refresh.review(args, target, document, inputs, ca)
+            previous = dns_lab_refresh.review(args, target, document, inputs, ca, (port, transport))
     elif regional and args.confirm_mihomo_ca_sha256:
         raise lab.LabInputError('invalid_option')
 
@@ -179,8 +179,11 @@ def run_profile(args, cases, *, rounds, timeout, qps):
         report['profile'] = _write_profile(target, parent, document, f'{lab.HOST}:{port}', transport, ca,
                                            before_publish, desktop_inputs=inputs, previous=previous)
         if previous:
-            report['profile'].update(status='updated', previous_revision=previous.revision,
-                                     revision=args.region_revision)
+            if previous.already_current:
+                report['profile'].update(status='unchanged', revision=args.region_revision)
+            else:
+                report['profile'].update(status='updated', previous_revision=previous.revision,
+                                         revision=args.region_revision)
     return report
 
 

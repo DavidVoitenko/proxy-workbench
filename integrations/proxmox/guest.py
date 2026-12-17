@@ -183,6 +183,8 @@ def activate(action, digest, source):
                                '--data', str(BASE / 'data'), '--host', '127.0.0.1', '--port', '8765'], environment())
         if previous == digest:
             return dict(status='unchanged', previous=previous, current=digest)
+        # A manual switch supersedes the last managed transition.
+        (BASE / '.deploy.last').unlink(missing_ok=True)
         publish(digest)
         return dict(status='activated', previous=previous, current=digest)
 
@@ -407,12 +409,17 @@ def managed(action, digest, expected=None):
 
     if action == 'status':
         result = report()
+        result['previous'] = None
         if pending:
             result['recovery_pending'] = True
-            try:
-                result['candidate'] = deployment_record(journal)[2]
-            except (OSError, ValueError):
-                pass  # Still expose the pending state if the journal is damaged.
+        try:
+            record = deployment_record(journal if pending else BASE / '.deploy.last')
+            if pending:
+                result['candidate'] = record[2]
+            if (pending or record[2] == result['current']) and record[1] != '-':
+                result['previous'] = record[1]
+        except (OSError, ValueError):
+            pass  # Status remains available even with a missing or damaged record.
         return result
     if action in ('stop', 'enable', 'disable'):
         control(action, UNIT)
@@ -457,7 +464,12 @@ def managed(action, digest, expected=None):
             raise ValueError('activation failed')
         clear_candidate(candidate, digest)
         sync_base()
-        journal.unlink()
+        if previous == digest:
+            journal.unlink()
+        else:
+            # Commit and retain the rollback pair in one rename, even if the
+            # caller disconnects before receiving the success response.
+            os.replace(journal, BASE / '.deploy.last')
     except (OSError, ValueError, subprocess.SubprocessError):
         return restore(unit, journal, candidate, failure)
     sync_base()

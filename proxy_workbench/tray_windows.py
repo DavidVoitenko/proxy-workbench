@@ -7,6 +7,13 @@ import threading
 _RETRY_SECONDS = (0.5, 1, 2, 4, 6)
 
 
+def _notify_icon(win32):
+    notify = ct.WinDLL('shell32.dll', winmode=0x800).Shell_NotifyIconW
+    notify.argtypes = [ct.c_uint, ct.POINTER(win32.NOTIFYICONDATAW)]
+    notify.restype = ct.c_int
+    return notify
+
+
 class WindowsRegistration:
     """Keep the original HWND, callback message and menu across Explorer restarts.
 
@@ -19,9 +26,7 @@ class WindowsRegistration:
         from pystray._util import win32
 
         self._win32 = win32
-        self._notify = ct.WinDLL('shell32.dll', winmode=0x800).Shell_NotifyIconW
-        self._notify.argtypes = [ct.c_uint, ct.POINTER(win32.NOTIFYICONDATAW)]
-        self._notify.restype = ct.c_int
+        self._notify = _notify_icon(win32)
         self._icon = icon
         self._changed = None
         self._lock = threading.RLock()
@@ -95,9 +100,15 @@ class WindowsRegistration:
             elif code == win32.NIM_MODIFY:
                 # A changed image releases the previous HICON. Keep only
                 # current registration fields, never replay a balloon.
-                self._fields.update({k: v for k, v in fields.items() if k in self._fields})
+                updates = {k: v for k, v in fields.items() if k in self._fields}
+                self._fields.update(updates)
                 if self._registered and not self._send(code, flags, **fields):
                     self._attempt = 0
+                    self._register()
+                elif not self._registered and updates and self._timer is None:
+                    # Explorer can miss its broadcast during a long restart.
+                    # A new title or image gets one try with the complete
+                    # current icon, without restarting an exhausted timer loop.
                     self._register()
             else:
                 self._send(code, flags, **fields)

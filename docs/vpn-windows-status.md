@@ -13,6 +13,15 @@ without opening a connection, querying DNS, starting a tunnel or changing
 network settings. The command never opens the profile or inspects process
 arguments. Reports omit names, addresses, identifiers and raw system errors.
 
+## Choose the launcher
+
+Use the [administrator-installed Windows service](vpn-windows-service.md)
+only with the Windows default-route export on a dedicated test host.
+It offers start and stop controls in Desktop. The ordinary external
+client option below remains available for both default and split routes.
+Neither launcher provides an independent Workbench firewall block on
+Windows. The route checks here work separately from service controls.
+
 ## Export a personal profile
 
 In Desktop, choose **Sources → Show VPN setup for this session**. Save any

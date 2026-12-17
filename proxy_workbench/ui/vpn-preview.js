@@ -646,6 +646,57 @@
     generation++;
     root.replaceChildren(button(title('open'), load));
   }
+  function windowsTunPanel(current) {
+    const label = key => uiLabel('windowsTun.' + key);
+    const post = data => api('/api/windows-tun', data, {timeoutMs:35000});
+    const message = hint('');
+    message.setAttribute('role','status');
+    const actions = node('div', 'button-row');
+    const refresh = button(label('status'), () => run());
+    const panel = node('details', 'advanced-accordion',
+      node('summary', '', label('title')), hint(label('scope')), refresh, message, actions);
+    panel.id = 'vpn-windows-tun';
+    const visible = () => current === generation && panel.open && panel.isConnected;
+    async function run(action, token) {
+      if (refresh.disabled || !visible()) return;
+      if (action && !confirm(label(action === 'start' ? 'confirmStart' : 'confirmStop'))) return;
+      refresh.disabled = true;
+      actions.replaceChildren();
+      message.textContent = uiLabel('personal.working');
+      try {
+        if (action) {
+          const result = await post({action, token, confirm:true});
+          if (result.queued !== action) throw new Error();
+        }
+        let state;
+        const until = Date.now() + 30000;
+        do {
+          if (action) await new Promise(resolve => setTimeout(resolve, state ? 1000 : 350));
+          if (!visible()) return;
+          state = await post({action:'status'});
+          if (!visible()) return;
+          if (!['active','stopped','transition'].includes(state.state)) throw new Error();
+          message.textContent = label(state.state);
+        } while (action && state.state === 'transition' && Date.now() < until);
+        if (state.failed || (action && state.state === (action === 'start' ? 'stopped' : 'active')))
+          message.textContent += ' ' + label('unavailable');
+        if (/^[0-9a-f]{64}$/.test(state.token) && Array.isArray(state.actions)) {
+          for (const op of ['start','stop']) {
+            if (state.actions.includes(op)) actions.append(button(label(op), () => run(op, state.token)));
+          }
+        }
+      } catch {
+        if (visible()) message.textContent = label('unavailable');
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+    panel.addEventListener('toggle', () => {
+      actions.replaceChildren();
+      if (panel.open) run();
+    });
+    return panel;
+  }
   function linuxTunPanel(current) {
     const label = key => uiLabel('linuxTun.' + key);
     const postLinux = data => api('/api/linux-tun', data, {timeoutMs:30000});
@@ -788,6 +839,7 @@
       }
     });
     details.append(review, inventory, localRoutesPanel(current, windows));
+    if (anchor.dataset?.windowsTun === '1') details.append(windowsTunPanel(current));
     if (linux) details.append(linuxTunPanel(current));
     const devices = node('div'), secretLink = node('div'), restores = node('div');
     let removing = false;

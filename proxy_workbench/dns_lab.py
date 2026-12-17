@@ -996,6 +996,7 @@ def _parser():
     region.add_argument('--region-preset', required=True, metavar='COUNTRY')
     region.add_argument('--region-key', required=True, metavar='HEX', help='trusted Ed25519 public key')
     region.add_argument('--region-revision', required=True, type=int, help='reviewed installed revision')
+    region.add_argument('--region-sha256', metavar='HEX', help='require the exact reviewed signed release file')
     region.add_argument('--confirm-region', action='store_true', help='approve the regional DNS reference for this run')
     region.add_argument('--refresh-desktop-pair', nargs=2, action='append',
                         metavar=('PREVIOUS_REVISION', 'DESKTOP_BINDING'),
@@ -1139,23 +1140,23 @@ if __name__ == '__main__':
     sys.modules.setdefault(__spec__.name, sys.modules[__name__])
 
 from .dns_lab_baseline import (  # noqa: E402
-    MAX_BASELINE_BYTES,
+    MAX_BASELINE_BYTES as MAX_BASELINE_BYTES,
     MISMATCH_OUTCOMES,
     build_case_conditions,
     build_run_conditions,
     compare_with_baseline,
     load_baseline_file,
-    load_baseline_json,
+    load_baseline_json as load_baseline_json,
     recommend_transport,
-    unexpected_failure_count,
+    unexpected_failure_count as unexpected_failure_count,
     validate_baseline_report,
     validate_output_path,
     write_report_file,
 )
 from .dns_servers import (  # noqa: E402
-    MAX_SERVERS,
-    MIN_SERVERS,
-    SERVER_PRIORITY_ORDER,
+    MAX_SERVERS as MAX_SERVERS,
+    MIN_SERVERS as MIN_SERVERS,
+    SERVER_PRIORITY_ORDER as SERVER_PRIORITY_ORDER,
     compare_servers,
     validate_servers,
 )

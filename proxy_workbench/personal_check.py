@@ -344,6 +344,11 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
 
     def observe(body):
         nonlocal country, family
+        if target.get('_family_pair') is True:
+            from . import personal_check_ipv6
+            family = personal_check_ipv6.peer_family(body)
+            if family is not None:
+                return
         notify = (lambda packed: exit_observer(access.id, packed)) if exit_observer is not None else None
         country, family = echo_facts(body, countries, observer=notify)
 
