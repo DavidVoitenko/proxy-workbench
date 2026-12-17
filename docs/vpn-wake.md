@@ -56,6 +56,31 @@ a reported switch between Wi-Fi and Ethernet with the same local address,
 revoke links. A wake without an earlier sleep event also revokes links.
 A network change or vault lock during sleep cannot resume delivery.
 
+On Linux, Desktop also listens on the local system D-Bus when its Python
+runtime has PyGObject with Gio and GLib. This works without the tray or a
+browser. It uses whichever services are already running and starts neither.
+
+- logind reports sleep and wake through `PrepareForSleep`, including sleeps
+  shorter than the polling interval. The screen turning off alone has no
+  effect.
+- NetworkManager supplies its current primary connection and cached
+  connectivity. A new primary connection, a device change on that connection
+  or a connectivity change interrupts delivery even if the addresses stay
+  the same. During bursts Desktop groups changes and reports them at most
+  four times per second. A brief loss followed by a return to the same
+  connection still ends the old link.
+  Desktop does not request a connectivity check or save device identifiers.
+- If Desktop loses contact with a service it was monitoring, including
+  through a bus disconnect, it immediately revokes current links and blocks
+  recovery with `network_offline`. Desktop retries a disconnected bus every
+  five seconds. Recovery needs the missing services back and no other
+  blockers. You still need to review and approve a new link.
+
+If the bindings, bus or a service are unavailable at launch, the clock and
+address checks continue. Linux notification handling has been tested with
+simulated services and a local subscription server. Physical suspend and
+network switching on Linux remain unverified.
+
 Coverage depends on which notifications the host receives. Without a native
 notification, polling can miss an outage between samples or a switch that
 keeps the same addresses. It detects large clock gaps, but clocks that

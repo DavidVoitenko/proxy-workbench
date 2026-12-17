@@ -1,0 +1,206 @@
+"""Optional system-bus notifications for the Linux Desktop observer."""
+from __future__ import annotations
+
+import contextlib
+import threading
+import time
+
+from .host_vpn_linux import _ACTIVE, _NM, _ROOT, _SESSION
+
+_LOGIN = 'org.freedesktop.login1'
+_MANAGER = _LOGIN + '.Manager'
+_LOGIN_PATH = '/org/freedesktop/login1'
+_RETRY_S = 5.0
+_NETWORK_INTERVAL_S = 0.25
+
+
+def _bindings():
+    from gi.repository import Gio, GLib
+    return Gio, GLib
+
+
+def _property(proxy, name, signature):
+    value = proxy.get_cached_property(name)
+    if value is not None and value.get_type_string() == signature:
+        return value.unpack()
+
+
+class LinuxEvents:
+    """One private GLib context. Never start a daemon or use the tray's loop."""
+
+    def __init__(self, notify):
+        self.notify = notify
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name='desktop-linux-events', daemon=True)
+        self._cancel = None
+        self._owners = {}
+        self._lost = set()
+        self._path = None
+        self._status = 'unknown'
+        self._pending = False
+        self._baseline = False
+        self._next_report = 0.
+        self._sleeping = False
+
+    def start(self):
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+        if self._cancel is not None and not self._cancel.is_cancelled():
+            self._cancel.cancel()
+        if self._thread is not threading.current_thread():
+            self._thread.join(timeout=2)
+
+    def _emit(self, name, **details):
+        if not self._stop.is_set():
+            # A failed runtime stop leaves DeliveryGuard closed. Keep listening
+            # for the next event and do not print raw data from a bus callback.
+            with contextlib.suppress(Exception):
+                self.notify(name, details)
+
+    def _network(self, *, urgent=False):
+        self._pending = True
+        self._flush(urgent=urgent)
+
+    def _flush(self, *, urgent=False):
+        if not self._pending:
+            return
+        now = time.monotonic()
+        if urgent or now >= self._next_report:
+            self._pending = False
+            if self._baseline:
+                self._next_report = now + _NETWORK_INTERVAL_S
+            elif self._lost:
+                # A partially initialized bus may close before the first
+                # NetworkManager report. The host consumes one baseline.
+                self._emit('network', status='unknown')
+            self._baseline = True
+            self._emit('network', status='requires_connection' if self._lost else self._status)
+
+    def _lost_owner(self, service):
+        if self._owners.pop(service, None) is not None:
+            self._lost.add(service)
+            if len(self._lost) == 1:
+                self._network(urgent=True)
+
+    def _owner(self, proxy, *_):
+        service = proxy.get_name()
+        owner = proxy.get_name_owner()
+        if owner == self._owners.get(service):
+            return
+        self._lost_owner(service)
+        if not owner:
+            return
+        self._owners[service] = owner
+        restored = service in self._lost
+        self._lost.discard(service)
+        if service == _LOGIN:
+            asleep = _property(proxy, 'PreparingForSleep', 'b')
+            if asleep is not None and asleep != self._sleeping:
+                self._power(asleep)
+            if restored:
+                if self._status == 'unknown' and _NM not in self._owners:
+                    # No path provider. Release just the lost-service hold.
+                    self._status = 'satisfied'
+                self._network()
+        else:
+            self._read_path(proxy, force=True)
+
+    def _power(self, asleep):
+        if asleep and self._sleeping:
+            return
+        self._sleeping = asleep
+        self._emit('sleep' if asleep else 'wake')
+
+    def _signal(self, proxy, sender, name, params):
+        if (name == 'PrepareForSleep' and sender and sender == self._owners.get(_LOGIN)
+                and sender == proxy.get_name_owner() and params.get_type_string() == '(b)'):
+            self._power(params.unpack()[0])
+
+    def _read_path(self, proxy, *, force=False):
+        # The primary activation changes even if the new interface acquired
+        # exactly the previous address. Never forward the D-Bus path.
+        primary = _property(proxy, 'PrimaryConnection', 'o')
+        connectivity = _property(proxy, 'Connectivity', 'u')
+        if primary == '/' or connectivity == 1:
+            status = 'offline'
+        elif not primary or not _SESSION.fullmatch(primary) or connectivity not in (0, 4):
+            status = 'requires_connection'
+        else:
+            status = 'satisfied'
+        path = (primary, connectivity)
+        if force or path != self._path:
+            self._path, self._status = path, status
+            self._network()
+
+    def _properties(self, proxy, changed, invalidated):
+        if self._owners.get(_NM) and proxy.get_name_owner() == self._owners[_NM]:
+            self._read_path(proxy)
+
+    def _devices(self, bus, sender, path, interface, name, params, *_):
+        # A primary activation can keep its own path while switching devices.
+        if (self._path and path == self._path[0] and sender and sender == self._owners.get(_NM)
+                and params.get_type_string() == '(sa{sv}as)'):
+            active, changes, invalidated = params.unpack()
+            if active == _ACTIVE and ('Devices' in changes or 'Devices' in invalidated):
+                self._network()
+
+    def _observe(self, Gio, context, bus):
+        with contextlib.ExitStack() as stack:
+            watch = bus.signal_subscribe(_NM, 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
+                                         None, _ACTIVE, Gio.DBusSignalFlags.NONE, self._devices)
+            stack.callback(bus.signal_unsubscribe, watch)
+            for service, path, interface, signal, callback in (
+                (_LOGIN, _LOGIN_PATH, _MANAGER, 'g-signal', self._signal),
+                (_NM, _ROOT, _NM, 'g-properties-changed', self._properties),
+            ):
+                if self._stop.is_set():
+                    return
+                proxy = Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.DO_NOT_AUTO_START,
+                                              None, service, path, interface, self._cancel)
+                for name, handler in (('notify::g-name-owner', self._owner), (signal, callback)):
+                    stack.callback(proxy.disconnect, proxy.connect(name, handler))
+                self._owner(proxy)
+            # Establish the network baseline even on logind-only systems.
+            # Otherwise a later service loss would be consumed as a baseline.
+            if not self._baseline:
+                self._network(urgent=True)
+            while not self._stop.is_set() and not bus.is_closed():
+                context.iteration(True)
+                self._flush()
+
+    def _run(self):
+        try:
+            Gio, GLib = _bindings()
+            self._cancel = Gio.Cancellable.new()
+            context = GLib.MainContext.new()
+        except (ImportError, ValueError, AttributeError):
+            return
+        flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
+        # A blocking iteration can receive PrepareForSleep immediately. The
+        # timer bounds shutdown and also drains the trailing network report.
+        timer = GLib.timeout_source_new(int(_NETWORK_INTERVAL_S * 1000))
+        timer.set_callback(lambda *_: True)
+        timer.attach(context)
+        context.push_thread_default()
+        try:
+            while not self._stop.is_set():
+                try:
+                    bus = Gio.DBusConnection.new_for_address_sync(
+                        'unix:path=/run/dbus/system_bus_socket', flags, None, self._cancel)
+                    try:
+                        bus.set_exit_on_close(False)
+                        self._observe(Gio, context, bus)
+                    finally:
+                        if not bus.is_closed():
+                            bus.close_sync(None)
+                except Exception:
+                    # Optional transport. The address and clock poll continues.
+                    pass
+                for service in tuple(self._owners):
+                    self._lost_owner(service)
+                self._stop.wait(_RETRY_S)
+        finally:
+            timer.destroy()
+            context.pop_thread_default()
