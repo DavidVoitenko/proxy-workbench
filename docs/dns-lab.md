@@ -614,10 +614,57 @@ the latest release and local files before retrying.
 
 Look for `profile.status` equal to `written` and `profile.target` equal to
 `mihomo_and_desktop`. The new `./data/dns-lab` folder never replaces an
-existing folder. Save the **new** binding from `gateway.json` for Desktop.
-It covers the redacted source and can differ from `OFFICE_BINDING`.
+existing folder. Record the country, revision and **new** binding from
+`gateway.json` for Desktop in your trusted records. It covers the redacted
+source and can differ from `OFFICE_BINDING`.
 [Review and start each client separately](#prepare-desktop-and-mihomo-together).
-The files are a snapshot. Later updates and expiry do not change them.
+The files are a snapshot. Installing or expiring a release leaves them intact.
+
+### Refresh a saved regional pair
+
+Stop the Desktop personal gateway and Mihomo. Leave your local DNS stand
+running. Keep the original export, CA, installed release history and private
+`dns-lab` folder together on this host. You can now update both client files
+in place with a single confirmed run on macOS or Linux where the filesystem
+supports atomic directory exchange.
+
+For example, suppose you recorded revision 7 for DE and its Desktop
+`binding_sha256` as `DESKTOP_BINDING`. You have since installed revision 8.
+Review it with `show`. If it names `branch` with transport `doh`, supply
+the matching local DoH selection and its **original** independently approved
+`BRANCH_BINDING`. Use the same export and PEM as before. If the export has
+a login, add `--confirm-credentials` to approve the plaintext Mihomo copy.
+
+```sh
+proxy-workbench region-presets show --data ./data --country DE --public-key "$PUBLIC_KEY"
+proxy-workbench dns-lab run-region --data ./data --region-preset DE \
+  --region-key "$PUBLIC_KEY" --region-revision 8 --confirm-region \
+  --local-profile branch personal-device.yaml branch-doh.json "$BRANCH_BINDING" \
+  --ca-file lab-ca.pem --cases cases.json --rounds 2 --confirm-owner \
+  --confirm-mihomo-ca-sha256 "$MIHOMO_CA_SHA256" \
+  --refresh-desktop-pair 7 "$DESKTOP_BINDING"
+```
+
+- Use `--refresh-desktop-pair` **instead of** `--save-desktop-pair`. Keep any
+  separate report outside `dns-lab`. The old pair stores no release number.
+  Use your original records. If they are missing, prepare a new pair after
+  review. The command checks the archived signature, country and transport
+  and compares all four private files with the expected pair. The archived
+  release may have expired. Only the newly approved endpoint is queried.
+- Only a newer, current signed revision can supply the new name and transport.
+  The same local approvals and fresh answer checks apply as for the first
+  export. A failed check, changed file, concurrent update or failed exchange
+  leaves the old pair in place. For `atomic_refresh_unavailable` or
+  `atomic_refresh_failed`, check platform and filesystem support. The
+  command never falls back to replacing files individually.
+- On `profile.status` of `updated`, verify `previous_revision`, `revision`
+  and `transport`. Check the files, retain the new Desktop binding and revision,
+  review the gateway again and reload the Mihomo profile. No client restarts
+  automatically. A failure to save a separate report can still show
+  `updated` on stdout. In `profile.warnings`, `directory_sync_failed` means
+  the new pair is visible but durability is uncertain. Check it after restart.
+  For `previous_pair_retained`, inspect private `.pwb-dns-*` leftovers in
+  the data directory. They may contain a login.
 
 ### Use the saved choice for a personal proxy
 

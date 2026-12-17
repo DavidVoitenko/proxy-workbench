@@ -226,7 +226,7 @@ def echo_facts(body, countries, *, observer=None):
 
 
 def _tcp_failure(exc):
-    """Only a refusal or a timeout during the proxy TCP dial is conclusive."""
+    """Locate a refusal or deadline at the TCP dial, independently of scoring."""
     seen = set()
     timed_out = False
     while isinstance(exc, BaseException) and id(exc) not in seen:
@@ -236,7 +236,9 @@ def _tcp_failure(exc):
         if isinstance(exc, ssl.SSLError):
             return 'unknown'
         if isinstance(exc, ConnectionRefusedError) or getattr(exc, 'winerror', None) == 10061:
-            return 'proxy_error'
+            # A deadline can retain an earlier refusal as exception context.
+            # It does not confirm the same refusal for the current attempt.
+            return 'proxy_timeout' if timed_out else 'proxy_error'
         if isinstance(exc, (TimeoutError, httpcore.ConnectTimeout, httpx.ConnectTimeout)):
             timed_out = True
         elif isinstance(exc, OSError) and exc.errno is not None:
@@ -247,9 +249,16 @@ def _tcp_failure(exc):
 
 
 def _outcome(sample, mode, target, tcp_failure):
-    """Return the existing desk status and the evidence to use for scoring."""
+    """Return the desk status and the observed failure stage, before scoring."""
     status, proxy_status = sample.get('status'), sample.get('proxy_status')
     error, kind = sample.get('error'), sample.get('outcome')
+    if status == 407 and proxy_status is None:
+        # Only the final GET/HEAD sets headers_sent. HTTPS sends it after
+        # CONNECT and TLS. SOCKS5 authentication never uses an HTTP status.
+        wire = sample.get('wire') or {}
+        if ((sample.get('headers_sent') is True and target.get('url', '').lower().startswith('https://'))
+                or wire.get('reply') == [5, 0]):
+            return 'failed', 'service_error'
     if (status == 407 or proxy_status == 407
             or (status is None and proxy_status is None and kind == 'proxy_auth')):
         auth = 'auth_required' if mode == vaults.MODE_NONE else 'auth_failed'
@@ -455,7 +464,8 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     # Only an actual HTTPS response through an HTTP proxy proves CONNECT.
     # A rejected proxy handshake does not have a target status.
     if (endpoint.scheme in ('http', 'https') and target['url'].lower().startswith('https://')
-            and type(sample.get('status')) is int and sample['status'] != 407
+            and type(sample.get('status')) is int
+            and (sample['status'] != 407 or observation == 'service_error')
             and sample.get('proxy_status') is None):
         measurement.https_connect = True
     return measurement

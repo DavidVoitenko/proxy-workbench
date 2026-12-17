@@ -18,7 +18,7 @@ from types import ModuleType, SimpleNamespace
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from . import core, personal
+from . import core, corporate_bundle, personal
 from .backup_guard import contains_credential
 from .route_policy import unique_fields
 from .vpn_conflicts import read_export
@@ -28,6 +28,7 @@ _FIELDS = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_t
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
 _STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
 _COUNTRY = re.compile('[A-Z]{2}')
+_FORMATS = ('default', 'text', 'txt', 'json')
 _MAX_PAGE = 100
 _CURSOR = re.compile(r'q1[0-9a-f]{84}')  # 10-byte position and SHA-256 checksum
 _LOOPBACK = '127.0.0.1'
@@ -431,6 +432,49 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
     return page, None
 
 
+def _render(rows, format, page_size=None, next_cursor=None):
+    if page_size is not None:
+        return json.dumps(dict(items=[row.as_json() for row in rows], next_cursor=next_cursor)) + '\n'
+    if format == 'json':
+        return json.dumps([row.as_json() for row in rows]) + '\n'
+    if format == 'txt':
+        return ''.join(str(row).partition('://')[2] + '\n' for row in rows)
+    return ''.join(f'{row}\n' for row in rows)
+
+
+def _destination(outfile, format, page_size=None):
+    if format is not None and (type(format) is not str or format not in _FORMATS
+                               or page_size is not None and format != 'json'):
+        raise BrokerError('invalid_arguments')
+    if outfile is None:
+        if format is not None:
+            raise BrokerError('invalid_arguments')
+        return None
+    try:
+        path = _local_path(outfile)
+        if (path == '-' or ':' in os.path.splitdrive(path)[1] or os.path.basename(path) in ('', '.', '..')
+                or contains_credential(path)):
+            raise ValueError
+        target = corporate_bundle.local_path(path)
+        if os.path.lexists(target):
+            raise FileExistsError
+        return target, target.parent.lstat()
+    except FileExistsError:
+        raise BrokerError('output_exists') from None
+    except (OSError, ValueError, RecursionError):
+        raise BrokerError('output_unavailable') from None
+
+
+def _save(destination, content):
+    target, parent = destination
+    try:
+        corporate_bundle.publish_private_file(target, content.encode('utf-8'), expected_parent=parent)
+    except FileExistsError:
+        raise BrokerError('output_exists') from None
+    except (OSError, ValueError, NotImplementedError):
+        raise BrokerError('output_unavailable') from None
+
+
 class PersonalLease:
     """A temporary view of a live personal port. The owner retains the listener."""
 
@@ -585,14 +629,18 @@ class Broker:
         self._selection = None
 
     async def find(self, types=None, countries=None, limit=0, *, page_size=None, cursor=None,
-                   max_latency_ms=None, sort=None, data=None, strict=False):
+                   max_latency_ms=None, sort=None, data=None, strict=False, outfile=None, format=None):
         """Return the next cursor after the queue marker, or None when complete."""
         if self._app is not None:
             raise BrokerError('file_required')
         try:
+            destination = _destination(outfile, format, page_size)
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
                 max_latency_ms=max_latency_ms, sort=sort, data=data, strict=strict)
+            if destination:
+                # Publish before queue delivery, so an output failure releases no rows.
+                await asyncio.to_thread(_save, destination, _render(rows, format, page_size, next_cursor))
             for row in rows:
                 await _put_fresh(self.queue, row)
         except Exception:
@@ -747,26 +795,25 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 self.queue.put_nowait(None)
                 raise BrokerError('wrong_loop')
 
-        async def _publish(self, protocols, regions, limit, maximum, fastest, selection, strict):
+        async def _publish(self, protocols, regions, limit, maximum, fastest, selection, strict, destination, format):
             rows = snapshot
             if source is not None:
                 # A long-running legacy script can outlive a membership or access change.
                 # Revalidate each call, but never expand the launch-time approval.
-                try:
-                    _, current = await asyncio.to_thread(_read_source, None, source, evidence=True)
-                except BrokerError:
-                    self.queue.put_nowait(None)
-                    raise
+                _, current = await asyncio.to_thread(_read_source, None, source, evidence=True)
                 approved = set(current)
                 rows = (row for row in snapshot if row in approved)
-            for row in _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict):
+            matches = _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict)
+            if destination:
+                await asyncio.to_thread(_save, destination, _render(matches, format))
+            for row in matches:
                 await _put_fresh(self.queue, row)
                 # Even an unbounded consumer must have an opportunity to stop.
                 await asyncio.sleep(0)
             await self.queue.put(None)
 
         async def find(self, types=None, data=None, countries=None, post=False, strict=False, dnsbl=None,
-                       limit=0, *, max_latency_ms=None, sort=None, **options):
+                       limit=0, *, max_latency_ms=None, sort=None, outfile=None, format=None, **options):
             self._check_call()
             try:
                 if make_broker is not None or options or post is not False or dnsbl is not None:
@@ -776,14 +823,18 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 protocols, regions = _protocols(types, strict, source), _codes(countries, countries=True)
                 selection = _addresses(data)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
+                destination = _destination(outfile, format)
             except BrokerError:
                 self.queue.put_nowait(None)
                 raise
             active.add(self)
             self._producer = asyncio.create_task(
-                self._publish(protocols, regions, limit, maximum, fastest, selection, strict))
+                self._publish(protocols, regions, limit, maximum, fastest, selection, strict, destination, format))
             try:
                 await self._producer
+            except BrokerError:
+                self.queue.put_nowait(None)
+                raise
             except asyncio.CancelledError:
                 # Withdraw unclaimed rows so a full queue cannot block shutdown.
                 while not self.queue.empty():
@@ -954,9 +1005,12 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument('-l', '--limit', type=int, default=0, help='Maximum results, 0 for all')
         command.add_argument('--page-size', type=int, help=f'JSON page of 1–{_MAX_PAGE} items, requires limit 0')
         command.add_argument('--cursor', help='Resume a JSON page with the same source and filters')
+        command.add_argument('-o', '--outfile', action='append', metavar='FILE',
+                             help='Write a new private local file atomically (default: stdout)')
         output = command.add_mutually_exclusive_group()
-        output.add_argument('--format', choices=('text', 'json'))
-        output.add_argument('--json', dest='format', action='store_const', const='json')
+        output.add_argument('-f', '--format', choices=_FORMATS, action='append',
+                            help='default/text: URI lines, txt: host:port lines, json: array or page')
+        output.add_argument('--json', dest='format', action='append_const', const='json')
     return parser
 
 
@@ -974,21 +1028,25 @@ def main(argv=None):
                 return run(args)
             except ServeError as exc:
                 raise BrokerError(str(exc)) from None
-        if args.page_size is not None and args.format == 'text':
+        if len(args.outfile or []) > 1 or len(args.format or []) > 1:
             raise BrokerError('invalid_arguments')
+        outfile = args.outfile[0] if args.outfile else '-'
+        format = args.format[0] if args.format else None
+        source = _cli_source(args)
+        if args.page_size is not None and format not in (None, 'json'):
+            raise BrokerError('invalid_arguments')
+        destination = _destination(outfile, format, args.page_size) if outfile != '-' else None
         rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size,
-                                     args.cursor, source=_cli_source(args), max_latency_ms=args.max_latency_ms,
+                                     args.cursor, source=source, max_latency_ms=args.max_latency_ms,
                                      sort=args.sort, data=_input_data(args), strict=args.strict)
+        content = _render(rows, format, args.page_size, next_cursor)
+        if destination:
+            _save(destination, content)
     except BrokerError as error:
         print(json.dumps(dict(error=str(error))), file=sys.stderr)
         return 2
-    if args.page_size is not None:
-        print(json.dumps(dict(items=[row.as_json() for row in rows], next_cursor=next_cursor)))
-    elif args.format == 'json':
-        print(json.dumps([row.as_json() for row in rows]))
-    else:
-        for row in rows:
-            print(row)
+    if destination is None:
+        sys.stdout.write(content)
     return 0
 
 

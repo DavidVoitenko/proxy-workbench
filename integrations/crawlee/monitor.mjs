@@ -1,6 +1,7 @@
 /** HTTPS health checks on an owned service via a private Workbench port. */
 import http from 'node:http';
 import https from 'node:https';
+import net from 'node:net';
 import {
     ApifyLogAdapter, BasicCrawler, LogLevel, MemoryStorageBackend, ProxyConfiguration, log,
 } from '@crawlee/basic';
@@ -79,11 +80,14 @@ function validate(ownerHost) {
     if (process.env.PROXY_WORKBENCH_GATEWAY_TOKEN) throw new Error('Use a passwordless private gateway');
 }
 
-export async function withDesktopSession({ apiPort, apiToken, accessId, ownerHost, maxChecks }, use) {
+function validateSession(ownerHost, maxChecks, use) {
     validate(ownerHost);
     if (!Number.isInteger(maxChecks) || maxChecks < 1 || maxChecks > 50 || typeof use !== 'function') {
         throw new Error('Specify 1 to 50 checks and a session callback');
     }
+}
+
+function desktopRoute({ apiPort, apiToken, accessId }, ownerHost) {
     if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535 ||
         typeof apiToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(apiToken) ||
         typeof accessId !== 'string' || !/^acc_[0-9a-f]{24}$/.test(accessId)) {
@@ -119,7 +123,10 @@ export async function withDesktopSession({ apiPort, apiToken, accessId, ownerHos
         return { port, limits };
     }
 
-    const initial = await approvedRoute();
+    return approvedRoute;
+}
+
+async function pinnedSession(approvedRoute, initial, ownerHost, maxChecks, use) {
     async function verify() {
         const current = await approvedRoute();
         if (current.port !== initial.port || JSON.stringify(current.limits) !== JSON.stringify(initial.limits)) {
@@ -128,6 +135,59 @@ export async function withDesktopSession({ apiPort, apiToken, accessId, ownerHos
     }
 
     return run(initial.port, ownerHost, maxChecks, use, verify);
+}
+
+export async function withDesktopSession(options, use) {
+    const { ownerHost, maxChecks } = options;
+    validateSession(ownerHost, maxChecks, use);
+    const route = desktopRoute(options, ownerHost);
+    return pinnedSession(route, await route(), ownerHost, maxChecks, use);
+}
+
+function listening(port) {
+    // No HTTP request, credentials or target name. Only a refused TCP connect can skip a tier.
+    return new Promise((resolve, reject) => {
+        const probe = net.createConnection({ host: '127.0.0.1', port, signal: AbortSignal.timeout(2000) });
+        probe.once('connect', () => {
+            probe.destroy();
+            resolve(true);
+        });
+        probe.once('error', error => {
+            probe.destroy();
+            if (error.code === 'ECONNREFUSED') resolve(false);
+            else reject(new Error('Private gateway unavailable'));
+        });
+    });
+}
+
+export async function withTieredDesktopSession({ tiers, ownerHost, maxChecks }, use) {
+    validateSession(ownerHost, maxChecks, use);
+    if (!Array.isArray(tiers) || tiers.length < 1 || tiers.length > 3) {
+        throw new Error('Specify 1 to 3 approved Desktop tiers');
+    }
+    const ports = new Set();
+    const routes = Array.from(tiers, tier => {
+        if (!tier || Object.keys(tier).length !== 4 ||
+            !['apiPort', 'apiToken', 'accessId', 'port'].every(key => Object.hasOwn(tier, key))) {
+            throw new Error('Invalid Desktop tier');
+        }
+        const { apiPort, apiToken, accessId, port } = tier;
+        const route = desktopRoute({ apiPort, apiToken, accessId }, ownerHost);
+        if (!Number.isInteger(port) || port < 1 || port > 65535 ||
+            port === apiPort || ports.has(port) || ports.has(apiPort)) {
+            throw new Error('Specify distinct Desktop and listener ports');
+        }
+        ports.add(port);
+        ports.add(apiPort);
+        return { port, route };
+    });
+    for (const [index, { port, route }] of routes.entries()) {
+        const initial = await route();
+        if (initial.port !== port) throw new Error('Gateway changed');
+        if (!await listening(port)) continue;
+        return pinnedSession(route, initial, ownerHost, maxChecks, check => use(check, index + 1));
+    }
+    throw new Error('No approved listener available');
 }
 
 export async function monitorFromDesktop(options) {

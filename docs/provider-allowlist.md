@@ -312,8 +312,11 @@ markers remain, creation is blocked. Preserve the files and
 
 1. Open the same panel and verify the addresses, price, plan, expiry and
    moves left. Choose the interval and select **Check with Webshare** for
-   a fresh read-only check. You can inspect and revoke a local approval
-   without unlocking the store.
+   a fresh read-only check. To [verify a lost removal reply at the next
+   poll](#verify-a-lost-reply-on-the-next-poll), first tick **Verify
+   interrupted move · Automatic refresh while Workbench runs**. The box is
+   off by default. You can inspect and revoke a local approval without
+   unlocking the store.
 2. Verify the current authorization and observed address. Type both displayed
    `IPS` and `MAINTAIN` phrases within two minutes, then select **Start approved
    moves**. First enrollment must finish within ten minutes of the initial
@@ -385,9 +388,38 @@ The running command checks revocation before each poll and each write.
 Revocation cannot cancel an in-flight request or undo a completed move.
 It leaves the current Webshare authorization in place. If interrupted
 during a move or if a claim blocks restart, check the dashboard before
-acting. No partial move is resumed. For a lost removal reply, see
-[Verify an interrupted home move](#verify-an-interrupted-home-move).
-For a new plan, review the live record again and use a fresh approval time.
+acting. No interrupted write is repeated. For a new plan, review the live
+record again and use a fresh approval time.
+
+### Verify a lost reply on the next poll
+
+Select the checkbox before the Desktop check or start the CLI with this
+option. The second confirmation phrase ends in `VERIFY`. This choice lasts
+only for the current run.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --verify-on-poll --interval 300
+```
+
+If the connection drops during removal or the final read, maintenance
+shows the unconfirmed removal and uses the next poll for **GET requests
+only**. It checks the saved claim, new record, public IP, plan and exact
+final list as in [manual verification](#verify-an-interrupted-home-move).
+A match counts one move. Desktop shows **Move verified** and the updated
+balance. The CLI reports the number of such matches in `reconciled`.
+If moves remain, the same approved run continues at the chosen interval.
+Any further move needs two fresh matching polls.
+
+Verification consumes one poll from `--checks`. A lost creation reply,
+a mismatch, a failed verification, HTTP 429 or exhaustion of the checks
+ends the run. No write is retried. Respect any `wait_seconds` and check
+the dashboard. A pending removal can still be checked manually.
+
+After a restart, the CLI command above first checks any saved removal.
+You can limit that run to one poll with `--checks 1`. If more polls and
+moves remain, check the fresh preview and enter both phrases again
+before new moves can start. In Desktop, verify a pending move manually
+after a restart and start a fresh run separately.
 
 ### Verify an interrupted home move
 
@@ -443,6 +475,6 @@ use [the read-only Webshare check](#verify-an-interrupted-home-move).
 | `added_no_delete` | Both entries were seen after creation. The command stopped before sending a delete. |
 | `removal_unconfirmed` | Check whether the old entry remains and confirm the new address before acting again. |
 
-No error triggers a retry, fallback or automatic cleanup. For HTTP 429,
+No error triggers another write, fallback or automatic cleanup. For HTTP 429,
 wait at least [Webshare's documented minute](https://apidocs.webshare.io/#rate-limits)
 and any longer delay specified by the provider. Never repeat a move blindly.

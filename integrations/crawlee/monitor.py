@@ -1,10 +1,11 @@
 """HTTPS health checks on an owned service via a private Workbench port."""
 import asyncio
-from contextlib import asynccontextmanager
-from http.client import HTTPConnection, HTTPException
 import json
 import os
 import re
+import socket
+from contextlib import asynccontextmanager
+from http.client import HTTPConnection, HTTPException
 from uuid import uuid4
 
 import httpx
@@ -46,12 +47,13 @@ def _post(port, token, path, payload):
     raise RuntimeError('Desktop API unavailable')
 
 
-@asynccontextmanager
-async def desktop_session(*, api_port: int, api_token: str, access_id: str, owner_host: str, max_checks: int):
-    """Yield a sequential check() pinned to a single personal access and Crawlee session."""
+def _validate_session(owner_host, max_checks):
     if type(max_checks) is not int or not 1 <= max_checks <= 50:
         raise ValueError('Specify 1 to 50 checks')
     _validate(owner_host)
+
+
+def _desktop_route(api_port, api_token, access_id, owner_host):
     if (type(api_port) is not int or not 1 <= api_port <= 65535
             or type(api_token) is not str or not re.fullmatch(r'[A-Za-z0-9_-]{43}', api_token)
             or type(access_id) is not str or not re.fullmatch(r'acc_[0-9a-f]{24}', access_id)):
@@ -82,14 +84,71 @@ async def desktop_session(*, api_port: int, api_token: str, access_id: str, owne
             limits[key] = budget['limit_bytes']
         return port, limits
 
-    initial = await asyncio.to_thread(approved_route)
+    return approved_route
 
+
+@asynccontextmanager
+async def _pinned_session(approved_route, initial, owner_host, max_checks):
     async def verify():
         if await asyncio.to_thread(approved_route) != initial:
             raise RuntimeError('Gateway changed')
 
     async with _checks(initial[0], owner_host, max_checks, verify) as check:
         yield check
+
+
+@asynccontextmanager
+async def desktop_session(*, api_port: int, api_token: str, access_id: str, owner_host: str, max_checks: int):
+    """Yield a sequential check() pinned to a single personal access and Crawlee session."""
+    _validate_session(owner_host, max_checks)
+    route = _desktop_route(api_port, api_token, access_id, owner_host)
+    initial = await asyncio.to_thread(route)
+    async with _pinned_session(route, initial, owner_host, max_checks) as check:
+        yield check
+
+
+def _listening(port):
+    # No HTTP request, credentials or target name. Only a refused TCP connect can skip a tier.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(2)
+        try:
+            probe.connect(('127.0.0.1', port))
+        except ConnectionRefusedError:
+            return False
+        except OSError:
+            raise RuntimeError('Private gateway unavailable') from None
+    return True
+
+
+@asynccontextmanager
+async def tiered_desktop_session(*, tiers, owner_host: str, max_checks: int):
+    """Yield (check, one-based tier) after selecting one approved personal listener."""
+    _validate_session(owner_host, max_checks)
+    if type(tiers) not in (list, tuple) or not 1 <= len(tiers) <= 3:
+        raise ValueError('Specify 1 to 3 approved Desktop tiers')
+    routes = []
+    ports = set()
+    for tier in tiers:
+        if type(tier) is not dict or tier.keys() != {'api_port', 'api_token', 'access_id', 'port'}:
+            raise ValueError('Invalid Desktop tier')
+        api_port, port = tier['api_port'], tier['port']
+        route = _desktop_route(api_port, tier['api_token'], tier['access_id'], owner_host)
+        if (type(port) is not int or not 1 <= port <= 65535
+                or port == api_port or port in ports or api_port in ports):
+            raise ValueError('Specify distinct Desktop and listener ports')
+        ports.update((port, api_port))
+        routes.append((port, route))
+
+    for index, (port, route) in enumerate(routes, 1):
+        initial = await asyncio.to_thread(route)
+        if initial[0] != port:
+            raise RuntimeError('Gateway changed')
+        if not await asyncio.to_thread(_listening, port):
+            continue
+        async with _pinned_session(route, initial, owner_host, max_checks) as check:
+            yield check, index
+        return
+    raise RuntimeError('No approved listener available')
 
 
 async def monitor_from_desktop(*, api_port: int, api_token: str, access_id: str, owner_host: str) -> int:
@@ -120,8 +179,8 @@ async def _checks(port, owner_host, max_checks, verify=None):
 
         # BasicCrawler resets its pool between runs. Return only the original session.
         session = Session()
-        pool_options = dict(session_pool=SessionPool(max_pool_size=1, create_session_function=lambda: session),
-                            max_session_rotations=0)
+        pool_options = {'session_pool': SessionPool(max_pool_size=1, create_session_function=lambda: session),
+                        'max_session_rotations': 0}
 
     closed = busy = attempted = False
     count = 0

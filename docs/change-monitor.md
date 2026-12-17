@@ -12,6 +12,82 @@ check](#compare-with-the-last-successful-check) in a private local directory.
 
 ## Verify the listener
 
+### Select the approved port through Desktop
+
+Use this mode from a trusted integration that already owns a Desktop
+session. For a manually copied port, use [manual readiness](#manual-readiness).
+In **My proxies**, select one checked access and start a [metered
+grant](listener-usage.md) allowing exactly the lowercase DNS name of your
+own service. Review the allowance and charges. Leave
+`PROXY_WORKBENCH_GATEWAY_TOKEN` unset.
+
+Use the [same trusted session as Crawlee](crawlee.md#read-the-approved-port-from-desktop).
+Supply the verified loopback **Desktop HTTP port**, current owner token
+and selected access ID from your application. Desktop does not display the
+owner token. It controls the application. Keep it out of arguments, files,
+environment variables, monitor settings and logs. A browser session or
+`/v1` key will fail. Never send the token to a port found by scanning.
+
+Pass one JSON object through a private pipe, then close the pipe. The
+following Python helper invokes the regular CLI from your trusted application.
+Set `host` to the exact approved hostname you operate.
+
+```python
+import json
+import subprocess
+import sys
+
+def run_monitor(*options):
+    session = dict(api_port=desktop_port, api_token=owner_token,
+                   access_id=selected_access_id)
+    return subprocess.run(
+        [sys.executable, "-m", "proxy_workbench", "change-monitor",
+         "--desktop-stdin", "--confirm-personal", "--confirm-owner", host, *options],
+        input=json.dumps(session), text=True, capture_output=True,
+    )
+
+ready = run_monitor()
+ready.check_returncode()
+print(ready.stdout)
+```
+
+A successful check reports `identity_verified: true`. The two authenticated
+POSTs to Desktop on `127.0.0.1` read `/api/developer-export` (the personal
+`browser-use` profile) and `/api/personal/listener-status`. They confirm one
+approved hostname, the selected access, a metered personal listener and
+its loopback port. Workbench repeats these checks after `GET /status`.
+Changed or missing byte limits, exhausted budgets, a revoked grant or a
+different route stop the command. Remaining allowances can decrease.
+There is no switch to a manually supplied port or direct request.
+
+For a page check, first prepare [Crawl4AI](#crawl4ai) or [Firecrawl](#firecrawl)
+and publish the [owner marker](#compare-one-page). Set `page` to that HTTPS
+URL and `marker` to its public marker. Run one check per invocation.
+
+```python
+result = run_monitor("--firecrawl", page, "--owner-meta", marker)
+result.check_returncode()
+print(result.stdout)
+```
+
+Use `--crawl4ai` instead for that worker. For a persistent watch, append
+`"--state-dir", watch_directory` and handle [exit code 3](#compare-with-the-last-successful-check)
+as a change before calling `check_returncode()`. The CLI checks Desktop again
+after the GET and after conversion. A failed check discards the result and
+leaves the previous fingerprint intact. These are snapshots. Desktop cannot
+reserve the listener through CONNECT or detect every same-port restart.
+Stop the job before restarting Workbench or the listener.
+
+For changedetection.io, call `run_monitor("--compose-dir", monitor)` or
+`run_monitor("--output", proxies_path)` with the paths described below.
+Check the return code before starting the monitor. The CLI repeats its
+approval checks after writing. On failure, leave the monitor stopped and
+discard any new settings. Future changedetection.io requests are independent
+of these checks. Select the exported entry for each watch and restrict
+watches to the approved service.
+
+### Manual readiness
+
 In [My proxies](personal.md), start the personal gateway for one checked
 account. Copy its current port. Keep Workbench open. Do not select the
 main gateway, a group port or a shared LAN endpoint. Run the following in a
@@ -174,7 +250,7 @@ check_page --baseline "$baseline"
 `changed` is now true or false. It compares UTF-8 raw Markdown from the
 SDK with citations disabled. Changes to markup or scripts alone may be
 invisible. In this manual mode Workbench saves no page, Markdown, URL or baseline.
-The JSON field `identity_verified: false` refers to the listener.
+With `--personal-port`, `identity_verified: false` refers to the listener.
 
 Only a complete HTTP 200 response with uncompressed UTF-8 `text/html`
 up to 256 KiB within ten seconds is eligible. Errors stop the command with
@@ -273,10 +349,13 @@ of the baseline. Workbench locks the directory for one run. An overlapping
 run stops with `state_busy` before contacting the listener. The only saved
 file, `markdown.sha256` (mode `0600`), contains the Markdown digest and a
 checksum binding it to the URL, host, marker, converter, image tag and port.
+Desktop checks also bind the record to the selected access ID and reported
+byte limits. Switching between manual and Desktop modes needs a fresh directory.
 Keep the file private. The checksum detects mistakes and cannot authenticate
 the process on that port or the contents of an image under the same tag.
 Use a new empty directory after changing the setup. Mismatched or damaged
-records stop the check before any request.
+records stop the check before gateway or page requests. Desktop mode
+reads local approval first to identify the port and limits.
 
 Workbench schedules nothing. Set a conservative interval in your own runner,
 disable retries and pause on errors, especially refusals and rate limits.
@@ -286,7 +365,7 @@ Stop the job before restarting the gateway and verify its port again.
 
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183`
+`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183 tests.test_change_monitor193`
 checks file contents, permissions, refusal of unsafe destinations and CLI
 preparation against a live loopback personal listener. The Crawl4AI tests
 exercise an actual HTTPX CONNECT refusal on loopback, use synthetic responses
@@ -297,6 +376,11 @@ and substitute the Podman process. The image build and probe check the Go
 converter separately. The state tests invoke the CLI repeatedly with a
 synthetic page and worker, checking permissions, locking, refusal handling
 and recovery after a failed atomic replacement.
+
+The Desktop tests use the actual owner HTTP handler with synthetic access
+selection, a non-forwarding loopback TLS service and a substitute worker.
+They check both converters, rejection before CONNECT, changes after the GET
+and conversion, private exports and preservation of the last good digest.
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the

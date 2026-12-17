@@ -175,10 +175,11 @@ class HomeMaintenance:
                 return self._create(body)
             if action == 'save' and set(body) == {'action', 'confirm', 'ticket', 'sha256', 'ips', 'save'}:
                 return self._create(body)
-            if action == 'preview' and set(body) == {'action', 'confirm', 'scope', 'interval'}:
+            if action == 'preview' and set(body) - {'verify_on_poll'} == {'action', 'confirm', 'scope', 'interval'}:
                 seconds = body['interval']
-                if type(seconds) is int and 60 <= seconds <= 86400:
-                    return self._preview(body['scope'], seconds)
+                verify = body.get('verify_on_poll', False)
+                if type(seconds) is int and 60 <= seconds <= 86400 and type(verify) is bool:
+                    return self._preview(body['scope'], seconds, verify)
             if action == 'apply' and set(body) == {'action', 'confirm', 'ticket', 'ips', 'maintain'}:
                 return self._apply(body)
             if action == 'reconcile' and set(body) == {'action', 'confirm', 'scope', 'removal'}:
@@ -344,7 +345,7 @@ class HomeMaintenance:
             with self.lock:
                 self.previewing = False
 
-    def _preview(self, scope, interval):
+    def _preview(self, scope, interval, verify_on_poll):
         with self.lock:
             allow._require(not self.closed and not self.previewing and not self.active, 'busy')
             self.draft = self.preview = None
@@ -354,6 +355,7 @@ class HomeMaintenance:
             allow._require(home.scope == scope, 'snapshot_changed')
             with allow._watch_lock(home.source.path):
                 home.load()
+                home.verify_on_poll = verify_on_poll
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     return dict(error='rate_limited', wait_seconds=wait)
@@ -405,18 +407,24 @@ class HomeMaintenance:
                     allow._require(not home.stop.is_set(), 'paused')
                     key, _ = _credential(self.desk, home.binding)
                     api = allow._Webshare(wire, key, home.doc)
-                    reading = home.observe(api)
-                    allow._require(not home.stop.is_set(), 'paused')
-                    if approved is not None:
-                        allow._require(reading == approved, 'state_changed')
-                        home.enroll(reading[1])
-                        approved = None
-                    progress['state'] = 'monitoring'
-                    previous = home.advance(api, reading, previous, progress)
+                    if home.pending:
+                        home.reconcile(api, progress)
+                    else:
+                        reading = home.observe(api)
+                        allow._require(not home.stop.is_set(), 'paused')
+                        if approved is not None:
+                            allow._require(reading == approved, 'state_changed')
+                            home.enroll(reading[1])
+                            approved = None
+                        progress['state'] = 'monitoring'
+                        previous = home.advance(api, reading, previous, progress)
+                        if previous is not None:
+                            progress['state'] = 'pending'
                     del api, key
-                    if previous is not None:
-                        progress['state'] = 'pending'
-                    progress.update(record=str(home.ids[-1]), remaining=home.remaining)
+                    if home.pending:
+                        progress.pop('record', None)
+                    else:
+                        progress.update(record=str(home.ids[-1]), remaining=home.remaining)
                     with self.lock:
                         self.last = dict(progress)
                     if home.remaining:

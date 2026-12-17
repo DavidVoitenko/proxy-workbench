@@ -115,16 +115,22 @@ def run_profile(args, cases, *, rounds, timeout, qps):
     document, port, transport, ca = load()
     if regional and reference['transport'] != transport:
         raise lab.LabInputError('dns_transport_mismatch')
-    desktop = regional and args.save_desktop_pair
+    refresh = regional and args.refresh_desktop_pair
+    desktop = regional and (args.save_desktop_pair or refresh)
+    previous = None
     if desktop:
         if len(desktop) != 1:
             raise lab.LabInputError('profile_confirmation_required')
-        source, destination = desktop[0]
-        if source != profile[0] or destination != args.data:
+        if refresh and args.save_desktop_pair:
+            raise lab.LabInputError('invalid_option')
+        if not refresh and desktop[0] != [profile[0], args.data]:
             raise lab.LabInputError('invalid_local_profile')
         _require_mihomo_trust(args.confirm_mihomo_ca_sha256, ca)
-        target, parent = _output_target(args, destination, desktop=True)
+        target, parent = _output_target(args, args.data, desktop=True, existing=bool(refresh))
         inputs = _desktop_inputs(document, ca)
+        if refresh:
+            from . import dns_lab_refresh
+            previous = dns_lab_refresh.review(args, target, document, inputs, ca)
     elif regional and args.confirm_mihomo_ca_sha256:
         raise lab.LabInputError('invalid_option')
 
@@ -151,6 +157,8 @@ def run_profile(args, cases, *, rounds, timeout, qps):
         # The independent binding covers the original source bytes, CA,
         # endpoint and transport. Check the signed reference last for expiry.
         load()
+        if previous:
+            dns_lab_refresh.check_history(args, previous.release)
         if _region_choice(args) != choice:
             raise lab.LabInputError('revision_changed')
 
@@ -169,7 +177,10 @@ def run_profile(args, cases, *, rounds, timeout, qps):
             recheck()
 
         report['profile'] = _write_profile(target, parent, document, f'{lab.HOST}:{port}', transport, ca,
-                                           before_publish, desktop_inputs=inputs)
+                                           before_publish, desktop_inputs=inputs, previous=previous)
+        if previous:
+            report['profile'].update(status='updated', previous_revision=previous.revision,
+                                     revision=args.region_revision)
     return report
 
 
@@ -208,7 +219,7 @@ def _require_mihomo_trust(approved, ca):
         raise lab.LabInputError('mihomo_ca_mismatch')
 
 
-def _output_target(args, destination, *, desktop):
+def _output_target(args, destination, *, desktop, existing=False):
     try:
         target = corporate_bundle.local_path(destination)
         if desktop:
@@ -219,7 +230,8 @@ def _output_target(args, destination, *, desktop):
             raise ValueError
     except (OSError, ValueError):
         raise lab.LabInputError('output_unwritable') from None
-    lab.validate_output_path(target, disallow=(args.output, args.cases))
+    if not existing:
+        lab.validate_output_path(target, disallow=(args.output, args.cases))
     return target, parent
 
 
@@ -282,34 +294,48 @@ def compare_for_profile(args, cases, **options):
     return report
 
 
+def _client_bytes(document, endpoint, transport):
+    upstream = {
+        'udp': f'udp://{endpoint}', 'tcp': f'tcp://{endpoint}',
+        'dot': f'tls://{endpoint}', 'doh': f'https://{endpoint}/dns-query',
+    }[transport]
+    dns = {
+        'enable': True, 'ipv6': False, 'enhanced-mode': 'normal',
+        'use-hosts': False, 'use-system-hosts': False,
+        'nameserver': [upstream], 'proxy-server-nameserver': [upstream],
+        'default-nameserver': [upstream], 'fallback': [],
+    }
+    return vpn_core._encode(dict(document, dns=dns)).to_bytes()
+
+
+def _pair_files(content, endpoint, transport, ca, desktop_inputs, source_hash=None):
+    binding = hashlib.sha256(desktop_inputs['device.yaml']).hexdigest() if desktop_inputs else source_hash
+    selection = _selection(endpoint, transport, binding, ca)
+    return {
+        'mihomo.json': content, 'gateway.json': vpn_core._encode(selection).to_bytes(),
+        **(desktop_inputs or {}),
+    }
+
+
 def _write_profile(target, parent, document, endpoint, transport, ca, recheck, *,
-                   source_hash=None, lab_only=False, pair=False, desktop_inputs=None):
+                   source_hash=None, lab_only=False, pair=False, desktop_inputs=None, previous=None):
     desktop = bool(desktop_inputs)
-    if lab_only:
-        document = _selection(endpoint, transport, source_hash, ca)
-    else:
-        if transport == 'auto':
-            transport = 'udp'
-        upstream = {
-            'udp': f'udp://{endpoint}', 'tcp': f'tcp://{endpoint}',
-            'dot': f'tls://{endpoint}', 'doh': f'https://{endpoint}/dns-query',
-        }[transport]
-        document['dns'] = {
-            'enable': True, 'ipv6': False, 'enhanced-mode': 'normal',
-            'use-hosts': False, 'use-system-hosts': False,
-            'nameserver': [upstream], 'proxy-server-nameserver': [upstream],
-            'default-nameserver': [upstream], 'fallback': [],
-        }
+    if transport == 'auto':
+        transport = 'udp'
+    warnings = []
     try:
-        content = vpn_core._encode(document).to_bytes()
+        if lab_only:
+            content = vpn_core._encode(_selection(endpoint, transport, source_hash, ca)).to_bytes()
+        else:
+            content = _client_bytes(document, endpoint, transport)
         if pair or desktop:
-            from . import device_bundle
-            binding = hashlib.sha256(desktop_inputs['device.yaml']).hexdigest() if desktop else source_hash
-            selection = _selection(endpoint, transport, binding, ca)
-            device_bundle._publish(target, parent, {
-                'mihomo.json': content, 'gateway.json': vpn_core._encode(selection).to_bytes(),
-                **(desktop_inputs or {}),
-            }, recheck)
+            files = _pair_files(content, endpoint, transport, ca, desktop_inputs, source_hash)
+            if previous:
+                from . import dns_lab_refresh
+                warnings = dns_lab_refresh.replace(target, parent, files, recheck, previous)
+            else:
+                from . import device_bundle
+                device_bundle._publish(target, parent, files, recheck)
         else:
             corporate_bundle.publish_private_file(target, content, expected_parent=parent)
     except lab.LabInputError:
@@ -319,6 +345,8 @@ def _write_profile(target, parent, document, endpoint, transport, ca, recheck, *
     except (OSError, ValueError, NotImplementedError):
         raise lab.LabInputError('output_unwritable') from None
     result = dict(status='written', transport=transport)
+    if warnings:
+        result['warnings'] = warnings
     if pair or desktop:
         result.update(target='mihomo_and_desktop' if desktop else 'mihomo_and_gateway',
                       trust='client_store_and_pinned_ca')

@@ -1,6 +1,7 @@
 """Private schedule recovery through the local desktop API and an offline transport."""
 from pathlib import Path
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -42,8 +43,11 @@ class ScheduleRecovery(unittest.TestCase):
         self.schedule.clock = lambda: self.now
         self.schedule.monotonic = lambda: self.elapsed
 
-    def restart(self):
+    def restart(self, snapshot=None):
         self.server.close()
+        if snapshot is not None:
+            # Discard all shutdown writes, as if the process had died at the snapshot.
+            (self.home / file_vault.FILENAME).write_bytes(snapshot)
         self.open()
         self.api('vault-unlock', password=PHRASE)
         self.assertEqual(self.api('schedule', action='list')['plans'], [])
@@ -61,6 +65,8 @@ class ScheduleRecovery(unittest.TestCase):
         def answer(request):
             self.calls.append((endpoint.port - 8100, self.desk._check_queue.limits.get('mine')))
             reply = self.replies.pop(0)
+            if callable(reply):
+                reply = reply()
             if isinstance(reply, tuple):
                 return httpx.Response(reply[0], headers={'Retry-After': str(reply[1])})
             return httpx.Response(reply)
@@ -177,6 +183,103 @@ class ScheduleRecovery(unittest.TestCase):
         self.api('provider-limits', limits={'Mine': 1})
         self.tick(1, [200] * 5)
         self.assertEqual([i for i, cap in self.calls], [0, 1, 0, 1, 2, 3, 4])
+
+    def stalled_run(self):
+        entered, release = threading.Event(), threading.Event()
+
+        def stall():
+            entered.set()
+            release.wait(5)
+            return 200
+
+        self.addCleanup(release.set)
+        self.replies = [200, stall, 200, 200, 200]
+        self.now += 900
+        self.elapsed += 900
+        self.assertEqual(self.schedule.action(dict(action='run-due'))['started'], self.plan)
+        self.assertTrue(entered.wait(5))
+        self.assertEqual(self.desk.progress['checked'], 1)
+        return release
+
+    @unittest.skipUnless(file_vault.supported(), 'encrypted file unavailable')
+    def test_restart_from_live_poll_keeps_results_order_and_original_provider_ceiling(self):
+        self.prepare('file')
+        release = self.stalled_run()
+        self.tick(2)
+        snapshot = self.desk._file.path.read_bytes()
+        with patch.object(self.desk._file, 'save', wraps=self.desk._file.save) as save:
+            self.tick(2)
+            save.assert_not_called()
+        self.api('stop')
+        release.set()
+        self.restart(snapshot)
+        self.ids.reverse()
+        self.api('provider-limits', limits={'Mine': 3})
+        row = self.create()
+        self.assertEqual((row.get('pending'), (row['last'] or {}).get('passed')), (4, 1))
+        self.assertEqual(sum(r['status'] == 'passed' for r in self.api('list')['items']), 1)
+        self.tick(899)
+        final = self.tick(1, [200] * 4)
+        self.assertEqual(self.calls, [(i, 1) for i in (0, 1, 1, 2, 3, 4)])
+        self.assertEqual(final['last']['passed'], 5)
+        self.assertNotIn('pending', final)
+
+    @unittest.skipUnless(file_vault.supported(), 'encrypted file unavailable')
+    def test_initial_save_failure_prevents_dispatch(self):
+        self.prepare('file')
+        with patch.object(self.desk._file, 'save', side_effect=OSError):
+            row = self.tick(900)
+        self.assertEqual(row['reason'], 'vault_locked')
+        self.assertNotIn('ids', row)
+        if self.desk.worker:
+            self.desk.worker.join(5)
+        self.assertEqual(self.calls, [])
+        self.restart()
+        self.assertNotIn('pending', self.create())
+
+    @unittest.skipUnless(file_vault.supported(), 'encrypted file unavailable')
+    def test_failed_live_save_stops_dispatch_and_leaves_prior_checkpoint(self):
+        self.prepare('file')
+        release = self.stalled_run()
+        with patch.object(self.desk._file, 'save', side_effect=OSError):
+            row = self.tick(2)
+        self.assertEqual(row['reason'], 'vault_locked')
+        self.assertNotIn('ids', row)
+        release.set()
+        self.desk.worker.join(5)
+        self.assertFalse(self.desk.running)
+        self.assertEqual(self.calls, [(0, 1), (1, 1)])
+        self.restart()
+        restored = self.create()
+        self.assertEqual((restored['pending'], restored['last']['checked']), (5, 0))
+        self.api('rotate', ids=self.ids[:1], password='fixture-replacement')
+        self.assertEqual(self.tick(900)['reason'], 'revision_changed')
+        self.assertEqual(len(self.calls), 2)
+
+    @unittest.skipUnless(file_vault.supported(), 'encrypted file unavailable')
+    def test_deleted_live_checkpoint_does_not_return_after_worker_finishes(self):
+        self.prepare('file')
+        release = self.stalled_run()
+        self.tick(2)
+        self.api('schedule', action='delete', id=self.plan)
+        release.set()
+        self.desk.worker.join(5)
+        self.assertFalse(self.desk.running)
+        self.restart()
+        self.assertNotIn('pending', self.create())
+        self.assertEqual(sum(r['status'] == 'passed' for r in self.api('list')['items']), 1)
+        self.assertEqual(self.calls, [(0, 1), (1, 1)])
+
+    @unittest.skipUnless(file_vault.supported(), 'encrypted file unavailable')
+    def test_restored_backoff_survives_forward_clock_step(self):
+        self.prepare('file')
+        self.tick(900, [200, 503])
+        self.restart()
+        self.create()
+        self.now += 86400
+        self.tick(1799)
+        self.tick(1, [200] * 4)
+        self.assertEqual(self.calls, [(i, 1) for i in (0, 1, 1, 2, 3, 4)])
 
     def test_profile_removed_during_pause_does_not_dispatch(self):
         self.prepare()

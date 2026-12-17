@@ -113,6 +113,7 @@ class ScheduledRun:
         self.retries = retries
         self.resuming = bool(plan.get('tail'))
         self.persisted = self.resuming
+        self.sealed = None
         self.previous = plan['last'] if self.resuming else {}
         self.salt = secrets.token_bytes(16)
         self.retry_at = 0
@@ -160,12 +161,34 @@ class ScheduledRun:
         return (self.previous.get('checked', 0) + sum(outcomes.values()),
                 self.previous.get('passed', 0) + outcomes.get('passed', 0))
 
+    def _progress(self, desk):
+        # Entries can only leave this worker's queue. Include a new network
+        # restriction even if the outstanding reply has been stalled for hours.
+        return (len(self.remaining.pending), 'network_limit' in self.plan,
+                desk.progress.get('error'), desk.progress.get('gateway_wait_skipped', 0))
+
+    def seal_progress(self, desk):
+        """Under the desk lock, use the normal file save hook on changed polls only."""
+        queue = desk._check_queue
+        if (self.cancelled or self.plan['storage'] != 'file' or queue is None
+                or queue.scheduled is not self or self.sealed == self._progress(desk)):
+            return
+        try:
+            desk._save_file()
+        except PersonalError:
+            # The failed replacement relocks the vault. Prevent both a first
+            # dispatch and any further handoffs from a running worker.
+            self.cancelled = True
+            desk.stop.set()
+            raise PersonalError('vault_locked') from None
+
     def checkpoint(self, desk):
         # This runs just before the existing encrypted file replacement,
         # including a header-induced save before the worker has returned.
         plan = self.plan
         if self.cancelled or plan['storage'] != 'file' or plan['vault']() is not desk._file:
             return
+        self.sealed = self._progress(desk)
         conn = desk._db['file']
         pending = self.pending(desk.progress)
         if not pending and not self.persisted:

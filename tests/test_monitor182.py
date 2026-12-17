@@ -28,6 +28,7 @@ DIGEST = '1' * 64
 class Listener(Connect):
     def do_GET(self):
         self.server.checks.append(self.path)
+        self.server.headers_seen.append(self.headers)
         self.send_response(200)
         self.end_headers()
         self.wfile.write(json.dumps(self.server.status).encode())
@@ -36,6 +37,7 @@ class Listener(Connect):
 def page(handler):
     server = handler.server
     server.requests.append(handler.path)
+    server.headers_seen.append(handler.headers)
     handler.send_response(server.code)
     if server.code == 302:
         handler.send_header('Location', 'https://other.test/')
@@ -45,7 +47,7 @@ def page(handler):
     handler.wfile.write(server.body)
 
 
-class FirecrawlTests(unittest.TestCase):
+class LocalPage:
     def setUp(self):
         attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, attempts, [])
@@ -68,6 +70,7 @@ class FirecrawlTests(unittest.TestCase):
         proxy = SimpleNamespace(canonical='http://fixture.invalid:8123')
         server.status = personal_gateway._PrivatePool(home, proxy).snapshot(0)
         server.checks, server.tunnels, server.requests = [], [], []
+        server.headers_seen = []
         server.code, server.body = 200, PAGE
         worker = threading.Thread(target=server.serve_forever, args=(.02,), daemon=True)
         worker.start()
@@ -76,6 +79,8 @@ class FirecrawlTests(unittest.TestCase):
         self.run_worker = self.enterContext(patch.object(subprocess, 'run'))
         self.run_worker.return_value.stdout = (DIGEST + '\n').encode()
 
+
+class FirecrawlTests(LocalPage, unittest.TestCase):
     def cli(self, args, expected=0):
         stream = io.StringIO()
         with redirect_stdout(stream), redirect_stderr(stream):

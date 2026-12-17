@@ -12,7 +12,7 @@ import sys
 import httpx
 
 from . import browser_check, http_outcomes, owned_chain, personal_reference
-from .change_monitor import MonitorError, prepare, watch
+from .change_monitor import MonitorError, _Route, watch
 
 
 _IMAGES = {
@@ -112,7 +112,8 @@ def _fingerprint(body, engine):
     return run.stdout[:-1].decode('ascii')
 
 
-def monitor(url, *, port, confirmed, owner, marker, baseline=None, engine='crawl4ai', state_dir=None):
+def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='crawl4ai', state_dir=None,
+            desktop=None):
     if engine not in _IMAGES or (state_dir is not None and baseline is not None):
         raise MonitorError('invalid_arguments')
     if sys.platform != 'linux' or os.geteuid() == 0:
@@ -127,21 +128,26 @@ def monitor(url, *, port, confirmed, owner, marker, baseline=None, engine='crawl
     except (ValueError, TypeError):
         raise MonitorError('owned_page_required') from None
 
+    route = _Route(port, confirmed, desktop, owner)
+
     def check():
-        route = prepare(port, confirmed=confirmed)
+        route.ready()
         try:
-            body = asyncio.run(_page(url, route['url']))
+            body = asyncio.run(_page(url, route.url))
         except MonitorError:
             raise
         except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
             raise MonitorError('fetch_failed') from None
+        route.verify()
         _verify(body, marker)
-        return _fingerprint(body, engine)
+        digest = _fingerprint(body, engine)
+        route.verify()
+        return digest
 
     if state_dir is not None:
-        config = [url, host, marker, engine, _IMAGES[engine], port]
+        config = [url, host, marker, engine, _IMAGES[engine], route.binding]
         digest, changed = watch(state_dir, config, check)
     else:
         digest = check()
         changed = None if baseline is None else not hmac.compare_digest(digest, baseline)
-    return dict(ok=True, identity_verified=False, markdown_sha256=digest, changed=changed)
+    return dict(ok=True, identity_verified=desktop is not None, markdown_sha256=digest, changed=changed)
