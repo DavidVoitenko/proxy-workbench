@@ -94,6 +94,52 @@ Import replaces the group's rules after validation. Export creates a new file co
 
 To remove the restriction completely, run `python -m proxy_workbench.route_policy clear --data DATA --group ID`. Start the port explicitly in the GUI after reviewing the result.
 
+## Export client routes to a local PAC
+
+Use `proxy-workbench route-policy to-pac` to choose a route **in one PAC-aware client**. Group access rules above still apply after the client selects a group. This command leaves the group, client and system network settings unchanged.
+
+### Review a route
+
+1. Run `proxy-workbench route-policy list --data /local/data` to find group IDs and ports. Start the intended group in Workbench. Use your own absolute paths, group ID, port and domains throughout.
+2. Save the client rules as UTF-8 JSON in `/local/client.json`. This file has a separate purpose from the group policy accepted by `import`. The first match wins. Empty rules and unmatched names block by default.
+
+```json
+{
+  "schema": 1,
+  "rules": [
+    {"match": "private.example.test", "action": "block"},
+    {"match": "own.example.test", "action": "direct"},
+    {"match": "*.example.test", "action": "group", "group": "0123456789abcdef"}
+  ]
+}
+```
+
+3. Review the entire file. Confirm each distinct group with one `--approved-group ID:PORT` and each direct route with one `--approved-direct` followed by the exact lowercase name you own. **Direct access exposes your network IP to that site and may use local DNS.** Workbench cannot verify ownership. Omit both the direct rule and its approval if all traffic must stay proxied or blocked.
+
+```sh
+proxy-workbench route-policy to-pac /local/client.json --data /local/data \
+  --approved-group 0123456789abcdef:8901 --approved-direct own.example.test \
+  --target https://docs.example.test/guide
+```
+
+The example returns `decision.action` of `group`, rule 3 and port 8901. Check `decision.group_policy` for the separate saved group decision. If it blocks, the request fails there. The client never tries a second group. Repeat with `private.example.test` for rule 1, `own.example.test` for rule 2 and `example.test` for `default_block`. Omit credentials, queries and fragments. The preview interprets the generated PAC with the built-in parser. It runs no user script or DNS lookup and sends no request to a destination.
+
+Both review and export check every approved ID and port against the selected profile, then read only `GET /status` on those ports at `127.0.0.1` without credentials or redirects. The reported pool binding must match. A stopped port, invalid status or mismatched binding aborts the operation. This local check assumes a trusted computer. It cannot authenticate the listening process or predict availability of a working upstream. Rules without groups need no `--data` or group approvals.
+
+Use qualified ASCII DNS names or `*.example.test` for subdomains of any depth. Direct routes accept only exact names. IPs, networks, local and metadata names, and permissions covering protected services are refused. The preview uses canonical lowercase names. Use a client that supplies lowercase hosts to the PAC. A trailing DNS dot is accepted. The JSON limits are 128 KiB and 256 rules. The generated PAC must also fit the [PAC parser limits](corporate-pac.md), including 64 KiB and the expression count.
+
+### Save and use the reviewed PAC
+
+Set `CONFIRM` to the preview's `confirm` value. It covers the exact JSON bytes, generated PAC and selected group settings. A change requires another review. The output must be a new local `.pac` file. Keep it private because it contains destination names and local ports.
+
+```sh
+proxy-workbench route-policy to-pac /local/client.json --data /local/data \
+  --approved-group 0123456789abcdef:8901 --approved-direct own.example.test \
+  --target https://docs.example.test/guide --confirm "$CONFIRM" --out /local/client.pac
+```
+
+Select the saved file in your client's automatic proxy configuration. Use a client that enforces the PAC, has no conflicting bypass rules and refuses direct fallback on failure. PAC has no portable deny directive. Workbench uses `PROXY 127.0.0.1:9` for blocked destinations, so keep that port unused. A static PAC cannot enforce a system-wide block or notice port reuse. Disable the file in the client before stopping or changing a group. Review and export again before reuse.
+
 ## Import destination rules from a local PAC
 
 Run `proxy-workbench route-policy --help` in an installed build. It accepts
@@ -184,3 +230,11 @@ Restore checks the exact backup bytes and the installed policy revision. A revis
 Общий шлюз и порты групп проверяют имя в адресе HTTP или CONNECT и в видимом заголовке `Host`. Если хотя бы одно имя защищено, шлюз возвращает HTTP 403 до выбора выхода. Разрешение IP в правилах группы этого не меняет. Счётчик `personal_only_refusals` учитывает такой отказ один раз. В SOCKS5 для защищённого имени ответом будет код 02. Если клиент передал только IP, шлюз не узнает имя. Чтобы пропускать только известные имена, разрешите их по отдельности и не добавляйте разрешений для IP и подсетей.
 
 Для импорта через командную строку остановите порт и закройте приложение. После импорта порт остаётся выключенным. При экспорте создаётся новый JSON только с правилами. Перед передачей файла проверьте, можно ли раскрывать указанные в нём имена и адреса.
+
+### Выбор маршрута в клиенте через PAC
+
+Команда [`route-policy to-pac`](#export-client-routes-to-a-local-pac) читает отдельный JSON. Первое совпадение определяет маршрут. Действие `block` и отсутствие совпадений блокируют запрос. Для `group` запустите выбранную группу и укажите `--approved-group ID:ПОРТ`. Для `direct` подтвердите точное имя собственного сайта через `--approved-direct`. Сайт увидит ваш внешний IP, а запрос DNS может пройти через локальную сеть.
+
+Сначала проверьте адрес через `--target`. Поле `decision` показывает действие и номер правила, а `group_policy` — отдельное решение группы. Команда сверяет настройки с локальным ответом `/status` каждого указанного порта. При отказе другая группа не подбирается. Для записи добавьте `--confirm` со значением `confirm` из проверки и `--out` с абсолютным путём к новому файлу `.pac`.
+
+Подключите файл вручную в клиенте, который соблюдает PAC без автоматического прямого подключения. Для блокировки используется `127.0.0.1:9`, этот порт должен быть свободен. Перед остановкой или изменением группы отключите PAC в клиенте. Статический файл не отслеживает смену владельца порта.

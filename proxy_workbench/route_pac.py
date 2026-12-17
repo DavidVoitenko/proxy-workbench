@@ -1,0 +1,183 @@
+"""Client routes to explicitly approved local group ports or owner domains."""
+from __future__ import annotations
+
+from contextlib import closing
+import hashlib
+import http.client
+import json
+import re
+import string
+
+from . import corporate_bundle, corporate_pac as pac, route_policy as routes, vpn_sensitive
+from .workload_proxy import FORBIDDEN_HOSTS
+
+# Same discard endpoint as formats.pac([]). PAC has no portable REJECT directive.
+_BLOCK = 'PROXY 127.0.0.1:9'
+
+
+def _rules(raw):
+    try:
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=routes.unique_fields)
+        if (type(doc) is not dict or set(doc) != {'schema', 'rules'}
+                or type(doc['schema']) is not int or doc['schema'] != 1
+                or type(doc['rules']) is not list or len(doc['rules']) > routes.MAX_RULES):
+            raise ValueError
+        rules = []
+        for row in doc['rules']:
+            if type(row) is not dict:
+                raise ValueError
+            action = row.get('action')
+            fields = {'match', 'action', 'group'} if action == 'group' else {'match', 'action'}
+            if set(row) != fields or action not in ('block', 'direct', 'group'):
+                raise ValueError
+            group = row.get('group')
+            if action == 'group' and (type(group) is not str or not re.fullmatch('[a-f0-9]{16}', group)):
+                raise ValueError
+            pattern = routes._pattern(row['match'])
+            if not isinstance(pattern, str):
+                raise ValueError
+            name = pattern.removeprefix('*.')
+            if (not pac._public_service_name(name) or vpn_sensitive._name(name) != name
+                    or action == 'direct' and pattern != name
+                    or action != 'block' and vpn_sensitive.covers_builtin(pattern)
+                    or pattern != name and any(host.endswith('.' + name) for host in FORBIDDEN_HOSTS)):
+                raise ValueError
+            rules.append((pattern, action, group))
+        return rules
+    except (ValueError, RecursionError):
+        raise ValueError('invalid_client_policy') from None
+
+
+def _approvals(args, rules):
+    direct = {pattern for pattern, action, _ in rules if action == 'direct'}
+    approved = args.approved_direct or []
+    if len(approved) != len(direct) or set(approved) != direct:
+        raise ValueError('direct_approval_required')
+    ports = {}
+    for pair in args.approved_group or []:
+        match = re.fullmatch('([a-f0-9]{16}):([1-9][0-9]{0,4})', pair)
+        if not match or match[1] in ports or not 1 <= int(match[2]) <= 65535 or int(match[2]) == 9:
+            raise ValueError('invalid_group_approval')
+        ports[match[1]] = int(match[2])
+    if set(ports) != {key for _, _, key in rules if key}:
+        raise ValueError('group_approval_required')
+    return ports
+
+
+def _groups(data, ports):
+    if not ports and data is None:
+        return {}, []
+    from . import browser_groups
+
+    folder, groups = browser_groups._snapshot(routes._local_data(data))
+    if any(group['port'] == 9 for group in groups.values()):
+        raise ValueError('discard_port_conflict')
+    selected = {}
+    revisions = []
+    for key, port in sorted(ports.items()):
+        group = groups.get(key)
+        if not group or group['port'] != port:
+            raise ValueError('group_port_mismatch')
+        selected[key] = group
+        revisions.append(browser_groups._selection(folder, group))
+    return selected, revisions
+
+
+def _running(group):
+    """Use only the listener's relative status route. Never send a target or credentials."""
+    try:
+        with closing(http.client.HTTPConnection('127.0.0.1', group['port'], timeout=2)) as conn:
+            conn.request('GET', '/status')
+            with conn.getresponse() as response:
+                if response.status != 200 or response.headers.get_content_type() != 'application/json':
+                    raise ValueError
+                raw = response.read(routes.MAX_BYTES + 1)
+        if len(raw) > routes.MAX_BYTES:
+            raise ValueError
+        status = json.loads(raw.decode(), object_pairs_hook=routes.unique_fields)
+        if (status['binding']['pool_id'] != (group['pool_id'] or group['id'])
+                or status['binding']['policy'] != {}
+                or type(status['available']) is not int or type(status['proxies']) is not int
+                or not 0 <= status['available'] <= status['proxies']):
+            raise ValueError
+    except (http.client.HTTPException, OSError, TypeError, KeyError, ValueError, RecursionError):
+        raise ValueError('group_not_running_or_mismatch') from None
+
+
+def _test(name):
+    literal = json.dumps(name)
+    if name.startswith('*.'):
+        return f'shExpMatch(host, {literal})'
+    return f'host === {literal}'
+
+
+def _compile(rules, ports):
+    lines = ['function FindProxyForURL(url, host) {']
+    # Browser hosts are normally lowercase. A mixed-case exact denial must
+    # never fall through into a broader, case-sensitive suffix permission.
+    if any(pattern.startswith('*.') and action == 'group' for pattern, action, _ in rules):
+        lines.extend(f'  if (shExpMatch(host, "*{letter}*")) return "{_BLOCK}";'
+                     for letter in string.ascii_uppercase)
+    first = len(lines) + 1
+    for pattern, action, key in rules:
+        condition = _test(pattern) + ' || ' + _test(pattern + '.')
+        directive = 'DIRECT' if action == 'direct' else _BLOCK
+        if action == 'group':
+            directive = f'PROXY 127.0.0.1:{ports[key]}'
+        lines.append(f'  if ({condition}) return "{directive}";')
+    lines.extend([f'  return "{_BLOCK}";', '}', ''])
+    source = '\n'.join(lines)
+    content = source.encode('ascii')
+    if len(content) > pac.MAX_PAC_BYTES:
+        raise ValueError('pac_too_large')
+    digest = hashlib.sha256(content).hexdigest()
+    program = pac._Parser(pac._tokenize(source, digest), digest).parse()
+    pac._validate_program(program, digest)
+    return content, digest, program, first
+
+
+def convert(args):
+    if (args.out is None) != (args.confirm is None):
+        raise ValueError('output_and_confirmation_required')
+    try:
+        host = str(routes._target(args.target))
+    except ValueError:
+        raise ValueError('invalid_target') from None
+    raw = pac._read_local_bytes(args.file, 'policy', limit=routes.MAX_BYTES)
+    rules = _rules(raw)
+    ports = _approvals(args, rules)
+    groups, revisions = _groups(args.data, ports)
+    content, digest, program, first = _compile(rules, ports)
+    # Explain the serialized PAC using the local restricted parser. No JS VM.
+    _, line, _ = pac._evaluate(program, '', host, digest)
+    index = line - first
+    decision = dict(action='block', rule=None, reason='default_block')
+    if 0 <= index < len(rules):
+        _, action, key = rules[index]
+        decision.update(action=action, rule=index + 1, reason='matched')
+        if key:
+            saved = groups[key].get('route_policy')
+            policy = routes.Policy(saved) if saved is not None else None
+            check = routes.dry_run(policy, args.target, public_gateway=True)
+            del check['host']
+            decision.update(group=key, port=ports[key], group_policy=check)
+
+    approval = json.dumps([hashlib.sha256(raw).hexdigest(), digest, revisions], sort_keys=True)
+    confirm = hashlib.sha256(approval.encode()).hexdigest()
+    if args.out is not None and args.confirm != confirm:
+        raise ValueError('confirmation_mismatch')
+    if args.out is not None and (not args.out.is_absolute() or args.out.suffix.lower() != '.pac'):
+        raise ValueError('local_pac_required')
+    for group in groups.values():
+        _running(group)
+    if groups and revisions != _groups(args.data, ports)[1]:
+        raise ValueError('confirmation_mismatch')
+    if args.out is not None:
+        try:
+            corporate_bundle.publish_private_file(args.out, content)
+        except FileExistsError:
+            raise ValueError('output_exists') from None
+        except (ValueError, OSError, NotImplementedError):
+            raise ValueError('invalid_output') from None
+    return dict(decision=decision, rule_count=len(rules), groups=len(groups), confirm=confirm,
+                pac_sha256=digest, saved=args.out is not None)

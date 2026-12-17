@@ -1,4 +1,4 @@
-"""Ordered, local destination checks for a single group port. No DNS or direct route."""
+"""Check group access rules or export ordered client routes to a local PAC."""
 from __future__ import annotations
 
 import argparse
@@ -271,6 +271,9 @@ def _restore(manager, args):
 
 
 def _run(args):
+    if args.command == 'to-pac':
+        from .route_pac import convert
+        return convert(args)
     if args.command == 'from-pac':
         from .corporate_pac_policy import convert
         return convert(args)
@@ -373,6 +376,17 @@ def _parser():
         if name == 'dry-run':
             command.add_argument('target', help='Host, IP address or HTTP(S) URL without credentials or query')
             command.add_argument('--file', type=Path, help='Test a JSON policy before importing it')
+    command = commands.add_parser('to-pac', allow_abbrev=False,
+                                  help='Preview ordered client routes and save a reviewed local PAC.')
+    command.add_argument('file', type=Path, help='Absolute path to the local client rules JSON')
+    command.add_argument('--target', required=True, action=_SingleValue, help='Host or HTTP(S) URL to explain')
+    command.add_argument('--data', type=Path, action=_SingleValue, help='Absolute profile path for group rules')
+    command.add_argument('--approved-group', action='append', metavar='ID:PORT',
+                         help='Check this running loopback group via /status. Repeat for each group.')
+    command.add_argument('--approved-direct', action='append', metavar='DOMAIN',
+                         help='Approve direct access to one exact domain you own. Repeat for each domain.')
+    command.add_argument('--out', type=Path, action=_SingleValue, help='Absolute path for a new private .pac file')
+    command.add_argument('--confirm', action=_SingleValue, help='Required with --out. Use confirm from preview.')
     command = commands.add_parser('from-pac', allow_abbrev=False,
                                   help='Preview destination rules only. The group still chooses its upstream.')
     command.add_argument('--data', type=Path, action=_SingleValue, help='Local profile for group comparison')
