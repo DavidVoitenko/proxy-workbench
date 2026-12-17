@@ -2,7 +2,7 @@
 import argparse
 from contextlib import closing
 import gzip
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPResponse
 import io
 import json
 from pathlib import Path
@@ -16,7 +16,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import vpn_app_routes, vpn_core, vpn_distribution
+from proxy_workbench import vpn_app_routes, vpn_app_routes_macos, vpn_core, vpn_distribution
 from proxy_workbench.vpn_controller import Peer
 from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
 from tests.offline_guard import offline_network
@@ -131,6 +131,32 @@ def _macos_process(directory):
             _stop(child)
         log.seek(0)
         return _macos_verdict(log.read(), relays, app, reply)
+
+
+def _macos_bound(directory):
+    with local_relays(True) as relays, tempfile.TemporaryFile(dir=directory) as log:
+        owner = relays.exits[0]
+        with vpn_app_routes_macos._bound(directory / 'data', owner, _macos_app(), True, True, log=log) as session:
+            sock, ports, child = session
+            source = sock.getsockname()[1]
+            # Even with the fresh password, an unbound second connection must fail.
+            rejected = _macos_request(child, ports, relays.target)
+            if rejected[0] != 502 or relays.first.tunnel or relays.first.seen:
+                raise VpnError('unbound_access')
+            with vpn_app_routes_macos._tunnel(sock, ports, HOST, relays.trap.server_port) as stream:
+                stream.sendall(f'GET /fixture HTTP/1.1\r\nHost: {relays.target}\r\nConnection: close\r\n\r\n'.encode())
+                with HTTPResponse(stream) as response:
+                    response.begin()
+                    reply = response.status, response.read(512)
+        log.seek(0)
+        verdicts = [line for line in log if b'[TCP]' in line]
+        prefix = f'--> {relays.target} match '
+        if (len(verdicts) != 2 or not verdicts[0].rstrip().endswith(f'{prefix}Match using REJECT"'.encode())
+                or not verdicts[1].rstrip().endswith(f'{prefix}SrcPort({source}) using exit-{owner.id}"'.encode())
+                or reply != (200, relays.first.marker) or relays.first.invalid or relays.first.seen != 1
+                or not relays.first.tunnel or any(s.invalid or s.seen or s.tunnel for s in (relays.trap, relays.second))):
+            raise VpnError('macos_bound_check_failed')
+        return dict(rule='SRC-PORT', status=200, unbound_status=502, verified_owners=True)
 
 
 # PID 1 only in a NIC-less disposable guest. All four clients run copies of
@@ -248,7 +274,7 @@ def _guest(directory, boot, archive):
                 process_name=['exit', 'direct', 'reject'], unmatched='reject')
 
 
-def run(archive, *, boot=None, linux_archive=None, macos_process=False):
+def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bound=False):
     if (boot is None) != (linux_archive is None):
         raise VpnError('incomplete_guest_inputs')
     if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
@@ -261,6 +287,8 @@ def run(archive, *, boot=None, linux_archive=None, macos_process=False):
         result['ok'] = True
         if macos_process:
             result.update(_macos_process(directory))
+        if macos_bound:
+            result['macos_bound'] = _macos_bound(directory)
         if boot is not None:
             result['guest'] = _guest(directory, boot, linux_archive)
         if problems:
@@ -273,6 +301,8 @@ def main(argv=None):
     parser.add_argument('--archive', type=Path, required=True, help='Pinned local macOS archive.')
     parser.add_argument('--macos-process', action='store_true',
                         help='Require a local TCP request from this program to match its exported process rule.')
+    parser.add_argument('--macos-bound', action='store_true',
+                        help='Verify an explicitly bound caller socket and reject a second socket on macOS.')
     parser.add_argument('--boot', type=Path, help='Local Alpine Virt boot inputs for the optional Linux guest.')
     parser.add_argument('--linux-archive', type=Path, help='Pinned local Linux ARM64 archive for the guest.')
     try:
