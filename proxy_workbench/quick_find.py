@@ -83,7 +83,9 @@ def _eligible_member(endpoint, address, declared, protocol, countries, geo):
     if (protocol != 'all' and not engine.matches_selection({'proxy': address}, protocol)
             or not _valid_member(endpoint, address)):
         return False, None
-    country = _member_country(declared or (geo.country_of(address) if geo else None))
+    if not declared and not geo:
+        return not countries, None
+    country = _member_country(declared or geo.country_of(address))
     return not countries or country in countries, country
 
 
@@ -100,7 +102,11 @@ def _restricted_member_sql(conn):
 
 
 def _owned_member_sql(conn):
-    return f"m.origin IN ('manual','import') AND NOT ({_restricted_member_sql(conn)})"
+    owned = "m.origin IN ('manual','import')"
+    # Only an open transaction pins the empty table through the next query.
+    if conn.in_transaction and not conn.execute('SELECT 1 FROM accesses LIMIT 1').fetchone():
+        return owned
+    return f"{owned} AND NOT ({_restricted_member_sql(conn)})"
 
 
 def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None, max_items=None):
@@ -353,9 +359,9 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         yield item
 
 
-def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by_country):
+def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by_country, defer_country):
     """Cover the requested key range once, starting with a bounded index walk."""
-    metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
+    metadata = '' if defer_country else 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
     table, column = 'endpoints e', 'e.canonical'
     ordered = f'{table} CROSS JOIN membership m ON m.endpoint_id=e.id {metadata}'
     if by_country:
@@ -404,7 +410,7 @@ def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by
         yield source, column, where, params
 
 
-def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=None,
+def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, after=None, added_by=None,
                        bounds=None, by_address=False):
     """Stop at the eligible prefix without building a job queue."""
     # One ordered range includes aliases (socks5 and socks5h). The exact
@@ -426,11 +432,14 @@ def _cached_candidates(conn, args, countries, geo, cap, *, after=None, added_by=
         params.extend(countries)
     members, selected = {}, {}
     ranges = _cached_ranges(conn, args.collection, pattern, after, bounds, cap, by_address,
-                            by_country=bool(countries and not geo))
+                            by_country=bool(countries and not geo), defer_country=defer_country)
+    country_sql = 'NULL' if defer_country else 'c.country'
     for source, column, where, values in ranges:
-        query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {source} '
+        query = (f'SELECT m.endpoint_id,e.canonical,{country_sql} FROM {source} '
                  f'WHERE {filters} AND {where} ORDER BY {column}')
-        for endpoint, address, declared in conn.execute(query, (*params, *values)):
+        rows = conn.execute(query, (*params, *values))
+        rows.row_factory = None
+        for endpoint, address, declared in rows:
             eligible, country = _eligible_member(endpoint, address, declared, args.protocol, countries, geo)
             if eligible:
                 selected[address] = country
@@ -456,21 +465,23 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
             if time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
             return None
-        members, selected = _cached_candidates(wb.conn, args, countries, geo, cap)
+        # Without a geographic filter only the returned rows need metadata.
+        defer_country = not countries and cap >= 400
+        members, selected = _cached_candidates(wb.conn, args, countries, geo, cap, defer_country)
         now = wb.clock()
         # Older keys can have several jobs per endpoint. Let the shared
         # reader resolve their recency before comparing any deadlines.
         unique = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
         ranked = None
-        if (unique and sqlite3.sqlite_version_info >= (3, 38) and len(members) >= max(400, args.want * 4)):
+        if (unique and sqlite3.sqlite_version_info >= (3, 38) and len(members) >= max(32, args.want * 2)):
             ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
                                      poll_at=now if poll is not None else None)
             candidates = [row[2] for row in ranked]
         else:
             candidates = list(members)
         best = []
-        step = 64 if ranked is not None else 400
-        for start in range(0, len(candidates), step):
+        start = 0
+        while start < len(candidates):
             if time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
             cutoff = best[-1]['valid_until'] if len(best) == args.want else None
@@ -478,13 +489,26 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
                 if ranked[start][:2] >= (-cutoff, best[-1]['proxy']):
                     break
                 cutoff = None  # An earlier ambiguous row need not win an address tie.
+            # A short request often fills from the first ranked batch.
+            # Resume normal batch sizes if any of those rows failed admission.
+            step = 400
+            if ranked is not None:
+                step = min(64, max(16, args.want)) if start == 0 else 64
             ids = candidates[start:start + step]
+            start += step
             window = (','.join('?' for _ in ids), ids)
             rows = _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
                             members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
                             min_valid_seconds=min_valid_seconds,
                             type_evidence=(lambda row: type_evidence(row, config['targets'])) if type_evidence else None)
             best = heapq.nsmallest(args.want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
+        if defer_country:
+            for start in range(0, len(best), 400):
+                page = {item['proxy']: item for item in best[start:start + 400]}
+                marks = ','.join('?' * len(page))
+                sql = f'SELECT proxy,country FROM candidate_meta WHERE proxy IN ({marks})'
+                for address, country in wb.conn.execute(sql, tuple(page)):
+                    page[address]['country'] = _member_country(country)
         # A long read must not return an address already expired at delivery.
         at = wb.clock()
         if at < now or time.monotonic() - started >= timeout:

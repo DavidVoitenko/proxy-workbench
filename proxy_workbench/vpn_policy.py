@@ -545,6 +545,8 @@ def main(argv=None):
                            help='Independent canary captures and local screening snapshot')
     admission.add_argument('--measurements', type=Path, required=True, action='append',
                            help='Saved observations on one network')
+    admission.add_argument('--history', type=Path, action='append',
+                           help='Earlier, disjoint observations for the same exits and network (up to 8 files)')
     preview = commands.add_parser('dry-run', allow_abbrev=False)
     preview.add_argument('target', help='Host or IP, never include credentials')
     preview.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
@@ -592,7 +594,8 @@ def main(argv=None):
             from . import vpn_admission
             result = vpn_admission.report(policy, args.target, app=args.app[0],
                                           transport=args.transport[0] if args.transport else 'tcp',
-                                          reference=args.reference[0], measurements=args.measurements[0])
+                                          reference=args.reference[0], measurements=args.measurements[0],
+                                          history=args.history or ())
         elif args.command == 'explain':
             if args.transport and len(args.transport) != 1:
                 raise VpnError('invalid_arguments')

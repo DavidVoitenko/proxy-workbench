@@ -6,6 +6,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Stop pending personal DNS and TCP setup on a service pause, preserve completed replies and defer country lookups on broad match requests. Select accounts by exit history and compare the two proxy IP families in saved checks.
+- Offer an HTTPS check on SSH connect. Wait for stable network readings before resuming a trusted Wi-Fi exit. Identify local clients on macOS, diagnose Windows application rules and include previous measurements in an offline VPN review.
+- Keep shared local ProxyBroker arguments and transfer a private group snapshot as a standalone Git bundle.
 - Reduce the cost of short match queries on sparsely published collections. Try the other IP family once when a personal proxy has no route before TCP connects.
 - Keep a reviewed Scrapoxy account on a fixed password-protected port. Let a page monitor retain its port and remaining budget across two approved networks.
 - Download a personal split TUN file in Desktop and export Telegram SOCKS5 links and QR codes from the encrypted file with separate consent for plaintext credentials.

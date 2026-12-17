@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 from contextlib import nullcontext
+from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
@@ -239,6 +240,11 @@ class _Child(wireguard_port_panel._Child):
         return port
 
 
+@dataclass(frozen=True, repr=False)
+class _Review(wireguard_port_panel._Review):
+    check_https: bool
+
+
 class Panel(wireguard_port_panel.Panel):
     """Share the Desktop shutdown lock, child ownership and cleanup protocol."""
 
@@ -317,13 +323,18 @@ class Panel(wireguard_port_panel.Panel):
         if action == 'forget' and set(payload) == {'action', 'profile'}:
             self.bookmarks.forget(payload['profile'])
             return self.request(app, {'action': 'saved'})
-        if action in ('preview', 'save-preview') and set(payload) == {'action', 'profile'}:
+        check_https = payload.get('check_https', False)
+        if type(check_https) is not bool:
+            raise VpnError('invalid_request')
+        fields = set(payload) - {'check_https'}
+        if action in ('preview', 'save-preview') and fields == {'action', 'profile'}:
             name = payload['profile']
             with _session() as windows:
                 args, plan = _read(name, windows=windows)
             selection = (name, [list(stamp) for _, stamp in plan['stamps']], args.seconds)
-            pending = wireguard_port_panel._Review(
-                selection, plan['review'], secrets.token_urlsafe(32), time.monotonic() + 60, gateway, generation)
+            pending = _Review(
+                selection, plan['review'], secrets.token_urlsafe(32), time.monotonic() + 60,
+                gateway, generation, check_https)
             self._owner(app, pending)
             changed = False
             if action == 'save-preview':
@@ -336,12 +347,13 @@ class Panel(wireguard_port_panel.Panel):
                 'ok': True, 'state': 'preview', 'profile': name, 'server': args.server, 'ssh_port': args.ssh_port,
                 'user': args.user, 'allow': args.allow, 'seconds': args.seconds, 'fingerprint': plan['fingerprint'],
                 'confirmation': self.review.handle, 'expires_in': 60,
-                'saving': self.save_review is not None, 'changed': changed,
+                'saving': self.save_review is not None, 'changed': changed, 'check_https': check_https,
             }
-        if action != 'apply' or set(payload) != {'action', 'confirmation', 'confirm'}:
+        if action != 'apply' or fields != {'action', 'confirmation', 'confirm'}:
             raise VpnError('invalid_request')
         handle = payload['confirmation']
-        if (not review or payload['confirm'] is not True or type(handle) is not str or not handle.isascii()
+        if (not review or check_https != review.check_https or payload['confirm'] is not True
+                or type(handle) is not str or not handle.isascii()
                 or not secrets.compare_digest(review.handle, handle) or time.monotonic() >= review.expires):
             raise VpnError('stale_review')
         self._owner(app, review)
@@ -379,12 +391,19 @@ class Panel(wireguard_port_panel.Panel):
                 check_owner()
                 if child.failed or child.process.poll() is not None or child.owner.closed:
                     raise VpnError('ssh_unavailable')
+                # Queue the same fixed check as the manual button only after
+                # verifying the listener and installing the bookmark recorder.
+                if review.check_https:
+                    child.check()
                 self.session = {
                     'ok': True, 'state': 'listening', 'session': secrets.token_hex(16),
                     'profile': name, 'port': port, 'expires': int(time.time()) + seconds,
                     'bookmarked': save_review is not None,
                 }
-                return dict(self.session, password=password)
+                reply = dict(self.session, password=password)
+                if review.check_https:
+                    reply['https'] = child.https
+                return reply
         except (BrokenPipeError, EOFError):
             raise VpnError('ssh_unavailable') from None
         finally:

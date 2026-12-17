@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+from dataclasses import dataclass, field
 import hashlib
 import ipaddress
 import json
@@ -42,7 +43,7 @@ def _document(path, limit, *fields):
     _fields(doc, 'schema', 'network_id', *fields)
     _require(type(doc['schema']) is int and doc['schema'] == 1)
     _digest(doc['network_id'])
-    return doc
+    return doc, len(raw)
 
 
 def _ips(values, *, limit=32, minimum=1):
@@ -80,7 +81,7 @@ def _capture(row, *, reference=False):
 
 
 def _reference(path, now):
-    doc = _document(path, 4 << 20, 'page', 'file', 'own_ips', 'screening')
+    doc, _ = _document(path, 4 << 20, 'page', 'file', 'own_ips', 'screening')
     expected = {key: _capture(doc[key], reference=True) for key in ('page', 'file')}
     _require(expected['page']['body'] != expected['file']['body'])
     screen = doc['screening']
@@ -125,26 +126,76 @@ def _screen(echo, own_ips, screening, now):
     return reasons
 
 
-def _history(attempts, captures, expected, own_ips, screening, now):
-    _require(type(attempts) is list and len(attempts) <= 4096)
-    checks, probes_seen, changes = {}, set(), set()
-    for item in attempts:
-        _fields(item, 'probe_id', 'at', 'page', 'file', 'echo')
-        probe = _digest(item['probe_id'])
-        at = item['at']
-        # A replay or a conflicting observation is never a second independent check.
-        _require(type(at) is int and 0 < at <= now and at not in checks and probe not in probes_seen)
-        probes_seen.add(probe)
-        _require(type(item['echo']) is str and len(item['echo']) <= 4096 and item['echo'].isascii())
-        checks[at] = (_compare(item, expected, captures, changes), item['echo'])
+@dataclass(repr=False)
+class _Observations:
+    checks: dict[int, tuple[bool, str]] = field(default_factory=dict)
+    probes_seen: set[str] = field(default_factory=set)
+    changes: set[str] = field(default_factory=set)
+    current_latest: int | None = None
+    history_checks: int = 0
+    history_excluded: bool = False
 
+    def add(self, attempts, captures, expected, now, *, historical):
+        _require(type(attempts) is list and len(self.checks) + len(attempts) <= 4096)
+        changes = set()
+        for item in attempts:
+            _fields(item, 'probe_id', 'at', 'page', 'file', 'echo')
+            probe = _digest(item['probe_id'])
+            at = item['at']
+            # A replay across files is never a second independent check.
+            _require(type(at) is int and 0 < at <= now and at not in self.checks and probe not in self.probes_seen)
+            if historical and self.current_latest is not None and at > self.current_latest:
+                raise VpnError('history_newer_than_current')
+            self.probes_seen.add(probe)
+            _require(type(item['echo']) is str and len(item['echo']) <= 4096 and item['echo'].isascii())
+            self.checks[at] = (_compare(item, expected, captures, changes), item['echo'])
+        self.changes.update(changes)
+        if historical:
+            self.history_checks += len(attempts)
+            self.history_excluded |= bool(changes)
+        else:
+            self.current_latest = max(self.checks, default=None)
+
+
+def _collect(measurements, history, network, expected, now):
+    if len(history) > 8:
+        raise VpnError('invalid_arguments')
+    observations = {}
+    remaining = 32 << 20
+    capture_count = 0
+    for index, path in enumerate((measurements, *history)):
+        data, size = _document(path, remaining, 'captures', 'exits')
+        remaining -= size
+        if network != data['network_id']:
+            raise VpnError('network_mismatch')
+        _require(type(data['captures']) is list and capture_count + len(data['captures']) <= 4096)
+        capture_count += len(data['captures'])
+        # Each file has its own capture table. Never interpret an older index against the current table.
+        captures = [_capture(row) for row in data['captures']]
+        _require(type(data['exits']) is list and 1 <= len(data['exits']) <= 1000)
+        seen = set()
+        for row in data['exits']:
+            _fields(row, 'exit_id', 'attempts')
+            identity = _digest(row['exit_id'])
+            _require(identity not in seen)
+            seen.add(identity)
+            if index == 0:
+                observations[identity] = _Observations()
+            elif identity not in observations:
+                raise VpnError('history_exit_missing')
+            observations[identity].add(row['attempts'], captures, expected, now, historical=index > 0)
+    return observations
+
+
+def _history(observations, own_ips, screening, now):
+    checks, changes = observations.checks, observations.changes
     recent = [passed for at, (passed, _) in checks.items() if now - at <= _DAY]
     matched = sum(recent)
     common, public = sorted(changes), []
-    if not checks:
+    last = observations.current_latest
+    if last is None:
         common.append('measurements_required')
     else:
-        last = max(checks)
         passed, echo = checks[last]
         if now - last >= _FRESH:
             common.append('stale_canary')
@@ -160,11 +211,12 @@ def _history(attempts, captures, expected, own_ips, screening, now):
     if not recent or matched * 10 < len(recent) * 9:
         public.append('success_90_required')
     stats = dict(checks=len(checks), checks_24h=len(recent), matches_24h=matched,
-                 latest_age_seconds=int(now - max(checks)) if checks else None, excluded=bool(changes))
+                 history_checks=observations.history_checks, history_excluded=observations.history_excluded,
+                 latest_age_seconds=int(now - last) if last is not None else None, excluded=bool(changes))
     return stats, common, public
 
 
-def report(policy, target, *, app, transport, reference, measurements):
+def report(policy, target, *, app, transport, reference, measurements, history=()):
     """Compare every class for every input position, without assigning a class."""
     now = time.time()
     explanation = policy.explain(target, transport=transport)
@@ -172,19 +224,10 @@ def report(policy, target, *, app, transport, reference, measurements):
         network, expected, own_ips, screening = _reference(reference, now)
     except VpnError:
         raise VpnError('invalid_reference') from None
-    data = _document(measurements, 32 << 20, 'captures', 'exits')
-    if network != data['network_id']:
-        raise VpnError('network_mismatch')
-    _require(type(data['captures']) is list and len(data['captures']) <= 4096)
-    captures = [_capture(row) for row in data['captures']]
-    _require(type(data['exits']) is list and 1 <= len(data['exits']) <= 1000)
-    results, seen = [], set()
-    for number, row in enumerate(data['exits'], 1):
-        _fields(row, 'exit_id', 'attempts')
-        identity = _digest(row['exit_id'])
-        _require(identity not in seen)
-        seen.add(identity)
-        stats, common, public = _history(row['attempts'], captures, expected, own_ips, screening, now)
+    batches = _collect(measurements, history, network, expected, now)
+    results = []
+    for number, (identity, observations) in enumerate(batches.items(), 1):
+        stats, common, public = _history(observations, own_ips, screening, now)
         context = policy._context(app, identity)
         if context:
             common.append(context)
@@ -197,4 +240,5 @@ def report(policy, target, *, app, transport, reference, measurements):
                                         reasons=reasons, route_reasons=route['reasons'])
         results.append(dict(number=number, **stats, classes=classes))
     return dict(schema=1, simulation=True, action='block', sensitive=explanation['sensitive'],
+                screening_age_seconds=int(now - screening['at']), screening_fresh=now - screening['at'] < _DAY,
                 rule=explanation['rule'], exits=results)

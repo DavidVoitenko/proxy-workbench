@@ -1,5 +1,6 @@
 """One explicit private access per request, isolated from public discovery."""
 import asyncio
+from contextlib import asynccontextmanager
 import ipaddress
 import json
 import socket
@@ -146,18 +147,58 @@ async def _check_address(endpoint, limiter):
                 lookup.task.cancel()
 
 
+@asynccontextmanager
+async def _until_pause(limiter):
+    """Interrupt only pre-connection work. Never cancel a connected stream."""
+    if limiter is None:
+        yield
+        return
+    limiter.check()
+
+    # The same signal wakes workers waiting for a QPS slot. Keep the actual
+    # dial in this task so a concurrent Stop cannot orphan a returned socket.
+    async def interrupt(timer):
+        await limiter._interrupted.wait()
+        timer.reschedule(asyncio.get_running_loop().time())
+
+    try:
+        async with asyncio.timeout(None) as timer:
+            watcher = asyncio.create_task(interrupt(timer))
+            try:
+                yield
+            finally:
+                watcher.cancel()
+    except TimeoutError:
+        # Only our own deadline means a pause. Outer deadlines and explicit
+        # cancellation retain their normal timeout and Stop semantics.
+        if timer.expired():
+            limiter.check()
+        raise
+
+
 class _PinnedBackend:
     """Keep the original hostname for HTTPS certificate verification."""
 
-    def __init__(self, base, endpoint, address):
+    def __init__(self, base, endpoint, address, limiter=None):
         self.base, self.endpoint, self.address = base, endpoint, address
+        self.limiter = limiter
 
     async def connect_tcp(self, host, port, **kwargs):
         if host != self.endpoint.host or port != self.endpoint.port:
             raise httpx.ConnectError('unexpected proxy destination')
-        if isinstance(self.address, personal_dial.Route):
-            return await self.address.connect_tcp(self.base, port, **kwargs)
-        return await self.base.connect_tcp(host=self.address, port=port, **kwargs)
+        async with _until_pause(self.limiter):
+            if isinstance(self.address, personal_dial.Route):
+                stream = await self.address.connect_tcp(self.base, port, **kwargs)
+            else:
+                stream = await self.base.connect_tcp(host=self.address, port=port, **kwargs)
+        # A dial can become ready on the same loop turn as the pause, before
+        # its watcher runs. Close it before HTTPcore can send credentials.
+        if self.limiter is not None and self.limiter.backoff:
+            try:
+                await stream.aclose()
+            finally:
+                self.limiter.check()
+        return stream
 
     async def sleep(self, seconds):
         return await self.base.sleep(seconds)
@@ -195,16 +236,17 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
                                          trust_env=False, proxy=proxy, retries=0)
     # HTTPX does not expose a resolver parameter. A transport version
     # without this hook must fail closed instead of resolving again.
+    limiter = config.get('_private_rate')
     targets = config.get('targets') or []
     if any('ipv6_pin' in target or '_ipv4_pin' in target for target in targets):
         from . import personal_check_ipv6
         if len(targets) != 1 or (target_url is not None and target_url != targets[0]['url']):
             raise ValueError('unexpected_target')
-        backend = _PinnedBackend(transport._pool._network_backend, endpoint, address)
+        backend = _PinnedBackend(transport._pool._network_backend, endpoint, address, limiter)
         transport._pool = personal_check_ipv6.pool(proxy, backend, targets[0], target_context or engine.TLS)
-    elif endpoint.is_hostname:
+    elif endpoint.is_hostname or limiter is not None:
         pool = transport._pool
-        pool._network_backend = _PinnedBackend(pool._network_backend, endpoint, address)
+        pool._network_backend = _PinnedBackend(pool._network_backend, endpoint, address, limiter)
     return httpx.AsyncClient(transport=transport, timeout=engine.request_timeout(config),
                              trust_env=False, follow_redirects=False, event_hooks=hooks)
 
@@ -364,9 +406,10 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
 
     if rules.match(endpoint.canonical):
         return 'blocked', None, None, 'local_denied', 0, None
+    rate = limiter if isinstance(limiter, engine.Rate) and limiter.control is not None else None
     try:
         if address is None:
-            async with asyncio.timeout(config['connect_timeout']):
+            async with asyncio.timeout(config['connect_timeout']), _until_pause(rate if endpoint.is_hostname else None):
                 address = await _check_address(endpoint, limiter)
         def recheck():
             limiter.check()
@@ -376,7 +419,11 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
         address = personal_dial.select(endpoint, address, rules, recheck)
         if address is None:
             return 'blocked', None, None, 'local_denied', 0, None
+    except engine.MeasurementDeferred:
+        return _deferred(limiter)
     except OSError as exc:
+        if rate is not None and rate.backoff:
+            return _deferred(rate)
         if (local := engine.local_os_error(exc)) is not None:
             return _network_down(limiter, local)
         measurement = _Measurement(('dns_error', None, None, 'dns_error', 0, None))
@@ -433,7 +480,8 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
                 if proxy != endpoint.canonical:
                     raise ValueError('unexpected endpoint')
                 auth = resolved.auth if access.mode != vaults.MODE_NONE else None
-                instance = private_client(endpoint, address, auth, settings)
+                # Keep the run handle local to this transport, outside the saved profile.
+                instance = private_client(endpoint, address, auth, dict(settings, _private_rate=rate))
                 instance.event_hooks['request'].append(watch)
                 if reference is not None:
                     instance.event_hooks['response'].append(observe_encoding)

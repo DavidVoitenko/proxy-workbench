@@ -115,17 +115,19 @@ Use one `IPV4:PORT` or `HOST=IPV4:PORT` in `allow` and a lifetime of 1–86,400
 seconds. Enter the SSH login in `user`.
 
 1. Disable Gateway LAN access. Open **Gateway → Private SSH port** and
-   select **Load profiles**. Choose the profile and click **Review SSH
-   connection**. These steps do not connect to the server.
+   select **Load profiles**. Choose the profile. For an HTTPS service
+   where you have permission to request the root, optionally select
+   **Check this service once after connecting · HTTPS GET / → 200**.
+   Click **Review SSH connection**. These steps do not contact the server.
 2. Check both endpoints, login, duration and the server fingerprint against
    your trusted records. Confirm permission and click **Connect and open
    port** within 60 seconds. Any change requires a new review. On Windows
    this starts the listener in a dedicated worker. OpenSSH connects only
    when a client or the HTTPS check requests the approved service.
-3. For an HTTPS service that accepts a request to its root, select
-   **Check now · HTTPS GET / → 200**. Wait for the result next to the port.
-   You can repeat the check while the reviewed session is open. The
-   checker uses the temporary password internally.
+3. If you selected the [one-time HTTPS check](#checking-https-with-my-proxies),
+   wait for the result next to the port. To run it manually or repeat it
+   later, select **Check now · HTTPS GET / → 200** while the session is open.
+   The checker uses the temporary password internally.
 4. Set the client to SOCKS5 on the displayed `127.0.0.1` port, username
    `workbench`. Select **Show temporary password**. Only the launching tab
    receives the generated password. For named services, forward the name
@@ -146,16 +148,20 @@ Use the [same prepared folders](#desktop-gateway) and disable Gateway LAN
 access. In Desktop, open **Sources → My proxies**. The **My SSH servers**
 card follows the usual list.
 
-1. Click **Load profiles**, select a folder and choose **Review SSH connection**.
+1. Click **Load profiles** and select a folder. For an approved HTTPS
+   root request, select **Check this service once after connecting** before
+   choosing **Review SSH connection**.
    Verify the server, port, user, allowed service, duration and Ed25519
    fingerprint. Check the permission box and choose **Connect and open
    port · Save in My proxies**. The saved row appears when the port opens.
-2. Select **Check now · HTTPS GET / → 200** for a compatible service.
+2. Wait for the HTTPS result if requested. **Check now · HTTPS GET / → 200**
+   runs the same check manually.
    Use the temporary SOCKS5 login as described under [Desktop Gateway](#desktop-gateway).
    **Close port** ends the session. **Last check** remains visible with
    its time and outcome. A disconnected row with a past pass cannot carry
-   traffic. A new connection starts unverified until you check it.
-3. To reconnect, choose **Review SSH connection** on the saved row.
+   traffic. An open row shows only the current session's result.
+3. To reconnect, select the one-time check again if wanted, then choose
+   **Review SSH connection** on the saved row.
    Every launch needs a new review and approval and issues a new password.
    Opening the page or restarting Desktop never starts a connection.
    Use the refresh button to check for changes to local files. When files
@@ -182,12 +188,13 @@ local port and existing connections close. **My SSH servers** keeps the
 saved row visible as **Disconnected** on the next refresh. A refused
 reconnection also leaves the bookmark in place.
 
-Disconnect your application from the old port. Choose **Review SSH
-connection** on that server's row, verify the pinned key and service
+Disconnect your application from the old port. To check the HTTPS root
+after reconnecting, select **Check this service once after connecting**.
+Choose **Review SSH connection** on that server's row, verify the pinned key and service
 again and approve one attempt. A failed attempt uses up that approval.
 Use the newly displayed port and temporary password. If you have permission
-to request the HTTPS root, run **Check now** again before resuming work.
-**Last check** may describe an earlier session. For an unexpected worker
+to request the HTTPS root, wait for the new result or run **Check now**
+before resuming work. **Last check** may describe an earlier session. For an unexpected worker
 failure, follow [Failure and verification scope](#failure-and-verification-scope).
 
 ## Review and connect
@@ -237,10 +244,19 @@ fresh preview. Omit it for other TCP protocols.
 
 ## Checking HTTPS with My proxies
 
-The Desktop button and CLI option use the [My proxies](personal.md) HTTPS
-checker inside the process that owns the open SOCKS5 port. There is no
-import, saved credential, scheduled job or entry in ordinary proxy history.
-The browser supplies only the active session ID for the check. Only a
+The one-time Desktop option is off by default. Check the request in the
+review dialog before approving. To change it, cancel and review again.
+The choice applies only to this launch. Opening a page, reloading or
+reconnecting without selecting the option never triggers a new check.
+An open listener remains unverified until the current session passes.
+A failed check leaves the port open. If the port closes before completion,
+treat that check as incomplete.
+
+Both Desktop controls and the CLI option use the [My proxies](personal.md)
+HTTPS checker inside the process that owns the open SOCKS5 port. There is
+no import, saved credential, scheduled job or entry in ordinary proxy history.
+The browser can opt in at review or request a manual check by active
+session ID. It cannot provide a URL, method or credentials. Only a
 [connection saved in My proxies](#my-ssh-servers-in-my-proxies) retains
 the last completed check when the port closes.
 
@@ -286,8 +302,11 @@ run.
 Desktop unit tests use synthetic key data and a local Unix echo socket in place
 of an SSH server. They exercise the Gateway controls, authenticated SOCKS5
 on loopback, peer process checks, refusal of another name and teardown.
-The HTTPS tests simulate the TLS stream and inspect the hostname and
-certificate verification settings. They do not contact a live HTTPS site.
+Some HTTPS tests simulate the TLS stream and inspect the hostname and
+certificate verification settings. The Desktop one-time check test uses
+Chrome, a local TLS service and a temporary certificate authority confined
+to the test worker. It covers HTTP 200, reconnecting without a check and
+a fresh HTTP 403. No test contacts an external HTTPS site.
 
 In a separate Linux ARM64 run, the packaged AppImage opened the Desktop
 panel with an authenticated local session in an isolated guest. It loaded a

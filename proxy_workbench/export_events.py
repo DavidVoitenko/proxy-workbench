@@ -682,13 +682,15 @@ def _parser():
                         help='preview or run a time-limited archive of running local ports (macOS, Linux, Windows with Python 3.13+)')
     parser.add_argument('--local-repo', action='store_true',
                         help='preview a new or continuing private Git history for --watch-local, or run with both confirmations')
+    parser.add_argument('--local-bundle', action='store_true',
+                        help='preview or create one private Git bundle of running ports (--once and --local-until)')
     parser.add_argument('--local-until', type=int, metavar='UNIX',
-                        help='exclusive Unix deadline for --watch-local, up to 24 hours ahead')
+                        help='exclusive Unix deadline for --watch-local or --local-bundle, up to 24 hours ahead')
     parser.add_argument('--confirm-local', metavar='SHA256',
                         help='write exactly the private files approved in the --local-port preview')
     parser.add_argument('--collection', help='required collection ID for aggregate reports')
     parser.add_argument('--confirm-commit', action='store_true',
-                        help='allow local Git commits of reports or approved --local-repo snapshots')
+                        help='allow local Git commits of reports or approved --local-repo or --local-bundle snapshots')
     parser.add_argument('--publish-local', metavar='DIR',
                         help='publish reports to a dedicated local bare Git repository (requires --confirm-commit)')
     parser.add_argument('--interval', type=int, metavar='SECONDS',
@@ -708,18 +710,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.publish_local is not None and (not args.publish_local.strip() or not args.confirm_commit):
         parser.error('local report publication requires a destination and confirmed commits')
-    if args.local_repo and (not args.watch_local or args.publish_local is not None
-                            or args.confirm_commit != (args.confirm_local is not None)):
-        parser.error('local repository requires watch mode and matching confirmations')
-    if args.local_port or args.confirm_local is not None or args.watch_local or args.local_until is not None:
+    local_git = args.local_repo or args.local_bundle
+    if local_git and (args.local_repo != args.watch_local or args.local_bundle != args.once
+                      or args.publish_local is not None or args.confirm_commit != (args.confirm_local is not None)):
+        parser.error('local Git requires matching mode and confirmations')
+    if local_git or args.local_port or args.confirm_local is not None or args.watch_local or args.local_until is not None:
         if (not args.local_port or not (args.archive or '').strip() or args.once == args.watch_local
-                or args.collection is not None or (args.confirm_commit and not args.local_repo)):
+                or args.collection is not None or (args.confirm_commit and not local_git)):
             parser.error('local ports require a separate archive')
         if args.watch_local:
             if args.local_until is None or not 1 <= (args.interval or 0) <= 86400:
                 parser.error('missing deadline or invalid interval')
-        elif args.interval is not None or args.local_until is not None:
-            parser.error('one-shot archives cannot set a deadline or interval')
+        elif args.interval is not None or args.local_bundle != (args.local_until is not None):
+            parser.error('one-shot archives require a deadline only for bundles and no interval')
     elif args.archive is not None:
         if not (args.collection or '').strip() or not args.archive.strip():
             parser.error('missing archive path or collection')
@@ -733,6 +736,11 @@ def main(argv=None):
             from .export_events_local import watch_ports
 
             watch_ports(args, _log)
+            return 0
+        if args.local_bundle:
+            from .export_events_bundle import bundle_ports
+
+            _log(**bundle_ports(args))
             return 0
         if args.local_port:
             from .export_events_local import archive_ports

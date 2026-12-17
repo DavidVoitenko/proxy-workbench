@@ -1,6 +1,6 @@
 # Local export events and n8n
 
-Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. Local Git history for reports or running group ports requires explicit confirmation. No n8n node is installed.
+Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. Local Git history and private offline Git bundles require explicit confirmation. No n8n node is installed.
 
 ## Preview without sending
 
@@ -375,6 +375,66 @@ including older installations, manual edits, added hooks, symbolic links
 and interrupted writes that left partial state. It never resets or adopts
 such a checkout. Preserve the files and last reported ID, then start with
 a new directory if the state no longer matches or the port list changes.
+
+### Transfer one private snapshot offline
+
+Use `--local-bundle` when you need one portable Git snapshot of your own
+running group ports. It creates a new directory containing only
+`group-ports.bundle`. It reads no existing repository or publication.
+No remote, webhook or network transport is involved. Keep the bundle
+private. It is unencrypted and reveals the selected loopback port numbers
+and observation times.
+
+Start the interface with archive support, start each selected port and
+set `until_time` as in [Periodic private snapshots](#periodic-private-snapshots-of-running-ports).
+Choose a new directory on a trusted local disk, outside the data folder and
+all Git checkouts. Use the same storage and account precautions as above.
+The exclusive deadline must be in the future and at most 24 hours away.
+
+1. Preview without writing files or running Git. Repeat `--local-port`
+   to include more ports in the specified order.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./handoff --once --local-bundle --local-port 8901 --local-until "$until_time"
+   ```
+
+2. Check `entries` and `expires_at` in `local_bundle_preview`.
+   The six `template_sha256` hashes cover the same files as the private
+   repository above. Only `checked_at` in `proxies.json` is filled in at
+   confirmation. Replace `DIGEST` with the full `confirmation` value, keep
+   the same deadline and run with Git installed.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./handoff --once --local-bundle --local-port 8901 --local-until "$until_time" --confirm-local DIGEST --confirm-commit
+   ```
+
+3. Save `bundle_sha256` and `commit` from `local_bundled` separately. After
+   copying the file manually, compare its SHA-256 with that trusted value
+   before opening it. In a private directory, use a new empty repository
+   to verify and inspect the snapshot. Substitute the reported commit ID
+   for `COMMIT`. The unbundle command prints that ID and `refs/heads/main`
+   and imports the objects without setting up a branch or remote.
+
+   ```sh
+   git init --bare --template= review.git
+   git -C review.git bundle verify ../handoff/group-ports.bundle
+   git -C review.git bundle unbundle ../handoff/group-ports.bundle
+   git -C review.git show COMMIT:proxies.json
+   git -C review.git show COMMIT:README.md
+   ```
+
+Workbench builds a single root commit with a fixed author, unpacks it
+into an empty temporary repository and verifies the branch, integrity and
+full object list before writing the bundle. It rechecks listener identities
+and the deadline before the directory appears. A stopped or restarted
+port, expired approval, changed selection, existing directory or failed
+verification returns exit code 2. Review a new preview after changes.
+
+The bundle is a one-time record. It cannot update a previous bundle.
+It contains no upstream addresses, group names, credentials or older
+commits. A loopback URI points to the machine using it. Transferring
+the file does not transfer a listener or its settings. Check the local
+group again before use and discard the lists at expiry or when a port stops.
 
 ## Enable local delivery explicitly
 

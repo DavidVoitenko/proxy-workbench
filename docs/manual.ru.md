@@ -80,6 +80,10 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** Если сервис запросил паузу, позже [продолжите незавершённые проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-check-performance.md). Программа перестаёт ждать DNS и TCP. Системный запрос DNS может ещё выполняться. В **Моих прокси** [выберите строки по истории выходов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#select-rows-by-exit-history-for-another-check) для нужного профиля и периода. Проверьте выделение перед запуском.
+
+**Рабочая ветка.** Сравните [пути к IPv4- и IPv6-прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-ipv4-and-ipv6-proxy-paths) по завершённым заданиям. Для локальной оценки VPN [добавьте прежние измерения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#include-earlier-measurements-in-a-review) в той же сети.
+
 **Рабочая ветка.** Если к первому адресу [личного прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.ru.md#если-нет-маршрута-по-ipv4-или-ipv6) нет маршрута, программа может один раз попробовать другое семейство IP. Оба адреса должны пройти проверку по вашим правилам. При ошибке авторизации или таймауте повтора нет.
 
 **Рабочая ветка.** При одинаковом ответе **HTTP 502, 503 или 504** [сравнение заданий](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service) показывает номер сервиса. Если прямой запрос проверял другой сервис, причина остаётся неизвестной. Проверьте работу нужного сервиса перед удалением адресов.
@@ -201,6 +205,10 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В [профиле SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway) можно выбрать проверку HTTPS до подтверждения подключения. В [Linux с NetworkManager](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#returning-after-sleep-or-a-lost-route) после смены сети программа ждёт двух совпадающих показаний для возврата к доверенному выходу Wi-Fi.
+
+**Рабочая ветка.** Проверьте правило для своего локального приложения на [Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#автоматический-выбор-на-mac) или в [Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes-windows.md). Эти проверки не включают системную маршрутизацию.
+
 **Рабочая ветка.** После сверки импорта из Scrapoxy [откройте личную группу на постоянном порту](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#личная-группа-на-постоянном-порту-с-паролем). До остановки используется один проверенный доступ. При каждом запуске копируйте новый пароль.
 
 **Рабочая ветка.** В Linux можно [проверить два клиента с одним сервером](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) на локальном интерфейсе. В Windows после сна [проверьте состояние установленной службы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#sleep-wake-and-network-changes) перед продолжением работы.
@@ -316,6 +324,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** При переносе скрипта ProxyBroker [сохраните общие параметры перед find или grab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-a-shared-command-prefix). Используйте локальные файлы и разрешённые результаты.
+
 **Рабочая ветка.** Для наблюдения за страницей можно [сохранить один порт в двух доверенных сетях](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#keep-one-port-across-two-trusted-networks). Меняйте сеть между командами и передавайте новый идентификатор доступа с прежней папкой состояния.
 
 **Рабочая ветка.** В Linux можно [ограничить число проверок своей страницы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-a-bounded-series) и сохранить версии текста в changedetection.io. Для тестового сервиса [сравните разрешённые поля JSON из двух HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-verified-json-fields) без сети. Нужны одна и та же подписанная страница, группа и настройки.
@@ -403,6 +413,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Для разовой передачи [сохраните файл Git bundle](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#transfer-one-private-snapshot-offline) с выбранными локальными портами групп. Файл не зашифрован. Храните его в закрытой папке и сверяйте срок действия.
 
 **Рабочая ветка.** В **Результатах** после успешной проверки личного узла TLS можно [скачать профиль раздельного TUN](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#download-from-desktop). Для переноса своих настроек SOCKS5 на телефон [создайте страницу Telegram из зашифрованного файла](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#export-from-the-encrypted-file). Храните оба файла в закрытой папке. В странице и её QR-кодах реквизиты открыты.
 

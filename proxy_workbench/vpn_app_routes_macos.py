@@ -82,14 +82,17 @@ def _connect(child, sock, port, app, pid):
 
 
 @contextmanager
-def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEVNULL):
+def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEVNULL, routed_app=None):
     if sys.platform != 'darwin' or os.geteuid() == 0:
         raise VpnError('macos_user_required')
     pid = os.getpid()
     vpn_app_routes.validate_apps([app], [], [], False)
     if _app() != app:
         raise VpnError('unknown_client')
-    profile = vpn_app_routes.render([exit_], [app], include_credentials=include_credentials, confirm=confirm)
+    # The launcher owns the hop to Mihomo, but the client can be a different app.
+    user = 'workbench' if routed_app is None else routed_app
+    profile = vpn_app_routes.render([exit_], [app if routed_app is None else routed_app],
+                                    include_credentials=include_credentials, confirm=confirm)
     config = json.loads(profile.to_bytes())
     proxy, = config['proxies']
     if proxy['server'] != _HOST or proxy['port'] < 1024:
@@ -106,11 +109,17 @@ def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEV
                 raise VpnError('invalid_ports')
             # Only this socket can use the rule. Keep it open until the child
             # has exited and require a fresh password even on this loopback port.
-            config.update({'bind-address': _HOST, 'port': port, 'authentication': ['workbench:' + ports.password],
+            if routed_app is None:
+                config['rules'][1] = f'SRC-PORT,{source},{proxy["name"]}'
+            else:
+                # The ephemeral port is only a deny guard on the separate core hop.
+                # Select the exit using the app identified on the incoming socket.
+                config['rules'][1] = config['rules'][1].replace('PROCESS-NAME,', 'IN-USER,', 1)
+                config['rules'].insert(1, f'NOT,((SRC-PORT,{source})),REJECT')
+            config.update({'bind-address': _HOST, 'port': port, 'authentication': [user + ':' + ports.password],
                            'find-process-mode': 'off',
                            'tun': {'enable': False}, 'dns': {'enable': False}, 'geo-auto-update': False,
-                           'log-level': 'silent' if log == subprocess.DEVNULL else 'info',
-                           'rules': ['NETWORK,UDP,REJECT', f'SRC-PORT,{source},{proxy["name"]}', 'MATCH,REJECT']})
+                           'log-level': 'silent' if log == subprocess.DEVNULL else 'info'})
         restrictions = _SANDBOX.format(inbound=port, exit_port=proxy['port'])
         command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions,
                    binary, '-d', directory, '-f', '-']
@@ -151,12 +160,12 @@ def open_tunnel(data, exit_, app, host, port, *, include_credentials=False, conf
 
 
 @contextmanager
-def _tunnel(sock, ports, host, port):
+def _tunnel(sock, ports, host, port, *, user='workbench'):
     # HTTPConnection's standard CONNECT exchange must use the exact socket
     # we just proved. No automatic reconnect on a new local port.
     with closing(HTTPConnection(_HOST, ports.mixed_port, timeout=8)) as client:
         client.auto_open = False
-        token = base64.b64encode(('workbench:' + ports.password).encode()).decode('ascii')
+        token = base64.b64encode((user + ':' + ports.password).encode()).decode('ascii')
         client.set_tunnel(host, port, headers={'Proxy-Authorization': 'Basic ' + token})
         client.sock = sock.dup()
         try:
@@ -177,12 +186,16 @@ _CLIENT_SANDBOX = """(version 1)
 """
 
 
-def _identify(children, source, port):
+def _identify(children, source, port, *, include_self=False):
     # Restrict lsof and proc_pidpath to the launcher and its named children.
     matches = [child for child in children if _owns(child.pid, source, port, strict=True)]
+    if include_self and _owns(os.getpid(), source, port, strict=True):
+        matches.append(None)
     if len(matches) != 1 or not _owns(os.getpid(), port, source):
         raise VpnError('unverified_client')
     child, = matches
+    if child is None:
+        return None, _process_path(os.getpid())
     if child.poll() is not None:
         raise VpnError('unverified_client')
     return child, _process_path(child.pid)
@@ -213,9 +226,9 @@ def _exchange(client, tunnel, verify):
             (tunnel if stream is client else client).sendall(block)
 
 
-def _forward_child(client, sock, ports, host, port, verify):
+def _forward_child(client, sock, ports, host, port, verify, *, user='workbench'):
     verify()
-    with _tunnel(sock, ports, host, port) as tunnel:
+    with _tunnel(sock, ports, host, port, user=user) as tunnel:
         _exchange(client, tunnel, verify)
 
 
@@ -226,6 +239,22 @@ def route_child(data, exit_, client, children, apps, host, port, *, blocked_apps
     The caller owns the socket and the approved Popen -> absolute Path map.
     No routing decision, target or proxy credential comes from client bytes.
     """
+    return _route(data, exit_, client, children, apps, host, port, blocked_apps,
+                  include_credentials, confirm, include_self=False)
+
+
+def route_application(data, exit_, client, apps, host, port, *, children=None, blocked_apps=None,
+                      include_credentials=False, confirm=False):
+    """Identify the launcher or one of its named children on a shared loopback listener.
+
+    The caller closes the accepted socket on return or refusal. No app, source
+    port or destination is taken from the client protocol.
+    """
+    return _route(data, exit_, client, {} if children is None else children, apps, host, port, blocked_apps,
+                  include_credentials, confirm, include_self=True)
+
+
+def _route(data, exit_, client, children, apps, host, port, blocked_apps, include_credentials, confirm, *, include_self):
     if sys.platform != 'darwin' or os.geteuid() == 0:
         raise VpnError('macos_user_required')
     _check_target(host, port)
@@ -236,20 +265,23 @@ def route_child(data, exit_, client, children, apps, host, port, *, blocked_apps
         raise VpnError('invalid_apps')
     allowed = apps.copy()
     vpn_app_routes.validate_apps(allowed, [], [] if blocked_apps is None else blocked_apps, False)
-    child, name = vpn_app_routes.verified_child(client, approved)
-    if name not in allowed:
-        raise VpnError('app_blocked')
-    pid = child.pid
-
-    def verify():
-        if child.pid != pid or vpn_app_routes.verified_child(client, approved) != (child, name):
-            raise VpnError('unverified_client')
-
+    launcher = os.getpid()
     try:
-        # Keep the authenticated core hop bound to the launcher. Recheck
-        # the originating child after core startup, before sending CONNECT.
-        with _bound(data, exit_, _app(), include_credentials, confirm) as (sock, ports, _):
-            _forward_child(client, sock, ports, host, port, verify)
+        own_path = _process_path(launcher) if include_self else None
+        child, name = vpn_app_routes._verified_client(client, approved, own_path=own_path)
+        if name not in allowed:
+            raise VpnError('app_blocked')
+        pid = child.pid if child is not None else launcher
+
+        def verify():
+            if (os.getpid() != launcher or (child is not None and child.pid != pid)
+                    or vpn_app_routes._verified_client(client, approved, own_path=own_path) != (child, name)):
+                raise VpnError('unverified_client')
+
+        # Repeat ownership checks after core startup and before each send.
+        with _bound(data, exit_, _app(), include_credentials, confirm,
+                    routed_app=name if include_self else None) as (sock, ports, _):
+            _forward_child(client, sock, ports, host, port, verify, user=name if include_self else 'workbench')
     except (OSError, subprocess.SubprocessError):
         raise VpnError('client_failed') from None
     return name

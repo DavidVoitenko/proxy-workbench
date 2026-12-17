@@ -597,6 +597,21 @@ def _stability_window(events, week, now):
                 failure_period_count=len(periods), failure_periods=periods[:MAX_FAILURE_PERIODS])
 
 
+def _update_exit_history(site, at, family):
+    """Keep enough evidence for a rolling window, including gaps between echoes."""
+    if 'exit_history' not in site:
+        site['exit_history'] = dict(last_ipv4_at=None, last_ipv6_at=None,
+                                    penultimate_ipv6_at=None, last_unknown_at=None)
+    series = site['exit_history']
+    if family == 6:
+        series['penultimate_ipv6_at'] = series['last_ipv6_at']
+        series['last_ipv6_at'] = at
+    elif family == 4:
+        series['last_ipv4_at'] = at
+    else:
+        series['last_unknown_at'] = at
+
+
 def _update_ipv6(site, at, family, target_family, now):
     """Track counts independently from the immediately preceding attempt."""
     if 'ipv6' not in site and family != 6 and target_family != 6:
@@ -667,6 +682,7 @@ def summary(conn, now=None, *, access_ids=None):
                 if (event.status != 'passed' and event.requested_family
                         and attempts[event.at, event.task] == 1 and trimmed_at != event.at):
                     site['attempted_family'] = event.requested_family
+                _update_exit_history(site, event.at, family)
                 _update_ipv6(site, event.at, family, target_family, now)
                 site.update(status=event.status, checked_at=event.at, exit_family=family,
                             origin=event.origin, target_family=target_family,
@@ -687,6 +703,8 @@ def summary(conn, now=None, *, access_ids=None):
         details = [dict(site, **totals.public()) for totals, site in sites.values()]
         details.sort(key=lambda site: site['checked_at'], reverse=True)
         for site in details:
+            if site['exit_history']['last_ipv6_at'] is None:
+                del site['exit_history']
             if site['reference_status']:
                 observations[key, rev, site['profile_id'], site['checked_at'], site['reference_status']] = site
         reference = tunnel = evidence = family = None

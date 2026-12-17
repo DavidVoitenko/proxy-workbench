@@ -341,6 +341,18 @@
     }
     return true;
   }
+  function exitSeries(item, site, since, now) {
+    const series = site?.exit_history;
+    if (!series || item.history.revision !== item.revision || site.checked_at > now) return null;
+    const recent = at => Number.isFinite(at) && at >= since && at <= now;
+    if (!recent(series.last_ipv6_at)) return null;
+    if (recent(series.last_ipv4_at)) return 'mixed';
+    // No missing echo, failed attempt or discarded prefix can count as IPv6.
+    const outside = at => at === null || (Number.isFinite(at) && at < since);
+    if (recent(series.penultimate_ipv6_at) && series.penultimate_ipv6_at < series.last_ipv6_at &&
+        outside(series.last_unknown_at) && outside(item.history.trimmed_at)) return 'only';
+    return null;
+  }
   function evidence(site) {
     const labels = [];
     if (site.reference_parts && Object.hasOwn(comparisons, site.reference_parts.text) &&
@@ -1570,6 +1582,49 @@
         for (const box of boxes) box.checked = all.checked;
         sync();
       });
+      if (profile && !running && items.some(item => siteFor(item)?.exit_history)) {
+        const series = node('details'), period = node('select');
+        period.append(new Option(uiLabel('personal.weekScore'), '7d'),
+          new Option(uiLabel('personal.dayScore'), '24h'));
+        const mixed = button('', () => pick('mixed')), only = button('', () => pick('only'));
+        const eligible = new Set(checkable);
+        let shown;
+        function choices() {
+          const now = Date.now() / 1000;
+          const since = now - (period.value === '24h' ? 1 : 7) * 86400;
+          const groups = {mixed:[], only:[]};
+          for (const item of items) {
+            if (!eligible.has(item.id) || !matches(item)) continue;
+            const kind = exitSeries(item, siteFor(item), since, now);
+            if (kind) groups[kind].push(item.id);
+          }
+          mixed.textContent = uiLabel('personal.selectMixed', {count:groups.mixed.length});
+          only.textContent = uiLabel('personal.selectV6Only', {count:groups.only.length});
+          mixed.disabled = !groups.mixed.length;
+          only.disabled = !groups.only.length;
+          shown = groups;
+        }
+        function pick(kind) {
+          const expected = shown[kind];
+          choices();
+          selected.clear();
+          if (expected.length !== shown[kind].length || expected.some((id, i) => shown[kind][i] !== id)) {
+            status.textContent = uiLabel('batchDesk.changed');
+          } else {
+            for (const id of expected) selected.add(id);
+            status.textContent = '';
+          }
+          boxes.forEach((box, index) => { box.checked = selected.has(ids[index]); });
+          sync();
+        }
+        period.addEventListener('change', choices);
+        series.addEventListener('toggle', choices);
+        choices();
+        series.append(node('summary', '', uiLabel('personal.exitSeries')),
+          hint(uiLabel('personal.exitSeriesHelp')), node('div', 'button-row',
+            label(uiLabel('personal.checked'), period), mixed, only));
+        filters.append(series);
+      }
       const edit = node('div'), count = node('p', 'hint');
       const keep = input('checkbox');
       keep.id = 'personal-keep-check';

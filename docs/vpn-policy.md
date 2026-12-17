@@ -121,9 +121,34 @@ Read `reasons` for screening failures and `route_reasons` for the separate conne
 
 - Use regular UTF-8 JSON files without duplicate or extra fields. Limits are 4 MiB for the reference and 32 MiB for measurements, 4,096 captures, 1–1,000 distinct exits, and up to 4,096 attempts per exit. Supply lowercase 64-digit hexadecimal identifiers. A different network fingerprint, duplicate attempt ID or second within one exit, future timestamp, invalid capture index or invalid encoding refuses the batch with status 2. A completed report returns 0 even if all entries fail. Entries are numbered in input order. No addresses, IDs, captured bytes or file names appear in the report.
 - Supply actual bytes in standard Base64 for the complete body, DER leaf certificate, DER public key (SubjectPublicKeyInfo) and a consistent set of stable response headers. Include all DNS answers as distinct canonical IPs, up to 32. The reference page and file must have different bodies. The tool compares SHA-256 digests and unordered DNS sets. It cannot validate the supplied DER, the certificate chain or the association between captures and a remote peer. A legitimate certificate renewal or changed response also triggers exclusion and needs investigation.
-- Store captures once and use zero-based indices for each attempt's page and file. Use `null` for a missing capture or unavailable part. Keep every observed part after a failed transfer. Missing data fails the attempt. Any observed difference, including on an incomplete or old attempt, excludes that exit across all supplied history. Preserve historical mismatches in your own records. This read-only report cannot detect omitted history or persist a ban between files.
+- Store captures once and use zero-based indices for each attempt's page and file. Use `null` for a missing capture or unavailable part. Keep every observed part after a failed transfer. Missing data fails the attempt. Any observed difference, including on an incomplete or old attempt, excludes that exit across all supplied history. Preserve historical mismatches in your own records. Supply older files with `--history` for every review. The report cannot detect omitted history or persist a ban between runs.
 - Supply a distinct `probe_id` and Unix second `at` per independent attempt. `matches_24h` counts checks where both captures matched in full during the previous 86,400 seconds. All classes require two matches, a successful latest check under 900 seconds old, a listed exit ID and the selected app. The weaker classes also require at least 24 hours between first and last observation, 20 checks within the last day and at least 90% matches in that window. Distinct IDs and times prevent simple replays. The tool cannot authenticate observers, prove independence or verify history completeness.
 - For both weaker classes, include the latest judge echo as an ASCII string (up to 4,096 characters), or an empty string when unavailable. The built-in classifier checks the echoed exit address and proxy headers against `own_ips` from your direct judge baseline. Only an elite result qualifies for review. Supply an independent `screening` snapshot under 24 hours old. Include in `checked` only addresses with complete results for network type, Spamhaus XBL, Spamhaus SBL and FireHOL level1. Include the respective subsets in `hosting`, `xbl`, `sbl` and `firehol1`, up to 4,096 addresses per list. The latest exit address must be public, checked, in hosting and absent from all three lists. No reputation lookup is performed. Keep unknown addresses out of `checked`.
+
+### Include earlier measurements in a review
+
+Use one `--measurements` file for the current batch and up to eight `--history` files for earlier observations from the same network. For example, split the two attempts in the preceding `checks.json` into separate files. The original remains unchanged.
+
+```sh
+python - <<'PYTHON'
+import json
+from pathlib import Path
+
+checks = json.loads(Path("checks.json").read_text(encoding="utf-8"))
+entry = checks["exits"][0]
+for index, name in enumerate(("earlier.json", "current.json")):
+    row = dict(entry, attempts=[entry["attempts"][index]])
+    with open(name, "x", encoding="utf-8") as output:
+        json.dump(dict(checks, exits=[row]), output)
+PYTHON
+python -m proxy_workbench vpn-policy admission https://api.example.test --file ci.json --app ci-build --reference reference.json --measurements current.json --history earlier.json
+```
+
+With two clean attempts less than a day old and the last one under 900 seconds old, the personal exit reaches `review`. If the first page was changed, the result shows `history_excluded: true` and `page_body_changed` for all three classes. Even a capture older than 24 hours can exclude the exit. Every action remains `block`.
+
+- The current batch sets the row numbers. Each archive may contain a subset of those exit IDs in any order. An unknown ID gives `history_exit_missing`. Include an entry with empty `attempts` in the current batch to review an exit without a new check. It remains blocked with `measurements_required`.
+- Use the same independent reference for every batch. Each file has its own capture indices. An archive attempt later than the latest current check for that exit gives `history_newer_than_current`. Repeated probe IDs or timestamps for one exit, even across files, invalidate the entire report. Use disjoint batches. The 32 MiB, 4,096 captures and 4,096 attempts per exit limits apply across all measurement files together.
+- `history_checks` counts archived attempts included in `checks`. The 24-hour counters use only recent attempts across all files. `latest_age_seconds` and the judge echo come from the latest current attempt. The report gives the independent reputation snapshot's age in `screening_age_seconds`. At 86,400 seconds `screening_fresh` becomes false and both weaker classes require a new snapshot. A fresh snapshot can still lack a result for the exit.
 
 ### Extend the list locally
 

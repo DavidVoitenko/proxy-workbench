@@ -148,6 +148,55 @@ def _macos_process(directory):
         return _macos_verdict(log.read(), relays, app, reply)
 
 
+def _macos_auto(directory):
+    """Same uid, listener and request. Only the launcher's own socket may pass."""
+    app = _macos_app()
+    with local_relays(True) as relays, socket.socket() as listener, ExitStack() as stack:
+        listener.bind((HOST, 0))
+        listener.listen(2)
+        listener.settimeout(8)
+        port = listener.getsockname()[1]
+        request = f'GET /fixture HTTP/1.1\r\nHost: {relays.target}\r\nConnection: close\r\n\r\n'.encode()
+        sandbox = vpn_app_routes_macos._CLIENT_SANDBOX.format(port=port)
+        executable = Path('/usr/bin/nc')
+        child = subprocess.Popen(['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', sandbox,
+                                  executable, '-n', '-w', '20', HOST, str(port)], cwd=directory, umask=0o077,
+                                 env={'HOME': str(directory), 'TMPDIR': str(directory)},
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        stack.callback(child.stdin.close)
+        stack.callback(child.stdout.close)
+        stack.callback(_stop, child)
+        child.stdin.write(request)
+        child.stdin.flush()
+
+        def route(client):
+            return vpn_app_routes_macos.route_application(
+                directory / 'data', relays.exits[0], client, [app], HOST, relays.trap.server_port,
+                children={child: executable}, blocked_apps=['nc'], include_credentials=True, confirm=True)
+
+        with listener.accept()[0] as blocked, socket.create_connection((HOST, port), timeout=8) as own:
+            own.sendall(request)
+            try:
+                route(blocked)
+            except VpnError as exc:
+                if exc.code != 'app_blocked':
+                    raise
+            else:
+                raise VpnError('unexpected_client_access')
+            if relays.first.tunnel or relays.first.seen:
+                raise VpnError('unexpected_fixture_traffic')
+            with listener.accept()[0] as accepted:
+                name = route(accepted)
+            with HTTPResponse(own) as response:
+                response.begin()
+                reply = response.status, response.read(512)
+        if (name != app or reply != (200, relays.first.marker) or relays.first.invalid
+                or not relays.first.tunnel or relays.first.seen != 1
+                or any(s.invalid or s.seen or s.tunnel for s in (relays.trap, relays.second))):
+            raise VpnError('macos_auto_check_failed')
+        return dict(status=200, verified_owners=True, blocked='nc', direct_requests=0)
+
+
 def _child_requests(directory, core, ports, target):
     # Both programs send the same bytes to one port. Neither gets a password.
     head = (f'GET http://{target}/fixture HTTP/1.1\r\nHost: {target}\r\n'
@@ -383,7 +432,8 @@ def _guest(directory, boot, archive):
                 process_name=['exit', 'direct', 'reject'], unmatched='reject')
 
 
-def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bound=False, macos_children=False):
+def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bound=False, macos_children=False,
+        macos_auto=False):
     if (boot is None) != (linux_archive is None):
         raise VpnError('incomplete_guest_inputs')
     if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
@@ -396,6 +446,8 @@ def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bo
         result['ok'] = True
         if macos_process:
             result.update(_macos_process(directory))
+        if macos_auto:
+            result['macos_auto'] = _macos_auto(directory)
         if macos_children:
             result['macos_children'] = _macos_children(directory)
         if macos_bound:
@@ -412,6 +464,8 @@ def main(argv=None):
     parser.add_argument('--archive', type=Path, required=True, help='Pinned local macOS archive.')
     parser.add_argument('--macos-process', action='store_true',
                         help='Require a local TCP request from this program to match its exported process rule.')
+    parser.add_argument('--macos-auto', action='store_true',
+                        help='Route this process and block a named child on the same Workbench listener.')
     parser.add_argument('--macos-children', action='store_true',
                         help='Verify two owned applications against the same authenticated loopback core.')
     parser.add_argument('--macos-bound', action='store_true',

@@ -227,6 +227,40 @@ establish a cause. In the diagnosis, `control_times` counts distinct
 times supporting the finding. These checks cannot prove an IP ban, a filtering
 policy or an outage across the wider internet.
 
+#### Compare IPv4 and IPv6 proxy paths
+
+Run `python -m proxy_workbench service-evidence --data ./data --batch`
+after a saved check of your services. Look for the optional
+`endpoint_families` object. For example, `finding: asymmetry` with
+`failed_family: 6` and `passed_family: 4` means every attempt through
+each IPv6 proxy recorded a TCP connection failure. Every service passed
+through each IPv4 proxy. The saved device DNS and TCP checks and the
+direct GET of the first service also passed.
+
+Read `ipv4_hosts`, `ipv6_hosts` and `latest_window_fresh` before using the
+result. Check connection logs for the affected paths. The IP version
+describes the proxy address. The results cannot tell which IP version
+reached the service, identify the faulty component or prove that a
+family is unavailable across the network. The overall `diagnosis` can
+therefore remain `unknown`.
+
+The comparison requires the whole queue and its successful control
+within 60 seconds. It needs two or more distinct numeric proxy hosts per
+family, one row per host, a common scheme and port, at least two service
+hosts and at least two complete attempts per service. The spans from the
+first to the last measurement start in each family must overlap. If
+one family was checked entirely before the other, network conditions may
+have changed between groups. Mixed outcomes, DNS or TLS errors, incomplete
+rows and other gaps suppress the comparison.
+
+`finding: recovery` identifies the `recovered_family` when the immediately
+preceding comparable job showed asymmetry and the selected job passed
+on the same addresses, scheme and port. The two jobs need separate
+successful controls, the same profile revision and no overlapping checks.
+An intervening incomplete job for that revision breaks the comparison.
+This recovery describes those proxy paths only. It leaves the connection
+loss episode counts unchanged. An absent object gives no family verdict.
+
 #### Identify a gateway error when the direct check covered another service
 
 For example, consider three services on different hosts. Each of three

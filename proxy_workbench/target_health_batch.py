@@ -2,6 +2,7 @@
 from collections import Counter, deque
 import re
 import time
+from urllib.parse import urlsplit
 
 from . import db, http_outcomes, local_failures, target_health as health, target_health_history as history
 from . import target_health_connectivity as connectivity, target_health_diagnosis
@@ -97,9 +98,87 @@ def _signals(row, reports, pair, targets):
     return observed, paired
 
 
+class _Families:
+    """Compare numeric proxy hosts only. Never infer the service's address family."""
+    def __init__(self):
+        self.transport = None
+        self.signals = {}
+        self.first = {}
+        self.last = {}
+
+    def add(self, host, row, signals, paired):
+        if (isinstance(host, str) or paired not in ('passed', 'connection')
+                or set(signals) != {paired}):
+            return False
+        url = urlsplit(row['proxy'])
+        transport = url.scheme, url.port
+        family = host.version
+        if (not all(transport) or self.transport not in (None, transport)
+                or self.signals.get(family, paired) != paired):
+            return False
+        if paired == 'connection':
+            # DNS, handshake, reset and read errors cannot establish this pattern.
+            if any(s.get('error_code') not in ('TCP_TIMEOUT', 'UNREACHABLE')
+                   or not connectivity._no_connection(s) for s in row['samples']):
+                return False
+            for item in (row, *row['probe_targets']):
+                if (not connectivity._no_connection(item, summary=True)
+                        or any(item.get(k) not in (None, 'tcp') for k in ('stage', 'error_stage'))
+                        or any(health._classify_marker(item[k])[0] != 'tcp'
+                               for k in ('code', 'error_code', 'error') if item.get(k))):
+                    return False
+        self.transport = transport
+        self.signals[family] = paired
+        self.first.setdefault(family, row['checked_at'])
+        self.last[family] = row['checked_at']
+        return True
+
+    def evidence(self, hosts):
+        # If all IPv4 checks preceded all IPv6 checks, a change in network
+        # conditions during the job would explain the same observations.
+        if len(self.signals) != 2 or max(self.first.values()) > min(self.last.values()):
+            return None
+        counts = Counter(host.version for host in hosts)
+        if min(counts.values()) < 2:
+            return None
+        failed = [f for f, signal in self.signals.items() if signal == 'connection']
+        if len(failed) == 2:
+            return None
+        return dict(cohort=(self.transport, hosts), ipv4_hosts=counts[4], ipv6_hosts=counts[6],
+                    failed=failed[0] if failed else None)
+
+
+def _family_report(records):
+    """The selected queue comes first. Compare only its immediate predecessor."""
+    selected = records[0]
+    sample = selected.get('families')
+    if not sample:
+        return None
+    result = dict(ipv4_hosts=sample['ipv4_hosts'], ipv6_hosts=sample['ipv6_hosts'],
+                  latest_window_fresh=selected['diagnosis']['latest_window_fresh'])
+    failed = sample['failed']
+    if failed:
+        passed = 4 if failed == 6 else 6
+        return dict(result, finding='asymmetry', failed_family=failed, passed_family=passed,
+                    summary=f'Every path through an IPv{failed} proxy failed to connect. '
+                            f'All services passed through IPv{passed} proxies. The direct check passed.',
+                    recommendation='Review connection logs for the affected proxy paths. '
+                                   'The cause and the service IP family are unknown.')
+    if len(records) > 1:
+        previous = records[1]
+        earlier = previous.get('families')
+        if (earlier and earlier['failed'] and earlier['cohort'] == sample['cohort']
+                and previous['observed_until'] < selected['start']
+                and all(r['observed_until'] < previous['start'] for r in records[2:])):
+            return dict(result, finding='recovery', recovered_family=earlier['failed'],
+                        summary=f"Previously failing IPv{earlier['failed']} proxy paths passed. "
+                                'The same proxies passed every service on both families. The direct check passed.')
+
+
 class _Window:
     def __init__(self, start, targets, *, peers=False):
         self.peers = peers
+        self.families = None if peers else _Families()
         self.blocker = None
         self.direct_at = None
         self.dns_only = False
@@ -155,6 +234,9 @@ class _Window:
                                  and pair['control']['probes'][1]['ok'])
                 self.blocker = connectivity.blocker(row, pair['control'], paired == 'passed', config['targets'],
                                                     dns_only=self.dns_only)
+        if self.families and (self.blocker or host in self.hosts or self.capped
+                              or not self.families.add(host, row, signals, paired)):
+            self.families = None
         if pair:
             self.direct_at = pair['control_at']
         self.pairs[paired or ('unusable' if record[6] is not None else 'missing')] += 1
@@ -320,7 +402,12 @@ def _job(conn, scope, config, now):
     if window and not untimed:
         direct = window.direct_at if report['diagnosis'].get('control_times') else None
         evidence = dict(start=origin, end=window.end, direct=direct, diagnosis=report['diagnosis'],
+                        observed_until=max(window.end, anchor or 0),
                         dns_only=window.dns_only and window.rows == total)
+        if (window.families and window.rows == total == len(window.hosts)
+                and len(hosts) == len(targets) >= 2 and None not in hosts
+                and config['attempts'] >= 2 and window.direct_at):
+            evidence['families'] = window.families.evidence(window.hosts)
         if observed and observed.direct_at and (before or after):
             summary = observed.result(origin, hosts, config['attempts'], untimed)
             scoped = target_health_diagnosis.Diagnosis()
@@ -360,6 +447,9 @@ def review(conn, scope, config, now, *, keys=None):
             stopped = 'untimed_items' if not evidence else 'later_observation'
             break
         records.append(evidence)
+    families = _family_report(records)
+    if families:
+        report['endpoint_families'] = families
     if len(records) > 1 or stopped:
         records.reverse()
         result = connectivity.from_jobs(records, TARGET_OUTAGE_WINDOW_S)

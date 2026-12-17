@@ -16,6 +16,7 @@ from .vpn_exits import VpnError
 
 _LIVE = {'darwin': 'macos', 'win32': 'windows', 'linux': 'networkmanager'}
 _WIFI = ('macos', 'windows')
+_RETURN_DELAY = 1.0
 
 
 def _private(path):
@@ -116,6 +117,7 @@ class _PortLimit(_NetworkLimit):
         self.switching = False
         self.settling = False
         self.route_sample = None
+        self.recheck_at = None
         self.deadline = None
 
     def remaining(self):
@@ -151,29 +153,57 @@ class _PortLimit(_NetworkLimit):
         # attempting a return. A stay-only connection cannot clear a pause.
         return self.auto and identity in self.returns and self._right_exit(identity)
 
-    def observe_route(self):
-        # A single poll can catch a transient default while a dock connects.
-        # Only the watcher can advance this check, never status or admission.
-        if self.panel.observer != 'networkmanager' or len({item[2][0] for item in self.routes}) < 2:
+    def reset_route(self):
+        # A host event or observation gap invalidates even a pending first
+        # reading. The same association can come back on a new timeline.
+        self.route_sample = self.recheck_at = None
+        self.settling = True
+
+    def observe_route(self, automatic, started):
+        if self.panel.observer != 'networkmanager' or not self.returns:
             return
+        mixed = len({item[2][0] for item in self.routes}) > 1
         with self.tracker._lock:
             identity = self.panel._network_identity(self.tracker, self.tracker.status(), verify_file=False)
-            revision = self.panel.guard._revision
-            previous = self.route_sample
+            # Direct observations by the owner keep their existing behavior
+            # unless a host event or watcher has already started a hold.
+            # A port without exit assignments may stay open on a direct
+            # transition between two selected networks.
+            if not mixed and not self.settling:
+                if not automatic or not self.auto:
+                    return
+                if (not self.paused and identity in self.networks
+                        and (not self.routes or identity == self.active_network)):
+                    return
             if identity not in self.returns:
-                self.route_sample = None
+                self.reset_route()
+                return
+            revision = self.panel.guard._revision
+            previous = self.route_sample if mixed or self.settling else None
+            if (previous is None or previous[:2] != (identity, revision)
+                    or self.tracker._now()[0] - previous[2] > tn.MAX_EVENT_AGE):
                 self.settling = True
+                self.route_sample = identity, revision, self.tracker._last_observed
+                # Mixed Wi-Fi/Ethernet exits keep their normal poll interval.
+                # Other automatic returns get a prompt independent reread.
+                if not mixed:
+                    self.recheck_at = time.monotonic() + _RETURN_DELAY
+                    if not automatic:
+                        self.panel.refresh.set()
+                return
+            if self.recheck_at is not None and started < self.recheck_at:
                 return
             self.route_sample = identity, revision, self.tracker._last_observed
-            self.settling = (previous is None or previous[:2] != (identity, revision)
-                             or self.tracker._now()[0] - previous[2] > tn.MAX_EVENT_AGE)
+            self.settling = False
+            self.recheck_at = None
 
     def _right_exit(self, identity):
         # A home connection is part of the reviewed set, but has no exit.
+        if self.settling or self.switching:
+            return False
         target = self.routes.get(identity)
-        return not self.routes or (not self.settling and not self.switching and identity == self.active_network
-                                   and target is not None and target.fresh()
-                                   and target.matches(self.listener.gateway._grant_guard))
+        return not self.routes or (identity == self.active_network and target is not None
+                                   and target.fresh() and target.matches(self.listener.gateway._grant_guard))
 
     def follow_network(self):
         # Called by the observer only, after permits() has closed admission.
@@ -307,6 +337,8 @@ class _Panel:
             self.observation = None
             if limit:
                 limit.pause()
+                if self.observer == 'networkmanager' and limit.returns:
+                    limit.reset_route()
                 limit.native_return = None
                 if self.observer == 'windows' and self.guard._network_state in ('captive_portal', 'requires_connection'):
                     limit.native_review = 'captive_portal'
@@ -429,6 +461,7 @@ class _Panel:
             interruption = self.port_interruption
         tracker = self._tracker()
         path = evidence = hint = None
+        started = time.monotonic()
         if live:
             delivery = self.guard.state()
             if delivery['sleeping']:
@@ -496,8 +529,8 @@ class _Panel:
                     self.review = None
                 self.observation = (tracker, result.seq, self.observed_revision, association, path)
                 limit = self._port_limit()
-                if limit and limit.routes:
-                    limit.observe_route()
+                if limit:
+                    limit.observe_route(automatic, started)
                 if limit and self.observer == 'windows':
                     limit.native_return = None
                     if snapshot.captive == 'yes':
@@ -571,7 +604,13 @@ class _Panel:
 
     def watch(self):
         while not self.stop.is_set():
-            self.refresh.wait(10 if self.observer in _LIVE.values() else 2)
+            delay = 10 if self.observer in _LIVE.values() else 2
+            with self.guard._lock:
+                limit = self._port_limit()
+                if (self.watching and limit and limit.auto and limit.recheck_at is not None
+                        and not self.guard._sleeping and not self.failed):
+                    delay = max(0.1, limit.recheck_at - time.monotonic())
+            self.refresh.wait(delay)
             self.refresh.clear()
             with self.lock:
                 if not self.watching or self.stop.is_set() or self.guard.state()['sleeping']:
@@ -606,6 +645,9 @@ class _Panel:
 
     def _notify_limits(self):
         limit = self._port_limit()
+        if limit and self.observer == 'networkmanager' and (self.failed or not self.watching):
+            with self.guard._lock:
+                limit.reset_route()
         if limit and not limit.permits() and limit.routes and limit.auto:
             limit.follow_network()
         self._wake_schedule()
@@ -874,7 +916,9 @@ class _Panel:
                         raise VpnError('stale_review')
                     # The grant monitor alone may reopen admission. Keep the
                     # original return subset, exit mapping and deadlines.
-                    listener.gateway.network_limit.suspended = None
+                    limit.suspended = None
+                    if limit.recheck_at is not None:
+                        self.refresh.set()
                     self.review = None
                     return None
                 if payload['action'] in ('limit-port', 'resume-port'):

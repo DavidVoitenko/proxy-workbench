@@ -194,6 +194,42 @@ and retain the IPv4 prefix used in provider reports. The profile identifier
 still distinguishes different targets. Older events are masked on read.
 Saving a named profile separately keeps the URL required to repeat the check.
 
+### Select rows by exit history for another check
+
+In **My proxies**, choose the exact profile under the site filter. Leave
+**IPv6 exit for this profile** off to include rows whose latest exit was
+IPv4. When a visible row has a confirmed IPv6 exit, expand **Select by
+exit history**. Choose **7 days** or **24 hours** and review the counts.
+
+* **Select IPv4 and IPv6 exits** requires at least one successful HTTPS
+  echo of each family in the period. For example, IPv4 followed by two
+  IPv6 echoes qualifies even though the last two checks agree. A gap
+  between echoes does not erase the two measurements.
+* **Select only IPv6 exits** requires two or more attempts in the period.
+  Every attempt in this profile must confirm an IPv6 exit. A failure, an
+  ambiguous result, a missing echo or discarded history in the period
+  rules out this selection. Two successes cannot establish future routing.
+
+Each button replaces the checked rows among visible entries available for
+checking. Other filters still apply. The period applies only to these
+selection buttons. Changing it updates the counts. Press a button to
+change the selection. If the matching rows changed while the tab was open,
+Workbench clears the selection and updates the counts. Review them and
+choose again. Selecting rows starts no requests and adds no export condition.
+
+Review the marked rows. Load the same saved profile or enter the same
+authorized HTTPS URL and rules, enable exit lookup, then choose **Check
+selected**. The site filter alone does not set the request URL. Use
+**Confirmed IPv6 target** separately to require a verified destination.
+
+For a profile with an IPv6 exit in the retained week, the local list
+includes `history.sites[].exit_history`. It gives the latest IPv4 and
+IPv6 echo times (`last_ipv4_at`, `last_ipv6_at`), the second most recent
+IPv6 echo time (`penultimate_ipv6_at`) and the latest attempt without a
+confirmed exit family (`last_unknown_at`). Times are Unix seconds or
+`null` when absent. The selection uses these timestamps and the access’s
+`trimmed_at` to check the window again when you press the button.
+
 ### Use a fixed IPv6 address for your HTTPS domain
 
 1. In **My proxies**, enter the HTTPS URL of a service you control. Use a

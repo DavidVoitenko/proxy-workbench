@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- При паузе сервиса [проверка перестаёт ждать открытия соединений](personal-check-performance.md). В истории доступны [выбор выходов IPv6](personal-history.md#select-rows-by-exit-history-for-another-check) и [сравнение семейств адресов прокси](target-health.md#compare-ipv4-and-ipv6-proxy-paths).
+- Перед подключением по [SSH](ssh-port.md#desktop-gateway) можно выбрать одно обращение к своему сервису. [Возврат к доверенной сети](trusted-networks.md#returning-after-sleep-or-a-lost-route) на Linux учитывает нестабильный Wi-Fi.
+- [Правила для приложений](app-routes.md#автоматический-выбор-на-mac) на Mac проверяют владельца локального соединения. Для Windows подготовлена [отдельная проверка](app-routes-windows.md).
+- Доступны [перенос одного снимка Git](export-events.md#transfer-one-private-snapshot-offline), [сохранение общих параметров ProxyBroker](proxybroker.md#keep-a-shared-command-prefix) и [учёт прошлых измерений VPN](vpn-policy.md#include-earlier-measurements-in-a-review).
 - Для [личных прокси с IPv4 и IPv6](personal.ru.md#если-нет-маршрута-по-ipv4-или-ipv6) добавлена попытка по другому семейству при отсутствии маршрута. [Быстрый поиск](quick-find.md#получить-только-готовые-результаты) быстрее отбирает короткую страницу, когда опубликована малая часть коллекции.
 - Для [личной группы Scrapoxy](migration-from-scrapoxy.md#личная-группа-на-постоянном-порту-с-паролем) доступны постоянный номер порта и разовый пароль. [Наблюдение за страницей](change-monitor.md#keep-one-port-across-two-trusted-networks) поддерживает одно назначение порта при смене двух разрешённых сетей.
 - В Desktop можно [скачать профиль TUN для личного узла](personal-nodes.md#download-from-desktop), в CLI [создать страницу QR-кодов Telegram из зашифрованного файла](telegram-profile.md#export-from-the-encrypted-file). Оба файла могут содержать открытые реквизиты.

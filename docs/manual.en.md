@@ -80,6 +80,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** If a service requests a pause, [continue unfinished checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-check-performance.md) later. Pending DNS and TCP waits stop. The system resolver itself may still be busy. To [select by exit history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#select-rows-by-exit-history-for-another-check), choose a profile and time range in **My proxies** and review the selection before starting.
+
+**Source checkout.** Compare [IPv4 and IPv6 proxy paths](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-ipv4-and-ipv6-proxy-paths) in saved jobs. For an offline VPN review, [include earlier checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#include-earlier-measurements-in-a-review) on the same network.
+
 **Source checkout.** When the first IP family has no route to [your personal proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#when-one-ip-family-is-unreachable), Workbench can try the other family once. Both addresses must pass your rules. Authentication errors and timeouts stop the attempt.
 
 **Source checkout.** When one service returns **HTTP 502, 503 or 504**, the [saved job comparison](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service) identifies that service. If the direct check covered another service, the cause remains unknown. Review the affected service before removing an address.
@@ -201,6 +205,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In [SSH profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway), select the optional HTTPS check before confirming a connection. After a network change on [Linux with NetworkManager](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#returning-after-sleep-or-a-lost-route), the watcher waits for two matching readings before returning to a trusted Wi-Fi exit.
+
+**Source checkout.** Test a local application rule on [Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#автоматический-выбор-на-mac) or [Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes-windows.md). These diagnostics do not enable system routing.
+
 **Source checkout.** After reviewing a Scrapoxy import, [open a private group on a fixed port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#use-a-private-group-on-a-fixed-port-with-a-password). The port keeps one checked account until stopped. Copy the new password each time you start it.
 
 **Source checkout.** To test local profiles on Linux, [compare two clients with one server](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) on loopback. On Windows, [check the installed service after sleep](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#sleep-wake-and-network-changes) before you resume work.
@@ -316,6 +324,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** To reuse an existing ProxyBroker script, [keep shared arguments before find or grab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-a-shared-command-prefix). Use only local input files and allowed results.
+
 **Source checkout.** A local page monitor can [keep one port across two trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#keep-one-port-across-two-trusted-networks). Change networks between commands and use the new access ID with the existing state directory.
 
 **Source checkout.** Run [a limited series of approved page checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-a-bounded-series) on Linux to save text revisions in changedetection.io. For a test service, [compare approved JSON fields in two HAR files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-verified-json-fields) offline. Use the same signed page, group and preset for both recordings.
@@ -403,6 +413,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** For a one-time transfer, [create a private Git bundle](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#transfer-one-private-snapshot-offline) with the selected local group ports. Keep the unencrypted file private and check its expiry.
 
 **Source checkout.** For a successful private TLS check in **Results**, [download a split TUN profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#download-from-desktop). To share your own SOCKS5 settings with your phone, [export a Telegram page from the encrypted file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#export-from-the-encrypted-file). Keep both files private. The page and its QR codes contain plaintext credentials.
 

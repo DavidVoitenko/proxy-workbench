@@ -33,6 +33,11 @@
   status.setAttribute('role', 'status');
   controls.append(load, field, preview, refresh, stop, reveal, password);
 
+  const option = node('label', 'check-label'), onOpen = node('input'), optionText = node('span');
+  onOpen.id = 'ssh-check-on-open';
+  onOpen.type = 'checkbox';
+  onOpen.autocomplete = 'off';
+  option.append(onOpen, optionText);
   const dialog = node('dialog'), heading = node('h2'), scope = node('p');
   heading.id = 'ssh-port-review';
   dialog.setAttribute('aria-labelledby', heading.id);
@@ -50,7 +55,7 @@
   const actions = node('div', 'button-row'), cancel = button(dismiss), start = button(() => request('apply'), true);
   actions.append(cancel, start);
   dialog.append(scope, approval, actions);
-  panel.append(title, intro, savedHint, warning, savedList, controls, status, verify, result, dialog);
+  panel.append(title, intro, savedHint, warning, option, savedList, controls, status, verify, result, dialog);
 
   let personal = false, saved = [], storageError = false, reload = false;
   function place() {
@@ -67,7 +72,7 @@
   function dismiss() {
     clearTimeout(expiry);
     review = null;
-    check.checked = false;
+    check.checked = onOpen.checked = false;
     if (dialog.open) dialog.close();
     for (const fact of facts) fact.value.textContent = '';
     heading.textContent = scope.textContent = '';
@@ -96,14 +101,20 @@
     savedHint.textContent = personal ? label('savedHint') : '';
     warning.hidden = !storageError;
     warning.textContent = storageError ? label('storage') : '';
+    option.hidden = Boolean(active || (!select.value && !(personal && saved.length)));
+    onOpen.disabled = Boolean(busy || active || lan());
+    optionText.textContent = label('checkOnOpen');
     savedList.replaceChildren();
     if (personal && !lan()) for (const row of saved) {
       const group = node('div', 'button-row'), name = node('strong'), detail = node('span', 'hint');
       name.textContent = row.profile;
       const isOpen = active?.profile === row.profile && active.saved;
+      // A previous pass belongs to the closed session, even on a reconnect
+      // to the very same profile. Show only live measurements while open.
+      const https = isOpen ? active.https : row.https;
+      const outcome = https && !isOpen ? label('lastCheck') + ' · ' + measurement(https) : measurement(https);
       detail.textContent = [isOpen ? 'SOCKS5 · 127.0.0.1:' + active.port : label('closed'),
-        row.changed ? label('changed') : row.https ? label('lastCheck') + ' · ' + measurement(row.https)
-          : uiLabel('personal.unchecked')].join(' · ');
+        row.changed ? label('changed') : outcome || uiLabel('personal.unchecked')].join(' · ');
       const connect = button(() => {
         select.replaceChildren(new Option(row.profile, row.profile));
         select.value = row.profile;
@@ -156,7 +167,7 @@
       caption.textContent = label(key);
       value.textContent = values[index];
     });
-    scope.textContent = label('scope', review);
+    scope.textContent = [label('scope', review), review.check_https && label('checkOnOpen')].filter(Boolean).join(' ');
     consent.textContent = label('approve');
     start.disabled = !check.checked || busy || lan();
     start.textContent = [label('start'), review.saving && label('save')].filter(Boolean).join(' · ');
@@ -166,11 +177,15 @@
     if (busy) return;
     if (action === 'status' && personal && !lan()) action = 'saved';
     const generation = epoch, payload = {action}, previewing = action === 'preview' || action === 'save-preview';
-    if (previewing) payload.profile = select.value;
+    if (previewing) {
+      payload.profile = select.value;
+      if (onOpen.checked) payload.check_https = true;
+    }
     if (action === 'forget') payload.profile = profile;
     if (action === 'apply') {
       if (!review || !dialog.open || !check.checked || lan() || review.profile !== select.value) return;
       Object.assign(payload, {confirmation: review.confirmation, confirm: true});
+      if (review.check_https) payload.check_https = true;
     }
     if (action === 'check' && (!active || lan() || active.https?.result === 'checking')) return;
     if (action === 'stop' || action === 'check') payload.session = active.session;
@@ -195,6 +210,7 @@
         if (!select.value) note = windows ? 'sshPort.windowsEmpty' : 'sshPort.empty';
       } else if (previewing) {
         if (reload || lan() || row.profile !== select.value || Boolean(row.saving) !== personal) return;
+        if (row.check_https !== Boolean(payload.check_https)) throw new Error();
         review = row;
         render();
         dialog.showModal();

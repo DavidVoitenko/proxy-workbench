@@ -118,11 +118,17 @@ def verified_child(client, children):
     children maps retained Popen objects to approved absolute executable paths.
     Never take a name, PID or path from the incoming request.
     """
+    return _verified_client(client, children)
+
+
+def _verified_client(client, children, *, own_path=None):
+    """Only the macOS launcher may also nominate its own executable."""
     try:
         local, peer = client.getsockname(), client.getpeername()
         if (client.family != socket.AF_INET or local[0] != '127.0.0.1' or peer[0] != local[0]
                 or local == peer or client.getsockopt(socket.SOL_SOCKET, socket.SO_TYPE) != socket.SOCK_STREAM
-                or type(children) is not dict or not 1 <= len(children) <= MAX_APPS):
+                or type(children) is not dict or len(children) > MAX_APPS
+                or (not children and own_path is None)):
             raise VpnError('unverified_client')
         approved = dict(children)
         pids = set()
@@ -135,14 +141,16 @@ def verified_child(client, children):
             pids.add(child.pid)
         if sys.platform == 'darwin':
             from .vpn_app_routes_macos import _identify
-        elif sys.platform == 'win32':
+            child, executable = _identify(approved, peer[1], local[1], include_self=own_path is not None)
+        elif sys.platform == 'win32' and own_path is None:
             from .vpn_app_routes_windows import _identify
+            child, executable = _identify(approved, peer[1], local[1])
         else:
             raise VpnError('unverified_client')
-        child, executable = _identify(approved, peer[1], local[1])
-        if (str(executable) != str(approved[child]) or child.poll() is not None
+        expected = own_path if child is None else approved[child]
+        if (expected is None or str(executable) != str(expected) or (child is not None and child.poll() is not None)
                 or client.getsockname() != local or client.getpeername() != peer):
             raise VpnError('unverified_client')
-        return child, approved[child].name
+        return child, expected.name
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, SubprocessError):
         raise VpnError('unverified_client') from None

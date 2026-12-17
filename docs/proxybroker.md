@@ -33,15 +33,35 @@ your own. The port commands require [an approved account](#start-a-personal-port
 | Working arguments | Effect and differences from ProxyBroker |
 |---|---|
 | `find --file fresh.json --provider west.txt east.list -f txt` | Select checked entries appearing in either local list. No provider fetches. |
-| `--provider west.txt grab --file fresh.json --data - -f json < wanted.txt` | Intersect one local list with redirected input and current results. |
+| `--provider west.txt east.list grab --file fresh.json --data - -f json < wanted.txt` | Intersect the union of two local lists with redirected input and current results. |
 | `serve --data DATA --account ACCOUNT_ID --revision REVISION --confirm-owner --max-conn 1 --timeout 2` | Admit one TCP client at a time and bound handshake and relay waits. No parallel checks. |
 | `run --file fresh.json --confirm-owner script.py` | The trusted script can use `Broker(queue, providers=['west.txt', 'east.list'])`. |
 
 Public providers, judges, anonymity levels, DNS blocklist lookups and POST
 checks remain unsupported. The adapter rejects `--judge`, `--lvl`,
-`--dnsbl`, `--post` and `--verify-ssl`. `find` and `grab` reject connection
-tuning. For `serve`, see [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
+`--dnsbl`, `--post` and `--verify-ssl`. For `serve`, see
+[TCP settings](#choose-the-tcp-queue-and-http-request-mode).
 The original package and its modules stay untouched.
+
+## Keep a shared command prefix
+
+Wrappers can put `--provider`, `--show-stats` and the explicit Broker
+defaults before or after `find` and `grab`. Keep the Workbench source,
+country and output options after the command. These examples reuse the
+same [local lists](#select-from-several-local-provider-lists) and print
+[selection counts](#inspect-a-local-selection) on stderr.
+
+```sh
+set -- --timeout 8 --max-conn 200 --max-tries 3 --show-stats --provider west.txt east.list
+python -m proxy_workbench proxybroker "$@" find --file fresh.json -c DE -f json
+python -m proxy_workbench proxybroker "$@" grab --file fresh.json -f txt
+```
+
+The three numeric options are optional. Supply each at most once with
+the exact value shown. They let a wrapper forward its defaults unchanged.
+No connection, retry or new check occurs. Other values fail with
+`invalid_arguments` before output is written. Keep this prefix separate
+from `serve`, which has its own limits for a running listener.
 
 ## Read a private collection directly
 
@@ -202,8 +222,8 @@ python -m proxy_workbench proxybroker run "$@" -i addresses.txt examples/proxybr
 
 ### Select from several local provider lists
 
-Use `--provider` after `find` or `grab` with one or more local `.txt` or
-`.list` paths. You can also repeat `--provider FILE` before the command.
+Use `--provider` or `--providers` with one or more local `.txt` or
+`.list` paths. You can repeat either option before or after `find` or `grab`.
 These files follow the address rules above. Supply up to 16 regular files,
 with at most 2 MiB and 1,000 entries **combined**. One invalid file rejects
 the request. Empty files contribute no addresses.
@@ -551,7 +571,7 @@ python -m proxy_workbench.proxybroker grab --file my-fresh.json -p SOCKS5H -l 5 
 ## Inspect a local selection
 
 Use [ProxyBroker's `--show-stats` option](https://github.com/constverum/ProxyBroker/blob/master/proxybroker/cli.py)
-on `find` or `grab` to count the results after filters, limits and paging.
+before or after `find` or `grab` to count results after filters, limits and paging.
 The CLI writes one JSON summary to stderr on success. Stdout or the
 output file still contains only the requested results.
 

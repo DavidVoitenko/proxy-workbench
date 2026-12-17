@@ -56,8 +56,9 @@ the port paused for the rest of the session.
 
 Leaving the selected connections, a sign-in page, a failed reading, a reading over
 30 seconds old or stopping observation interrupts existing connections
-and rejects new traffic. This takes effect on detection. The watcher reads
-live connections every ten seconds or a local file every two seconds.
+and rejects new traffic. This takes effect on detection. Regular polling
+runs every ten seconds for live connections or every two seconds for a
+local file. Host events and Linux return checks can prompt earlier reads.
 The gateway also checks observation age at admission and during its regular
 device checks. The loopback socket remains reserved during a network pause.
 
@@ -117,6 +118,17 @@ Desktop can [reread NetworkManager's local status](vpn-wake.md#events-and-limits
 The watcher still needs two matching readings of the approved connection,
 with full access on every default family. A manual pause remains in effect.
 
+On Linux, this check also protects a single exit. After a host interruption
+or a gap detected by **Watch NetworkManager**, the first good reading
+keeps the port paused. Desktop requests a second reading at least one
+second later. It must match the same approved return connection and any
+recorded route. A different connection, failed read, sign-in page or new
+host event restarts verification. **Refresh** and repeated clicks on
+**Read the current Linux network** cannot shorten the delay. Leave the
+watcher running and check that the port is no longer paused before
+reconnecting. Mixed Wi-Fi and Ethernet exits use the regular polling
+interval described below.
+
 On Mac and Windows, check the connection after a portal and confirm
 **I am online without a sign-in page** again. A file observer needs both a higher sequence number
 and a reading taken after the event. Waiting never extends the original
@@ -153,6 +165,13 @@ keeps the port reserved during the switch and carries over its filters,
 remaining byte ceiling and earliest deadline. Each exit also consumes its own
 grant and any account and provider budgets. **Refresh** shows the active
 exit number and assignments. Applications must reconnect after a change.
+
+When **Watch NetworkManager** detects a switch between two Wi-Fi
+networks with assigned exits, Desktop immediately interrupts clients.
+It waits for the same two readings described above before switching
+the meter or reopening the old exit, even if both networks are trusted.
+A direct manual **Read the current Linux network** outside a pending
+verification still checks the connection immediately.
 
 When you assign exits to both Wi-Fi and Ethernet with **Watch NetworkManager**,
 Desktop pauses the port when it detects a changed or missing connection.

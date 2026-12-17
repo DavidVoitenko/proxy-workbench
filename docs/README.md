@@ -110,6 +110,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
 
+- [Resume interrupted DNS and TCP checks](personal-check-performance.md), [choose entries by IP history](personal-history.md#select-rows-by-exit-history-for-another-check) and [compare the two families](target-health.md#compare-ipv4-and-ipv6-proxy-paths).
+- [Test an app rule on Windows](app-routes-windows.md) or [identify a local app on Mac](app-routes.md#автоматический-выбор-на-mac). [Transfer one private snapshot offline](export-events.md#transfer-one-private-snapshot-offline).
 - [Keep one port when the network changes](change-monitor.md#keep-one-port-across-two-trusted-networks) or [open a password-protected Scrapoxy group](migration-from-scrapoxy.md#use-a-private-group-on-a-fixed-port-with-a-password). Read how [dual-stack personal connections](personal.md#when-one-ip-family-is-unreachable) recover.
 - [Download a split TUN profile](personal-nodes.md#download-from-desktop), [export private SOCKS5 settings for Telegram](telegram-profile.md#export-from-the-encrypted-file) or [check two Linux clients locally](device-bundle.md#test-a-local-server-and-client-together).
 - [Update signed data files together](asset-catalog.md#update-sources-checks-and-geoip-together), [move to a signed Windows ZIP](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy), [restart a verified installation](update-preflight.md#what-permits-the-restart) or [diagnose Windows service recovery](vpn-windows-service.md#sleep-wake-and-network-changes).

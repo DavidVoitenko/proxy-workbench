@@ -1533,14 +1533,16 @@ def _cli_source(args):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
     parser.add_argument('-v', '--version', action='version', version=f'Proxy Workbench {__version__}')
-    parser.add_argument('--provider', dest='provider_files', action='append', metavar='FILE',
-                        help='Local .txt or .list filter for find/grab, repeat for more files')
-    parser.add_argument('--timeout', dest='serve_timeout', action='append', type=int,
-                        help='Personal CLI listener timeout in seconds (serve only)')
-    parser.add_argument('--max-conn', dest='serve_connections', action='append', type=int,
-                        help='Concurrent clients on the CLI listener (serve only)')
-    parser.add_argument('--max-tries', dest='serve_tries', action='append', choices=('1',),
-                        help='Require one upstream attempt per request (serve only)')
+    parser.add_argument('--provider', '--providers', dest='provider_files', action='append', metavar='FILE',
+                        help='One or more local .txt or .list filters for find/grab')
+    parser.add_argument('--show-stats', action='store_true',
+                        help='Print local find/grab selection counts as JSON on stderr')
+    parser.add_argument('--timeout', dest='global_timeout', action='append', type=int,
+                        help='Personal listener timeout in seconds (find/grab accept only the legacy default 8)')
+    parser.add_argument('--max-conn', dest='global_connections', action='append', type=int,
+                        help='Concurrent listener clients (find/grab accept only the legacy default 200)')
+    parser.add_argument('--max-tries', dest='global_tries', action='append', choices=('1', '3'),
+                        help='One upstream attempt for serve, legacy default 3 for offline find/grab')
     commands = parser.add_subparsers(dest='command', required=True)
     launch = commands.add_parser('run', allow_abbrev=False,
                                  help='Run a trusted local Python script with the temporary proxybroker import')
@@ -1604,7 +1606,10 @@ def _parser() -> argparse.ArgumentParser:
                              help='Require all requested HTTP, HTTPS or SOCKS5 checks in one private result')
         command.add_argument('-c', '--countries', nargs='+', help='Two-letter endpoint country codes')
         command.add_argument('-l', '--limit', type=int, default=0, help='Maximum results, 0 for all')
-        command.add_argument('--show-stats', action='store_true',
+        for flag, value in (('--timeout', '8'), ('--max-conn', '200'), ('--max-tries', '3')):
+            command.add_argument(flag, choices=(value,), action='append',
+                                 help='Accept the legacy default only. No connections are made')
+        command.add_argument('--show-stats', action='store_true', default=argparse.SUPPRESS,
                              help='Print local selection counts as JSON on stderr')
         command.add_argument('--page-size', type=int, help=f'JSON page of 1–{_MAX_PAGE} items, requires limit 0')
         command.add_argument('--cursor', help='Resume a JSON page with the same source and filters')
@@ -1617,33 +1622,53 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _provider_args(argv):
+    """Expand a list before the command without letting nargs='+' consume the command itself."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    files = False
+    options = ('--provider', '--providers')
+    for index, token in enumerate(argv):
+        if token in ('find', 'grab', 'serve', 'scopes', 'run'):
+            yield from argv[index:]
+            return
+        if token.startswith('-'):
+            files = token in options
+        elif files and argv[index - 1] not in options:
+            yield '--provider'
+        yield token
+
+
+def _connection_value(before, after):
+    """A connection option can occur once, on either side of the command."""
+    values = (before or []) + (after or [])
+    if len(values) > 1:
+        raise BrokerError('invalid_arguments')
+    return int(values[0]) if values else None
+
+
 def main(argv=None, *, app=None):
     """The Desktop owner may supply its live app only for run --port."""
     try:
-        args = _parser().parse_args(argv)
+        args = _parser().parse_args(_provider_args(argv))
         if app is not None and args.command != 'run':
             raise BrokerError('invalid_source')
-        if args.provider_files and args.command not in ('find', 'grab'):
+        if (args.provider_files or args.show_stats) and args.command not in ('find', 'grab'):
             raise BrokerError('invalid_arguments')
-        if args.command != 'serve' and (args.serve_timeout or args.serve_connections or args.serve_tries):
-            raise BrokerError('invalid_arguments')
-        if args.command == 'scopes':
+        if args.command in ('scopes', 'run'):
+            if args.global_timeout or args.global_connections or args.global_tries:
+                raise BrokerError('invalid_arguments')
+            if args.command == 'run':
+                return _run_script(args, app)
             print(json.dumps(_scopes(args.data)))
             return 0
-        if args.command == 'run':
-            return _run_script(args, app)
+        args.timeout = _connection_value(args.global_timeout, args.timeout)
+        args.max_conn = _connection_value(args.global_connections, args.max_conn)
+        args.max_tries = _connection_value(args.global_tries, args.max_tries)
         if args.command == 'serve':
             from .proxybroker_serve import ServeError, run
-            timeouts = (args.serve_timeout or []) + (args.timeout or [])
-            limits = (args.serve_connections or []) + (args.max_conn or [])
-            tries = (args.serve_tries or []) + (args.max_tries or [])
-            if ((args.prefer_connect or 0) > 1
-                    or any(len(values or ()) > 1 for values in (timeouts, limits, tries, args.max_resp_time,
-                                                               args.backlog))):
+            if ((args.prefer_connect or 0) > 1 or args.max_tries not in (None, 1)
+                    or len(args.max_resp_time or ()) > 1 or len(args.backlog or ()) > 1):
                 raise BrokerError('invalid_arguments')
-            args.timeout = timeouts[0] if timeouts else None
-            args.max_conn = limits[0] if limits else None
-            args.max_tries = int(tries[0]) if tries else None
             args.backlog = args.backlog[0] if args.backlog else None
             args.prefer_connect = bool(args.prefer_connect)
             if args.list_accounts and any(value is not None for value in
@@ -1655,6 +1680,9 @@ def main(argv=None, *, app=None):
                 return run(args)
             except ServeError as exc:
                 raise BrokerError(str(exc)) from None
+        # Forwarded constructor defaults cannot change the local selection or start checks.
+        if args.timeout not in (None, 8) or args.max_conn not in (None, 200) or args.max_tries not in (None, 3):
+            raise BrokerError('invalid_arguments')
         if len(args.outfile or []) > 1 or len(args.format or []) > 1:
             raise BrokerError('invalid_arguments')
         outfile = args.outfile[0] if args.outfile else '-'
