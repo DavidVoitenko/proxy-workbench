@@ -120,6 +120,10 @@ def _profile(target):
                 or set(statuses) != {200} or spec.get('headers') or digest is not None):
             raise ValueError('invalid_target')
         key.extend(('private-pair/1', personal_pair.identity(url, spec['reference_pair'])))
+    if 'ipv6_pin' in spec:
+        from . import personal_check_ipv6
+        address = personal_check_ipv6.pin(dict(spec, target=url))['address']
+        key.extend(('private-ipv6/1', address))
     if '_personal_ca_id' in spec:
         # A manual CA approval is independent of ordinary checks and cannot
         # inherit another approval's per-site history, cooldown or resume key.
@@ -158,7 +162,7 @@ class _Event(NamedTuple):
 
     @property
     def requested_family(self):
-        if self.stored_origin.startswith('https://[6]'):
+        if self.stored_origin.startswith(('https://[6]', 'https://..6.')):
             return 6
         if self.stored_origin.startswith('https://[4.'):
             return 4
@@ -170,6 +174,8 @@ class _Event(NamedTuple):
 
     @property
     def origin(self):
+        if self.stored_origin.startswith(('https://..6.', 'https://..06.')):
+            return 'https://' + self.stored_origin.split('.', 3)[-1]
         marker = _LITERAL.fullmatch(self.stored_origin)
         if not marker:
             return self.stored_origin
@@ -309,6 +315,10 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
     origin, task = _profile(target)
+    if isinstance(target, dict) and 'ipv6_pin' in target:
+        # Two leading dots are impossible in a validated URL. Keep the
+        # original domain and port, but never store the chosen IP in events.
+        origin = origin.replace('https://', 'https://..6.', 1)
     evidence = None
     if country_evidence is not None:
         evidence = Evidence.parse(country_evidence)
@@ -381,7 +391,7 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                 if clear_family:
                     row.pop()  # Legacy 7-field shape means no measured family.
                 if previous.requested_family:
-                    row[1] = previous.stored_origin.replace('[', '[0')
+                    row[1] = previous.stored_origin.replace('[', '[0').replace('://..6.', '://..06.')
                 if clear_country:
                     row[5] = None
                 conn.execute('UPDATE personal_history SET events=? WHERE id=? AND revision=?',
