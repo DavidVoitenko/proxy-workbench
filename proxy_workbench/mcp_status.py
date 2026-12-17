@@ -387,7 +387,7 @@ class Monitor:
                  collection_health=False, health_collection=None, health_profile=None, health_revision=None,
                  health_minimum=None, health_max_age=None, health_job=None,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None, run_robots=False,
-                 allow_export=False, export_file=None,
+                 allow_cancel=False, allow_export=False, export_file=None,
                  per_minute=None, max_bytes=None, now=None, budget_file=None, budget_tool=False):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port):
@@ -453,7 +453,11 @@ class Monitor:
         self.allow_run = allow_run
         self.run_robots = run_robots
         self._run_job = None
-        self._export_binding = None
+        self._run_binding = None
+        if type(allow_cancel) is not bool or allow_cancel and not allow_run:
+            raise ValueError('--allow-cancel requires --allow-run')
+        self.allow_cancel = allow_cancel
+        self._run_identity = None
         if allow_run:
             if (not all(type(x) is str and _RUN_NAME.fullmatch(x) for x in (run_collection, run_profile))
                     or run_profile == 'unprofiled' or type(run_revision) is not int or not 1 <= run_revision < 2**53
@@ -472,7 +476,7 @@ class Monitor:
             raise ValueError('export requires --allow-run, --allow-export and --export-file')
         self.allow_export = allow_export
         self._export = _export_destination(export_file) if allow_export else None
-        self._cursor_key = os.urandom(32) if job_events or job_batch else None
+        self._cursor_key = os.urandom(32) if job_events or job_batch or allow_cancel else None
         if type(budget_tool) is not bool:
             raise ValueError('invalid budget tool setting')
         self.budget_tool = budget_tool
@@ -480,9 +484,13 @@ class Monitor:
         self._lock = threading.Lock()
 
     def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False,
-              until=None, batch=None):
+              until=None, batch=None, cancel=False, run_read=False):
         if submit and not (self.allow_run and path == _RUN_PATH and key and strict
                            and not gateway and not dashboard and stream is None):
+            return {'error': 'disabled'}
+        if cancel and not (self.allow_cancel and self._run_job and path == f'/v1/jobs/{self._run_job}/cancel'
+                           and key and strict and not submit and not gateway and not dashboard
+                           and stream is None and batch is None):
             return {'error': 'disabled'}
         strict = strict or dashboard or path == '/v1/queue' or stream is not None
         wait_s = 0
@@ -502,6 +510,13 @@ class Monitor:
                 token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
                 if not re.fullmatch(r'[!-~]{1,4096}', token):
                     return {'error': 'job_key_required'}
+                if self.allow_cancel and (submit or cancel or run_read):
+                    # Pin the credential used on the actual submission, including a lost 202.
+                    identity = hmac.digest(self._cursor_key, token.encode(), 'sha256')
+                    if submit and self._run_identity is None:
+                        self._run_identity = identity
+                    if self._run_identity != identity:
+                        return {'error': 'access_denied'}
                 headers['Authorization'] = 'Bearer ' + token
             if batch is not None:
                 # Bind each validator to the credential and ordered IDs. Never cache either.
@@ -535,6 +550,10 @@ class Monitor:
                 if submit:
                     headers.update({'Content-Type': 'application/json', 'Idempotency-Key': self._run_key})
                     conn.request('POST', _RUN_PATH, body=self._run_body, headers=headers)
+                elif cancel:
+                    headers.update({'Content-Type': 'application/json',
+                                    'Idempotency-Key': 'mcp-cancel:' + self._run_job})
+                    conn.request('POST', path, body=b'{}', headers=headers)
                 else:
                     conn.request('GET', path, headers=headers)
                 with conn.getresponse() as response:
@@ -546,7 +565,7 @@ class Monitor:
                         return {'error': 'invalid_cursor'}
                     if submit and self.run_robots and response.status == 412:
                         return {'error': 'robots_refused'}
-                    if submit and response.status == 409:
+                    if (submit or cancel) and response.status == 409:
                         return {'error': 'run_conflict'}
                     if submit and response.status in (400, 404, 422):
                         return {'error': 'run_refused'}
@@ -833,7 +852,8 @@ class Monitor:
 
     def _run_progress(self, job_id, *, until=None, bind=False):
         # A replayed 202 can be older than the job, including its access scope.
-        value = self._read(f'/v1/jobs/{job_id}?progress=true&eta=true', key=True, strict=True, until=until)
+        value = self._read(f'/v1/jobs/{job_id}?progress=true&eta=true', key=True, strict=True,
+                           until=until, run_read=True)
         if 'error' in value:
             return self._project(value, ())
         state, eta = value.get('state'), value.get('eta')
@@ -868,19 +888,29 @@ class Monitor:
                 return dict(_INVALID)
             estimate[kind + '_s'] = seconds
             estimate[kind + '_reason'] = reason
-        if self.allow_export:
-            digest, scope = value.get('input_digest'), value.get('scope')
-            if (not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest)
-                    or not isinstance(scope, dict) or type(scope.get('profile_revision')) is not int
-                    or any(scope.get(k) != v for k, v in self._run_scope.items())):
+        if self.allow_export or self.allow_cancel:
+            binding = self._binding(value)
+            if binding is None:
                 return dict(_INVALID)
-            binding = job_id, digest
-            if bind and self._export_binding is None:
-                self._export_binding = binding
-            if binding != self._export_binding:
-                return dict(_INVALID)
+            with self._lock:
+                if bind and self._run_binding is None:
+                    self._run_binding = binding
+                if binding != self._run_binding:
+                    return dict(_INVALID)
         result['eta'] = estimate
         return result
+
+    def _binding(self, value):
+        digest, scope = value.get('input_digest'), value.get('scope')
+        if (not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest)
+                or not isinstance(scope, dict) or type(scope.get('profile_revision')) is not int
+                or any(scope.get(k) != v for k, v in self._run_scope.items())):
+            return None
+        if self.allow_cancel:
+            filters = scope.get('filters')
+            if not isinstance(filters, dict) or filters.get('no_sources') is not True:
+                return None
+        return value.get('id'), digest
 
     def start_run(self):
         """One operator-approved operation. Never retry a submission or follow a redirect."""
@@ -909,6 +939,32 @@ class Monitor:
             return dict(report, accepted=True)
         self._run_job = job_id
         return report
+
+    def cancel_run(self):
+        """Cancel only the verified run returned by start_run in this process."""
+        if not self.allow_cancel:
+            return {'error': 'disabled'}
+        job_id = self._run_job
+        if job_id is None:
+            return {'error': 'run_required'}
+        current = self._run_progress(job_id)
+        if 'error' in current:
+            return current
+        if current['state'] == 'cancelled':
+            return {'state': 'cancelled'}
+        if current['state'] not in ('created', 'queued', 'running', 'paused'):
+            return {'error': 'run_finished'}
+        reply = self._read(f'/v1/jobs/{job_id}/cancel', key=True, strict=True, cancel=True)
+        if 'error' in reply:
+            if reply['error'] == 'run_conflict':
+                return {'error': 'run_conflict'}
+            return self._project(reply, ())
+        if (reply.get('state') != 'cancelled' or reply.get('kind') != 'run'
+                or type(reply.get('profile_revision')) is not int
+                or any(reply.get(k) != v for k, v in self._run_scope.items())
+                or self._binding(reply) != self._run_binding):
+            return dict(_INVALID)
+        return {'state': 'cancelled'}
 
     def export_run(self):
         """Write one bounded report from this process's approved, successful run."""
@@ -1096,7 +1152,7 @@ def build_server(monitor):
     from mcp.server import MCPServer
     from mcp.types import ToolAnnotations
     # The SDK normally drops unknown argument names. Reject them before
-    # a write so a mistaken request never submits the configured run.
+    # a write so a mistaken request cannot start or cancel the configured run.
     class RunServer(MCPServer):
         async def call_tool(self, name, arguments, context=None):
             if name == 'job_batch' and (not isinstance(arguments, dict)
@@ -1112,7 +1168,7 @@ def build_server(monitor):
                     or type(arguments.get('limit', 1)) is not int):
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError('private_matches requires country and an optional integer limit')
-            if name in ('start_run', 'export_run', 'collection_health', 'budget_status') and arguments:
+            if name in ('start_run', 'cancel_run', 'export_run', 'collection_health', 'budget_status') and arguments:
                 from mcp.server.mcpserver.exceptions import ToolError
                 raise ToolError(name + ' accepts no arguments')
             return await super().call_tool(name, arguments, context)
@@ -1165,6 +1221,13 @@ def build_server(monitor):
             Calling again reuses the same operation ID. Use job_status for subsequent progress and ETA.
             """
             return monitor.start_run()
+
+    if getattr(monitor, 'allow_cancel', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True,
+                                                idempotentHint=True, openWorldHint=False))
+        def cancel_run() -> dict:
+            """Cancel only the approved run previously returned by start_run. Keeps existing observations."""
+            return monitor.cancel_run()
 
     if getattr(monitor, 'allow_export', False):
         @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
@@ -1263,6 +1326,8 @@ def _parser():
     parser.add_argument('--run-id', help='nonsecret operation label, reused for identical submissions')
     parser.add_argument('--run-robots', action='store_true',
                         help='require local API approval against mcp-robots.json before queuing the fixed run')
+    parser.add_argument('--allow-cancel', action='store_true',
+                        help='enable cancel_run only for this approved run with jobs.control')
     parser.add_argument('--allow-export', action='store_true', help='enable export_run for this approved run')
     parser.add_argument('--export-file', help='new local JSON file for export_run, absolute path')
     parser.add_argument('--per-minute', type=int, help='requests per rolling minute (default 30)')
