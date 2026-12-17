@@ -362,6 +362,12 @@ class _PrivateCheckRun(engine._CheckRun):
             if self.on_delay and self.backoff.get('next_attempt_at'):
                 self.on_delay(self.backoff['next_attempt_at'])
 
+    def pause_uncertain(self):
+        if not self.backoff:
+            self.backoff = dict(stop_reason='NETWORK_UNCERTAIN')
+            self.control.pause()
+            self.want_reached()
+
 
 class _CheckQueue:
     """One finite selection. All mutations and status reads hold the desk lock."""
@@ -952,6 +958,8 @@ class PersonalDesk:
         self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None,
                                        launch_limits=launch_limits)
         self._check_queue.remaining = remaining
+        self._check_queue.network = (personal_recovery.NetworkWindow(items, task, resuming=original is not None)
+                                     if manual else None)
         self._check_queue.batch = (personal_recovery.EncryptedBatch(self._file, config)
                                    if remaining and remaining.saved and remaining.saved.storage == 'file' else None)
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
@@ -1074,6 +1082,17 @@ class PersonalDesk:
         queue = self._check_queue
         reference = personal_check.content_reference(config)
         limiter = _PrivateCheckRun(queue.rate, config, self.stop, items)
+        network = queue.network
+
+        def record(rows):
+            for row in rows:
+                if queue.batch:
+                    queue.batch.add(row)
+                    if queue.batch.due():
+                        self._flush_checks(queue)
+                else:
+                    self._commit_checks(queue, config, (row,))
+
         saved = queue.remaining.saved if queue.remaining is not None else None
         if saved:
             def remember_delay(when):
@@ -1164,11 +1183,17 @@ class PersonalDesk:
                     # A companion file can request a pause after the primary GET
                     # succeeded. Keep the service result and stop future dispatch.
                     pause = getattr(measurement, 'reference_pause', None)
+                    if network and (status == 'network_down' or pause == 'network_down'):
+                        network.pause()
+                    if limiter.backoff.get('proxy_status'):
+                        self.progress['proxy_pause'] = limiter.backoff['proxy_status']
+                    else:
+                        self.progress.pop('proxy_pause', None)
                     if pause and limiter.backoff:
                         self.progress['error'] = pause
                         if limiter.backoff.get('next_attempt_at'):
                             self.progress['retry_at'] = limiter.backoff['next_attempt_at']
-                    if status in ('target_unavailable', 'network_down'):
+                    if status in ('target_unavailable', 'network_down', 'network_uncertain'):
                         self.progress['error'] = status
                         if limiter.backoff:
                             # No receipt is committed during service backoff.
@@ -1194,10 +1219,14 @@ class PersonalDesk:
                                       reference_parts=getattr(measurement, 'reference_parts', None),
                                       reference_encoding=getattr(measurement, 'reference_encoding', None),
                                       https_connect=getattr(measurement, 'https_connect', None)))
-                    if queue.batch:
-                        queue.batch.add(receipt)
-                    else:
-                        self._commit_checks(queue, config, (receipt,))
+                    rows = [receipt]
+                    if network:
+                        no_reply = getattr(measurement, 'no_reply', status in ('timeout', 'dns_error'))
+                        rows = network.observe(endpoint.host if no_reply else None, receipt, no_reply)
+                        if network.paused and not limiter.backoff:
+                            limiter.pause_uncertain()
+                            self.progress['error'] = 'network_uncertain'
+                    record(rows)
 
         async with asyncio.TaskGroup() as group:
             workers = [group.create_task(consume()) for _ in range(min(queue.workers, len(items)))]
@@ -1213,6 +1242,11 @@ class PersonalDesk:
                     with self.lock:
                         if queue.batch.due():
                             self._flush_checks(queue)
+        with self.lock:
+            if network and network.held and not self.closed and not self.stop.is_set():
+                if '_manual_ca' in config:
+                    personal_check.require_current_ca(config)
+                record(network.release())
 
     def _open_listener(self, items, body, *, port=0, upstream_dns=None):
         from . import personal_blocklist, personal_usage, provider_budget

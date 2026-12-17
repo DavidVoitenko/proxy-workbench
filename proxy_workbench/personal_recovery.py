@@ -26,6 +26,49 @@ class Receipt:
     facts: dict | None = None
 
 
+class NetworkWindow:
+    """Short, in-memory hold before an unanswered dial becomes a verdict."""
+
+    def __init__(self, items, task, *, resuming):
+        from . import personal_history
+        # A resumed selection may no longer contain the successful entry.
+        since = time.time() - personal_history.DAY
+        self.armed = resuming or any(
+            site['profile_id'] == task and (site.get('last_ok') or 0) >= since
+            for item in items for site in (item.get('history') or {}).get('sites', ()))
+        self.held = []
+        self.paused = False
+
+    def release(self):
+        ready = [row for _, _, row in self.held]
+        self.held.clear()
+        return ready
+
+    def pause(self):
+        # Uncommitted entries are already in the original remainder.
+        self.paused = True
+        self.held.clear()
+
+    def observe(self, host, receipt, no_reply):
+        if not no_reply:
+            if receipt.status == 'passed':
+                self.armed = True
+            return self.release() + [receipt]
+        if self.paused:
+            return []
+        if not self.armed:
+            return [receipt]
+        now = time.monotonic()
+        ready = []
+        while self.held and (now - self.held[0][0] > 60 or len(self.held) >= 16):
+            ready.append(self.held.pop(0)[2])
+        self.held.append((now, host, receipt))
+        # Credentials, ports and protocols on the same host count once.
+        if len({key for _, key, _ in self.held}) >= 3:
+            self.pause()
+        return ready
+
+
 class EncryptedBatch:
     """Bounded staging only. The desk holds its lock for staging and draining."""
 

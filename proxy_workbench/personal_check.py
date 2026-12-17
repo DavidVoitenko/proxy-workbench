@@ -292,6 +292,7 @@ class _Measurement(tuple):
     https_connect = None
     country_evidence = None
     lesson = None
+    no_reply = False
 
 
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
@@ -330,7 +331,10 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     except OSError as exc:
         if engine._network_down(exc):
             return _network_down(limiter)
-        return 'dns_error', None, None, 'dns_error', 0, None
+        measurement = _Measurement(('dns_error', None, None, 'dns_error', 0, None))
+        measurement.no_reply = isinstance(exc, TimeoutError) or (
+            isinstance(exc, socket.gaierror) and exc.errno == socket.EAI_AGAIN)
+        return measurement
     except ValueError:
         return 'blocked', None, None, 'local_denied', 0, None
     # HTTPX uses ConnectError and ConnectTimeout for TLS as well as TCP.
@@ -392,12 +396,19 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
             # when the reference service gave no explicit Retry-After.
             refusal = sample.get('proxy_status') or sample.get('status')
             if extra and refusal in (429, 503) and isinstance(limiter, engine.Rate):
-                limiter.defer(target, refusal, {}, require_pause=True)
+                previous = limiter.backoff
+                try:
+                    limiter.defer(target, refusal, {}, require_pause=True)
+                finally:
+                    # Reference checks retain their existing pause policy.
+                    # Attribute a new pause to the peer that sent the reply.
+                    if sample.get('proxy_status') and limiter.backoff is not previous:
+                        limiter.backoff['proxy_status'] = refusal
     except vaults.SecretError:
         return 'vault_locked', None, None, 'vault_locked', 0, None
     except engine.MeasurementDeferred:
-        reason = ('network_down' if limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'
-                  else 'target_unavailable')
+        reason = {'LOCAL_NETWORK_UNAVAILABLE': 'network_down', 'NETWORK_UNCERTAIN': 'network_uncertain'}.get(
+            limiter.backoff.get('stop_reason'), 'target_unavailable')
         return reason, None, None, reason, 0, None
     except (OSError, httpx.TransportError) as exc:
         local = engine.local_os_error(exc)
@@ -411,6 +422,17 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     if evidence:
         country = evidence.country
     measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
+    # A refused TCP dial, rejected tunnel, TLS error or partial HTTP reply
+    # must not contribute to a streak of silent endpoints.
+    wire = sample.get('wire') or {}
+    measurement.no_reply = (
+        observation in ('proxy_timeout', 'unknown', 'dns_error')
+        and not sample.get('bytes') and sample.get('status') is None
+        and not sample.get('proxy_status') and not sample.get('socks5_rep')
+        and not wire.get('status') and not wire.get('selection')
+        and (tcp_failure in ('proxy_timeout', 'unknown', 'dns_error')
+             or sample.get('error') in ('TimeoutError', 'ConnectTimeout', 'ReadTimeout', 'WriteTimeout'))
+    )
     from .wire_report import private_sample
     # Only companion GETs in this same check may reuse the pinned address.
     if share_address and status == 'passed':
