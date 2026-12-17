@@ -2110,7 +2110,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
-                  _completed_feeds=None, _completed_inputs=None, _batches=None):
+                  _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -2971,6 +2971,16 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         reject_reasons[name] = reject_reasons.get(name, 0) + number
                         invalid += number
 
+            # A return expression runs before the response's async __aexit__.
+            # None is itself a valid result for a streamed list or a 304.
+            unread = object()
+            page_result = unread
+
+            def received_page(data=None):
+                nonlocal page_result
+                page_result = data
+                return data
+
             async def request_source(request_url, expected_page=None, headers=None):
                 nonlocal attempts
                 current_url = request_url
@@ -3011,7 +3021,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             nonlocal not_modified, final_url
                             not_modified = True
                             final_url = current_url
-                            return None
+                            return received_page()
                         if status in SOURCE_REDIRECT_STATUSES:
                             location = response.headers.get('location')
                             location = location.strip() if isinstance(location, str) else location
@@ -3050,8 +3060,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 # A 200 with no bytes is its own outcome, not a
                                 # broken format (area-sources §2.2).
                                 parse_state = 'empty'
-                                return None
-                            return body
+                                return received_page()
+                            return received_page(body)
                         if kind == 'geonode':
                             body = await _read_bounded_body(response, budget, max_source_bytes,
                                                             keep_prefix=bounded_prefix, collection_budget=collection_budget)
@@ -3065,20 +3075,20 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 raise ValueError('Invalid JSON page')
                             if int(data.get('page', expected_page)) != expected_page:
                                 raise ValueError('Wrong page returned')
-                            return data
+                            return received_page(data)
                         if kind == 'text':
                             # Whole page at once: HTML tables often split host and port across lines.
                             consume_line(await _read_bounded_body(response, budget, max_source_bytes,
                                                                  keep_prefix=bounded_prefix,
                                                                  collection_budget=collection_budget))
-                            return None
+                            return received_page()
                         await _read_bounded_lines(response, budget, max_source_bytes, line_limit, consume_line,
                                                    keep_prefix=bounded_prefix, collection_budget=collection_budget)
-                        return None
+                        return received_page()
                 raise SourceFetchError('SOURCE_REDIRECT_TOO_MANY')
 
             async def read_pages():
-                nonlocal active_requests, whole_feed
+                nonlocal active_requests, whole_feed, page_result, interrupted
                 nonlocal pages, error, fallback_used, final_url, http_state, parse_state
                 nonlocal received, status_code, body_digest
                 page = 1
@@ -3120,6 +3130,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             else:
                                 checkpoint = attempt_checkpoint()
                             try:
+                                page_result = unread
                                 seen['defer'] = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
                                 try:
                                     # One slot per active attempt, including its redirects.
@@ -3130,6 +3141,15 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                             data = await request_source(candidate, page, headers)
                                         finally:
                                             active_requests -= 1
+                                except (asyncio.CancelledError, httpx.CloseError) as exc:
+                                    # After EOF a close failure cannot change the
+                                    # page. Apply the normal parser and budgets,
+                                    # then propagate any stop after the commit.
+                                    if not _keep_completed_page or page_result is unread:
+                                        raise
+                                    data = page_result
+                                    if isinstance(exc, asyncio.CancelledError):
+                                        interrupted = exc
                                 finally:
                                     seen['defer'] = False
                                 publish_staged()
@@ -3277,6 +3297,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         page_url = following
                         page += 1
                         commit()
+                        if interrupted is not None:
+                            raise interrupted
                         if goal_reached:
                             error = 'SOURCE_ITEM_BUDGET'
                             break
@@ -3313,6 +3335,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         break
                     page += 1
                     commit()
+                    if interrupted is not None:
+                        raise interrupted
                     if goal_reached:
                         error = 'SOURCE_ITEM_BUDGET'
                         break
@@ -11525,7 +11549,7 @@ def _dispatch(p, args, resources=None):
                 if collection_run is not None:
                     options.update(_completed_feeds=collection_run.completed,
                                    _completed_inputs=collection_run.completed_inputs,
-                                   on_checkpoint=collection_run.checkpoint)
+                                   on_checkpoint=collection_run.checkpoint, _keep_completed_page=True)
                     for key, counter in (('max_requests', 'requests'), ('max_bytes', 'bytes'), ('max_items', 'added')):
                         limits[key] = collection_run.remaining(counter, limits[key])
                 return collect_to_size(
