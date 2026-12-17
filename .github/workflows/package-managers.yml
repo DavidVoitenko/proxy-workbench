@@ -54,6 +54,10 @@ jobs:
     needs: macos
     if: needs.macos.outputs.tag != ''
     runs-on: windows-2022
+    outputs:
+      winget: ${{ steps.generate.outputs.winget_sha256 }}
+      tap: ${{ steps.generate.outputs.tap_sha256 }}
+      artifact: ${{ steps.kits.outputs.artifact-id }}
     timeout-minutes: 30
     steps:
       - name: Require the same trusted tools revision
@@ -77,6 +81,7 @@ jobs:
           if (-not $tool) { throw "Windows SDK signtool required" }
           $tool.DirectoryName >> $env:GITHUB_PATH
       - name: Verify Windows binaries and prepare the review bundle
+        id: generate
         env:
           GH_TOKEN: ${{ github.token }}
           MACOS_REPORT: ${{ needs.macos.outputs.report }}
@@ -88,8 +93,80 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: kits
         with:
           name: package-catalogs-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: catalogs/
+          if-no-files-found: error
+          retention-days: 30
+
+  validate-windows:
+    needs: [macos, prepare]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      validated: ${{ steps.native.outputs.validated_sha256 }}
+      scoop: ${{ steps.native.outputs.scoop }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.macos.outputs.tools }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: catalogs
+      - name: Locate the runner's installed WinGet when its execution alias is absent
+        shell: pwsh
+        run: |
+          if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+            $app = Get-AppxPackage Microsoft.DesktopAppInstaller | Select-Object -First 1
+            if (-not $app) { throw "WinGet not checked. App Installer is unavailable." }
+            $app.InstallLocation >> $env:GITHUB_PATH
+          }
+      - name: Run winget validate and check the Scoop schema when present
+        id: native
+        env:
+          WINGET_SHA256: ${{ needs.prepare.outputs.winget }}
+          TAP_SHA256: ${{ needs.prepare.outputs.tap }}
+        run: python packaging/package_managers_native.py catalogs
+
+  # Only this job produces a catalog bundle with native validation evidence.
+  validated:
+    needs: [macos, prepare, validate-windows]
+    runs-on: macos-15
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.macos.outputs.tools }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: catalogs
+      - name: Load the signed release cask in Homebrew and verify both catalog trees
+        env:
+          WINGET_SHA256: ${{ needs.prepare.outputs.winget }}
+          TAP_SHA256: ${{ needs.prepare.outputs.tap }}
+          VALIDATED_SHA256: ${{ needs.validate-windows.outputs.validated }}
+          SCOOP_STATUS: ${{ needs.validate-windows.outputs.scoop }}
+        run: python packaging/package_managers_native.py catalogs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: package-validated-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
           path: catalogs/
           if-no-files-found: error
           retention-days: 30
