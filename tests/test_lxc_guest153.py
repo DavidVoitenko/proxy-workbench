@@ -1,10 +1,13 @@
 """Opt-in acceptance inside a new unprivileged Debian LXC with loopback only."""
+from contextlib import redirect_stdout
 import hashlib
 import http.client
+import importlib.util
+import io
 import json
 import os
 from pathlib import Path
-import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -20,23 +23,56 @@ HELPER = Path(__file__).resolve().parents[1] / 'integrations/proxmox/guest.py'
 @unittest.skipUnless(sys.platform == 'linux' and os.environ.get('PWB_DISPOSABLE_LXC') == '1',
                      'requires an explicitly selected disposable offline Debian LXC')
 class LxcGuest(unittest.TestCase):
-    def guest(self, action, digest='-', source='-'):
-        command = ['/usr/bin/python3', '-I', '-B', '-c', self.helper, action, digest, source]
-        process = subprocess.run(command, stdout=subprocess.PIPE, timeout=480)
-        self.assertEqual(process.returncode, 0, action)
-        result = json.loads(process.stdout)
-        print(action, result, flush=True)
+    def local_pct(self, command, ct, *args):
+        """Only the Proxmox transport is simulated. Linger is already enabled."""
+        self.assertEqual(ct, '105')
+        if command == 'config':
+            return 'ostype: debian\nunprivileged: 1'
+        if command == 'status':
+            return 'status: running'
+        if command == 'push':
+            source = Path(args[1])
+            self.assertEqual(source.parent, BASE)
+            self.assertRegex(source.name, r'^\.incoming-[a-f0-9]{32}$')
+            with source.open('xb') as handle, Path(args[0]).open('rb') as bundle:
+                shutil.copyfileobj(bundle, handle)
+            return ''
+        self.assertEqual(command, 'exec')
+        if args[1] == '/usr/bin/loginctl':
+            self.assertEqual(args[2:], ('enable-linger', USER))
+            return ''
+        self.assertEqual(args[:5], ('--', '/usr/sbin/runuser', '-u', USER, '--'))
+        self.assertEqual(args[5:10], ('/usr/bin/python3', '-I', '-B', '-c', self.helper))
+        process = subprocess.run(args[5:], stdout=subprocess.PIPE, text=True, timeout=480, check=True)
+        if args[-3] == 'stage':
+            self.assertFalse(Path(args[-1]).exists())
+        return process.stdout
+
+    def cli(self, action, digest=None, bundle=None, code=0):
+        args = [action, '--ctid', '105', '--apply']
+        if digest:
+            args.extend(['--sha256', digest])
+        if bundle:
+            args.extend(['--bundle', str(bundle)])
+        output = io.StringIO()
+        with redirect_stdout(output):
+            rc = self.deploy.main(args)
+        print(action, 'exit', rc, output.getvalue().strip(), flush=True)
+        self.assertEqual(rc, code)
+        result = json.loads(output.getvalue())
+        if action == 'deploy':
+            self.assertEqual(result['requested'], digest)
+            self.assertIs(result['deployed'], code == 0)
+            if code == 0:
+                self.assertEqual(result['current'], digest)
+                self.assertEqual(result['status'], 'active')
+                self.assertTrue(result['ready'] and result['enabled'])
         return result
 
-    def stage(self, bundle, digest):
-        source = BASE / ('.incoming-' + secrets.token_hex(16))
-        with source.open('xb') as handle:
-            handle.write(bundle.read_bytes())
-        self.assertEqual(self.guest('stage', digest, source), {'staged': digest})
-        self.assertFalse(source.exists())
-
     def check_running(self, digest):
-        state = self.guest('status')
+        state = self.cli('status')
+        self.assertNotIn('recovery_pending', state)
+        self.assertEqual((BASE / 'data/exports/ranked.json').read_bytes(), self.publication)
         self.assertEqual(state['current'], digest)
         self.assertEqual(state['status'], 'active')
         self.assertTrue(state['ready'] and state['enabled'])
@@ -57,7 +93,8 @@ class LxcGuest(unittest.TestCase):
                 self.assertIn(response.status, (401, 403))
         finally:
             client.close()
-        snapshot = self.guest('snapshot')
+        snapshot = self.cli('snapshot')
+        self.assertEqual(snapshot.pop('status'), 'snapshot')
         self.assertEqual(set(snapshot), {'sampled_at', 'available', 'depth', 'capacity'})
         self.assertEqual(snapshot['available'], 1)
         self.assertEqual(snapshot['depth'], 0)
@@ -79,30 +116,53 @@ class LxcGuest(unittest.TestCase):
         self.assertEqual(BASE.stat().st_mode & 0o777, 0o700)
         self.assertFalse(any(os.path.lexists(BASE / name) for name in ('releases', 'current', 'data')))
         self.helper = HELPER.read_text(encoding='utf-8')
+        spec = importlib.util.spec_from_file_location('deploy', HELPER.with_name('deploy.py'))
+        self.deploy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.deploy)
+        self.deploy.pct = self.local_pct
         first, second = os.environ['PWB_RELEASE_A'], os.environ['PWB_RELEASE_B']
         self.assertNotEqual(first, second)
         folder = Path(os.environ['PWB_BUNDLES'])
-        for filename, digest in [('a.zip', first), ('b.zip', second)]:
+        bundles = [('a.zip', first), ('b.zip', second)]
+        broken = os.environ.get('PWB_RELEASE_BAD')
+        if broken:
+            self.assertNotIn(broken, (first, second))
+            bundles.append(('bad.zip', broken))
+        for filename, digest in bundles:
             with (folder / filename).open('rb') as stream:
                 self.assertEqual(hashlib.file_digest(stream, 'sha256').hexdigest(), digest)
-        self.assertEqual(self.guest('status')['status'], 'absent')
-        self.stage(folder / 'a.zip', first)
+        self.assertEqual(self.cli('status')['status'], 'absent')
         now = time.time()
         row = dict(proxy='http://192.0.2.1:8080', reliability=1, min_target_reliability=1,
                    latency_ms=100, jitter_ms=1, score=90, successes=3, requests=3,
                    checked_at=now, valid_until=now + 3600, samples=[], country=None)
         exports = BASE / 'data/exports'
+        exports.parent.mkdir(mode=0o700)
         exports.mkdir(mode=0o700)
-        (exports / 'ranked.json').write_text(json.dumps([row]), encoding='utf-8')
-        self.assertTrue(self.guest('deploy', first)['ready'])
+        self.publication = json.dumps([row]).encode('utf-8')
+        (exports / 'ranked.json').write_bytes(self.publication)
+        self.cli('deploy', first, folder / 'a.zip')
         self.check_running(first)
-        self.assertTrue(self.guest('deploy', first)['ready'])
-        self.stage(folder / 'b.zip', second)
-        self.assertEqual(self.guest('deploy', second)['previous'], first)
+        self.cli('deploy', first, folder / 'a.zip')
+        if broken:
+            failed = self.cli('deploy', broken, folder / 'bad.zip', code=1)
+            self.assertEqual(failed, dict(status='restored', current=first, previous=first, ready=True,
+                                          enabled=True, deployed=False, candidate=broken, requested=broken,
+                                          failure='readiness'))
+            self.check_running(first)
+            # Reproduce a pending switch before restart without running bad.zip again.
+            with (BASE / '.deploy.pending').open('x', encoding='ascii') as journal:
+                journal.write(f'{first} {broken} 1 1\n')
+            self.assertTrue(self.cli('status')['recovery_pending'])
+            restored = self.cli('deploy', second, folder / 'b.zip', code=1)
+            self.assertEqual(restored, failed | dict(requested=second, failure='pending'))
+            self.assertFalse((BASE / 'releases' / second).exists())
+            self.check_running(first)
+        self.assertEqual(self.cli('deploy', second, folder / 'b.zip')['previous'], first)
         self.check_running(second)
-        self.assertEqual(self.guest('stop', second)['status'], 'inactive')
-        self.assertEqual(self.guest('rollback', first)['previous'], second)
-        self.assertTrue(self.guest('start', first)['ready'])
+        self.assertEqual(self.cli('stop', second)['status'], 'inactive')
+        self.assertEqual(self.cli('rollback', first)['previous'], second)
+        self.assertTrue(self.cli('start', first)['ready'])
         self.check_running(first)
 
 
