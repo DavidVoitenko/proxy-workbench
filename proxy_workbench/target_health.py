@@ -8,7 +8,7 @@ import sys
 import time
 from urllib.parse import urlsplit
 
-from . import diagnostics, probes
+from . import diagnostics, probes, target_health_transfer
 
 
 _TRANSPORT_ONLY = (probes.TCP, probes.HANDSHAKE, probes.COLLECT_ONLY, 'tcp_open', 'handshake_ok')
@@ -319,13 +319,15 @@ def _control_result(control, url, row, control_at, now):
     matches = [p for p in probes if p.get('kind') == 'http' and p.get('target') == url]
     if len(matches) != 1:
         return 'incomplete'
-    if (any(p.get(key) is not None for p in probes[:len(device_checks)]
-            for key in ('code', 'error', 'error_code', 'proxy_status', 'status'))
+    if (any(p.get('budget_limited', False) is not False or p.get('socks5_rep') is not None for p in probes)
+            or any(p.get(key) is not None for p in probes[:len(device_checks)]
+                   for key in ('code', 'error', 'error_code', 'proxy_status', 'status'))
             or any(p.get('kind') != 'http' for p in probes[len(device_checks):])):
         return 'invalid'
     probe = matches[0]
     status = probe.get('status')
-    if type(status) is not int or probe.get('proxy_status') is not None:
+    if (type(status) is not int or not target_health_transfer.target_response(probe)
+            or probe.get('tls_verified', True) is not True):
         return 'incomplete'
     if control.get('state') == 'ok' and probe['ok'] and 200 <= status < 400:
         return 'reachable'
@@ -401,7 +403,7 @@ def assess_series(row, config, target, *, now, control=None, control_at=None):
     return _series(row, config, target, direct)
 
 
-def _series(row, config, target, direct):
+def _series(row, config, target, direct, *, engine=False):
     planned = config.get('attempts')
     if type(planned) is not int or not 1 <= planned <= 100:
         planned = None
@@ -442,10 +444,19 @@ def _series(row, config, target, direct):
     else:
         finding = next(iter(counts))
         if (finding in _REFUSALS.values() and observed >= 2 and direct == finding
+                and row.get('aborted', False) is False
+                and type(row.get('requests', 0)) is int
+                and row.get('requests', len(row['samples'])) == len(row['samples'])
+                and all(target_health_transfer.target_response(s) and s.get('tls_verified', True) is True
+                        for s in row['samples'] if s.get('target') == target)
                 and _summary_agrees(row, target, profile['url'], observed, finding)):
-            attribution = 'target'
-    return dict(target=target, planned=planned, observed=observed, counts=counts, complete=complete,
-                finding=finding, control=direct, attribution=attribution)
+            summary = row['probe_targets'][target] if row.get('probe_targets') else {}
+            if target_health_transfer.target_response(summary) and summary.get('tls_verified', True) is True:
+                attribution = 'target'
+    report = dict(target=target, planned=planned, observed=observed, counts=counts, complete=complete,
+                  finding=finding, control=direct, attribution=attribution)
+    report['transfer'] = target_health_transfer.review(row, config, report, engine=engine)
+    return report
 
 
 def outage_evidence(row, config):
@@ -653,7 +664,7 @@ def _check_control(control):
             raise ValueError
 
 
-def _review_row(row, config, now, control, control_at):
+def _review_row(row, config, now, control, control_at, *, engine=False):
     if (type(row) is not dict or type(row.get('samples')) is not list or len(row['samples']) > 2020
             or not _timestamp(row.get('checked_at'))
             or row.get('valid_until') is not None and not _timestamp(row['valid_until'])):
@@ -689,8 +700,8 @@ def _review_row(row, config, now, control, control_at):
             size = max((s['target'] for s in row['samples']), default=-1) + 1
         unbound = dict(targets=targets or [{} for _ in range(size)], mode=row.get('mode'))
         return [_series(row, unbound, index, 'missing') for index in range(size)]
-    return [assess_series(row, config, index, now=now, control=control, control_at=control_at)
-            for index in range(size)]
+    return [_series(row, config, index, _control_result(control, profile['url'], row, control_at, now),
+                    engine=engine) for index, profile in enumerate(targets)]
 
 
 def _check_profile(config):
@@ -1060,31 +1071,90 @@ class _Parser(argparse.ArgumentParser):
         raise ValueError
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            raise ValueError
+        setattr(namespace, self.dest, values)
+
+
 def _parser():
     parser = _Parser(prog='proxy-workbench service-evidence', allow_abbrev=False,
                      description='Review saved service attempts and optional controls offline.')
-    parser.add_argument('--file', required=True, action='append', metavar='PATH', help='one local JSON file')
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--file', action=_Once, metavar='PATH', help='one local JSON file')
+    source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
+    parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
+    parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
+    parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
+    parser.add_argument('--control-at', action=_Once, type=_number, help='original control time in Unix seconds')
     return parser
 
 
-def main(argv=None):
+def _decode(raw):
     from .route_policy import unique_fields
+    return json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_fields,
+                      parse_constant=_number, parse_float=_number)
+
+
+def _local_path(path):
+    if not path.strip() or '://' in path or path.replace('\\', '/').startswith('//'):
+        raise ValueError
+    return path
+
+
+def _saved_job(args, control, now):
+    from . import db, target_health_history
+
+    scope, profile, total, records = target_health_history.read(_local_path(args.data), args.job_id, args.item)
+    config = _decode(profile)
+    _check_profile(config)
+    if control is not None and (args.control_at > now or any('***' in p['url'] for p in config['targets'])):
+        raise ValueError
+    measurements = []
+    for endpoint, at, canonical, raw in records:
+        reports = []
+        if raw and _timestamp(at) and at <= now:
+            try:
+                row = _decode(raw)
+                if (isinstance(row, dict) and row.get('last_observation_state') == 'measured'
+                        and row.get('proxy') == canonical and isinstance(canonical, str)
+                        and db.endpoint_id(canonical) == endpoint and row.get('endpoint_id') == endpoint
+                        and row.get('checked_at') == at and row.get('probe_targets')
+                        and all(type(row.get(k)) is type(v) and row[k] == v for k, v in scope.items())):
+                    reports = _review_row(row, config, max(at, args.control_at or at),
+                                          control, args.control_at, engine=True)
+            except (ValueError, TypeError, RecursionError, OverflowError):
+                pass  # An unreadable observation cannot displace the next position.
+        measurements.append(reports)
+    return dict(version=1, total=total, sampled=len(measurements), measurements=measurements,
+                first_item=args.item or 1, unavailable=measurements.count([]))
+
+
+def main(argv=None):
     from .vpn_conflicts import read_export
 
     error = 'invalid_arguments'
     try:
         args = _parser().parse_args(argv)
-        if len(args.file) != 1:
+        if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
+                or args.item is not None and not 1 <= args.item < 2**53
+                or (args.control is None) != (args.control_at is None)
+                or args.control is not None and not (args.item and args.job_id and _timestamp(args.control_at))):
             raise ValueError
-        path = args.file[0]
         error = 'file_error'
-        if not path.strip() or '://' in path or path.replace('\\', '/').startswith('//'):
-            raise ValueError
-        raw = read_export(path)
-        error = 'invalid_evidence'
-        document = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_fields,
-                              parse_constant=_number, parse_float=_number)
-        report = service_evidence(document, now=time.time())
+        if args.file is not None:
+            raw = read_export(_local_path(args.file))
+            error = 'invalid_evidence'
+            report = service_evidence(_decode(raw), now=time.time())
+        else:
+            raw = read_export(_local_path(args.control)) if args.control is not None else None
+            error = 'invalid_evidence'
+            control = _decode(raw) if raw is not None else None
+            if raw is not None:
+                _check_control(control)
+            error = 'history_unavailable'
+            report = _saved_job(args, control, time.time())
     except (ValueError, TypeError, RecursionError, OverflowError, OSError):
         print(json.dumps(dict(error=error)), file=sys.stderr)
         return 2
