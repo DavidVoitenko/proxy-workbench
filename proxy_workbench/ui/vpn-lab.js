@@ -4,8 +4,8 @@
   if (!page || document.getElementById('vpn-lab')) return;
   const label = (key, values) => uiLabel('vpnLab.' + key, values);
   const visible = () => currentTab === 'gateway' && !document.hidden;
-  const transitions = {start:'starting', apply:'applying', stop:'stopping'};
-  const live = ['starting', 'active', 'applying', 'stopping', 'unverified'];
+  const transitions = {start:'starting', recover:'starting', apply:'applying', stop:'stopping'};
+  const live = ['starting', 'active', 'applying', 'stopping', 'unverified', 'unavailable'];
 
   function node(tag, className = '') {
     const element = document.createElement(tag);
@@ -19,7 +19,7 @@
   status.setAttribute('role', 'status');
   const controls = node('div', 'button-row');
   const buttons = {};
-  for (const action of ['start', 'apply', 'stop', 'refresh']) {
+  for (const action of ['start', 'recover', 'apply', 'stop', 'refresh']) {
     const button = node('button', 'button light');
     button.id = 'vpn-lab-' + action;
     button.type = 'button';
@@ -31,6 +31,7 @@
   page.querySelector('.page-heading').after(panel);
 
   let phase = 'unavailable', profile = '', restored = false;
+  let recovery = null, diagnostic = '', expiry;
   let timer, deadline = 0, request = 0, reading = false, writing = false;
   function render() {
     title.textContent = label('name');
@@ -38,53 +39,77 @@
     status.dataset.state = phase;
     status.dataset.profile = profile;
     status.dataset.restored = String(restored);
-    const parts = [label(phase)];
+    const parts = [label(diagnostic || phase)];
     if (profile) parts.push(label('profile', {profile}));
+    if (recovery) parts.push(label('offer', {profile:recovery.profile}));
     if (restored) parts.push(label('restored'));
     status.textContent = parts.join(' · ');
     for (const [action, button] of Object.entries(buttons)) button.textContent = label(action);
     buttons.start.disabled = writing || !['off', 'error'].includes(phase);
+    buttons.recover.hidden = !recovery;
+    buttons.recover.disabled = writing || !recovery;
     buttons.apply.disabled = writing || phase !== 'active' || profile !== 'A';
     buttons.stop.disabled = writing || ['off', 'stopping'].includes(phase) || restored;
     buttons.refresh.disabled = writing || reading;
   }
 
-  function accept(value) {
+  function reset(next) {
+    clearTimeout(expiry);
+    phase = next;
+    profile = '';
+    diagnostic = '';
+    restored = false;
+    recovery = null;
+  }
+  function accept(value, sent) {
     if (!['off', 'starting', 'active', 'applying', 'stopping', 'error'].includes(value?.state) ||
         !['A', 'B', null].includes(value.profile) || typeof value.verified !== 'boolean' ||
         typeof value.restored !== 'boolean') throw new Error();
-    phase = value.state === 'active' && !value.verified ? 'unverified' : value.state;
-    profile = value.profile || '';
-    restored = value.restored && (phase === 'off' || phase === 'error');
-  }
-  function unavailable() {
-    phase = 'unavailable';
-    profile = '';
-    restored = false;
+    reset(value.state);
+    if (phase === 'active') {
+      const elapsed = performance.now() - sent;
+      if (!value.verified || !value.profile || !Number.isInteger(value.fresh_ms) ||
+          value.fresh_ms > 7000 || value.fresh_ms <= elapsed) {
+        phase = 'unverified';
+      } else {
+        profile = value.profile;
+        expiry = setTimeout(() => {
+          reset('unverified');
+          render();
+        }, value.fresh_ms - elapsed);
+      }
+    } else if (phase === 'error') {
+      if (value.code === 'session_lost') {
+        diagnostic = 'lost';
+        if (['A', 'B'].includes(value.recovery?.profile) &&
+            /^[a-f0-9]{32}$/.test(value.recovery.revision)) recovery = value.recovery;
+      } else if (value.code === 'inputs_unavailable') diagnostic = 'inputs';
+    } else if (phase === 'off') restored = value.restored;
   }
   function schedule() {
     clearTimeout(timer);
-    if (!visible() || writing || !live.includes(phase)) return;
+    if (!visible() || writing || (!recovery && !live.includes(phase))) return;
+    if (recovery) deadline = 0;
     // The guest enforces 180 seconds. Leave a short window to observe restoration.
     if (!deadline) deadline = Date.now() + 190000;
     if (Date.now() >= deadline) {
-      unavailable();
+      reset('unavailable');
       render();
       return;
     }
-    timer = setTimeout(refresh, phase === 'active' ? 2500 : 1000);
+    timer = setTimeout(refresh, phase === 'active' || recovery || phase === 'unavailable' ? 2500 : 1000);
   }
   async function refresh() {
     if (!visible() || writing || reading) return;
     clearTimeout(timer);
-    const id = ++request;
+    const id = ++request, sent = performance.now();
     reading = true;
     buttons.refresh.disabled = true;
     try {
       const result = await api('/api/vpn-lab', {action:'status'}, {timeoutMs:5000});
-      if (id === request) accept(result);
+      if (id === request) accept(result, sent);
     } catch {
-      if (id === request) unavailable();
+      if (id === request) reset('unavailable');
     } finally {
       if (id === request) {
         reading = false;
@@ -100,27 +125,29 @@
       return refresh();
     }
     const body = {action};
-    if (action === 'start' || action === 'apply') {
-      if (!window.confirm(label(action === 'start' ? 'confirmStart' : 'confirmApply'))) return;
+    if (action !== 'stop') {
+      const question = {start:'confirmStart', apply:'confirmApply', recover:'confirmRecover'}[action];
+      if (!window.confirm(label(question, {profile:recovery?.profile}))) return;
+      if (action === 'recover') body.revision = recovery.revision;
       body.confirm = true;
     }
     clearTimeout(timer);
-    ++request; // A late status response cannot undo this command.
+    const id = ++request, sent = performance.now();
     reading = false;
     writing = true;
-    if (action === 'start') deadline = 0;
-    phase = transitions[action];
-    profile = '';
-    restored = false;
+    if (phase === 'off' || phase === 'error') deadline = 0;
+    reset(transitions[action]);
     render();
     try {
-      accept(await api('/api/vpn-lab', body));
+      const result = await api('/api/vpn-lab', body);
+      if (id === request) accept(result, sent);
     } catch {
-      unavailable();
+      if (id === request) reset('unavailable');
     } finally {
       writing = false;
       render();
-      schedule();
+      if (id !== request) refresh();
+      else schedule();
     }
   }
   function suspend() {
@@ -128,7 +155,7 @@
     clearTimeout(timer);
     reading = false;
     deadline = 0;
-    unavailable();
+    reset('unavailable');
     render();
   }
   function follow() {

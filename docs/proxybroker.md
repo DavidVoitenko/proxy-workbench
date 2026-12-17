@@ -4,6 +4,8 @@ Use this adapter with a JSON download of **your own checked endpoints**.
 It supports the queue pattern used by scripts that consume `Broker.find()`
 or `Broker.grab()`. Both operations read the same local results. They start
 no search, checks, listeners, provider clients or background services.
+To keep an existing `from proxybroker import Broker` line and
+`Broker(queue)` call, [run the script with the temporary import](#run-an-existing-script).
 To [start one checked personal account](#start-a-personal-port-from-the-cli), use the CLI.
 For a running personal gateway in the same process, use
 [Broker.serve](#serve-an-existing-personal-port). It takes no export.
@@ -33,6 +35,66 @@ The example is synthetic and its timestamps are illustrative. Use a current
 export from a trusted source. The file format cannot prove ownership, detect
 fabricated timestamps or establish that a previous check is still valid on
 a different network. A plain URI list lacks the required measurements.
+
+## Run an existing script
+
+Review the script and its imports first. Run only your own trusted Python
+code. The launcher gives the script ordinary Python permissions, including
+access to your files and network. The adapter only reads local results.
+Any requests, subprocesses or logging in your script remain your responsibility.
+
+From the repository root, try the [queue example](../examples/proxybroker/queue_app.py).
+It prints the host, port and country for up to ten matching HTTP or HTTPS
+records in DE or NL. It makes no connections. An empty selection prints nothing.
+The example checks for the temporary module before importing, so starting
+it directly cannot accidentally launch a separately installed collector.
+
+```sh
+python -m proxy_workbench proxybroker run --file my-fresh.json --confirm-owner examples/proxybroker/queue_app.py
+```
+
+Replace the example path with your local `.py` file. Put any arguments for
+that script after its name. Place all Workbench options before the name.
+`--confirm-owner` confirms you have permission to use **every** endpoint in
+the export. The launcher validates the whole export before starting the
+script. It pins the rows already fresh at launch and checks expiry again
+on delivery. To use a changed export, start a new run.
+
+A Python host can also enable the same import for a single block.
+Enter it before importing your application or any of its queue helpers.
+
+```python
+import asyncio
+from proxy_workbench.proxybroker import local_proxybroker
+
+with local_proxybroker(file="my-fresh.json", confirm_owner=True):
+    from my_queue_app import main
+    asyncio.run(main())
+```
+
+Use a dedicated process. All threads see the temporary module name.
+An already imported `proxybroker` or nested session causes `module_in_use`.
+The name is released on exit, including when a script raises. Installed
+packages and system settings stay unchanged. Finish all consumers inside
+the block. Cached broker references cannot read a later session's data.
+
+The temporary module exports `Broker`, `Proxy` and `BrokerError`.
+
+- Pass an empty, dedicated `asyncio.Queue` to `Broker(queue)`. An explicit
+  `loop=` must be the same loop that runs the producer.
+- Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
+  or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
+  filters by keyword. Only the first argument of `find` (types) and the
+  first two of `grab` (countries, limit) can be positional.
+- Read through the final `None` and await the producer to catch errors.
+  Calling `broker.stop()` on the producer loop withdraws pending results
+  from an active queue and leaves a single `None`. Already consumed items
+  remain with the application. Check `checked_at <= time.time() < valid_until`
+  just before use.
+- Disabled defaults such as `data=None`, `post=False`, `strict=False` and
+  `dnsbl=None` are accepted. Custom sources, extra checks, strict matching,
+  anonymity tuples, network tuning and `serve` are refused. For paging or
+  a live personal listener, use the direct Workbench import below.
 
 ## Python migration
 
@@ -65,7 +127,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Each call rereads and validates the whole file. A successful call sends
+With this direct import, each call rereads and validates the whole file. A successful call sends
 zero or more immutable `Proxy` objects followed by `None`. Invalid input
 signals completion and raises `BrokerError` on the producer. Keep draining a
 bounded queue through its sentinel. Use one producer per queue at a time.

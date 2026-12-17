@@ -34,7 +34,7 @@ protected services. Its existing restrictions still apply.
 
 ## Desktop editor
 
-Open **Gateway → Group ports → Access rules** on a stopped group. Paste JSON or load a local file, enter a domain or IP and choose **Preview decision**. The preview checks the draft locally without a DNS lookup or connection. **Apply access rules** saves the policy. Start the port after reviewing the outcome. A running group allows inspection only.
+Open **Gateway → Group ports → Access rules** on a stopped group. Paste JSON or load a local file, enter a domain or IP and choose **Preview decision**. The preview checks the draft locally without a DNS lookup or connection. **Apply access rules** saves the policy. Start the port after reviewing the outcome. A running group allows inspection and client exports. Its own access rules are read-only.
 
 ## Example file
 
@@ -97,6 +97,14 @@ To remove the restriction completely, run `python -m proxy_workbench.route_polic
 ## Export client routes to a local PAC
 
 Use `proxy-workbench route-policy to-pac` to choose a route **in one PAC-aware client**. Group access rules above still apply after the client selects a group. This command leaves the group, client and system network settings unchanged.
+
+### Export from Desktop
+
+1. Start each group you plan to use. Open **Gateway → Group ports → Access rules → Client routes and PAC export**. The client list starts with the group's **saved** rules. Each `allow` becomes a route through that group and each `block` remains a block. Without saved rules the list starts empty and blocks everything. Changes here leave the group and system settings untouched.
+2. Enter a domain such as `docs.example.test` or `*.example.test`, select **Block** or a running group by its name and loopback port, then click **Add route**. Remove or move rules up to put exceptions before broader rules. The first match wins. Remove unsupported IP and network rules before exporting. Use **Replace routes from client JSON** to load the [client format below](#review-a-route). **Save routes as JSON** stores only the list. To extract destinations from an existing PAC, use [the restricted CLI import](#import-destination-rules-from-a-local-pac).
+3. For an exception you own, select **Direct to my domain** and enter one exact public name, or **Direct to my local device** for one [eligible device](#create-and-move-a-local-device-list). These routes bypass the gateway on all ports. The destination sees your IP and DNS may be local. No wildcard or protected service can receive a direct permission.
+4. Confirm each group port and each direct destination separately, including routes loaded from JSON. Enter a test address and click **Preview PAC route**. Check the first matching rule and, for a group, its own access decision. Unmatched addresses use `PROXY 127.0.0.1:9` to fail closed. Keep port 9 unused.
+5. Click **Confirm and export PAC** to download `workbench-routes.pac`. The app checks each group's local status again. After a restart or port change reopen the editor and review again. Store the file privately and [enable it manually in a compatible client](#save-and-use-the-reviewed-pac). Disable it before stopping a group or changing networks.
 
 ### Review a route
 
@@ -251,6 +259,13 @@ Restore checks the exact backup bytes and the installed policy revision. A revis
 Для импорта через командную строку остановите порт и закройте приложение. После импорта порт остаётся выключенным. При экспорте создаётся новый JSON только с правилами. Перед передачей файла проверьте, можно ли раскрывать указанные в нём имена и адреса.
 
 ### Выбор маршрута в клиенте через PAC
+
+В приложении запустите нужные группы и откройте **Шлюз → Порты групп → Правила доступа → Маршруты клиента и экспорт в PAC**. В отдельный список попадут сохранённые правила группы. Действие `allow` направит запрос через эту группу, а `block` сохранит запрет. При пустом списке заблокированы все адреса. Настройки системы и шлюза не меняются.
+
+1. Введите домен или шаблон вида `*.example.test`, выберите блокировку или работающую группу по имени и порту. Нажмите **Добавить маршрут**. Поднимите исключения выше общих правил. Удалите неподдерживаемые IP и сети. Можно сохранить список в JSON или заменить его из [клиентского JSON](#review-a-route). Для извлечения адресов из готового PAC используйте [импорт через CLI](#import-destination-rules-from-a-local-pac).
+2. Для прямого доступа укажите точное имя своего домена или адрес своего устройства в доверенной сети. Подтвердите отдельно каждый такой адрес и каждый порт группы. Подтверждения в JSON не сохраняются. Прямой доступ обходит шлюз на всех портах и раскрывает ваш IP. Шаблоны и защищённые сервисы для него недоступны.
+3. Введите адрес и нажмите **Проверить маршрут PAC**. Проверьте номер первого совпадения и отдельное решение группы. Без совпадения клиент обращается к `127.0.0.1:9`, поэтому этот порт должен быть свободен.
+4. Нажмите **Подтвердить и выгрузить PAC**. После повторной проверки локальных портов начнётся загрузка `workbench-routes.pac`. Если группа перезапущена или порт изменился, снова откройте редактор и повторите проверку. Храните файл в закрытой папке и подключите его вручную в клиенте.
 
 Команда [`route-policy to-pac`](#export-client-routes-to-a-local-pac) читает отдельный JSON. Первое совпадение определяет маршрут. Действие `block` и отсутствие совпадений блокируют запрос. Для `group` запустите выбранную группу и укажите `--approved-group ID:ПОРТ`. Для `direct` подтвердите точное имя собственного сайта через `--approved-direct`. Сайт увидит ваш внешний IP, а запрос DNS может пройти через локальную сеть.
 

@@ -29,7 +29,7 @@ def _require(condition):
 
 
 class Approval:
-    """No persisted UDP grant. Activate only after the CLI has reserved the account."""
+    """No persisted UDP grant. Activate only after the desk has reserved the account."""
 
     def __init__(self, desk, item, destination, stop):
         settings = vpn_udp._settings()
@@ -47,6 +47,7 @@ class Approval:
         self.pool.approve([{k: item[k] for k in ('id', 'revision', 'storage')}], confirm=True)
         self.measurements = vpn_udp.Measurements(time.time)
         self.peer = None
+        self.measured_at = None
         self._expires = int(item['checked_at'] + vpn_udp.MAX_AGE)
         self._start = time.time()
         self._deadline = time.monotonic() + (self._expires - self._start)
@@ -70,8 +71,28 @@ class Approval:
             self._expires = min(result['expires_at'], time.time() + seconds)
             self._deadline = min(self._deadline, time.monotonic() + seconds)
             self.peer = self.recheck()
+            self.measured_at = result['measured_at']
         finally:
             service.slots.release_check()
+
+    def stop(self):
+        self._stop.set()
+
+    def describe(self, listener):
+        info = listener.info()
+        info['url'] = None
+        status = dict(state='checking')
+        info['udp'] = status
+        budget = listener.gateway.traffic_budget
+        if (not self.live() or listener._closed or listener.gateway.shutting_down
+                or budget is not None and budget.exhausted):
+            status.update(state='stopped')
+        elif self.measured_at is not None:
+            status.update(state='passed', source='probe', measured_at=self.measured_at,
+                          expires_at=self._expires, target=f'{self.target[0]}:{self.target[1]}',
+                          bytes=listener.total_bytes())
+            info['url'] = f'socks5://{_LOCAL}:{listener.port}'
+        return info
 
     def recheck(self):
         # The measurement store checks the login, revision, original check,

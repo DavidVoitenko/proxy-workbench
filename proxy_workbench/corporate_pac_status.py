@@ -25,7 +25,7 @@ async def _head(url: str, upstream: str) -> int:
             await response.aclose()
 
 
-def head(url: str, upstream: str) -> int | None:
+def _run(request):
     # Low-level debug traces include hostnames and received headers. Suppress
     # just these traces in this CLI thread, including on a failed TLS tunnel.
     thread = threading.get_ident()
@@ -38,7 +38,11 @@ def head(url: str, upstream: str) -> int | None:
             logger = logging.getLogger(name)
             logger.addFilter(other_thread)
             stack.callback(logger.removeFilter, other_thread)
-        try:
-            return asyncio.run(_head(url, upstream), debug=False)
-        except (OSError, ValueError, httpx.HTTPError, httpx.InvalidURL):
-            return None
+        return asyncio.run(request, debug=False)
+
+
+def head(url: str, upstream: str) -> int | None:
+    try:
+        return _run(_head(url, upstream))
+    except (OSError, ValueError, httpx.HTTPError, httpx.InvalidURL):
+        return None

@@ -199,6 +199,32 @@ Exit `0` means no observed changes or warnings. Exit `1` writes a report with
 missing total duration or capture with no in-scope requests. Exit `2` signals an
 input or output error.
 
+### Signed desktop GET recordings
+
+For two [private recordings from /api/fetch](owner-fetch.md#record-one-private-har),
+use the placeholder domain alone. Keep the same page, signing identity,
+group, country option and [named preset](owner-fetch.md#named-request-presets).
+
+~~~sh
+proxy-workbench har-compare --domain owner.invalid --before before.har --after after.har
+~~~
+
+The offline command compares opaque scope tags and requires one GET per
+recording. It never needs a real domain, key, credential or running desktop.
+A different scope, missing tag on a legacy recording, malformed signed GET
+or pairing with a browser HAR returns exit 2. A matching tag cannot prove
+that a file is genuine. Compare your own unmodified exports.
+
+For these files, changed rows also include `result`, `request_header_bytes`,
+`received_bytes` and `body_bytes` for each side. The last field is −1 for
+an incomplete or skipped body. The corresponding field names in `fields`
+identify changes. Each summary counts `transfer_errors`, including errors
+after a successful HTTP status. These require review even when the error
+repeats unchanged. A failure after a 2xx status appears as `transfer_error`
+and counts toward `new_failures` or `recovered` on a transition. A missing
+response retains `no_response`. The report omits the scope tag. Redirect
+targets are withheld in these recordings, so they cannot be compared.
+
 ## Comparing regions
 
 `proxy_workbench.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.

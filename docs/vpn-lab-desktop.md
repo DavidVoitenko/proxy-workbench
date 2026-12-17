@@ -73,11 +73,37 @@ another process with the same privileges during that interval.
 
 The owner-only GUI route `POST /api/vpn-lab` accepts `{"action":"status"}`,
 `{"action":"start","confirm":true}`, `{"action":"apply","confirm":true}`
-and `{"action":"stop"}`. No paths, ports, profile data or commands from
-the request enter the guest. The standalone v1 API has no VM controls.
-The browser receives only state, the verified profile letter, a fixed
-diagnostic code and confirmation flags. A status older than seven seconds
-cannot produce a verified indication.
+and `{"action":"stop"}`. The recovery action is described below. No paths,
+ports, profile data or commands from the request enter the guest. The
+standalone v1 API has no VM controls.
+
+## Return after a lost guest
+
+If Desktop loses contact with an active guest, the panel clears the
+verified profile. A heartbeat expires after seven seconds. The browser
+also clears the indication when the remaining lifetime (`fresh_ms`) runs
+out while a request is pending. A temporary failure to reach Desktop
+triggers more status checks while the tab is visible. Use **Refresh status**
+if polling has stopped. A status check never starts a guest.
+
+After an unexpected launcher exit or a heartbeat timeout, wait for
+**Restart with last profile**. Check the last verified profile letter and
+confirm within 60 seconds of detection. Desktop waits for the old process
+to exit and verifies the original private bundle again. The new VM starts
+with A. To recover B, Desktop verifies A first, then switches to B and
+checks B before reporting an active session. Each new VM has the same
+180-second limit. Cleanup of the lost guest remains unconfirmed.
+
+Recovery is available once per manually started session. The owner route
+returns `code: "session_lost"` and, while eligible, a `recovery` object with
+the previous profile letter and a random revision. Send
+`{"action":"recover","confirm":true,"revision":"<current revision>"}`
+to the same route. The offer is consumed before launch, even if verification
+fails. Stop, sleep, app exit and an ordinary start also cancel the offer.
+No offer is made for an interrupted switch, an invalid reply or a second
+loss after recovery. Use **Start guest TUN** to begin again in A. If the
+files fail verification, check the original bundle and independent digest
+before starting again.
 
 ## Repeat the desktop test
 

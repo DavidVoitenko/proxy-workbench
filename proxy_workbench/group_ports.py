@@ -827,6 +827,19 @@ class GroupPorts:
         group = self._groups[identifier]
         operation = payload['action']
         fields = set(payload) - {'action', 'id'}
+        if operation in ('pac-validate', 'pac-preview', 'pac-export'):
+            from . import route_pac
+            try:
+                result = route_pac.desktop(self, payload)
+                self._check_config()
+                return result
+            except ValueError as exc:
+                code = str(exc)
+                if code in ('group_not_running_or_mismatch', 'confirmation_mismatch', 'group_port_mismatch',
+                            'discard_port_conflict', 'group_approval_required', 'direct_approval_required',
+                            'local_approval_required', 'invalid_target'):
+                    raise GroupPortError(code) from None
+                raise GroupPortError('invalid_client_policy') from None
         if operation == 'policy-get' and not fields:
             policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
             return dict(policy=policy.document() if policy is not None else None)
@@ -861,7 +874,8 @@ class GroupPorts:
                 action = payload.get('action')
                 if action != 'stop':
                     self._check_config()
-                if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear'):
+                if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear',
+                              'pac-validate', 'pac-preview', 'pac-export'):
                     try:
                         return self._policy_action(payload, include_dns=include_dns)
                     except GroupPortError:

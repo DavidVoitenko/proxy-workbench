@@ -73,17 +73,17 @@ def _rules(raw):
         raise ValueError('invalid_client_policy') from None
 
 
-def _approvals(args, rules):
+def _approvals(rules, approved_group, approved_direct, approved_local):
     direct = {pattern for pattern, action, _ in rules if action == 'direct'}
-    approved = args.approved_direct or []
+    approved = approved_direct or []
     if len(approved) != len(direct) or set(approved) != direct:
         raise ValueError('direct_approval_required')
     devices = {pattern for pattern, action, _ in rules if action == 'local-direct'}
-    approved_local = args.approved_local or []
+    approved_local = approved_local or []
     if len(approved_local) != len(devices) or set(approved_local) != devices:
         raise ValueError('local_approval_required')
     ports = {}
-    for pair in args.approved_group or []:
+    for pair in approved_group or []:
         match = re.fullmatch('([a-f0-9]{16}):([1-9][0-9]{0,4})', pair)
         if not match or match[1] in ports or not 1 <= int(match[2]) <= 65535 or int(match[2]) == 9:
             raise ValueError('invalid_group_approval')
@@ -93,7 +93,7 @@ def _approvals(args, rules):
     return ports
 
 
-def _groups(data, ports):
+def _groups(data, ports, manager=None):
     if not ports and data is None:
         return {}, []
     from . import browser_groups
@@ -107,8 +107,10 @@ def _groups(data, ports):
         group = groups.get(key)
         if not group or group['port'] != port:
             raise ValueError('group_port_mismatch')
+        if manager is not None and not manager.route_binding(key):
+            raise ValueError('group_not_running_or_mismatch')
         selected[key] = group
-        revisions.append(browser_groups._selection(folder, group))
+        revisions.append(browser_groups._selection(folder, group, manager))
     return selected, revisions
 
 
@@ -190,14 +192,24 @@ def create_local(args):
 def convert(args):
     if (args.out is None) != (args.confirm is None):
         raise ValueError('output_and_confirmation_required')
+    raw = pac._read_local_bytes(args.file, 'policy', limit=routes.MAX_BYTES)
+    result, content = _review(raw, args.target, args.data, args.approved_group, args.approved_direct,
+                              args.approved_local, confirm=args.confirm, out=args.out)
+    if args.out is not None:
+        _publish(args.out, content)
+    return dict(result, saved=args.out is not None)
+
+
+def _review(raw, target, data, approved_group, approved_direct, approved_local, *,
+            confirm=None, out=None, manager=None):
+    """Compile and check the same bytes and local status for CLI and Desktop."""
     try:
-        host = str(routes._target(args.target))
+        host = str(routes._target(target))
     except ValueError:
         raise ValueError('invalid_target') from None
-    raw = pac._read_local_bytes(args.file, 'policy', limit=routes.MAX_BYTES)
     rules = _rules(raw)
-    ports = _approvals(args, rules)
-    groups, revisions = _groups(args.data, ports)
+    ports = _approvals(rules, approved_group, approved_direct, approved_local)
+    groups, revisions = _groups(data, ports, manager)
     content, digest, program, first = _compile(rules, ports)
     # Explain the serialized PAC using the local restricted parser. No JS VM.
     _, line, _ = pac._evaluate(program, '', host, digest)
@@ -211,21 +223,54 @@ def convert(args):
         if key:
             saved = groups[key].get('route_policy')
             policy = routes.Policy(saved) if saved is not None else None
-            check = routes.dry_run(policy, args.target, public_gateway=True)
+            check = routes.dry_run(policy, target, public_gateway=True)
             del check['host']
             decision.update(group=key, port=ports[key], group_policy=check)
 
-    approval = json.dumps([hashlib.sha256(raw).hexdigest(), digest, revisions], sort_keys=True)
-    confirm = hashlib.sha256(approval.encode()).hexdigest()
-    if args.out is not None and args.confirm != confirm:
+    approval = [hashlib.sha256(raw).hexdigest(), digest, revisions]
+    if manager is not None:
+        # A Desktop preview also pins the test address and the listener instance.
+        approval.append(target)
+    token = hashlib.sha256(json.dumps(approval, sort_keys=True).encode()).hexdigest()
+    if confirm is not None and confirm != token:
         raise ValueError('confirmation_mismatch')
-    if args.out is not None and (not args.out.is_absolute() or args.out.suffix.lower() != '.pac'):
+    if out is not None and (not out.is_absolute() or out.suffix.lower() != '.pac'):
         raise ValueError('local_pac_required')
     for group in groups.values():
         _running(group)
-    if groups and revisions != _groups(args.data, ports)[1]:
+    if groups and revisions != _groups(data, ports, manager)[1]:
         raise ValueError('confirmation_mismatch')
-    if args.out is not None:
-        _publish(args.out, content)
-    return dict(decision=decision, rule_count=len(rules), groups=len(groups), confirm=confirm,
-                pac_sha256=digest, saved=args.out is not None)
+    return dict(decision=decision, rule_count=len(rules), groups=len(groups), confirm=token,
+                pac_sha256=digest), content
+
+
+def desktop(manager, payload):
+    """No client-supplied paths. Only release PAC bytes after a confirmed review."""
+    action = payload['action']
+    fields = {'action', 'id', 'policy'}
+    if action != 'pac-validate':
+        fields.update(('target', 'approved_group', 'approved_direct', 'approved_local'))
+    if action == 'pac-export':
+        fields.add('confirm')
+    if set(payload) != fields or not isinstance(payload['policy'], str):
+        raise ValueError('invalid_client_policy')
+    raw = payload['policy'].encode('utf-8')
+    if len(raw) > routes.MAX_BYTES:
+        raise ValueError('invalid_client_policy')
+    if action == 'pac-validate':
+        rules = [dict(match=name, action=mode, **({'group': key} if key else {}))
+                 for name, mode, key in _rules(raw)]
+        return dict(policy=dict(schema=1, rules=rules))
+    for key in ('approved_group', 'approved_direct', 'approved_local'):
+        values = payload[key]
+        if (type(values) is not list or len(values) > routes.MAX_RULES
+                or not all(isinstance(value, str) for value in values)):
+            raise ValueError('invalid_client_policy')
+    if action == 'pac-export' and not isinstance(payload['confirm'], str):
+        raise ValueError('confirmation_mismatch')
+    result, content = _review(raw, payload['target'], manager.data, payload['approved_group'],
+                              payload['approved_direct'], payload['approved_local'],
+                              confirm=payload.get('confirm'), manager=manager)
+    if action == 'pac-export':
+        result['pac'] = content.decode('ascii')
+    return result
