@@ -141,6 +141,14 @@
     name.focus();
   }
 
+  function policyDecision(reply) {
+    const reason = reply.reason === 'personal_only' ?
+      uiLabel('trial.denied') + ' · ' + uiLabel('devExport.personal')
+      : reply.rule ? uiLabel('group.policyRule', {n:reply.rule})
+      : reply.reason === 'unrestricted' ? uiLabel('group.policyNone') : uiLabel('group.policyDefault');
+    return uiLabel(reply.action === 'allow' ? 'group.policyAllow' : 'group.policyBlock') + ' · ' + reason;
+  }
+
   async function editPolicy(group) {
     const view = node('section');
     const title = uiLabel('group.policyFor', {name:group.name});
@@ -189,11 +197,7 @@
       try {
         const reply = await send('policy-test', fields);
         if (!current() || seq !== last) return;
-        const reason = reply.reason === 'personal_only' ?
-          uiLabel('trial.denied') + ' · ' + uiLabel('devExport.personal')
-          : reply.rule ? uiLabel('group.policyRule', {n:reply.rule})
-          : reply.reason === 'unrestricted' ? uiLabel('group.policyNone') : uiLabel('group.policyDefault');
-        result.textContent = uiLabel(reply.action === 'allow' ? 'group.policyAllow' : 'group.policyBlock') + ' · ' + reason;
+        result.textContent = policyDecision(reply);
       } catch { if (current() && seq === last) invalid(); }
     });
     // Export only the server-validated policy. Never save arbitrary pasted text.
@@ -225,7 +229,8 @@
       view.replaceChildren(node('h3', '', title),
         node('p', 'hint', uiLabel('group.policyHint')), field(uiLabel('group.policyInput'), code),
         field(uiLabel('group.policyImport'), file), field(uiLabel('group.policyMatch'), target),
-        node('div', 'button-row', preview, save, apply, remove, close), result);
+        node('div', 'button-row', preview, save, apply, remove, close), result,
+        pacEditor(group, reply.policy, send, current));
       if (waiting && currentTab === 'gateway') (group.running ? target : code).focus();
     } catch (error) {
       if (current()) {
@@ -237,6 +242,164 @@
 
   const localPort = value => Number.isInteger(value) && value > 0 && value <= 65535;
   const stale = () => uiLabel('group.toolsStale');
+
+  function pacEditor(group, saved, send, current) {
+    // This is a separate client draft. Never feed direct routes into policy-set.
+    const panel = node('details', '', node('summary', '', uiLabel('group.pacTitle')));
+    const routeNames = new Map([
+      ['block', uiLabel('group.pacBlock')], ['direct', uiLabel('group.pacDirect')],
+      ['local-direct', uiLabel('group.pacLocal')]
+    ]);
+    const ports = new Map();
+    for (const g of data.groups) {
+      if (!g.running || g.host !== '127.0.0.1' || !localPort(g.port) || g.port === 9) continue;
+      routeNames.set(g.id, g.name + ' · 127.0.0.1:' + g.port);
+      ports.set(g.id, g.port);
+    }
+    const route = options(routeNames, 'block');
+    const match = node('input');
+    const target = node('input');
+    for (const input of [match, target]) {
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.addEventListener('input', reset);
+    }
+    match.maxLength = 256;
+    target.maxLength = 4096;
+    route.addEventListener('change', reset);
+    const file = node('input');
+    file.type = 'file';
+    file.accept = '.json,application/json';
+    const list = node('ol');
+    const approvals = node('div');
+    const result = node('p', 'hint');
+    result.setAttribute('role', 'status');
+    let rows = (saved?.rules || []).map(row => row.action === 'allow'
+      ? {match:row.match, action:'group', group:group.id} : row);
+    let version = 0, token = null;
+    const checks = new Map();
+    const policy = () => JSON.stringify({schema:1, rules:rows});
+    const save = button(uiLabel('group.pacSave'), () => review(true), true);
+    function reset() {
+      ++version;
+      token = null;
+      save.disabled = true;
+      result.textContent = '';
+    }
+    function live(seq) {
+      return current() && currentTab === 'gateway' && version === seq && panel.open;
+    }
+    function drawRules() {
+      reset();
+      checks.clear();
+      approvals.replaceChildren();
+      list.replaceChildren();
+      if (!rows.length) list.append(node('li', 'hint', uiLabel('group.pacEmpty')));
+      rows.forEach((row, i) => {
+        const n = i + 1;
+        const up = button(uiLabel('group.pacUp', {n}), () => {
+          [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]];
+          drawRules();
+        });
+        up.disabled = !i;
+        const remove = button(uiLabel('group.pacRemove', {n}), () => {
+          rows.splice(i, 1);
+          drawRules();
+        });
+        const label = routeNames.get(row.group || row.action);
+        list.append(node('li', '', node('code', '', row.match), ' → ', label || uiLabel('group.pacStopped'),
+          node('div', 'button-row', up, remove)));
+        if (!label || row.action === 'block') return;
+        const key = row.group ? 'approved_group' : row.action === 'direct' ? 'approved_direct' : 'approved_local';
+        const value = row.group ? row.group + ':' + ports.get(row.group) : row.match;
+        if (checks.has(value)) return;
+        const check = node('input');
+        check.type = 'checkbox';
+        check.autocomplete = 'off';
+        check.addEventListener('change', reset);
+        checks.set(value, {check, key});
+        approvals.append(node('label', 'check-label', check, row.group ?
+          uiLabel('group.pacApprove') + ' · ' + label : uiLabel('group.pacOwn') + ' · ' + value));
+      });
+    }
+    async function validate(source, download = false) {
+      reset();
+      const seq = version;
+      try {
+        if (source.size > 131072) throw Error();
+        const raw = typeof source === 'string' ? source :
+          new TextDecoder('utf-8', {fatal:true}).decode(await source.arrayBuffer());
+        if (!live(seq)) return;
+        const reply = await send('pac-validate', {policy:raw});
+        if (!live(seq)) return;
+        if (download) {
+          await saveAsFallback(new Blob([JSON.stringify(reply.policy, null, 2) + '\n'],
+            {type:'application/json'}), 'workbench-routes.json');
+        } else {
+          rows = reply.policy.rules;
+          match.value = '';
+          route.value = 'block';
+          drawRules();
+        }
+      } catch { if (live(seq)) result.textContent = uiLabel('group.pacInvalid'); }
+    }
+    const add = button(uiLabel('group.pacAdd'), () => {
+      const row = {match:match.value.trim(), action:route.value};
+      if (ports.has(route.value)) Object.assign(row, {action:'group', group:route.value});
+      validate(JSON.stringify({schema:1, rules:[...rows, row]}));
+    });
+    file.addEventListener('change', () => {
+      const chosen = file.files[0];
+      file.value = '';
+      if (chosen) validate(chosen);
+    });
+    async function review(exporting) {
+      const fields = {policy:policy(), target:target.value.trim(), approved_group:[],
+        approved_direct:[], approved_local:[]};
+      if (exporting) fields.confirm = token;
+      reset();
+      const seq = version;
+      for (const [value, {check, key}] of checks) {
+        if (!check.checked) {
+          result.textContent = uiLabel('group.pacMissing');
+          check.focus();
+          return;
+        }
+        fields[key].push(value);
+      }
+      result.textContent = t('common.busy');
+      try {
+        const reply = await send(exporting ? 'pac-export' : 'pac-preview', fields);
+        if (!live(seq)) return;
+        const d = reply.decision;
+        const reason = d.rule ? uiLabel('group.policyRule', {n:d.rule}) : uiLabel('group.policyDefault');
+        const via = d.group ? routeNames.get(d.group) + ' · ' + policyDecision(d.group_policy) :
+          d.action === 'block' ? uiLabel('group.policyBlock') :
+          uiLabel(d.reason === 'approved_local' ? 'group.pacLocal' : 'group.pacDirect');
+        result.textContent = reason + ' · ' + via;
+        if (exporting) {
+          if (reply.confirm !== fields.confirm || typeof reply.pac !== 'string') throw Error();
+          await saveAsFallback(new Blob([reply.pac], {type:'application/x-ns-proxy-autoconfig'}),
+            'workbench-routes.pac');
+        } else {
+          token = reply.confirm;
+          save.disabled = !token;
+        }
+      } catch (error) {
+        if (live(seq)) result.textContent = uiLabel(['invalid_client_policy', 'invalid_target'].includes(error.code)
+          ? 'group.pacInvalid' : 'group.pacChanged');
+      }
+    }
+    panel.addEventListener('toggle', reset);
+    panel.append(node('p', 'hint', uiLabel('group.pacHint')), list,
+      node('div', 'field-grid two', field(uiLabel('group.pacMatch'), match), field(uiLabel('group.pacRoute'), route)),
+      node('div', 'button-row', add, button(uiLabel('group.pacJson'), () => validate(policy(), true))),
+      field(uiLabel('group.pacImport'), file), node('p', 'hint', uiLabel('group.pacPrivacy')), approvals,
+      field(uiLabel('group.pacTarget'), target), node('p', 'hint', uiLabel('group.pacSafety')),
+      node('div', 'button-row', button(uiLabel('group.pacTest'), () => review(false)), save), result);
+    drawRules();
+    return panel;
+  }
 
   async function exportGroups() {
     const endpoint = '/api/browser-groups';
