@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Spend less time on the first private check plan and the second filtered results page. Compare saved results with an explicit direct control and keep diagnostic presets consistent across HAR comparisons.
+- Open a measured UDP port in Desktop, manage an approved Webshare home plan, diagnose the latest subscription request and export reviewed client routes from the group editor.
+- Hold delivery during Wi-Fi login, recover a lost guest TUN with one approval, verify an employer-supplied PAC and migrate a trusted ProxyBroker queue script. Include per-platform validation status in package catalog reviews.
+
 - Reuse an unchanged collection when confirming a search plan. Index repeated filtered result pages by access scope. See later successes and recurring failures in the local results dialog.
 - Resume unfinished scheduled checks from an encrypted file after confirming the plan again. Retain origin-level Retry-After deadlines across API restarts.
 - Schedule private WireGuard profiles in Desktop. Offer a limited, opt-in SOCKS5 UDP port for one owned service and guarded recovery of GNOME proxy settings.

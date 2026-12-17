@@ -27,6 +27,7 @@ def _personal(app):
     with app.personal.lock:
         listener = app.personal.listener
         if (not app.personal.closed and listener and not listener._closed
+                and getattr(listener, '_udp_associate', None) is None
                 and listener.listen_host == '127.0.0.1' and not listener.lan
                 and listener.thread.is_alive() and listener.server.is_serving()
                 and not listener.revoked and not listener.phone_paused):

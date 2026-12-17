@@ -1262,6 +1262,7 @@ class ControlLimits:
     max_redirects: int = 2
     max_bytes: int = 64 * 1024
     user_agent: str = 'ProxyWorkbench-diagnostics'
+    request_profile: str | None = None
 
     def validate(self) -> None:
         if self.total_requests < 0:
@@ -1347,10 +1348,11 @@ def _default_control_check(probe: ControlProbe, limits: ControlLimits) -> dict[s
 
     limits_kw = dict(timeout=limits.per_check_timeout_s, follow_redirects=bool(limits.max_redirects))
     try:
-        with httpx.Client(trust_env=False, verify=True, limits=httpx.Limits(max_redirects=limits.max_redirects),
-                          **limits_kw) as client:
-            with client.stream('GET', probe.target, headers={'user-agent': limits.user_agent,
-                                                            'accept': '*/*'}) as response:
+        from .branding import merge_headers
+        headers = (merge_headers(limits.request_profile) if limits.request_profile
+                   else {'user-agent': limits.user_agent, 'accept': '*/*'})
+        with httpx.Client(trust_env=False, verify=True, max_redirects=limits.max_redirects, **limits_kw) as client:
+            with client.stream('GET', probe.target, headers=headers) as response:
                 outcome['status'] = response.status_code
                 if response.status_code == 429:
                     outcome['code'] = 'RATE_LIMITED'

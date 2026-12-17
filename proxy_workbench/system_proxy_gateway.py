@@ -157,6 +157,7 @@ def select(app, *, allow_public=False):
     try:
         _require(type(allow_public) is bool)
         choice = _Selection(app, not allow_public)
+        _require(not choice.personal or getattr(choice._runner, '_udp_associate', None) is None)
         choice.probe(choice.port)
         return choice
     except Exception:

@@ -11018,7 +11018,7 @@ def _cmd_diagnose(workbench, args, action):
     and `fixture_recipe` appeared in `tests/` and nowhere else, and the module's
     only use in the product was `diagnostics.classification(exc)`.  So a user
     asking "why did I get zero proxies" had a traceback and nothing else.  Every
-    action is a read; `bundle` writes a redacted file and says where.
+    report reads local data. Only an explicit control runs network checks.
     """
     from . import diagnostics
     if action in ('', 'funnel', 'zero', 'bundle'):
@@ -11057,8 +11057,15 @@ def _cmd_diagnose(workbench, args, action):
     if action == 'control':
         config = target_config(args, denylist=Denylist.empty()) if (args.url or args.config) else None
         targets = (config or {}).get('targets') or ()
-        verdict = diagnostics.check_control(targets=targets)
+        limits = diagnostics.ControlLimits(max_redirects=0, request_profile=(config or {}).get('request_profile'))
+        started = workbench.clock()
+        verdict = diagnostics.check_control(targets=targets, limits=limits)
+        finished = workbench.clock()
         body = verdict.to_dict()
+        if config:
+            from . import target_health_history
+            target_health_history.save_control(workbench.conn, config, args.profile_id, args.profile_revision,
+                                               body, started, finished)
         return emit(args, body, tr(
             f'Контроль: {body.get("state")} ({body.get("checked")} проверок, {body.get("code")})',
             f'control: {body.get("state")} ({body.get("checked")} checks, {body.get("code")})'))

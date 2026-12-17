@@ -46,6 +46,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** For [a separate direct control](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#pair-a-saved-direct-control), run `diagnose control` with the same profile and target settings soon after a finished job. This sends requests outside the proxy. The saved comparison can help distinguish a service failure from a problem on the selected path. Missing or conflicting evidence stays unknown.
+
+**Source checkout.** In [Webshare settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#run-a-home-plan-in-desktop), review your existing private home plan and the account in the system store. Confirm both the IP list and maintenance period before starting. Pausing ends the current run. Revocation also prevents that plan from being reused.
+
 **Source checkout.** In **Results → Local check failures**, select a finished job and choose [Check recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#local-job-failures) for one row. The timeline includes later checks of the same network path. A gap between observations cannot establish the length or cause of an outage.
 
 **Source checkout.** To [resume a scheduled check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-schedule.md#continuing-a-scheduled-check) from an encrypted file, unlock it and confirm the same accounts, profile and interval. If you required a trusted network, approve that restriction again. The saved service deadline still applies.
@@ -111,6 +115,12 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In [Device subscription updates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#diagnose-a-failed-update-on-android-or-iphone), use the last request number to check whether the device tried again. Correct a declared version only after checking it on the device. You can revoke one link separately. On Linux, [a Wi-Fi sign-in page](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) keeps delivery paused until connectivity returns and you approve it again.
+
+**Source checkout.** In the [group editor](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#export-from-desktop), review the client routes, check the selected group and confirm each direct destination. Import the PAC file into a compatible client. The PAC depends on the client and the current group port. Do not rely on it as a firewall.
+
+**Source checkout.** In [My proxies → SOCKS5 UDP for one service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#socks5-udp-for-one-service), select the approved account in your encrypted file. Confirm the application address and lifetime before the live measurement. The port carries only UDP. Stop it before changing the account.
+
 **Source checkout.** For [UDP to one service you own](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#relay-udp-to-one-application-on-your-own-server), use a separate personal SOCKS5 port and a verified echo service on that same IPv4 address. The client must supply its real UDP source port. This does not enable UDP for other applications automatically.
 
 **Source checkout.** On [Linux with GNOME](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
@@ -155,6 +165,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** For one signed GET to your service, [choose a named preset](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#named-request-presets) before comparing HAR files. Use the same page and request settings. For [an existing ProxyBroker script](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#run-an-existing-script), choose a trusted local script and a fresh export of your own results. The script runs with your normal Python permissions.
 
 **Source checkout.** A service pause on [your signed GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-response) survives a Desktop restart. Respect the local Retry-After header across pages of that service. When viewing [filtered results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list), keep the same filters to reuse the current index.
 

@@ -1078,6 +1078,8 @@ class App(SavedViewsMixin):
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
+        from .provider_allowlist_desktop import HomeMaintenance
+        self.home_maintenance = HomeMaintenance(self.personal)
         from .owner_fetch import OwnerFetch
         self.owner_fetch = OwnerFetch.configured(self.data)
         from .proposal_sample import Proposals
@@ -8015,6 +8017,8 @@ class App(SavedViewsMixin):
 
     def close(self):
         from . import network_trust_panel, host_vpn_panel
+        if getattr(self, "home_maintenance", None) is not None:
+            self.home_maintenance.close()
         host_vpn_panel.close(self)
         if getattr(self, '_wireguard_port', None) is not None:
             self._wireguard_port.close()
@@ -8128,6 +8132,7 @@ _OWNER_JSON_LIMITS = {
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
     '/api/personal/provider-reset-pages': 4096,
+    '/api/personal/provider-allowlist': 4096,
     '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
@@ -9059,6 +9064,10 @@ class Handler(BaseHTTPRequestHandler):
                     if self.app.vpn_preview is None:
                         return self.respond(404, dict(code='unavailable'))
                     result = self.app.vpn_preview.action(payload)
+                elif path == '/api/personal/provider-allowlist':
+                    if self.server.server_address[0] != '127.0.0.1':
+                        return self.respond(404, dict(code='disabled'))
+                    result = self.app.home_maintenance.action(payload)
                 elif path == '/api/personal/provider-replacement':
                     from . import provider_replacement
                     result = provider_replacement.desktop(self.app.data, payload)

@@ -220,12 +220,14 @@ def _profiles(payload):
 class Panel:
     def __init__(self, host):
         self.host = host
+        # Shutdown belongs to the original app even if Desktop has detached it.
+        self._app_mutex = host.app.mutex
         self.closed = False
         self.lock = threading.Lock()
         self.child = self.review = self.session = None
 
     def close(self):
-        with self.host.app.mutex:
+        with self._app_mutex:
             self.closed = True
             if self.child:
                 self.child.owner.close()

@@ -46,6 +46,10 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** Для [отдельной прямой проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#pair-a-saved-direct-control) вскоре после завершения задания запустите `diagnose control` с теми же настройками профиля и цели. Запросы пойдут напрямую. Сохранённое сравнение поможет отличить отказ сервиса от сбоя на выбранном пути. При нехватке или противоречии данных причина останется неизвестной.
+
+**Рабочая ветка.** В [настройках Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#run-a-home-plan-in-desktop) сверьте свой план домашних адресов и запись системного хранилища. Перед запуском подтвердите адреса и срок сопровождения. Пауза завершает текущий запуск. Отзыв также запрещает повторно использовать этот план.
+
 **Рабочая ветка.** В разделе **Результаты → Ошибки локальных проверок** выберите завершённое задание и нажмите [«Проверить восстановление»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#local-job-failures) в нужной строке. Видны и последующие проверки того же пути. Промежуток между проверками не доказывает длительность или причину сбоя.
 
 **Рабочая ветка.** Для [продолжения проверки по расписанию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-schedule.md#continuing-a-scheduled-check) откройте зашифрованный файл, выберите те же записи, профиль и интервал. Повторно подтвердите план и при необходимости требование доверенной сети. Срок ожидания сервиса сохраняется.
@@ -111,6 +115,12 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В [«Обновлениях подписок устройств»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#diagnose-a-failed-update-on-android-or-iphone) по номеру последнего запроса проверьте, повторило ли устройство попытку. Уточните версию на самом устройстве до исправления. Можно отозвать одну ссылку. На Linux при [требовании войти в Wi-Fi](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) выдача ждёт восстановления связи и вашего повторного согласия.
+
+**Рабочая ветка.** В [редакторе группы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#export-from-desktop) проверьте маршруты клиента, выбранную группу и каждое прямое назначение. Импортируйте PAC в совместимую программу. Работа PAC зависит от клиента и действующего порта группы. Файл не заменяет межсетевой экран.
+
+**Рабочая ветка.** В разделе [«Мои прокси → SOCKS5 UDP для одного сервиса»](personal.ru.md#socks5-udp-для-одного-сервиса) выберите одобренную запись в зашифрованном файле. Подтвердите адрес приложения и срок до измерения. Этот порт обслуживает только UDP. Перед сменой записи остановите его.
+
 **Рабочая ветка.** Для [UDP к своему сервису](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#relay-udp-to-one-application-on-your-own-server) используйте отдельный личный порт SOCKS5 и проверочный сервер на том же IPv4. Клиент должен указать свой реальный исходный порт UDP. У остальных приложений UDP автоматически не включится.
 
 **Рабочая ветка.** В [Linux с GNOME](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy-gnome.md#linux-desktop) запустите личный шлюз при выключенном системном прокси. Проверьте параметры перед подтверждением. Некоторые приложения могут их игнорировать. Не изменяйте настройки прокси во время сеанса.
@@ -155,6 +165,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Рабочая ветка.** Для подписанного GET к своему сервису [выберите именованный набор параметров](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#named-request-presets). Сравнивайте HAR одной страницы с одинаковыми настройками запроса. Для [переноса скрипта ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#run-an-existing-script) выберите доверенный локальный скрипт и свежую выгрузку своих результатов. Скрипт запускается с обычными правами Python.
 
 **Рабочая ветка.** Пауза [подписанного GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-response) сохраняется после перезапуска Desktop. Соблюдайте срок Retry-After для всех страниц этого сервиса. При [чтении результатов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list) сохраняйте фильтры, чтобы повторно использовать индекс.
 
