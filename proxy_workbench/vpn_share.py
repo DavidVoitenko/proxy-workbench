@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from collections import deque
+from dataclasses import dataclass
+import hmac
 import json
 import os
 import re
@@ -10,7 +12,8 @@ import threading
 from contextlib import suppress
 from http.server import ThreadingHTTPServer
 
-from . import phone_control, phone_control_page, route_policy, vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
+from . import device_usage, phone_control, phone_control_page, phone_control_port, route_policy, vpn_grants
+from . import vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
 from .vpn_reach import Reach
 from .vpn_exits import VpnError
 from .vpn_invites import Invitations, picture_payload
@@ -80,6 +83,66 @@ class _Server(ThreadingHTTPServer):
         pass
 
 
+@dataclass(slots=True)
+class _Claim:
+    at: float
+    monotonic: float
+    reply: str = 'waiting'
+
+
+def _port_report(owner, key, since):
+    """Only a measured local gateway bound to this grant can supply evidence."""
+    missing = dict(port='unknown', remaining=None, observed=False)
+    try:
+        usage = device_usage.DeviceUsageStore(owner._data, clock=owner._clock, read_only=True)
+        with usage._transaction(write=False) as conn:
+            now, rolled = usage._tick(conn, write=False)
+            policy = usage._evaluate_access(conn, key, now, rolled)
+            if (rolled or policy['grant_state'] != 'active' or policy['limit_source'] != 'measured'
+                    or policy['period'] not in device_usage.PERIODS):
+                return missing
+            if set(policy['reasons']) - {'budget_exhausted'}:
+                return dict(missing, port='restricted')
+            remaining = policy['remaining_bytes']
+            if remaining is not None and (type(remaining) is not int or not 0 <= remaining <= device_usage.MAX_BYTES):
+                return missing
+            # Sessions have second resolution. Exclude an ambiguous start in
+            # the activation second, failed transfers and unverified totals.
+            observed = conn.execute("""
+                SELECT 1 FROM sessions WHERE device_id=? AND source_kind='local_gateway'
+                AND state='settled' AND meter_id IS NOT NULL AND verified=1 AND counter_resets=0
+                AND started_at>? AND ended_at BETWEEN started_at AND ?
+                AND acc_requests>acc_errors AND acc_up+acc_down>acc_failed LIMIT 1
+            """, (key, since, now)).fetchone() is not None
+            opened = conn.execute("""
+                SELECT session_id,meter_id,started_at,verified,counter_resets FROM sessions
+                WHERE device_id=? AND source_kind='local_gateway' AND state='open' LIMIT 2
+            """, (key,)).fetchall()
+        state = 'exhausted' if remaining == 0 else 'unknown'
+        if opened:
+            # The ledger only settles at close. Never report a stale allowance
+            # for an open session whose live counters we cannot verify.
+            remaining = None
+            if len(opened) == 1:
+                listener = phone_control._bound_listener(owner._desk, key)
+                bound = owner._desk._listener_usage if listener else None
+                row = opened[0]
+                if bound and (bound.session, bound.meter) == (row['session_id'], row['meter_id']):
+                    budget = listener.gateway.traffic_budget
+                    device = budget.snapshot() if listener._device_only else budget.session_snapshot()
+                    remaining = device['remaining_bytes']
+                    state = 'exhausted' if remaining == 0 else phone_control_port.state(listener)
+                    counts = listener.gateway._traffic.billing_counts()
+                    if (since < row['started_at'] <= now and row['verified'] == 1
+                            and not row['counter_resets'] and counts['verified'] is True
+                            and counts['requests'] > counts['errors']
+                            and counts['bytes_up'] + counts['bytes_down'] > counts['failed_bytes']):
+                        observed = True
+        return dict(port=state or 'unknown', remaining=remaining, observed=observed)
+    except (OSError, ValueError, TypeError, LookupError, OverflowError):
+        return missing
+
+
 class DeviceShare:
     """One primary listener and up to two temporary proof-only listeners."""
 
@@ -95,6 +158,7 @@ class DeviceShare:
             self.ready = 'invalid'
         self._ledger = Invitations(clock=owner._clock, monotonic=owner._monotonic)
         self._shared = set()
+        self._claims = {}
         self._reach = Reach(clock=owner._clock, monotonic=owner._monotonic)
         self._reach_failures = deque(maxlen=vpn_subscription.FAIL_LIMIT)
         self._server = None
@@ -150,6 +214,7 @@ class DeviceShare:
                     break
 
     def _forget(self, key):
+        self._claims.pop(key, None)
         self.phone.forget(key)
         self._ledger.revoke(key)
         self._shared.discard(key)
@@ -193,6 +258,7 @@ class DeviceShare:
             for key in tuple(self._shared):
                 with suppress(VpnError):
                     self.owner.revoke(key)
+            self._claims.clear()
             self._shared.clear()
             self.phone.clear()
             self._ledger.clear()
@@ -364,11 +430,63 @@ class DeviceShare:
                 raise VpnError('denied') from None
             if peer is not None:
                 self.phone.claimed(key, peer)
+            self._claims[key] = _Claim(self.owner._clock(), self.owner._monotonic())
             self.owner._claimed(served)
             result = dict(url=self.settings.origin + '/sub/' + token, kind=kind)
             if pictures:
                 result['pictures'] = pictures
             return result
+
+    def delivery(self, key):
+        """Status for the authenticated desktop, independent of the page lifetime."""
+        with self.owner._lock:
+            served = next((item for item in self.owner._served.values() if item.grant_id == key), None)
+            if served is not None:
+                with suppress(VpnError, OSError, LookupError):
+                    return self._delivery(served)
+            return None
+
+    def _delivery(self, served):
+        owner = self.owner
+        key = served.grant_id
+        claim = self._claims.get(key)
+        if (owner._closed or not self.accepts(key) or claim is None or key not in owner._https_only
+                or not owner._permits_delivery() or not owner._desk.lock.acquire(blocking=False)):
+            raise VpnError('denied')
+        try:
+            report = _port_report(owner, key, claim.at)
+            # Recheck the live grant, identities and expiry after reading counters.
+            grant = owner._check_shared(served)
+            if not owner._permits_delivery():
+                raise VpnError('denied')
+            return dict(report, reply=claim.reply, expires_at=grant['expires_at'])
+        finally:
+            owner._desk.lock.release()
+
+    def _review(self, server, peer, body):
+        """The page may inspect its own claim for one minute, without a profile GET."""
+        owner = self.owner
+        if (server is None or self._server is not server or not self.settings.allows(peer)
+                or owner._limited() or set(body) != {'token'}
+                or type(body['token']) is not str or not vpn_grants._TOKEN.fullmatch(body['token'])):
+            raise VpnError('denied')
+        served = owner._served.get(vpn_subscription._digest(body['token']))
+        key = served.grant_id if served else None
+        claim = self._claims.get(key)
+        if (claim is None or not hmac.compare_digest(self.phone._peers.get(key, b''), self.phone._peer(key, peer))):
+            owner._fail()
+            raise VpnError('denied')
+
+        def valid():
+            return 0 <= owner._monotonic() - claim.monotonic < 60 and 0 <= owner._clock() - claim.at < 60
+
+        if not valid():
+            raise VpnError('denied')
+        self.settings.context()
+        report = self._delivery(served)
+        if not valid():
+            raise VpnError('denied')
+        return report
 
     def accepts(self, key):
         return key in self._shared and not self._stopping.is_set() and self._ledger.is_active(key)
@@ -431,6 +549,17 @@ def _handler(share):
                 return self._send(403)
             self._send(204)
 
+        def _reply(self, status, *args, **kwargs):
+            sent = super()._reply(status, *args, **kwargs)
+            # Called under the subscription lock for successful writes. Keep
+            # only the last result outside the invitation page's own GET.
+            if sent and status in (200, 304) and 'X-PWB-Invite-Check' not in self.headers:
+                token = vpn_subscription._PATH.fullmatch(self.path).group(1)
+                served = owner._served.get(vpn_subscription._digest(token))
+                if served and served.grant_id in share._claims:
+                    share._claims[served.grant_id].reply = 'sent' if status == 200 else 'unchanged'
+            return sent
+
         def do_GET(self):
             if (not self._addressed() or self.headers.get_all('Content-Length') not in (None, ['0'])
                     or 'Origin' in self.headers):
@@ -454,7 +583,7 @@ def _handler(share):
 
         def do_POST(self):
             allowed = (('/check/proof',) if self.server.proof_only else
-                       ('/claim', '/check/begin', '/check/finish', *phone_control.ROUTES))
+                       ('/claim', '/invite/status', '/check/begin', '/check/finish', *phone_control.ROUTES))
             if (not self._addressed() or self.path not in allowed
                     or self.headers.get_all('Origin') != [share.settings.origin]
                     or self.headers.get_all('Content-Type') != ['application/json']
@@ -478,6 +607,11 @@ def _handler(share):
                 else:
                     if any(name in self.headers for name in ('Cookie', 'Authorization', 'Proxy-Authorization')):
                         raise VpnError('denied')
+                    if self.path == '/invite/status':
+                        with owner._lock:
+                            result = share._review(self.server, self.client_address[0], body)
+                            return self._send(200, json.dumps(result).encode('ascii'),
+                                              'application/json; charset=utf-8')
                     if self.path in phone_control.ROUTES:
                         # Serialize the short response with desktop cancellation.
                         # A delayed reader cannot obtain a fresh proof afterwards.

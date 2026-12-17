@@ -342,6 +342,41 @@ Downloaded files can be edited. For enforcement by Workbench itself,
 accepts one current access. Traffic outside Workbench is outside this
 control. See the [Russian instructions and request examples](device-rules.md).
 
+## Allow exact DIRECT exceptions on a local subscription
+
+**DIRECT bypasses the proxy. The sites see your network’s public IP and
+DNS queries may use the local network.** Use only names you control.
+Workbench cannot check domain ownership.
+
+1. In **VPN setup**, choose Clash or sing-box, select one verified exit
+   per country for at least two countries and enable **Assign sites by exit
+   country**. Enter each country and exact domain on a separate line.
+   Keep at least one site per country. Add a line such as
+   `DIRECT own.invalid` for each exception. List subdomains separately.
+2. Check the preview and confirm trust in the exits. Set the lifetime
+   and check **Include DIRECT in this local subscription and every download
+   from its link**. Choose **Create local subscription**. Check the names
+   in every direct connection warning and confirm. Cancel to stop issuance.
+3. For **Change lifetime**, re-enter just the DIRECT names, one per line
+   in the original order, and confirm again. After an interruption,
+   reselect all original exits and re-enter the entire mapping, including
+   the DIRECT lines. Review the names again before replacing the link.
+   For a different mapping or exit set, issue a new link and revoke the old one.
+
+Every download rechecks the approved grant, exit countries and routes.
+UDP and unlisted sites remain blocked. A failing proxy never triggers
+DIRECT. Invitations, router exports, URI lists and Base64 do not support
+these exceptions. Revocation cannot change an imported copy.
+
+The [Desktop request example](country-routes.ru.md#пример-локального-запроса)
+uses `country_routes`. On `issue` and `restore-issue` with DIRECT, send
+`confirm_direct: true`, `confirm_direct_subscription: true` and
+`approved_direct` containing the exact lowercase names without trailing
+dots in rule order. On `renew`, send those three fields again with the
+grant ID, lifetime and regular confirmation. Omit the fields for profiles
+without exceptions. Active subscription status shows `grant.direct_routed`
+for these links and omits the names.
+
 ## Paid term and remaining local traffic
 
 A successful refresh, including a conditional `304`, can return two optional numeric headers. The server

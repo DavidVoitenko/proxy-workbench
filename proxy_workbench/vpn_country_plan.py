@@ -26,14 +26,16 @@ def _bindings(pool, keys):
 
 @dataclass(frozen=True, repr=False, slots=True)
 class CountryPlan:
-    # Persisted subscriptions use only codes and bindings. Direct approvals
-    # bind the exact normalized names for the duration of a one-shot export.
+    # Keep the approval in memory. Recovery and grant verification use digests.
     codes: tuple
     bindings: tuple
     approved_direct: tuple = ()
 
     def proof_bytes(self):
-        return json.dumps((self.codes, self.bindings), separators=(',', ':')).encode('ascii')
+        scope = (self.codes, self.bindings)
+        if self.approved_direct:
+            scope += (self.approved_direct,)
+        return json.dumps(scope, separators=(',', ':')).encode('ascii')
 
     def check(self, pool):
         if _bindings(pool, [key for key, _ in self.bindings]) != self.bindings:
@@ -65,7 +67,8 @@ class CountryPlan:
             return result
 
 
-def prepare(pool, selection, rows, *, subscription=False, approved_direct=(), confirm_direct=False):
+def prepare(pool, selection, rows, *, subscription=False, approved_direct=(), confirm_direct=False,
+            confirm_direct_subscription=False):
     """Validate the entire private mapping before requesting credentials."""
     if type(rows) is not list or not 1 <= len(rows) <= route_policy.MAX_RULES:
         raise VpnError('invalid_policy')
@@ -87,7 +90,7 @@ def prepare(pool, selection, rows, *, subscription=False, approved_direct=(), co
         codes.append(code)
     direct = tuple(name for name, code in domains.items() if code == 'DIRECT')
     if (confirm_direct is not bool(direct) or type(approved_direct) not in (tuple, list)
-            or tuple(approved_direct) != direct or (subscription and direct)):
+            or tuple(approved_direct) != direct or confirm_direct_subscription is not bool(subscription and direct)):
         raise VpnError('invalid_policy')
     keys = vpn_personal._selection(selection)
     # A single-access grant could be opened on a local listener, which

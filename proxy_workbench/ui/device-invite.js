@@ -29,6 +29,24 @@
       : 'The guide has no confirmed app for this format. Check compatibility with the owner or ask for a sing-box invitation.';
   }
 
+  // The desktop and the claim page render exactly the same evidence.
+  function inviteDelivery(report, message, lang) {
+    if (!report || !Number.isFinite(report.expires_at) || report.expires_at <= 0 ||
+        !['sent', 'unchanged', 'waiting'].includes(report.reply) ||
+        !['running', 'paused', 'stopped', 'unknown', 'exhausted', 'restricted'].includes(report.port)) {
+      return message('unavailable');
+    }
+    const until = new Date(report.expires_at * 1000).toLocaleString(lang);
+    const allowance = Number.isSafeInteger(report.remaining) && report.remaining >= 0
+      ? message('remaining') + ' ' + report.remaining.toLocaleString(lang) + '.'
+      : message('noBudget');
+    return [message(report.reply), message('active') + ' ' + until + '.', message(report.port),
+      allowance, message(report.observed === true ? 'observed' : 'unconfirmed'), message('scope')].join(' ');
+  }
+
+  window.pwbInviteDelivery = report => inviteDelivery(report, key => uiLabel('inviteDelivery.' + key),
+    document.documentElement.lang || 'en');
+
   // The recipient may speak a different language from the owner.
   const guides = {
     en: {
