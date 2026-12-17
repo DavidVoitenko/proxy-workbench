@@ -1,6 +1,7 @@
 """Bounded observations in the private desk's own SQLite index. No network or vault I/O."""
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 import hashlib
@@ -262,16 +263,19 @@ def _facts(raw):
 
 def country_evidence(event, facts):
     """Match the exact retained observation, never a provider or entry address."""
-    if event.status == 'passed' and event.family and event.origin.startswith('https://'):
+    if event.status == 'passed' and event.origin.startswith('https://'):
         saved = facts.get((event.at, event.task))
-        if saved and saved[2] and saved[2].country == event.country:
+        # A conflicting retry can revoke the family. Preserve a recorded
+        # disagreement so older country matches cannot take its place.
+        if (saved and saved[2] and saved[2].country == event.country
+                and (event.family or saved[2].status == 'conflict')):
             return saved[2]
     return None
 
 
 def exit_quality(event, facts):
     """Only use labels bound to this exact successful, measured HTTPS echo."""
-    if country_evidence(event, facts):
+    if event.family and country_evidence(event, facts):
         return facts[event.at, event.task][3]
     return None
 
@@ -362,12 +366,15 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
         if previous != event or prior[:3] != (reference, tunnel, evidence):
             # A failed retry cannot erase a measured disagreement. Conversely
             # a conflicting retry must not leave the original country usable.
-            unresolved = max((e for e in (prior[2], evidence) if e and not e.country),
-                             key=Evidence.tie_key, default=None) if previous.family else None
+            unresolved = max((e for e in (prior[2], evidence if previous.family else None) if e and not e.country),
+                             key=Evidence.tie_key, default=None)
             clear_country = previous.country and (prior[2] or unresolved)
-            if clear_country or previous.target_family:
+            clear_family = previous.family and previous.family != event.family
+            if clear_country or previous.target_family or clear_family:
                 rows = json.loads(raw)
                 row = rows[events.index(previous)]
+                if clear_family:
+                    row.pop()  # Legacy 7-field shape means no measured family.
                 if previous.target_family:
                     row[1] = previous.stored_origin.replace('[', '[0')
                 if clear_country:
@@ -575,6 +582,38 @@ def _stability_window(events, week, now):
                 failure_period_count=len(periods), failure_periods=periods[:MAX_FAILURE_PERIODS])
 
 
+def _update_ipv6(site, at, family, target_family, now):
+    """Track counts independently from the immediately preceding attempt."""
+    if 'ipv6' not in site and family != 6 and target_family != 6:
+        return
+    if 'ipv6' not in site:
+        site['ipv6'] = dict(exit_24h=0, exit_7d=0, target_24h=0, target_7d=0)
+    stats = site['ipv6']
+    for kind, version in (('exit', family), ('target', target_family)):
+        stats[f'previous_{kind}_at'] = site['checked_at'] if site.get(f'{kind}_family') == 6 else None
+        if version == 6:
+            stats[f'{kind}_7d'] += 1
+            stats[f'{kind}_24h'] += int(at >= now - DAY)
+
+
+def matches_ipv6(site, window, now, *, target, exit_required):
+    """Apply both requested conditions to the same latest one or two attempts."""
+    since = now - (DAY if window.endswith('_24h') else WEEK)
+    at = site['checked_at']
+    if site['status'] != 'passed' or not since <= at <= now:
+        return False
+    for kind, required in (('exit', exit_required), ('target', target)):
+        if not required:
+            continue
+        if site.get(f'{kind}_family') != 6:
+            return False
+        if window.startswith('two_'):
+            previous = site.get('ipv6', {}).get(f'previous_{kind}_at')
+            if previous is None or not since <= previous < at:
+                return False
+    return True
+
+
 def summary(conn, now=None, *, access_ids=None):
     """One current revision per private access, with no endpoint or credential data."""
     now = time.time() if now is None else now
@@ -585,6 +624,8 @@ def summary(conn, now=None, *, access_ids=None):
     for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in rows:
         day, week = _Totals(), _Totals()
         recent, sites = [], {}
+        events.sort(key=lambda event: event.at)
+        attempts = Counter((e.at, e.task) for e in events if e.at >= now - WEEK)
         for event in events:
             streak = _advance(event.status, streak)
             if event.status == 'passed':
@@ -602,10 +643,11 @@ def summary(conn, now=None, *, access_ids=None):
                 totals, site = sites[event.task]
                 totals.add(event, site=True)
                 reference, tunnel, _, _ = facts.get((event.at, event.task), (None, None, None, None))
-                target_family = event.target_family
-                if site.get('checked_at') == event.at or trimmed_at == event.at:
-                    reference = tunnel = target_family = None
-                site.update(status=event.status, checked_at=event.at, exit_family=event.family,
+                family, target_family = event.family, event.target_family
+                if attempts[event.at, event.task] > 1 or trimmed_at == event.at:
+                    reference = tunnel = family = target_family = None
+                _update_ipv6(site, event.at, family, target_family, now)
+                site.update(status=event.status, checked_at=event.at, exit_family=family,
                             origin=event.origin, target_family=target_family,
                             reference_status=reference, https_connect=tunnel)
                 if reference in ('matched', 'changed'):
@@ -626,12 +668,13 @@ def summary(conn, now=None, *, access_ids=None):
         for site in details:
             if site['reference_status']:
                 observations[key, rev, site['profile_id'], site['checked_at'], site['reference_status']] = site
-        reference = tunnel = evidence = None
+        reference = tunnel = evidence = family = None
         if (details and (len(events) < 2 or events[-2].at != events[-1].at)
                 and details[0]['checked_at'] == events[-1].at):
             reference, tunnel = details[0]['reference_status'], details[0]['https_connect']
             if trimmed_at != events[-1].at:
                 evidence = country_evidence(events[-1], facts)
+                family = events[-1].family
         result[key] = dict(revision=rev, first_seen=first, last_ok=last_ok,
                            reference_status=reference, https_connect=tunnel,
                            country_evidence=evidence._asdict() if evidence else None,
@@ -641,7 +684,7 @@ def summary(conn, now=None, *, access_ids=None):
                            success_7d=week_data['success_rate'], avg_latency_ms=week_data['avg_latency_ms'],
                            traffic_bytes_7d=week.traffic, recent_checks=len(recent), recent_passed=sum(recent),
                            score=score, failure_streak=streak, quarantined=streak >= 3,
-                           exit_family=events[-1].family if events and events[-1].at >= now - WEEK else None,
+                           exit_family=family,
                            truncated=trimmed_at is not None, trimmed_at=trimmed_at,
                            stable=(complete_recent and len(recent) >= 5 and score >= 80
                                    and streak == 0 and day.passed > 0),

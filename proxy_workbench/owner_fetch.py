@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import ipaddress
+import math
 import os
 import re
 import threading
@@ -13,7 +14,8 @@ import time
 
 import httpx
 
-from . import browser_check, clients, group_ports, owner_fetch_har, sourcedesk, web_bot_auth, web_bot_keys
+from . import browser_check, clients, group_ports, owner_fetch_har, owner_fetch_pause
+from . import sourcedesk, web_bot_auth, web_bot_keys
 
 
 MAX_BODY = 262144
@@ -25,7 +27,8 @@ _CLIENT_IP = 'x-workbench-client-ip'
 
 
 class OwnerFetchError(ValueError):
-    def __init__(self, code, *, attempts=None):
+    def __init__(self, code, *, attempts=None, retry_after=None):
+        self.retry_after = retry_after
         self.code = code
         self.attempts = attempts
         super().__init__(code)
@@ -215,18 +218,19 @@ class OwnerFetch:
     """Immutable operator inputs for one desktop instance. Nothing is written to app settings."""
 
     @classmethod
-    def configured(cls):
+    def configured(cls, data=None):
         values = [os.environ.get('PROXY_WORKBENCH_FETCH_' + field) for field in ('URL','GROUP','AGENT','KEY')]
         if not all(values):
             return None
         limit = os.environ.get('PROXY_WORKBENCH_FETCH_MAX_RETRIES')
-        return cls(*values, max_retries=int(limit) if limit in ('1', '2') else 0,
+        return cls(*values, data=data, max_retries=int(limit) if limit in ('1', '2') else 0,
                    token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256'),
                    allow_exit_ip=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_IP') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1')
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
-                 allow_har=False):
+                 allow_har=False, data=None):
+        self._data = data
         self._allow_har = allow_har is True
         self._url, self._group, self._agent, self._key = url, group, agent, key
         self._max_retries = max_retries if type(max_retries) is int and 0 <= max_retries <= _MAX_RETRIES else 0
@@ -242,13 +246,46 @@ class OwnerFetch:
         digest = hashlib.sha256(value.encode('ascii')).hexdigest()
         return hmac.compare_digest(self._token_hash, digest)
 
-    def _pause(self, headers):
+    def _deadline(self, origin, *, extend_to=0.0):
+        if self._data is None:
+            return extend_to
+        if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW'):
+            raise OwnerFetchError('signer_unavailable')
+        try:
+            return owner_fetch_pause.deadline(self._data, origin, extend_to=extend_to)
+        except (OSError, ValueError):
+            raise OwnerFetchError('pause_unavailable') from None
+
+    def _check_pause(self, origin):
+        until = self._deadline(origin)
+        tick = time.monotonic()
+        remaining = max(self._retry_at - tick, until - time.time())
+        if remaining > 0:
+            # Retain a monotonic floor even after restoring from disk.
+            self._retry_at = tick + remaining
+            raise OwnerFetchError('service_pause', retry_after=math.ceil(remaining))
+
+    def _pause(self, origin, headers):
         now = time.time()
         until = sourcedesk.retry_after_from_response(headers, now=now)
-        hold = max(60, until - now) if until is not None else 60
-        self._retry_at = time.monotonic() + hold
+        until = max(now + 60, until or 0)
+        # Keep the in-process guard even if the durable write fails.
+        tick = time.monotonic()
+        try:
+            until = self._deadline(origin, extend_to=until)
+        except OwnerFetchError as exc:
+            exc.retry_after = math.ceil(until - now)
+            raise
+        finally:
+            self._retry_at = max(self._retry_at, tick + (until - now))
+        return math.ceil(until - now)
 
     def submit(self, body, groups):
+        reply, _ = self.submit_http(body, groups)
+        return reply
+
+    def submit_http(self, body, groups):
+        """Keep the local Retry-After separate from the JSON body and private HAR."""
         if (type(body) is not dict or set(body) - {'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har'}
                 or type(body.get('record_har', False)) is not bool
                 or type(body.get('include_exit_ip', False)) is not bool
@@ -268,11 +305,10 @@ class OwnerFetch:
         if not self._lock.acquire(blocking=False):
             raise OwnerFetchError('busy')
         try:
-            if time.monotonic() < self._retry_at:
-                raise OwnerFetchError('service_pause')
             target, group, agent, key = self._url, self._group, self._agent, self._key
             token_hash = self._token_hash
             origin = _target(target)
+            self._check_pause(origin)
             manager = groups()
             country = body.get('country')
             bound = manager.fetch_binding(group, country=country)
@@ -282,9 +318,14 @@ class OwnerFetch:
             def current():
                 return manager.verify_listener_binding(bound)
 
+            retry_after = None
+
+            def pause(headers):
+                nonlocal retry_after
+                retry_after = self._pause(origin, headers)
+
             def reauthorize():
-                if time.monotonic() < self._retry_at:
-                    raise OwnerFetchError('service_pause')
+                self._check_pause(origin)
                 if (retries > self._max_retries or (include_exit_ip and not self._allow_exit_ip)
                         or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
                         or self._token_hash != token_hash):
@@ -298,7 +339,7 @@ class OwnerFetch:
             signer = web_bot_auth.Signer(web_bot_keys.load(key), agent=agent, origin=origin)
             capture = owner_fetch_har.Capture() if record_har else None
             try:
-                result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=self._pause,
+                result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
                                include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
                                _capture=capture)
             except OwnerFetchError as exc:
@@ -308,10 +349,10 @@ class OwnerFetch:
                     raise
                 _check_bound(current)
                 capture.finish()
-                return capture.document(exc.code)
+                return capture.document(exc.code), retry_after
             if not current():
                 raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
-            return capture.document() if capture is not None else result
+            return (capture.document() if capture is not None else result), retry_after
         except group_ports.GroupPortError:
             raise OwnerFetchError('group_unavailable') from None
         except (web_bot_auth.AuthError, web_bot_keys.KeyErrorWBA):

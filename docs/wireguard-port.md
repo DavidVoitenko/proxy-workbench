@@ -10,8 +10,9 @@ Other applications keep their usual network settings.
 ## Open one port in Desktop
 
 1. Start Desktop normally on macOS or Linux as an ordinary user. In
-   **Gateway → Private WireGuard port**, enter the full path to your private
-   `.conf` file, one authorized service such as `10.77.33.2:443` or
+   **Gateway → Private WireGuard port**, leave **Profile selection** on
+   **One profile** or [set a daily schedule](#schedule-profiles-in-desktop).
+   Enter the full path to your private `.conf` file, one authorized service such as `10.77.33.2:443` or
    `files.example.test=10.77.33.2:443`, and a lifetime of 1–86,400 seconds.
    Follow the profile requirements below and
    [install the pinned Mihomo core](vpn-distribution.md) in the Desktop
@@ -30,6 +31,29 @@ Other applications keep their usual network settings.
    **Check port** lets you find and stop it again. The password is available
    only in the opening tab until reload. To get a new password, close and
    reopen the port.
+
+## Schedule profiles in Desktop
+
+1. Under **Profile selection**, choose **Daily schedule** with two to eight
+   profiles. Enter the full path to each private `.conf` and a UTC start
+   time in `HH:MM` or `HH:MM:SS` format. Use different client keys. Enter
+   times in strictly increasing order. For example, with starts at `08:00`
+   and `18:30`, profile 2 covers midnight through 07:59:59 UTC.
+2. Enter one TCP service allowed by every profile and one lifetime for
+   the whole schedule. Select **Review port**. Check each file and its
+   start time, tick each row, and select **Open port** within one minute.
+   Use this mode only if you trust other processes on your account. The
+   [local control socket](#switch-profiles-on-one-port) has no separate
+   password.
+3. Desktop selects the profile due at launch. **Check port** shows the
+   current profile number in review order. The panel updates automatically
+   after a verified change. The port, account and temporary password stay
+   the same. Reconnect long-lived clients to move existing connections.
+   Opening another tab or checking the status cannot recover the password.
+4. The schedule stops when the lifetime ends, when Desktop exits or loses
+   ownership, or if any file changes or the selector cannot be verified.
+   Stop using the port if Desktop reports an error. Verify that the previous
+   process has stopped before reviewing another launch.
 
 ## Use the command line
 

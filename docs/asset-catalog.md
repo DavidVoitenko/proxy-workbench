@@ -2,10 +2,10 @@
 
 Use `asset-catalog` to distribute a numbered set of Workbench JSON files.
 `create` and `verify` work offline. `fetch` downloads the exact release you
-request into a private directory. Only an explicit `verify --install-profile`
-can import a gallery profile. These commands never activate filters, add a
-trusted key, contact addresses declared inside data files, import source lists
-or run checks.
+request into a private directory. Importing one gallery profile requires explicit
+confirmation in Desktop or `verify --install-profile` in the CLI.
+These commands never activate filters, add a trusted key, contact addresses
+declared inside data files, import source lists or run checks.
 
 ## Review a local release in Desktop
 
@@ -26,16 +26,37 @@ or run checks.
    rule counts or profile class. Any failed verification rejects the
    entire preview. Stop and check with the publisher on a mismatch.
 
-This is an offline review. Desktop does not store a trust decision,
-download files, visit listed addresses, run checks, import profiles or
-activate filters. The result covers the selected bytes at review time.
-Changing an input clears the report. Recheck before using a changed copy.
+Review works offline and leaves saved profiles unchanged. Desktop does
+not store a trust decision, download files, visit listed addresses, run
+checks or activate filters. The report covers the selected bytes at review
+time. Changing any input clears it.
 
 The browser may omit hidden files or empty directories and cannot prove
 that a selection is free of links. Use the CLI below to verify the folder
 on disk, for releases over 23 MiB total, or if your browser lacks folder
 selection. The Desktop limit leaves room for encoding within the local
 32 MiB request limit. Both interfaces enforce the per-file limits below.
+
+### Import one profile in Desktop
+
+1. If the verified release includes `profile.json`, select **Preview profile
+   import**. Check the profile name, maintainer label, target IDs and settings
+   digest against the file. The publisher signs the maintainer label. Verify
+   the maintainer independently before trusting the settings.
+2. Select **Import one profile** and confirm the name and digest in the
+   dialog within two minutes, before the release expires. Cancel to leave
+   the workspace unchanged. A new import preview supersedes the previous
+   one. Repeat verification if the preview expires or the files or local
+   profiles change.
+3. Check the saved profile ID and revision. Desktop checks the entire
+   release again and saves one profile in the current workspace in a
+   transaction. It can initialize the database on first import. The
+   current selection stays unchanged. All other assets stay in the folder.
+
+A matching or similar name, even an archived one, blocks the import.
+If a scan is running, wait for it to finish and start again. If the
+connection is interrupted after confirmation, check saved profiles
+before retrying.
 
 ## Fetch a release
 

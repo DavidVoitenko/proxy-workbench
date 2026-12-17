@@ -6,7 +6,7 @@
   const root = node('section', 'card');
   root.id = 'asset-review';
   gallery.after(root);
-  let revision = 0;
+  let revision = 0, expiry;
 
   function node(tag, name = '', ...items) {
     const element = document.createElement(tag);
@@ -32,6 +32,7 @@
   const header = control => node('div', 'card-title', node('h2', '', text('title')), control);
   function close() {
     ++revision;
+    clearTimeout(expiry);
     root.replaceChildren(header(button(text('open'), open)));
   }
 
@@ -58,6 +59,8 @@
     version_mismatch:'mismatch', catalog_mismatch:'mismatch', catalog_not_yet_valid:'lifetime',
     catalog_expired:'lifetime', invalid_asset:'damaged', asset_mismatch:'damaged',
     invalid_catalog:'damaged', invalid_catalog_lifetime:'damaged',
+    profile_database_unavailable:'busy', profile_conflict:'conflict', profile_rejected:'rejected',
+    install_plan_mismatch:'stale', changed_file:'stale', profile_unavailable:'stale',
   };
   function fail(code) { throw Object.assign(new Error(), {code}); }
   async function encode(file) {
@@ -82,12 +85,13 @@
 
   function open() {
     const key = input('file'), folder = input('file'), version = input('text'), pin = input('text');
-    const status = hint(''), output = node('div'), verify = button(text('verify'), review);
+    const status = hint(''), output = node('div'), verify = button(text('verify'), () => review('preview'));
     folder.setAttribute('webkitdirectory', '');
     version.inputMode = 'numeric';
     status.setAttribute('role', 'status');
     function clear() {
       ++revision;
+      clearTimeout(expiry);
       status.textContent = '';
       output.replaceChildren();
       verify.disabled = !(key.files.length && folder.files.length && version.value && pin.value);
@@ -100,10 +104,33 @@
       field('pin', pin), field('folder', folder), hint(text('limit')),
       node('div', 'button-row', verify), status, output);
 
-    async function review() {
+    function offer(data, request) {
+      const profile = data.profile;
+      const install = button(text('install'), () => {
+        if (revision !== request || install.disabled) return;
+        if (confirm(text('confirm') + '\n' + profile.name + '\n' + profile.digest)) {
+          review('install', data.ticket);
+        }
+      });
+      output.append(node('p', '', node('strong', '', profile.name), ' · ', profile.maintainer),
+        hint(text('targets') + ' · ' + profile.targets.join(', ')),
+        digest(text('profileDigest'), profile.digest), hint(text('details')), install);
+      expiry = setTimeout(() => {
+        if (revision !== request) return;
+        clear();
+        status.textContent = text('stale');
+      }, data.valid_seconds * 1000);
+    }
+
+    async function review(action, ticket) {
       clear();
       const request = revision, selected = key.files[0], files = [...folder.files];
-      const payload = {action:'preview', version:version.value.trim(), confirm_sha256:pin.value.trim(), files:{}};
+      const payload = {action, version:version.value.trim(), confirm_sha256:pin.value.trim(), files:{}};
+      const installing = action === 'install';
+      if (installing) {
+        Object.assign(payload, {confirm:true, ticket});
+        for (const field of [key, folder, version, pin]) field.disabled = true;
+      }
       verify.disabled = true;
       status.textContent = uiLabel('personal.working');
       try {
@@ -120,12 +147,29 @@
         const data = await api('/api/asset-review', payload, {timeoutMs:90000});
         if (revision !== request) return;
         if (!data?.ok) fail(data?.code);
+        if (installing) {
+          if (!data.applied || data.code !== 'profile_installed') fail();
+          status.textContent = text('installed', {id:data.profile_id, revision:data.profile_revision});
+          return;
+        }
         output.replaceChildren(report(data));
+        if (action === 'plan') {
+          offer(data, request);
+        } else if (data.assets.profile) {
+          output.append(button(text('plan'), () => {
+            if (request === revision) review('plan');
+          }));
+        }
         status.textContent = text('verified', {version:data.version, expiry:new Date(data.expires_at * 1000).toISOString()});
       } catch (error) {
-        if (revision === request) status.textContent = text(Object.hasOwn(errors, error?.code) ? errors[error.code] : 'failed');
+        if (revision === request) {
+          const fallback = installing ? 'unknown' : 'failed';
+          status.textContent = text(Object.hasOwn(errors, error?.code) ? errors[error.code] : fallback);
+        }
       } finally {
-        if (revision === request) verify.disabled = false;
+        if (revision === request) {
+          for (const field of [key, folder, version, pin, verify]) field.disabled = false;
+        }
       }
     }
   }

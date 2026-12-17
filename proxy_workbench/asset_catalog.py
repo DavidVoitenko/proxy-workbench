@@ -191,41 +191,61 @@ def _database_identity(path):
     return info.st_dev, info.st_ino, info.st_uid
 
 
-def _profile_import(args, raw, digest, unchanged):
+def _profile_import(args, raw, digest, unchanged, *, initialize=None):
     # Feed the exact authenticated bytes through the bundle's stricter screening.
     catalog = servicecatalog.load_catalog()
     source = gallery_bundle._parse_bundle([(Path('profile.json'), False, raw)], catalog)
     entry = source.items[0].entry
     profile_gallery.roundtrip(entry, catalog=catalog)
-    database = gallery_bundle._workbench_db(dist._local(args.db))
-    identity = _database_identity(database)
+    target = dist._local(args.db)
+    # Desktop can bootstrap its fixed database on explicit confirmation only.
+    # A missing database and an existing empty database are distinct plans.
+    fresh = initialize is not None and not os.path.lexists(target)
+    database = target if fresh else gallery_bundle._workbench_db(target)
+    if initialize is not None:
+        _require(database == target, 'profile_database_unavailable')
+    planned_identity = None if fresh else _database_identity(database)
+    identity = planned_identity
+
+    def plan(revision, confirmation):
+        _require(confirmation is not None, 'profile_conflict')
+        # The gallery confirmation covers the actual open path, profile rows and action.
+        pin = _sha(_json(dict(kind='proxy-workbench/asset-profile-install/v1',
+                              catalog_sha256=digest, gallery_sha256=confirmation, database=planned_identity)))
+        _require(args.install_profile is None or pin == args.install_profile, 'install_plan_mismatch')
+        return dict(code='profile_planned', applied=False, install_sha256=pin, local_revision=revision,
+                    profile=dict(kind='profile', id=entry.entry_id, entry_class=entry.entry_class,
+                                 maintainer=entry.maintainer, name=entry.name, digest=entry.digest,
+                                 targets=[target.id for target in entry.spec.targets]))
 
     def evaluate(conn):
         _require(identity == _database_identity(database), 'changed_file')
         db.assert_current(conn)
-        revision, _, _, items, confirmation = gallery_bundle._evaluate_plan(
+        revision, _, _, _, confirmation = gallery_bundle._evaluate_plan(
             conn, source, storage_mode='db', on_conflict='fail')
-        _require(confirmation is not None, 'profile_conflict')
-        # The gallery confirmation covers the actual open path, profile rows and action.
-        pin = _sha(_json(dict(kind='proxy-workbench/asset-profile-install/v1',
-                              catalog_sha256=digest, gallery_sha256=confirmation, database=identity)))
-        _require(args.install_profile is None or pin == args.install_profile, 'install_plan_mismatch')
-        return dict(code='profile_planned', applied=False, install_sha256=pin, local_revision=revision,
-                    profile=dict(kind='profile', id=entry.entry_id, entry_class=entry.entry_class,
-                                 maintainer=entry.maintainer, **items[0]['profile']))
+        return plan(revision, confirmation)
 
     # Do not open a writable connection for a stale confirmation or foreign database.
-    with closing(db.connect(database, read_only=True)) as reader:
-        reader.execute('BEGIN')
-        result = evaluate(reader)
-    _require(identity == _database_identity(database), 'changed_file')
+    if fresh:
+        empty = gallery_bundle.EMPTY_STORE_REVISION
+        result = plan(empty, gallery_bundle._plan_digest(source, str(database.resolve()), empty,
+                                                         'db', 'fail', ['create']))
+    else:
+        with closing(db.connect(database, read_only=True)) as reader:
+            reader.execute('BEGIN')
+            result = evaluate(reader)
+        _require(identity == _database_identity(database), 'changed_file')
     unchanged()
     if args.install_profile is None:
         return result
 
     # Repeat the decision under the writer lock. The single-entry catalog format
     # lets us recheck the complete release *before* committing the gallery import.
-    with closing(db.connect(database)) as conn, conn:
+    if fresh:
+        _require(not os.path.lexists(dist._local(database)), 'changed_file')
+    with (initialize() if fresh else closing(db.connect(database))) as conn, conn:
+        if fresh:
+            identity = _database_identity(database)
         conn.execute(f'PRAGMA busy_timeout={gallery_bundle.INSTALL_BUSY_TIMEOUT_MS}')
         conn.execute('BEGIN IMMEDIATE')
         result = evaluate(conn)
