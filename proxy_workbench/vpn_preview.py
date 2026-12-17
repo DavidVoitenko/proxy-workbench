@@ -452,9 +452,15 @@ class Preview:
             if self.desk.running or self.desk.sync.busy:
                 raise VpnError('busy')
             body = dict(body)
+            direct = {}
+            if 'approved_direct' in body or 'confirm_direct' in body:
+                if (action not in ('country-export', 'formats') or body.get('confirm_direct') is not True
+                        or type(body.get('approved_direct')) is not list or not body['approved_direct']):
+                    raise VpnError('invalid_policy')
+                direct = dict(approved_direct=body.pop('approved_direct'), confirm_direct=body.pop('confirm_direct'))
             policy, country_plan = vpn_country_plan.prepare(
                 pool, body.get('selection'), body.pop('country_routes'),
-                subscription=action in ('issue', 'restore-issue'))
+                subscription=action in ('issue', 'restore-issue'), **direct)
             body['destination_policy'] = policy
         elif action == 'country-export':
             raise VpnError('invalid_policy')

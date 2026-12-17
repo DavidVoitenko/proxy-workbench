@@ -420,7 +420,7 @@
   function siteList(restoring, changed, byCountry = false) {
     const field = node('textarea');
     field.rows = 3;
-    field.maxLength = 65536;
+    if (!byCountry) field.maxLength = 65536;
     field.autocomplete = 'off';
     field.spellcheck = false;
     field.placeholder = byCountry ? 'DE shop.example.test\nNL news.example.test' : 'service.example.test';
@@ -432,26 +432,27 @@
       node('span', '', title(byCountry ? 'countryInput' : 'domainInput')), field),
       hint(title(note)), feedback);
     if (!byCountry) box.append(hint(title('domainScope')));
-    field.addEventListener('input', () => {
-      feedback.textContent = '';
-      changed();
-    });
-    function policy() {
-      const rows = field.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const canDirect = byCountry && !restoring;
+    const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+    const valid = name => name.length <= 253 && name.includes('.') &&
+      name.split('.').every(part => label.test(part)) && !/\.(?:[0-9]+|0x[\da-f]+)$/.test(name);
+    function policy(quiet = false) {
+      // Do not truncate a pasted rule in the middle of a domain.
+      const rows = field.value.length > 256 * 264 ? [] :
+        field.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
       const codes = [];
       const names = rows.map(row => {
         if (byCountry) {
-          const pair = /^([a-zA-Z]{2})\s+([^\s]+)$/.exec(row);
-          if (!pair) return '';
+          const pair = /^([a-z]{2}|DIRECT)\s+(\S+)$/i.exec(row);
+          if (!pair || (!canDirect && pair[1].length > 2) || /[^\x00-\x7f]/.test(pair[2])) return '';
           codes.push(pair[1].toUpperCase());
           row = pair[2];
         }
         return row.toLowerCase().replace(/\.$/, '');
       });
-      const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
       if (!names.length || names.length > 256 || new Set(names).size !== names.length ||
-          names.some(name => name.length > 253 || !name.includes('.') ||
-            !name.split('.').every(part => label.test(part)) || /\.(?:[0-9]+|0x[\da-f]+)$/.test(name))) {
+          !names.every(valid)) {
+        if (quiet) return null;
         feedback.textContent = title(byCountry ? 'countryMismatch' : 'domainInvalid');
         field.focus();
         return null;
@@ -459,7 +460,59 @@
       if (byCountry) return names.map((domain, i) => ({domain, country:codes[i]}));
       return {schema:1, rules:names.map(match => ({match, action:'allow'}))};
     }
-    return {box, field, policy};
+    field.addEventListener('input', () => {
+      feedback.textContent = '';
+      changed();
+    });
+    if (!canDirect) return {box, field, policy};
+
+    const base = node('input'), sample = hint(''), preview = node('div');
+    Object.assign(base, {autocomplete:'off', spellcheck:false, placeholder:'site.invalid'});
+    preview.id = 'vpn-country-preview';
+    preview.setAttribute('role', 'status');
+    function preset() {
+      const domain = base.value.trim().toLowerCase().replace(/\.$/, '');
+      return /^[\x00-\x7f]+$/.test(base.value) && !domain.startsWith('www.') &&
+        valid(domain) && valid('www.' + domain) ? [domain, 'www.' + domain] : [];
+    }
+    const add = button(title('directAdd'), () => {
+      const names = preset(), previous = field.value;
+      if (!names.length) return;
+      field.value = [previous.trimEnd(), ...names.map(name => 'DIRECT ' + name)].filter(Boolean).join('\n');
+      if (!policy()) {
+        field.value = previous;
+        return;
+      }
+      base.value = '';
+      resetPreset();
+      field.dispatchEvent(new Event('input'));
+    });
+    function resetPreset() {
+      const names = preset();
+      add.disabled = !names.length;
+      sample.textContent = names.join(' · ') || (base.value ? title('domainInvalid') : '');
+    }
+    resetPreset();
+    base.addEventListener('input', () => {
+      resetPreset();
+      changed();
+    });
+    box.append(hint(title('directHint')), node('label', '', title('directDomain'), base), sample, add, preview);
+    function review() {
+      preview.replaceChildren();
+      const plan = policy(true);
+      if (!plan) return;
+      preview.append(node('strong', '', title('directPreview')));
+      for (const row of plan) preview.append(node('div', '', row.domain + ' → ' + row.country));
+      if (plan.some(row => row.country === 'DIRECT')) preview.append(node('strong', '', title('directExposure')));
+    }
+    field.addEventListener('input', review);
+    function clear() {
+      field.value = base.value = feedback.textContent = '';
+      resetPreset();
+      review();
+    }
+    return {box, field, policy, clear, direct:() => /^\s*DIRECT\s/im.test(field.value)};
   }
   function restoreHint(code) {
     switch (code) {
@@ -1145,7 +1198,8 @@
     function chooseRules(current, other, editor) {
       current.input.addEventListener('change', () => {
         other.input.checked = false;
-        sites.field.value = routes.field.value = '';
+        sites.field.value = '';
+        routes.clear();
         ruleArea.replaceChildren();
         if (current.input.checked) ruleArea.append(editor.box);
         policyChanged();
@@ -1203,17 +1257,18 @@
       if (!confirmed) udpPasswords.input.checked = false;
       const incompatible = (restrict.input.checked || byCountry.input.checked) && !portableRules();
       const single = byCountry.input.checked && selected.size < 2;
+      const direct = byCountry.input.checked && routes.direct();
       rank.disabled = keep.disabled = byCountry.input.checked || selected.size < 2;
       const hasApps = application.active();
       modeNote.textContent = hasApps ? uiLabel('appRules.separate') :
-        incompatible ? title('domainFormats') : single ? title('countryMinimum') : '';
+        incompatible ? title('domainFormats') : direct ? title('directFileOnly') : single ? title('countryMinimum') : '';
       download.disabled = !confirmed || incompatible || hasApps;
-      issue.disabled = download.disabled || single;
+      issue.disabled = download.disabled || single || direct;
       invite.disabled = status.share !== 'ready' || issue.disabled;
       application.update(selected.size === 1 ? selected.keys().next().value : null,
         !restrict.input.checked && !byCountry.input.checked && output.value === 'clash' && budget.value === '', confirmed);
       const home = routerTarget.value === 'homeproxy';
-      const blocked = home ? homeBlocker() : hasApps ? title('routerNoApps') : '';
+      const blocked = home ? homeBlocker() : hasApps ? title('routerNoApps') : direct ? title('directFileOnly') : '';
       homeConsent.input.disabled = !confirmed || !!blocked;
       routerSecrets.input.disabled = home && !confirmed;
       routerSave.disabled = !confirmed || !!blocked || (home && !homeConsent.input.checked);
@@ -1461,11 +1516,22 @@
         const rules = routes.policy();
         if (!rules) return;
         const countries = new Set(rules.map(row => row.country));
+        countries.delete('DIRECT');
         const codes = new Set([...selected.keys()].map(row => row.verified_country));
         if (codes.size !== selected.size || countries.size !== codes.size ||
             [...countries].some(code => !codes.has(code))) {
           message.textContent = title('countryMismatch');
           return;
+        }
+        const direct = rules.filter(row => row.country === 'DIRECT').map(row => row.domain);
+        if (direct.length) {
+          if (!['export', 'formats'].includes(action) ||
+              !confirm(title('directExposure') + '\n\n' + direct.join('\n') + '\n\n' + title('directConfirm'))) {
+            resetConsents();
+            return;
+          }
+          body.approved_direct = direct;
+          body.confirm_direct = true;
         }
         body.country_routes = rules;
         if (action === 'export') body.action = 'country-export';
