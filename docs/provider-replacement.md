@@ -159,3 +159,46 @@ overlapping periods, changed limits and reduced external usage are refused.
 A new period resets the local count and releases `kept` decisions. A recorded
 `submitted` address remains excluded across periods and credential changes.
 Carry any still outstanding external submissions into your next policy.
+
+## Follow up on submitted requests
+
+Keep the private policy used to record the requests. After a successful
+[provider refresh](provider-adapters.md), run
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --policy review.json --follow-up
+```
+
+This read-only CLI report works even after the period ends or a listed entry
+disappears. It reads the local system-store index without starting a refresh
+or a check. It includes every local `submitted` decision for that provider
+and period. It excludes `kept` decisions and external requests listed only
+in `already_submitted`. The latter still count through `prior_used`.
+
+Match `rows[].item` to the one-based position in the supplied `static` list.
+Each row has a decision time (`recorded_at`), a state and a reason. Check
+`last_sync` for the connected account's most recent successful refresh. All
+times are Unix seconds. The `counts` object totals these four states.
+
+| State | What the local evidence shows |
+| --- | --- |
+| `present` | The IP is still linked. Recovery is unverified. A changed access ID or revision gives `access_changed`, even if the new login passed a check. |
+| `missing` | The original entry is gone and the IP is absent from the current local managed list. Local deletions and omitted entries can also cause this result. |
+| `recovered` | The original access and revision remain. Every profile in the failure series passed within the last 15 minutes, strictly after submission and any conflicting check. |
+| `unknown` | Evidence is insufficient. Check the reason before drawing a conclusion. |
+
+For `sync_required`, check the clock and wait for a successful refresh
+strictly after the decision. For `account_unavailable`, check for errors
+and pending list reviews. Reconnecting creates a new connection, so
+`account_changed` prevents attribution to the old one. Ambiguous addresses,
+unavailable entries and incomplete lists can also prevent a match.
+New submissions save the connection identifier, refresh time and digests
+of the entry with its revision and the failing profiles in the private log.
+Older submissions without this context return `missing_context`. Their
+`item` is null, as it is for `policy_entry_changed` when the original ID and
+revision are absent from the policy.
+
+No state confirms a replacement, a charge or a refund. Verify these with
+the provider separately. Repeating the report never changes the log, frees
+a slot or makes an address eligible again. The reported `used` and
+`remaining` apply to the selected period only.
