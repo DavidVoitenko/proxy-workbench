@@ -227,13 +227,36 @@ Only a single printable Content-Type and Content-Language can be returned.
 Partial, compressed, oversized and truncated responses fail. The request
 does not follow redirects, forward caller credentials, execute page code or
 automatically switch addresses after a refusal. Non-2xx replies return
-only the site status with empty headers and body. A 429 or 503 pauses the
-route for at least 60 seconds. If the origin sends several `Retry-After`
-values, the latest valid deadline applies, even when a proxy combines them
-on one line. The reader accepts delays in seconds and HTTP dates. An
-interrupted body or an invalid value cannot cancel a valid pause. The
-pause lives in the running process. The signed transfer has an
+only the site status with empty headers and body. The signed transfer has an
 eight-second deadline after a separate local readiness check.
+
+## Wait after a service refusal
+
+If the site returns 429 or 503, wait at least 60 seconds. The desktop
+uses the latest valid `Retry-After` deadline, accepting delays in seconds
+and HTTP dates even when a proxy combines fields on one line. An interrupted
+body or a malformed field cannot cancel a valid pause.
+
+Read the desktop's **HTTP response header** `Retry-After`. It gives the
+wait in whole seconds, rounded up. It accompanies the initial HTTP 200
+report of the site's refusal, including a HAR, and any local HTTP 429
+with `{"code":"service_pause"}` while the pause lasts. A local refusal
+opens no tunnel. Nothing runs automatically when the wait ends.
+
+The pause survives a desktop restart with the same data folder. It
+applies to the HTTPS origin, so changing the page, group, key or exit
+does not clear it. Other origins and data folders have independent
+deadlines. The private `.owner-fetch` directory in the data folder stores
+a hash of the origin as the filename and an absolute expiry time as its
+contents. It stores no URL, exit IP, credentials or response headers.
+Keep the system clock accurate across restarts.
+
+If the desktop cannot read or save the pause safely, it returns HTTP 503
+with `{"code":"pause_unavailable"}`. Check free space and owner-only
+permissions on the directory and files. A write failure can occur after
+the site has received the GET. In that case, follow the returned
+`Retry-After` even if you restart. The running desktop still enforces the
+wait in memory, but a failed save cannot guarantee it after a restart.
 
 | Desktop response | Meaning |
 | --- | --- |
@@ -241,4 +264,4 @@ eight-second deadline after a separate local readiness check.
 | 403 / 404 | Authentication or scope refused, or feature disabled |
 | 409 | Busy, stopped, changed or mismatched group |
 | 429 | Local service pause, no request sent |
-| 502 / 503 / 504 | Transfer failed, signing key unavailable or timeout |
+| 502 / 503 / 504 | Transfer failed, signing key or pause storage unavailable, or timeout |
