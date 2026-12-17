@@ -1,4 +1,4 @@
-"""Check a personal listener, prepare changedetection.io or monitor one owned page with Crawl4AI."""
+"""Check a personal listener, prepare changedetection.io or monitor one owned page with Crawl4AI or Firecrawl."""
 from __future__ import annotations
 
 import argparse
@@ -139,9 +139,12 @@ def _parser():
                              help='Prepare the Linux Compose example in an empty private directory')
     destination.add_argument('--crawl4ai', action=_Once, metavar='HTTPS_URL',
                              help='Check one owned page with a local offline Crawl4AI worker on Linux')
+    destination.add_argument('--firecrawl', action=_Once, metavar='HTTPS_URL',
+                             help='Check one owned page with the offline Firecrawl Markdown converter on Linux')
     parser.add_argument('--confirm-owner', action=_Once, metavar='HOST', help='Repeat the hostname you operate')
     parser.add_argument('--owner-meta', action=_Once, help='Expected public proxy-workbench-owner meta value')
-    parser.add_argument('--baseline', action=_Once, metavar='SHA256', help='Previous Crawl4AI Markdown fingerprint')
+    parser.add_argument('--baseline', action=_Once, metavar='SHA256',
+                        help='Previous Markdown fingerprint from the same worker')
     parser.add_argument('--reuse-seconds', type=int, help='Minimum reuse delay (60 to 86400, default 300)')
     return parser
 
@@ -149,11 +152,12 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
-        if args.crawl4ai is not None:
+        if args.crawl4ai is not None or args.firecrawl is not None:
             from .change_monitor_crawl4ai import monitor
             if args.reuse_seconds is not None:
                 raise MonitorError('invalid_arguments')
-            result = monitor(args.crawl4ai, port=args.personal_port, confirmed=args.confirm_personal,
+            engine, url = ('firecrawl', args.firecrawl) if args.firecrawl is not None else ('crawl4ai', args.crawl4ai)
+            result = monitor(url, engine=engine, port=args.personal_port, confirmed=args.confirm_personal,
                              owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline)
         else:
             if any(value is not None for value in (args.confirm_owner, args.owner_meta, args.baseline)):
@@ -169,6 +173,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    # Use the same MonitorError class as the optional Crawl4AI module.
+    # Use the same MonitorError class as the optional page monitor.
     from .change_monitor import main as cli_main
     raise SystemExit(cli_main())

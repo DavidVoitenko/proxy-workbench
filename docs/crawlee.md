@@ -6,18 +6,73 @@ an in-memory request queue and a single operator-supplied DNS name. Each
 invocation makes one local `GET /status` and, when ready, one HTTPS
 `HEAD /health` on port 443. Only the HTTP status is returned.
 
-Start the [private gateway](clients.md) for your selected access. Keep it
-open for the entire check. Read the temporary port from the app and leave
-`PROXY_WORKBENCH_GATEWAY_TOKEN` unset. Export `PRIVATE_PORT` as that number
-and `MY_TEST_HOST` as the lowercase DNS name of a test service you own
-where `HEAD /health` is permitted. Supply the hostname alone, without a
-scheme, port, user information, path or query. Use a host whose name can
-appear in Crawlee logs.
+Use the lowercase DNS name of a test service you own where `HEAD /health`
+is permitted. Supply the hostname alone, without a scheme, port, user
+information, path or query. Use a host whose name can appear in Crawlee
+logs. Leave `PROXY_WORKBENCH_GATEWAY_TOKEN` unset. Keep the listener open
+for the entire check.
 
-The readiness check requires exactly one available exit. This count cannot
-authenticate the program listening on the port. Confirm the port in the
-app and start a new session if the listener changes. No credentials or
-control API key are needed.
+## Read the approved port from Desktop
+
+In a source checkout, use this mode from a trusted integration that already
+owns an authenticated Desktop session. Install the [Python](#python) or
+[JavaScript](#javascript) dependency below.
+
+1. Choose one checked access in **My proxies**. Issue a [metered grant for
+   this access](listener-usage.md) with a destination policy allowing just
+   the exact hostname of your service. Confirm the traffic allowance and
+   any provider charges before starting the private gateway for the grant.
+2. Keep the selected access ID (`acc_…`) from the owner's selection. Use the
+   Desktop server's verified loopback port and current owner token from
+   your host application. The token grants broad local control. Keep it in
+   memory and out of environment variables, logs, CLI arguments and Crawlee
+   settings. Desktop does not display this token. The separate `/v1` key
+   and browser tab credentials cannot be used here.
+3. Call one of the following functions in your async integration. Pass the
+   approved DNS name in `host`. One invocation is one session.
+
+```python
+from integrations.crawlee.monitor import monitor_from_desktop
+
+status = await monitor_from_desktop(
+    api_port=desktop_port, api_token=owner_token,
+    access_id=selected_access_id, owner_host=host,
+)
+```
+
+```js
+import { monitorFromDesktop } from './integrations/crawlee/monitor.mjs';
+
+const status = await monitorFromDesktop({
+    apiPort: desktopPort, apiToken: ownerToken,
+    accessId: selectedAccessId, ownerHost: host,
+});
+```
+
+The adapter sends `X-Workbench-Token` only to the supplied Desktop port on
+`127.0.0.1`. It reads `POST /api/developer-export` with
+`{"tool":"browser-use","gateway":"personal"}` to check the running listener
+and exact approved host. This reuses the [Desktop export](mcp-status.md#connect-a-local-ai-browser-to-one-metered-personal-port)
+without launching a browser or executing exported commands. It checks
+`POST /api/personal/listener-status` with `{}` for the same loopback URL,
+selected access ID and metered state. The adapter repeats both checks
+after gateway readiness and before CONNECT. A changed port, account,
+host list or lost approval stops the check. A failure never switches
+to the manual mode, another access or a public pool.
+
+These checks are snapshots. The API does not provide an atomic reservation
+through CONNECT. Use a trusted machine and stop the check if the app or
+listener restarts, even on the same port. A HEAD response reports only
+status and cannot distinguish a challenge page returning 200. No challenge
+is solved or retried.
+
+## Use a port from the interface
+
+Without an embedded Desktop session, start the [private gateway](clients.md)
+for your selected access. Export `PRIVATE_PORT` as its temporary port and
+`MY_TEST_HOST` as the approved DNS name. This manual mode needs no API token.
+It checks that one exit is available. You must verify the access and site
+permission yourself because the count cannot authenticate the listener.
 
 ## Python
 
@@ -88,7 +143,7 @@ before any network access. The Node test needs Node.js 24.5 or later.
 With both SDKs installed as above, run the integration tests separately.
 
 ```sh
-PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182
 ```
 
 A single loopback listener serves the gateway status, accepts CONNECT and
@@ -98,3 +153,9 @@ checks the same name four times in one process. The tests verify 204, 302,
 403 and 429, then confirm that two available exits stop the next call
 before CONNECT. No private gateway or environment values from the examples
 are needed for these tests.
+
+The Desktop tests add a second loopback port with the real HTTP handler
+and synthetic account and gateway selection. Both SDKs run the four status
+checks. A wrong owner token, changed port or account, revocation, stopped
+listener or extra approved host prevents CONNECT. The tests inspect the
+gateway and HTTPS headers for leaked owner credentials.

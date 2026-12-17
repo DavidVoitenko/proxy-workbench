@@ -1,4 +1,4 @@
-"""Private on-disk evidence for ranked HomeProxy exports."""
+"""Private on-disk evidence for ranked HomeProxy and Passwall2 exports."""
 from __future__ import annotations
 
 import hashlib
@@ -8,7 +8,7 @@ import re
 import time
 
 from . import route_policy
-from .router_profile import MAX_BYTES, MAX_SELECTION, _homeproxy, _homeproxy_entries, _homeproxy_report, _review
+from .router_profile import MAX_BYTES, MAX_SELECTION, _node_links, _node_entries, _node_report, _review
 from .vpn_exits import VpnError
 from .vpn_personal import MAX_AGE
 
@@ -82,16 +82,18 @@ def prepare(args, raw, source_info, evidence):
         if len(raw) > MAX_BYTES or raw.count(b'\n') > MAX_SELECTION:
             raise VpnError('invalid_limit')
         source = b''.join(line.partition(b'#')[0] + b'\n' for line in raw.removesuffix(b'\n').split(b'\n'))
-    entries = _homeproxy_entries(source, args.input_format)
+    entries = _node_entries(source, args.input_format, args.target)
     if len(entries) > MAX_SELECTION:
         raise VpnError('invalid_limit')
     # Validate *all* nodes before ranking, including collisions after password
     # removal. A future selection must never silently merge two accounts.
     if len({item.key for item in entries}) != len(entries):
-        raise VpnError('homeproxy_duplicate_node')
-    if source != raw and _homeproxy(entries, MAX_SELECTION, MAX_BYTES, True)[0] != raw:
+        raise VpnError(f'{args.target}_duplicate_node')
+    _, full = _node_links(entries, MAX_SELECTION, MAX_BYTES, args.include_credentials, target=args.target)
+    # The labelled input is always the Desktop HomeProxy file, even when
+    # a different importer needs additional fields in the output.
+    if source != raw and _node_links(entries, MAX_SELECTION, MAX_BYTES, True, target='homeproxy')[0] != raw:
         raise VpnError('invalid_profile')
-    _, full = _homeproxy(entries, MAX_SELECTION, MAX_BYTES, args.include_credentials)
     trim = len(entries) > args.max_exits or full['bytes'] > args.max_bytes or full['omitted']
     order = list(range(len(entries)))
     profile = None
@@ -105,8 +107,9 @@ def prepare(args, raw, source_info, evidence):
         deadline = source_info.st_mtime + MAX_AGE
         if not source_info.st_mtime <= time.time() < deadline:
             raise VpnError('snapshot_expired')
-    output, report = _homeproxy([entries[i] for i in order], args.max_exits, args.max_bytes, args.include_credentials)
-    _homeproxy_report(report, entries, order, args.max_exits, args.include_credentials)
+    output, report = _node_links([entries[i] for i in order], args.max_exits, args.max_bytes,
+                                 args.include_credentials, target=args.target)
+    _node_report(report, entries, order, args.max_exits, args.include_credentials)
     rows = (_review(raw)['proxies'] if args.input_format == 'clash' else
             [item.endpoint.url(item if item.username is not None else None) for item in entries])
     return output, report, rows, profile, deadline

@@ -15,7 +15,10 @@ from . import browser_check, http_outcomes, owned_chain, personal_reference
 from .change_monitor import MonitorError, prepare
 
 
-_IMAGE = 'localhost/workbench-crawl4ai:0.9.0'
+_IMAGES = {
+    'crawl4ai': 'localhost/workbench-crawl4ai:0.9.0',
+    'firecrawl': 'localhost/workbench-firecrawl:1af9901a5d61',
+}
 _LIMIT = 262144
 
 
@@ -91,11 +94,11 @@ async def _page(url, proxy):
             return bytes(body)
 
 
-def _fingerprint(body):
+def _fingerprint(body, engine):
     # No remote engine, host mounts, network, proxy credentials or retained logs.
     command = ['/usr/bin/podman', '--remote=false', 'run', '--rm', '-i', '--pull=never',
                '--network=none', '--http-proxy=false', '--log-driver=none', '--read-only',
-               '--cap-drop=all', '--security-opt=no-new-privileges', '--timeout=45', _IMAGE]
+               '--cap-drop=all', '--security-opt=no-new-privileges', '--timeout=45', _IMAGES[engine]]
     env = {k: os.environ[k] for k in ('HOME', 'USER', 'XDG_RUNTIME_DIR')
            if k in os.environ}
     env['PATH'] = '/usr/bin:/bin'
@@ -103,13 +106,15 @@ def _fingerprint(body):
         run = subprocess.run(command, input=body, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              env=env, timeout=60, check=True)
     except (OSError, subprocess.SubprocessError):
-        raise MonitorError('crawl4ai_unavailable') from None
+        raise MonitorError(f'{engine}_unavailable') from None
     if not re.fullmatch(rb'[a-f0-9]{64}\n', run.stdout):
         raise MonitorError('invalid_worker_result')
     return run.stdout[:-1].decode('ascii')
 
 
-def monitor(url, *, port, confirmed, owner, marker, baseline=None):
+def monitor(url, *, port, confirmed, owner, marker, baseline=None, engine='crawl4ai'):
+    if engine not in _IMAGES:
+        raise MonitorError('invalid_arguments')
     if sys.platform != 'linux' or os.geteuid() == 0:
         raise MonitorError('linux_non_root_required')
     if baseline is not None and (not isinstance(baseline, str) or not re.fullmatch('[a-f0-9]{64}', baseline)):
@@ -129,6 +134,6 @@ def monitor(url, *, port, confirmed, owner, marker, baseline=None):
     except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
         raise MonitorError('fetch_failed') from None
     _verify(body, marker)
-    digest = _fingerprint(body)
+    digest = _fingerprint(body, engine)
     return dict(ok=True, identity_verified=False, markdown_sha256=digest,
                 changed=None if baseline is None else not hmac.compare_digest(digest, baseline))
