@@ -343,12 +343,18 @@ def _stop(app, key):
     return dict(job_id=key, state=job.state)
 
 
-def _results(app, conn, job, *, now=None):
-    return _combined(app, conn, [job], now=now)
-
-
 def _combined(app, conn, chain, *, now=None):
-    job = chain[-1]
+    return _results(app, conn, chain[-1], now=now, history=chain)
+
+
+def _results(app, conn, job, *, now=None, history=None, want=None):
+    """The caller validates each queue in history against the same approved scope."""
+    flags = job.scope.filters
+    if want is None:
+        want = flags['want']
+    _integer(want, 1000)
+    if (history is not None and not conn.in_transaction) or job.collection_id != job.scope.collection_id:
+        raise Refusal('changed')
     if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                         (job.collection_id,)).fetchone():
         raise Refusal('changed')
@@ -359,25 +365,33 @@ def _combined(app, conn, chain, *, now=None):
         raise Refusal('changed')
     config, named, _ = jobrunner._scan_config(wb, raw)
     minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
-    flags = job.scope.filters
     countries = flags['countries']
     geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
     # Both the Desktop reader and API hold a single read snapshot. Page the
     # finished queue without retaining every matching address in Python.
     desktop_read = flags.get('desktop_find') is True and flags.get('no_sources') is True
-    if conn.in_transaction and (desktop_read or (flags.get('find_request') and now is not None)):
+    if conn.in_transaction and (history is not None or desktop_read or (flags.get('find_request') and now is not None)):
         from . import private_matches
         now = time.time() if now is None else now
-        accepted = (item for queue in chain for item in
-                    private_matches.accepted(wb, queue, config, minimum, now, geo))
+        queues = (job,) if history is None else history
+        accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want)
     else:
         _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                                owned_only=True, finished_job=job)
         now = time.time() if now is None else now
         accepted = quick_find._accepted(wb, job, selected, config, minimum, now)
-    items = heapq.nsmallest(flags['want'], accepted, key=lambda item: (not item['reused'], item['proxy']))
-    return dict(items=items, as_of=now, found=len(items), missing=max(0, flags['want'] - len(items)),
+    items = heapq.nsmallest(want, accepted, key=lambda item: (not item['reused'], item['proxy']))
+    return dict(items=items, as_of=now, found=len(items), missing=want - len(items),
                 reused=sum(item['reused'] for item in items))
+
+
+def _current(result, at):
+    # A slow snapshot can outlive an observation. Also fail closed on clock rollback.
+    items = [item for item in result['items'] if result['as_of'] <= at < item['valid_until']]
+    want = result['found'] + result['missing']
+    result.update(items=items, as_of=at, found=len(items), missing=want - len(items),
+                  reused=sum(item['reused'] for item in items))
+    return result
 
 
 def _read(app, key, *, result):
@@ -433,10 +447,7 @@ def _read(app, key, *, result):
                 except Refusal:
                     # Changed rights can preclude more checks while other results remain usable.
                     pass
-            at = time.time()
-            items = [item for item in report['items'] if report['as_of'] <= at < item['valid_until']]
-            report.update(items=items, as_of=at, found=len(items), missing=target - len(items),
-                          reused=sum(item['reused'] for item in items))
+            _current(report, time.time())
             if report['found'] < min(target, found):
                 report['reason'] = 'expired'
         return report

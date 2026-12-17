@@ -286,12 +286,19 @@ account stops the job before new probes. Review the saved job instead of
 submitting the same continuation again.
 
 Progress refers to the new queue. With `read.results.detail`, `matches`
-includes current results from this job and all its predecessors. Their
-original expiry times still apply. The previous job can have only one
-successor. After a lost response, replay the identical confirmation with
-its original key. A stale job ID, changed collection or policy, exhausted
-budget, service refusal, met goal or empty next queue prevents continuation
-(HTTP 409). Earlier runs without the saved approval cannot be continued.
+includes current results from this job and all its predecessors. Each
+request uses one database snapshot, resolves the saved profile once and
+loads the local GeoIP file once if country filtering needs it. Reused
+matches come first, then new ones, in address order within each group.
+Each queue keeps its approved goal and the combined list is capped at
+the original `want`. Results that expire during selection drop out of the
+list and its counts. Request `matches` again to refresh a short list.
+
+The previous job can have only one successor. After a lost response,
+replay the identical confirmation with its original key. A stale job ID,
+changed collection or policy, exhausted budget, service refusal, met goal
+or empty next queue prevents continuation (HTTP 409). Earlier runs without
+the saved approval cannot be continued.
 
 ### Checking only an existing collection
 

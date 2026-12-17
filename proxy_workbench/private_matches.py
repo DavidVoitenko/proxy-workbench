@@ -1,6 +1,7 @@
 """Read the completed part of a private search in a Desktop or API job snapshot."""
 from __future__ import annotations
 
+import heapq
 from itertools import islice
 
 from . import core, db, proxytool as engine, quick_find
@@ -29,10 +30,10 @@ _KEEP_POSSIBLY_REUSED = """
              ELSE 1 END"""
 
 
-def _members(conn, job, geo):
+def _member_query(conn, job, geo):
     flags = job.scope.filters
     conditions = [quick_find._owned_member_sql(conn)]
-    params = [job.id, job.collection_id]
+    params = [job.collection_id]
     countries = flags['countries']
     if countries:
         # Legacy values need Python strip/upper and possibly a GeoIP lookup.
@@ -47,7 +48,7 @@ def _members(conn, job, geo):
         params.extend(scheme + '://*' for scheme in schemes)
     # Drive the query from the job even when it covers a tiny fraction of
     # the collection. Sort only identities and country codes, never payloads.
-    return conn.execute(f"""
+    return f"""
         SELECT j.endpoint_id,e.canonical,c.country,j.observation_id
         FROM job_item j
         CROSS JOIN endpoints e ON e.id=j.endpoint_id
@@ -55,18 +56,17 @@ def _members(conn, job, geo):
         CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id
         WHERE j.job_id=? AND j.state IN ('done','partial')
           AND m.collection_id=? AND {' AND '.join(conditions)}
-        ORDER BY e.canonical""", params)
+        ORDER BY e.canonical""", params
 
 
-def _windows(conn, job, geo, now, filled):
-    rows = _members(conn, job, geo)
+def _windows(conn, job, geo, now, filled, rows, current):
     flags = job.scope.filters
     key = (job.profile_id, job.profile_revision, engine.PUBLIC_ACCESS_ID)
     verdict = ''
     deadline = ()
     # Only current schemas have exactly one measurement per endpoint and key.
     # Older schemas need the usual full recency comparison across jobs.
-    if tuple(db.primary_key(conn, 'results')) == db.RESULTS_KEY:
+    if current:
         verdict = engine._KEEP_POSSIBLY_FRESH + _KEEP_POSSIBLY_PASSING
         deadline = (now - 1,)
     previous = None
@@ -101,18 +101,31 @@ def _windows(conn, job, geo, now, filled):
             yield selected, (','.join('?' * len(endpoints)), endpoints)
 
 
-def accepted(wb, job, config, minimum, now, geo):
-    """Keep the caller's read transaction open across all measurement windows."""
+def accepted(wb, job, queues, config, minimum, now, geo, want):
+    """Share only request-local policy and schema checks across verified queues."""
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
     policy, denylist = quick_find._policy(wb, config, minimum)
-    want = job.scope.filters['want']
-    count = reused = 0
-    for selected, window in _windows(wb.conn, job, geo, now, lambda: count >= want):
-        for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, job.id):
-            count += 1
-            reused += row['reused']
-            yield row
-        # The final order is reused first, then address. Within a batch
-        # measurements arrive by endpoint ID, so always finish that batch.
-        if reused >= want:
-            break
+    query, params = _member_query(wb.conn, job, geo)
+    current = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
+
+    def admitted(queue, limit):
+        count = reused = 0
+        rows = wb.conn.execute(query, (queue.id, *params))
+        for selected, window in _windows(wb.conn, queue, geo, now, lambda: count >= limit, rows, current):
+            for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id):
+                count += 1
+                reused += row['reused']
+                yield row
+            # Reused results come first. Always complete the last address
+            # window because measurements within it arrive by endpoint ID.
+            if reused >= limit:
+                break
+
+    for queue in queues:
+        limit = queue.scope.filters['want']
+        rows = admitted(queue, limit)
+        # A successor may have been approved only for the remaining shortfall.
+        # Applying the global limit already covers all full-size queues.
+        if limit < want:
+            rows = heapq.nsmallest(limit, rows, key=lambda item: (not item['reused'], item['proxy']))
+        yield from rows

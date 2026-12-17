@@ -1,7 +1,6 @@
 """One successor per confirmed private queue, with a shared worker allowance."""
 from __future__ import annotations
 
-import heapq
 import math
 import time
 
@@ -20,46 +19,54 @@ def _marker(store, key):
 
 def _chain(store, job, marker):
     """Walk only reciprocal links in the same private scope, newest first."""
-    seen = set()
-    binding = marker['binding']
+    head = job.id
     scope = job.scope
+    identity = scope.collection_id, scope.profile_id, scope.profile_revision
+    binding, want = marker.get('binding'), marker.get('want')
+    if not binding or type(want) is not int or not 1 <= want <= 1000:
+        raise conflict()
     while True:
-        if (job.id in seen or job.kind != 'run' or not job.scope.filters.get('find_request')
-                or job.scope.filters.get('no_sources') is not True
-                or job.collection_id != scope.collection_id or job.profile_id != scope.profile_id
-                or job.profile_revision != scope.profile_revision or job.scope.profile_digest != scope.profile_digest
-                or marker.get('binding') != binding or marker.get('queue') != job.input_digest):
+        current = job.scope
+        flags = current.filters
+        if (job.kind != 'run' or not flags.get('find_request') or flags.get('no_sources') is not True
+                or (job.collection_id, job.profile_id, job.profile_revision) != identity
+                or (current.collection_id, current.profile_id, current.profile_revision) != identity
+                or current.profile_digest != scope.profile_digest
+                or flags.get('countries') != scope.filters.get('countries')
+                or flags.get('protocol') != scope.filters.get('protocol')):
             raise conflict()
-        seen.add(job.id)
+        if (type(flags.get('want')) is not int or not 1 <= flags['want'] <= want
+                or flags.get('find_parent') != marker.get('previous')
+                or marker.get('binding') != binding or marker.get('queue') != job.input_digest
+                or marker.get('want') != want):
+            raise conflict()
         yield job
         if 'previous' not in marker:
             return
         child = job.id
         job = store.job(marker['previous'])
         marker = _marker(store, job.id)
-        if marker.get('next') != child:
+        # Each parent has exactly one reciprocal next link in this snapshot.
+        # A cycle could only re-enter at the head, not at an interior node
+        # (which would need two different children).
+        if job.id == head or marker.get('next') != child:
             raise conflict()
-
-
-def _results(app, store, history, now, want):
-    def admitted():
-        for queue in history:
-            yield from collection_find._results(app, store._conn, queue, now=now)['items']
-
-    items = heapq.nsmallest(want, admitted(), key=lambda row: (not row['reused'], row['proxy']))
-    return dict(items=items, as_of=now, found=len(items), missing=want - len(items),
-                reused=sum(item['reused'] for item in items))
 
 
 def matches(service, store, job):
     now = service.clock()
     marker = _marker(store, job.id)
-    if 'previous' not in marker:
-        return collection_find._results(service, store._conn, job, now=now)
     try:
-        return _results(service, store, _chain(store, job, marker), now, marker['want'])
+        if 'previous' in marker:
+            result = collection_find._results(service, store._conn, job, now=now,
+                                              history=_chain(store, job, marker), want=marker.get('want'))
+        elif job.scope.filters.get('find_parent') is not None:
+            raise conflict()
+        else:
+            result = collection_find._results(service, store._conn, job, now=now)
     except jobs.JobNotFound:
         raise conflict() from None
+    return collection_find._current(result, service.clock())
 
 
 def _cost(store, job, limits):
@@ -120,24 +127,29 @@ def previous(wb, key, args, binding, limits, now, deadline):
         marker = _marker(store, key)
         if 'next' in marker or marker.get('binding') != binding or marker.get('want') != args.want:
             raise conflict()
-        history = []
+        offset = 0
         spent = _cost(store, job, limits)
         require_handoff(store, job, store.checkpoint(job.id, 'execution')['state'])
-        for queue in _chain(store, job, marker):
-            if time.monotonic() >= deadline:
-                raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
-            if queue.state != 'succeeded' or store.unfinished(queue.id):
-                raise conflict()
-            rows = wb.conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
-                                      FROM job_item WHERE job_id=? ORDER BY rowid""", (queue.id,))
-            digest, size = jobs._digest_rows('run', queue.scope, (tuple(row) for row in rows))
-            if digest != queue.input_digest or size != limits['max_items']:
-                raise conflict()
-            history.append(queue)
-        items = _results(wb, store, history, now, args.want)['items']
+
+        def verified():
+            nonlocal offset
+            for queue in _chain(store, job, marker):
+                if time.monotonic() >= deadline:
+                    raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+                if queue.state != 'succeeded' or store.unfinished(queue.id):
+                    raise conflict()
+                rows = wb.conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
+                                          FROM job_item WHERE job_id=? ORDER BY rowid""", (queue.id,))
+                digest, size = jobs._digest_rows('run', queue.scope, (tuple(row) for row in rows))
+                if digest != queue.input_digest or size != limits['max_items']:
+                    raise conflict()
+                offset += size
+                yield queue
+
+        items = collection_find._results(wb, store._conn, job, now=now, history=verified(), want=args.want)['items']
         if len(items) >= args.want:
             raise conflict()
-        return marker, len(history) * limits['max_items'], items, spent
+        return marker, offset, items, spent
     except jobs.JobNotFound:
         raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
 
