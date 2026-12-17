@@ -136,6 +136,47 @@ and retain the IPv4 prefix used in provider reports. The profile identifier
 still distinguishes different targets. Older events are masked on read.
 Saving a named profile separately keeps the URL required to repeat the check.
 
+## Compare IPv4 and IPv6
+
+In **My proxies**, mark the rows to compare. Choose **Compare IPv4 and IPv6**
+and pick two saved profiles by the short codes shown beside their names.
+Choose **Latest check in 24 hours** or **Latest check in 7 days**, then
+**Compare saved checks**. The report uses only local history. You can save
+profiles for checks you already ran with the same URLs and rules.
+
+Choose two public HTTPS addresses for the same service, first IPv4 and
+then IPv6. Their effective ports, paths and response rules must match.
+You decide whether the addresses serve equivalent content. A hostname
+cannot establish the target family. An IPv4-mapped IPv6 address counts
+as IPv4.
+
+Each column shows the latest retained attempt for that profile and access
+revision. A pass confirms the target family. The exit family comes only
+from that attempt’s HTTPS echo and may differ or be unknown. A proxy
+connection or login failure and a site refusal or response mismatch both
+fail the check. Neither proves a general lack of IPv6 or IPv4 support.
+
+* A paired verdict requires definite results at most one hour apart.
+  Attempts farther apart remain visible with their times.
+* **Only IPv4 checked** or **Only IPv6 checked** means only one profile
+  has an attempt in the retained window. Read its column to see the result.
+* An inconclusive, conflicting or partially discarded latest attempt
+  cannot establish a pass or failure. An earlier success cannot replace it.
+  Incomplete history can hide older attempts.
+
+**Refresh and download JSON** reads the selected rows again. Reopen the
+list and select again if an access was replaced or its store closed.
+The file contains row numbers, outcomes, times and measured exit families.
+It omits proxy and target addresses, profile names, identifiers and
+credentials. The row numbers refer to the displayed list at download time.
+
+The local `POST /api/personal/family-report` accepts `ids`, matching
+`expected_accesses` pairs of storage and revision in the same order,
+`ipv4_profile` and `ipv6_profile` (full saved profile IDs) and `window`
+(`24h` or `7d`). It returns `counts` by verdict and `rows` in selection
+order. Each `position` starts at one. The desktop adds `list_row` to
+the download. Times are Unix seconds.
+
 ## Local labels for the last measured exit
 
 Enable exit lookup on an authorized HTTPS target that returns one public
