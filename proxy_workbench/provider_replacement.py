@@ -632,6 +632,14 @@ def desktop(data: Path, payload):
                      and isinstance(payload['source'], str) and payload['source'] in provider_sync.LABELS
                      and _valid_period(payload['period_start'], payload['period_end']), 'invalid_request')
             return _archive(data, (payload['source'], payload['period_start'], payload['period_end']))
+        if action == 'reconcile':
+            _require(set(payload) == {'action', 'match'}, 'invalid_request')
+            return _reconcile(data, payload['match'], None)
+        if action == 'confirm-replacement':
+            _require(set(payload) == {'action', 'match', 'revision', 'confirm'} and payload['confirm'] is True
+                     and isinstance(payload['revision'], str) and re.fullmatch('[a-f0-9]{64}', payload['revision']),
+                     'invalid_request')
+            return _reconcile(data, payload['match'], payload['revision'])
         if action in ('preview', 'follow-up'):
             _require(set(payload) == {'action', 'policy'}, 'invalid_request')
             return _run(data, _validate(payload['policy']), follow_up=action == 'follow-up', desktop_view=True)

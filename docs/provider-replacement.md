@@ -89,6 +89,33 @@ recorded requests** in the review form to match requests to addresses.
 Enter the original entries, profiles, dates, limit and external usage. Use
 **Request history** if the form shows a dash because a revision is gone.
 
+### Match a completed replacement in Desktop
+
+1. Verify the exact request and new address with the provider separately.
+   Refresh the same connection in **Providers**. After that sync, check the
+   new entry on every owned profile that failed in the original series.
+   Complete the checks and save the match within 15 minutes of the sync.
+2. In [Request history](#follow-up-in-desktop), choose the original provider
+   and period, then **Check saved list**. Find the request by its local code.
+   Choose **Match new entry** on the missing row. An existing match is final.
+3. Select the exact address and revision under **New entry**, then choose
+   **Preview match**. Workbench lists available system-store entries managed
+   by the selected provider. It rechecks the connection, original inventory,
+   entry revision and saved checks using the [same rules as the CLI](#match-a-completed-replacement-in-the-cli).
+   Compare the sync time, IP counts and provider row ID change with your
+   records. If several addresses changed, verify each pair independently.
+   Changing the selection clears the preview.
+4. After all required checks pass, choose **Save local match**. Confirm the
+   provider, request code, new address and revision. Cancel if unsure.
+   Saving refreshes the history. If the reply is lost or the data changes,
+   choose **Check saved list** again before retrying.
+
+The local receipt appears in both history and follow-up. It shows the
+match and sync times in UTC and records that checks passed at the time.
+The original row still describes the old IP. Matching sends nothing to the
+provider, leaves the allowance unchanged and cannot verify current health
+or billing.
+
 ## Prepare a private policy
 
 For the CLI, put the same choices in a local file.
