@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from proxy_workbench import platform_tray as pt, tray_windows
+from proxy_workbench import platform_tray as pt, tray_settings, tray_windows
 
 
 class Data(ct.Structure):
@@ -16,7 +16,7 @@ class Data(ct.Structure):
                 ('hIcon', ct.c_void_p), ('szTip', ct.c_wchar * 128)]
 
 
-win32 = SimpleNamespace(NIM_ADD=0, NIM_MODIFY=1, NIM_DELETE=2, NOTIFYICONDATA=Data)
+win32 = SimpleNamespace(NIM_ADD=0, NIM_MODIFY=1, NIM_DELETE=2, NOTIFYICONDATAW=Data)
 
 
 class Explorer:
@@ -120,6 +120,8 @@ class TrayRecovery(unittest.TestCase):
         initial = self.tray.start(wait_s=2)
         self.assertFalse(initial['running'])
         self.assertIn('Windows', initial['reason'])
+        host = SimpleNamespace(platform='win32', tray_requested=True)
+        self.assertEqual(tray_settings._diagnostic(host, initial), 'explorer')
         self.assertFalse(initial['ready']['status_item'])
         self.assertEqual(len(self.timers), 1)
         self.shell.online = True
@@ -140,6 +142,7 @@ class TrayRecovery(unittest.TestCase):
         self.assertEqual(list(self.shell.icons.values()), [
             dict(uCallbackMessage=1234, hIcon=20, szTip='Proxy Workbench — Online')])
         self.assertTrue(self.tray.status()['running'])
+        self.assertEqual(tray_settings._diagnostic(host, self.tray.status()), 'running')
         self.assertTrue(icon.entries['Open'].default)
         with patch.object(self.tray.backend, '_dispatch', wraps=self.tray.perform):
             icon.entries['Pause'].action(icon, icon.entries['Pause'])
@@ -147,6 +150,26 @@ class TrayRecovery(unittest.TestCase):
         self.tray.stop()
         self.assertFalse(self.shell.icons)
         self.assertFalse(self.tray._thread.is_alive())
+
+    def test_all_indicators_survive_a_directed_taskbar_notification(self):
+        self.tray.backend._images.update(checking=30, error=40)
+        self.shell.online = True
+        self.assertTrue(self.tray.start(wait_s=2)['running'])
+        for indicator, handle in [('gateway', 20), ('checking', 30), ('error', 40), ('idle', 10)]:
+            with self.subTest(indicator=indicator):
+                self.state.update(indicator=indicator, headline=indicator)
+                self.tray.refresh()
+                self.shell.icons.clear()
+                self.tray.backend._icon.taskbar_created()
+                self.assertEqual(self.tray.status()['indicator'], indicator)
+                self.assertEqual(list(self.shell.icons.values()), [
+                    dict(uCallbackMessage=1234, hIcon=handle, szTip='Proxy Workbench — ' + indicator)])
+
+    def test_tooltip_uses_utf16_capacity_and_never_splits_a_surrogate_pair(self):
+        text = pt.tray_title(dict(headline='a' + '🟢' * 90))
+        self.assertTrue(text.endswith('🟢…'))
+        self.assertLessEqual(len(text.encode('utf-16-le')), pt.TITLE_MAX * 2)
+        self.assertNotIn('�', text)
 
     def test_exhaustion_late_broadcast_and_stop_with_pending_retry(self):
         self.tray.start(wait_s=2)

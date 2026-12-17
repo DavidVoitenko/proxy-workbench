@@ -65,7 +65,7 @@ PACKAGED_ICONS = ('tray-icon.png', 'tray-icon.ico')
 #: An image that already exists in a source checkout.
 CHECKOUT_ICON = PACKAGE.parent / 'docs' / 'assets' / 'social-preview.png'
 ICON_SIZE = 64
-#: Windows truncates a notification-area tooltip at 128 characters.
+#: NOTIFYICONDATAW.szTip holds 128 UTF-16 code units, including the terminator.
 TITLE_MAX = 127
 POLL_S = desktop.PLATFORM_POLL_S
 #: Consecutive unanswered status requests after which the instance is gone.
@@ -226,7 +226,11 @@ def tray_title(status):
     if badge and badge != '—':
         parts.append(f'[{badge}]')
     text = ' — '.join(parts[:2]) + (f' {parts[2]}' if len(parts) > 2 else '')
-    return text if len(text) <= TITLE_MAX else text[:TITLE_MAX - 1] + '…'
+    encoded = text.encode('utf-16-le', errors='replace')
+    if len(encoded) <= TITLE_MAX * 2:
+        return encoded.decode('utf-16-le')
+    # A non-BMP character can straddle the truncation boundary.
+    return encoded[:(TITLE_MAX - 1) * 2].decode('utf-16-le', errors='ignore') + '…'
 
 
 # -- backend --------------------------------------------------------------
@@ -685,7 +689,7 @@ class PlatformTray:
             running = False
             if self._settled.is_set():
                 ready['status_item'] = False
-                issue = 'backend'
+                issue = 'explorer' if self.platform == 'win32' else 'backend'
                 if self.platform == 'win32':
                     reason = tr('Проводник Windows не подтвердил значок в трее',
                                 'Windows Explorer has not acknowledged the tray icon')

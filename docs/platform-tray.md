@@ -67,10 +67,12 @@ Desktop keeps the same tray menu and restores the current icon, tooltip and
 click actions when Windows Explorer recreates the taskbar. If the taskbar is
 unavailable at login or during a restart, Desktop retries after delays of
 0.5, 1, 2, 4 and 6 seconds. If these attempts fail, the application stays open.
-Check `--status` for the Explorer diagnostic. Desktop can still recover on a
-later taskbar notification. You can also click **Apply** in **Help → The
-background layer** to try again. Turning off the tray or quitting cancels
-pending retries. Windows may put the restored icon under **Show hidden icons**.
+Check `--status` for the Explorer diagnostic. While **Help** is open, it
+checks the Windows tray every five seconds and updates the message when
+Explorer reconnects. Unsaved checkbox changes stay in the form. Desktop
+can still recover on a later taskbar notification. You can also click
+**Apply** in **Help → The background layer** to try again. Turning off
+the tray or quitting cancels pending retries. Windows may put the restored icon under **Show hidden icons**.
 
 ## The icon
 
@@ -90,7 +92,7 @@ and menu also describe the state in text.
 
 The tray holds no product logic. Every few seconds it asks the running instance for `status` over the local control channel, the same one the macOS helper and a second launch use. It shows:
 
-- the tooltip `Proxy Workbench — <headline> [<badge>]`, at most 127 characters;
+- the tooltip `Proxy Workbench — <headline> [<badge>]`, at most 127 UTF-16 code units;
 - the menu from `desktop.tray_menu`: status lines (disabled), **Open the interface** (the default item), **Pause the check**, **Start the check**, **Start at login**, **Version … available** when there is one, and **Quit**.
 
 **Pause gateway** stops the local listener and disconnects its clients.
@@ -128,6 +130,39 @@ The Windows GUI build includes the optional backend. For a Python installation o
 `tests/test_tray172.py` simulates the Windows backend and shell DLL. It
 checks late login, taskbar recreation, updated menu actions and cancellation.
 It does not restart Explorer or verify the Windows notification area visually.
+
+### Windows graphical acceptance
+
+Use a disposable Windows user session with Explorer and a taskbar. Install the
+tray extra in the Python environment, then run from the checkout root
+
+```powershell
+python packaging/verify_tray_windows.py
+```
+
+The check requires an interactive desktop. A service session without a shell
+fails the check. The default timeout is 120 seconds per launch. Use
+`--timeout SECONDS` to change it. Require exit code 0 and the final line
+`WINDOWS_TRAY_PASS`.
+
+Each launch gets a clean process and temporary profile. The check stores the
+Windows Run value in memory, validates the generated login command, and
+passes its arguments to Desktop with the gateway off and on. It checks quiet
+startup, the authenticated Help settings, the loopback listener on an
+OS-assigned port, the pystray Win32 backend and the native menu labels,
+states and command IDs.
+
+The check removes only its own notification icon, sends `TaskbarCreated`
+only to its own window, then checks that Explorer accepts updates again.
+It sends the left-click message, records the browser request and loads the
+interface over HTTP. It invokes pystray’s menu callbacks by native command
+ID to control the gateway, switch off the in-memory login item and quit.
+It checks that the listener, tray and Desktop close.
+
+This check never restarts Explorer or writes the user's Run key. It does
+not simulate a full Windows sign-in, move the pointer, open a real browser
+or verify notification-area pixels. Windows can hide the registered icon
+in the overflow panel.
 
 ### Linux graphical acceptance
 

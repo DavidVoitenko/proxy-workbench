@@ -16,6 +16,8 @@ def _diagnostic(host, tray):
         return 'running'
     if tray.get('starting'):
         return 'starting'
+    if host.platform == 'win32' and tray.get('issue') == 'explorer':
+        return 'explorer'
     if host.platform == 'linux' and not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
         return 'display'
     # Do not initialize a graphical backend on a request thread just to
@@ -41,9 +43,11 @@ def _view(host, auto):
     saved = prefs.get(platform_tray.PREFERENCE_KEY)
     login = prefs['autostart']
     tray = host.tray.status() if host.tray is not None else {}
+    status = _diagnostic(host, tray)
     return dict(ok=True, supported=True, enabled=isinstance(saved, dict) and saved.get('enabled') is True,
                 override=host.platform_options.source in ('argv', 'env'),
-                status=_diagnostic(host, tray), autostart=auto.enabled,
+                status=status, autostart=auto.enabled,
+                watch=host.platform == 'win32' and status in ('running', 'explorer'),
                 login_supported=auto.supported,
                 gateway=auto.enabled and login.get('enabled') is True
                 and login.get('platform') == host.platform and login.get('gateway') is True)

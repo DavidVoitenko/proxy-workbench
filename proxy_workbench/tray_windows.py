@@ -20,7 +20,7 @@ class WindowsRegistration:
 
         self._win32 = win32
         self._notify = ct.WinDLL('shell32.dll', winmode=0x800).Shell_NotifyIconW
-        self._notify.argtypes = [ct.c_uint, ct.POINTER(win32.NOTIFYICONDATA)]
+        self._notify.argtypes = [ct.c_uint, ct.POINTER(win32.NOTIFYICONDATAW)]
         self._notify.restype = ct.c_int
         self._icon = icon
         self._changed = None
@@ -42,8 +42,8 @@ class WindowsRegistration:
                 changed(self._registered)
 
     def _send(self, code, flags=0, **fields):
-        data = self._win32.NOTIFYICONDATA(
-            cbSize=ct.sizeof(self._win32.NOTIFYICONDATA), hWnd=self._icon._hwnd,
+        data = self._win32.NOTIFYICONDATAW(
+            cbSize=ct.sizeof(self._win32.NOTIFYICONDATAW), hWnd=self._icon._hwnd,
             uID=id(self._icon), uFlags=flags, **fields)
         return bool(self._notify(code, ct.byref(data)))
 
