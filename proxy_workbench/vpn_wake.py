@@ -27,6 +27,9 @@ def _normalize_network_state(network_state=None, online=None):
         cleaned = network_state.strip().lower()
         if cleaned in ('', 'unknown'):
             normalized_state = None
+        elif cleaned == 'internet_access':
+            # Windows IP Helper's positive aggregate hint still needs a route.
+            normalized_state, implied_online = cleaned, True
         elif cleaned in _NETWORK_ONLINE:
             normalized_state, implied_online = 'satisfied', True
         elif cleaned in _NETWORK_OFFLINE:
@@ -83,6 +86,10 @@ class DeliveryGuard:
         # return while the OS still requires a connection. Respect both holds.
         if self._network_state in NETWORK_HOLDS:
             return False, self._network_state
+        if self._network_state == 'internet_access':
+            if self._route_available is not True or self._network_online is not True:
+                return False, 'network_unsettled'
+            return True, 'satisfied'
         if self._route_available is False:
             return False, 'offline'
         return self._network_online, self._network_state
@@ -136,7 +143,7 @@ class DeliveryGuard:
         """
         with self._lock:
             return not (self._stopping or self._sleeping or self._failed
-                        or self._network_state in NETWORK_HOLDS)
+                        or self._connectivity_locked()[1] in NETWORK_HOLDS)
 
     def interrupt(self, reason, close, *, online=None, network_state=None, route_available=None):
         if reason not in ('sleep', 'wake', 'network', 'vault-lock'):
@@ -190,7 +197,8 @@ class DeliveryGuard:
             if self._stopping or self._failed:
                 raise VpnError('busy')
             revision = self._revision
-            held = self._network_state in NETWORK_HOLDS
+            _, state = self._connectivity_locked()
+            held = state in NETWORK_HOLDS
             if action == 'restore-status' and 'delivery_revision' in body:
                 # A late review from before the transition must not replace a
                 # newer window's confirmation. Older clients omit this field.
@@ -204,7 +212,7 @@ class DeliveryGuard:
                 if body.get('confirm') is not True:
                     raise VpnError('confirmation_required')
                 if held and action in ('issue', 'restore-issue', 'invite', 'reach-issue', 'renew', 'udp-probe'):
-                    raise VpnError(self._network_state)
+                    raise VpnError(state)
 
         # Poll only the local delivery guard. Preparing a restore review here
         # would replace the single-use confirmation in every other window.
