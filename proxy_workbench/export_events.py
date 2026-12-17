@@ -1,4 +1,4 @@
-"""Preview completed publications, collect counts locally or post them to a loopback webhook."""
+"""Preview completed publications, archive counts locally or post them to a loopback webhook."""
 from __future__ import annotations
 
 import argparse
@@ -89,7 +89,7 @@ def _status(root, pointer, generation=None):
     return folder, status
 
 
-def _verify_files(folder, status):
+def _verify_files(folder, status, *, protocols=None):
     """Check every manifest file's type, size and checksum. Raise ValueError on a mismatch."""
     # Hash in bounded blocks, only once per new publication. A malformed
     # manifest must not turn a filename into an arbitrary path to read.
@@ -97,6 +97,7 @@ def _verify_files(folder, status):
     allowed = exportsvc._REPORT_FILES
     if not isinstance(manifest, dict) or not allowed <= manifest.keys() <= allowed | {'singbox.json'}:
         raise ValueError
+    buckets = {v: k for k, v in exportsvc.PROTOCOL_EXPORTS.items()} if protocols is not None else {}
     for name, entry in manifest.items():
         path = folder / name
         info = path.lstat()
@@ -104,7 +105,7 @@ def _verify_files(folder, status):
                 or type(entry.get('bytes')) is not int or info.st_size != entry['bytes']):
             raise ValueError
         with path.open('rb') as handle:
-            if name == 'proxies.txt':
+            if name == 'proxies.txt' or name in buckets:
                 # status.json is outside its own manifest. Check exported
                 # against the exact bytes being hashed, one address per line.
                 digest = hashlib.sha256()
@@ -115,17 +116,21 @@ def _verify_files(folder, status):
                     digest.update(block)
                     lines += block.count(b'\n')
                     at_start = block.endswith(b'\n')
-                if not at_start or lines != status['exported']:
+                if not at_start or (name == 'proxies.txt' and lines != status['exported']):
                     raise ValueError
+                if name in buckets:
+                    protocols[buckets[name]] = lines
             else:
                 digest = hashlib.file_digest(handle, 'sha256')
             if digest.hexdigest() != entry.get('sha256'):
                 raise ValueError
 
 
-def _event(root, pointer, generation=None):
+def _event(root, pointer, generation=None, *, protocols=None):
     """Read only fixed fields of a committed generation. Never read legacy root files."""
     folder, status = _status(root, pointer, generation)
+    if protocols is not None and status['collection_id'] != pointer['collection_id']:
+        raise ValueError
     reason = status.get('stop_reason')
     if (status['state'] not in ('complete', 'partial', 'empty') or reason not in _FINISHED
             or status.get('selection_requested') != 0):
@@ -137,7 +142,9 @@ def _event(root, pointer, generation=None):
         raise ValueError
     if reason != 'want_reached' and counts['checked'] < counts['scope_candidates']:
         return None
-    _verify_files(folder, status)
+    _verify_files(folder, status, protocols=protocols)
+    if protocols is not None and sum(protocols.values()) != counts['exported']:
+        raise ValueError
     return dict(published_at=at, **counts)
 
 
@@ -640,6 +647,26 @@ def _limit(value):
     return number
 
 
+def _archive_once(args, inbox):
+    from .export_events_archive import update
+
+    root = args.data / 'exports'
+    pointer = _pointer(root)
+    if pointer is None:
+        return _log('no_publication')
+    if pointer['collection_id'] != args.collection:
+        return _log('other_collection')
+    protocols = {}
+    event = _event(root, pointer, protocols=protocols)
+    if event is None:
+        return _log('incomplete')
+    if _pointer(root) != pointer:
+        return _log('superseded')
+    _, seq = _collect(inbox, _event_id(pointer['generation']), event)
+    result = update(args, event, protocols)
+    _log(result, seq=seq)
+
+
 def _parser():
     parser = _Parser(prog='proxy-workbench export-events', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
@@ -647,6 +674,13 @@ def _parser():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
     mode.add_argument('--collect', action='store_true', help='save verified summaries to the local inbox')
+    mode.add_argument('--archive', metavar='DIR',
+                      help='write aggregate reports in a dedicated new local directory')
+    parser.add_argument('--collection', help='required collection ID for --archive')
+    parser.add_argument('--confirm-commit', action='store_true',
+                        help='allow local Git commits of changed reports during this --archive run')
+    parser.add_argument('--interval', type=int, metavar='SECONDS',
+                        help='--archive refresh interval in seconds (1–86400, default 3600)')
     mode.add_argument('--inbox', action='store_true', help='read recent local summaries as JSON and exit')
     mode.add_argument('--status', action='store_true',
                       help='print the last confirmed summary, backoff and recent outcomes, then exit')
@@ -660,6 +694,13 @@ def _parser():
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.archive is not None:
+        if not (args.collection or '').strip() or not args.archive.strip():
+            parser.error('missing archive path or collection')
+        if args.interval is not None and (args.once or not 1 <= args.interval <= 86400):
+            parser.error('invalid archive interval')
+    elif args.collection is not None or args.confirm_commit or args.interval is not None:
+        parser.error('archive mode required')
     root = args.data / 'exports'
     try:
         if args.status or args.diagnose:
@@ -668,7 +709,7 @@ def main(argv=None):
             return 0 if report['journal'] in ('ok', 'missing', 'legacy') else 2
         if not args.data.is_dir():
             raise ValueError
-        if args.collect or args.inbox:
+        if args.collect or args.inbox or args.archive is not None:
             path, lock = args.data / INBOX, args.data / INBOX_LOCK
             if path.is_symlink() or lock.is_symlink():
                 raise ValueError
@@ -677,6 +718,12 @@ def main(argv=None):
                 return 0
             with exclusive_lock(lock), closing(sqlite3.connect(path)) as inbox:
                 _check_inbox(inbox, create=True)
+                if args.archive is not None:
+                    while True:
+                        _archive_once(args, inbox)
+                        if args.once:
+                            return 0
+                        time.sleep(args.interval or 3600)
                 return _watch(root, args.once, inbox=inbox)
         if not args.send:
             return _watch(root, args.once)

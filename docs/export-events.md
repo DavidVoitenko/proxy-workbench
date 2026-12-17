@@ -1,6 +1,6 @@
 # Local export events and n8n
 
-Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. It never runs shell commands or installs an n8n node.
+Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. The optional report archive can run local Git directly with explicit confirmation. No n8n node is installed.
 
 ## Preview without sending
 
@@ -51,6 +51,68 @@ Archive the JSON before older entries expire if you need a longer history.
 Republishing a generation after its entry expires can record it again.
 Readers can use `seq` to skip entries already read and detect gaps within
 the same inbox. A new database starts a new sequence.
+
+## Archive reports for one collection
+
+Use a collection you are authorized to summarize. Replace `col-1` with its ID
+and choose a **new local directory** outside your data folder and any Git
+checkout. Its parent must exist. Keep both directories under your control.
+
+```sh
+proxy-workbench export-events --data ./data --archive ../reports --collection col-1 --once
+```
+
+Open `../reports/README.md` to review the Proxy Workbench report. The six
+generated files contain only fixed labels, counts and the publication time.
+
+- `summary.json` contains the same five numbers as a preview.
+- `http.json`, `https.json`, `socks4.json` and `socks5.json` each contain
+  `protocol`, `published_at` and `exported`. The command counts entries while
+  checking the export files and verifies that the four totals add up.
+- `README.md` links to the JSON reports. The reports omit addresses, access
+  details, source names, collection and profile IDs, and generation names.
+  Review whether the totals and timestamps themselves are suitable to share.
+
+For scheduled refreshes, keep the watcher running alongside your existing
+export schedule. This example checks immediately and then every 15 minutes.
+The default interval is 3600 seconds. Use 1–86400 seconds, or use `--once`
+without `--interval` from your own scheduler. Stop the watcher with Ctrl+C.
+
+```sh
+proxy-workbench export-events --data ./data --archive ../reports --collection col-1 --interval 900
+```
+
+Each check samples the active publication. It skips other collections,
+incomplete runs and withdrawn publications, leaving the last report in
+place. Publications between checks can be missed. The watcher runs no
+proxy checks and adds no sources. It records the verified summary in the
+same [local inbox](#collect-summaries-on-disk) before writing reports,
+so the inbox can record a publication even if writing the report fails.
+Run only one collector or archive watcher per data folder.
+
+### Optional local Git history
+
+The following command authorizes a local commit of the reviewed report
+if it is still current, or the latest eligible report if the export changed.
+
+```sh
+proxy-workbench export-events --data ./data --archive ../reports --collection col-1 --once --confirm-commit
+```
+
+Only `--confirm-commit` invokes Git. It creates a repository in the dedicated
+folder on first use and applies to that invocation, including every refresh
+when watching. Git uses a fixed Proxy Workbench author, disables hooks and
+ignores user and system configuration. It configures no remote and never
+pushes or requests a token. Without the flag subsequent changes stay on disk
+until a confirmed run. A new publication time counts as a change.
+
+The JSON result is `archived`, `committed` or `unchanged`, with the inbox
+sequence number. The command keeps a private ownership and checksum record
+in `--data`. An unrecognized destination, edited report, extra file, changed
+Git configuration or failed verification stops the run with exit code 2.
+Keep the directory dedicated to the command. If its record is missing or
+a write was interrupted, preserve the old folder and choose a new path.
+Only the six generated files are intended for sharing.
 
 ## Enable local delivery explicitly
 
