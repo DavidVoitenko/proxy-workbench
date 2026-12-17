@@ -66,6 +66,14 @@ def _policy(path):
         raise _Refused('invalid_policy') from None
 
 
+def _valid_period(start, end):
+    try:
+        first, stop = date.fromisoformat(start), date.fromisoformat(end)
+        return first.isoformat() == start and stop.isoformat() == end and 1 <= (stop - first).days <= 366
+    except (TypeError, ValueError):
+        return False
+
+
 def _validate(p):
     try:
         _require(isinstance(p, dict) and set(p) == {
@@ -84,9 +92,7 @@ def _validate(p):
         _require(isinstance(profiles, list) and 1 <= len(profiles) <= 10
                  and all(re.fullmatch('[a-f0-9]{24}', key) for key in profiles)
                  and len(set(profiles)) == len(profiles))
-        start, end = [date.fromisoformat(p[k]) for k in ('period_start', 'period_end')]
-        _require(start.isoformat() == p['period_start'] and end.isoformat() == p['period_end']
-                 and 1 <= (end - start).days <= 366)
+        _require(_valid_period(p['period_start'], p['period_end']))
         prior = p['already_submitted']
         _require(isinstance(prior, list) and len(set(prior)) == len(prior)
                  and set(prior) <= {row['id'] for row in p['static']}
@@ -201,8 +207,12 @@ def _evidence(events, controls, disputed, now):
                 last_at=times[0] if times else None)
 
 
+def _has_ledger(conn):
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_replacement'").fetchone()
+
+
 def _decisions(conn, p, prior, now):
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_replacement'").fetchone():
+    if not _has_ledger(conn):
         return {}, set()
     current, submitted = {}, set()
     for row in conn.execute('SELECT * FROM provider_replacement WHERE source=?', (p['source'],)):
@@ -294,22 +304,20 @@ def _recovered(conn, entry, recorded, profiles, now):
     return False
 
 
-def _outcome(conn, entry, decision, context, account, inventory, now):
-    if not context:
-        return 'unknown', 'missing_context'
-    if not entry:
-        return 'unknown', 'policy_entry_changed'
+def _outcome(conn, entry, decision, context, account, connected, inventory, now):
+    if not account:
+        return 'unknown', 'account_unavailable'
+    if connected != context['account_id']:
+        return 'unknown', 'account_changed'
     if inventory is None:
         return 'unknown', 'account_unavailable'
-    if provider_sync._account_id('system', account['source'], account['ref']) != context['account_id']:
-        return 'unknown', 'account_changed'
     if (not provider_sync._timestamp(context['last_sync']) or not provider_sync._timestamp(account['last_sync'])
             or not context['last_sync'] <= decision['recorded_at'] < account['last_sync'] <= now):
         return 'unknown', 'sync_required'
     matches, complete = inventory
     found = matches.get(decision['address_key'], [])
     if not found:
-        if not complete or conn.execute('SELECT 1 FROM personal WHERE id=?', (entry['id'],)).fetchone():
+        if not complete or (entry and conn.execute('SELECT 1 FROM personal WHERE id=?', (entry['id'],)).fetchone()):
             return 'unknown', 'incomplete_inventory'
         return 'missing', 'absent_from_local_list'
     if len(found) != 1:
@@ -317,44 +325,82 @@ def _outcome(conn, entry, decision, context, account, inventory, now):
     access, revision, status = found[0]
     if status in ('delete_pending', 'unavailable', 'expired'):
         return 'unknown', 'entry_unavailable'
-    if access != entry['id'] or revision != entry['revision']:
+    if not entry or access != entry['id'] or revision != entry['revision']:
         return 'present', 'access_changed'
     if _recovered(conn, entry, decision['recorded_at'], json.loads(context['failed_profiles']), now):
         return 'recovered', 'fresh_pass'
     return 'present', 'recovery_unverified'
 
 
-def _follow_up(conn, p, now):
+def _request_code(review):
+    # Stable across list reordering and removal, unrelated to an IP or a login.
+    return _digest(['local-request', review])[:12]
+
+
+def _archive_entries(conn, contexts):
+    # Resolve exact revisions against every local row, including orphaned
+    # entries. Losing a provider link alone cannot establish absence.
+    wanted = {row['entry_key'] for row in contexts.values()}
+    entries = {}
+    if wanted:
+        for record in conn.execute('SELECT id,revision FROM personal'):
+            entry = dict(record)
+            key = _digest(entry)
+            if key in wanted:
+                entries[key] = (None, entry)
+    return entries
+
+
+def _follow_up(conn, p, now, *, archive=False):
     # The original policy can outlive its period, controls and static entries.
     # Its historical allowance is still governed by the same ledger rules.
     decisions, _ = _decisions(conn, p, set(), now)
     submitted = [row for row in decisions.values() if row['decision'] == 'submitted']
-    entries = {_digest(entry): (n, entry) for n, entry in enumerate(p['static'], 1)}
     account = provider_sync._account(conn, p['source'])
-    inventory = None
-    if submitted and account and not account['failure'] and not provider_sync._awaiting_review(conn, account):
-        inventory = _inventory(conn, p['source'])
     contexts = {}
     if submitted and conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                                   "AND name='provider_replacement_context'").fetchone():
         contexts = {row['review']: row for row in conn.execute(
             'SELECT c.* FROM provider_replacement_context c JOIN provider_replacement d USING(review) '
             'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start']))}
+    connected = provider_sync._account_id('system', p['source'], account['ref']) if account else None
+    linked = {key: row for key, row in contexts.items() if row['account_id'] == connected}
+    inventory = None
+    if linked and account and not account['failure'] and not provider_sync._awaiting_review(conn, account):
+        inventory = _inventory(conn, p['source'])
+    entries = (_archive_entries(conn, linked) if archive else
+               {_digest(entry): (n, entry) for n, entry in enumerate(p['static'], 1)})
     rows = []
     counts = dict(present=0, missing=0, recovered=0, unknown=0)
     for decision in sorted(submitted, key=lambda row: row['recorded_at']):
         context = contexts.get(decision['review'])
         item, entry = entries.get(context and context['entry_key'], (None, None))
-        _require(not entry or entry['id'] not in p['already_submitted'], 'duplicate_decision')
-        state, reason = _outcome(conn, entry, decision, context, account, inventory, now)
-        rows.append(dict(item=item, recorded_at=decision['recorded_at'], state=state, reason=reason))
+        if (not context or not re.fullmatch('[a-f0-9]{64}', context['entry_key'])
+                or not re.fullmatch('[a-f0-9]{64}', decision['address_key'])):
+            state, reason = 'unknown', 'missing_context'
+        elif not archive and not entry:
+            state, reason = 'unknown', 'policy_entry_changed'
+        else:
+            _require(archive or entry['id'] not in p['already_submitted'], 'duplicate_decision')
+            state, reason = _outcome(conn, entry, decision, context, account, connected, inventory, now)
+        row = dict(recorded_at=decision['recorded_at'], state=state, reason=reason)
+        if archive:
+            _require(type(decision['failures']) is int and decision['failures'] >= _COUNT
+                     and provider_sync._timestamp(decision['first_at']) and provider_sync._timestamp(decision['last_at'])
+                     and decision['first_at'] <= decision['last_at'] <= decision['recorded_at'], 'invalid_storage')
+            row.update(code=_request_code(decision['review']), failures=decision['failures'],
+                       first_at=decision['first_at'], last_at=decision['last_at'])
+        else:
+            row['item'] = item
+        rows.append(row)
         counts[state] += 1
     used = p['prior_used'] + len(submitted)
-    return dict(schema='provider-replacement-follow-up/1', source=p['source'], provider_changes=0,
+    sync = provider_sync._timestamp(account['last_sync']) if account and (linked or not archive) else None
+    schema = 'provider-replacement-archive/1' if archive else 'provider-replacement-follow-up/1'
+    return dict(schema=schema, source=p['source'], provider_changes=0,
                 period_start=p['period_start'], period_end=p['period_end'], limit=p['limit'],
                 used=used, remaining=max(0, p['limit'] - used), counts=counts, rows=rows,
-                last_sync=provider_sync._timestamp(account['last_sync']) if account else None,
-                generated_at=now, dry_run=True)
+                last_sync=sync, generated_at=now, dry_run=True)
 
 
 @contextmanager
@@ -371,6 +417,28 @@ def _index(data, *, write):
         _require(conn.execute('PRAGMA application_id').fetchone()[0] == personal.APP_ID
                  and conn.execute('PRAGMA user_version').fetchone()[0] == 1, 'invalid_storage')
         yield conn
+
+
+def _archive(data, selection=None):
+    with _index(data, write=False) as conn:
+        now = time.time()
+        periods = []
+        if _has_ledger(conn):
+            # External usage can grow even when the last decision was kept.
+            for source, start, end, limit, prior, count in conn.execute(
+                    "SELECT source,period_start,period_end,max(allowance),max(prior_used),sum(decision='submitted') "
+                    "FROM provider_replacement GROUP BY source,period_start,period_end "
+                    "HAVING sum(decision='submitted')>0 ORDER BY period_start DESC,source"):
+                _require(source in provider_sync.LABELS and _valid_period(start, end)
+                         and type(limit) is int and type(prior) is int and 0 <= prior <= limit <= 1000000,
+                         'invalid_storage')
+                if selection == (source, start, end):
+                    period = dict(source=source, period_start=start, period_end=end, limit=limit, prior_used=prior)
+                    return _follow_up(conn, period, now, archive=True)
+                periods.append(dict(source=source, period_start=start, period_end=end, submitted=count))
+        _require(selection is None, 'period_conflict')
+        return dict(schema='provider-replacement-periods/1', periods=periods, generated_at=now,
+                    provider_changes=0, dry_run=True)
 
 
 def _refused_series(row, events):
@@ -401,6 +469,8 @@ def _run(data, p, *, record=None, item=None, revision=None, follow_up=False, des
                 _remember(conn, p, p['static'][item - 1], revision, row, samples)
             report, _, _, samples = _plan(conn, p, now)
             report['recorded'] = dict(item=item, decision=record)
+            if record == 'submitted':
+                report['recorded']['code'] = _request_code(revision)
         if desktop_view and p['source'] == 'webshare':
             # Display hint only. Preserve the CLI digest and independently
             # recheck eligibility before every online operation.
@@ -421,6 +491,17 @@ def desktop(data: Path, payload):
     try:
         _require(type(payload) is dict, 'invalid_request')
         action = payload.get('action')
+        if action == 'list-periods':
+            _require(set(payload) == {'action'}, 'invalid_request')
+            if not (data / personal.PRIVATE_DB).exists():
+                return dict(schema='provider-replacement-periods/1', periods=[], generated_at=time.time(),
+                            provider_changes=0, dry_run=True)
+            return _archive(data)
+        if action == 'archive':
+            _require(set(payload) == {'action', 'source', 'period_start', 'period_end'}
+                     and isinstance(payload['source'], str) and payload['source'] in provider_sync.LABELS
+                     and _valid_period(payload['period_start'], payload['period_end']), 'invalid_request')
+            return _archive(data, (payload['source'], payload['period_start'], payload['period_end']))
         if action in ('preview', 'follow-up'):
             _require(set(payload) == {'action', 'policy'}, 'invalid_request')
             return _run(data, _validate(payload['policy']), follow_up=action == 'follow-up', desktop_view=True)
@@ -454,8 +535,11 @@ class _Parser(argparse.ArgumentParser):
 def _parser():
     parser = _Parser(prog='python -m proxy_workbench provider-replacement', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', action='append', type=Path, required=True, help='existing personal data directory')
-    parser.add_argument('--policy', action='append', type=Path, required=True, help='private local JSON policy')
+    parser.add_argument('--policy', action='append', type=Path, help='private JSON policy, except for history')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--list-periods', action='store_true', help='list periods with locally recorded requests')
+    mode.add_argument('--archive', action='append', nargs=3, metavar=('SOURCE', 'START', 'END'),
+                      help='check a recorded period from --list-periods without the original policy')
     mode.add_argument('--dry-run', action='store_true', help='read-only preview (default)')
     mode.add_argument('--webshare-preview', action='append_const', const=True,
                       help='approve one online dry run for this Webshare plan, item and revision')
@@ -470,7 +554,7 @@ def _parser():
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id'):
+        for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id', 'archive'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
@@ -479,7 +563,14 @@ def main(argv=None):
         _require(selection == (args.item is not None) == (args.revision is not None)
                  and (not selection or re.fullmatch('[a-f0-9]{64}', args.revision))
                  and bool(args.webshare_preview) == (args.plan_id is not None), 'invalid_arguments')
-        if args.webshare_preview:
+        history_mode = bool(args.list_periods or args.archive)
+        _require(history_mode == (args.policy is None), 'invalid_arguments')
+        if history_mode:
+            if args.archive:
+                source, start, end = args.archive
+                _require(source in provider_sync.LABELS and _valid_period(start, end), 'invalid_arguments')
+            result = _archive(args.data, tuple(args.archive) if args.archive else None)
+        elif args.webshare_preview:
             from . import provider_replacement_webshare
             plan_id = _plan_id(args.plan_id, 'invalid_arguments')
             result = provider_replacement_webshare.preview(args.data, args.policy, plan_id,

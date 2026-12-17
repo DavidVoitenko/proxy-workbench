@@ -37,14 +37,15 @@ is the only mode here that contacts a provider.
    Reopen the panel after the private list changes.
 
 The form lives only in this panel. Changing provider or closing the panel
-clears it. To revisit a decision later, enter the same policy and period.
+clears it. For past requests open [Request history](#follow-up-in-desktop).
 The Desktop and CLI use the same local log and revision checks. Desktop
 shows private addresses from **My proxies** so you can identify the rows.
 The local replacement request uses entry IDs and revisions, profile IDs and
 policy values. The Webshare option adds a decimal plan ID, the selected row,
 the review revision and explicit approval for a dry run. The local request
-takes no file, path, address or credential. The response identifies rows by
-position.
+takes no file, path, address or credential. The preview identifies rows by
+position. Recording a submitted request also shows a short local code that
+you can match to its history row.
 
 ### Estimate one replacement in Desktop
 
@@ -70,17 +71,23 @@ position.
 
 ### Follow up in Desktop
 
-After a separate refresh in **Providers**, reopen the panel. Enter the
-original selections, dates, limit and external usage, even for an ended
-period. Choose **Follow up on recorded requests** directly. No new review,
-provider request or check is needed. Compare the last sync and decision times
-in UTC and read each [state and reason](#follow-up-on-submitted-requests).
-The report covers locally recorded submissions only. It never frees a slot.
+1. After refreshing separately in **Providers**, open **Sources → My proxies
+   → Review replacements → Request history**. This opens a separate view
+   and clears unsaved review choices. It works even if no entries, control
+   proxies or recent checks are available to select.
+2. Select a provider and saved period. The start date is included and the
+   end date excluded, both in UTC. Only periods with recorded submissions
+   appear, most recent first.
+3. Choose **Check saved list**. Match the local request code, recording time
+   and original failure series. Compare the last sync time with the decision
+   time and read the [state and reason](#follow-up-on-submitted-requests).
+   A missing IP proves only that it is absent from the local list. No
+   provider request or check runs and no slot is released.
 
-If the original entry or revision is missing from the selection, the row can
-show a dash and **Unknown**. When the original selections are no longer
-available in Desktop, use the CLI with the original private policy if you
-saved it. A new entry for the same IP cannot stand in for the old revision.
+If you still have the original selections, you can also use **Follow up on
+recorded requests** in the review form to match requests to addresses.
+Enter the original entries, profiles, dates, limit and external usage. Use
+**Request history** if the form shows a dash because a revision is gone.
 
 ## Prepare a private policy
 
@@ -265,20 +272,38 @@ Carry any still outstanding external submissions into your next policy.
 
 ## Follow up on submitted requests
 
-Keep the private policy used to record the requests. After a successful
-[provider refresh](provider-adapters.md), run
+After a [provider refresh](provider-adapters.md), list periods with recorded
+submissions and copy the exact source, start date and excluded end date from
+one row. For example, for December 2026 run
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --list-periods
+python -m proxy_workbench provider-replacement --data ./data --archive webshare 2026-12-01 2027-01-01
+```
+
+No policy file is needed. Match `rows[].code` with `recorded.code` from
+`--record submitted`. This is a local reference, independent of list order.
+The report includes the original number of failures and the first and last
+failure times. It omits addresses, access IDs, account IDs, profile IDs and
+credentials. The totals use the limit and highest external usage recorded
+in this period. They cannot reflect later unlogged charges. Keep the report
+private because it links a request to its original evidence and timestamps.
+
+If you have the original policy and want the positions of those entries,
+run
 
 ```sh
 python -m proxy_workbench provider-replacement --data ./data --policy review.json --follow-up
 ```
 
-This read-only report works even after the period ends or a listed entry
-disappears. It reads the local system-store index without starting a refresh
-or a check. It includes every local `submitted` decision for that provider
-and period. It excludes `kept` decisions and external requests listed only
-in `already_submitted`. The latter still count through `prior_used`.
-
 Match `rows[].item` to the one-based position in the supplied `static` list.
+With either command, the read-only report works even after the period ends
+or a listed entry disappears. It reads the local system-store index without
+starting a refresh or a check. It includes every local `submitted` decision
+for that provider and period. It excludes `kept` decisions and external
+requests listed only in `already_submitted`. The latter still count through
+`prior_used`.
+
 Each row has a decision time (`recorded_at`), a state and a reason. Check
 `last_sync` for the connected account's most recent successful refresh. All
 times are Unix seconds. The `counts` object totals these four states.
@@ -297,9 +322,12 @@ and pending list reviews. Reconnecting creates a new connection, so
 unavailable entries and incomplete lists can also prevent a match.
 New submissions save the connection identifier, refresh time and digests
 of the entry with its revision and the failing profiles in the private log.
-Older submissions without this context return `missing_context`. Their
-`item` is null, as it is for `policy_entry_changed` when the original ID and
-revision are absent from the policy.
+Older submissions without this context return `missing_context`. In
+`--follow-up` their `item` is null, as it is for `policy_entry_changed` when
+the original ID and revision are absent from the policy. In `--archive`,
+the original revision is matched by its saved digest. A new login on the
+same IP cannot inherit successful checks. When no request matches the
+current connection, the archive omits its sync time (`last_sync` is null).
 
 No state confirms a replacement, a charge or a refund. Verify these with
 the provider separately. Repeating the report never changes the log, frees
