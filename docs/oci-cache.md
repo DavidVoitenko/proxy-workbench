@@ -389,6 +389,60 @@ startup receipt. Provide 1–64 unique fingerprints. A shared source IP can
 have several pins. Restart with an updated list to rotate a certificate
 or remove access. There is no online revocation check.
 
+### Check one approved manifest from the runner
+
+Run this check on the runner before a job that uses the private Workbench
+listener. Use the approved cache IP and port, the runner's client chain and
+matching unencrypted private key (mode 0600 on POSIX), and a PEM file with
+only the self-signed root that signs the **server** chain. Keep the files
+in protected local storage. Disable TLS key logging.
+
+Obtain `CA_SHA256` independently from the cache administrator. It must
+contain the 64 lowercase hex digits of the SHA-256 of the root certificate
+in DER form. The administrator can compute it from a trusted copy using
+the final field printed by the following command.
+
+```sh
+openssl x509 -in ca.crt -outform DER -out server-root.der &&
+  openssl dgst -sha256 server-root.der
+```
+
+Set `DIGEST` to the independently approved `sha256:…` reference and run
+
+```sh
+proxy-workbench oci-cache runner-check --private-host 10.20.0.5 --port 5443 \
+  --server-ca ./ca.crt --server-ca-sha256 "$CA_SHA256" \
+  --tls-cert ./client.cert --tls-key ./client.key \
+  --allow "ci/build/base@$DIGEST" --max-bytes 4194304 --timeout 10
+```
+
+The check pins the root before connecting, verifies the server chain
+and exact IP, then sends `HEAD /v2/` and one digest-pinned manifest GET
+to that same address. It uses only the supplied CA. The host must be one
+RFC 1918 IPv4 address or `127.0.0.1`, with a port in 1024–65535. Both
+requests share the deadline in seconds (1–120, default 10). The byte
+limit covers the manifest or index body (1–4194304, default 4194304).
+There are no retries, redirects, proxy lookups or token exchanges.
+
+Exit 0 prints JSON with `ok: true`, `digest`, `bytes` and `media_type`
+after checking the response headers, body hash and OCI document. The
+check never fetches child objects, writes a cache or invokes Docker.
+It cannot establish that all layers are readable or that Docker is
+configured. Use `verify` on the cache host to check the full graph.
+
+Stop the job on a nonzero exit. Exit 2 reports invalid CLI syntax on
+stderr. Exit 1 prints a JSON error code on stdout. Network checks also
+identify the failing `stage` as `api` or `manifest`.
+
+- For `server_ca_pin_mismatch` or `server_certificate_refused`, check
+  the independently obtained pin, server chain, validity and IP SAN.
+- For `runner_tls_failed`, `runner_connection_failed` or `runner_timeout`,
+  check the route, port and server's source-IP and client certificate
+  bindings. A rejected runner may receive no HTTP response.
+- For `manifest_unavailable`, check the exact allowlisted name and digest.
+  For `byte_limit`, compare the reviewed manifest size with the job limit.
+  For `digest_mismatch` or `cache_http_error`, verify the cache on its host.
+
 ### Configure each Docker daemon
 
 For a native Linux Docker Engine running as root, provision the following
@@ -588,6 +642,10 @@ temporary certificates and a preloaded cache. An external private registry
 and a physical LAN were outside the exercise.
 
 ## Reproduce the checks
+
+Run `python -m unittest tests.test_oci_runner184` for the runner CLI,
+temporary mutual TLS identities, malformed responses, deadlines and
+byte limits. All connections stay on IPv4 loopback.
 
 Run `python -m unittest tests.test_registry_auth169` for Docker Hub and
 GHCR challenges, token isolation, limits and refusals on a synthetic

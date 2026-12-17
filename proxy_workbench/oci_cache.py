@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import ExitStack, asynccontextmanager, contextmanager
+from contextlib import ExitStack, asynccontextmanager, closing, contextmanager
 import getpass
 import hashlib
+from http.client import HTTPException, HTTPSConnection
 from http.server import BaseHTTPRequestHandler
 import io
 import json
@@ -14,6 +15,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
+import ssl
 import stat
 import sys
 import tempfile
@@ -1126,6 +1129,112 @@ def server(cache, allow, port=0, *, tags=None, upstream=None, gateway_port=None,
     return service
 
 
+def _runner_manifest(response, digest, max_bytes):
+    size = response.getheader('Content-Length', '')
+    if not re.fullmatch('[1-9][0-9]{0,11}', size):
+        raise VpnError('invalid_length')
+    if int(size) > max_bytes:
+        raise VpnError('byte_limit')
+    media = response.getheader('Content-Type')
+    if media not in DOCUMENTS:
+        raise VpnError('unsupported_manifest')
+    if response.getheader('Docker-Content-Digest') != digest:
+        raise VpnError('digest_mismatch')
+    raw = response.read(int(size))
+    if len(raw) != int(size) or hashlib.sha256(raw).hexdigest() != digest[7:]:
+        raise VpnError('digest_mismatch')
+    doc = _json(raw)
+    children = _document(doc, media)
+    if media == MANIFEST:
+        _descriptor(doc.get('config'), (CONFIG,))
+    for child in children:
+        _descriptor(child, DOCUMENTS if media == INDEX else LAYERS)
+    return dict(ok=True, digest=digest, bytes=len(raw), media_type=media)
+
+
+def _runner_request(host, port, tls, deadline, *, name=None, digest=None, max_bytes=None):
+    """Request only the API root or one exact digest, never follow response URLs."""
+    manifest = digest is not None
+    path = f'/v2/{name}/manifests/{digest}' if manifest else '/v2/'
+    headers = {'Accept': ', '.join(DOCUMENTS) if manifest else 'application/json',
+               'Accept-Encoding': 'identity', 'Connection': 'close'}
+
+    def remaining():
+        seconds = deadline - time.monotonic()
+        if seconds <= 0:
+            raise VpnError('runner_timeout')
+        return seconds
+
+    with closing(HTTPSConnection(host, port, context=tls)) as connection:
+        # Connect once to the numeric address, with no resolver or proxy.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as raw:
+            raw.settimeout(remaining())
+            raw.connect((host, port))
+            raw.settimeout(remaining())
+            sock = connection.sock = tls.wrap_socket(raw, server_hostname=host)
+
+        def expire():
+            # An idle timeout alone would allow an indefinitely slow response.
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+        watchdog = threading.Timer(remaining(), expire)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            connection.request('GET' if manifest else 'HEAD', path, headers=headers)
+            with connection.getresponse() as response:
+                if 300 <= response.status < 400:
+                    raise VpnError('redirect_refused')
+                if response.status in (401, 403):
+                    raise VpnError('runner_refused')
+                if manifest and response.status == 404:
+                    raise VpnError('manifest_unavailable')
+                if response.status != 200:
+                    raise VpnError('cache_http_error')
+                if (response.getheader('Docker-Distribution-Api-Version') != 'registry/2.0'
+                        or response.getheader('Content-Encoding', 'identity').lower() != 'identity'
+                        or response.getheader('Transfer-Encoding') is not None
+                        or response.getheader('Content-Range') is not None):
+                    raise VpnError('invalid_cache_response')
+                if manifest:
+                    return _runner_manifest(response, digest, max_bytes)
+        finally:
+            watchdog.cancel()
+            remaining()
+
+
+def runner_check(host, port, allow, cert, key, ca, server_ca_sha256, *, max_bytes=MAX_JSON, timeout=10):
+    from .oci_fleet import runner_tls
+
+    if type(port) is not int or not 1024 <= port <= 65535:
+        raise VpnError('invalid_port')
+    if (type(max_bytes) is not int or not 1 <= max_bytes <= MAX_JSON
+            or type(timeout) is not int or not 1 <= timeout <= 120):
+        raise VpnError('invalid_runner_limits')
+    (name, digest), = _approved([allow])
+    tls = runner_tls(host, cert, key, ca, server_ca_sha256)
+    deadline = time.monotonic() + timeout
+    stage = 'api'
+    try:
+        _runner_request(host, port, tls, deadline)
+        stage = 'manifest'
+        return _runner_request(host, port, tls, deadline, name=name, digest=digest, max_bytes=max_bytes)
+    except VpnError as exc:
+        code = exc.code
+    except TimeoutError:
+        code = 'runner_timeout'
+    except ssl.SSLCertVerificationError:
+        code = 'server_certificate_refused'
+    except ssl.SSLError:
+        code = 'runner_tls_failed'
+    except (OSError, HTTPException):
+        code = 'runner_connection_failed'
+    return dict(ok=False, stage=stage, code=code)
+
+
 class _Once(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         if getattr(namespace, self.dest) is not None:
@@ -1136,6 +1245,19 @@ class _Once(argparse.Action):
 def _parser() -> argparse.ArgumentParser:
     parser = files._Parser(prog='proxy-workbench oci-cache', description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='command', required=True)
+    check = actions.add_parser('runner-check', allow_abbrev=False,
+                               description='Check one approved private cache manifest over mutual TLS.')
+    check.add_argument('--private-host', required=True, action=_Once, metavar='IP',
+                       help='exact RFC 1918 IPv4 cache address or 127.0.0.1')
+    check.add_argument('--port', required=True, action=_Once, type=int, help='cache port (1024..65535)')
+    check.add_argument('--server-ca', required=True, action=_Once, type=Path, help='single cache CA root PEM')
+    check.add_argument('--server-ca-sha256', required=True, action=_Once, metavar='HEX',
+                       help='independently approved SHA-256 of root DER (64 lowercase hex digits)')
+    check.add_argument('--tls-cert', required=True, action=_Once, type=Path, help='PEM runner certificate chain')
+    check.add_argument('--tls-key', required=True, action=_Once, type=Path, help='owner-only PEM runner key')
+    check.add_argument('--allow', required=True, action=_Once, metavar='NAME@sha256:HEX')
+    check.add_argument('--max-bytes', type=int, action=_Once, help='manifest bytes (1..4194304, default 4194304)')
+    check.add_argument('--timeout', type=int, action=_Once, help='total network deadline (1..120 seconds, default 10)')
     transfer_help = {
         'pack': 'Copy 1–64 approved references into one new offline OCI layout. Repeat --allow for each.',
         'unpack': 'Verify a pack against the same --allow references and publish a new cache directory.',
@@ -1217,6 +1339,11 @@ def main(argv=None):
                           max_bytes=256 << 20 if args.max_bytes is None else args.max_bytes,
                           timeout=120 if args.timeout is None else args.timeout, bearer_input=args.bearer_input,
                           public_bearer=args.public_bearer, docker_storage=args.docker_storage)
+        elif args.command == 'runner-check':
+            result = runner_check(args.private_host, args.port, args.allow, args.tls_cert, args.tls_key,
+                                  args.server_ca, args.server_ca_sha256,
+                                  max_bytes=MAX_JSON if args.max_bytes is None else args.max_bytes,
+                                  timeout=10 if args.timeout is None else args.timeout)
         elif args.command == 'verify':
             selected = routes(args.cache, args.allow)
             unique = {path: size for path, size, _ in selected.values()}
