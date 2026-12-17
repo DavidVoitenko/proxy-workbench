@@ -12,7 +12,7 @@ import sys
 import httpx
 
 from . import browser_check, http_outcomes, owned_chain, personal_reference
-from .change_monitor import MonitorError, prepare
+from .change_monitor import MonitorError, prepare, watch
 
 
 _IMAGES = {
@@ -112,8 +112,8 @@ def _fingerprint(body, engine):
     return run.stdout[:-1].decode('ascii')
 
 
-def monitor(url, *, port, confirmed, owner, marker, baseline=None, engine='crawl4ai'):
-    if engine not in _IMAGES:
+def monitor(url, *, port, confirmed, owner, marker, baseline=None, engine='crawl4ai', state_dir=None):
+    if engine not in _IMAGES or (state_dir is not None and baseline is not None):
         raise MonitorError('invalid_arguments')
     if sys.platform != 'linux' or os.geteuid() == 0:
         raise MonitorError('linux_non_root_required')
@@ -126,14 +126,22 @@ def monitor(url, *, port, confirmed, owner, marker, baseline=None, engine='crawl
         browser_check.validate_ownership(host, owner, marker)
     except (ValueError, TypeError):
         raise MonitorError('owned_page_required') from None
-    route = prepare(port, confirmed=confirmed)
-    try:
-        body = asyncio.run(_page(url, route['url']))
-    except MonitorError:
-        raise
-    except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
-        raise MonitorError('fetch_failed') from None
-    _verify(body, marker)
-    digest = _fingerprint(body, engine)
-    return dict(ok=True, identity_verified=False, markdown_sha256=digest,
-                changed=None if baseline is None else not hmac.compare_digest(digest, baseline))
+
+    def check():
+        route = prepare(port, confirmed=confirmed)
+        try:
+            body = asyncio.run(_page(url, route['url']))
+        except MonitorError:
+            raise
+        except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
+            raise MonitorError('fetch_failed') from None
+        _verify(body, marker)
+        return _fingerprint(body, engine)
+
+    if state_dir is not None:
+        config = [url, host, marker, engine, _IMAGES[engine], port]
+        digest, changed = watch(state_dir, config, check)
+    else:
+        digest = check()
+        changed = None if baseline is None else not hmac.compare_digest(digest, baseline)
+    return dict(ok=True, identity_verified=False, markdown_sha256=digest, changed=changed)

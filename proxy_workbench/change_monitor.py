@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
+from contextlib import closing, suppress
+import hashlib
+import hmac
 from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
+import re
 import socket
+import stat
 import sys
 
 from . import corporate_bundle, gateway, route_policy
@@ -15,6 +19,7 @@ from . import corporate_bundle, gateway, route_policy
 
 _HOST = '127.0.0.1'
 _LIMIT = 16384
+_STATE = 'markdown.sha256'
 
 
 class MonitorError(ValueError):
@@ -116,6 +121,84 @@ def prepare(port: int, *, confirmed=False, output=None, reuse_seconds=300, compo
         raise MonitorError('unsafe_output') from None
 
 
+def _record(config, digest):
+    # Bind the fingerprint to the exact check without writing the settings.
+    raw = json.dumps(['monitor-v1', config, digest], separators=(',', ':')).encode('ascii')
+    return f'{digest} {hashlib.sha256(raw).hexdigest()}\n'.encode('ascii')
+
+
+def _previous(directory, root, config):
+    current = os.fstat(directory)
+    if (current.st_uid != os.geteuid() or stat.S_IMODE(current.st_mode) != 0o700
+            or not os.path.samestat(current, corporate_bundle.local_path(root).lstat())):
+        raise MonitorError('unsafe_state')
+    with os.scandir(directory) as entries:
+        if any(entry.name != _STATE for entry in entries):
+            raise MonitorError('dedicated_state_directory_required')
+    try:
+        info = os.stat(_STATE, dir_fd=directory, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1
+            or stat.S_IMODE(info.st_mode) != 0o600):
+        raise MonitorError('unsafe_state')
+    fd = os.open(_STATE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    with os.fdopen(fd, 'rb') as stream:
+        if not os.path.samestat(info, os.fstat(fd)):
+            raise MonitorError('unsafe_state')
+        raw = stream.read(131)
+    if not re.fullmatch(rb'[a-f0-9]{64} [a-f0-9]{64}\n', raw):
+        raise MonitorError('invalid_state')
+    digest = raw[:64].decode('ascii')
+    if not hmac.compare_digest(_record(config, digest), raw):
+        raise MonitorError('state_mismatch')
+    return digest
+
+
+def _save(directory, content, *, initial):
+    stage = '.monitor-' + os.urandom(16).hex()
+    created = {}
+    try:
+        corporate_bundle._write(directory, stage, content, created)
+        info = os.stat(stage, dir_fd=directory, follow_symlinks=False)
+        if (not os.path.samestat(info, created[stage]) or info.st_nlink != 1
+                or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size != len(content)):
+            raise MonitorError('unsafe_state')
+        if initial:
+            corporate_bundle._publish(directory, stage, _STATE)
+        else:
+            os.replace(stage, _STATE, src_dir_fd=directory, dst_dir_fd=directory)
+    finally:
+        if stage in created:
+            with suppress(OSError):
+                if os.path.samestat(created[stage], os.stat(stage, dir_fd=directory, follow_symlinks=False)):
+                    os.unlink(stage, dir_fd=directory)
+
+
+def watch(state_dir, config, check):
+    """Lock across one request and conversion, including on the first run."""
+    import fcntl
+    try:
+        root = corporate_bundle.local_path(state_dir)
+        with corporate_bundle._directory(root) as directory:
+            try:
+                fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise MonitorError('state_busy') from None
+            previous = _previous(directory, root, config)
+            digest = check()
+            if _previous(directory, root, config) != previous:
+                raise MonitorError('state_conflict')
+            changed = None if previous is None else not hmac.compare_digest(previous, digest)
+            if changed is not False:
+                _save(directory, _record(config, digest), initial=previous is None)
+            return digest, changed
+    except MonitorError:
+        raise
+    except (OSError, ValueError, NotImplementedError):
+        raise MonitorError('state_unavailable') from None
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         self.exit(2, '{"ok":false,"code":"invalid_arguments"}\n')
@@ -143,8 +226,11 @@ def _parser():
                              help='Check one owned page with the offline Firecrawl Markdown converter on Linux')
     parser.add_argument('--confirm-owner', action=_Once, metavar='HOST', help='Repeat the hostname you operate')
     parser.add_argument('--owner-meta', action=_Once, help='Expected public proxy-workbench-owner meta value')
-    parser.add_argument('--baseline', action=_Once, metavar='SHA256',
-                        help='Previous Markdown fingerprint from the same worker')
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument('--baseline', action=_Once, metavar='SHA256',
+                            help='Previous Markdown fingerprint from the same worker')
+    comparison.add_argument('--state-dir', action=_Once, metavar='DIR',
+                            help='Private directory for this page. Save the last success and exit 3 on change')
     parser.add_argument('--reuse-seconds', type=int, help='Minimum reuse delay (60 to 86400, default 300)')
     return parser
 
@@ -158,9 +244,10 @@ def main(argv=None):
                 raise MonitorError('invalid_arguments')
             engine, url = ('firecrawl', args.firecrawl) if args.firecrawl is not None else ('crawl4ai', args.crawl4ai)
             result = monitor(url, engine=engine, port=args.personal_port, confirmed=args.confirm_personal,
-                             owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline)
+                             owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline,
+                             state_dir=args.state_dir)
         else:
-            if any(value is not None for value in (args.confirm_owner, args.owner_meta, args.baseline)):
+            if any(value is not None for value in (args.confirm_owner, args.owner_meta, args.baseline, args.state_dir)):
                 raise MonitorError('invalid_arguments')
             result = prepare(args.personal_port, confirmed=args.confirm_personal, output=args.output,
                              reuse_seconds=300 if args.reuse_seconds is None else args.reuse_seconds,
@@ -169,7 +256,7 @@ def main(argv=None):
         print(json.dumps(dict(ok=False, code=str(exc))), file=sys.stderr)
         return 1
     print(json.dumps(result))
-    return 0
+    return 3 if args.state_dir is not None and result['changed'] else 0
 
 
 if __name__ == '__main__':
