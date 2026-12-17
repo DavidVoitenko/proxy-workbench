@@ -33,7 +33,7 @@ def desktop(conn, body):
 def _ordered(conn, key, now):
     # A worker may finish out of order. Sort only queue numbers, rowids and
     # times in SQLite. Fetch each bounded verdict separately by primary key.
-    return conn.execute("""
+    queue = conn.execute("""
         WITH queue AS (
             SELECT rowid AS seq, row_number() OVER (ORDER BY rowid) AS position
             FROM job_item WHERE job_id=?)
@@ -44,6 +44,11 @@ def _ordered(conn, key, now):
         LEFT JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
             AND o.endpoint_id=i.endpoint_id
         ORDER BY measured, q.position""", (key, now))
+    start = None
+    for position, seq, at in queue:
+        if start is None or at - start > TARGET_OUTAGE_WINDOW_S:
+            start = at
+        yield position, seq, at, start
 
 
 def _signals(row, reports, pair, targets):
@@ -100,6 +105,17 @@ class _Window:
         self.reasons = set()
         self.failed_item = None
         self.failed_host = None
+
+    def measure(self, conn, position, seq, at, scope, config, now):
+        self.end = at
+        record = history._records(conn, scope, 1, seq=seq).fetchone()
+        try:
+            self.add(position, record, scope, config, now)
+        except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+            self.reasons.add('unavailable')
+            for counts in self.counts:
+                counts['unavailable'] += 1
+        return record[0]
 
     def add(self, position, record, scope, config, now):
         self.rows += 1
@@ -223,11 +239,13 @@ def review(conn, scope, config, now):
     total = unavailable = untimed = 0
 
     def finish():
+        nonlocal unavailable
         summary = window.result(origin, hosts, config['attempts'], untimed)
+        unavailable += window.counts[0]['unavailable']
         findings[summary['finding']] += 1
         windows.append(summary)
 
-    for position, seq, at in _ordered(conn, scope['job_id'], now):
+    for position, seq, at, start in _ordered(conn, scope['job_id'], now):
         total += 1
         if at is None:  # SQLite sorts all gaps first, before any window is assessed.
             untimed += 1
@@ -235,22 +253,89 @@ def review(conn, scope, config, now):
             continue
         if window is None:
             origin = at
-        elif at - window.start > TARGET_OUTAGE_WINDOW_S:
+        elif start != window.start:
             finish()
             window = None
         if window is None:
             window = _Window(at, targets)
-        window.end = at
-        record = history._records(conn, scope, 1, seq=seq).fetchone()
-        try:
-            window.add(position, record, scope, config, now)
-        except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
-            unavailable += 1
-            window.reasons.add('unavailable')
-            for counts in window.counts:
-                counts['unavailable'] += 1
+        window.measure(conn, position, seq, at, scope, config, now)
     if window:
         finish()
     return dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
                 target_hosts=len(hosts - {None}), window_seconds=TARGET_OUTAGE_WINDOW_S,
                 findings=findings, omitted_windows=sum(findings.values()) - len(windows), windows=list(windows))
+
+
+def _peers(conn, scope, config, now, row, at, direct):
+    """Use exactly the batch window containing the anchor, even outside the last 20."""
+    window = selected = None
+    untimed = 0
+    for position, seq, measured, start in _ordered(conn, scope['job_id'], now):
+        if measured is None:
+            untimed += 1
+        elif start > at:
+            break
+        elif at - start <= TARGET_OUTAGE_WINDOW_S:
+            if window is None:
+                window = _Window(start, config['targets'])
+            endpoint = window.measure(conn, position, seq, measured, scope, config, now)
+            if endpoint == row['endpoint_id']:
+                selected = position
+    if selected is None:
+        raise ValueError
+    hosts = {health._comparison_host(t['url']) for t in config['targets']}
+    summary = window.result(window.start, hosts, config['attempts'], untimed)
+    finding, cause = summary['finding'], summary['cause']
+    detail = dict(finding=finding, endpoint_hosts=len(window.hosts), hosts_capped=window.capped,
+                  rows=window.rows, untimed=untimed, first_target_pairs=window.pairs,
+                  reasons=summary['reasons'])
+    if 'failed_targets' in summary:
+        detail['failed_targets'] = summary['failed_targets']
+    # Under the stricter recovery rule, a gap cannot attest to a clean window.
+    if untimed:
+        signal = 'untimed_items'
+    elif finding == 'single_address' and summary['failed_item'] != selected:
+        signal = 'other_address'
+    elif cause == 'path':
+        signal = 'connection'
+    elif cause == 'device_network':
+        signal = cause
+    elif cause == 'target':
+        signal = next(iter(window.pairs))
+    elif finding == 'passed' and window.pairs == {'passed': window.rows}:
+        signal = 'passed'
+    elif finding == 'unstable':
+        signal = 'unstable'
+    elif finding == 'unknown':
+        signal = 'insufficient_evidence'
+    else:
+        signal = 'unconfirmed'
+    return dict(detail, signal=signal), window.start, max(window.end, direct)
+
+
+def recovery(conn, scope, config, now, records, origin):
+    """Count corroborated episodes separately. Only unanimous passes close them."""
+    comparisons, intervals, times = [], [], []
+    for index, (key, row, at, direct) in enumerate(records):
+        if row is None:
+            detail, start, end = dict(signal='unavailable', finding='unknown'), at, at
+        else:
+            detail, start, end = _peers(conn, dict(scope, job_id=key), config, now, row, at, direct)
+        comparisons.append(detail)
+        intervals.append((start, end, index))
+        times.append(at - origin)
+    groups = health._history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
+    signals = [item['signal'] for item in comparisons]
+    for group in groups:
+        # Overlapping measurements cannot provide independent events. A chain
+        # of overlapping pairs must not extend the corroboration interval.
+        if max(intervals[i][1] for i in group) - min(intervals[i][0] for i in group) > TARGET_OUTAGE_WINDOW_S:
+            for i in group:
+                signals[i] = 'extended_window'
+    windows = health._window_findings(groups, signals, times=times)
+    for window in windows:
+        window['events'] = {}
+    failures = dict(target=_GATEWAYS, path={'connection'}, device_network={'device_network'})
+    causes = {cause: health._events(windows, values, timed=True, cause=cause)
+              for cause, values in failures.items()}
+    return dict(comparisons=comparisons, windows=windows, causes=causes)

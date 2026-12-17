@@ -830,21 +830,34 @@ def _history_windows(intervals, seconds):
 _GATEWAYS = {'http_502', 'http_503', 'http_504'}
 
 
-def _timeline(windows, signals, *, times=None, observed=False):
-    """Use one event rule for paired evidence and the separately labelled local observations."""
-    failures = _GATEWAYS | {'connection', 'device_network', 'repeated_interruption'} if observed else _GATEWAYS
-    incidents = recoveries = 0
+def _window_findings(windows, signals, *, times=None, observed=False):
+    """Collapse all the observations in a window before inferring any event."""
+    known_values = _GATEWAYS | {'passed', 'connection', 'device_network', 'unstable', 'rate_limit'}
+    if observed:
+        known_values.add('repeated_interruption')
     timeline = []
-    episodes = []
     for indices in windows:
         values = {signals[i] for i in indices}
-        known = values & {'passed', 'connection', 'device_network', 'unstable', 'rate_limit', *failures}
+        known = values & known_values
         if len(known) > 1 or 'unstable' in known:
             finding = 'unstable'
         elif values != known:
             finding = 'unknown'
         else:
             finding = next(iter(known))
+        window = dict(rows=[i + 1 for i in indices], finding=finding, reasons=sorted(values - known))
+        if times is not None:
+            window.update(start_offset_s=min(times[i] for i in indices), end_offset_s=max(times[i] for i in indices))
+        timeline.append(window)
+    return timeline
+
+
+def _events(timeline, failures, *, timed, cause=None):
+    """Record events and durations independently for each set of failure signals."""
+    incidents = recoveries = 0
+    episodes = []
+    for window in timeline:
+        finding = window['finding']
         event = None
         if finding in failures:
             if incidents == recoveries:
@@ -855,23 +868,28 @@ def _timeline(windows, signals, *, times=None, observed=False):
         elif finding == 'passed' and incidents > recoveries:
             recoveries += 1
             event = 'recovery'
-        window = dict(rows=[i + 1 for i in indices], finding=finding, event=event,
-                      reasons=sorted(values - known))
-        timeline.append(window)
-        if times is not None:
-            start = min(times[i] for i in indices)
-            end = max(times[i] for i in indices)
-            window.update(start_offset_s=start, end_offset_s=end)
+        if cause is None:
+            window['event'] = event
+        elif event:
+            window['events'][cause] = event
+        if timed:
+            start, end = window['start_offset_s'], window['end_offset_s']
             if finding in failures:
                 if event != 'repeated':
                     episodes.append(dict(first_failure_s=start, time_to_recovery_s=None))
                 episodes[-1]['failure_span_s'] = end - episodes[-1]['first_failure_s']
             elif event == 'recovery':
                 episodes[-1]['time_to_recovery_s'] = start - episodes[-1]['first_failure_s']
-    result = dict(incidents=incidents, recoveries=recoveries, windows=timeline)
-    if times is not None:
+    result = dict(incidents=incidents, recoveries=recoveries)
+    if timed:
         result.update(episodes=episodes, recurrences=max(0, incidents - 1))
     return result
+
+
+def _timeline(windows, signals, *, times=None, observed=False):
+    failures = _GATEWAYS | {'connection', 'device_network', 'repeated_interruption'} if observed else _GATEWAYS
+    timeline = _window_findings(windows, signals, times=times, observed=observed)
+    return dict(windows=timeline, **_events(timeline, failures, timed=times is not None))
 
 
 def _target_history(target, profile, history, measurements, windows):
@@ -1114,6 +1132,8 @@ def _parser():
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
     parser.add_argument('--batch', action=_Once, nargs=0, help='compare all positions of one saved --data job')
     parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
+    parser.add_argument('--peers', action=_Once, nargs=0,
+                        help='compare --recovery with other addresses in each job using stored controls')
     parser.add_argument('--controls', action=_Once, metavar='PATH', help='saved controls by job for --recovery')
     parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
     parser.add_argument('--control-at', action=_Once, type=_number, help='original control time in Unix seconds')
@@ -1231,7 +1251,7 @@ def _check_resumed_reads(target, signals, history, measurements, windows):
                     signals[i] = 'read_progress_unconfirmed'
 
 
-def _recovery(records, scope, config, controls, now, *, include_later=False):
+def _recovery(records, scope, config, controls, now, *, include_later=False, peer_conn=None):
     from .proxytool import TARGET_OUTAGE_WINDOW_S
 
     key = scope['job_id']
@@ -1240,6 +1260,7 @@ def _recovery(records, scope, config, controls, now, *, include_later=False):
     if not anchor or not isinstance(anchor.get('network_id'), str) or not anchor['network_id'].strip():
         raise ValueError
     history, measurements, intervals, times = [], [], [], []
+    peer_rows = []
     for key, record in records:
         at = record[1]
         if not _timestamp(at) or at > (now if include_later else anchor['checked_at']):
@@ -1254,6 +1275,8 @@ def _recovery(records, scope, config, controls, now, *, include_later=False):
             row, reports = None, []
         if not row and pair:
             raise ValueError
+        if peer_conn is not None:
+            peer_rows.append((key, row, at, pair.get('control_at', at)))
         history.append(dict(row=row, **pair))
         measurements.append(reports)
         times.append(at)
@@ -1281,26 +1304,29 @@ def _recovery(records, scope, config, controls, now, *, include_later=False):
                                'device_network' if finding == 'device_network' else 'unknown')
         targets.append(dict(target=i, observed=_timeline(windows, observed, times=offsets, observed=True),
                             service=paired))
-    return dict(version=2, total=len(records), sampled=len(times),
-                unavailable=len(records) - len(times) + measurements.count([]),
-                window_seconds=TARGET_OUTAGE_WINDOW_S, measurements=measurements, targets=targets)
+    result = dict(version=2, total=len(records), sampled=len(times),
+                  unavailable=len(records) - len(times) + measurements.count([]),
+                  window_seconds=TARGET_OUTAGE_WINDOW_S, measurements=measurements, targets=targets)
+    if peer_conn is not None:
+        from . import target_health_batch
+        result['peers'] = target_health_batch.recovery(peer_conn, scope, config, now, peer_rows, origin)
+    return result
 
 
 def _saved_job(args, controls, now):
     from . import target_health_history
 
-    if args.batch:
-        from . import target_health_batch
-        with target_health_history.snapshot(_local_path(args.data), args.job_id) as (conn, scope, profile, _):
-            return target_health_batch.review(conn, scope, _decode(profile), now)
-    scope, profile, total, records = target_health_history.read(
-        _local_path(args.data), args.job_id, args.item, recovery=args.recovery)
-    config = _decode(profile)
-    _check_profile(config)
-    if controls and any('***' in p['url'] for p in config['targets']):
-        raise ValueError
-    if args.recovery:
-        return _recovery(records, scope, config, controls, now)
+    with target_health_history.snapshot(_local_path(args.data), args.job_id) as (conn, scope, profile, keys):
+        config = _decode(profile)
+        if args.batch:
+            from . import target_health_batch
+            return target_health_batch.review(conn, scope, config, now)
+        _check_profile(config)
+        if controls and any('***' in p['url'] for p in config['targets']):
+            raise ValueError
+        total, records = target_health_history.selection(conn, scope, keys, args.item, recovery=args.recovery)
+        if args.recovery:
+            return _recovery(records, scope, config, controls, now, peer_conn=conn if args.peers else None)
     measurements = [_saved_observation(record, scope, config, controls.get(key, {}), now)[1]
                     for key, record in records]
     return dict(version=1, total=total, sampled=len(measurements), measurements=measurements,
@@ -1332,6 +1358,7 @@ def main(argv=None):
         if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
                 or args.batch and (args.data is None or args.item is not None)
                 or args.recovery and args.item is None
+                or args.peers and (not args.recovery or args.control is not None or args.controls is not None)
                 or args.controls is not None and (not args.recovery or args.control is not None)
                 or args.item is not None and not 1 <= args.item < 2**53
                 or (args.control is None) != (args.control_at is None)

@@ -204,20 +204,26 @@ def snapshot(directory, job_id):
         raise ValueError from None
 
 
-def read(directory, job_id, position, *, recovery=False):
-    """Return at most 25 bounded observation payloads."""
-    with snapshot(directory, job_id) as (conn, scope, profile, keys):
-        key = scope['job_id']
-        total, = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (key,)).fetchone()
-        if position and position > total:
+def selection(conn, scope, keys, position, *, recovery=False):
+    """Return at most 25 bounded observation payloads in the caller's snapshot."""
+    key = scope['job_id']
+    total, = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (key,)).fetchone()
+    if position and position > total:
+        raise ValueError
+    records = list(_records(conn, scope, position))
+    if recovery:
+        if not position or not records:
             raise ValueError
-        records = list(_records(conn, scope, position))
-        if recovery:
-            if not position or not records:
-                raise ValueError
-            records = _history(conn, scope, keys, records[0])
-        else:
-            records = [(key, record) for record in records]
+        records = _history(conn, scope, keys, records[0])
+    else:
+        records = [(key, record) for record in records]
+    return total, records
+
+
+def read(directory, job_id, position, *, recovery=False):
+    """Read a selection without retaining the database connection."""
+    with snapshot(directory, job_id) as (conn, scope, profile, keys):
+        total, records = selection(conn, scope, keys, position, recovery=recovery)
         return scope, profile, total, records
 
 
