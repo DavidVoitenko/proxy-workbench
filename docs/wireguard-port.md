@@ -57,7 +57,9 @@ Other applications keep their usual network settings.
 
 ## Use the command line
 
-Run the CLI as an ordinary user on Linux or macOS. You can use the Python
+Run the CLI as an ordinary user. For Windows, follow the
+[one-profile instructions](#open-one-port-on-windows) below.
+On Linux or macOS you can use the Python
 package, a source checkout or the standalone executable. Replace
 `proxy-workbench` below with the path to the executable. On macOS, use
 `"/Applications/Proxy Workbench.app/Contents/MacOS/Proxy Workbench"`.
@@ -66,11 +68,69 @@ The standalone executable also runs the supervisor. First
 [install the pinned external core](vpn-distribution.md) in the data
 directory. Workbench never downloads a core during a port launch.
 
+## Open one port on Windows
+
+Use a regular, non-elevated PowerShell session on Windows 10 or later
+with 64-bit Python 3.13 or later (AMD64 or ARM64). Use the installed Python
+package or a source checkout. This Windows path is CLI-only. It accepts
+one personal profile, one exact IPv4 TCP service and one local port.
+Multiple services, multiple profiles, schedules, saved group ports and the
+Desktop panel are unavailable here.
+
+1. [Install the pinned Mihomo core](vpn-distribution.md) first. Use absolute
+   paths on a fixed local drive. Keep the data and temporary folders private.
+   Avoid links, junctions and network drives. The regular, single-link
+   `.conf` must belong to you. Its Windows permissions may contain only
+   simple allow entries for you, SYSTEM and local Administrators. Inherited
+   permissions count. For `private_conf_required`, check the owner and
+   permissions in the file's **Properties → Security → Advanced**.
+2. Use a numeric IPv4 peer. Choose one authorized TCP service inside
+   `AllowedIPs`. Use either an exact IP and port or a name pinned to that IP.
+   Substitute your paths and service in this preview.
+
+```powershell
+$portArgs = @(
+    'wireguard-port', '--data', 'C:\Users\Me\Workbench',
+    '--conf', 'C:\Users\Me\Private\home.conf',
+    '--allow', '10.77.33.2:443', '--port', '8181', '--seconds', '600'
+)
+py -3.13 -m proxy_workbench @portArgs
+```
+
+3. Review the arguments and preview. Within five minutes, replace `REVIEW`
+   with the returned `confirm` value and enter a new temporary password at
+   the hidden prompt. Follow [Run and stop](#run-and-stop) for password
+   requirements, client settings and shutdown.
+
+```powershell
+py -3.13 -m proxy_workbench @portArgs --confirm REVIEW
+```
+
+Workbench locks and verifies a temporary copy of the pinned binary.
+The configuration check and the listener each run in a separate
+[Windows job](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+limited to one process. Workbench assigns the job at process creation and
+checks membership before writing secrets to the pipe. Closing the job
+terminates its process, including when Windows closes the CLI's handles
+on exit. A job limits process lifetime and count. It provides no network
+firewall. The reviewed rules permit the selected service via WireGuard
+and reject other destinations.
+
+Before reporting `listening`, Workbench checks the live process handle,
+TCP listener and both ends of each local SOCKS5 authentication check.
+It tries an incorrect password and the temporary password without sending
+a CONNECT request. During use it rechecks the listener, profile and file
+permissions. A TCP snapshot cannot exclude changes between checks.
+For `job_unavailable`, `not_owned`, `listener_unverified` or
+`auth_unconfirmed`, stop using the port. The CLI refuses to continue
+without these checks. If cleanup is unconfirmed, check that the temporary
+core has stopped before another launch.
+
 ## Review a profile
 
-1. Keep one personal WireGuard client file in a private folder, with
-   permissions `0400` or `0600`. Use a regular `.conf` file with a single
-   link. Review it with [wireguard-profile](wireguard-profile.md). Never
+1. On Linux and macOS, keep one personal WireGuard client file in a
+   private folder, with permissions `0400` or `0600`. Use a regular
+   `.conf` file with a single link. Review it with [wireguard-profile](wireguard-profile.md). Never
    put the key material on the command line.
 2. Choose the exact TCP services that application may contact. Use
    `IP:PORT` for an address or `HOST=IP:PORT` for a lowercase ASCII name
@@ -117,14 +177,15 @@ The command makes no automatic request to the destination.
 
 The default lifetime is one hour. Select 1–86,400 seconds. Stop your
 client first, then press Ctrl+C in Workbench. A changed profile or
-a stopped core ends the whole launch. A supervisor watches each core
-and also stops it if its owner pipe closes. Never rely on a previously
+a stopped core ends the whole launch. On Linux and macOS a supervisor watches
+each core and also stops it if its owner pipe closes. Never rely on a previously
 copied address after the listener stops. Another process can reuse a
 released port.
 
 ## Use several profiles or existing group ports
 
-Repeat `--conf` up to eight times, with different client private keys.
+On Linux and macOS, repeat `--conf` up to eight times. Use different
+client private keys.
 Omit `--port` to allocate all ports automatically, or supply one port per
 file in the same order. Zero requests an automatic port. All members
 must allow all the requested services. If a member fails to start,
@@ -143,8 +204,8 @@ group's normal proxy pool as a fallback.
 
 ## Switch profiles on one port
 
-For a daily schedule, pair each of two to eight reviewed files with one
-`--at HH:MM` or `--at HH:MM:SS` time in strictly increasing UTC order.
+On Linux and macOS, you can schedule two to eight reviewed files.
+Pair each file with one `--at HH:MM` or `--at HH:MM:SS` time in strictly increasing UTC order.
 Use one port (or one stopped group) for the entire schedule. The last
 profile carries over midnight until the next start. The command chooses
 the active profile immediately. The lifetime still ends after `--seconds`
@@ -172,8 +233,9 @@ processes you trust. No TCP control port is opened.
 
 ## Limits and failure handling
 
-- Only TCP and IPv4 destinations are supported. Each launch allows up
-  to 64 exact destinations. No direct or wildcard route is generated.
+- Only TCP and IPv4 destinations are supported. Windows accepts one
+  exact destination. Linux and macOS accept up to 64. No direct or
+  wildcard route is generated.
   The WireGuard peer endpoint must be a numeric IPv4 address. A profile
   needs exactly one IPv4 interface address and no fixed `ListenPort`.
   IPv6, UDP relay, search domains and the profile's DNS settings are not
@@ -192,6 +254,11 @@ processes you trust. No TCP control port is opened.
   firewall or force a client to reopen existing connections.
 
 ## Verification scope
+
+[Windows CLI tests](../tests/test_wireguard_port_windows195.py) use
+synthetic profiles, simulated Windows APIs and a real loopback SOCKS5
+server. Native Windows launch, forced termination and WireGuard delivery
+through a Windows core remain unverified.
 
 A disposable Linux ARM64 guest had one loopback adapter. A kernel
 WireGuard peer in a separate network namespace received an HTTP request
