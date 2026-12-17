@@ -13,7 +13,7 @@ import time
 from typing import NamedTuple
 
 from .exit_country import Evidence
-from .proxytool import _parse_source_url
+from .proxytool import _is_blocked_source_ip, _parse_source_url, _source_ip_literal
 from .trial_exit_quality import ExitQuality
 
 
@@ -139,15 +139,60 @@ def _number(value):
     return type(value) in (float, int) and 0 <= value <= 253402300799 and math.isfinite(value)
 
 
+# Redacted literal hosts cannot collide with actual URLs and fit the origin
+# grammar of older readers. Keep the IPv4 prefix used by provider reports.
+# A leading zero marks an unverified family (blocked or conflicting result).
+_LITERAL = re.compile(r'(https?://)\[0?(6|4\.[0-9]{1,3}\.[0-9]{1,3})\](:[0-9]{1,5})?')
+
+
 class _Event(NamedTuple):
     at: float
-    origin: str
+    stored_origin: str
     task: str
     status: str
     latency: float | None
     country: str | None
     traffic: int
     family: int | None
+
+    @property
+    def target_family(self):
+        if self.status == 'passed':
+            if self.stored_origin.startswith('https://[6]'):
+                return 6
+            if self.stored_origin.startswith('https://[4.'):
+                return 4
+        return None
+
+    @property
+    def origin(self):
+        marker = _LITERAL.fullmatch(self.stored_origin)
+        if not marker:
+            return self.stored_origin
+        host = '[IPv6]' if marker[2] == '6' else marker[2][2:] + '.x.x'
+        return marker[1] + host + (marker[3] or '')
+
+
+def _history_origin(origin):
+    """Redact literal addresses on both new writes and reads of older checks."""
+    scheme, _, authority = origin.partition('://')
+    if not authority or _LITERAL.fullmatch(origin):
+        return origin
+    if authority.startswith('['):
+        host, _, port = authority[1:].partition(']')
+    elif authority[0].isdigit():
+        host, sep, number = authority.partition(':')
+        port = sep + number
+    else:
+        return origin
+    address = _source_ip_literal(host)
+    if address is None:
+        return origin
+    address = getattr(address, 'ipv4_mapped', None) or address
+    version = '6' if address.version == 6 else '4.' + str(address).rsplit('.', 2)[0]
+    if _is_blocked_source_ip(address):
+        version = '0' + version
+    return f'{scheme}://[{version}]{port}'
 
 
 def _event(at, origin, task, status, latency, country, traffic, family=None):
@@ -159,7 +204,7 @@ def _event(at, origin, task, status, latency, country, traffic, family=None):
     # family. Apply this to previously stored observations as well as new ones.
     if status != 'passed' or not origin.startswith('https://'):
         country = family = None
-    return _Event(at, origin, task, status,
+    return _Event(at, _history_origin(origin), task, status,
                   latency if _number(latency) else None,
                   country.upper() if isinstance(country, str) and re.fullmatch('[a-zA-Z]{2}', country) else None,
                   traffic if type(traffic) is int and 0 <= traffic <= 2**40 else 0,
@@ -319,11 +364,17 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
             # a conflicting retry must not leave the original country usable.
             unresolved = max((e for e in (prior[2], evidence) if e and not e.country),
                              key=Evidence.tie_key, default=None) if previous.family else None
-            if previous.country and (prior[2] or unresolved):
+            clear_country = previous.country and (prior[2] or unresolved)
+            if clear_country or previous.target_family:
                 rows = json.loads(raw)
-                rows[events.index(previous)][5] = None
+                row = rows[events.index(previous)]
+                if previous.target_family:
+                    row[1] = previous.stored_origin.replace('[', '[0')
+                if clear_country:
+                    row[5] = None
                 conn.execute('UPDATE personal_history SET events=? WHERE id=? AND revision=?',
                              (json.dumps(rows, separators=(',', ':')), access_id, revision))
+            if clear_country:
                 conn.execute('UPDATE personal SET country=NULL WHERE id=? AND revision=? AND checked_at=?',
                              (access_id, revision, checked_at))
             if key in facts or unresolved:
@@ -547,13 +598,15 @@ def summary(conn, now=None, *, access_ids=None):
                 recent.append(event.status == 'passed')
             if event.task:
                 if event.task not in sites:
-                    sites[event.task] = (_Totals(), dict(profile_id=event.task, origin=event.origin, last_ok=None))
+                    sites[event.task] = (_Totals(), dict(profile_id=event.task, last_ok=None))
                 totals, site = sites[event.task]
                 totals.add(event, site=True)
                 reference, tunnel, _, _ = facts.get((event.at, event.task), (None, None, None, None))
+                target_family = event.target_family
                 if site.get('checked_at') == event.at or trimmed_at == event.at:
-                    reference = tunnel = None
+                    reference = tunnel = target_family = None
                 site.update(status=event.status, checked_at=event.at, exit_family=event.family,
+                            origin=event.origin, target_family=target_family,
                             reference_status=reference, https_connect=tunnel)
                 if reference in ('matched', 'changed'):
                     site['reference_received_bytes'] = event.traffic

@@ -84,6 +84,36 @@ Provider comparisons group current access revisions by the current provider labe
 
 Traffic is the recorded number of response-body bytes from checks, excluding protocol overhead and ordinary gateway traffic. A zero can also mean that the check supplied no byte count. Country codes reflect available local observations. These records cannot establish a unique exit-IP count, a provider price or a network reputation.
 
+## IPv6 for a selected target
+
+In **My proxies**, select the successful check profile for your service and
+turn on **Confirmed IPv6 target**. The filter uses the latest attempt for
+that exact profile in the last seven days. A failed or inconclusive retry
+clears the confirmation. A newer check of a different path, rule or service
+leaves this profile unchanged. Changing the profile clears the IPv6 filter.
+
+A successful HTTPS check of an explicit public IPv6 address confirms that
+target. The certificate must be valid for the address. A hostname, an HTTP
+check or a successful proxy handshake alone leaves the destination family
+unknown. IPv4-mapped IPv6 addresses count as IPv4. Reading history and
+filtering use existing results without DNS lookups or additional requests.
+
+**Last exit** shows the family returned by the latest check across profiles
+when it supplied a valid HTTPS echo. You can combine this filter with the
+target filter. For example, an IPv6 echo from another service can establish
+the last exit family while the selected target remains unverified.
+
+The local list returns `history.sites[].target_family` as `4`, `6` or `null`.
+The corresponding `exit_family` belongs to that attempt. For export, send
+`target_family: 6` with the exact `profile_id`. Export checks the current
+history again. The separate `exit_family` filter uses the latest check
+across profiles.
+
+New history events replace literal target addresses with a family marker
+and retain the IPv4 prefix used in provider reports. The profile identifier
+still distinguishes different targets. Older events are masked on read.
+Saving a named profile separately keeps the URL required to repeat the check.
+
 ## Local labels for the last measured exit
 
 Enable exit lookup on an authorized HTTPS target that returns one public
