@@ -37,6 +37,7 @@ from bisect import bisect_right
 from collections.abc import Sequence
 from itertools import compress, islice
 import math
+import os
 from operator import and_, itemgetter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -1571,16 +1572,19 @@ class WorkbenchService(apiv1.Service):
         self.started = self.clock()
         self._private_find_plans = {}
         self._progress_version = api_job_reads.ProgressVersion()
+        self._reuse_stream_reader = False
+        self._idle_stream_reader = None
         self.reservations = Reservations(self.clock)
 
     # -- helpers -----------------------------------------------------------
 
-    def connection(self):
+    def connection(self, *, check_same_thread=True):
         """A read-only connection; the API never writes to the database."""
         if not self.db_path.is_file():
             return None
         try:
-            conn = sqlite3.connect(self.db_path.absolute().as_uri()+'?mode=ro', uri=True, timeout=2)
+            conn = sqlite3.connect(self.db_path.absolute().as_uri() + '?mode=ro', uri=True, timeout=2,
+                                   check_same_thread=check_same_thread)
             conn.row_factory = sqlite3.Row
             return conn
         except sqlite3.Error:
@@ -2730,11 +2734,37 @@ class WorkbenchService(apiv1.Service):
             _close(conn)
             return None, None
 
+    def _take_stream_reader(self):
+        # Only the HTTP server owns an idle reader. Each request thread
+        # borrows it exclusively, with no lock held during SQLite work.
+        with self._lock:
+            idle, self._idle_stream_reader = self._idle_stream_reader, None
+        try:
+            info = self.db_path.stat()
+        except OSError:
+            info = None
+        if idle is not None:
+            previous, conn = idle
+            if info is not None and os.path.samestat(previous, info):
+                return info, conn
+            _close(conn)
+        return info, self.connection(check_same_thread=False)
+
+    def _close_stream_reader(self):
+        with self._lock:
+            self._reuse_stream_reader = False
+            idle, self._idle_stream_reader = self._idle_stream_reader, None
+        if idle is not None:
+            _close(idle[1])
+
     @contextmanager
-    def _job_reader(self):
+    def _job_reader(self, *, stream=False):
         """One committed snapshot per poll, without a write lock or migration."""
         from . import jobs as jobs_module
-        conn = self.connection()
+        if stream and self._reuse_stream_reader:
+            info, conn = self._take_stream_reader()
+        else:
+            info, conn = None, self.connection()
         try:
             if conn is None:
                 if self.db_path.is_file():
@@ -2743,7 +2773,24 @@ class WorkbenchService(apiv1.Service):
                 return
             conn.execute('BEGIN')
             exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone()
+            if info is not None:
+                # The path could have been replaced between checkout and
+                # SQLite pinning the snapshot, including on the first open.
+                try:
+                    current = os.path.samestat(info, self.db_path.stat())
+                except OSError:
+                    current = False
+                if not current:
+                    raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
             yield jobs_module.JobStore(conn) if exists else None
+            if info is not None:
+                # End the snapshot before handing the connection to another
+                # stream or yielding frames. Never retain a JobStore or rows.
+                conn.rollback()
+                with self._lock:
+                    if self._reuse_stream_reader and self._idle_stream_reader is None:
+                        self._idle_stream_reader = info, conn
+                        conn = None
         except sqlite3.Error as exc:
             raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503, message=type(exc).__name__) from None
         finally:
@@ -6034,6 +6081,7 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
 
 def _with_key_manager(server, manager, service):
     """Release the server-owned SQLite connections on every close path."""
+    service._reuse_stream_reader = True
     original_close = server.server_close
     closed = False
 
@@ -6044,6 +6092,7 @@ def _with_key_manager(server, manager, service):
         finally:
             if not closed:
                 closed = True
+                service._close_stream_reader()
                 service._progress_version.close()
                 if manager is not None:
                     manager.conn.close()

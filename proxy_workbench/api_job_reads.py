@@ -225,7 +225,7 @@ def results(service, call):
     job_id = str(call.params['id'])
     for permission in ('jobs.read', 'read.results'):
         apiv1.require_permission(call.principal, permission, service.clock())
-    with service._job_reader() as store:
+    with service._job_reader(stream=True) as store:
         job = service._read_job(store, call, job_id)
         if job.kind not in ('check', 'recheck', 'quick_test', 'run'):
             raise apiv1.field_error('id', 'expected a check job')
@@ -241,7 +241,7 @@ def results(service, call):
         while remaining:
             # Bound payload materialization even for long sample histories.
             size = min(32, remaining)
-            with service._job_reader() as store:
+            with service._job_reader(stream=True) as store:
                 job = service._read_job(store, call, job_id)
                 rows = store.result_events(job, after_seq=after, limit=size)
                 # A full window resumes directly from its last row.
@@ -302,7 +302,7 @@ def results(service, call):
 def events(service, call):
     job_id = str(call.params.get('id') or '')
     after = int(call.query.get('cursor_seq') or 0)
-    with service._job_reader() as store:
+    with service._job_reader(stream=True) as store:
         service._read_job(store, call, job_id)
         events = store.events(job_id, after_seq=after, limit=min(int(call.query.get('limit') or 200), 1000))
     items = [_event_dict(event) for event in events]
