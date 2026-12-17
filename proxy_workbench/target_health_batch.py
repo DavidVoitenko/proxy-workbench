@@ -8,7 +8,7 @@ from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_cu
 
 
 _GATEWAYS = {'http_502', 'http_503', 'http_504'}
-_COMPARABLE = _GATEWAYS | {'passed', 'connection', 'unstable'}
+_COMPARABLE = _GATEWAYS | {'passed', 'connection', 'unstable', 'repeated_interruption'}
 _MAX_HOSTS = 4096
 _MAX_WINDOWS = 20
 
@@ -64,12 +64,26 @@ def _signals(row, reports, pair, targets):
                 local = 'ambiguous_connection'
         if report['transfer']['finding'] == 'client_limit':
             local = 'client_limit'
+        elif local == 'unsupported' and report['transfer'].get('reason') == 'different_lengths':
+            # Every attempt was interrupted. Compare lengths at window scope.
+            local = 'repeated_interruption'
         observed.append(local)
     if all(signal == 'connection' for signal in observed) and (
             row.get('is_working') is True or row.get('check_passed') is True):
         raise ValueError
     if not pair:
         return observed, None
+    if observed[0] == 'repeated_interruption':
+        # A saved control carries a status only. It can neither confirm a
+        # partial read nor prove a successful transfer beyond the break.
+        direct = reports[0]['control']
+        control = pair['control']
+        probe = control['probes'][-1]
+        if (direct in health._REFUSALS.values()
+                or direct == 'reachable' and control.get('code') is None
+                and health._clean_success(probe, targets[0].get('statuses', range(200, 300)))):
+            return observed, f"http_{probe['status']}"
+        return observed, 'unusable'
     _, paired = health._local_signals(dict(row=row, **pair), targets[0], reports[0])
     return observed, paired
 
@@ -81,6 +95,7 @@ class _Window:
         self.capped = False
         self.rows = 0
         self.counts = [Counter() for _ in targets]
+        self.reads = [{} for _ in targets]
         self.pairs = Counter()
         self.reasons = set()
         self.failed_item = None
@@ -98,8 +113,18 @@ class _Window:
             raise ValueError
         signals, paired = _signals(row, reports, pair, config['targets'])
         self.pairs[paired or ('unusable' if record[6] is not None else 'missing')] += 1
-        for counts, signal in zip(self.counts, signals):
+        for counts, signal, report, reads in zip(self.counts, signals, reports, self.reads):
             counts[signal] += 1
+            if signal == 'repeated_interruption':
+                transfer = report['transfer']
+                if 'received_bytes' in transfer:
+                    low = high = transfer['received_bytes']
+                else:
+                    low, high = transfer['min_bytes'], transfer['max_bytes']
+                reads.update(min_bytes=min(low, reads.get('min_bytes', low)),
+                             max_bytes=max(high, reads.get('max_bytes', high)),
+                             limit_bytes=transfer['limit_bytes'],
+                             attempts=reads.get('attempts', 0) + report['observed'])
             if signal not in _COMPARABLE:
                 self.reasons.add(signal)
         if set(signals) == {'connection'}:
@@ -119,7 +144,10 @@ class _Window:
             reasons.add('insufficient_attempts')
         if len(self.hosts) < TARGET_OUTAGE_HOSTS:
             reasons.add('insufficient_endpoint_hosts')
-        if None in target_hosts or len(target_hosts) < 2:
+        # A single URL suffices to compare read positions, never to isolate
+        # a service from other targets or establish a cause.
+        reads_only = self.counts == [{'repeated_interruption': self.rows}]
+        if None in target_hosts or len(target_hosts) < 2 and not reads_only:
             reasons.add('insufficient_target_hosts')
         elif len(target_hosts) != len(self.counts):
             reasons.add('repeated_target_host')
@@ -127,6 +155,20 @@ class _Window:
                       endpoint_hosts=len(self.hosts), hosts_capped=self.capped,
                       targets=[dict(target=i, counts=c) for i, c in enumerate(self.counts)],
                       first_target_pairs=self.pairs, finding='unknown', cause='unknown')
+        for target, reads in zip(result['targets'], self.reads):
+            if target['counts'] != {'repeated_interruption': self.rows}:
+                continue
+            # Compare the extremes, never successive pairs or a chosen subset.
+            spread = reads['max_bytes'] - reads['min_bytes']
+            tolerance = min(1024, reads['min_bytes'] // 100)
+            finding = 'unknown'
+            if None not in target_hosts and len(self.hosts) >= TARGET_OUTAGE_HOSTS:
+                finding = 'similar_interruptions' if spread <= tolerance else 'different_lengths'
+            target['interruption'] = dict(reads, tolerance_bytes=tolerance, finding=finding)
+            if target['target'] == 0 and len(self.pairs) == 1:
+                direct = next(iter(self.pairs))
+                if direct.startswith('http_'):
+                    target['interruption']['direct_status'] = int(direct[5:])
         if all(c == {'connection': self.rows} for c in self.counts):
             reasons.discard('multiple_or_inconsistent_paths')
         elif self.failed_item and untimed:
@@ -137,12 +179,19 @@ class _Window:
 
     def _classify(self, result):
         only = [next(iter(c)) if len(c) == 1 else None for c in self.counts]
+        for target in result['targets']:
+            if 'interruption' in target:
+                only[target['target']] = target['interruption']['finding']
         if all(signal == 'passed' for signal in only):
             result.update(finding='passed')
         elif all(signal == 'connection' for signal in only):
             result.update(finding='shared_connection')
             if self.pairs == {'device_network': self.rows}:
                 result.update(cause='device_network')
+        elif all(signal in ('passed', 'similar_interruptions', 'different_lengths') for signal in only):
+            failed = [i for i, signal in enumerate(only) if signal != 'passed']
+            findings = {only[i] for i in failed}
+            result.update(finding=findings.pop() if len(findings) == 1 else 'unstable', failed_targets=failed)
         elif self.failed_item and all(c == {'passed': self.rows - 1, 'connection': 1} for c in self.counts):
             if self.capped:
                 self.reasons.add('host_limit')

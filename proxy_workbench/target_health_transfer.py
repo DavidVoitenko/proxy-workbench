@@ -125,13 +125,19 @@ def review(row, config, report, *, engine=False):
     kind = kinds.pop()
     if kind != 'interrupted':
         return dict(finding='client_limit', reason=kind, limit_bytes=cap)
+    if (row.get('budget_limited', False) is not False
+            or recorded and recorded[target].get('budget_limited', False) is not False):
+        return _unknown('inconsistent_or_unsupported')
     if len(samples) < 2:
         return _unknown('insufficient_attempts')
-    if len({s['bytes'] for s in samples}) != 1:
-        return _unknown('different_lengths')
     if (urlsplit(profile['url']).scheme != 'https'
             or any(s.get('tls_verified', engine) is not True for s in samples)
             or any(item.get('tls_verified', True) is not True for item in (row, config, profile))):
         return _unknown('unverified_response')
+    sizes = {s['bytes'] for s in samples}
+    if len(sizes) != 1:
+        # A single series still requires exact agreement. Only a batch can
+        # compare the full range of verified read errors across hosts.
+        return dict(_unknown('different_lengths'), min_bytes=min(sizes), max_bytes=max(sizes), limit_bytes=cap)
     return dict(finding='repeated_interruption', received_bytes=samples[0]['bytes'], limit_bytes=cap,
                 verification='recorded' if all('tls_verified' in s for s in samples) else 'engine_policy')
