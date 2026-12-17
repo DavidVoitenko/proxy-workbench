@@ -510,13 +510,43 @@ proxy-workbench dns-lab export-sing-box \
   original files and trusted record. Repeat selection if they changed.
   For `plan_changed`, preview again and review the new plan. An existing
   file gives `output_exists`. No error authorizes a different resolver.
-- `client_check: not_run` means Workbench checked the structure offline.
-  Neither step queries the server or starts a client. Use `run-profile`
-  to retest the selected server. Before use, check the file with your
-  approved `sing-box check -c personal-dns.json` and verify in isolation
-  that an untrusted certificate stops resolution. This export covers
-  client lookups only. It cannot control where a remote proxy resolves
-  destination names or how other applications perform DNS.
+- By default, `profile.client_check` is `not_run`. Workbench checks the
+  structure offline without starting a client. To check the actual JSON
+  with your installed client, use the following procedure.
+
+#### Check the DNS profile with an installed sing-box
+
+Use the [device-bundle checker](device-bundle.md#check-with-installed-clients)
+with an absolute path and an independently trusted SHA-256 digest of the
+**executable**. In this example the installed release is 1.14.9. Specify the
+same exact version twice. Even in preview, `--confirm-client-check` lets the
+program read the complete candidate, including the public CA and any logins
+you approved with `--confirm-credentials`.
+
+```sh
+proxy-workbench dns-lab export-sing-box \
+  --profile personal-device.yaml selected-dns.json --ca-file lab-ca.pem \
+  --binding-sha256 "$DNS_BINDING" --client-version 1.14.9 \
+  --check-client sing-box@1.14.9 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --output personal-dns.json --confirm-owner
+```
+
+Look for `profile.client_check` equal to `passed`. Check the installed
+version and the 1.12.0 minimum in `profile.client_check_details`. Review
+the preview and repeat the **entire** command with
+`--confirm-export "$PREVIEW"` using its `profile.preview_sha256`.
+The approval covers the checker path, executable digest, result and exact
+candidate. Both steps run `sing-box version` and, on a version match,
+`sing-box check -c config.json` with networking blocked. A failed check
+returns exit 1, `profile.status` of `refused` and a reason such as
+`wrong_hash`, `version_mismatch` or `invalid_config`. It supplies no approval
+and writes no file. An incomplete or mismatched checker option gives exit 2.
+
+Neither export mode queries the server or starts a proxy service. Use
+`run-profile` to retest the selected server. Check certificate rejection
+separately in isolation. Client validation cannot establish connectivity,
+mobile import, where a remote proxy resolves destinations or how other
+applications perform DNS.
 
 ### Run a regional DNS selection
 

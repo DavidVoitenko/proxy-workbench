@@ -425,6 +425,19 @@
 
   function list(area, status, run, active, initialSelection = null) {
     const selected = new Set(), target = input('url'), echo = input('checkbox');
+    const pinIPv6 = input('checkbox'), pinAddress = input('text');
+    pinIPv6.id = 'personal-ipv6-pin';
+    pinAddress.id = 'personal-ipv6-address';
+    pinAddress.maxLength = 45;
+    pinAddress.autocomplete = pinIPv6.autocomplete = 'off';
+    pinAddress.spellcheck = false;
+    const pinFields = node('div', '', label(uiLabel('personal.pinAddress'), pinAddress),
+      hint(uiLabel('personal.pinHelp')));
+    pinIPv6.addEventListener('change', () => {
+      pinAddress.value = '';
+      syncChecks();
+      if (pinIPv6.checked) pinAddress.focus();
+    });
     const expected = input('number'), contains = input('text'), interval = input('number');
     const hardLimit = input('checkbox'), name = input('text');
     name.maxLength = 80;
@@ -464,7 +477,7 @@
     function syncPair(ordinary) {
       const match = matchingDefault();
       const automatic = pinnedPair?.default_token;
-      const eligible = ordinary && !reference && !skipDefault && (!paired.checked || automatic);
+      const eligible = ordinary && !pinIPv6.checked && !reference && !skipDefault && (!paired.checked || automatic);
       if (automatic && (!eligible || !match?.pair_active || automatic !== match.pair_default)) setPair();
       if (eligible && match?.pair_active && !paired.checked) {
         setPair({...match.spec.reference_pair, default_token:match.pair_default});
@@ -551,7 +564,10 @@
       chooseReference.disabled = target.disabled;
       syncPair(ordinary);
       pairControls.inert = target.disabled;
-      paired.disabled = !!reference;
+      paired.disabled = !!reference || pinIPv6.checked;
+      pinFields.hidden = !pinIPv6.checked;
+      pinIPv6.disabled = target.disabled || (paired.checked && !pinnedPair?.default_token);
+      pinAddress.disabled = target.disabled || !pinIPv6.checked;
       integrityControls.hidden = paired.checked || !target.value || !!reference || (!ordinary && !configured);
     }
     async function savedAction(action) {
@@ -613,6 +629,7 @@
       lookup();
     });
     target.addEventListener('input', () => {
+      pinAddress.value = '';
       skipDefault = false;
       if (reference && reference.url !== target.value) setReference(null, 'personal.referenceReset');
       else syncChecks();
@@ -645,6 +662,21 @@
     function checkSpec() {
       if (referenceIssue() || !target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return null;
       const request = {target:target.value};
+      if (pinIPv6.checked) {
+        const address = pinAddress.value.trim();
+        try {
+          const url = new URL(request.target);
+          if (paired.checked || url.protocol !== 'https:' || url.username || url.password || url.hash ||
+              !/^[a-z0-9.-]+\.[a-z][a-z0-9-]*$/i.test(url.hostname) ||
+              !/^[23][a-f0-9]{3}:[a-f0-9:]+$/i.test(address)) throw new Error();
+          new URL('https://[' + address + ']/');
+        } catch {
+          status.textContent = uiLabel('personal.pinInvalid');
+          return null;
+        }
+        if (!confirm([uiLabel('personal.pinConfirm'), request.target, address].join('\n'))) return null;
+        request.ipv6_pin = {address, confirm_owned:{target:request.target, address}};
+      }
       if (paired.checked) {
         request.reference_pair = pairSpec();
         if (!request.reference_pair) return null;
@@ -685,6 +717,7 @@
             paths.append(button(url, () => {
               if (target.disabled) return;
               target.value = url;
+              pinAddress.value = '';
               expected.value = '200';
               contains.value = '';
               echo.checked = false;
@@ -729,6 +762,8 @@
           name.value = entry.name;
           storage.value = entry.storage;
           target.value = spec.target;
+          pinIPv6.checked = !!spec.ipv6_pin;
+          pinAddress.value = spec.ipv6_pin?.address || '';
           echo.checked = !!spec.exit_lookup;
           interval.value = spec.interval_min || '';
           expected.value = spec.expected_status || '';
@@ -864,6 +899,7 @@
           }
           const pair = profile.spec.reference_pair;
           const prompt = [title, profile.spec.target, ...(pair ? [pair.text, pair.js, uiLabel('integrityNow.pairHelp')] : []),
+            ...(profile.spec.ipv6_pin ? [profile.spec.ipv6_pin.address, uiLabel('personal.pinConfirm')] : []),
             uiLabel('personal.selected') + ' ' + selected.size,
             t('sched.interval') + ' ' + period, uiLabel('personal.thisSessionOnly')].join('\n');
           if (confirm(prompt)) run(() => post('schedule', {action:'create', confirm:true, ids:[...selected],
@@ -2145,7 +2181,7 @@
         referenceRow.inert = true;
         chooseReference.disabled = true;
         filters.inert = true;
-        for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
+        for (const control of [all, ...boxes, target, pinIPv6, pinAddress, echo, expected, contains, interval, hardLimit, checkAll,
           checkChosen, change, rotate, download, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
@@ -2155,7 +2191,8 @@
         label(uiLabel('personal.grantLink'), metered), grantBox, connect, udpPanel);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
         node('div', 'button-row', change, rotate, download, compareFamilies, remove), bulkHint, edit,
-        hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice, integrityControls, pairControls,
+        hint(warning()), label(uiLabel('personal.siteToCheck'), target),
+        label(uiLabel('personal.pinIPv6'), pinIPv6), pinFields, referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
         node('div', 'button-row', checkAll, checkChosen));
       area.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)), backToActions,

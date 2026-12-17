@@ -21,7 +21,8 @@ CLI::
     python -m proxy_workbench dns-lab run-profile --profile INPUT SELECTION
         --ca-file ca.pem --cases cases.json --confirm-owner
     python -m proxy_workbench dns-lab export-sing-box --profile INPUT SELECTION --ca-file FILE
-        --binding-sha256 HEX --client-version X.Y.Z --output FILE --confirm-owner [--confirm-export HEX]
+        --binding-sha256 HEX --client-version X.Y.Z --output FILE --confirm-owner
+        [--check-client sing-box@X.Y.Z PATH SHA256 --confirm-client-check] [--confirm-export HEX]
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -981,6 +982,10 @@ def _parser():
                         help='required independently approved binding_sha256 from selection')
     export.add_argument('--client-version', action='append', required=True, metavar='X.Y.Z',
                         help='exact sing-box release with typed DNS servers')
+    export.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
+                        help='check with sing-box@X.Y.Z, absolute executable path and approved file digest')
+    export.add_argument('--confirm-client-check', action='store_true',
+                        help='allow this pinned client to read the private candidate offline, even in preview')
     export.add_argument('--output', action='append', required=True, metavar='FILE',
                         help='new private sing-box JSON file')
     export.add_argument('--confirm-export', action='append', metavar='HEX',

@@ -1,4 +1,4 @@
-"""Validate the exact catalog kits on Windows and macOS, without installing packages."""
+"""Validate the exact catalog kits on Windows and macOS, including a disposable Scoop install."""
 from __future__ import annotations
 
 import argparse
@@ -10,16 +10,15 @@ import sys
 
 import package_managers as pm
 import package_managers_catalog as catalog
+import package_managers_scoop as scoop
 from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as local
 
 
 CASK = 'tap-and-bucket/homebrew-tap/Casks/proxy-workbench.rb'
-SCOOP = 'tap-and-bucket/scoop-bucket/bucket/proxy-workbench.json'
+SCOOP = scoop.MANIFEST
 REPORT = 'native-validation.json'
 WINGET = dict(status='passed', check='winget validate')
-SCOOP_SCHEMA = dict(status='passed', check='PowerShell Test-Json with local Scoop schema')
-SCOOP_MISSING = dict(status='not_checked', reason='Scoop schema absent on runner')
 
 
 def trusted_kit(root, folder, pin, expected):
@@ -65,16 +64,6 @@ def run_tool(name, *args, data=b''):
 def windows(root, win):
     folder = root / 'winget' / win['manifest_dir']
     run_tool('winget.exe', 'validate', '--manifest', str(folder.resolve()), '--disable-interactivity')
-    # Hosted runners need not have Scoop. Never bootstrap it or download a schema.
-    schema = Path.home() / 'scoop/apps/scoop/current/schema.json'
-    if not schema.is_file():
-        return SCOOP_MISSING
-    run_tool('pwsh.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
-             "$ErrorActionPreference = 'Stop'; "
-             "if (-not (Test-Json -Json ([Console]::In.ReadToEnd()) "
-             "-SchemaFile (Join-Path $HOME 'scoop/apps/scoop/current/schema.json'))) { exit 1 }",
-             data=catalog.read_file(root, SCOOP))
-    return SCOOP_SCHEMA
 
 
 def homebrew(win, tap, expected):
@@ -107,18 +96,22 @@ def homebrew(win, tap, expected):
 def validate(root, platform):
     win, tap, expected = checked_catalogs(root)
     pin = catalog.sha(origin.checksum_bytes(expected))
+    manifest, receipt = scoop.plan(win, tap, expected)
+    receipt_pin = catalog.sha(pm.report_bytes(receipt))
     if platform == 'win32':
-        scoop = windows(root, win)
+        windows(root, win)
+        scoop.check(manifest, receipt)
         catalog.validate_tree(root, expected)
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
             print(f'validated_sha256={pin}', file=output)
-            print('scoop=' + scoop['status'], file=output)
-        print('WinGet passed. Scoop:', scoop)
+            print('scoop_sha256=' + receipt_pin, file=output)
+        print('WinGet passed. Scoop:', receipt)
         return
     if platform != 'darwin' or os.environ['VALIDATED_SHA256'] != pin:
         raise pm.PackageManagerError('Expected Windows validation for this exact catalog')
-    scoop = {'passed': SCOOP_SCHEMA, 'not_checked': SCOOP_MISSING}[os.environ['SCOOP_STATUS']]
-    checks = dict(winget=WINGET, scoop=scoop, homebrew=homebrew(win, tap, expected))
+    if os.environ['SCOOP_SHA256'] != receipt_pin:
+        raise pm.PackageManagerError('Expected the Scoop install and removal result for this release')
+    checks = dict(winget=WINGET, scoop=receipt, homebrew=homebrew(win, tap, expected))
     catalog.validate_tree(root, expected)
     report = dict(release=win['release'], review_sha256=win['review_sha256'], submitted=False,
                   files=expected.copy(), checks=checks)

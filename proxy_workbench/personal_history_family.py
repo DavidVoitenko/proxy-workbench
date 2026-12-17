@@ -14,7 +14,7 @@ _MAX_GAP = 3600
 
 
 def _profiles(connections, keys):
-    """Match the exact saved rules, allowing only the literal host to differ."""
+    """Match the exact saved rules, allowing only target addresses to differ."""
     if any(type(key) is not str for key in keys) or keys[0] == keys[1]:
         raise PersonalError('invalid_family_pair')
     saved = {entry['id']: entry['spec'] for entry in personal_profiles.entries(connections)}
@@ -26,7 +26,8 @@ def _profiles(connections, keys):
         _, config, _ = personal_profiles.validate(spec)
         rule = config['targets'][0]
         parsed, host, port = _parse_source_url(rule['url'])
-        ip = _source_ip_literal(host)
+        # A validated domain pin binds this exact profile to a single public address.
+        ip = _source_ip_literal(rule['ipv6_pin']['address'] if 'ipv6_pin' in rule else host)
         ip = getattr(ip, 'ipv4_mapped', None) or ip
         if parsed.scheme != 'https' or not ip or ip.version != family:
             raise PersonalError('invalid_family_pair')
@@ -34,6 +35,7 @@ def _profiles(connections, keys):
         # paths and fingerprints without changing either ownership binding.
         criteria = dict(rule)
         del criteria['url']
+        criteria.pop('ipv6_pin', None)
         if 'reference_pair' in criteria:
             from . import personal_pair
             criteria['reference_pair'] = personal_pair.identity(rule['url'], criteria['reference_pair'])

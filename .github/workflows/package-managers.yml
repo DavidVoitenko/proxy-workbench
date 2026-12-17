@@ -58,6 +58,7 @@ jobs:
       winget: ${{ steps.generate.outputs.winget_sha256 }}
       tap: ${{ steps.generate.outputs.tap_sha256 }}
       artifact: ${{ steps.kits.outputs.artifact-id }}
+      portable: ${{ steps.portable.outputs.artifact-id }}
     timeout-minutes: 30
     steps:
       - name: Require the same trusted tools revision
@@ -85,7 +86,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MACOS_REPORT: ${{ needs.macos.outputs.report }}
-        run: python packaging/package_managers_release.py --out review --catalogs catalogs
+        run: python packaging/package_managers_release.py --out review --catalogs catalogs --scoop-input portable
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-managers-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
@@ -99,6 +100,14 @@ jobs:
           path: catalogs/
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: portable
+        with:
+          name: package-portable-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: portable/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
 
   validate-windows:
     needs: [macos, prepare]
@@ -108,7 +117,7 @@ jobs:
       contents: read
     outputs:
       validated: ${{ steps.native.outputs.validated_sha256 }}
-      scoop: ${{ steps.native.outputs.scoop }}
+      scoop: ${{ steps.native.outputs.scoop_sha256 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -130,11 +139,17 @@ jobs:
             if (-not $app) { throw "WinGet not checked. App Installer is unavailable." }
             $app.InstallLocation >> $env:GITHUB_PATH
           }
-      - name: Run winget validate and check the Scoop schema when present
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.portable }}
+          merge-multiple: true
+          path: portable
+      - name: Validate WinGet and test Scoop install, CLI and uninstall
         id: native
         env:
           WINGET_SHA256: ${{ needs.prepare.outputs.winget }}
           TAP_SHA256: ${{ needs.prepare.outputs.tap }}
+          SCOOP_INPUT: portable
         run: python packaging/package_managers_native.py catalogs
 
   # Only this job produces a catalog bundle with native validation evidence.
@@ -162,7 +177,7 @@ jobs:
           WINGET_SHA256: ${{ needs.prepare.outputs.winget }}
           TAP_SHA256: ${{ needs.prepare.outputs.tap }}
           VALIDATED_SHA256: ${{ needs.validate-windows.outputs.validated }}
-          SCOOP_STATUS: ${{ needs.validate-windows.outputs.scoop }}
+          SCOOP_SHA256: ${{ needs.validate-windows.outputs.scoop }}
         run: python packaging/package_managers_native.py catalogs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:

@@ -706,10 +706,17 @@ class PersonalListener(gateway.Background):
             if device is not None:
                 result['device_budget'] = {key: device[key] for key in
                                            ('limit_bytes', 'used_bytes', 'remaining_bytes', 'exhausted')}
-        if self.gateway._grant_guard is not None:
-            result['device_metered'] = True
-        if self.revoked:
-            result['device_revoked'] = True
+        guard = self.gateway._grant_guard
+        if guard is not None:
+            from .corporate_pac_gateway import PACGrant
+            if isinstance(guard, PACGrant):
+                if not guard.active or guard.revoked or guard.stop.is_set() or not guard.time_remaining():
+                    result['url'] = None
+                result['pac_connect'] = True
+            else:
+                result['device_metered'] = True
+                if self.revoked:
+                    result['device_revoked'] = True
         return result
 
     def total_bytes(self):

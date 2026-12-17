@@ -85,6 +85,14 @@ the parsed version and status. A forced shutdown may leave temporary
 files behind. Successful validation does not establish mobile import,
 connectivity or DNS behavior.
 
+To keep a saved DoT or DoH selection, use
+[DNS Lab's checked sing-box export](dns-lab.md#check-the-dns-profile-with-an-installed-sing-box)
+with the original Workbench Clash selector, selection, trusted binding
+and CA. It uses this same checker on the finished DNS profile and writes
+one private JSON file. The typed DNS server and default domain resolver
+raise the minimum to 1.12.0. The regular bundle converter accepts only
+its original selector formats and cannot carry DNS overrides.
+
 ## Apply the server's client requirements
 
 ### Create a snapshot from the installed server core

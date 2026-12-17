@@ -185,7 +185,14 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
                                          trust_env=False, proxy=proxy, retries=0)
     # HTTPX does not expose a resolver parameter. A transport version
     # without this hook must fail closed instead of resolving again.
-    if endpoint.is_hostname:
+    targets = config.get('targets') or []
+    if any('ipv6_pin' in target for target in targets):
+        from . import personal_check_ipv6
+        if len(targets) != 1 or (target_url is not None and target_url != targets[0]['url']):
+            raise ValueError('unexpected_target')
+        backend = _PinnedBackend(transport._pool._network_backend, endpoint, address)
+        transport._pool = personal_check_ipv6.pool(proxy, backend, targets[0], target_context or engine.TLS)
+    elif endpoint.is_hostname:
         pool = transport._pool
         pool._network_backend = _PinnedBackend(pool._network_backend, endpoint, address)
     return httpx.AsyncClient(transport=transport, timeout=engine.request_timeout(config),

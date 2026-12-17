@@ -90,8 +90,8 @@ In **My proxies**, select a check profile. Choose one or both filters.
 
 * **IPv6 exit for this profile** requires a successful HTTPS check with exit
   lookup enabled. The service must have returned a single public IPv6 address.
-* **Confirmed IPv6 target** requires a successful HTTPS check to an explicit
-  public IPv6 address.
+* **Confirmed IPv6 target** requires a successful HTTPS check to a public
+  IPv6 address in the URL or one explicitly bound to a domain as described below.
 
 Under **Required IPv6 checks**, choose the latest attempt or the last two
 attempts in 24 hours or seven days. The default is the latest attempt in
@@ -106,9 +106,9 @@ between them contribute two confirmations but fail the last-two filter.
 The counts appear for profiles with at least one IPv6 confirmation.
 These results describe past checks and cannot establish continuous service.
 
-The certificate must be valid for the target address. A hostname, an HTTP
-check or a successful proxy handshake alone leaves the destination family
-unknown. IPv4-mapped IPv6 addresses count as IPv4. Reading history and
+The certificate must be valid for the URL's host. An unpinned hostname,
+an HTTP check or a successful proxy handshake alone leaves the destination
+family unknown. IPv4-mapped IPv6 addresses count as IPv4. Reading history and
 filtering use existing results without DNS lookups or additional requests.
 
 **Last exit** shows the family returned by the latest check across profiles
@@ -136,6 +136,39 @@ and retain the IPv4 prefix used in provider reports. The profile identifier
 still distinguishes different targets. Older events are masked on read.
 Saving a named profile separately keeps the URL required to repeat the check.
 
+### Use a fixed IPv6 address for your HTTPS domain
+
+1. In **My proxies**, enter the HTTPS URL of a service you control. Use a
+   fully qualified domain name in ASCII (Punycode for international names).
+2. Select **Use a fixed IPv6 address for my HTTPS service**. Enter the
+   service's public unicast IPv6 address without brackets, port or zone ID.
+   Use one URL. Paired file checks require separate requests and cannot use
+   this mode.
+3. Choose the private accesses to check. Review the exact URL and address
+   when you start the check or save the profile. Editing the URL clears the
+   address. Loading a profile restores its address and asks for confirmation
+   again at the next manual check. Review both values when creating a schedule.
+
+The proxy receives a numeric CONNECT destination or a SOCKS5 IPv6 address.
+The URL supplies the port, TLS server name (SNI), name for certificate
+verification and HTTP Host. Workbench never resolves the target name,
+tries another address, follows redirects or retries directly. A proxy
+specified by name still needs its usual DNS lookup.
+The result describes the requested tunnel and the verified HTTPS response.
+It cannot reveal how a proxy routes traffic internally or prove an IPv6 exit.
+
+The fixed address participates in the profile ID. Another address or an
+ordinary domain check gets separate history. Events retain the service origin
+and a family marker. A named profile keeps the address for reuse in the
+session or unlocked encrypted file. The latest failing attempt removes the
+profile from **Confirmed IPv6 target** until it passes again.
+
+For `/api/personal/check`, `/api/personal/check-resume` and
+`/api/personal/profile-save`, add `ipv6_pin` with `address` and
+`confirm_owned`. The latter must contain exactly `target` and
+`address`, repeating the full target URL and the IPv6 address being approved.
+Do not submit an earlier confirmation after changing either value.
+
 ## Compare IPv4 and IPv6
 
 In **My proxies**, mark the rows to compare. Choose **Compare IPv4 and IPv6**
@@ -146,9 +179,10 @@ profiles for checks you already ran with the same URLs and rules.
 
 Choose two public HTTPS addresses for the same service, first IPv4 and
 then IPv6. Their effective ports, paths and response rules must match.
-You decide whether the addresses serve equivalent content. A hostname
-cannot establish the target family. An IPv4-mapped IPv6 address counts
-as IPv4.
+You decide whether the addresses serve equivalent content. The IPv6
+profile can also use a domain with the fixed address described above.
+A hostname alone cannot establish the target family. An IPv4-mapped IPv6
+address counts as IPv4.
 
 Each column shows the latest retained attempt for that profile and access
 revision. A pass confirms the target family. The exit family comes only
