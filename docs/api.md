@@ -31,6 +31,20 @@ The compatibility listener has its own port. The normal control API is unchanged
 To save result cursors while watching multiple jobs, use the [watch-jobs client](watch-jobs.md).
 It resumes reading from the saved position without submitting new work.
 
+## Read and archive a collection
+
+With `collections.read`, use `GET /v1/collections` to find an ID within
+the key's scope. Read `GET /v1/collections/{id}/members?limit=50` and pass
+each `next_cursor` as `cursor` on the next request until it is empty.
+An ID outside the key’s scope returns HTTP `404` whether or not it exists.
+
+To archive a collection, read its `revision` from `GET /v1/collections/{id}`.
+With `collections.write`, send `DELETE` to that path with the revision in
+`If-Match` and a new `Idempotency-Key`. On HTTP `409 E_CONFLICT_REVISION`,
+read the collection again and review the changes before retrying. Archiving
+keeps the members. To restore them, send `PATCH` with `{"archived":false}`,
+the current revision in `If-Match` and a new `Idempotency-Key`.
+
 ## Choose a job
 
 | POST route | What the worker does | Options |
