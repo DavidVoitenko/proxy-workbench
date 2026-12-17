@@ -91,6 +91,37 @@ Enter the original entries, profiles, dates, limit and external usage. Use
 
 ### Match a completed replacement in Desktop
 
+#### Find a single Webshare change
+
+1. Record the request you submitted separately while the original entry
+   is still present. Refresh the same system-store connection in **Providers**.
+   Finish any interrupted pages and approve any pending list review.
+2. Open [Request history](#follow-up-in-desktop), choose the period and
+   **Check saved list**. On the missing request choose **Find synced entry**.
+   Desktop shows the new address, revision, sync time and whether Webshare
+   kept the row ID. This is a local suggestion. Even an exact one-for-one
+   change cannot establish why Webshare changed its list or what it charged.
+3. Choose **Select in My proxies**. Only the exact replacement revision is
+   selected. Choose the original service profile and use **Check selected**.
+   Repeat for each affected profile you own. Opening the list starts no check.
+4. Within 15 minutes of the sync, return to **Find synced entry**. After
+   all required checks pass, choose **Save local match** and confirm the
+   request code, address and revision. This consumes no additional slot.
+5. For a saved match choose **Review matched entry**. The receipt preserves
+   the result at acceptance. The separate current result requires fresh passes
+   in the last 15 minutes, strictly after both acceptance and the latest sync.
+   Use **Select in My proxies** to check it again, then reopen the result.
+
+The suggestion requires one applied, fully downloaded change from the original
+inventory. The original access must leave in the same update that brings in
+the new unique IP. A new provider row ID must be unused in the original list.
+A partial list, skipped or invalid rows, conflicting IDs, multiple changes
+or a local deletion cannot produce a suggestion. The private index stores
+digests of the new entry revision, IP and provider row ID with the sync time.
+Older changes are never reconstructed from a missing address.
+
+#### Match manually after independent verification
+
 1. Verify the exact request and new address with the provider separately.
    Refresh the same connection in **Providers**. After that sync, check the
    new entry on every owned profile that failed in the original series.

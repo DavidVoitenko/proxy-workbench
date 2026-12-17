@@ -43,6 +43,9 @@ _CONTEXT = """CREATE TABLE IF NOT EXISTS provider_replacement_context(
 _BASELINE = """CREATE TABLE IF NOT EXISTS provider_replacement_baseline(
     review TEXT PRIMARY KEY REFERENCES provider_replacement(review),
     access_key TEXT NOT NULL, inventory TEXT NOT NULL)"""
+_CHANGE = """CREATE TABLE IF NOT EXISTS provider_replacement_change(
+    review TEXT PRIMARY KEY REFERENCES provider_replacement(review),
+    entry_key TEXT NOT NULL, address_key TEXT NOT NULL, identity_key TEXT NOT NULL, observed REAL NOT NULL)"""
 _RECEIPT = """CREATE TABLE IF NOT EXISTS provider_replacement_receipt(
     review TEXT PRIMARY KEY REFERENCES provider_replacement(review),
     address_key TEXT UNIQUE NOT NULL, entry_key TEXT UNIQUE NOT NULL,
@@ -319,6 +322,40 @@ def _inventory(conn, source):
     return matches, bool(ids) and seen == len(ids)
 
 
+def pending_review(conn, access):
+    """Match the exact outgoing access *before* applying a one-row Webshare change."""
+    if not (_has_ledger(conn, 'provider_replacement_baseline')
+            and _has_ledger(conn, 'provider_replacement_context') and _has_ledger(conn)):
+        return None
+    account = provider_sync._account(conn)
+    rows = conn.execute(
+        'SELECT c.review,c.entry_key,b.inventory,d.address_key FROM provider_replacement_context c '
+        'JOIN provider_replacement_baseline b USING(review) JOIN provider_replacement d USING(review) '
+        "WHERE d.source='webshare' AND d.decision='submitted' AND c.account_id=? AND b.access_key=?",
+        (provider_sync._account_id('system', 'webshare', account['ref']), _digest(access))).fetchall()
+    if len(rows) != 1:
+        return None
+    review, entry_key, inventory, original = rows[0]
+    matches, complete = _inventory(conn, 'webshare')
+    if not complete or any(len(group) != 1 for group in matches.values()) or original not in matches:
+        return None
+    current, revision, *_ = matches[original][0]
+    before = {group[0][3]: key for key, group in matches.items()}
+    if (access == current and _digest(dict(id=access, revision=revision)) == entry_key
+            and json.dumps(before, sort_keys=True) == inventory):
+        return review
+    return None
+
+
+def observe_change(conn, review, record, access, now):
+    # Commit the suggestion with the applied sync, never with a pending preview.
+    conn.execute(_CHANGE)
+    conn.execute('INSERT INTO provider_replacement_change VALUES(?,?,?,?,?)',
+                 (review, _digest(dict(id=access.id, revision=access.access_revision)),
+                  _address_key('webshare', dict(proxy=record.entry.endpoint.canonical)),
+                  _digest(record.identity), now))
+
+
 def _passing_evidence(conn, entry, recorded, profiles, now):
     # Require fresh passes on every originally failing profile after the
     # most recent contradictory observation. A tie cannot prove recovery.
@@ -498,14 +535,15 @@ def _submission(conn, source, code):
     return decision, context
 
 
-def _candidate(conn, source, entry, decision, context, now):
+def _candidate(conn, source, entry, decision, context, now, *, change=None, matched=False):
     account = provider_sync._account(conn, source)
     _require(account and not account['failure'] and not provider_sync._awaiting_review(conn, account),
              'account_unavailable')
     connected = provider_sync._account_id('system', source, account['ref'])
     _require(connected and connected == context['account_id'], 'account_changed')
     synced = provider_sync._timestamp(account['last_sync'])
-    _require(synced and now - _FRESH <= synced <= now and provider_sync._timestamp(context['last_sync'])
+    _require(synced and synced <= now and (matched or now - _FRESH <= synced)
+             and provider_sync._timestamp(context['last_sync'])
              and context['last_sync'] <= decision['recorded_at'] < synced, 'sync_required')
     matches, complete = _inventory(conn, source)
     _require(complete, 'incomplete_inventory')
@@ -533,35 +571,82 @@ def _candidate(conn, source, entry, decision, context, now):
     if not retained:
         _require(identity not in before and all(r[3] != originals[0] for rows in matches.values() for r in rows),
                  'identity_conflict')
+    if change:
+        _require(decision['recorded_at'] < change['observed'] <= synced
+                 and (new, identity) == (change['address_key'], change['identity_key']), 'identity_conflict')
+    if change and not matched:
+        # A later refresh must not redirect a suggestion or turn a second
+        # change, a duplicate or a row-ID swap into a unique pair.
+        expected = dict(before)
+        del expected[originals[0]]
+        expected[identity] = new
+        _require(all(len(group) == 1 for group in matches.values())
+                 and {group[0][3]: key for key, group in matches.items()} == expected,
+                 'identity_conflict')
     summary = dict(identity='retained' if retained else 'new', last_sync=synced,
                    added_addresses=len(matches.keys() - addresses), removed_addresses=len(addresses - matches.keys()))
     return new, summary, _digest(matches)
 
 
-def _reconcile(data, request, revision):
-    _require(isinstance(request, dict) and set(request) == {'schema', 'source', 'code', 'replacement'}
-             and request['schema'] == 'provider-replacement-match/1' and isinstance(request['source'], str)
-             and request['source'] in provider_sync.LABELS and isinstance(request['code'], str)
-             and re.fullmatch('[a-f0-9]{12}', request['code']) and _valid_entry(request['replacement']))
-    source, code, entry = request['source'], request['code'], request['replacement']
+def _reconcile(data, request, revision, *, suggested=False, entries=None):
+    if entries is None:
+        _require(isinstance(request, dict) and set(request) == {'schema', 'source', 'code', 'replacement'}
+                 and request['schema'] == 'provider-replacement-match/1' and isinstance(request['source'], str)
+                 and request['source'] in provider_sync.LABELS and isinstance(request['code'], str)
+                 and re.fullmatch('[a-f0-9]{12}', request['code']) and _valid_entry(request['replacement']))
+    source, code = request['source'], request['code']
+    _require(not suggested or source == 'webshare', 'invalid_request')
     with _index(data, write=revision is not None) as conn:
         now = time.time()
         decision, context = _submission(conn, source, code)
         review = decision['review']
-        new, summary, inventory = _candidate(conn, source, entry, decision, context, now)
-        if _has_ledger(conn, 'provider_replacement_receipt'):
+        change = receipt = None
+        position = {}
+        if suggested:
+            if _has_ledger(conn, 'provider_replacement_receipt'):
+                receipt = conn.execute('SELECT * FROM provider_replacement_receipt WHERE review=?',
+                                       (review,)).fetchone()
+            _require(not receipt or revision is None, 'already_matched')
+            if _has_ledger(conn, 'provider_replacement_change'):
+                change = conn.execute('SELECT * FROM provider_replacement_change WHERE review=?', (review,)).fetchone()
+                if receipt and change and receipt['entry_key'] != change['entry_key']:
+                    change = None  # The operator independently matched another entry.
+            _require(change or receipt, 'no_suggestion')
+            key = (receipt or change)['entry_key']
+            if entries is not None:
+                # The private list stays in Desktop. Return only a one-based
+                # position, never a provider, access or profile identifier.
+                item = next((i for i, row in enumerate(entries, 1) if _digest(row) == key), None)
+                _require(item, 'revision_conflict')
+                position['item'] = item
+                request = dict(schema='provider-replacement-match/1', source=source, code=code,
+                               replacement=entries[item - 1])
+            _require(_digest(request['replacement']) == key, 'revision_conflict')
+        entry = request['replacement']
+        new, summary, inventory = _candidate(conn, source, entry, decision, context, now,
+                                             change=change, matched=bool(receipt))
+        if not receipt and _has_ledger(conn, 'provider_replacement_receipt'):
             _require(not conn.execute('SELECT 1 FROM provider_replacement_receipt '
                                       'WHERE review=? OR address_key=? OR entry_key=?',
                                       (review, new, _digest(entry))).fetchone(), 'already_matched')
-        evidence = _passing_evidence(conn, entry, summary['last_sync'], json.loads(context['failed_profiles']), now)
+        after = summary['last_sync']
+        if receipt:
+            _require(new == receipt['address_key'], 'identity_conflict')
+            after = max(after, _receipt(receipt)['matched_at'])
+        evidence = _passing_evidence(conn, entry, after, json.loads(context['failed_profiles']), now)
         report = dict(schema='provider-replacement-reconciliation/1', source=source, code=code,
                       provider_changes=0, provider_confirmed=False, dry_run=revision is None,
                       generated_at=now, recorded_at=decision['recorded_at'], original='missing',
-                      replacement='fresh_pass' if evidence else 'unverified', **summary)
+                      replacement='fresh_pass' if evidence else 'unverified', **summary, **position)
+        if receipt:
+            return dict(report, state='operator_matched', matched_at=receipt['matched_at'])
         if not evidence:
             _require(revision is None, 'checks_required')
             return dict(report, state='checks_required')
-        digest = _digest([request, tuple(decision), tuple(context), summary, inventory, evidence])
+        proof = [request, tuple(decision), tuple(context), summary, inventory, evidence]
+        if change:
+            proof.append(tuple(change))
+        digest = _digest(proof)
         if revision is None:
             return dict(report, state='confirmation_required', revision=digest)
         _require(digest == revision, 'revision_conflict')
@@ -635,11 +720,19 @@ def desktop(data: Path, payload):
         if action == 'reconcile':
             _require(set(payload) == {'action', 'match'}, 'invalid_request')
             return _reconcile(data, payload['match'], None)
-        if action == 'confirm-replacement':
+        if action == 'locate':
+            _require(set(payload) == {'action', 'source', 'code', 'entries'} and payload['source'] == 'webshare'
+                     and isinstance(payload['code'], str) and re.fullmatch('[a-f0-9]{12}', payload['code'])
+                     and isinstance(payload['entries'], list) and len(payload['entries']) <= personal.MAX_ROWS
+                     and all(_valid_entry(entry) for entry in payload['entries'])
+                     and len({entry['id'] for entry in payload['entries']}) == len(payload['entries']),
+                     'invalid_request')
+            return _reconcile(data, payload, None, suggested=True, entries=payload['entries'])
+        if action in ('confirm-replacement', 'confirm-suggestion'):
             _require(set(payload) == {'action', 'match', 'revision', 'confirm'} and payload['confirm'] is True
                      and isinstance(payload['revision'], str) and re.fullmatch('[a-f0-9]{64}', payload['revision']),
                      'invalid_request')
-            return _reconcile(data, payload['match'], payload['revision'])
+            return _reconcile(data, payload['match'], payload['revision'], suggested=action == 'confirm-suggestion')
         if action in ('preview', 'follow-up'):
             _require(set(payload) == {'action', 'policy'}, 'invalid_request')
             return _run(data, _validate(payload['policy']), follow_up=action == 'follow-up', desktop_view=True)
