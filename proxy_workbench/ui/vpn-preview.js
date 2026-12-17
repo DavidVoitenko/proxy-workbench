@@ -527,6 +527,7 @@
       case 'country_unverified': case 'country_minimum': return title('countryMismatch');
       case 'invalid_policy': return title('domainMismatch');
       case 'sleeping': return title('sleeping');
+      case 'network_limited': return title('portalLimited');
       case 'network_offline': case 'captive_portal': case 'network_unsettled': return title('restoreOffline');
       case 'vault_locked': case 'vault_unavailable': return title('restoreUnlock');
       case 'clock_rollback': case 'clock_unavailable': return title('restoreClock');

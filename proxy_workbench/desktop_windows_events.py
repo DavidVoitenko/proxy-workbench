@@ -13,9 +13,28 @@ _SUSPEND = 4
 _RESUME_SUSPEND = 7
 _RESUME_AUTOMATIC = 18
 _NETWORK_INTERVAL_S = .25
+_HINT_INTERVAL_S = 5.
+# NL_NETWORK_CONNECTIVITY_LEVEL_HINT. Only ConstrainedInternetAccess
+# indicates a portal. LocalAccess says nothing about a sign-in or Wi-Fi.
+_LEVELS = {2: 'network_limited', 3: 'internet_access', 4: 'captive_portal'}
 _DWORD = ct.c_uint32
 _HANDLE = ct.c_void_p
 _uncancelled = []
+
+
+class _ConnectivityHint(ct.Structure):
+    # NL_NETWORK_CONNECTIVITY_HINT is passed by value to the callback.
+    _fields_ = [('ConnectivityLevel', ct.c_int), ('ConnectivityCost', ct.c_int),
+                ('ApproachingDataLimit', ct.c_ubyte), ('OverDataLimit', ct.c_ubyte),
+                ('Roaming', ct.c_ubyte)]
+
+
+def _reader():
+    with contextlib.suppress(AttributeError, OSError):
+        read = ct.WinDLL('iphlpapi.dll', winmode=_SYSTEM32).GetNetworkConnectivityHint
+        read.argtypes = [ct.POINTER(_ConnectivityHint)]
+        read.restype = _DWORD
+        return read
 
 
 def _cancel(unregister, handle, recipient):
@@ -46,11 +65,17 @@ def _subscribe(stack, name, callback):
         dll = ct.WinDLL('iphlpapi.dll', winmode=_SYSTEM32)
         register = getattr(dll, name)
         unregister = dll.CancelMibChangeNotify2
-        routine = ct.WINFUNCTYPE(None, ct.c_void_p, ct.c_void_p, ct.c_int)
-        recipient = routine(callback)
-        register.argtypes = [ct.c_uint16, routine, ct.c_void_p, ct.c_ubyte, ct.POINTER(_HANDLE)]
-        # AF_UNSPEC covers IPv4 and IPv6. No initial notification.
-        args = (0, recipient, None, False)
+        if name == 'NotifyNetworkConnectivityHintChange':
+            routine = ct.WINFUNCTYPE(None, ct.c_void_p, _ConnectivityHint)
+            recipient = routine(callback)
+            register.argtypes = [routine, ct.c_void_p, ct.c_ubyte, ct.POINTER(_HANDLE)]
+            args = (recipient, None, False)
+        else:
+            routine = ct.WINFUNCTYPE(None, ct.c_void_p, ct.c_void_p, ct.c_int)
+            recipient = routine(callback)
+            register.argtypes = [ct.c_uint16, routine, ct.c_void_p, ct.c_ubyte, ct.POINTER(_HANDLE)]
+            # AF_UNSPEC covers IPv4 and IPv6. No initial notification.
+            args = (0, recipient, None, False)
     register.restype = unregister.restype = _DWORD
     unregister.argtypes = [_HANDLE]
     if register(*args, ct.byref(handle)) or not handle:
@@ -70,9 +95,17 @@ class WindowsEvents:
         self._asleep_at = None
         self._path_pending = False
         self._next_path = 0.
+        self._read = None
+        self._reported = None
+        self._restriction = None
+        self._next_hint = 0.
         self._thread = threading.Thread(target=self._run, name='desktop-windows-events', daemon=True)
 
     def start(self):
+        # Establish the current hold before Desktop starts accepting requests.
+        self._read = _reader()
+        if self._read is not None:
+            self._report(self._sample())
         self._thread.start()
 
     def stop(self):
@@ -109,19 +142,62 @@ class WindowsEvents:
                     self._path_pending = True
                     self._changed.notify()
 
+    def _hint(self, context, hint):
+        with self._changed:
+            if self._stopped:
+                return
+            # A brief restriction must survive a burst. Full access is only
+            # a prompt to re-read the current aggregate on the worker.
+            if hint.ConnectivityLevel != 3:
+                self._restriction = _LEVELS.get(hint.ConnectivityLevel, 'network_unsettled')
+            else:
+                self._next_hint = 0.
+            self._changed.notify()
+
+    def _report(self, status):
+        with self._changed:
+            if self._stopped or status == self._reported:
+                return
+            # A newer callback takes priority over an in-flight full read.
+            if status == 'internet_access' and self._restriction is not None:
+                return
+        if self._reported is None and status != 'internet_access':
+            # The first system report is a baseline. Install the hold even
+            # there, then interrupt links issued before observer startup.
+            self.notify('network', {'status': status})
+        self.notify('network', {'status': status})
+        self._reported = status
+
+    def _sample(self):
+        hint = _ConnectivityHint()
+        status = 'network_unsettled'
+        with contextlib.suppress(OSError):
+            if self._read(ct.byref(hint)) == 0:
+                status = _LEVELS.get(hint.ConnectivityLevel, status)
+        return status
+
     def _next(self):
         with self._changed:
             while not self._stopped:
+                if self._restriction is not None:
+                    status, self._restriction = self._restriction, None
+                    return 'restriction', status
                 if self._power_events:
                     return self._power_events.popleft()
+                now = time.monotonic()
                 delay = None
                 if self._path_pending:
-                    now = time.monotonic()
                     delay = self._next_path - now
                     if delay <= 0:
                         self._path_pending = False
                         self._next_path = now + _NETWORK_INTERVAL_S
                         return 'path', {}
+                if self._read is not None:
+                    until_hint = self._next_hint - now
+                    if until_hint <= 0:
+                        self._next_hint = now + _HINT_INTERVAL_S
+                        return 'sample', {}
+                    delay = until_hint if delay is None else min(delay, until_hint)
                 self._changed.wait(delay)
 
     def _run(self):
@@ -135,10 +211,35 @@ class WindowsEvents:
                 with contextlib.suppress(AttributeError, OSError):
                     if _subscribe(stack, name, callback):
                         active = True
+            if self._read is not None:
+                # The next sample closes the gap between startup and
+                # registration. Periodic reads also cover a failed subscription.
+                with contextlib.suppress(AttributeError, OSError):
+                    _subscribe(stack, 'NotifyNetworkConnectivityHintChange', self._hint)
+                active = True
             if active:
                 while event := self._next():
                     # A failed runtime stop leaves delivery guarded. Continue
                     # listening for wake and subsequent network transitions.
                     with contextlib.suppress(Exception):
-                        self.notify(*event)
+                        name, details = event
+                        if name == 'restriction':
+                            self._report(details)
+                        elif name == 'sample':
+                            self._report(self._sample())
+                        elif self._read is not None and name in ('path', 'wake'):
+                            # Install restrictions before wake or a route return.
+                            # Only release after the path observer has updated
+                            # the independent address hold.
+                            status = self._sample()
+                            if status == 'internet_access':
+                                self.notify(name, details)
+                                self._report(status)
+                            else:
+                                try:
+                                    self._report(status)
+                                finally:
+                                    self.notify(name, details)
+                        else:
+                            self.notify(name, details)
             self.notify = None

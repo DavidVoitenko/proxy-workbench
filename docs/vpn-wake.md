@@ -19,12 +19,13 @@ in **Trusted networks** after completing Wi-Fi sign-in. A browser online
 event alone cannot clear a login requirement. The panel sends no external
 probe and cannot establish whether a proxy works.
 
-On Linux, **VPN setup** also reports a required sign-in or limited access
-when there are no interrupted subscriptions. Complete Wi-Fi sign-in from
-the system network menu, or check the connection and switch networks if
-needed. Desktop never opens the sign-in page or sends Wi-Fi details.
-Wait for NetworkManager to report full access. If you have no interrupted
-setup, select your entries and confirm a new subscription.
+On supported Windows and Linux systems, **VPN setup** also reports a
+required sign-in or limited access when there are no interrupted subscriptions.
+For a sign-in prompt, use the system network menu. For limited access,
+check the connection or switch networks. Desktop never opens a sign-in
+page or sends network details. Wait for Windows or NetworkManager to
+confirm full internet access. If you have no interrupted setup, select
+your entries and confirm a new subscription.
 
 Choose **Review interrupted subscriptions**. Check any missing or
 unavailable entries, select only those you trust, confirm and choose
@@ -79,6 +80,28 @@ events. If a Windows notification is unavailable, the remaining notifications
 and the five-second checks continue. These cases were tested with simulated
 Windows notifications and a local subscription server. Physical sleep and
 network switching on Windows remain unverified.
+
+On Windows 10 version 2004 and later, Desktop reads the system's
+[aggregate connectivity hint](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getnetworkconnectivityhint)
+at startup, on wake and on route or interface changes. It also listens for
+[connectivity notifications](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-notifynetworkconnectivityhintchange)
+and rereads the hint every five seconds, even if registration fails. These
+are local API calls. Desktop sends no test requests and reads no network
+names. Windows can perform its own connectivity checks independently.
+
+- Only the system's [constrained internet hint](https://learn.microsoft.com/en-us/windows/win32/api/nldef/ne-nldef-nl_network_connectivity_level_hint)
+  triggers a sign-in prompt. Local access alone means limited connectivity.
+  The hint cannot identify Wi-Fi or detect every portal.
+- Missing, hidden, unknown or unrecognized connectivity levels and read
+  errors pause delivery with `network_unsettled`. A restriction revokes
+  current links even if a full-access notification follows immediately.
+- New and replacement links, invitations and renewals require a fresh
+  full-access reading and an available local route. A wake or browser
+  event alone cannot lift a pause. Review and consent are still required.
+- Older systems without the hint API retain route and interface monitoring.
+  A short interruption between reads can be missed if notifications are
+  unavailable. Portal handling was tested with simulated Windows APIs
+  and a loopback server, without a physical Windows network.
 
 On Linux, Desktop also listens on the local system D-Bus when its Python
 runtime has PyGObject with Gio and GLib. This works without the tray or a
@@ -146,7 +169,7 @@ The reason and revision are null before the first event.
 
 The **`wake-status`** action accepts only the action name. It returns
 `delivery` and `network_blockers`. The latter also appears in `status` when
-there are interrupted subscriptions or a Linux connectivity pause.
+there are interrupted subscriptions or a Windows or Linux connectivity pause.
 During that pause, `delivery.network_state` reports `captive_portal`,
 `network_limited` or `network_unsettled`. A confirmed issue request with
 the current revision returns that same code until the pause ends.

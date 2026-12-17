@@ -1,17 +1,63 @@
 # Migrate a ProxyBroker queue to local Workbench results or a private port
 
-Use this adapter with a JSON download of **your own checked endpoints**.
-It supports the queue pattern used by scripts that consume `Broker.find()`
-or `Broker.grab()`. Both operations read the same local results. They start
-no search, checks, listeners, provider clients or background services.
+Read **your own checked endpoints** from a private Workbench collection or
+a Fresh JSON download. Scripts that consume `Broker.find()` or `Broker.grab()`
+can keep their queues. Both operations read the same saved results without
+starting checks, listeners, provider clients or background services.
 To keep an existing `from proxybroker import Broker` line and
 `Broker(queue)` call, [run the script with the temporary import](#run-an-existing-script).
 To [start one checked personal account](#start-a-personal-port-from-the-cli), use the CLI.
 For a running personal gateway in the same process, use
 [Broker.serve](#serve-an-existing-personal-port). It takes no export.
 
+## Read a private collection directly
+
+Use the existing Workbench data directory. No export or running worker is
+needed. First list the active private collections and saved profile revisions.
+
+```sh
+python -m proxy_workbench proxybroker scopes --data ./data
+```
+
+The two JSON lists contain IDs and revisions only. Choose a collection you
+own and the profile revision used to check it. An available pair can still
+have no matching results. Replace the sample IDs and numbers below with
+your selection. In a POSIX shell you can reuse the same arguments across
+commands. Review [the script and its permissions](#run-an-existing-script)
+before using `run`.
+
+```sh
+set -- --data ./data --collection col-owner --collection-revision 3 \
+  --profile owned --profile-revision 2 --confirm-owner
+python -m proxy_workbench proxybroker find "$@" -p HTTP HTTPS -c DE NL --limit 10
+python -m proxy_workbench proxybroker grab "$@" --page-size 10
+python -m proxy_workbench proxybroker run "$@" examples/proxybroker/queue_app.py
+```
+
+All six options are required together. Use the profile ID without an
+`@revision` suffix. `--confirm-owner` confirms permission to use every
+endpoint in the selected collection. Keep the output private. If Workbench
+reports `collection_revision_changed` or `scope_unavailable`, check the
+current IDs and revisions again. The adapter never selects a default
+profile, another collection or a different revision for you.
+
+Workbench opens the database read-only and applies the same checks as
+[`quick-find --cached-only`](quick-find.md). Only manually added or imported
+members without restricted access can qualify. Saved results must match
+the collection, profile revision, network and access revision and pass
+the profile and local denylist policy. No check starts if the list is short.
+
+The lookup considers up to 5,000 eligible addresses in canonical order and
+keeps up to 1,000 matches, longest remaining validity first, then by URI.
+Broker applies its supported schemes, 900-second age ceiling, filters and
+limit to that snapshot. Large collections can have further matches outside
+these bounds. Use a limit of 0–1,000. Country comes from stored endpoint
+metadata. The cache supplies no latency, so `avg_resp_time` is `None`
+in Python and `null` in JSON.
+
 ## Prepare the input
 
+To use an existing file instead, choose `--file` alone as the source.
 In Workbench **Results → Fresh**, filter the table to the personal endpoints
 you are authorized to use. Download the current results as JSON without
 the optional exit-region fields. Keep this file private. The adapter accepts
@@ -56,9 +102,11 @@ python -m proxy_workbench proxybroker run --file my-fresh.json --confirm-owner e
 Replace the example path with your local `.py` file. Put any arguments for
 that script after its name. Place all Workbench options before the name.
 `--confirm-owner` confirms you have permission to use **every** endpoint in
-the export. The launcher validates the whole export before starting the
-script. It pins the rows already fresh at launch and checks expiry again
-on delivery. To use a changed export, start a new run.
+the export or selected collection. The launcher validates the source before
+starting the script. It pins the rows already fresh at launch and checks
+expiry again on delivery. For a database, each queue call also rechecks
+admission and drops any records that are no longer approved. Start a new
+run to include newly added or rechecked endpoints.
 
 A Python host can also enable the same import for a single block.
 Enter it before importing your application or any of its queue helpers.
@@ -99,8 +147,8 @@ The temporary module exports `Broker`, `Proxy` and `BrokerError`.
 ## Python migration
 
 Replace the import with `from proxy_workbench.proxybroker import Broker`
-and pass the explicit file when constructing the broker. Keep the queue
-consumer and run it concurrently with the producer.
+and pass one source when constructing the broker. Keep the queue consumer
+and run it concurrently with the producer.
 
 ```python
 import asyncio
@@ -127,8 +175,23 @@ async def main():
 asyncio.run(main())
 ```
 
-With this direct import, each call rereads and validates the whole file. A successful call sends
-zero or more immutable `Proxy` objects followed by `None`. Invalid input
+For a database, replace the `broker =` line in `main()` with the following
+selection, using your own IDs and revisions.
+
+```python
+from proxy_workbench.proxybroker import PrivateCollection
+
+source = PrivateCollection(data="./data", collection="col-owner", collection_revision=3,
+                           profile="owned", profile_revision=2)
+broker = Broker(queue, source=source, confirm_owner=True)
+```
+
+The same `source=` and `confirm_owner=True` arguments work with
+`local_proxybroker()` in place of the file arguments. Choose only one of
+`file`, `source` and the listener's `app`.
+
+The direct `Broker` import rereads the file or database on each call.
+A successful call sends zero or more immutable `Proxy` objects followed by `None`. Invalid input
 signals completion and raises `BrokerError` on the producer. Keep draining a
 bounded queue through its sentinel. Use one producer per queue at a time.
 
@@ -154,7 +217,7 @@ python -m proxy_workbench.proxybroker grab --file my-fresh.json -p SOCKS5H -l 5 
 - `-c / --countries` accepts space-separated two-letter endpoint country
   codes. Omit a filter to include all matching rows.
 - `-l / --limit` defaults to 0 for all eligible results. The first eligible
-  occurrence of each canonical URI wins, in file order.
+  occurrence of each canonical URI wins, in file or collection snapshot order.
 - Output defaults to one URI per line. `--json` or `--format json` returns
   a JSON array. Empty results are successful. Invalid requests exit with
   code 2 and a fixed JSON error on stderr.
@@ -187,7 +250,14 @@ async def read_page(cursor=None):
     return next_cursor
 ```
 
-Keep the same file bytes, types and countries. Filter order and case can
+For a database, repeat all six collection options and the same filters on
+each page. Each request reads the current approved results again. A cursor
+is tied to the database, both IDs and revisions, and the complete ordered
+snapshot. A changed snapshot, including a result removed by expiry, gives
+`invalid_cursor`. Start over without the cursor and handle any repeats.
+The cursor cannot authorize a different selection.
+
+For file input, keep the same file bytes, types and countries. Filter order and case can
 change, as can the page size. Each call validates the whole export again.
 The first page fixes the eligible rows and their order. Later pages skip
 expired items, so a final page can be empty. A changed export, different
@@ -201,7 +271,7 @@ page. Use a page size of 1 to save progress after each item.
 
 ## Admission and limits
 
-Use one regular local file, up to 2 MiB and 1,000 records. A malformed
+For `--file`, use one regular local file, up to 2 MiB and 1,000 records. A malformed
 record, duplicate JSON key, extra field, noncanonical URI or embedded
 credential rejects the entire file before output. URLs and symbolic links
 cannot serve as input. Results need a positive recorded reliability and
@@ -427,5 +497,5 @@ event loop while using the lease.
   vault, exhausted budget, revoked grant, offline replay, cooldown or a
   busy listener can cause refusal. There is no retry or fallback.
 
-The file and application modes are mutually exclusive. Public and group
+The file, collection and application modes are mutually exclusive. Public and group
 gateways, LAN addresses and arbitrary upstream URLs are outside this interface.

@@ -1,4 +1,4 @@
-"""Exercise a fresh, trusted source AppDir in two disposable folders."""
+"""Exercise a fresh source AppDir or probe a trusted frozen GNOME AppDir."""
 import argparse
 import hashlib
 import json
@@ -8,6 +8,7 @@ import platform
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 
 
@@ -22,6 +23,37 @@ def require(condition, message):
 def snapshot(root):
     return {path.relative_to(root): (path.stat().st_mode, path.read_bytes() if path.is_file() else None)
             for path in root.rglob('*')}
+
+
+def verify_gnome(appdir=None):
+    """Probe the isolated build interpreter or the actual one-file application."""
+    frozen = appdir is not None
+    if frozen:
+        command = [appdir / 'AppRun', '--check-gnome']
+    else:
+        command = [sys.executable, '-I', '-B', '-c',
+                   "import runpy, sys; sys.exit(runpy.run_path(sys.argv[1])['gnome_probe']())",
+                   Path(__file__).resolve().with_name('linux_portable.py')]
+    with tempfile.TemporaryDirectory() as work:
+        env = dict(PATH=os.environ.get('PATH', os.defpath), HOME=work, TMPDIR=work,
+                   GSETTINGS_BACKEND='memory', DBUS_SESSION_BUS_ADDRESS='disabled:',
+                   DBUS_SYSTEM_BUS_ADDRESS='disabled:')
+        try:
+            result = subprocess.run(command, cwd=work, env=env, stdin=subprocess.DEVNULL,
+                                    capture_output=True, timeout=90)
+            report = json.loads(result.stdout)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            raise ValueError('GNOME dependency probe could not run') from exc
+    checks = ['PyGObject', 'GLib-2.0', 'GObject-2.0', 'Gio-2.0', 'Gio.DBus',
+              'Gio.Settings', 'org.gnome.system.proxy', 'libdconfsettings.so']
+    if (not isinstance(report, dict) or result.returncode or 'failed' in report
+            or report.get('frozen') is not frozen or report.get('checked') != checks
+            or not report.get('pygobject') or (frozen and type(report.get('system_bus_socket')) is not bool)):
+        failed = report.get('failed') if isinstance(report, dict) else None
+        if failed not in [*checks, 'desktop_linux_events', 'system_proxy_gnome']:
+            failed = 'incomplete probe'
+        raise ValueError(f'GNOME dependency check failed: {failed}')
+    return report
 
 
 def verify(source, work):
@@ -86,7 +118,15 @@ def verify(source, work):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--appdir', type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--appdir', type=Path)
+    mode.add_argument('--gnome-appdir', type=Path, help='trusted extracted GNOME AppDir')
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as temp:
-        print(json.dumps(verify(args.appdir.resolve(), Path(temp).resolve())))
+    if args.gnome_appdir:
+        try:
+            print(json.dumps(verify_gnome(args.gnome_appdir.resolve())))
+        except ValueError as exc:
+            parser.error(str(exc))
+    else:
+        with tempfile.TemporaryDirectory() as temp:
+            print(json.dumps(verify(args.appdir.resolve(), Path(temp).resolve())))

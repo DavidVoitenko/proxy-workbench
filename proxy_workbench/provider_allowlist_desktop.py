@@ -1,6 +1,7 @@
 """One explicitly confirmed, finite Webshare run in the loopback owner session."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import math
 import os
 from pathlib import Path
@@ -16,6 +17,84 @@ from . import personal, provider_allowlist as allow, provider_sync, secrets as v
 def _path():
     # Keep snapshots and one-shot claims together, outside Desktop backup/restore.
     return Path.home() / '.proxy-workbench-webshare' / 'home.json'
+
+
+def _vacant(*, status=False):
+    """Pin the destination without creating a directory or following a link."""
+    folder = allow.local_path(_path().parent)
+    home = folder.parent.lstat()
+    try:
+        private = folder.lstat()
+    except FileNotFoundError:
+        return (home.st_dev, home.st_ino), None
+    path = allow.local_path(_path())
+    allow._require(os.name != 'posix' or (private.st_uid == os.getuid() and not private.st_mode & 0o077),
+                   'invalid_snapshot')
+    if os.path.lexists(path):
+        allow._require(status, 'protected')
+        return None
+    # A missing snapshot must not reset an enrolled budget, revocation or lost write.
+    with os.scandir(folder) as entries:
+        allow._require(not any(e.name.lower().startswith('webshare-') for e in entries), 'protected')
+    return (home.st_dev, home.st_ino), (private.st_dev, private.st_ino, private.st_ctime_ns)
+
+
+def _publish(raw, location):
+    allow._require(_vacant() == location, 'snapshot_changed')
+    if location[1] is None:
+        allow.local_path(_path().parent).mkdir(mode=0o700)
+    path = allow.local_path(_path())
+    parent = path.parent.lstat()
+    current = _vacant()
+    allow._require(current[0] == location[0] and current[1][:2] == (parent.st_dev, parent.st_ino)
+                   and (location[1] is None or location == current), 'snapshot_changed')
+    allow.publish_private_file(path, raw, expected_parent=parent)
+
+
+def _inputs(body):
+    ids = body['plan'], body['record']
+    ips = body['ips']
+    allow._require(all(type(i) is str and re.fullmatch('[1-9][0-9]{0,18}', i)
+                       and allow._number(int(i)) for i in ids)
+                   and type(ips) is list and 2 <= len(ips) <= 8 and all(map(allow._ip, ips))
+                   and len(set(ips)) == len(ips)
+                   and allow._number(body['moves']) and body['moves'] <= 16
+                   and allow._number(body['hours']) and body['hours'] <= 168, 'inputs')
+    return int(ids[0]), int(ids[1]), tuple(ips), body['moves'], body['hours']
+
+
+def _stamp(seconds):
+    return datetime.fromtimestamp(seconds, timezone.utc).isoformat().replace('+00:00', 'Z')
+
+
+def _read_plan(key, inputs, approved=None):
+    plan_id, record_id, ips, moves, hours = inputs
+    with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
+        api = allow._Webshare(wire, key, dict(plan_id=plan_id, schema='webshare-home/1'))
+        plan = api.active_plan()
+        records, observed = api.authorizations()
+        allow._require(len(records) < 100, 'incomplete_list')
+        owner = records.get(record_id)
+        allow._require(owner and owner['ip_address'] in ips, 'authorization_changed')
+        allow._require(observed in ips, 'ip_changed')
+        allow._require(all(row['ip_address'] not in ips for i, row in records.items() if i != record_id),
+                       'already_authorized')
+        api.check_owned(owner)
+    if approved is None:
+        approved = int(allow.time.time())
+    doc = dict(schema='webshare-home/1', plan_id=plan_id, plan_updated_at=plan['updated_at'],
+               proxy_type=plan['proxy_type'], monthly_price_usd=plan['monthly_price'],
+               additional_cost_usd=0, owned_authorization=owner, exclusive_ips=dict.fromkeys(ips, True),
+               max_moves=moves, approved_at=_stamp(approved), expires_at=_stamp(approved + hours * 3600))
+    raw = allow._encode(doc)
+    allow._home_snapshot(raw)
+    return raw, records, observed
+
+
+def _save_phrases(doc):
+    return ('IPS ' + ' '.join(doc['exclusive_ips']),
+            f"SAVE {doc['plan_id']} {doc['owned_authorization']['id']} {doc['max_moves']} "
+            f"{doc['expires_at']} USD 0")
 
 
 def _credential(desk, expected=None):
@@ -59,14 +138,14 @@ class HomeMaintenance:
         self.desk = desk
         self.lock = threading.Lock()
         self.closed = self.previewing = False
-        self.preview = self.active = self.worker = None
+        self.draft = self.preview = self.active = self.worker = None
         self.last = {}
         self.retry_at = 0
 
     def close(self):
         with self.lock:
             self.closed = True
-            self.preview = None
+            self.draft = self.preview = None
             if self.active:
                 self.active.stop.set()
             worker = self.worker
@@ -82,6 +161,10 @@ class HomeMaintenance:
                 return self._status()
             if body.get('confirm') is not True:
                 raise personal.PersonalError('invalid_request')
+            if action == 'prepare' and set(body) == {'action', 'confirm', 'plan', 'record', 'ips', 'hours', 'moves'}:
+                return self._create(body)
+            if action == 'save' and set(body) == {'action', 'confirm', 'ticket', 'sha256', 'ips', 'save'}:
+                return self._create(body)
             if action == 'preview' and set(body) == {'action', 'confirm', 'scope', 'interval'}:
                 seconds = body['interval']
                 if type(seconds) is int and 60 <= seconds <= 86400:
@@ -112,8 +195,64 @@ class HomeMaintenance:
             # Never return a vault, provider or local path exception.
             return dict(error='unavailable')
 
+    def _create(self, body):
+        saving = body['action'] == 'save'
+        with self.lock:
+            allow._require(not self.closed and not self.previewing and not self.active, 'busy')
+            if saving:
+                allow._require(self.draft and self.draft[0] == body['ticket'], 'review_expired')
+            draft, self.draft = self.draft, None
+            self.preview = None
+            self.previewing = True
+        try:
+            if saving:
+                _, inputs, location, binding, reading, deadline = draft
+                raw = reading[0]
+                doc = allow._home_snapshot(raw)
+                approved = int(allow._time(doc['approved_at']))
+                allow._require(body['sha256'] == allow._digest(raw), 'snapshot_changed')
+                allow._require((body['ips'], body['save']) == _save_phrases(doc), 'cancelled')
+                allow._require(allow.time.monotonic() < deadline and 0 <= allow.time.time() - approved < 120,
+                               'review_expired')
+                allow._require(_vacant() == location, 'snapshot_changed')
+            else:
+                inputs = _inputs(body)
+                location = _vacant()
+                binding = approved = None
+            wait = math.ceil(self.retry_at - allow.time.time())
+            if wait > 0:
+                return dict(error='rate_limited', wait_seconds=wait)
+            key, binding = _credential(self.desk, binding)
+            fresh = _read_plan(key, inputs, approved)
+            with self.lock, self.desk.lock:
+                allow._require(not self.closed, 'paused')
+                _credential(self.desk, binding)
+                if saving:
+                    allow._require(fresh == reading, 'state_changed')
+                    allow._require(allow.time.monotonic() < deadline and 0 <= allow.time.time() - approved < 120,
+                                   'review_expired')
+                    _publish(raw, location)
+                    return dict(saved=True)
+                allow._require(_vacant() == location, 'snapshot_changed')
+                raw, _, observed = fresh
+                doc = allow._home_snapshot(raw)
+                owner = doc['owned_authorization']
+                ticket = secrets.token_hex(24)
+                self.draft = ticket, inputs, location, binding, fresh, allow.time.monotonic() + 120
+                return dict(ticket=ticket, sha256=allow._digest(raw), plan=str(doc['plan_id']),
+                            kind=doc['proxy_type'], price=str(doc['monthly_price_usd']),
+                            updated=_stamp(allow._time(doc['plan_updated_at'])),
+                            record=str(owner['id']), created=_stamp(allow._time(owner['created_at'])),
+                            owner=owner['ip_address'], observed=observed, ips=list(doc['exclusive_ips']),
+                            remaining=doc['max_moves'], until=doc['expires_at'], phrases=_save_phrases(doc))
+        finally:
+            with self.lock:
+                self.previewing = False
+
     def _status(self):
         with self.lock:
+            if not self.active and _vacant(status=True) is not None:
+                return dict(empty=True)
             home = self.active or _DesktopPlan()
             doc = home.doc
             data = dict(scope=home.scope, plan=str(doc['plan_id']), kind=doc['proxy_type'],
@@ -143,7 +282,7 @@ class HomeMaintenance:
     def _preview(self, scope, interval):
         with self.lock:
             allow._require(not self.closed and not self.previewing and not self.active, 'busy')
-            self.preview = None
+            self.draft = self.preview = None
             self.previewing = True
         try:
             home = _DesktopPlan()

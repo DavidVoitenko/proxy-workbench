@@ -1178,7 +1178,7 @@
     }
     await update({});
   }
-  function homeIP() {
+  function homeIP(saved = false) {
     const current = ++turn;
     discard();
     const text = (key, values) => uiLabel('bindIP.' + key, values);
@@ -1188,8 +1188,9 @@
       button(uiLabel('personal.close'), open));
     message.setAttribute('role', 'status');
     root.replaceChildren(bar, hint(text('setup')), message, area);
+    if (saved === true) bar.after(hint(text('saved')));
     function reason(code, seconds) {
-      if (['revoked','move_limit','stale_snapshot','paused'].includes(code)) return text(code);
+      if (['revoked','move_limit','stale_snapshot','paused','protected','inputs'].includes(code)) return text(code);
       if (code === 'rate_limited') return text(code, {seconds});
       if (code === 'account_unavailable' || code === 'vault_unavailable') return text('account');
       if (code === 'sync_already_claimed' || code === 'invalid_home_state') return text('unknown');
@@ -1205,7 +1206,7 @@
         if (current !== turn) return;
         message.textContent = '';
         if (!data.scope && data.error) {
-          message.textContent = payload.action === 'status' ? text('missing') : reason(data.error, data.wait_seconds);
+          message.textContent = payload.action === 'status' && data.error !== 'protected' ? text('missing') : reason(data.error, data.wait_seconds);
         } else done(data);
       } catch {
         if (current === turn) message.textContent = text('failure');
@@ -1213,7 +1214,78 @@
         area.inert = false;
       }
     }
+    function confirmPhrases(box, phrases, action, submit) {
+      box.append(hint(text('type')));
+      const inputs = phrases.map(phrase => {
+        const input = el('input'), title = el('label');
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.required = true;
+        input.maxLength = 255;
+        title.append(el('code', phrase), input);
+        box.append(title);
+        return input;
+      });
+      const mismatch = () => inputs.some((n,i) => n.value !== phrases[i]);
+      const accept = button(text(action), () => {
+        if (mismatch()) return;
+        const values = inputs.map(n => n.value);
+        box.replaceChildren();
+        submit(...values);
+      });
+      accept.disabled = true;
+      for (const input of inputs) input.addEventListener('input', () => {
+        accept.disabled = mismatch();
+      });
+      box.append(accept);
+    }
+    function createPlan() {
+      const fields = el('div'), box = el('div');
+      area.replaceChildren(el('h3', text('create')), hint(text('instructions')), fields);
+      function field(key, max) {
+        const input = el(key === 'addresses' ? 'textarea' : 'input'), title = el('label');
+        input.required = true;
+        input.autocomplete = 'off';
+        if (max) {
+          input.type = 'number';
+          input.min = '1';
+          input.max = String(max);
+        } else if (key === 'addresses') {
+          input.rows = 4;
+          input.maxLength = 256;
+          input.spellcheck = false;
+        } else {
+          input.inputMode = 'numeric';
+          input.pattern = '[1-9][0-9]{0,18}';
+          input.maxLength = 19;
+        }
+        title.append(el('span', text(key)), input);
+        fields.append(title);
+        return input;
+      }
+      const plan = field('planID'), record = field('recordID'), ips = field('addresses');
+      const hours = field('hours', 168), moves = field('moves', 16);
+      fields.addEventListener('input', () => box.replaceChildren());
+      const values = () => ({plan:plan.value, record:record.value, hours:hours.valueAsNumber,
+        moves:moves.valueAsNumber, ips:ips.value.trim().split(/\r?\n/).map(s => s.trim())});
+      area.append(hint(text('previewHint')), button(text('prepare'), () => {
+        box.replaceChildren();
+        if (![plan,record,ips,hours,moves].every(n => n.reportValidity())) return;
+        const details = values();
+        request({action:'prepare', confirm:true, ...details}, data => {
+          box.append(hint(text('plan', data)), hint(text('revision', data)), hint(text('record', data)),
+            hint(text('created', data)), hint(text('match', data)), hint(data.ips.join(' · ')),
+            hint(text('saveRisk')), hint(text('saveHint')));
+          confirmPhrases(box, data.phrases, 'save', (ips, save) => {
+            if (JSON.stringify(details) !== JSON.stringify(values())) return;
+            request({action:'save', ticket:data.ticket, sha256:data.sha256, ips, save, confirm:true},
+              () => homeIP(true));
+          });
+        });
+      }), box);
+    }
     function render(data) {
+      if (data.empty) return createPlan();
       const {scope} = data;
       area.replaceChildren(hint(text('plan', data)), hint(data.ips.join(' · ')));
       if (data.record) area.append(hint(text('record', data)));
@@ -1254,28 +1326,11 @@
           if (!interval.reportValidity()) return;
           const seconds = interval.valueAsNumber;
           request({action:'preview', scope, interval:seconds, confirm:true}, data => {
-            box.append(hint(text('match', data)), hint(text('risk', {interval:seconds})), hint(text('type')));
-            const inputs = data.phrases.map(phrase => {
-              const input = el('input'), title = el('label');
-              input.autocomplete = 'off';
-              input.spellcheck = false;
-              input.required = true;
-              input.maxLength = 255;
-              title.append(el('code', phrase), input);
-              box.append(title);
-              return input;
-            });
-            const start = button(text('apply'), () => {
-              if (interval.valueAsNumber !== seconds || inputs.some((n,i) => n.value !== data.phrases[i])) return;
-              const [ips, maintain] = inputs.map(n => n.value);
-              box.replaceChildren();
+            box.append(hint(text('match', data)), hint(text('risk', {interval:seconds})));
+            confirmPhrases(box, data.phrases, 'apply', (ips, maintain) => {
+              if (interval.valueAsNumber !== seconds) return;
               request({action:'apply', ticket:data.ticket, ips, maintain, confirm:true}, homeIP);
             });
-            start.disabled = true;
-            for (const input of inputs) input.addEventListener('input', () => {
-              start.disabled = inputs.some((n,i) => n.value !== data.phrases[i]);
-            });
-            box.append(start);
           });
         }), box);
     }

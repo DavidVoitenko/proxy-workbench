@@ -1523,8 +1523,10 @@ class PersonalDesk:
                apply_saved_reference=True, scheduled=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
-        if action == 'connect-udp':
+        if action in ('connect-udp', 'extend-udp'):
             from . import personal_udp_desktop
+            if action == 'extend-udp':
+                return personal_udp_desktop.extend(self, body)
             return personal_udp_desktop.start(self, body)
         if action == 'device-options':
             from . import listener_usage

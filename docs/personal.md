@@ -102,6 +102,17 @@ See [provider support and replacement rules](provider-adapters.md), [importing s
    service. The application port may still be unreachable. A saved note
    cannot authorize forwarding. Use a [UDP ASSOCIATE client](proxybroker.md#relay-udp-to-one-application-on-your-own-server)
    with a fixed local source port and unfragmented IPv4 payloads of 1–1200 bytes.
+5. To keep the current port, check the time left and the latest possible
+   end time in **My proxies**. Restart the one-time echo responder. Enter the
+   additional seconds, choose **Verify and extend UDP** and confirm the same
+   proxy, local address and destination. Leave time for the signed reply
+   before the current deadline. Probes must start at least three seconds
+   apart and need a free provider connection.
+6. Check the updated measurement and deadline. The session keeps the same
+   pinned proxy IP, local port, active associations and traffic counters.
+   Each extension needs confirmation. A failed probe adds no time. A late
+   reply cannot reopen a stopped session. Once the original 15-minute
+   check expires, check the account again and confirm a new session.
 
 The panel counts both directions including the SOCKS headers. Configured
 account and provider limits always apply. Closing a tab leaves the gateway

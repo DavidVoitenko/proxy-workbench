@@ -3,8 +3,12 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import ExitStack
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+import hmac
+import math
 import re
+import secrets
 import socket
 import struct
 import time
@@ -28,6 +32,13 @@ def _require(condition):
         raise ValueError('udp_unavailable')
 
 
+@dataclass(frozen=True)
+class _Term:
+    expires: float
+    deadline: float
+    measured_at: int | None = None
+
+
 class Approval:
     """No persisted UDP grant. Activate only after the desk has reserved the account."""
 
@@ -47,18 +58,32 @@ class Approval:
         self.pool.approve([{k: item[k] for k in ('id', 'revision', 'storage')}], confirm=True)
         self.measurements = vpn_udp.Measurements(time.time)
         self.peer = None
-        self.measured_at = None
-        self._expires = int(item['checked_at'] + vpn_udp.MAX_AGE)
+        self.renewing = False
+        self.binding = secrets.token_hex(16)
+        expires = int(item['checked_at'] + vpn_udp.MAX_AGE)
+        today = date.today()
+        if item['expires'] and date.fromisoformat(item['expires']) == today:
+            tomorrow = datetime.combine(today + timedelta(days=1), datetime.min.time())
+            expires = min(expires, tomorrow.timestamp())
         self._start = time.time()
-        self._deadline = time.monotonic() + (self._expires - self._start)
+        self.limit = self.term = _Term(expires, time.monotonic() + (expires - self._start))
+
+    def extra_seconds(self):
+        return max(0, math.floor(min(self.limit.expires - self.term.expires,
+                                     self.limit.deadline - self.term.deadline)))
+
+    def cooldown(self):
+        return max(0, math.ceil(self.measurements._last_send + 3 - time.monotonic()))
 
     def permits_delivery(self):
         self._vault.require_current(self._unlock)
         return self.live()
 
     def live(self):
-        return (not self._stop.is_set() and self._start <= time.time() < self._expires
-                and time.monotonic() < self._deadline and self._proof == vpn_udp._proof(vpn_udp._settings()))
+        now, elapsed = time.time(), time.monotonic()
+        term = self.term
+        return (not self._stop.is_set() and max(self._start, term.measured_at or 0) <= now < term.expires
+                and elapsed < term.deadline and self._proof == vpn_udp._proof(vpn_udp._settings()))
 
     def measure(self, service, seconds):
         _require(self.peer is None and self.permits_delivery() and service.slots.take_check())
@@ -67,13 +92,29 @@ class Approval:
             grant, = self.pool._approved
             result = self.measurements.probe(self.pool, grant, self)
             _require(result['result'] == 'passed')
-            self._start = max(self._start, result['measured_at'])
-            self._expires = min(result['expires_at'], time.time() + seconds)
-            self._deadline = min(self._deadline, time.monotonic() + seconds)
-            self.peer = self.recheck()
-            self.measured_at = result['measured_at']
+            with self.pool._desk.lock:
+                pin = self.recheck()
+                self.term = _Term(min(self.limit.expires, result['expires_at'], time.time() + seconds),
+                                  min(self.limit.deadline, time.monotonic() + seconds), result['measured_at'])
+                self.peer = pin
         finally:
             service.slots.release_check()
+
+    def extend(self, peer, seconds):
+        # The desk lock serializes publication with recheck, disconnect and
+        # credential changes. Keep the old proof live until the new one passes.
+        self.recheck()
+        grant, = self.pool._approved
+        record = self.measurements._records[grant.key]
+        _require(peer.address == self.peer.host and peer.relay_port is not None
+                 and hmac.compare_digest(peer.auth_tag, record.peer.auth_tag))
+        seconds = min(seconds, self.extra_seconds())
+        measured = int(time.time())
+        term = _Term(self.term.expires + seconds, self.term.deadline + seconds, measured)
+        _require(seconds > 0 and self.permits_delivery())
+        record.peer = peer
+        record.measured['measured_at'] = measured
+        self.term = term
 
     def stop(self):
         self._stop.set()
@@ -87,10 +128,12 @@ class Approval:
         if (not self.live() or listener._closed or listener.gateway.shutting_down
                 or budget is not None and budget.exhausted):
             status.update(state='stopped')
-        elif self.measured_at is not None:
-            status.update(state='passed', source='probe', measured_at=self.measured_at,
-                          expires_at=self._expires, target=f'{self.target[0]}:{self.target[1]}',
-                          bytes=listener.total_bytes())
+        elif self.term.measured_at is not None:
+            status.update(state='passed', source='probe', measured_at=self.term.measured_at,
+                          expires_at=self.term.expires, target=f'{self.target[0]}:{self.target[1]}',
+                          bytes=listener.total_bytes(), binding=self.binding, renewing=self.renewing,
+                          limit_at=self.limit.expires, extra_seconds=self.extra_seconds(),
+                          cooldown=self.cooldown())
             info['url'] = f'socks5://{_LOCAL}:{listener.port}'
         return info
 
@@ -267,10 +310,16 @@ class UdpGateway(_PrivateGateway):
                 for sock in (local, remote):
                     if sock not in packets:
                         packets[sock] = asyncio.create_task(loop.sock_recv(sock, _MAX_PACKET + 1))
-                remaining = min(idle - loop.time(), self.approval._deadline - time.monotonic())
+                remaining = min(idle - loop.time(), self.approval.term.deadline - time.monotonic())
                 ready, _ = await asyncio.wait([*controls, *packets.values()], timeout=remaining,
                                               return_when=asyncio.FIRST_COMPLETED)
-                if not ready or loop.time() >= idle or any(task.done() for task in controls):
+                if loop.time() >= idle or any(task.done() for task in controls):
+                    return
+                if not ready:
+                    # An in-place extension may have moved the previous deadline
+                    # during this wait. It never resets an association's idle timer.
+                    if self.approval.live():
+                        continue
                     return
                 for source in (remote, local):
                     if packets[source] not in ready:
