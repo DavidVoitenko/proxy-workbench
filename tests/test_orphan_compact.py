@@ -336,7 +336,7 @@ class OrphanCompactTests(unittest.TestCase):
             closing(sqlite3.connect(self.path.as_uri() + '?mode=ro&immutable=1', uri=True)) as src_conn,
             closing(sqlite3.connect(self.target.as_uri() + '?mode=ro&immutable=1', uri=True)) as dst_conn,
         ):
-            self.assertEqual(db.read_header(dst_conn), (20, db.APPLICATION_ID))
+            self.assertEqual(db.read_header(dst_conn), (db.SCHEMA_VERSION, db.APPLICATION_ID))
             self.assertEqual(db.describe(src_conn), db.describe(dst_conn))
             self.assertTrue(db._matching_snapshot(src_conn, dst_conn))
             self.assertEqual(dst_conn.execute('SELECT rowid FROM observations ORDER BY rowid').fetchall(),
@@ -623,11 +623,11 @@ class OrphanCompactTests(unittest.TestCase):
         foreign, = self.out_dir.glob('.pwb-compact-*/compacted.sqlite3')
         self.assertEqual(foreign.read_bytes(), b'foreign file')
 
-    def test_missing_v20_table_and_integrity_or_foreign_key_errors_issue_no_token(self):
+    def test_missing_required_table_and_integrity_or_foreign_key_errors_issue_no_token(self):
         self._create_free_pages()
         token = self._cli('--dry-run')['compact_preview']
         with closing(db.connect(self.path)) as conn:
-            self.assertEqual(set(db.tables(conn)), orphan_compact._V20_TABLES)
+            self.assertEqual(set(db.tables(conn)), orphan_compact._WORKBENCH_TABLES)
         for i, script in enumerate((
                 'DROP TABLE api_keys',
                 "PRAGMA foreign_keys=OFF; INSERT INTO membership VALUES('missing','other',0,'public')",

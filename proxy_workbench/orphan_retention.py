@@ -212,9 +212,13 @@ def _verified(data, conn, digest, count):
 
 
 def _restore(conn, cold):
-    marks = ','.join('?' * (1 + len(history.OBSERVATION_COLUMNS)))
-    columns = history._OBS_COLS_SQL
-    rows = cold.execute(f'SELECT source_rowid,{columns} FROM cold_observations ORDER BY source_rowid')
+    # A v20 batch can outlive migration of the working database. Only the
+    # appended, nullable v21 fields are absent from its verified row layout.
+    fields = orphan_compact.archive_columns('observations', db.read_header(conn)[0])
+    columns = ','.join(fields)
+    marks = ','.join('?' * (1 + len(fields)))
+    padding = ', NULL' * (1 + len(fields) - len(db.columns(cold, 'cold_observations')))
+    rows = cold.execute(f'SELECT *{padding} FROM cold_observations ORDER BY source_rowid')
     for row in rows:
         conn.execute(f'INSERT OR ABORT INTO observations(_rowid_,{columns}) VALUES ({marks})', row)
         actual = conn.execute(f'SELECT _rowid_,{columns} FROM observations WHERE _rowid_=?', (row[0],)).fetchone()
@@ -248,7 +252,7 @@ def _shrink(conn, data, result):
     result.update(compacted=False, database_bytes_before=result['database_bytes'], reclaimed_bytes=0)
     try:
         # Non-indexed tables can lose implicit rowids in a plain VACUUM.
-        # All standard v20 tables have indexes or explicit integer keys.
+        # All standard Workbench tables have indexes or explicit integer keys.
         for table in db.tables(conn):
             name = db._ident(table)
             if (not conn.execute(f'PRAGMA index_list({name})').fetchone()

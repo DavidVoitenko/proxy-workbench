@@ -367,7 +367,7 @@ def _move(directory, action, confirmation):
         conn.execute('PRAGMA trusted_schema=OFF')
         conn.execute('PRAGMA foreign_keys=ON')
         conn.execute('BEGIN IMMEDIATE')
-        if (db.read_header(conn) != (20, db.APPLICATION_ID)
+        if (not orphan_compact.supported_schema(conn)
                 or conn.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' LIMIT 1").fetchone()):
             raise ReportError('Unsupported database structure.')
         marked = _marked(data / ANNOTATIONS)

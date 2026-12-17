@@ -19,7 +19,7 @@ proxy-workbench orphans --data /path/to/offline-copy --dry-run
 Omitting `--dry-run` gives the same read-only report. There is no default
 data directory. The command refuses a live lock, SQLite journal, WAL or
 shared-memory file, symbolic links to the inputs, an unreadable annotation
-index or a database other than Workbench schema v20. Exit code 0 means the
+index or a database outside Workbench schemas v20 and v21. Exit code 0 means the
 report completed, even when no address qualifies. Exit code 2 means the
 request was refused or failed.
 
@@ -281,6 +281,11 @@ journal for recovery. Use the history undo command below for these files.
 The offline `--restore-partition-into` command requires its own separate
 three-file set.
 
+After a workspace upgrade from v20 to v21, you can still undo a transfer
+made under v20. The restored observations keep their original values and
+row IDs. Their four new exit fields are NULL because v20 did not store
+those columns. New transfers preserve all four fields.
+
 The worker publishes and verifies the cold file first. Inside one write
 transaction it removes the selected rows from active tables, restores
 them in a trial and compares the entire logical database with the original,
@@ -422,9 +427,10 @@ without overwriting an existing one, the operation stops. Names ending in
 `-wal`, `-shm` or `-journal` are reserved, including variants in uppercase.
 
 Before issuing a preview token and again before compaction, the command
-checks the required v20 tables, SQLite integrity and foreign keys. Active
-locks, SQLite sidecars, a hardlinked database, triggers, virtual tables and
-plaintext credentials prevent compaction. The command checks the destination
+checks the required tables and geography columns for the source schema,
+SQLite integrity and foreign keys. Active locks, SQLite sidecars, a
+hardlinked database, triggers, virtual tables and plaintext credentials
+prevent compaction. The command checks the destination
 directory identity and looks for newly created files and sidecars before
 staging and publication. It verifies the rebuilt database against the source,
 including schema, rows, rowids and sequence counters. It also checks the
@@ -559,10 +565,9 @@ proxy-workbench orphans --data /path/to/offline-copy --offline-copy --partition-
   (`observation_id` or payload), `job_item.observation_id`, `job_event`,
   `job.scope_json`, `checkpoint`, `audit_log`, or `export_artifact` stay in place.
   JSON references are identified by fields containing `observation` in their
-  name. In schema v20,
-  tracked scan observations still referenced by `job_item.observation_id` or
-  `job_event` therefore stay protected in the main database and are reported
-  under `partition.retained_reasons`.
+  name. In both supported schemas, observations referenced by
+  `job_item.observation_id` or `job_event` stay protected in the main
+  database and appear under `partition.retained_reasons`.
 * **Public verdicts.** Each moved observation must carry a valid,
   credential-free public JSON verdict matching the endpoint's canonical address
   and anonymous `accesses` row.
@@ -655,15 +660,23 @@ change the working database or reduce the size of earlier partitions.
 non-empty directory, or symbolic link is refused). Before publishing `NEW_DIR`,
 the command verifies the following files.
 
-1. `proxies.sqlite3` — a compacted schema v20 working database with zero free
-   pages, intact foreign keys, identical tables outside the selected history (including
-   rowids and sequence counters), and preserved kept observation rowids.
+1. `proxies.sqlite3` — a compacted working database in the original schema
+   (v20 or v21) with zero free pages, intact foreign keys, identical tables
+   outside the selected history (including rowids and sequence counters)
+   and preserved rowids for the retained observations.
 2. `history-cold.sqlite3` (or its verified gzip copy) — an autonomous SQLite archive (`application_id`
    `0x50574248`, `user_version` `1` or `2`) storing `cold_observations` with exact
    `source_rowid` values and `cold_meta` integrity digests.
 3. `partition-manifest.json` — sizes, SHA-256 checksums, observation counts,
    row-level digests, and the original `source_snapshot_sha256` (with zero
    proxy addresses, endpoint IDs, notes, URLs, secret references, or paths).
+
+Both partition formats record the source schema in the manifest and in
+the `main_schema_version` entry of `cold_meta`. For v21, each measurement retains
+`exit_ip`, `exit_country`, `exit_country_source` and `exit_country_at`.
+The working database keeps `endpoints.hosting_basis` and `pools.quota_basis`.
+Verifying or restoring a v20 partition keeps the original schema. Upgrade a
+separate working copy if you need to use the new columns.
 
 A streaming disjoint-merge check confirms that `proxies.sqlite3` and
 the uncompressed cold database reconstruct the exact original `observations` table
