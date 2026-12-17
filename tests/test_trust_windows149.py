@@ -166,6 +166,17 @@ class WindowsTests(unittest.TestCase):
         self.wlan.WlanCloseHandle.assert_called_once()
         self.assertFalse(self.policy.exists())
 
+    def test_interruption_during_matching_native_reads_discards_both(self):
+        def query(*args):
+            win.invalidate_reading()
+            return self.query(*args)
+
+        self.wlan.WlanQueryInterface.side_effect = query
+        self.assertEqual(self.read()['live_problem'], 'ambiguous')
+        self.assertEqual(self.wlan.WlanQueryInterface.call_count, 2)
+        self.wlan.WlanCloseHandle.assert_called_once()
+        self.assertFalse(self.policy.exists())
+
     def test_native_change_between_reads(self):
         def query(*args):
             self.connection.bssid[5] += 1

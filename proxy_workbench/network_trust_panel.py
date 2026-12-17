@@ -242,6 +242,7 @@ class _PortLimit(_NetworkLimit):
 
 class _Panel:
     def __init__(self, app, *, preview=None):
+        self.app = app
         self.preview = app.vpn_preview if preview is None else preview
         self.guard = self.preview.delivery
         self.desk = getattr(app, 'personal', None)
@@ -277,17 +278,17 @@ class _Panel:
         # shutdown. Never wait for the observer, a disk read or the desk lock.
         with self.guard._lock:
             limit = self._port_limit()
-            if not limit and self.observer != 'macos':
+            if not limit and self.observer not in _WIFI:
                 return
             self.port_interruption = (self.guard._revision, time.time())
             self.observation = None
             if limit:
                 limit.pause()
-            # CoreWLAN can report a roam with no other path change. Invalidate
+            # Native Wi-Fi can report a roam with no other path change. Invalidate
             # even a manual reading before the next review, including a read
             # already between its revision check and tracker.observe().
             tracker = self.guard._tracker
-            if (self.observer == 'macos' and tracker is not None and not self.guard._sleeping
+            if (self.observer in _WIFI and tracker is not None and not self.guard._sleeping
                     and self.guard._reason == 'network'):
                 with tracker._lock:
                     tracker._floor = self.port_interruption[1]
@@ -296,7 +297,7 @@ class _Panel:
     def refresh_port(self):
         with self.guard._lock:
             limit = self._port_limit()
-            if ((self.observer == 'macos' or limit and limit.returns)
+            if ((self.observer in _WIFI or limit and limit.returns)
                     and self.watching and not self.guard._sleeping
                     and not self.guard._stopping and not self.guard._failed):
                 self.refresh.set()
@@ -324,10 +325,21 @@ class _Panel:
             raise VpnError('policy_changed')
         return policy
 
+    def _watch_roaming(self, enabled):
+        # Windows can restrict roaming notifications to location-authorized
+        # apps. Subscribe only for the opted-in live watcher.
+        host = getattr(self.app, '_desktop_host', None)
+        events = getattr(getattr(host, 'observer', None), '_windows_events', None)
+        if events is not None:
+            events.watch_roaming(enabled)
+
     def _wifi_read(self, seq, tracker, delivery, statement):
         """Combine passive association data with a short-lived, explicit owner statement."""
         reader = tn.current_windows_wifi if sys.platform == 'win32' else tn.current_mac_wifi
         raw, path = reader(seq=seq)
+        if self.watching and self.observer == 'windows' and not self.stop.is_set():
+            # Includes opt-in at startup, before Desktop adopted this app.
+            self._watch_roaming(True)
         snapshot = tn.parse_event(raw)
         if (snapshot.medium != 'wifi' or not snapshot.name or len(snapshot.anchors) != 1
                 or snapshot.type != 'snapshot' or snapshot.seq != seq or not path):
@@ -476,6 +488,8 @@ class _Panel:
     def _start_watch(self, observer):
         self.observer = observer
         self.watching = True
+        if observer == 'windows' and self.live_path:
+            self._watch_roaming(True)
         if self.thread is None:
             self.thread = threading.Thread(target=self.watch, name='network-trust', daemon=True)
             self.thread.start()
@@ -853,6 +867,8 @@ class _Panel:
                 if self.observer not in _LIVE.values():
                     raise VpnError('unavailable')
                 self.watching = False
+                if self.observer == 'windows':
+                    self._watch_roaming(False)
                 self.wifi_evidence = None
                 self._notify_limits()
                 self.review = None
@@ -945,6 +961,8 @@ def close(app):
                 limit.pause(permanent=True)
         if panel.thread is not None:
             panel.thread.join()
+        if panel.observer == 'windows':
+            panel._watch_roaming(False)
 
 
 def action(app, payload):

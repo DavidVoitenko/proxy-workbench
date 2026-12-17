@@ -17,6 +17,14 @@ _SYSTEM32 = 0x800
 _CURRENT_CONNECTION = 7
 _READ = threading.Lock()
 _TIMEOUT = 8
+_generation = object()
+
+
+def invalidate_reading():
+    # An A -> B -> A roam can leave both samples identical. Mark reads
+    # already in progress before the observer worker processes the event.
+    global _generation
+    _generation = object()
 
 
 class _Route(ct.Structure):
@@ -155,6 +163,7 @@ def snapshot(seq):
         raise VpnError('unsupported_platform')
     if not _READ.acquire(blocking=False):
         raise VpnError('unavailable')
+    generation = _generation
     at, start = time.time(), time.monotonic()
     value = []
     error = 'unavailable'
@@ -184,4 +193,5 @@ def snapshot(seq):
     event = dict(type='snapshot', seq=seq, observed_at=at, medium='wifi',
                  name=name, anchors=[anchor], online=None, captive='unknown')
     parse_event(event)
+    _require(generation is _generation)
     return event, path
