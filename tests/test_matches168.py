@@ -80,6 +80,23 @@ class FilteredMatches(unittest.TestCase):
         self.assertEqual(result, self.reference())
         self.assertEqual([x['proxy'] for x in result['items']], addresses[1:])
 
+    def test_full_page_still_finds_later_reuse_with_conflicting_job_evidence(self):
+        self.prepare(500, reused_from=500)
+        # Keep the indexed column unchanged. Only the original payload
+        # can settle duplicate keys and conflicting or missing evidence.
+        for address, fmt in zip(self.addresses[-3:], (
+                "json_set(payload, '$.job_id', 'other')",
+                "json_remove(payload, '$.job_id')",
+                """substr(payload,1,length(payload)-1) || ',"job_id":"older"}'""")):
+            self.conn.execute(f"UPDATE results SET payload={fmt} WHERE proxy=?", (address,))
+        self.conn.commit()
+        expected = self.reference()
+        with patch.object(proxytool, '_decode_measurement', wraps=proxytool._decode_measurement) as decoded:
+            output = self.matches()
+        self.assertEqual(output, expected)
+        self.assertEqual([x['proxy'] for x in output['items']], self.addresses[-3:])
+        self.assertLessEqual(decoded.call_count, 67)
+
     def test_older_key_keeps_full_measurement_selection(self):
         self.prepare(4)
         self.conn.execute(db.RESULTS_NEW_SQL)

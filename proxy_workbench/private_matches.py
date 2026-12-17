@@ -17,6 +17,18 @@ _KEEP_POSSIBLY_PASSING = """
              ELSE 1 END"""
 
 
+# Later pages are in ascending canonical address order. Once a full
+# answer is available, only a reused result can displace an earlier one.
+# Require agreement on the job ID in both the payload and the column.
+_KEEP_POSSIBLY_REUSED = """
+    AND CASE WHEN r.job_id = ? AND instr(r.payload, char(92)) = 0
+                  AND instr(substr(r.payload, instr(r.payload, '"job_id"') + 1), '"job_id"') = 0
+                  AND json_valid(r.payload)
+             THEN json_type(r.payload, '$.job_id') IS NOT 'text'
+                  OR json_extract(r.payload, '$.job_id') IS NOT r.job_id
+             ELSE 1 END"""
+
+
 def _members(conn, job, geo):
     flags = job.scope.filters
     conditions = [quick_find._owned_member_sql(conn)]
@@ -46,29 +58,33 @@ def _members(conn, job, geo):
         ORDER BY e.canonical""", params)
 
 
-def _windows(conn, job, geo, now):
+def _windows(conn, job, geo, now, filled):
     rows = _members(conn, job, geo)
     flags = job.scope.filters
     key = (job.profile_id, job.profile_revision, engine.PUBLIC_ACCESS_ID)
     verdict = ''
+    deadline = ()
     # Only current schemas have exactly one measurement per endpoint and key.
     # Older schemas need the usual full recency comparison across jobs.
     if tuple(db.primary_key(conn, 'results')) == db.RESULTS_KEY:
         verdict = engine._KEEP_POSSIBLY_FRESH + _KEEP_POSSIBLY_PASSING
-        key += (now - 1,)
+        deadline = (now - 1,)
     previous = None
     while page := list(islice(rows, 64)):
         # Check observations after sorting so a short reply need not inspect
         # any payloads beyond the last requested block.
         marks = ','.join(['(?,?)'] * len(page))
         bindings = [value for endpoint, _, _, obs in page for value in (endpoint, obs)]
+        only_reused = bool(verdict) and filled()
+        restriction = _KEEP_POSSIBLY_REUSED if only_reused else ''
+        job_filter = (job.id,) if only_reused else ()
         valid = conn.execute(f"""
             WITH page(endpoint,obs) AS (VALUES {marks})
             SELECT p.endpoint FROM page p
             WHERE EXISTS (
                 SELECT 1 FROM results r WHERE r.endpoint_id=p.endpoint
                 AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
-                AND r.observation_id IS p.obs {verdict})""", (*bindings, *key))
+                AND r.observation_id IS p.obs {restriction} {verdict})""", (*bindings, *key, *job_filter, *deadline))
         ids = {row[0] for row in valid}
         selected, endpoints = {}, []
         for endpoint, address, declared, _ in page:
@@ -89,12 +105,14 @@ def accepted(wb, job, config, minimum, now, geo):
     """Keep the caller's read transaction open across all measurement windows."""
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
     policy, denylist = quick_find._policy(wb, config, minimum)
-    reused = 0
-    for selected, window in _windows(wb.conn, job, geo, now):
+    want = job.scope.filters['want']
+    count = reused = 0
+    for selected, window in _windows(wb.conn, job, geo, now, lambda: count >= want):
         for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, job.id):
+            count += 1
             reused += row['reused']
             yield row
         # The final order is reused first, then address. Within a batch
         # measurements arrive by endpoint ID, so always finish that batch.
-        if reused >= job.scope.filters['want']:
+        if reused >= want:
             break
