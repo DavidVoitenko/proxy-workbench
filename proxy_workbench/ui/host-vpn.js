@@ -3,13 +3,23 @@
   'use strict';
   const page = $('page-gateway');
   if (!page || $('host-vpn')) return;
-  let mac = document.currentScript?.dataset.hostVpnPlatform === 'darwin';
+  const platform = document.currentScript?.dataset.hostVpnPlatform;
+  const windows = platform === 'win32';
+  let mac = platform === 'darwin';
   const macLabels = new Set([
     'title', 'intro', 'loading', 'applying', 'empty', 'owner', 'external', 'summary',
     'connectWarning', 'disconnectWarning', 'stale', 'notOwned', 'conflict', 'denied', 'disabled',
     'unavailable', 'uncertain', 'activation', 'identity', 'shared', 'resume', 'resumed', 'storage', 'changed'
   ]);
-  const label = (key, values) => uiLabel((mac && macLabels.has(key) ? 'macHost.' : 'hostVpn.') + key, values);
+  const winLabels = new Set([
+    'title', 'intro', 'loading', 'applying', 'empty', 'owner', 'external', 'summary',
+    'connectWarning', 'disconnectWarning', 'notOwned', 'conflict', 'denied', 'disabled',
+    'unavailable', 'uncertain', 'activation', 'identity', 'resume'
+  ]);
+  function label(key, values) {
+    const prefix = windows && winLabels.has(key) ? 'winHost.' : mac && macLabels.has(key) ? 'macHost.' : 'hostVpn.';
+    return uiLabel(prefix + key, values);
+  }
   function node(tag, cls = '') {
     const element = document.createElement(tag);
     element.className = cls;
@@ -24,6 +34,7 @@
 
   const panel = node('section', 'card');
   panel.id = 'host-vpn';
+  panel.dataset.hostVpnPlatform = platform || '';
   const title = node('h2');
   const intro = node('p', 'hint');
   const bar = node('div', 'button-row');
@@ -68,7 +79,9 @@
     receipt_lost: 'uncertain', outcome_unknown: 'uncertain',
     mac_activation: 'activation', mac_identity: 'identity', mac_shared: 'shared',
     mac_sleep: 'resume', mac_interrupted: 'resume', mac_unavailable: 'unavailable',
-    mac_storage: 'storage', mac_profile: 'changed'
+    mac_storage: 'storage', mac_profile: 'changed',
+    win_profile: 'changed', win_activation: 'activation', win_identity: 'identity',
+    win_unavailable: 'unavailable', win_channel: 'unavailable', win_stop: 'uncertain'
   };
 
   function describe(row) {
@@ -197,7 +210,7 @@
   let clockOffset = Date.now() - performance.now();
   let wakeAt = state?.gateway_recovery?.at;
   function invalidateOnWake() {
-    if (!mac) return;
+    if (!mac && !windows) return;
     const now = Date.now() - performance.now();
     const recovery = state?.gateway_recovery;
     const woke = recovery?.code === 'wake' && recovery.at !== wakeAt;
