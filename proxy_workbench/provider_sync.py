@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import re
 import secrets
+import sqlite3
 import threading
 import time
 
@@ -194,7 +195,11 @@ def _link_key(source, identity):
 
 def _links(conn, source):
     links = {}
-    for key, access, country in conn.execute('SELECT row_key,access_id,provider_country FROM provider_link'):
+    query = 'SELECT row_key,access_id,provider_country FROM provider_link WHERE row_key GLOB ?'
+    if source == SOURCE:
+        # Legacy Webshare links have no owner prefix.
+        query += " OR instr(row_key, ':') <= 1"
+    for key, access, country in conn.execute(query, (source + ':*',)):
         owner, _, identity = key.rpartition(':')
         if (owner or SOURCE) == source:
             links[identity] = (access, country)
@@ -215,27 +220,58 @@ def _meter_snapshot(conn, plan):
     return saved
 
 
+def _plan_records(conn, wanted, managed):
+    # The canonical address index finds every possible login collision,
+    # including manual imports and entries owned by other providers. Only
+    # moved or missing managed rows still need a lookup by access ID.
+    remaining = set(managed)
+    size = min(500, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
+    for column, candidates in (('e.canonical', wanted), ('p.id', remaining)):
+        values = list(candidates)
+        for offset in range(0, len(values), size):
+            batch = values[offset:offset + size]
+            marks = ','.join('?' for _ in batch)
+            # Finish the SQLite read before any potentially slow keychain
+            # call. The enclosing refresh checks the index stamp again.
+            records = conn.execute(f'''SELECT p.*, a.mode, a.endpoint_id, a.access_revision,
+                    a.secret_ref, e.canonical AS proxy FROM personal p JOIN accesses a ON a.id=p.id
+                    JOIN endpoints e ON e.id=a.endpoint_id WHERE {column} IN ({marks})''', batch).fetchall()
+            for record in records:
+                remaining.discard(record['id'])
+                yield record
+
+
 def _plan(store, rows, source=SOURCE):
     conn = store.conn
     by_key = _links(conn, source)
     managed = {access: key for key, (access, _) in by_key.items()}
     old, manual = {}, set()
+    incoming = {row.identity: row.entry for row in rows}
     wanted = {row.entry.endpoint.canonical for row in rows}
-    for record in personal._records(conn):
-        if record['id'] not in managed and record['proxy'] not in wanted:
+    expected = {proxy: db.endpoint_id(proxy) for proxy in wanted}
+    for record in _plan_records(conn, wanted, managed):
+        # Adapters already normalized each incoming address. Reuse that
+        # validation only on an exact canonical string and endpoint ID match.
+        # Keep the desk's expiry and revision rules for all other cases.
+        status = record['status']
+        if (expected.get(record['proxy']) != record['endpoint_id'] or record['expires']
+                or record['revision'] != record['access_revision']):
+            status = personal._public(record, 'system')['status']
+        ref = record['secret_ref']
+        if not ref:
             continue
-        entry = personal._public(record, 'system')
-        access = store.require(entry['id'])
-        if not access.secret_ref:
-            continue
-        if entry['status'] in ('delete_pending', 'unavailable'):
+        if status in ('delete_pending', 'unavailable'):
             raise personal.PersonalError('provider_conflict')
-        secret = store.vault.get(access.secret_ref)
-        if secret.revision != access.access_revision:
+        secret = store.vault.get(ref)
+        if secret.revision != record['access_revision']:
             raise personal.PersonalError('provider_conflict')
-        identity = (entry['proxy'], secret.username)
-        if access.id in managed:
-            old[managed[access.id]] = (entry, identity, secret.password, access.secret_ref)
+        identity = (record['proxy'], secret.username)
+        if record['id'] in managed:
+            key = managed[record['id']]
+            item = incoming.get(key)
+            same = (item is not None and item.key == identity and
+                    hmac.compare_digest(secret.password.encode(), item.password.encode()))
+            old[key] = (record, same)
         else:
             manual.add(identity)
     if set(by_key) != set(old):
@@ -245,17 +281,17 @@ def _plan(store, rows, source=SOURCE):
         prior = old.get(row.identity)
         if row.entry.key in manual:
             plan.skipped += 1
-        elif (prior and row.entry.key == prior[1] and
-              hmac.compare_digest(prior[2].encode(), row.entry.password.encode())):
+        elif prior and prior[1]:
             plan.keep += 1
             if row.country != by_key[row.identity][1]:
                 plan.countries.append((row.country, _link_key(source, row.identity)))
             del old[row.identity]
         else:
-            plan.create.append((row, prior[0] if prior else None))
+            previous = personal._public(prior[0], 'system') if prior else None
+            plan.create.append((row, previous))
     if not plan.create and not plan.keep:
         raise personal.PersonalError('provider_conflict')
-    plan.remove = [(item['id'], ref) for item, _, _, ref in old.values()]
+    plan.remove = [(item['id'], item['secret_ref']) for item, _ in old.values()]
     return plan
 
 

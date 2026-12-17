@@ -20,6 +20,8 @@ Webshare shows **Earliest retry** in local time. If a refresh error omits the de
 
 A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. Outside a batch, Webshare can replace missing IDs without prompting when its full list has at least as many entries and no earlier review is pending. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
 
+For all three providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
+
 Changing a provider password for the same provider ID invalidates old results, keeps the note and limit and carries forward measured gateway usage and unconfirmed reservations. The current gateway must be stopped before replacing its login. Prices, provider-side IP allowlists and usage shown on the provider's bill are not synchronized.
 
 The implementation has been exercised against synthetic responses through the desktop API, both with an in-memory vault and the encrypted file. No production account was used.
