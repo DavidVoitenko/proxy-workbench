@@ -2,10 +2,10 @@
 
 Use `asset-catalog` to distribute a numbered set of Workbench JSON files.
 `create` and `verify` work offline. `fetch` downloads the exact release you
-request into a private directory. None of these commands imports profiles,
-enables a filter, modifies installed resources or adds a trusted key.
-The CLI never contacts addresses declared inside data files, imports source
-lists or runs checks.
+request into a private directory. Only an explicit `verify --install-profile`
+can import a gallery profile. These commands never activate filters, add a
+trusted key, contact addresses declared inside data files, import source lists
+or run checks.
 
 ## Review a local release in Desktop
 
@@ -114,6 +114,52 @@ compiled filter and a region table containing DE.
   `proxy-workbench check-bundle preview ./assets/v7/check_bundle.json`.
   These commands reopen the files and do their own format checks. Recheck
   the signed release with `verify` if the directory may have changed.
+
+## Install one verified profile offline
+
+Use the CLI with a local release containing `profile.json`. This format
+supports one gallery entry. The importer validates every file, then applies
+the [gallery bundle](gallery-bundle.md) checks to that entry. Other asset
+types stay in the release folder.
+
+1. Set `CATALOG_SHA256` to the independently verified manifest digest and
+   `WORKBENCH_DB` to your existing Workbench database or data directory.
+   Use the current database schema and a regular file without links.
+   On POSIX you must own the database. Request a read-only plan.
+
+   ```sh
+   proxy-workbench asset-catalog verify --version 7 --public-key-file ./publisher.pub \
+     --directory ./assets/v7 --confirm-sha256 "$CATALOG_SHA256" \
+     --db "$WORKBENCH_DB" --preview
+   ```
+
+2. Check for `profile_planned` and `applied: false`. Review the publisher
+   fingerprint, version, expiry, profile name, class, target IDs and digest.
+   The publisher signs the maintainer label, which does not independently
+   establish the maintainer's identity. Review the settings in
+   `profile.json` before approving. The plan binds the entire signed release
+   to this database file and the current state of its profiles.
+
+3. Copy the plan's `install_sha256` into `INSTALL_SHA256`. Keep the original
+   catalog digest and replace `--preview` with the explicit import option.
+
+   ```sh
+   proxy-workbench asset-catalog verify --version 7 --public-key-file ./publisher.pub \
+     --directory ./assets/v7 --confirm-sha256 "$CATALOG_SHA256" \
+     --db "$WORKBENCH_DB" --install-profile "$INSTALL_SHA256"
+   ```
+
+On `profile_installed`, the JSON report includes `profile_id`,
+`profile_revision`, `local_revision` before import and `local_revision_after`.
+Keep the report for your records. The new profile is saved in one transaction
+and stays unselected. The importer never overwrites a profile or runs a check.
+
+For `install_plan_mismatch`, verify the chosen database and release, then
+preview again. A catalog hash alone cannot authorize an import. A changed
+file, invalid signature or expired release prevents the write. A name already
+in use, including a similar spelling or archived name, returns
+`profile_conflict`. A release without `profile.json` returns
+`profile_unavailable`.
 
 ## Prepare a release
 

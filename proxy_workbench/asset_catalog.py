@@ -1,11 +1,13 @@
-"""Sign, verify or fetch a versioned set of Workbench data files without activating it."""
+"""Sign, verify or fetch data releases. Optionally import one confirmed profile offline."""
 from __future__ import annotations
 
+from contextlib import closing
 from http.client import HTTPException, IncompleteRead
 import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import sys
 import time
 
@@ -13,6 +15,7 @@ from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from . import check_bundle, delivery_signature, domain_blocklist, offline_delivery, offline_kit as kit
+from . import db, gallery_bundle, servicecatalog
 from . import pipx_mirror, profile_gallery, source_bundle, vpn_distribution as dist
 from .pipx_update import _json, _require, _sha
 from .vpn_exits import VpnError
@@ -150,18 +153,92 @@ def _verify(root, public, args, expected=None):
     names = {_CATALOG, _SIGNATURE, *(kind + '.json' for kind in doc['assets'])}
     pipx_mirror._names(root, names)
     before = kit._inventory(root, names)
+    profile = None
     for kind, pin in doc['assets'].items():
         raw = offline_delivery._read_bounded(root / (kind + '.json'), pin['size'], 'asset_mismatch')
         data = _checked_asset(kind, pin, raw)
+        if kind == 'profile':
+            profile = raw
         if args.preview:
             preview[kind] = _preview(kind, data, args)
-    _require(before == kit._inventory(root, names) and not before[1]
-             and public == pipx_mirror._key(root, args.public_key_file)
-             and doc == _catalog(root, public, args.version), 'changed_file')
+
+    def unchanged():
+        _require(before == kit._inventory(root, names) and not before[1]
+                 and public == pipx_mirror._key(root, args.public_key_file)
+                 and doc == _catalog(root, public, args.version), 'changed_file')
+
+    unchanged()
     code = {'create': 'catalog_created', 'fetch': 'catalog_fetched', 'verify': 'catalog_verified'}[args.command]
     result = dict(ok=True, code=code, catalog_sha256=digest, **doc)
     if args.preview:
         result['preview'] = preview
+    if args.command == 'verify' and args.db is not None:
+        _require(profile is not None, 'profile_unavailable')
+        try:
+            result.update(_profile_import(args, profile, digest, unchanged))
+        except profile_gallery.GalleryError as exc:
+            raise VpnError(exc.code) from None
+        except (db.DbError, sqlite3.Error):
+            raise VpnError('profile_database_unavailable') from None
+    return result
+
+
+def _database_identity(path):
+    info = dist._local(path).lstat()
+    dist._safe(info, private=False)
+    if os.name == 'posix':
+        _require(info.st_uid == os.geteuid(), 'unsafe_permissions')
+    return info.st_dev, info.st_ino, info.st_uid
+
+
+def _profile_import(args, raw, digest, unchanged):
+    # Feed the exact authenticated bytes through the bundle's stricter screening.
+    catalog = servicecatalog.load_catalog()
+    source = gallery_bundle._parse_bundle([(Path('profile.json'), False, raw)], catalog)
+    entry = source.items[0].entry
+    profile_gallery.roundtrip(entry, catalog=catalog)
+    database = gallery_bundle._workbench_db(dist._local(args.db))
+    identity = _database_identity(database)
+
+    def evaluate(conn):
+        _require(identity == _database_identity(database), 'changed_file')
+        db.assert_current(conn)
+        revision, _, _, items, confirmation = gallery_bundle._evaluate_plan(
+            conn, source, storage_mode='db', on_conflict='fail')
+        _require(confirmation is not None, 'profile_conflict')
+        # The gallery confirmation covers the actual open path, profile rows and action.
+        pin = _sha(_json(dict(kind='proxy-workbench/asset-profile-install/v1',
+                              catalog_sha256=digest, gallery_sha256=confirmation, database=identity)))
+        _require(args.install_profile is None or pin == args.install_profile, 'install_plan_mismatch')
+        return dict(code='profile_planned', applied=False, install_sha256=pin, local_revision=revision,
+                    profile=dict(kind='profile', id=entry.entry_id, entry_class=entry.entry_class,
+                                 maintainer=entry.maintainer, **items[0]['profile']))
+
+    # Do not open a writable connection for a stale confirmation or foreign database.
+    with closing(db.connect(database, read_only=True)) as reader:
+        reader.execute('BEGIN')
+        result = evaluate(reader)
+    _require(identity == _database_identity(database), 'changed_file')
+    unchanged()
+    if args.install_profile is None:
+        return result
+
+    # Repeat the decision under the writer lock. The single-entry catalog format
+    # lets us recheck the complete release *before* committing the gallery import.
+    with closing(db.connect(database)) as conn, conn:
+        conn.execute(f'PRAGMA busy_timeout={gallery_bundle.INSTALL_BUSY_TIMEOUT_MS}')
+        conn.execute('BEGIN IMMEDIATE')
+        result = evaluate(conn)
+        store = gallery_bundle._HeldStore(conn, verify=False)
+        ref = profile_gallery.install(store, entry, on_conflict='fail', catalog=catalog)
+        saved = store.get(ref.profile_id, ref.revision)
+        _require(saved.name == entry.name and saved.digest == entry.digest
+                 and not saved.archived and not saved.is_default
+                 and saved.spec.as_dict() == entry.spec.as_dict(), 'profile_mismatch')
+        result.update(code='profile_installed', applied=True, **ref.as_dict(),
+                      local_revision_after=gallery_bundle.store_revision(conn)[0])
+        _require(identity == _database_identity(database), 'changed_file')
+        unchanged()
     return result
 
 
@@ -296,7 +373,12 @@ def _parser():
                              help='read Ed25519 seed as 64 hex digits from redirected stdin')
         elif action == 'verify':
             cmd.add_argument('--directory', type=Path, required=True, help='local release directory')
-            cmd.add_argument('--preview', action='store_true', help='include offline summaries of verified data')
+            cmd.add_argument('--db', type=Path, help='existing Workbench database for a pinned profile plan or import')
+            action_group = cmd.add_mutually_exclusive_group()
+            action_group.add_argument('--preview', action='store_true',
+                                      help='offline review. With --db and --confirm-sha256, plan one profile import')
+            action_group.add_argument('--install-profile', metavar='SHA256',
+                                      help='use install_sha256 from --preview with --db and --confirm-sha256')
             cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
             cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
         else:
@@ -312,6 +394,12 @@ def main(argv=None):
             _require(re.fullmatch('[a-f0-9]{64}', args.confirm_sha256), 'invalid_digest')
         if args.command == 'verify':
             _require(args.preview or args.target is None and args.country is None, 'preview_required')
+            if args.install_profile is not None:
+                _require(args.db is not None, 'database_required')
+                _require(re.fullmatch('[a-f0-9]{64}', args.install_profile), 'invalid_digest')
+            if args.db is not None:
+                _require(args.preview or args.install_profile is not None, 'preview_required')
+                _require(args.confirm_sha256 is not None, 'catalog_pin_required')
             if args.country is not None:
                 _require(re.fullmatch('[A-Za-z]{2}', args.country), 'invalid_country')
                 args.country = args.country.upper()
