@@ -19,7 +19,7 @@
   status.setAttribute('role', 'status');
   const controls = node('div', 'button-row');
   const buttons = {};
-  for (const action of ['start', 'recover', 'apply', 'stop', 'refresh']) {
+  for (const action of ['start', 'recover', 'apply', 'arm', 'disarm', 'stop', 'refresh']) {
     const button = node('button', 'button light');
     button.id = 'vpn-lab-' + action;
     button.type = 'button';
@@ -31,7 +31,8 @@
   page.querySelector('.page-heading').after(panel);
 
   let phase = 'unavailable', profile = '', restored = false;
-  let recovery = null, diagnostic = '', expiry;
+  const notices = {armed:'armed', restarting:'restarting', used:'used', failed:'failed', cancelled:'cancelled'};
+  let recovery = null, automatic = null, diagnostic = '', expiry;
   let timer, deadline = 0, request = 0, reading = false, writing = false;
   function render() {
     title.textContent = label('name');
@@ -42,12 +43,17 @@
     const parts = [label(diagnostic || phase)];
     if (profile) parts.push(label('profile', {profile}));
     if (recovery) parts.push(label('offer', {profile:recovery.profile}));
+    if (automatic && Object.hasOwn(notices, automatic.state)) parts.push(label(notices[automatic.state]));
     if (restored) parts.push(label('restored'));
     status.textContent = parts.join(' · ');
     for (const [action, button] of Object.entries(buttons)) button.textContent = label(action);
     buttons.start.disabled = writing || !['off', 'error'].includes(phase);
     buttons.recover.hidden = !recovery;
     buttons.recover.disabled = writing || !recovery;
+    buttons.arm.hidden = automatic?.state !== 'available' || !profile;
+    buttons.arm.disabled = writing || buttons.arm.hidden;
+    buttons.disarm.hidden = !['armed', 'restarting'].includes(automatic?.state);
+    buttons.disarm.disabled = writing || buttons.disarm.hidden;
     buttons.apply.disabled = writing || phase !== 'active' || profile !== 'A';
     buttons.stop.disabled = writing || ['off', 'stopping'].includes(phase) || restored;
     buttons.refresh.disabled = writing || reading;
@@ -59,13 +65,22 @@
     profile = '';
     diagnostic = '';
     restored = false;
-    recovery = null;
+    recovery = automatic = null;
   }
   function accept(value, sent) {
     if (!['off', 'starting', 'active', 'applying', 'stopping', 'error'].includes(value?.state) ||
         !['A', 'B', null].includes(value.profile) || typeof value.verified !== 'boolean' ||
         typeof value.restored !== 'boolean') throw new Error();
+    const previous = automatic?.state;
     reset(value.state);
+    const auto = value.automatic;
+    if (auto && (['used', 'failed', 'cancelled'].includes(auto.state) ||
+        (['available', 'armed', 'restarting'].includes(auto.state) &&
+         typeof auto.revision === 'string' && /^[a-f0-9]{32}$/.test(auto.revision)))) {
+      automatic = auto;
+      // A replacement gets a new lifetime, even if polling missed the restart.
+      if (['restarting', 'used'].includes(auto.state) && previous !== auto.state) deadline = 0;
+    }
     if (phase === 'active') {
       const elapsed = performance.now() - sent;
       if (!value.verified || !value.profile || !Number.isInteger(value.fresh_ms) ||
@@ -125,7 +140,13 @@
       return refresh();
     }
     const body = {action};
-    if (action !== 'stop') {
+    if (action === 'arm' || action === 'disarm') {
+      body.revision = automatic.revision;
+      if (action === 'arm') {
+        if (!window.confirm(label('confirmArm'))) return;
+        body.confirm = true;
+      }
+    } else if (action !== 'stop') {
       const question = {start:'confirmStart', apply:'confirmApply', recover:'confirmRecover'}[action];
       if (!window.confirm(label(question, {profile:recovery?.profile}))) return;
       if (action === 'recover') body.revision = recovery.revision;
@@ -136,7 +157,7 @@
     reading = false;
     writing = true;
     if (phase === 'off' || phase === 'error') deadline = 0;
-    reset(transitions[action]);
+    if (transitions[action]) reset(transitions[action]);
     render();
     try {
       const result = await api('/api/vpn-lab', body);

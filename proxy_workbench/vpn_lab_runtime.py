@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 
-from . import vpn_lab_inputs
+from . import local_network, vpn_lab_inputs
 
 
 _FRESH_SECONDS = 7
@@ -148,6 +148,28 @@ class Manager:
         self._last_verified = 0
         self._restored = False
         self._recovery = None
+        self._set_auto(None)
+
+    def _set_auto(self, state):
+        self._auto = state
+        if state not in ('armed', 'restarting'):
+            self._auto_revision = secrets.token_hex(16) if state == 'available' else None
+            self._auto_context = None
+            self._auto_until = None
+
+    def _context(self):
+        # The standalone GUI may have no native Desktop observer. Compare local
+        # route choices and clock drift too, never publishing addresses or pins.
+        return (self.directory, self.digest, local_network.route_addresses(),
+                time.time() - time.monotonic())
+
+    def _check_auto(self):
+        if self._auto_context is None:
+            return
+        current = self._context()
+        if (current[:3] != self._auto_context[:3]
+                or abs(current[3] - self._auto_context[3]) >= 1):
+            self.stop()
 
     def _fresh_ms(self):
         age = time.monotonic() - self._last_verified
@@ -171,8 +193,12 @@ class Manager:
     def status(self):
         with self._changed:
             fresh_ms = self._fresh_ms()
+            automatic = None
+            if self._auto and (self._auto != 'available' or fresh_ms):
+                automatic = dict(state=self._auto, revision=self._auto_revision)
             return dict(
                 state=self._state,
+                automatic=automatic,
                 profile=self._profile if fresh_ms else None,
                 code=self._code,
                 verified=bool(fresh_ms),
@@ -189,10 +215,11 @@ class Manager:
         if request == {'action': 'stop'}:
             return self.stop()
         action = request.get('action')
-        if request.get('confirm') is not True:
+        if action != 'disarm' and request.get('confirm') is not True:
             raise ValueError
-        if action == 'recover':
-            if (set(request) != {'action', 'confirm', 'revision'}
+        if action in ('recover', 'arm', 'disarm'):
+            fields = {'action', 'revision'} if action == 'disarm' else {'action', 'confirm', 'revision'}
+            if (set(request) != fields
                     or type(request['revision']) is not str
                     or not re.fullmatch('[a-f0-9]{32}', request['revision'])):
                 raise ValueError
@@ -201,7 +228,21 @@ class Manager:
         with self._changed:
             if self._closed:
                 raise Busy
-            if action in ('start', 'recover'):
+            if action in ('arm', 'disarm'):
+                if request['revision'] != self._auto_revision:
+                    raise Busy
+                if action == 'arm':
+                    if self._auto != 'available' or not self._fresh_ms():
+                        raise Busy
+                    self._auto_context = self._context()
+                    self._set_auto('armed')
+                elif self._auto == 'restarting':
+                    return self.stop()
+                elif self._auto == 'armed':
+                    self._set_auto('available')
+                else:
+                    raise Busy
+            elif action in ('start', 'recover'):
                 if self._thread is not None:
                     raise Busy
                 target = None
@@ -211,6 +252,7 @@ class Manager:
                         raise Busy
                     target = offer['profile']
                 self._recovery = None
+                self._set_auto(None)
                 self._state, self._code, self._restored = 'starting', None, False
                 self._thread = threading.Thread(
                     target=self._work, args=(target,), name='pwb-vpn-guest', daemon=True
@@ -230,6 +272,8 @@ class Manager:
     def stop(self):
         with self._changed:
             self._recovery = None
+            if self._auto in ('available', 'armed', 'restarting'):
+                self._set_auto('cancelled' if self._auto == 'restarting' else None)
             if self._thread is not None:
                 self._state = 'stopping'
                 self._changed.notify_all()
@@ -258,6 +302,7 @@ class Manager:
             with self._changed:
                 if self._state == 'active':
                     self._changed.wait_for(lambda: self._state != 'active', timeout=_HEARTBEAT_SECONDS)
+                self._check_auto()
                 if self._state == 'stopping' or time.monotonic() >= until:
                     self._state = 'stopping'
                     break
@@ -286,23 +331,38 @@ class Manager:
                 # and never advertise the intermediate A as the recovered session.
                 continue
             with self._changed:
+                self._check_auto()
                 self._last_verified = time.monotonic()
                 if self._state != 'stopping' and not (command == b'STATUS' and self._state == 'applying'):
+                    if self._auto == 'restarting':
+                        self._set_auto('used')
+                    elif target is None and self._profile != current and self._auto != 'armed':
+                        self._set_auto('available')
                     self._state, self._profile = 'active', current
                     self._changed.notify_all()
         channel.finish()
 
     def _work(self, target):
+        # Keep the same worker through teardown and at most one replacement.
+        restart = self._run_guest(target)
+        if restart:
+            self._run_guest(restart)
+
+    def _run_guest(self, target):
         process = None
+        restart = None
         restored, code = False, None
         try:
-            nonce = vpn_lab_inputs.verify(self.directory, self.digest)
+            directory, digest = self.directory, self.digest
+            nonce = vpn_lab_inputs.verify(directory, digest)
             with self._changed:
+                self._check_auto()
                 if self._state == 'stopping':
                     return
-            process = _launch(self.directory)
-            with self._changed:
-                self._process = process
+                if self._auto == 'restarting' and time.monotonic() >= self._auto_until:
+                    raise _Failed('session_lost')
+                # Serialize the last cancellation check with creation of the child.
+                self._process = process = _launch(directory)
             self._control(_Channel(process, nonce), target)
             restored = True
         except _Failed as exc:
@@ -317,10 +377,18 @@ class Manager:
                     code = 'session_lost'
                     # Publish only after reaping the previous process. Stop or
                     # sleep during teardown must revoke the pending offer too.
-                    if target is None:
+                    if target is None and self._auto == 'armed':
+                        restart = self._profile
+                        self._auto_until = time.monotonic() + _RECOVERY_SECONDS
+                        self._set_auto('restarting')
+                    elif target is None:
                         self._recovery = (
                             secrets.token_hex(16), self._profile, time.monotonic() + _RECOVERY_SECONDS
                         )
+                if self._auto in ('available', 'armed'):
+                    self._set_auto(None)
+                elif self._auto == 'restarting' and not restart:
+                    self._set_auto('failed')
                 self._state = 'stopping'
                 self._last_verified = 0
                 self._changed.notify_all()
@@ -336,7 +404,13 @@ class Manager:
                     process.wait()
                 process.stdout.close()
             with self._changed:
-                self._process = self._thread = self._profile = None
+                self._process = self._profile = None
                 self._restored, self._code = restored, code
-                self._state = 'error' if code else 'off'
+                if restart and self._auto == 'restarting':
+                    self._state, self._code = 'starting', None
+                else:
+                    restart = None
+                    self._thread = None
+                    self._state = 'error' if code else 'off'
                 self._changed.notify_all()
+        return restart

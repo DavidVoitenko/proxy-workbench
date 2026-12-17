@@ -73,7 +73,7 @@ another process with the same privileges during that interval.
 
 The owner-only GUI route `POST /api/vpn-lab` accepts `{"action":"status"}`,
 `{"action":"start","confirm":true}`, `{"action":"apply","confirm":true}`
-and `{"action":"stop"}`. The recovery action is described below. No paths,
+and `{"action":"stop"}`. Recovery actions are described below. No paths,
 ports, profile data or commands from the request enter the guest. The
 standalone v1 API has no VM controls.
 
@@ -104,6 +104,45 @@ No offer is made for an interrupted switch, an invalid reply or a second
 loss after recovery. Use **Start guest TUN** to begin again in A. If the
 files fail verification, check the original bundle and independent digest
 before starting again.
+
+## Allow one automatic restart
+
+Manual recovery remains the default. While A or B is verified, select
+**Allow one automatic restart** and confirm separately. The permission
+covers only this running session. It stays in Desktop memory when the
+browser tab closes. A later successful switch to B updates the recovery
+target. **Revoke automatic restart** before a loss to keep the guest
+running with manual recovery only. Revoking during recovery stops the
+attempt. Use **Stop guest TUN** to end the session.
+
+After an unexpected exit or heartbeat timeout Desktop spends the single
+attempt before rechecking the files. It waits for the old launcher to
+exit and must launch the replacement within 60 seconds of detection.
+The same A and B checks and guest lifetime apply. The panel reports the
+attempt and its outcome even if the new guest started between polls.
+Cleanup of the original guest remains unconfirmed. A failed attempt or
+another loss requires a new manual start. Neither a manual nor an automatic
+replacement can receive another permission.
+
+A stop, app exit, sleep, wake or network change reported to Desktop
+cancels the permission. An unfinished switch to B or an invalid reply
+cannot trigger a restart. While permission is in effect, the standalone
+GUI also compares local route addresses and the gap between wall and
+monotonic clocks. A changed sample or a clock shift of at least one
+second stops the session. These checks cannot detect a network change
+that leaves the sampled addresses unchanged without a system notification.
+
+On the same local owner route, read the current `automatic.revision`
+when `automatic.state` is `available`. Send
+`{"action":"arm","confirm":true,"revision":"<current revision>"}`.
+Use `{"action":"disarm","revision":"<current revision>"}` while
+`armed` or `restarting`. A stale revision cannot grant permission.
+The outcome is `used`, `failed` or `cancelled`. A missing or null
+`automatic` object offers no action.
+
+Run `python3 -m unittest tests.test_vpn_recover182` for the synthetic
+owner-route, panel and lifecycle tests. They use local pipes in place
+of a VM and need no guest files.
 
 ## Repeat the desktop test
 
