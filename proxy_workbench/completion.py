@@ -203,6 +203,8 @@ def _grammar(names):
     from . import whatsapp_proxy
     flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
     from . import wireguard_port, provider_replacement
+    from . import ssh_port
+    flags(ssh_port._parser(), 'ssh-port')
     flags(wireguard_port._parser(), 'wireguard-port')
     table['value/wireguard-port/--group'] = group_ids
     flags(provider_replacement._parser(), 'provider-replacement')

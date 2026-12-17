@@ -8102,7 +8102,7 @@ UI_ASSETS = {
                     'asset-review', 'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
                     'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'purchase-claim',
-                    'personal-ca-panel', 'observe-panel', 'device-replacement',
+                    'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'provider-replacement', 'region-report', 'redirect-review')},
@@ -8139,7 +8139,7 @@ _OWNER_JSON_LIMITS = {
     '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
-    '/api/personal/pair-default': 16384,
+    '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 2048,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
     '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
     '/api/gallery-bundle': 1400000, '/api/proposal-sample': 16384,
@@ -9076,6 +9076,11 @@ class Handler(BaseHTTPRequestHandler):
                     if self.app.vpn_preview is None:
                         return self.respond(404, dict(code='unavailable'))
                     result = self.app.vpn_preview.action(payload)
+                elif path == '/api/personal/dns-gateway':
+                    if self.server.server_address[0] != '127.0.0.1':
+                        return self.respond(404, dict(code='disabled'))
+                    from . import dns_gateway_desktop
+                    result = dns_gateway_desktop.action(self.app.personal, payload)
                 elif path == '/api/personal/provider-allowlist':
                     if self.server.server_address[0] != '127.0.0.1':
                         return self.respond(404, dict(code='disabled'))

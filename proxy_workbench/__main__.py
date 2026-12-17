@@ -167,6 +167,9 @@ def main(argv=None):
     if argv[:1] == ['vpn']:
         from . import vpn_distribution
         return vpn_distribution.main(argv[1:])
+    if argv[:1] == ['ssh-port']:
+        from . import ssh_port
+        return ssh_port.main(argv[1:])
     if argv[:1] == ['wireguard-port']:
         from . import wireguard_port
         return wireguard_port.main(argv[1:])

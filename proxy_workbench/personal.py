@@ -1744,11 +1744,15 @@ class PersonalDesk:
             from .export_templates import library
             return library(self.path.parent, body)
         items = self._selected(body)
+        if action == 'family-report':
+            from . import personal_history_family
+            return personal_history_family.report(self._db, items, body)
         if (action in ('rotate', 'update', 'delete') and any(i['storage'] == 'file' for i in items)
                 and any(i['storage'] != 'file' for i in items)):
             raise PersonalError('mixed_storage')
         if action == 'connect':
-            if 'confirm_udp' in body or any(key.startswith('udp_') for key in body):
+            if ({'confirm_udp', 'confirm_dns', 'binding_sha256', 'ca_file', 'upstream_dns'} & body.keys()
+                    or any(key.startswith(('udp_', 'dns_')) for key in body)):
                 raise PersonalError('invalid_request')
             return self._open_listener(items, body)
         if (self.listener and action in ('rotate', 'update', 'delete', 'check')

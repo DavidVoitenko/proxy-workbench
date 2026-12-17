@@ -367,6 +367,9 @@ def frozen_main(argv):
             raise ValueError('Start the AppImage or its extracted AppRun.')
         if argv == ['--check-gnome']:
             return gnome_probe()
+        if argv == ['ssh-port', '--supervise']:
+            from proxy_workbench import ssh_port
+            return ssh_port.main(argv[1:])
         if argv and argv[0] in ('--wireguard-guard', '--wireguard-desktop'):
             # A private re-exec reads the pinned core from its staging area.
             # It must not open another portable profile inside the mounted image.

@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- **Своя инфраструктура.** [Порт через SSH](ssh-port.md) привязан к одному серверу и сервису. В Desktop можно [подтвердить защищённый DNS](dns-lab.md#start-the-personal-gateway-in-desktop), а в лаборатории VPN [разрешить один перезапуск](vpn-lab-desktop.md#allow-one-automatic-restart). Для OpenWrt доступен [файл Passwall2](router-profile.md#prepare-passwall2-links-from-the-cli).
+- **Проверки.** В личном списке [сравните IPv4 и IPv6](personal-history.md#compare-ipv4-and-ipv6), откройте [историю заявок](provider-replacement.md#follow-up-in-desktop). В [ProxyBroker](proxybroker.md#read-a-private-collection-directly) можно сортировать результаты по задержке. Для своей страницы доступны [Crawlee](crawlee.md#read-the-approved-port-from-desktop) и [конвертер Firecrawl](change-monitor.md#firecrawl).
+- **Обновление.** Состояние [после установки](update-preflight.md#check-the-running-app-after-an-update) видно при следующем запуске подписанного Desktop.
+
 - Для работы без PAC выберите [один порт CONNECT](route-policy.md#use-one-connect-port-without-pac). В редакторе подтвердите каждую группу и отдельную пару адреса и порта для своего прямого назначения.
 - В Desktop доступны [прямой контроль своей цели](target-health.md#check-your-own-endpoint-once-in-desktop), [продление UDP](personal.ru.md#socks5-udp-для-одного-сервиса) и [создание плана Webshare](provider-allowlist.md#create-a-home-plan-in-desktop). Личную коллекцию теперь можно [передать в ProxyBroker](proxybroker.md#read-a-private-collection-directly) без сохранения файла с адресами.
 - Для [sing-box](dns-lab.md#export-a-saved-selection-to-sing-box) выгружается одобренный профиль DNS. Для сборки есть [вариант GNOME](portable.md#optional-gnome-appimage) и [процесс ZIP для Windows](windows-embedded.md#build-with-github-actions).

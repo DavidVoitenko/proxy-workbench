@@ -22,6 +22,12 @@ private WireGuard panel shares the chosen path and destination with the
 local Desktop process. The temporary password is shown only in the opening
 tab and disappears on reload.
 
+The optional `ssh-port` command starts the local OpenSSH client only after
+confirmation. Your SSH server sees your connection and the pinned service.
+The destination sees the server address. The local process list can include
+the login, file paths and destination. Keep the client identity and the
+temporary SOCKS5 password private.
+
 An approved one-time Desktop control resolves the selected target and `example.com`,
 opens a TCP connection to `1.1.1.1:443` and requests the chosen HTTPS target
 outside the proxy. This exposes your direct address. Preview is local.

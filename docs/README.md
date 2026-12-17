@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Connect one application through your SSH server](ssh-port.md), [choose an encrypted resolver in Desktop](dns-lab.md#start-the-personal-gateway-in-desktop) or [allow one guest tunnel restart](vpn-lab-desktop.md#allow-one-automatic-restart).
+- [Review previous provider requests](provider-replacement.md#follow-up-in-desktop), [compare IPv4 with IPv6](personal-history.md#compare-ipv4-and-ipv6) and [check the active application after an update](update-preflight.md#check-the-running-app-after-an-update).
+- [Choose Passwall2 links](router-profile.md#prepare-passwall2-links-from-the-cli), [filter by measured latency in ProxyBroker](proxybroker.md#read-a-private-collection-directly), [use one approved port with Crawlee](crawlee.md#read-the-approved-port-from-desktop) or [compare a page with the Firecrawl converter](change-monitor.md#firecrawl).
+
 - [Pass a UDP echo key to one Linux AppImage session](portable.md#pass-an-echo-key-to-one-appimage-session) without storing it in the portable profile.
 
 - [Start a CONNECT router without PAC](route-policy.md#use-one-connect-port-without-pac), [confirm a direct check](target-health.md#check-your-own-endpoint-once-in-desktop) or [create a Webshare home plan](provider-allowlist.md#create-a-home-plan-in-desktop).

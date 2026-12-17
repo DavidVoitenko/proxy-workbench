@@ -21,7 +21,7 @@ class WorkspaceToolsTests(unittest.TestCase):
         self.assertTrue(scripts[0].startswith('/app.js?'))
         self.assertCountEqual(scripts[1:], ['/source-compare.js', '/quick-start.js', '/provider-replacement.js', '/personal.js', '/start-guide.js', '/compare.js', '/alerts.js', '/quality-report.js',
                                              '/version-notice.js', '/desktop-updates.js', '/profile-gallery.js', '/providers.js', '/issue-report.js',
-                                             '/gateway-traffic.js', '/gateway-connections.js', '/local-failures.js', '/gateway-lan.js', '/client-examples.js', '/glossary.js',
+                                             '/gateway-traffic.js', '/gateway-connections.js', '/local-failures.js', '/dns-gateway.js', '/gateway-lan.js', '/client-examples.js', '/glossary.js',
                                              '/group-ports.js', '/provider-comparison.js', '/encrypted-views.js', '/provider-trial.js', '/region-report.js', '/redirect-review.js', '/eco.js',
                                              '/quality.js', '/quality-changes.js', '/check-plan.js',
                                              '/thresholds.js', '/share-report.js', '/selection.js',

@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** After a confirmed update, [check the installed version and publisher](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update) at the next launch. If they differ, examine the saved recovery point before taking further action.
+
 **Source checkout.** On a signed Mac build, [back up and open the DMG](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#open-a-dmg-from-macos-desktop) only after verifying the GitHub catalog in this session. Keep the backup password and confirm opening the disk image after Desktop stops. Installation remains manual.
 
 **Source checkout.** The [Wayland tray](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#wayland-graphical-acceptance) requires AppIndicator and a panel with StatusNotifier support. If the panel does not confirm registration within 15 seconds, the tray is reported as unavailable. The icon recovers automatically when the panel restarts.
@@ -45,6 +47,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** In My proxies, select the rows and [compare IPv4 and IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#compare-ipv4-and-ipv6) for two matching HTTPS profiles. For a removed entry, use [Request history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-in-desktop) and select the original provider and billing period. A missing entry cannot prove that a replacement was supplied.
 
 **Source checkout.** In Webshare settings, [create a home IP plan in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#create-a-home-plan-in-desktop). Verify the existing authorization, the 2–8 addresses you own, the lifetime and the move budget. Saving a plan does not start it.
 
@@ -119,6 +123,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In [Gateway → DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#start-the-personal-gateway-in-desktop), select an eligible personal account and review the saved resolver fingerprint. Confirm the choice for this session. For an isolated Linux guest, you can separately [authorize one automatic restart](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-lab-desktop.md#allow-one-automatic-restart). The host keeps its original routes.
+
+**Source checkout.** To [use your own SSH server](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#review-and-connect), review the host fingerprint and one approved TCP destination with `ssh-port`. Confirm ownership and set a separate password for the local SOCKS5 port. A listening port does not prove delivery to the service.
+
 **Source checkout.** The Linux AppImage clears inherited Workbench settings. For [one UDP session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#pass-an-echo-key-to-one-appimage-session), use `--udp-echo-stdin` and supply the echo endpoint and key through a private pipe. Starting the app alone never launches the UDP check.
 
 **Source checkout.** To [export your DNS selection for sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#export-a-saved-selection-to-sing-box), provide your saved binding and client version. Confirm the preview digest before writing the new file and check it in the target client.
@@ -178,6 +186,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** In [ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-private-collection-directly), use `--max-latency-ms` and `--sort latency` for fresh measured results. For a single page you own, [Crawlee can use the approved local port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#read-the-approved-port-from-desktop). A [Firecrawl converter](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#firecrawl) can compare page content offline after the approved request.
+
 **Source checkout.** Use [proxybroker scopes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-private-collection-directly) to choose an existing collection and profile. Supply their revisions to read fresh results without exporting a JSON file. Repeat the selection after a revision changes.
 
 **Source checkout.** A local script can [report an incomplete response](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#report-an-incomplete-response) to the signed GET API. Enable feedback at startup, request a receipt and return it within two minutes. This pauses the service for at least five minutes and sends no extra GET.
@@ -217,6 +227,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** For an OpenWrt router, [preview Passwall2 links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#prepare-passwall2-links-from-the-cli) and approve saving the new file. Keeping it up to date from local files requires a separate approval.
 
 **Source checkout.** [Export a workspace from a stopped Compose volume](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-plan.md#export-from-the-compose-volume). Stop the API normally and keep the volume. A forced stop can leave pending SQLite changes. For a complete set of 3.1.0 downloads, use the [offline checksum list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#release-310).
 

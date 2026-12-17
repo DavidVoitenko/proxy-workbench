@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Use one authorized TCP service through a pinned SSH host from a temporary local SOCKS5 port. Allow a single automatic restart of the verified guest tunnel or start a personal gateway with an approved DNS selection in Desktop.
+- Compare saved address families, recall provider submissions after a removal and check the running app against an approved update. Reduce repeated work on the first two scoped result pages.
+- Export Passwall2 links, select ProxyBroker results by measured latency and read one approved Desktop gateway from Crawlee. Process a verified owner page with the isolated Firecrawl converter.
+
 - Route HTTPS clients through one local CONNECT port without PAC. Add one-shot direct checks from the recovery report, UDP renewal, creation of a Webshare home plan and a revision-bound private source for ProxyBroker scripts.
 - Reuse recent filter masks in the results API, export approved DNS settings for sing-box and hold device refresh on Windows when connectivity is limited.
 - Support an optional GNOME AppImage with an offline runtime probe and a separate manual Windows embedded ZIP workflow.
