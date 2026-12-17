@@ -40,8 +40,14 @@ def _parser() -> argparse.ArgumentParser:
                       help='review a new HomeProxy, Passwall2 or Podkop approval for 120 seconds')
     parser.add_argument('--confirm-preview', metavar='CODE',
                         help='confirm the preview with --save or --enable-refresh')
-    parser.add_argument('--measurements', metavar='FILE',
-                        help='private local check results, required for ranked selection')
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument('--measurements', metavar='FILE', help='private local check results for ranked selection')
+    checks.add_argument('--personal-checks', metavar='FILE',
+                        help='refresh from personal.sqlite3 for approved links without authentication')
+    parser.add_argument('--check-client', nargs=3, action='append', metavar=('CLIENT@VERSION', 'PATH', 'SHA256'),
+                        help='validate the Podkop outbound with a pinned local sing-box before writing')
+    parser.add_argument('--confirm-client-check', action='store_true',
+                        help='allow running the pinned client in network isolation for each pass')
     mode.add_argument('--enable-refresh', action='store_true',
                       help='approve a new local router file for refresh')
     mode.add_argument('--refresh', action='store_true',
@@ -338,6 +344,13 @@ def _export(args):
     if args.target != 'openclash' and not args.revoke_refresh and not args.confirm_nodes_only:
         raise VpnError('nodes_only_confirmation_required')
     once = args.preview or args.save
+    if args.personal_checks is not None and (not refresh or args.revoke_refresh or args.target == 'openclash'
+                                              or args.input_format != 'links' or args.include_credentials):
+        raise VpnError('invalid_arguments')
+    if bool(args.check_client) != args.confirm_client_check:
+        raise VpnError('client_confirmation_required')
+    if args.check_client and (len(args.check_client) != 1 or args.target != 'podkop' or args.revoke_refresh):
+        raise VpnError('invalid_arguments')
     reviewed = args.target in ('passwall2', 'podkop')
     if once and not reviewed:
         raise VpnError('invalid_arguments')

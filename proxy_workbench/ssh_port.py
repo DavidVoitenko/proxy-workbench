@@ -122,6 +122,8 @@ def _plan(args):
         issued,
         nonce,
     )
+    if getattr(args, 'check_https', False):
+        values += ('GET / HTTPS 200',)
     # A confirmation binds the exact review. Keep raw key material out of
     # the confirmation and avoid using an SSH credential as a MAC key.
     binding = hashlib.sha256(b'workbench-ssh-review-v1\0' + identity).digest()
@@ -324,6 +326,13 @@ async def _listen(args, plan, password, supervisor, channel, stop, alive):
         tasks.add(task)
         task.add_done_callback(tasks.discard)
 
+    def current():
+        return (not stop and time.monotonic() < end and time.time() < wall and alive()
+                and supervisor.poll() is None and server.is_serving() and _same(plan))
+
+    checks = plan.get('checks')
+    once = getattr(args, 'check_https', False)
+    measurement = None
     server = await asyncio.start_server(accept, _LOOPBACK, args.port, limit=16384, reuse_address=False)
     try:
         _require(alive() and supervisor.poll() is None and _same(plan) and not stop, 'ssh_closed')
@@ -343,8 +352,26 @@ async def _listen(args, plan, password, supervisor, channel, stop, alive):
         end, wall = time.monotonic() + args.seconds, time.time() + args.seconds
         while not stop and time.monotonic() < end and time.time() < wall and alive():
             _require(supervisor.poll() is None and _same(plan), 'ssh_closed')
+            if measurement is not None and measurement.done():
+                result = measurement.result()
+                measurement = None
+                _require(current(), 'ssh_closed')
+                print(json.dumps({'state': 'https', 'check': result}), flush=True)
+            if measurement is None and (once or (checks and checks.is_set())):
+                from .ssh_port_check import measure
+
+                once = False
+                if checks:
+                    checks.clear()
+                port = server.sockets[0].getsockname()[1]
+                _require(current(), 'ssh_closed')
+                measurement = asyncio.create_task(measure(plan, port, password, current))
             await asyncio.sleep(0.2)
     finally:
+        # Cancel the internal client before releasing its bound port.
+        if measurement is not None:
+            measurement.cancel()
+            await asyncio.gather(measurement, return_exceptions=True)
         server.close()
         for task in tasks:
             task.cancel()
@@ -410,6 +437,8 @@ def _parser():
     parser.add_argument('--server-key', required=True, metavar='HOST_ED25519_PUB')
     parser.add_argument('--identity', required=True, metavar='PRIVATE_KEY')
     parser.add_argument('--allow', required=True, metavar='[HOST=]IPV4:PORT')
+    parser.add_argument('--check-https', action='store_true',
+                        help='After confirmation, check HTTPS GET / once through this port (expect 200).')
     parser.add_argument('--seconds', type=int, default=600)
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--confirm-owner', action='store_true')
@@ -436,6 +465,7 @@ def main(argv=None):
                         'seconds': args.seconds,
                         'confirm': plan['review'],
                         'system_routes': False,
+                        **({'check_https': 'GET / HTTPS 200'} if args.check_https else {}),
                     }
                 )
             )

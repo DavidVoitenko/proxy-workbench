@@ -10,6 +10,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -31,8 +32,24 @@ os.access = lambda *a: True
 def forbidden(*args, **kwargs):
     raise AssertionError
 subprocess.Popen = forbidden
+# Inspect the actual TLS parameters. Simulate only the encrypted stream
+# on this private channel, never load a certificate or make an external dial.
+import ssl
+from httpcore._backends.anyio import AnyIOStream
+async def tls(self, ssl_context, server_hostname, timeout):
+    assert ssl_context.verify_mode == ssl.CERT_REQUIRED and ssl_context.check_hostname
+    assert server_hostname == 'files.example.test'
+    return self
+AnyIOStream.start_tls = tls
 async def echo(reader, writer):
-    writer.write(await reader.read(16))
+    data = await reader.readexactly(4)
+    if data == b'GET ':
+        request = data + await reader.readuntil(b'\\r\\n\\r\\n')
+        assert request.startswith(b'GET / HTTP/1.1\\r\\nHost: files.example.test\\r\\n')
+        assert b'authorization' not in request.lower()
+        writer.write(b'HTTP/1.1 200 OK\\r\\nContent-Length: 7\\r\\n\\r\\nprivate')
+    else:
+        writer.write(data + await reader.readexactly(2))
     await writer.drain()
     writer.close()
 async def run(args, plan, password, stop):
@@ -197,6 +214,21 @@ class Desktop(unittest.TestCase):
                 self.assertIsNone(self.panel.child)
                 self.app.gateway = None
 
+    def test_https_requires_the_live_reviewed_session(self):
+        check = {'action': 'check', 'session': 'wrong'}
+        self.assertFalse(self.request(check)['ok'])
+        row = self.request(self.review())
+        self.assertFalse(self.request(check)['ok'])
+        check['session'] = row['session']
+        for field in ('url', 'allow', 'password', 'port', 'profile', 'method', 'expected_status'):
+            self.assertFalse(self.request(dict(check, **{field: 'override'}))['ok'])
+        self.assertNotIn('https', self.request({'action': 'status'}))
+        self.assertEqual(self.request(check)['https'], {'result': 'checking'})
+        self.app._host_vpn_generation = 1
+        self.assertNotIn('https', self.request({'action': 'status'}))
+        self.assertIsNone(self.panel.child)
+        self.assertFalse(self.request(check)['ok'])
+
     def test_gateway_to_loopback(self):
         self.assertIn('src="/ssh-port.js"', self.request())
         self.assertEqual(self.request(dict(action='status'))['state'], 'closed')
@@ -223,7 +255,18 @@ class Desktop(unittest.TestCase):
                     if succeeds:
                         sock.sendall(b'marker')
                         self.assertEqual(stream.read(6), b'marker')
-        self.assertNotIn('password', self.request(dict(action='status')))
+        checked = self.request({'action': 'check', 'session': row['session']})
+        self.assertEqual(checked['https'], {'result': 'checking'})
+        deadline = time.monotonic() + 6
+        while checked['https']['result'] == 'checking' and time.monotonic() < deadline:
+            time.sleep(.1)
+            checked = self.request({'action': 'status'})
+        self.assertEqual(checked['https']['result'], 'passed', checked)
+        self.assertEqual((checked['https']['status'], checked['https']['bytes']), (200, 7))
+        for _, reply in self.transcript[4:]:
+            for forbidden in ('password', row['password'], 'private', 'files.example.test'):
+                self.assertNotIn(forbidden, json.dumps(reply))
+        self.assertNotIn('password', self.request({'action': 'status'}))
         self.assertTrue(self.request(dict(action='stop', session=row['session']))['ok'])
         self.assertIsNone(self.panel.child)
         if shutil.which('node'):
@@ -262,11 +305,17 @@ const api = async (path, body) => {
   check.checked = true; check.dispatchEvent({type:'change'});
   await click('sshPort.start');
   assert.ok(!panel.textContent.includes(secret));
+  await click('notice.checkNow · HTTPS GET / → 200');
+  assert.match(panel.textContent, /notice.checking/);
+  while (panel.textContent.includes('notice.checking')) await click('wireguardPort.refresh');
+  assert.match(panel.textContent, /attempt.state.passed.*HTTP 200.*7 traffic.bytes/);
+  assert.ok(!panel.textContent.includes(secret));
   await click('wireguardPort.show');
   assert.ok(panel.textContent.includes(secret));
   await click('wireguardPort.refresh');
   await click('wireguardPort.stop');
   assert.ok(!panel.textContent.includes(secret));
+  assert.ok(!panel.textContent.includes('HTTP 200'));
   assert.equal(transcript.length, 0);
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """)

@@ -103,13 +103,20 @@ def worker(argv):
         if ([list(stamp) for _, stamp in plan['stamps']] != stamps or select.select([owner], [], [], 0)[0]):
             return 2
 
+        checks = plan['checks'] = threading.Event()
+
         def watch():
             # EOF includes a hard exit of Desktop. If normal CLI teardown
             # stalls, exiting also closes the pipe to the SSH supervisor.
-            select.select([owner], [], [])
-            os.kill(os.getpid(), signal.SIGTERM)
-            time.sleep(12)
-            os._exit(2)
+            # The only command is one byte. No target, port or credentials
+            # from a caller can override the worker's own reviewed session.
+            try:
+                while os.read(owner, 1) == b'?':
+                    checks.set()
+            finally:
+                os.kill(os.getpid(), signal.SIGTERM)
+                time.sleep(12)
+                os._exit(2)
 
         threading.Thread(target=watch, daemon=True).start()
         ssh_port._start(args, plan)
@@ -122,6 +129,32 @@ class _Child(wireguard_port_panel._Child):
     worker_flag = '--ssh-desktop'
     closed_event = {'state': 'closed'}
     count = 1
+
+    https = None
+
+    def _events(self):
+        for row in super()._events():
+            if row is not None and row.get('state') == 'https':
+                from .ssh_port_check import valid
+
+                if (self.https != {'result': 'checking'} or set(row) != {'state', 'check'}
+                        or not valid(row['check'])):
+                    raise VpnError('listener_unverified')
+                self.https = row['check']
+                yield None
+            else:
+                yield row
+
+    def check(self):
+        if self.https == {'result': 'checking'}:
+            return
+        self.https = {'result': 'checking'}
+        try:
+            self.owner.write(b'?')
+            self.owner.flush()
+        except (OSError, ValueError):
+            self.failed = True
+            raise VpnError('ssh_unavailable') from None
 
     def launch(self, review, password, check_owner):
         name, stamps, seconds = review.selection
@@ -142,6 +175,8 @@ class _Child(wireguard_port_panel._Child):
                                seconds=seconds, delivery='unverified')
                 or self.process.poll() is not None):
             raise VpnError('listener_unverified')
+        self.check_owner = check_owner
+        self.deadline = time.monotonic() + seconds
         self.watch(check_owner)
         return port
 
@@ -170,8 +205,27 @@ class Panel(wireguard_port_panel.Panel):
             ended = self._stop()
             if not ended['ok']:
                 return ended
-        if payload == {'action': 'status'}:
-            return self._status()
+        if payload == {'action': 'status'} or (
+                payload.get('action') == 'check' and set(payload) == {'action', 'session'}):
+            checking = payload['action'] == 'check'
+            if checking and (not self.session or payload['session'] != self.session['session']):
+                raise VpnError('stale_review')
+            if not self.session:
+                return self._status()
+            child = self.child
+            try:
+                child.check_owner()
+                if time.monotonic() >= child.deadline or time.time() >= self.session['expires']:
+                    return self._stop()
+                if checking:
+                    child.check()
+                result = child.https
+                child.check_owner()
+                if child.failed or child.process.poll() is not None or child.owner.closed:
+                    return self._stop()
+                return dict(self.session, https=result) if result else self._status()
+            except (OSError, VpnError):
+                return self._stop()
         review, self.review = self.review, None
         action = payload.get('action')
         if action == 'stop' and set(payload) == {'action', 'session'}:
@@ -208,6 +262,8 @@ class Panel(wireguard_port_panel.Panel):
 
         def check_owner():
             self._owner(app, review)
+            if not ssh_port._same(plan):
+                raise VpnError('review_changed')
 
         password = secrets.token_urlsafe(24)
         with app.mutex:

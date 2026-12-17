@@ -374,6 +374,53 @@ with `history_unavailable`. To pair the selected job alone, use the
 single `--control` and `--control-at` options above with an explicit
 job ID. A stale or contradictory control cannot prove recovery.
 
+### Compare recovery with other addresses
+
+To find out whether failures followed one proxy path or affected other
+addresses at the same time, add `--peers` to a saved recovery query.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --item 4 --recovery --peers
+```
+
+As above, use `--job-id` to end the history at a particular check. The
+command finds the same address even if its queue position changed. It
+reads the matching [batch window](#compare-the-whole-saved-job) in each
+job, including windows omitted from the batch detail list. This can take
+longer than reading one address. All comparisons use one read-only SQLite
+snapshot and only the jobs' own saved direct checks. Omit `--batch`,
+`--controls`, `--control` and `--control-at`. No new probes run.
+
+Look at `peers.windows[].events` and the separate counts and episodes
+in `peers.causes`. Each confirmed failure requires at least three distinct
+proxy hosts, two distinct service hosts, two complete attempts per target
+on each path and a consistent direct check for the first URL.
+
+| Cause | What the comparison established |
+| --- | --- |
+| `target` | All measured paths repeatedly received the same rejected 502, 503 or 504 on the first URL. The direct reply agreed and the other targets passed. |
+| `device_network` | All paths failed to connect to every target. The device control also indicated a network problem without an HTTP reply. |
+| `path` | Only the selected address failed to connect to every target. The other addresses and direct check passed. A failure confined to a different address yields `other_address` in the comparison. |
+
+Each cause has its own `incident`, `repeated`, `recovery` and `recurrence`
+events. Only a later clean window across every measured address and
+target with a successful direct check closes open episodes. For example,
+a network failure after a service refusal can open a network episode.
+It cannot establish that the service recovered. A subsequent clean window
+can close both episodes. The offsets and durations use the selected
+address's measurement times, as in the other recovery timelines.
+
+Each one-based entry in `peers.windows[].rows` points to the same position
+in `measurements` and `peers.comparisons`. Read the comparison's `finding`
+for the batch pattern and `signal` for evidence about this address.
+`first_target_pairs` counts rows paired with a single control. A missing,
+stale or conflicting control cannot confirm a cause or recovery. A job
+with untimed entries also cannot establish an event. Overlapping windows
+and direct checks stay together. If the combined observations span more
+than 60 seconds, `extended_window` prevents an event. These comparisons
+cannot identify a faulty component, prove a global outage or establish
+whether the device changed networks.
+
 ## Interpret failed transfers
 
 Each service entry in `measurements` has a `transfer` object. Read its
