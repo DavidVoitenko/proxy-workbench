@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from contextlib import asynccontextmanager, closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 import os
@@ -16,6 +16,7 @@ import sys
 import time
 from types import ModuleType, SimpleNamespace
 from typing import NamedTuple
+from urllib.parse import urlsplit
 
 from . import core, personal
 from .backup_guard import contains_credential
@@ -25,6 +26,7 @@ from .vpn_conflicts import read_export
 
 _FIELDS = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'}
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
+_STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
 _COUNTRY = re.compile('[A-Z]{2}')
 _MAX_PAGE = 100
 _CURSOR = re.compile(r'q1[0-9a-f]{84}')  # 10-byte position and SHA-256 checksum
@@ -48,19 +50,23 @@ class Proxy:
     avg_resp_time: float | None
     checked_at: float
     valid_until: float
+    _checked_types: tuple[str, ...] = ()
 
     @property
     def types(self):
-        # Only the stored endpoint scheme is known. No anonymity level.
-        return {self.scheme.upper(): None}
+        # Strict calls expose only the requested, witnessed protocols.
+        return dict.fromkeys(self._checked_types or (self.scheme.upper(),))
 
     def __str__(self):
         host = f'[{self.host}]' if ':' in self.host else self.host
         return f'{self.scheme}://{host}:{self.port}'
 
     def as_json(self):
-        return dict(host=self.host, port=self.port, scheme=self.scheme, country=self.geo.code,
+        item = dict(host=self.host, port=self.port, scheme=self.scheme, country=self.geo.code,
                     avg_resp_time=self.avg_resp_time, checked_at=self.checked_at, valid_until=self.valid_until)
+        if self._checked_types:
+            item['types'] = self.types
+        return item
 
 
 def _codes(values, *, countries=False):
@@ -81,6 +87,60 @@ def _codes(values, *, countries=False):
     return result
 
 
+def _protocols(types, strict, source):
+    if type(strict) is not bool or strict and (source is None or types is None):
+        raise BrokerError('unsupported_mode')
+    requested = _codes(types)
+    if strict and not requested <= _STRICT_TYPES:
+        raise BrokerError('unsupported_mode')
+    return requested
+
+
+def _checked_types(row, targets):
+    """Project one admitted GET measurement to legacy protocol names, never endpoint aliases."""
+    from . import wire_report
+
+    scheme = row['proxy'].partition(':')[0]
+    samples, outcomes = row.get('samples'), row.get('probe_targets')
+    if (scheme not in ('http', 'socks5') or row.get('evidence') != 'transfer_ok'
+            or row.get('is_working') is not True or row.get('aborted')
+            or type(samples) is not list or type(outcomes) is not list or len(outcomes) != len(targets)):
+        return ()
+    found = set()
+    for sample in samples:
+        if (type(sample) is not dict or sample.get('ok') is not True
+                or sample.get('method') != 'GET' or sample.get('headers_sent') is not True
+                or type(sample.get('status')) is not int or sample['status'] != 200
+                or sample.get('error') or sample.get('error_code') or sample.get('proxy_status') is not None
+                or sample.get('budget_limited')):
+            continue
+        index = sample.get('target')
+        if type(index) is not int or not 0 <= index < len(targets):
+            continue
+        target, outcome = targets[index], outcomes[index]
+        if (type(target) is not dict or target.get('method', 'GET') != 'GET'
+                or type(outcome) is not dict or outcome.get('ok') is not True
+                or type(outcome.get('url')) is not str or outcome['url'] != target.get('url')):
+            continue
+        try:
+            url = urlsplit(outcome['url'])
+            if not url.hostname or url.username is not None or url.port == 0:
+                continue
+        except ValueError:
+            continue
+        if url.scheme not in ('http', 'https'):
+            continue
+        wire = wire_report.clean(sample.get('wire'), scheme, url.scheme)
+        if scheme == 'socks5':
+            if wire.get('selection') == [5, 0] and wire.get('reply') == [5, 0]:
+                found.add('SOCKS5')
+        elif url.scheme == 'http' and 'wire' not in sample:
+            found.add('HTTP')
+        elif wire.get('status') == 200:
+            found.add('HTTPS')
+    return tuple(sorted(found))
+
+
 def _number(value):
     return type(value) in (float, int) and 0 <= value <= sys.float_info.max
 
@@ -95,7 +155,7 @@ def _local_path(file):
         raise BrokerError('invalid_file') from None
 
 
-def _proxy(uri, country, checked, until, latency=None):
+def _proxy(uri, country, checked, until, latency=None, checked_types=()):
     if (type(uri) is not str or not uri.isascii() or '@' in uri or '%' in uri or contains_credential(uri)
             or country is not None and (type(country) is not str or not _COUNTRY.fullmatch(country))
             or not _number(checked) or not _number(until) or not 0 < checked < until < 253402300800
@@ -108,7 +168,7 @@ def _proxy(uri, country, checked, until, latency=None):
         raise ValueError
     return Proxy(endpoint.host, endpoint.port, endpoint.scheme, Geo(country),
                  None if latency is None else latency / 1000, checked,
-                 min(until, checked + core.DEFAULT_MAX_AGE_SECONDS))
+                 min(until, checked + core.DEFAULT_MAX_AGE_SECONDS), checked_types)
 
 
 def _read_bytes(file):
@@ -256,7 +316,7 @@ class _RevisionGuard:
         return False  # Always re-evaluate membership, policy, access and freshness.
 
 
-def _read_source(file, source):
+def _read_source(file, source, *, evidence=False):
     if source is None:
         return _read(file)
     from . import jobs, quick_find
@@ -265,12 +325,12 @@ def _read_source(file, source):
     with _database(source.data) as wb:
         try:
             result = quick_find.cached(wb, args, (), cap=5000, poll=_RevisionGuard(source.collection_revision),
-                                       include_latency=True)
+                                       include_latency=True, type_evidence=_checked_types if evidence else None)
         except (quick_find.Refusal, jobs.Validation):
             raise BrokerError('scope_unavailable') from None
         items = [item for item in result['items'] if item['proxy'].partition(':')[0].upper() in _TYPES]
         rows = [_proxy(item['proxy'], item['country'], item['checked_at'], item['valid_until'],
-                       item.get('latency_ms')) for item in items]
+                       item.get('latency_ms'), item.get('checked_types', ())) for item in items]
         # Bind pages to this database and the entire ordered selection, even outside the page.
         info = wb.db_path.stat()
         scope = [str(wb.db_path), info.st_dev, info.st_ino, source.collection, source.collection_revision,
@@ -293,19 +353,24 @@ def _latency_options(max_latency_ms, sort):
     return None if max_latency_ms is None else float(max_latency_ms) / 1000, sort is not None
 
 
-def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at=None):
+def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at=None, strict=False):
     seen = set()
     matches = []
+    requested = tuple(sorted(protocols)) if strict else ()
     for proxy in rows:
+        if strict:
+            if not protocols.issubset(proxy._checked_types):
+                continue
+        elif protocols is not None and proxy.scheme.upper() not in protocols:
+            continue
         if (not _selected(proxy, addresses)
-                or protocols is not None and proxy.scheme.upper() not in protocols
                 or regions is not None and proxy.geo.code not in regions
                 or maximum is not None and (proxy.avg_resp_time is None or proxy.avg_resp_time > maximum)
                 or not proxy.checked_at <= (time.time() if at is None else at) < proxy.valid_until):
             continue
         if str(proxy) not in seen:
             seen.add(str(proxy))
-            matches.append(proxy)
+            matches.append(proxy if proxy._checked_types == requested else replace(proxy, _checked_types=requested))
             if not fastest and limit and len(seen) == limit:
                 break
     if fastest:
@@ -315,23 +380,25 @@ def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at
 
 
 def _results(file, types, countries, limit, page_size, cursor, *, source=None, max_latency_ms=None, sort=None,
-             data=None):
+             data=None, strict=False):
     if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
         raise BrokerError('invalid_limit')
     if page_size is not None and (type(page_size) is not int or not 1 <= page_size <= _MAX_PAGE or limit):
         raise BrokerError('invalid_page_size')
     if cursor is not None and (page_size is None or type(cursor) is not str or not _CURSOR.fullmatch(cursor)):
         raise BrokerError('invalid_cursor')
-    protocols = _codes(types)
+    protocols = _protocols(types, strict, source)
     regions = _codes(countries, countries=True)
     addresses = _addresses(data)
     maximum, fastest = _latency_options(max_latency_ms, sort)
     # Validate and fingerprint the same read, including rows outside this page.
-    raw, rows = _read_source(file, source)
+    raw, rows = _read_source(file, source, evidence=strict)
     if page_size is None:
-        return _matches(rows, protocols, regions, limit, maximum, fastest, addresses), None
+        return _matches(rows, protocols, regions, limit, maximum, fastest, addresses, strict=strict), None
 
     filters = [sorted(protocols or ()), sorted(regions or ())]
+    if strict:
+        filters.append('strict')
     if maximum is not None or fastest:
         filters.extend((maximum, fastest))
     if addresses is not None:
@@ -351,7 +418,7 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
 
     # Rebuild the original order *before* skipping newly expired entries.
     # Expiry must neither shift the offset nor promote a later duplicate.
-    original = _matches(rows, protocols, regions, 0, maximum, fastest, addresses, at=started)
+    original = _matches(rows, protocols, regions, 0, maximum, fastest, addresses, at=started, strict=strict)
     if cursor is not None and offset >= len(original):
         raise BrokerError('invalid_cursor')
     page = []
@@ -518,14 +585,14 @@ class Broker:
         self._selection = None
 
     async def find(self, types=None, countries=None, limit=0, *, page_size=None, cursor=None,
-                   max_latency_ms=None, sort=None, data=None):
+                   max_latency_ms=None, sort=None, data=None, strict=False):
         """Return the next cursor after the queue marker, or None when complete."""
         if self._app is not None:
             raise BrokerError('file_required')
         try:
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
-                max_latency_ms=max_latency_ms, sort=sort, data=data)
+                max_latency_ms=max_latency_ms, sort=sort, data=data, strict=strict)
             for row in rows:
                 await _put_fresh(self.queue, row)
         except Exception:
@@ -652,7 +719,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         _check_source(file, source, confirm_owner)
         ceiling, ordered = _latency_options(max_latency_ms, sort)
         addresses = _addresses(data)
-        _, rows = _read_source(file, source)
+        _, rows = _read_source(file, source, evidence=True)
         now = time.time()
         snapshot = tuple(row for row in rows if _selected(row, addresses) and row.checked_at <= now < row.valid_until
                          and (ceiling is None or row.avg_resp_time is not None and row.avg_resp_time <= ceiling))
@@ -680,19 +747,19 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 self.queue.put_nowait(None)
                 raise BrokerError('wrong_loop')
 
-        async def _publish(self, protocols, regions, limit, maximum, fastest, selection):
+        async def _publish(self, protocols, regions, limit, maximum, fastest, selection, strict):
             rows = snapshot
             if source is not None:
                 # A long-running legacy script can outlive a membership or access change.
                 # Revalidate each call, but never expand the launch-time approval.
                 try:
-                    _, current = await asyncio.to_thread(_read_source, None, source)
+                    _, current = await asyncio.to_thread(_read_source, None, source, evidence=True)
                 except BrokerError:
                     self.queue.put_nowait(None)
                     raise
                 approved = set(current)
                 rows = (row for row in snapshot if row in approved)
-            for row in _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection):
+            for row in _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict):
                 await _put_fresh(self.queue, row)
                 # Even an unbounded consumer must have an opportunity to stop.
                 await asyncio.sleep(0)
@@ -702,18 +769,19 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                        limit=0, *, max_latency_ms=None, sort=None, **options):
             self._check_call()
             try:
-                if make_broker is not None or options or post is not False or strict is not False or dnsbl is not None:
+                if make_broker is not None or options or post is not False or dnsbl is not None:
                     raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
-                protocols, regions = _codes(types), _codes(countries, countries=True)
+                protocols, regions = _protocols(types, strict, source), _codes(countries, countries=True)
                 selection = _addresses(data)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
             except BrokerError:
                 self.queue.put_nowait(None)
                 raise
             active.add(self)
-            self._producer = asyncio.create_task(self._publish(protocols, regions, limit, maximum, fastest, selection))
+            self._producer = asyncio.create_task(
+                self._publish(protocols, regions, limit, maximum, fastest, selection, strict))
             try:
                 await self._producer
             except asyncio.CancelledError:
@@ -874,6 +942,8 @@ def _parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name, allow_abbrev=False, help='Filter local checked results')
         _source_options(command)
         command.add_argument('-p', '--types', nargs='+', help='Endpoint schemes: ' + ', '.join(_TYPES))
+        command.add_argument('-s', '--strict', action='store_true',
+                             help='Require all requested HTTP, HTTPS or SOCKS5 checks in one private result')
         command.add_argument('-c', '--countries', nargs='+', help='Two-letter endpoint country codes')
         command.add_argument('-l', '--limit', type=int, default=0, help='Maximum results, 0 for all')
         command.add_argument('--page-size', type=int, help=f'JSON page of 1–{_MAX_PAGE} items, requires limit 0')
@@ -902,7 +972,7 @@ def main(argv=None):
             raise BrokerError('invalid_arguments')
         rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size,
                                      args.cursor, source=_cli_source(args), max_latency_ms=args.max_latency_ms,
-                                     sort=args.sort, data=_input_data(args))
+                                     sort=args.sort, data=_input_data(args), strict=args.strict)
     except BrokerError as error:
         print(json.dumps(dict(error=str(error))), file=sys.stderr)
         return 2

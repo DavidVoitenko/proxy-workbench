@@ -56,6 +56,50 @@ metadata. Broker takes the timing directly from the same admitted result
 as the timestamps, including the selected profile and revision. It never
 borrows a value from another check of that address.
 
+## Require verified protocols
+
+For a private collection, use `-s` or `--strict` with `-p` to require
+**all** the listed protocols in one saved result. For example, to find
+HTTP endpoints that handled both a plain request and an HTTPS tunnel,
+reuse the collection arguments above.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" -s -p HTTP HTTPS --json
+python -m proxy_workbench proxybroker grab "$@" --strict -p SOCKS5 --limit 5
+```
+
+Both Python imports accept the same option on `find` and `grab`. A script
+started with `proxybroker run` can set it directly on the queue call.
+
+```python
+await broker.find(types=['HTTP', 'HTTPS'], strict=True, countries=['DE'], limit=5)
+```
+
+This subset of [ProxyBroker's strict option](https://proxybroker.readthedocs.io/en/latest/api.html)
+uses successful GET attempts with status 200 and a saved flag confirming
+that the client sent the request headers. The target must have passed
+in the selected profile with evidence of a successful transfer.
+The adapter checks these additional details.
+
+| Requested type | Endpoint URI | Evidence from the same attempt |
+| --- | --- | --- |
+| HTTP | `http://` | Plain HTTP target |
+| HTTPS | `http://` | HTTPS target with an observed CONNECT and a 200 tunnel response |
+| SOCKS5 | `socks5://` | SOCKS5 negotiation without authentication and a successful CONNECT reply |
+
+For example, a strict HTTPS match keeps its `http://` URI. Its
+`proxy.types` is `{'HTTPS': None}`. The JSON result adds a `types` object
+with the requested protocol names and `null` values. No anonymity level
+is inferred. The selection says nothing about unrequested protocols.
+
+If evidence is missing, the endpoint is skipped. Measurements from
+different URIs or profile revisions cannot be combined. Older results
+may lack the necessary attempt details. An empty queue is valid.
+Fresh JSON lacks these details entirely, so strict mode requires a
+private collection and explicit types. It rejects `SOCKS5H`, SOCKS4,
+CONNECT port filters, anonymity levels and requests for additional checks.
+No new checks start. Keep the same strict setting when resuming a page.
+
 ## Filter by an existing address list
 
 If your script already calls `find(data=...)`, keep that list to select
@@ -206,16 +250,17 @@ For a file or collection, use the following queue operations.
 - Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
   or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
   filters by keyword. Positional calls can use
-  `find(types, data, countries, False, False, None, limit)` and
+  `find(types, data, countries, False, strict, None, limit)` and
   `grab(countries, limit)`. Use an [address list](#filter-by-an-existing-address-list)
-  or `None` for `data`. The placeholders keep post, strict and dnsbl disabled.
+  or `None` for `data`. Pass `False` for scheme filtering or `True` to
+  [require verified protocols](#require-verified-protocols).
 - Read through the final `None` and await the producer to catch errors.
   Calling `broker.stop()` on the producer loop withdraws pending results
   from an active queue and leaves a single `None`. Already consumed items
   remain with the application. Check `checked_at <= time.time() < valid_until`
   just before use.
 - Disabled defaults such as `data=None`, `post=False`, `strict=False` and
-  `dnsbl=None` are accepted. Custom sources, extra checks, strict matching,
+  `dnsbl=None` are accepted. Custom sources, extra checks,
   anonymity tuples, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
   host must [select a running personal listener](#serve-an-existing-personal-port).
@@ -273,9 +318,9 @@ bounded queue through its sentinel. Use one producer per queue at a time.
 
 `str(proxy)` is a canonical URI, including brackets for IPv6.
 `proxy.avg_resp_time` is the recorded latency in seconds, or `None` if
-unavailable. `proxy.types` maps the stored scheme to `None` because no
+unavailable. By default, `proxy.types` maps the stored scheme to `None` because no
 anonymity level is known. `proxy.geo.code` is the endpoint country or
-`None`. It does not certify the exit country. `proxy.as_json()` returns
+`None`. It does not certify the exit country. By default, `proxy.as_json()` returns
 a dictionary with host, port, scheme, country, avg_resp_time, checked_at
 and valid_until. Recheck the deadline before using an item held in a queue.
 
@@ -286,10 +331,11 @@ python -m proxy_workbench.proxybroker find --file my-fresh.json --types HTTP HTT
 python -m proxy_workbench.proxybroker grab --file my-fresh.json -p SOCKS5H -l 5 --json
 ```
 
-- `-p / --types` accepts space-separated `HTTP`, `HTTPS`, `SOCKS5` and
+- By default, `-p / --types` accepts space-separated `HTTP`, `HTTPS`, `SOCKS5` and
   `SOCKS5H`. Filtering is case-insensitive and uses the endpoint scheme.
-  HTTPS denotes TLS to the proxy. The adapter has no evidence of CONNECT
-  support or remote DNS behavior.
+  HTTPS denotes TLS to the proxy. The scheme alone proves neither CONNECT
+  support nor remote DNS behavior. Use [`-s / --strict`](#require-verified-protocols)
+  for protocol checks in a private collection.
 - `-c / --countries` accepts space-separated two-letter endpoint country
   codes. Omit a filter to include all matching rows.
 - `-l / --limit` defaults to 0 for all eligible results. The first eligible

@@ -1,6 +1,34 @@
 # Control a saved system VPN by UUID
 
-The `host-vpn` CLI supports macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Either system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and `--confirm`.
+The `host-vpn` CLI supports Windows RAS, macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Each system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and `--confirm`.
+
+## Windows CLI
+
+Use two ordinary PowerShell windows in the same Windows sign-in session. Choose your own saved, personal Windows VPN. Shared profiles, custom dialers, standalone WireGuard configurations and VPNs managed only by third-party apps are outside this command's scope. Workbench installs no client or service.
+
+In the first window, compare the UUID from Workbench with the **Guid** from Microsoft's [Get-VpnConnection](https://learn.microsoft.com/en-us/powershell/module/vpnclient/get-vpnconnection) command. The PowerShell command shows private profile names locally. Replace `PROFILE_UUID` with the complete matching UUID without braces.
+
+```powershell
+proxy-workbench host-vpn list
+Get-VpnConnection | Select-Object Name, Guid
+proxy-workbench host-vpn status --uuid PROFILE_UUID
+proxy-workbench host-vpn connect --uuid PROFILE_UUID --confirm
+```
+
+Check the selected entry in the [Windows connection dialog](https://learn.microsoft.com/en-us/windows/win32/api/rasdlg/nf-rasdlg-rasdialdlgw). Respond to any authentication prompt there. Cancel if the entry is unexpected. Avoid editing or switching VPNs during this operation. Windows applies the saved DNS and routing policy to the computer.
+
+Wait for `activated` and **keep the first window open**. In the second window, check for **yes** under **WORKBENCH SESSION** and stop the session when ready.
+
+```powershell
+proxy-workbench host-vpn status --uuid PROFILE_UUID
+proxy-workbench host-vpn disconnect --uuid PROFILE_UUID --confirm
+```
+
+The first process requires an empty RAS VPN baseline, a successful dialog, a [RAS connection event](https://learn.microsoft.com/en-us/windows/win32/api/ras/nf-ras-rasconnectionnotificationw) and one new matching session. It checks the personal phone book, entry name and UUID, login, handle and [connection correlation ID](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/aa376725%28v%3Dvs.85%29). A local Windows event lets the second command request a stop. Only the original process can send that stop, after rechecking the session. Workbench keeps no ownership file. Closing the first window loses this control and can leave the VPN connected.
+
+Windows dials by phone book and name. The dialog returns success without a connection handle, and RAS has no atomic comparison of the correlation ID with a stop. A concurrent change can affect what Windows connects. Workbench refuses to claim or stop an ambiguous session. If the dialog was cancelled, the connection changed, or ownership or status is uncertain, check **Settings → Network & internet → VPN** and manage the connection there. The active count covers visible RAS VPN connections only. Pending dials and other tunnels may be invisible. `other_tunnels` is null.
+
+`--timeout` sets the wait for the connection event after the modal dialog returns or the second terminal's wait for stop confirmation. It leaves the dialog and foreground session open. An unconfirmed stop may finish later. With `--json`, activation is flushed immediately and a later error can produce a second line.
 
 ## macOS Desktop
 

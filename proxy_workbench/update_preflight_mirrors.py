@@ -1,6 +1,8 @@
-"""Fetch one pinned Desktop catalog and its local target without launching it."""
+"""Fetch or stage one pinned Desktop catalog and its local target without launching it."""
 from __future__ import annotations
 
+from contextlib import ExitStack
+import hashlib
 from http.client import HTTPException, IncompleteRead
 import os
 import re
@@ -75,7 +77,7 @@ def _download(sources, version, path, stage, deadline, *, size=None):
             output.truncate()
 
 
-def _history(cache, public, version, stage=None):
+def _highest(cache, stage=None):
     highest = None
     for folder in cache.iterdir():
         if folder.name == '.lock' or folder == stage:
@@ -86,6 +88,11 @@ def _history(cache, public, version, stage=None):
         dist._safe(folder.lstat(), directory=True)
         if highest is None or desktop.compare_versions(saved, highest) > 0:
             highest = saved
+    return highest
+
+
+def _history(cache, public, version, stage=None):
+    highest = _highest(cache, stage)
     if highest is None:
         return None
     catalog = cache / ('v' + highest) / _CATALOG
@@ -99,20 +106,25 @@ def _history(cache, public, version, stage=None):
     return highest, stamp
 
 
+def _request(version, pin):
+    if not check.VERSION.fullmatch(version) or desktop.compare_versions(version, check.PRODUCT_VERSION) <= 0:
+        raise check.Refusal('newer_stable_version_required')
+    if not re.fullmatch('[a-f0-9]{64}', pin):
+        raise check.Refusal('invalid_digest')
+    name = check._target(version)
+    if os.name == 'nt' and sys.version_info < (3, 13):
+        raise check.Refusal('private_storage_unavailable')
+    return name
+
+
 def _fetch(args):
     sources = list(dist._sources(args.mirror))
     if 'github' in sources:
         raise check.Refusal('invalid_mirrors')
     version, public = args.fetch_version, args.publisher_key
-    if not check.VERSION.fullmatch(version) or desktop.compare_versions(version, check.PRODUCT_VERSION) <= 0:
-        raise check.Refusal('newer_stable_version_required')
     if not re.fullmatch('[a-fA-F0-9]{64}', public):
         raise check.Refusal('trusted_public_key_required')
-    if not re.fullmatch('[a-f0-9]{64}', args.confirm_sha256):
-        raise check.Refusal('invalid_digest')
-    name = check._target(version)
-    if os.name == 'nt' and sys.version_info < (3, 13):
-        raise check.Refusal('private_storage_unavailable')
+    name = _request(version, args.confirm_sha256)
     cache = dist._local(args.cache)
     cache.mkdir(mode=0o700, exist_ok=True)
     parent = cache.lstat()
@@ -142,9 +154,157 @@ def _fetch(args):
                 publisher_verified=True, package_verified=True, applied=False)
 
 
+def _copy_package(source, package, parent, candidate, recheck):
+    """Stream through private local storage, then link exclusively within the destination volume."""
+    from . import corporate_bundle
+
+    folder = package.parent
+    with ExitStack() as stack:
+        fd = stack.enter_context(corporate_bundle._directory(folder))
+        if fd is not None and not os.path.samestat(parent, os.fstat(fd)):
+            raise check.Refusal('changed_during_check')
+        stage = kit._Stage(folder, parent, fd, stack)
+        tmp = folder / ('.pwb-kit-' + os.urandom(16).hex()) / package.name
+        try:
+            stage.mkdir(tmp.parent)
+            with dist._read(source) as (stream, _), stage.write(tmp) as output:
+                dist._verify(stream, candidate.size, candidate.sha256, 'artifact_mismatch', output)
+            stamp = check._verify_package(tmp, candidate)
+            recheck()
+            stage.check()
+            src, src_fd = stage._entry(tmp)
+            dst, dst_fd = stage._entry(package)
+            try:
+                os.link(src, dst, src_dir_fd=src_fd, dst_dir_fd=dst_fd)
+            except FileExistsError:
+                raise check.Refusal('output_exists') from None
+        finally:
+            stage.cleanup()
+    if check._stamp(package)[:4] != stamp[:4]:  # Link count changes ctime.
+        raise check.Refusal('changed_during_check')
+
+
+def _publish(source, folder, candidate, pin, recheck):
+    """Publish the catalog last. An interrupted copy can reuse only exact, verified files."""
+    from . import workspace_transfer as transfer
+
+    parent = folder.lstat()
+    dist._safe(parent, directory=True)
+    package, catalog = folder / check._target(candidate.version), folder / _CATALOG
+    existing = {}
+    if os.path.lexists(catalog):
+        dist._safe(catalog.lstat())
+        existing[catalog], _ = check._read_pointer(catalog, expected_sha256=pin)
+
+    def unchanged():
+        recheck()
+        if not os.path.samestat(parent, dist._local(folder).lstat()):
+            raise check.Refusal('changed_during_check')
+        for path, stamp in existing.items():
+            check._require_unchanged(path, stamp)
+
+    if not os.path.lexists(package):
+        _copy_package(source / package.name, package, parent, candidate, unchanged)
+    dist._safe(package.lstat())
+    existing[package] = check._verify_package(package, candidate)
+    unchanged()
+    if catalog not in existing:
+        raw, _ = transfer._read_regular_file(source / _CATALOG, check.MAX_MANIFEST)
+        if hashlib.sha256(raw).hexdigest() != pin:
+            raise check.Refusal('catalog_mismatch')
+        transfer._publish_file(catalog, raw, parent, unchanged)
+        dist._safe(catalog.lstat())
+        existing[catalog], _ = check._read_pointer(catalog, expected_sha256=pin)
+    unchanged()
+
+
+def _stage(args):
+    from . import desktop_updates as updates, workspace_transfer as transfer
+
+    version, pin = args.stage_version, args.confirm_sha256
+    name = _request(version, pin)
+    cache, data = dist._local(args.cache), dist._local(args.data)
+    if cache == data or cache in data.parents or data in cache.parents:
+        raise check.Refusal('unsafe_path')
+    dist._safe(cache.lstat(), directory=True)
+    info = data.lstat()
+    dist._safe(info, directory=True, private=False)
+    if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o022):
+        raise check.Refusal('unsafe_permissions')
+    key_path = data / updates.PUBLIC_KEY
+    key_stamp, public = updates._read_key(key_path)
+    key_info = key_path.lstat()
+    dist._safe(key_info, private=False)
+    if os.name == 'posix' and (key_info.st_uid != os.geteuid() or key_info.st_mode & 0o022):
+        raise check.Refusal('unsafe_permissions')
+    if args.publisher_key is not None and args.publisher_key.lower() != public.lower():
+        raise check.Refusal('publisher_key_mismatch')
+    source = cache / ('v' + version)
+    folder = dist._local(data / updates.DIRECTORY)
+    state_path = dist._local(data / updates.STATE_NAME)
+    state_stamp = check._stamp(state_path) if os.path.lexists(state_path) else None
+    highest = updates._load(state_path)['highest']
+    if highest and desktop.compare_versions(version, highest) < 0:
+        raise check.Refusal('catalog_rollback')
+    database = data / db.DB_FILENAME
+    if not os.path.lexists(database):
+        raise check.Refusal('database_required')
+    db_stamp = check._stamp(database)
+
+    def publish(pointer, current, unchanged):
+        candidate = desktop.read_manifest(pointer)
+        if candidate.version != version:
+            raise check.Refusal('version_mismatch')
+        if current is None:
+            raise check.Refusal('database_required')
+        check._check_schema(candidate, db.SCHEMA_VERSION)
+
+        def recheck():
+            unchanged()
+            check._require_unchanged(key_path, key_stamp)
+            check._require_unchanged(database, db_stamp)
+            if os.path.lexists(data / (desktop.UPDATE_STATE_NAME + '.pending')):
+                raise check.Refusal('pending_update')
+            if state_stamp is not None:
+                check._require_unchanged(state_path, state_stamp)
+            elif os.path.lexists(state_path):
+                raise check.Refusal('changed_during_check')
+            if _highest(cache) != version:
+                raise check.Refusal('changed_during_check')
+
+        try:
+            if not os.path.lexists(folder):
+                # Creating updates/ changes the workspace inventory. Take a fresh guard afterwards.
+                with transfer._stopped_source_guard(data) as (_, stopped):
+                    stopped()
+                    recheck()
+                    folder.mkdir(mode=0o700)
+            with transfer._stopped_source_guard(data) as (_, stopped):
+                def ready():
+                    stopped()
+                    recheck()
+
+                ready()
+                _publish(source, folder, candidate, pin, ready)
+        except (VpnError, transfer.WorkspaceTransferError) as exc:
+            raise check.Refusal(exc.code) from None
+        return dict(ok=True, code='update_staged', sha256=candidate.sha256, size=candidate.size,
+                    key_id=candidate.key_id, catalog_sha256=pin, next_action='verify_local_package')
+
+    with dist._writer(cache):
+        if _highest(cache) != version:
+            raise check.Refusal('latest_cached_version_required')
+        dist._safe((source / _CATALOG).lstat())
+        dist._safe((source / name).lstat())
+        return check._preview(source / _CATALOG, source, data, publisher_key=public, catalog=True,
+                              create=publish, expected_sha256=pin)
+
+
 def run(args):
     try:
         with kit._errors('file_unavailable'):
+            if args.stage_version is not None:
+                return _stage(args)
             return _fetch(args)
     except (check.Refusal, VpnError) as exc:
         return dict(ok=False, code=str(exc), applied=False)

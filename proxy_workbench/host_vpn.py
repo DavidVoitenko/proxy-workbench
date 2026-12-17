@@ -1,4 +1,4 @@
-"""Use a saved system VPN by UUID on Linux (NetworkManager) or macOS (SystemConfiguration)."""
+"""Use a saved system VPN by UUID on Linux (NetworkManager), macOS (SystemConfiguration) or Windows (RAS)."""
 from __future__ import annotations
 
 import argparse
@@ -19,8 +19,15 @@ _MESSAGES = {
     'invalid_uuid': 'Use the complete profile UUID from host-vpn list.',
     'invalid_timeout': 'Choose a timeout from 1 to 120 seconds.',
     'confirmation_required': 'Review the UUID and repeat with --confirm to change the connection.',
-    'unsupported_platform': 'This command needs Linux with NetworkManager or macOS with SystemConfiguration.',
+    'unsupported_platform': 'This command needs Linux with NetworkManager, macOS with SystemConfiguration or Windows with RAS.',
     'ordinary_user_required': 'Run Workbench as your regular user without privilege elevation.',
+    'win_unavailable': 'Cannot verify Windows RAS data. Check VPN status in Windows Settings.',
+    'win_profile': 'Choose a unique, saved personal Windows VPN UUID from host-vpn list.',
+    'win_identity': 'Cannot verify the original Windows RAS session. Check Windows Settings. No stop was sent.',
+    'win_channel': 'Windows session control is unavailable. Check the VPN in Windows Settings.',
+    'win_activation': 'Windows VPN dialog cancelled or connection failed. Check Windows Settings.',
+    'win_stop': 'Windows did not confirm the stop. Check the first terminal and Windows Settings.',
+    'win_interrupted': 'Command interrupted. Check the VPN in Windows Settings before retrying.',
     'mac_unavailable': 'Cannot read system VPN services. Check System Settings and your account permissions.',
     'mac_profile': 'Choose an enabled system VPN service UUID from host-vpn list.',
     'mac_activation': 'macOS did not confirm activation. Check the saved VPN in System Settings.',
@@ -78,7 +85,7 @@ def _parser():
     for name, help_text in (
         ('list', 'show visible VPN and WireGuard profile UUIDs without names or credentials'),
         ('status', 'read live activation state and Workbench ownership'),
-        ('connect', 'activate one saved profile (macOS keeps this command in the foreground)'),
+        ('connect', 'activate one saved profile (Windows and macOS keep this command in the foreground)'),
         ('disconnect', 'stop only the Workbench activation of the specified UUID'),
     ):
         sub = commands.add_parser(name, help=help_text, allow_abbrev=False)
@@ -275,8 +282,11 @@ def _execute(args):
     timeout = args.timeout if change and args.timeout is not None else 30
     if not 1 <= timeout <= 120:
         raise VpnError('invalid_timeout')
-    if sys.platform == 'darwin':
-        from . import host_vpn_macos
+    if sys.platform in ('darwin', 'win32'):
+        if sys.platform == 'win32':
+            from . import host_vpn_windows as holder
+        else:
+            from . import host_vpn_macos as holder
 
         def ready(result):
             _print(dict(ok=True, operation=args.operation, **result), args.json)
@@ -284,8 +294,8 @@ def _execute(args):
                 print('Keep this command open. Use host-vpn disconnect in another terminal.')
             sys.stdout.flush()
 
-        return host_vpn_macos.execute(args.operation, uuid, timeout, ready,
-                                      confirmed=getattr(args, 'confirm', False))
+        return holder.execute(args.operation, uuid, timeout, ready,
+                              confirmed=getattr(args, 'confirm', False))
     if not change:
         return _inspect(NetworkManager(), uuid)
     manager = NetworkManager()
@@ -322,14 +332,14 @@ def main(argv=None):
     args = _parser().parse_args(argv)
     try:
         result = _execute(args)
-        if result is None:  # macOS emitted the foreground activation report already.
+        if result is None:  # The holder already emitted the activation report.
             return 0
         report = dict(ok=True, operation=args.operation, **result)
     except VpnError as exc:
         code = exc.code if exc.code in _MESSAGES else 'operation_failed'
         report = dict(ok=False, operation=args.operation, code=code, message=_MESSAGES[code])
     except KeyboardInterrupt:
-        code = 'mac_interrupted' if sys.platform == 'darwin' else 'interrupted'
+        code = {'darwin': 'mac_interrupted', 'win32': 'win_interrupted'}.get(sys.platform, 'interrupted')
         report = dict(ok=False, operation=args.operation, code=code, message=_MESSAGES[code])
     _print(report, args.json)
     return 0 if report['ok'] else 1
