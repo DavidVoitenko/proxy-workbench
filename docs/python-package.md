@@ -4,7 +4,7 @@ The local wheel contains the CLI, browser interface, language packs, privacy gui
 
 ## Local check
 
-Start from a clean checkout with no previous build directory. Use an empty output directory. Setuptools includes only the named package data in `pyproject.toml`. When adding a runtime resource, update that list and `packaging/verify_wheel.py` together. The verifier rejects unexpected package data left over from earlier builds.
+Start from a clean checkout with no previous build directory. Use an empty output directory. Setuptools includes only the named package data in `pyproject.toml`. When adding a runtime resource, update that list and `packaging/verify_wheel.py` together. The verifier rejects unexpected package data left over from earlier builds. It also requires the Windows profile comparison, signed DNS import, Scrapoxy inventory and private receipt modules even when the initial screen does not load them.
 
 ```sh
 python -m pip wheel --no-deps --wheel-dir dist .

@@ -72,6 +72,7 @@ class WheelResources(unittest.TestCase):
                        'allowlist_from_usage_run', 'allowlist_from_usage_linux', 'allowlist_from_usage_limits',
                        'browser_origin', 'desktop_updates_macos',
                        'gui_views', 'host_vpn_panel', 'wireguard_panel',
+                       'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'corporate_pac_policy',
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',
