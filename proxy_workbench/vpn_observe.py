@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing, suppress
+from contextlib import ExitStack, closing, contextmanager, suppress
 import hashlib
 from http.client import HTTPException, HTTPSConnection
 from http.server import BaseHTTPRequestHandler
@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 import re
 import secrets
+import select
+import signal
 import socket
 import ssl
 import sys
@@ -112,6 +114,20 @@ def observer_handler(origin, *, dns_sources=None, desktop_review=False):
             if content:
                 self.wfile.write(content)
 
+        def parse_request(self):
+            if not super().parse_request():
+                return False
+            # The base parser normalizes leading slashes. Accept only the
+            # literal request target and well-formed headers on this service.
+            if self.requestline.split()[1] != self.path or self.headers.defects:
+                self._reply(400)
+                return False
+            return True
+
+        def send_error(self, code, message=None, explain=None):
+            # Do not reflect malformed requests or expose server details.
+            self._reply(code)
+
         def do_POST(self):
             try:
                 _require(isinstance(self.connection, ssl.SSLSocket) and self.path == _PATH
@@ -123,6 +139,7 @@ def observer_handler(origin, *, dns_sources=None, desktop_review=False):
                          and re.fullmatch('[1-9][0-9]{0,2}', self.headers['Content-Length']))
                 self.connection.settimeout(_TIMEOUT)
                 raw = self.rfile.read(int(self.headers['Content-Length']))
+                _require(len(raw) == int(self.headers['Content-Length']))
                 doc = leaks._decode(raw)
                 _require(type(doc) is dict and doc.keys() == {'challenge', 'family'}
                          and doc['family'] in _FAMILIES and _CHALLENGE.fullmatch(doc['challenge']))
@@ -206,19 +223,26 @@ class _Direct(HTTPSConnection):
             self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
 
 
+@contextmanager
+def _deadline(sock, seconds):
+    # A socket timeout alone can be reset by a trickle of bytes.
+    def expire():
+        with suppress(OSError):
+            sock.shutdown(socket.SHUT_RDWR)
+
+    timer = threading.Timer(seconds, expire)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+
+
 def _request(origin, host, port, family, peer, challenge):
     with closing(_Direct(host, port, family, peer)) as connection:
         connection.connect()
-        sock = connection.sock
-
-        def expire():
-            with suppress(OSError):
-                sock.shutdown(socket.SHUT_RDWR)
-
-        timer = threading.Timer(_TIMEOUT, expire)
-        timer.daemon = True
-        timer.start()
-        try:
+        with _deadline(connection.sock, _TIMEOUT):
             headers = {'Host': origin[8:], 'Cache-Control': 'no-store',
                        'Accept-Encoding': 'identity', 'Connection': 'close'}
             if challenge is None:
@@ -233,8 +257,6 @@ def _request(origin, host, port, family, peer, challenge):
                          and response.getheader('Content-Encoding', 'identity') == 'identity')
                 raw = response.read(_LIMIT + 1)
                 _require(len(raw) <= _LIMIT)
-        finally:
-            timer.cancel()
     reply = leaks._decode(raw)
     if challenge is None:
         _require(type(reply) is dict and reply.keys() == {'ip', 'challenge'} and reply['challenge'] == nonce)
@@ -310,6 +332,89 @@ def _read(path):
         return stream.read(leaks.MAX_BYTES + 1)
 
 
+def _dns_reader(directory, host):
+    """Only trust completed, recent reports from the owner's local DNS exporter."""
+    directory = corporate_bundle.local_path(directory)
+    original = directory.lstat()
+    vpn_distribution._safe(original, directory=True)
+    started = int(time.time())
+
+    def lookup(name):
+        challenge = name.removeprefix('pwb-').partition('.')[0]
+        _require(_CHALLENGE.fullmatch(challenge) and name == _name(host, challenge))
+        current = directory.lstat()
+        vpn_distribution._safe(current, directory=True)
+        _require(os.path.samestat(original, current))
+        doc = leaks._decode(_read(directory / (challenge + '.json')))
+        now = int(time.time())
+        _require(type(doc) is dict and doc.keys() == {'name', 'observed_at', 'complete', 'sources'}
+                 and doc['name'] == name and doc['complete'] is True
+                 and type(doc['observed_at']) is int and max(started, now - 60) <= doc['observed_at'] <= now)
+        # _sources validates the entire list, including every public literal.
+        return doc['sources']
+
+    return lookup
+
+
+def _server_context(cert, key):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    cert, key = map(corporate_bundle.local_path, (cert, key))
+    with vpn_distribution._read(cert, private=False) as (_, chain), vpn_distribution._read(key) as (_, secret):
+        _require(0 < chain.st_size <= leaks.MAX_BYTES and 0 < secret.st_size <= leaks.MAX_BYTES,
+                 'invalid_size')
+        # Never prompt for a passphrase in an unattended process.
+        context.load_cert_chain(cert, key, password=b'')
+    return context
+
+
+def _handle_client(context, handler, raw, peer, seconds):
+    with context.wrap_socket(raw, server_side=True, do_handshake_on_connect=False) as client:
+        client.settimeout(seconds)
+        with _deadline(client, seconds):
+            client.do_handshake()
+            handler(client, peer, None)
+
+
+def _serve(*, origin, confirm_owned, bind, cert, key, dns_directory, seconds):
+    _require(confirm_owned is True, 'consent_required')
+    host, port = _origin(origin)
+    _require(1 <= seconds <= 900 and 1 <= len(bind) <= 2, 'invalid_arguments')
+    addresses = {}
+    for value in bind:
+        _require('%' not in value, 'invalid_bind')
+        try:
+            ip = ipaddress.ip_address(value)
+        except ValueError:
+            raise ObservationError('invalid_bind') from None
+        _require(not (ip.is_unspecified or ip.is_multicast or ip.version in addresses
+                      or (ip.version == 6 and ip.ipv4_mapped is not None)), 'invalid_bind')
+        addresses[ip.version] = str(ip)
+    context = _server_context(cert, key)
+    reader = _dns_reader(dns_directory, host) if dns_directory is not None else None
+    handler = observer_handler(origin, dns_sources=reader)
+    with ExitStack() as stack:
+        listeners = []
+        for version, address in addresses.items():
+            family = socket.AF_INET if version == 4 else socket.AF_INET6
+            listener = socket.create_server((address, port), family=family, backlog=4)
+            listeners.append(stack.enter_context(listener))
+            listener.setblocking(False)
+        # One connection at a time for a single approved test. No worker queue.
+        deadline = time.monotonic() + seconds
+        print(json.dumps(dict(version=1, status='listening'), sort_keys=True), flush=True)
+        for _ in range(64):
+            ready, _, _ = select.select(listeners, [], [], max(0, deadline - time.monotonic()))
+            if not ready:
+                break
+            with suppress(OSError):
+                raw, peer = ready[0].accept()
+                with raw:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    _handle_client(context, handler, raw, peer, min(_TIMEOUT, remaining))
+
+
 def _receipt(origin, policy, before):
     def digest(raw):
         return hashlib.sha256(raw).hexdigest()
@@ -373,12 +478,20 @@ class _Parser(argparse.ArgumentParser):
 def _parser():
     parser = _Parser(prog='proxy-workbench vpn-observe', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='phase', required=True)
-    for phase in ('before', 'after'):
+    for phase in ('before', 'after', 'serve'):
         sub = commands.add_parser(phase, allow_abbrev=False)
-        sub.add_argument('--origin', required=True, help='Your HTTPS observer origin only')
-        sub.add_argument('--directory', type=Path, required=True, help='Private run directory')
         sub.add_argument('--confirm-owned', action='store_true', required=True,
                          help='I control this HTTPS origin and the DNS zone beneath its host')
+        sub.add_argument('--origin', required=True, help='Your HTTPS observer origin only')
+        if phase == 'serve':
+            sub.add_argument('--bind', required=True, nargs='+', metavar='IP',
+                             help='Local listener address, at most one literal per family')
+            sub.add_argument('--cert', required=True, help='Server PEM certificate chain')
+            sub.add_argument('--key', required=True, help='Private unencrypted PEM key file')
+            sub.add_argument('--dns-directory', help='Private authoritative DNS reports, one JSON per challenge')
+            sub.add_argument('--seconds', default=900, type=int, help='Run for 1 to 900 seconds (default 900)')
+            continue
+        sub.add_argument('--directory', type=Path, required=True, help='Private run directory')
         if phase == 'before':
             sub.add_argument('--policy', type=Path, required=True, help='Independent v1 policy JSON')
     return parser
@@ -392,14 +505,27 @@ def main(argv=None):
         parser.error('invalid_arguments')
     args = parser.parse_args(argv)
     try:
-        result = capture(**vars(args))
+        if args.phase == 'serve':
+            options = vars(args).copy()
+            del options['phase']
+            with ExitStack() as stack:
+                if threading.current_thread() is threading.main_thread():
+                    previous = signal.signal(signal.SIGTERM, signal.default_int_handler)
+                    stack.callback(signal.signal, signal.SIGTERM, previous)
+                try:
+                    _serve(**options)
+                except KeyboardInterrupt:
+                    pass
+            result = dict(version=1, status='stopped')
+        else:
+            result = capture(**vars(args))
     except ObservationError as exc:
         if str(exc) in ('no_verified_response', 'origin_unavailable'):
             result = dict(version=1, verdict='incomplete', status='not_recorded', reason=str(exc))
         else:
             result = leaks._invalid(str(exc))
     except (OSError, ValueError, TypeError, RuntimeError, OverflowError):
-        result = leaks._invalid('invalid_policy_or_storage')
+        result = leaks._invalid('observer_unavailable' if args.phase == 'serve' else 'invalid_policy_or_storage')
     print(json.dumps(result, sort_keys=True))
     return leaks.EXIT_CODES[result['verdict']] if 'verdict' in result else 0
 

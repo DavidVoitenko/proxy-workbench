@@ -146,30 +146,88 @@ Make its A and AAAA records point directly at your own IPv4 and IPv6 listeners.
 Both listeners must receive the actual client connection. A CDN, forwarding
 proxy or intermediate TLS terminator would measure its own path instead.
 
-The package provides a request handler for a Python HTTPS server. It does
-not bind a port or change a certificate. Pass the returned class to your
-own TLS server, using the same origin spelling as on the measuring device.
+Use the same lowercase HTTPS origin on the server and measuring device,
+including the port if specified. Set `SERVER_IPV4` and `SERVER_IPV6` to
+the server's local interface addresses. Supply one literal per available
+family. Omit the unavailable address. Wildcard binds and hostnames are
+refused. Protect access to the port for the duration of your test.
+The observer has no client authentication. Anyone who can reach it and
+knows a challenge can request that challenge's resolver list.
+
+Use a PEM certificate chain valid for the hostname and an unencrypted PEM
+key. Keep them in trusted local storage. Use regular files up to 64 KiB each
+without links. On POSIX, the server account must own the key and DNS files
+(mode `0600`) and DNS directory (mode `0700`). On Windows, restrict access
+to that account using file permissions.
+
+```sh
+proxy-workbench vpn-observe serve --origin "$OWN_ORIGIN" --confirm-owned \
+  --bind "$SERVER_IPV4" "$SERVER_IPV6" --cert chain.pem --key key.pem \
+  --dns-directory ./dns --seconds 900
+```
+
+Wait for `listening`, then [record the pair](#record-an-authorized-pair)
+or use the Desktop VPN panel. For IP only, omit `--dns-directory`. The client
+still performs the DNS lookup. The server reads the peer IP directly from
+the TLS connection, ignores forwarding headers, makes no outbound requests
+and writes no access log. Loopback and private peers cannot supply a public
+measurement. Only the VPN observation POST is available. The separate
+**Check setup** GET routes are disabled.
+
+Use Ctrl+C to stop. The server handles one connection at a time for up to
+eight seconds each and stops after 64 accepts or the selected time limit
+(1–900 seconds, default 900), whichever comes first. `stopped` reports that
+the listeners closed. It says nothing about successful measurements. For
+`observer_unavailable` (exit 3), check the certificate and matching key,
+file permissions, local addresses and port availability.
+
+#### Supply authoritative DNS records
+
+Your own DNS service must handle unique names under the observer hostname.
+The client asks the system resolver for A records once per phase and never
+connects to the addresses in that answer. Configure your authority's export
+to publish one UTF-8 JSON file in the existing private directory for each
+exact query name, before the HTTPS request arrives. The observer does not
+operate a DNS server or infer completeness from ordinary query logs.
+
+For example, the file `0123456789abcdef0123456789abcdef.json` for a synthetic
+challenge might contain the following fields. Replace all example values
+with actual measurements. Documentation addresses are refused.
+
+```json
+{
+  "name": "pwb-0123456789abcdef0123456789abcdef.observer.example.org.",
+  "observed_at": 1800000000,
+  "complete": true,
+  "sources": ["203.0.113.8"]
+}
+```
+
+- Name the file with the 32 lowercase hexadecimal challenge digits and
+  `.json`. Include the exact absolute name with its trailing dot and no port.
+- Use integer Unix seconds when the query was observed. The record must be
+  from this server run, at most 60 seconds old and never in the future.
+- Set `complete` to true only after collecting **all** external source IPs
+  for that name across your authoritative servers. Include 1–64 public
+  IP literals. Never substitute DNS answers, expected addresses or HTTP data.
+  Publish the finished file atomically and leave it unchanged for both families.
+- Missing, late, malformed, oversized (over 64 KiB) or incomplete records
+  yield `dns: null` for that request. A valid peer measurement remains usable.
+  The observer cannot authenticate your exporter's claim of completeness.
+  Protect these logs and manage their retention yourself.
+
+#### Integrate with an existing HTTPS service
+
+If you already operate a Python TLS server, the original handler remains
+available. Supply a function that receives the absolute name and returns the
+complete source list or `None` if unavailable. Never initiate a DNS query
+in this callback.
 
 ```python
 from proxy_workbench.vpn_observe import observer_handler
 
-# Supply your own authoritative log reader, or omit dns_sources for IP only.
 handler_class = observer_handler(origin, dns_sources=lookup_complete_query_sources)
 ```
-
-The handler requires a direct TLS socket. It reads the peer IP from the
-connection, ignores forwarding headers and suppresses request logging.
-Restrict the service to your approved test and maintain your own retention
-and access policy for DNS logs. Each run discloses client and resolver
-addresses to the measurement infrastructure.
-
-The callback receives one absolute name, `pwb-<32 lowercase hex digits>.<host>.`.
-Return a list of the external source IPs your authoritative DNS service
-actually observed for that exact new name. Return `None` if records are
-missing, incomplete or delayed. Never initiate a DNS query in this callback.
-Configure your authority to handle these unique names and correlate the
-observations promptly. The client asks the system resolver for A records
-once per phase and never connects to any addresses in that answer.
 
 An equivalent owner-operated service can accept a single JSON POST per
 available address family at `/.well-known/proxy-workbench/observation-v1`.
