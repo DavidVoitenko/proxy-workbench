@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 import hmac
 import ipaddress
 import json
@@ -13,11 +12,12 @@ import socket
 import struct
 import sys
 import time
+from dataclasses import dataclass, replace
 
-from . import personal, personal_check, proxytool, route_policy, secrets as vaults
+from . import personal, personal_check, proxytool, route_policy
+from . import secrets as vaults
 from .vpn_exits import VpnError
 from .vpn_personal import MAX_AGE, _Grant
-
 
 MAX_FILE = 4096
 _TIMEOUT = 8
@@ -97,7 +97,26 @@ def _credentials(pool, grant, scheme):
         return vaults.transport_credentials(access, resolved, scheme=scheme)
 
 
-async def _exchange(pool, grant, endpoint, settings, guard):
+@dataclass(frozen=True, slots=True, repr=False)
+class _Peer:
+    address: str
+    relay_port: int | None  # None only for an explicit unsupported-command reply.
+    auth_tag: bytes
+
+    def matches(self, entry, binding_key):
+        # Even a same-revision vault edit must invalidate the wire authentication.
+        auth = (vaults.socks5_username_password(entry.username, entry.password)
+                if entry.username is not None else b'')
+        return hmac.compare_digest(self.auth_tag, hmac.digest(binding_key, auth, 'sha256'))
+
+
+def _allowed(rules, endpoint, address, target, relay_port):
+    return not (rules.error or rules.match(f'{endpoint.scheme}://{address}:{endpoint.port}')
+                or (relay_port is not None and rules.match(f'{endpoint.scheme}://{address}:{relay_port}'))
+                or rules.match(f'{endpoint.scheme}://{target[0]}:{target[1]}'))
+
+
+async def _exchange(pool, grant, endpoint, settings, guard, binding_key):
     """At most one UDP send to the pinned proxy. No direct attempt or alternate exit."""
     target, key = settings
     address = str(ipaddress.IPv4Address(await personal_check.resolve_address(endpoint)))
@@ -108,9 +127,7 @@ async def _exchange(pool, grant, endpoint, settings, guard):
         if not guard.permits_delivery() or _settings() != settings:
             raise VpnError('preview_expired')
         rules = proxytool.load_local_denylist(pool._desk.path.parent)
-        if (rules.error or rules.match(f'{endpoint.scheme}://{address}:{endpoint.port}')
-                or (relay_port is not None and rules.match(f'{endpoint.scheme}://{address}:{relay_port}'))
-                or rules.match(f'{endpoint.scheme}://{target[0]}:{target[1]}')):
+        if not _allowed(rules, endpoint, address, target, relay_port):
             raise VpnError('unavailable')
         _current(pool, grant)
 
@@ -134,6 +151,7 @@ async def _exchange(pool, grant, endpoint, settings, guard):
             await writer.drain()
             if await reader.readexactly(2) != b'\x01\x00':
                 raise VpnError('unavailable')
+        auth_tag = hmac.digest(binding_key, credentials.socks5_auth, 'sha256')
         del credentials
         # RFC 1928 UDP ASSOCIATE. The client's NAT mapping is unknown.
         writer.write(b'\x05\x03\x00\x01' + bytes(6))
@@ -141,7 +159,7 @@ async def _exchange(pool, grant, endpoint, settings, guard):
         head = await reader.readexactly(4)
         if head == b'\x05\x07\x00\x01':
             await reader.readexactly(6)
-            return False
+            return _Peer(address, None, auth_tag)
         if head != b'\x05\x00\x00\x01':
             raise VpnError('unavailable')
         relay_ip, relay_port = struct.unpack('!4sH', await reader.readexactly(6))
@@ -161,7 +179,7 @@ async def _exchange(pool, grant, endpoint, settings, guard):
             reply = await asyncio.get_running_loop().sock_recv(client, len(expected) + 1)
             if reader.at_eof() or not hmac.compare_digest(reply, expected):
                 raise VpnError('unavailable')
-        return True
+        return _Peer(address, relay_port, auth_tag)
     finally:
         writer.close()
 
@@ -180,6 +198,10 @@ class _Record:
     manual: dict | None = None
     measured: dict | None = None
     target_proof: bytes | None = None
+    peer: _Peer | None = None
+
+    def forget_probe(self):
+        self.measured = self.target_proof = self.peer = None
 
 
 def _proof(settings):
@@ -196,15 +218,19 @@ class Measurements:
         self._clock = clock
         self._records = {}
         self._last_send = 0.0
+        self._binding_key = secrets.token_bytes(32)
+        self._data = None
 
     def clear(self):
         self._records.clear()
+        self._binding_key = secrets.token_bytes(32)
+        self._data = None
 
     @staticmethod
     def configured():
         return _settings() is not None
 
-    def _record(self, grant, item, *, create=False):
+    def _record(self, grant, item, *, create=False, rules=None):
         now = self._clock()
         record = self._records.get(grant.key)
         if record and (record.grant != grant or record.checked_at != item['checked_at']
@@ -217,16 +243,21 @@ class Measurements:
         if record:
             if record.manual and not record.manual['measured_at'] <= now < record.manual['expires_at']:
                 record.manual = None
-            if record.measured and (not record.measured['measured_at'] <= now < record.measured['expires_at']
-                                    or record.target_proof != _proof(_settings())):
-                record.measured = None
+            if record.measured:
+                settings, peer = _settings(), record.peer
+                if (not record.measured['measured_at'] <= now < record.measured['expires_at']
+                        or settings is None or record.target_proof != _proof(settings) or peer is None
+                        or (rules is not None and not _allowed(rules, personal.parse_entry(item['proxy']).endpoint,
+                                                              peer.address, settings[0], peer.relay_port))):
+                    record.forget_probe()
         return record
 
     def decorate(self, candidates, available):
         for key in self._records.keys() - available.keys():
             del self._records[key]
+        rules = proxytool.load_local_denylist(self._data) if self._data is not None else None
         for row, (grant, item) in zip(candidates, available.values(), strict=True):
-            record = self._record(grant, item)
+            record = self._record(grant, item, rules=rules)
             if record and record.manual:
                 row['udp_manual'] = dict(record.manual)
             if record and record.measured:
@@ -275,17 +306,21 @@ class Measurements:
             with pool._desk.lock:
                 item = _current(pool, grant)
                 record = self._record(grant, item, create=True)
-                record.measured = None
+                record.forget_probe()
                 endpoint = personal.parse_entry(item['proxy']).endpoint
-            passed = asyncio.run(_probe(pool, grant, endpoint, settings, guard))
+            peer = asyncio.run(_probe(pool, grant, endpoint, settings, guard, self._binding_key))
             with pool._desk.lock:
                 if (self._record(grant, _current(pool, grant)) is not record or
                         not guard.permits_delivery() or _settings() != settings):
                     raise VpnError('approval_expired')
                 measured = self._clock()
                 expires = int(record.checked_at + MAX_AGE)
-                if measured >= expires:
+                self._data = pool._desk.path.parent
+                rules = proxytool.load_local_denylist(self._data)
+                if measured >= expires or not _allowed(rules, endpoint, peer.address, settings[0], peer.relay_port):
                     raise VpnError('approval_expired')
+                passed = peer.relay_port is not None
+                record.peer = peer
                 record.target_proof = _proof(settings)
                 record.measured = dict(source='probe', result='passed' if passed else 'failed',
                                        measured_at=int(measured), expires_at=expires)
@@ -294,21 +329,31 @@ class Measurements:
             # Never include transport errors, hostnames or credentials in the UI.
             raise VpnError('udp_unavailable') from None
 
-    def resolve(self, pool):
-        """Only live measurements may supply the Exit.confirmed capability."""
+    def resolve(self, pool, *, pin=False):
+        """Keep the original host for ordinary previews. Pin measured exports to the actual peer."""
         with pool._desk.lock:
             exits = pool.resolve()
             if not self._records:
+                if pin:
+                    raise VpnError('udp_unavailable')
                 return exits
+            rules = proxytool.load_local_denylist(pool._desk.path.parent)
             available = pool._available({grant.key for grant in pool._approved})
             result = []
             for grant, item in zip(pool._approved, exits, strict=True):
                 pair = available.get(grant.key)
                 if not pair or pair[0] != grant:
                     raise VpnError('approval_expired')
-                record = self._record(grant, pair[1])
+                record = self._record(grant, pair[1], rules=rules)
+                if record and record.measured and not record.peer.matches(item.entry, self._binding_key):
+                    record.forget_probe()
+                if pin:
+                    if not record or not record.measured or record.peer.relay_port is None:
+                        raise VpnError('udp_unavailable')
+                    endpoint = replace(item.entry.endpoint, host=record.peer.address, ip_version=4)
+                    item = replace(item, entry=replace(item.entry, endpoint=endpoint))
                 if record and record.measured:
-                    item = item.confirmed(udp=record.measured['result'] == 'passed', ipv6=item.ipv6)
+                    item = item.confirmed(udp=record.peer.relay_port is not None, ipv6=item.ipv6)
                 result.append(item)
             return result
 
