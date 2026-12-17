@@ -331,6 +331,10 @@ arguments, environment variables, logs and shell history.
 
 ### Relay UDP to one application on your own server
 
+For the Linux AppImage, pass the echo endpoint and key through
+[the explicit startup pipe](portable.md#pass-an-echo-key-to-one-appimage-session).
+The portable launcher clears inherited Workbench variables before startup.
+
 Choose a fresh, authenticated SOCKS5 or SOCKS5h account as above.
 Use this mode only on a trusted single-user computer. Local processes
 can reach the control port without a password. SOCKS5 does not encrypt

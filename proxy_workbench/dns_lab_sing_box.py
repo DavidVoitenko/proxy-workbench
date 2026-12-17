@@ -12,6 +12,9 @@ from . import corporate_bundle, corporate_ca, device_bundle, device_bundle_check
 from . import dns_lab as lab, dns_lab_profile, exportsvc, vpn_core
 
 
+_MIN_TLS_VERSION = '1.2'
+
+
 def _once(values):
     if not values or len(values) != 1:
         raise lab.LabInputError('invalid_option')
@@ -40,7 +43,7 @@ def _render(source, version, port, transport, ca, credentials):
     tag = 'dns-lab'
     server = dict(type={'dot': 'tls', 'doh': 'https'}[transport], tag=tag,
                   server=lab.HOST, server_port=port,
-                  tls=dict(enabled=True, server_name=lab.HOST, min_version='1.2',
+                  tls=dict(enabled=True, server_name=lab.HOST, min_version=_MIN_TLS_VERSION,
                            insecure=False, certificate=[pem]))
     if transport == 'doh':
         server['path'] = '/dns-query'

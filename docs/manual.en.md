@@ -119,6 +119,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** The Linux AppImage clears inherited Workbench settings. For [one UDP session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#pass-an-echo-key-to-one-appimage-session), use `--udp-echo-stdin` and supply the echo endpoint and key through a private pipe. Starting the app alone never launches the UDP check.
+
 **Source checkout.** To [export your DNS selection for sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#export-a-saved-selection-to-sing-box), provide your saved binding and client version. Confirm the preview digest before writing the new file and check it in the target client.
 
 **Source checkout.** To [renew your UDP session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#socks5-udp-for-one-service), confirm another measurement before expiry. The client, port, upstream IP and byte counters stay the same. A failed or late measurement grants no extra time.

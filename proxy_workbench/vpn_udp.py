@@ -10,6 +10,7 @@ import re
 import secrets
 import socket
 import struct
+import stat
 import sys
 import time
 from dataclasses import dataclass, replace
@@ -25,10 +26,38 @@ _MAGIC = b'PWBUDP1'
 _SIZE = len(_MAGIC) + 1 + 8 + 16 + 32
 
 
+_PORTABLE_ECHO = None
+
+
+def configure_private_pipe(stream):
+    """Only the opt-in portable launcher calls this, before starting any workers."""
+    global _PORTABLE_ECHO
+    if _PORTABLE_ECHO is not None:
+        raise ValueError('UDP echo already configured')
+    try:
+        # Never paste a key into a terminal or use an unprotected regular file.
+        if not stat.S_ISFIFO(os.fstat(stream.fileno()).st_mode):
+            raise ValueError
+        line = stream.readline(100)
+        endpoint, separator, key = line.removesuffix('\n').partition(' ')
+        approved = _parse_settings(endpoint, key)
+        if not approved or not line.endswith('\n') or not separator:
+            raise ValueError
+    except (OSError, ValueError, AttributeError):
+        raise ValueError('Invalid UDP echo configuration on private pipe') from None
+    _PORTABLE_ECHO = approved
+
+
 def _settings():
     """Only the process owner can configure the echo target. No URL or hostname."""
-    host, _, port = os.environ.get('PROXY_WORKBENCH_UDP_ECHO', '').partition(':')
-    key = os.environ.get('PROXY_WORKBENCH_UDP_ECHO_KEY', '')
+    if _PORTABLE_ECHO is not None:
+        return _PORTABLE_ECHO
+    return _parse_settings(os.environ.get('PROXY_WORKBENCH_UDP_ECHO', ''),
+                           os.environ.get('PROXY_WORKBENCH_UDP_ECHO_KEY', ''))
+
+
+def _parse_settings(endpoint, key):
+    host, _, port = endpoint.partition(':')
     try:
         address = ipaddress.IPv4Address(host)
     except ValueError:

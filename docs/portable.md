@@ -171,6 +171,8 @@ After first use it can contain private data. Build a fresh folder to share.
 
 ## Stage an AppDir or build a Linux AppImage offline
 
+If you use UDP, see [Pass an echo key to one AppImage session](#pass-an-echo-key-to-one-appimage-session).
+
 The AppDir is a directory containing an executable `AppRun`, desktop metadata
 and the portable source tree from Git `HEAD`. It can be staged without
 SquashFS tools. Use a private, writable directory for this test.
@@ -498,3 +500,41 @@ Windows startup.
 | AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with FUSE and extraction. |
 | Portable updates | Windows verified `install --update` preserves the marker decision. Replace Linux images under the same name while stopped. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
+
+## Pass an echo key to one AppImage session
+
+This works with both self-contained Linux images. The normal launcher
+clears inherited Workbench variables, including `PROXY_WORKBENCH_UDP_ECHO`
+and `PROXY_WORKBENCH_UDP_ECHO_KEY`. To authorize one session, make
+`--udp-echo-stdin` the first Workbench argument after any AppImage runtime
+option. Supply a single line through an anonymous pipe. The line contains the
+echo host's public IPv4 and port, one space, a 64-digit hexadecimal key,
+and a newline. A terminal, ordinary file or malformed line is rejected.
+The setting lives only in this process. No secret goes into the portable
+profile, command arguments or environment. The normal account, service and
+live measurement checks still apply.
+
+This example starts Desktop from a trusted interactive Python 3 shell.
+Enter the key only at the hidden prompt. Keep the sender and Workbench on
+the same trusted account. Never print or log the input block.
+
+~~~python
+from getpass import getpass
+import subprocess
+
+image = "./Proxy-Workbench-linux-arm64.AppImage"
+endpoint = input("Your UDP echo IPv4 and port > ")
+key = getpass("Echo key > ")
+if any(c in endpoint + key for c in "\r\n"):
+    raise ValueError("Invalid input")
+subprocess.run([image, "--appimage-extract-and-run", "--udp-echo-stdin"],
+               input=f"{endpoint} {key}\n".encode("ascii"), check=True)
+~~~
+
+In Desktop, [choose your account and confirm the UDP target](personal.md#socks5-udp-for-one-service).
+To run [the CLI](proxybroker.md#relay-udp-to-one-application-on-your-own-server)
+instead, append the confirmed `proxybroker serve` arguments, including
+`--confirm-owner`, `--udp-target`, `--confirm-udp` and `--passphrase-stdin`.
+Send the encrypted vault passphrase as a separate second line in the same
+pipe and close the sender. Use the data path reported by this image's
+`--print-paths`. Do not reuse the echo key as the vault passphrase.

@@ -384,8 +384,20 @@ def frozen_main(argv):
         if GNOME_FLAVOR:
             config = _gnome_config(base, argv == ['--system-proxy-watch'])
             disabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '0'
+        private_echo = argv[:1] == ['--udp-echo-stdin']
+        if private_echo:
+            argv = argv[1:]
+            if not (not argv or argv[0] == 'gui' or
+                    (argv[:2] == ['proxybroker', 'serve'] and '--confirm-udp' in argv
+                     and '--confirm-owner' in argv and '--udp-target' in argv)):
+                raise ValueError('Use --udp-echo-stdin before gui or confirmed proxybroker serve.')
         if portable_profile.prepare(base, argv, linux=True):
             return 0
+        if private_echo:
+            # Read after inherited state has been cleared. Keep it out of
+            # argv, the portable profile, the GUI and worker environments.
+            from proxy_workbench import vpn_udp
+            vpn_udp.configure_private_pipe(sys.stdin)
         if GNOME_FLAVOR:
             if disabled:
                 os.environ['PROXY_WORKBENCH_SYSTEM_PROXY'] = '0'
