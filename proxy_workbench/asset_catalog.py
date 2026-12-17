@@ -150,7 +150,7 @@ def _checked_asset(kind, pin, raw):
     return _validate(kind, raw)
 
 
-def _verify(root, public, args, expected=None):
+def _verify(root, public, args, expected=None, *, guard=None):
     doc = _catalog(root, public, args.version)
     _require(expected is None or expected == doc, 'changed_file')
     digest = _confirm(doc, args.confirm_sha256)
@@ -173,6 +173,8 @@ def _verify(root, public, args, expected=None):
             preview[kind] = _preview(kind, data, args)
 
     def unchanged():
+        if guard is not None:
+            guard()
         _require(before == kit._inventory(root, names) and not before[1]
                  and public == pipx_mirror._key(root, args.public_key_file)
                  and doc == _catalog(root, public, args.version), 'changed_file')

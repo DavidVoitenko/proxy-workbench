@@ -33,7 +33,8 @@
   function close() {
     ++revision;
     clearTimeout(expiry);
-    root.replaceChildren(header(button(text('open'), open)));
+    root.replaceChildren(header(node('div', 'button-row',
+      button(text('open'), open), button(text('geoOpen'), openGeo))));
   }
 
   function digest(label, hex) {
@@ -81,6 +82,93 @@
     }
     if (!names.has('catalog.json') || !names.has('catalog.sig')) fail('invalid_files');
     if (files.reduce((sum, file) => sum + file.size, 0) > 23 * 1024 * 1024) fail('release_too_large');
+  }
+
+  function openGeo() {
+    const version = input('text'), pin = input('text'), status = hint(''), output = node('div');
+    const install = button(text('geoPlan'), () => review(false));
+    const rollback = button(text('geoRecover'), () => review(true));
+    const geoErrors = {
+      geoip_busy:'busy', version_not_newer:'geoFloor', geoip_backup_unavailable:'geoNoBackup',
+      geoip_already_restored:'geoNoBackup', geoip_changed:'geoStale', install_plan_mismatch:'geoStale',
+      changed_file:'geoStale', invalid_public_key:'geoFailed',
+    };
+    version.inputMode = 'numeric';
+    status.setAttribute('role', 'status');
+    function clear() {
+      ++revision;
+      clearTimeout(expiry);
+      output.replaceChildren();
+      status.textContent = '';
+      install.disabled = rollback.disabled = !(version.value && pin.value);
+    }
+    for (const field of [version, pin]) field.addEventListener('input', clear);
+    clear();
+    root.replaceChildren(header(button(uiLabel('personal.close'), close)),
+      node('h3', '', text('geoOpen')), hint(text('geoScope')),
+      field('version', version), field('pin', pin), node('div', 'button-row', install, rollback), status, output);
+
+    function summary(data, restore, applied = false) {
+      output.append(digest(text('publisher'), data.publisher), digest('catalog.json', data.catalog_sha256));
+      if (restore && applied) {
+        output.append(digest(text('geoCurrent'), data.previous_sha256));
+      } else {
+        if (restore) {
+          output.append(digest(text('geoCurrent'), data.current_sha256), hint(text('geoBackup')));
+        } else {
+          output.append(digest(text(applied ? 'geoCurrent' : 'geoTarget'), data.asset.sha256), hint(text('bytes', data.asset)));
+        }
+        output.append(data.previous_sha256 ? digest(text('geoPrevious'), data.previous_sha256) : hint(text('geoNoBackup')));
+      }
+      output.append(hint(text('geoRanges', data.ranges)));
+    }
+
+    async function review(restore, plan) {
+      clear();
+      const request = revision, controls = [version, pin, install, rollback];
+      const action = restore ? (plan ? 'geoip-restore' : 'geoip-restore-plan') : (plan ? 'geoip-install' : 'geoip-plan');
+      const payload = {action, version:version.value.trim(), confirm_sha256:pin.value.trim()};
+      if (plan) Object.assign(payload, {confirm:true, ticket:plan.ticket});
+      for (const control of controls) control.disabled = true;
+      status.textContent = uiLabel('personal.working');
+      try {
+        if (!/^[1-9][0-9]{0,14}$/.test(payload.version)) fail('invalid_version');
+        if (!/^[a-f0-9]{64}$/.test(payload.confirm_sha256)) fail('invalid_digest');
+        const data = await api('/api/asset-review', payload, {timeoutMs:90000});
+        if (request !== revision) return;
+        if (!data?.ok) fail(data?.code);
+        if (plan) {
+          if (!data.applied || data.code !== (restore ? 'geoip_restored' : 'geoip_installed')) fail();
+          status.textContent = text(restore ? 'geoRestored' : 'geoInstalled', {version:data.version});
+          summary(plan, restore, true);
+          return;
+        }
+        status.textContent = text('geoReady', {version:data.version, highest:data.highest_version});
+        if (!restore) output.append(hint(text('verified', {
+          version:data.version, expiry:new Date(data.expires_at * 1000).toISOString(),
+        })));
+        summary(data, restore);
+        const label = text(restore ? 'geoRestore' : data.metadata_only ? 'geoRepair' : data.resume ? 'geoResume' : 'geoInstall');
+        const hash = restore ? data.previous_sha256 : data.asset.sha256;
+        output.append(button(label, () => {
+          if (request === revision && confirm(label + '?\n' + text('version') + ' · ' + data.version + '\nSHA-256 · ' + hash)) {
+            review(restore, data);
+          }
+        }));
+        expiry = setTimeout(() => {
+          if (request !== revision) return;
+          clear();
+          status.textContent = text('geoStale');
+        }, data.valid_seconds * 1000);
+      } catch (error) {
+        if (request !== revision) return;
+        const code = error?.code;
+        status.textContent = text(Object.hasOwn(geoErrors, code) ? geoErrors[code] :
+          Object.hasOwn(errors, code) ? errors[code] : 'geoFailed');
+      } finally {
+        if (request === revision) for (const control of controls) control.disabled = false;
+      }
+    }
   }
 
   function open() {

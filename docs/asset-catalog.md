@@ -4,7 +4,7 @@ Use `asset-catalog` to distribute a numbered set of data files.
 `create` and `verify` work offline. `fetch` downloads the exact release you
 request into a private directory. Importing one gallery profile requires explicit
 confirmation in Desktop or `verify --install-profile` in the CLI.
-Releases containing an offline GeoIP country database require the CLI.
+For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
 These commands never activate filters, add a trusted key, contact addresses
 declared inside data files, import source lists or run checks.
 
@@ -58,6 +58,48 @@ A matching or similar name, even an archived one, blocks the import.
 If a scan is running, wait for it to finish and start again. If the
 connection is interrupted after confirmation, check saved profiles
 before retrying.
+
+## Install or restore GeoIP in Desktop
+
+Desktop reads the complete signed release from a fixed private cache. The
+browser supplies the version and manifest hash. It cannot supply a path,
+key or file for this operation. The 23 MiB browser upload limit does not
+apply. Other assets are verified and stay in the cache.
+
+1. In your current Workbench data directory, save the trusted public key
+   as `asset-publisher.pub` (64 hex digits). Obtain the version and
+   SHA-256 of `catalog.json` independently of the download. For version 7,
+   place the complete release in `signed-assets/v7` or use
+   [fetch](#fetch-a-release) with `--cache "$DATA/signed-assets"` and
+   `--public-key-file "$DATA/asset-publisher.pub"`. Use regular files
+   without links. On POSIX, own the data directory and key, disable group
+   and other writes on both and use mode 0700 on `signed-assets` and
+   `v7`. On Windows use private storage and Python 3.13 or later.
+2. Wait for checks to finish. In the owner window open **Sources and your
+   own lists → Signed data releases → Signed GeoIP database**. Enter the
+   release number and the 64 lowercase hexadecimal digits of the manifest
+   hash. Choose **Preview GeoIP installation**.
+3. Check the version, expiry, publisher fingerprint, hashes and country
+   and range counts. Save the version and hashes outside the data folder
+   for recovery. Choose **Install GeoIP database** and confirm the version
+   and database hash within two minutes, before expiry. Desktop rechecks
+   the complete release and the current database before writing. Cancel
+   to leave the database unchanged. If interrupted, preview again to
+   resume or finish writing only the status, as described
+   [below](#install-or-update-the-offline-country-database).
+4. To roll back, enter the **last installed** release number and manifest
+   hash. Choose **Preview GeoIP rollback**. Compare the previous database
+   hash with your saved report. The first backup may come from an unsigned
+   database. Select **Restore previous GeoIP database** and confirm the
+   backup hash. Recovery needs the trusted key and local history. It works
+   after expiry and without the cached release. If no previous database
+   existed, there is no backup to restore.
+
+Each preview replaces the previous GeoIP confirmation. A changed database
+or a busy workspace can block the operation. Check the local files and
+start a new preview. Keep `geoip/.signed-country` intact. A rollback keeps
+the highest accepted version, so the next installation needs a newer
+release. Avoid direct GeoIP downloads while using signed updates.
 
 ## Fetch a release
 
@@ -185,7 +227,7 @@ in use, including a similar spelling or archived name, returns
 
 ## Install or update the offline country database
 
-Use a CLI release containing the `geoip` asset. Workbench looks up country
+For CLI installation, use a release containing the `geoip` asset. Workbench looks up country
 codes for IP addresses in this file. The separate `geodata` JSON table
 maps country codes to locales and time zones. Neither determines the
 actual exit address of a connection.
@@ -279,7 +321,7 @@ Supply one to six files, at most one of each kind. JSON files use UTF-8.
 
 | `--asset` kind | Accepted input | Published name | Maximum |
 | --- | --- | --- | --- |
-| `geoip` | DB-IP Country Lite gzip CSV for offline lookup (CLI only) | `dbip-country-lite.csv.gz` | 64 MiB compressed |
+| `geoip` | DB-IP Country Lite gzip CSV for offline lookup | `dbip-country-lite.csv.gz` | 64 MiB compressed |
 | `geodata` | Country locale and time zone table following [exit-regions.json](../proxy_workbench/data/exit-regions.json) | `geodata.json` | 1 MiB |
 | `filter` | Nonempty compiled [domain blocklist](domain-blocklist.md) | `filter.json` | 64 MiB |
 | `profile` | One validated [profile gallery entry](profile-gallery.md) | `profile.json` | 64 KiB |

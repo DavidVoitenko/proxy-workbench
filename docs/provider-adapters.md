@@ -58,13 +58,20 @@ refresh starts at the interrupted page. This applies to manual refresh,
 the timer and batches of overdue accounts. There is no immediate automatic
 retry.
 
-**Encrypted file.** After a restart, unlock the same file and reopen the
-connected account. Workbench seals each completed page before requesting
-the next one. A transport interruption while reading a later page keeps
-the earlier progress. If Webshare sends HTTP 503 with a future
-`Retry-After`, wait until **Earliest retry** before resuming the interrupted
-page. Discarding progress leaves the deadline in place. The last successful
-list remains available.
+**Encrypted file.** After a restart, unlock the same file. If automatic
+refresh is enabled, Workbench resumes in the background when the account
+is due, even if the provider panel is closed. Keep the file unlocked and
+Workbench running. The panel shows the scheduled time and checks local
+progress then. **Earliest retry** is the first time you can resume
+manually. A longer refresh interval can postpone the automatic attempt.
+Discarding progress leaves any provider pause in place.
+
+Workbench seals each completed page before requesting the next one.
+If a connection breaks while reading a later page or the attempt reaches
+its 30-second budget, the next attempt resumes at the unfinished page.
+This also applies when time runs out while saving a page or rechecking
+earlier pages. The last successful list remains available. The size and
+record limits still apply to the whole list, including any reused pages.
 
 The [Webshare list API](https://apidocs.webshare.io/proxy-list/list)
 uses numbered pages. Workbench requests the missing pages first, then

@@ -1,4 +1,5 @@
 """Offline robots.txt check for one operator-approved, stored-only run."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -38,10 +39,10 @@ def _policy(data):
                 or _stamp(os.fstat(stream.fileno())) != _stamp(before)):
             raise ValueError
     policy = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
-    if type(policy) is not dict or set(policy) != {
-            'collection_id', 'profile_id', 'profile_revision', 'origin', 'robots_txt'}:
+    scope = {'collection_id', 'profile_id', 'profile_revision'}
+    if type(policy) is not dict or set(policy) not in (scope | {'origin', 'robots_txt'}, scope | {'origins'}):
         raise ValueError
-    return policy
+    return policy, hashlib.sha256(raw).hexdigest()
 
 
 def _rules(text):
@@ -106,10 +107,10 @@ def _matches(path, pattern):
     return True
 
 
-def _permitted(path, rules):
+def _permitted(path, rules, *, require_allow=False):
     matches = [(pattern, allow) for pattern, allow in rules if pattern and _matches(path, pattern)]
     if not matches:
-        return True
+        return not require_allow
     # Never let counting or ignoring operators turn a denial into approval.
     # Preserve the old Allow tie only for identical literal prefixes.
     for length in (len, lambda p: len(p) - p.count('*') - p.count('$')):
@@ -123,34 +124,62 @@ def _permitted(path, rules):
 
 
 def _check_targets(config, origin, rules):
+    # The original single-origin policy permits paths without a matching rule.
+    _check_sites(config, {origin: rules}, require_allow=False)
+
+
+def _check_sites(config, sites, *, require_allow):
+    from .proxytool import SAFE_TARGET_HEADERS
+
     if (type(config) is not dict or type(config.get('targets')) is not list or not 1 <= len(config['targets']) <= 40
             or config.get('speedtest') or config.get('anonymity')
             or type(config.get('reputation', {})) is not dict or config.get('reputation', {}).get('dnsbl_enabled')):
         raise ValueError
     profile = config.get('request_profile', branding.DEFAULT_REQUEST_PROFILE)
+    used = set()
     for target in config['targets']:
         if type(target) is not dict or type(target.get('headers')) is not dict:
+            raise ValueError
+        if any(name.lower() not in SAFE_TARGET_HEADERS for name in target['headers']):
             raise ValueError
         headers = branding.merge_headers(profile, target['headers'])
         if headers.get('User-Agent') != f'{branding.PRODUCT_ID}/{branding.PRODUCT_VERSION}':
             raise ValueError
-        url = web_bot_auth._target(target.get('method'), target.get('url'), origin)
+        origin = 'https://' + web_bot_auth._parts(target.get('url')).netloc
+        if origin not in sites:
+            raise ValueError
+        url = web_bot_auth._target(target.get('method'), target['url'], origin)
         path = url[len(origin):]
         if not _PATH.fullmatch(path) or str(httpx.URL(url)) != url:
             raise ValueError
-        if not _permitted(path, rules):
+        if not _permitted(path, sites[origin], require_allow=require_allow):
             raise ValueError
+        used.add(origin)
+    if used != sites.keys():
+        raise ValueError
 
 
 def require(data, collection, profile_id, revision, config):
-    """Check all saved URLs before enqueueing. Return no policy or target data."""
+    """Validate every URL. Only the new origins format adds a digest to job scope."""
     try:
-        policy = _policy(data)
+        policy, digest = _policy(data)
         if (policy['collection_id'] != collection or policy['profile_id'] != profile_id
                 or type(policy['profile_revision']) is not int or policy['profile_revision'] != revision):
             raise ValueError
-        origin = web_bot_auth._origin(policy['origin'])
-        _check_targets(config, origin, _rules(policy['robots_txt']))
+        if 'origins' not in policy:
+            origin = web_bot_auth._origin(policy['origin'])
+            _check_targets(config, origin, _rules(policy['robots_txt']))
+            return None
+        origins = policy['origins']
+        if type(origins) is not dict or not 1 <= len(origins) <= 40:
+            raise ValueError
+        sites = {}
+        for origin, text in origins.items():
+            if web_bot_auth._origin(origin) != origin:
+                raise ValueError
+            sites[origin] = _rules(text)
+        _check_sites(config, sites, require_allow=True)
+        return digest
     except (OSError, ValueError, TypeError, RecursionError, httpx.InvalidURL):
         raise apiv1.ApiError('E_VALIDATION_FIELD', status=412,
                              details={'field': 'require_robots', 'reason': 'robots_refused'}) from None

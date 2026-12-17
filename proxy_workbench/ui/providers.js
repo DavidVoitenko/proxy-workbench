@@ -1358,9 +1358,13 @@
     discard();
     const area = el('div'), status = hint(''), select = el('select');
     const progressArea = el('div');
-    let progressTurn = 0, lastProgress = '', refreshButton, refreshLabel, resume, resumeHold = false;
+    let progressTurn = 0, lastProgress = '', refreshButton, refreshLabel, resume, resumeHold = false, intervalDraft;
     progressArea.setAttribute('aria-live', 'polite');
-    function showProgress(progress, retryAt = 0) {
+    function scheduledResume(account) {
+      return storage === 'file' && account?.automatic && account.sync_progress &&
+        validDeadline(account.next_sync) ? account.next_sync : 0;
+    }
+    function showProgress(progress, retryAt = 0, scheduled = 0) {
       resume = progress?.state === 'paused' && typeof progress.can_resume === 'boolean' ? progress : null;
       // A discarded checkpoint leaves the provider deadline in force.
       resumeHold = !!retryAt && (!!resume || resumeHold);
@@ -1368,7 +1372,7 @@
         refreshButton.textContent = resume ? uiLabel('providerResume.resume', {page:resume.page}) : refreshLabel;
         refreshButton.disabled = resumeHold || (resume ? !resume.can_resume : !!progress && progress.state !== 'paused');
       }
-      const signature = JSON.stringify([progress || null, retryAt]);
+      const signature = JSON.stringify([progress || null, retryAt, scheduled]);
       if (signature === lastProgress) return;
       lastProgress = signature;
       progressArea.replaceChildren();
@@ -1382,21 +1386,27 @@
         readProgress(progressTurn, retryAt);
       }));
       if (resume) {
+        if (scheduled) {
+          progressArea.append(hint(uiLabel('webshareAutoResume', {
+            date:new Date(Math.max(scheduled, retryAt) * 1000).toLocaleString(lang)
+          })));
+        }
         progressArea.append(button(uiLabel('providerResume.checkStatus'), () => {
-          if (current === turn && !area.inert) readProgress(++progressTurn, retryAt);
+          if (current === turn && !area.inert) readProgress(++progressTurn, retryAt, !!scheduled);
         }));
         if (!resume.can_resume && !retryAt) progressArea.append(hint(uiLabel('provider.waitForTheCurrentOperationTo')));
       }
     }
-    function checkAfterPause(id, until, now = Date.now() / 1000) {
-      // Only reread the local calendar. Even after the deadline, require a click to resume.
+    function checkAfterPause(id, until, scheduled, now = Date.now() / 1000) {
+      // The desktop timer owns automatic refresh. The panel only reads local state.
       clearTimeout(pauseTimer);
-      if (resumeHold && validDeadline(until)) {
-        const delay = Math.min(2147483647, Math.max(1000, Math.ceil((until - now) * 1000)));
-        pauseTimer = setTimeout(() => readProgress(id, until), delay);
+      const at = resumeHold && validDeadline(until) ? until : resume && scheduled;
+      if (at) {
+        const delay = Math.min(2147483647, Math.max(at === until ? 1000 : 3000, Math.ceil((at - now) * 1000)));
+        pauseTimer = setTimeout(() => readProgress(id, until, !!scheduled), delay);
       }
     }
-    async function readProgress(id, retryAt = 0) {
+    async function readProgress(id, retryAt = 0, watching = false) {
       if (current !== turn || id !== progressTurn || source !== 'webshare') return;
       try {
         const data = await post('calendar', {});
@@ -1416,10 +1426,18 @@
           retryAt = until;
         }
         if (retryAt) status.textContent = errorText('provider_rate', source, retryAt);
-        showProgress(progress, retryAt);
-        checkAfterPause(id, retryAt, data.as_of);
+        else if (watching && progress) {
+          status.textContent = progress.state === 'paused' && account.error ? errorText(account.error, source) : '';
+        }
+        const scheduled = scheduledResume(account);
+        showProgress(progress, retryAt, scheduled);
+        checkAfterPause(id, retryAt, scheduled, data.as_of);
         if (data.busy && progress && progress.state !== 'paused') {
-          setTimeout(() => readProgress(id, retryAt), 750);
+          setTimeout(() => readProgress(id, retryAt, watching), 750);
+        } else if (watching && !progress && !retryAt && !area.inert) {
+          // Refresh the count and review action without losing an edited interval.
+          const draft = intervalDraft?.();
+          await run('status', {}, value => render(value, draft));
         }
       } catch {
         // A missing progress sample must not retry the provider request.
@@ -1481,9 +1499,9 @@
       if (data.added !== undefined) status.textContent = counts(data);
       document.dispatchEvent(new CustomEvent('pwb:provider-change'));
     }
-    function render(data) {
+    function render(data, draft) {
       area.replaceChildren();
-      refreshButton = null;
+      refreshButton = intervalDraft = null;
       if (storage === 'file' && !data.file_unlocked) {
         area.append(hint(uiLabel('provider.unlockTheEncryptedFileFirst')));
         return;
@@ -1506,7 +1524,8 @@
       interval.min = '15';
       interval.max = '1440';
       interval.step = '1';
-      interval.value = String(savedMinutes);
+      interval.value = draft ?? String(savedMinutes);
+      intervalDraft = () => interval.valueAsNumber === savedMinutes ? null : interval.value;
       const schedule = el('div'), opt = label('', auto);
       schedule.className = 'field-grid two';
       schedule.append(opt, label(uiLabel('provider.intervalMinutes'), interval));
@@ -1557,11 +1576,12 @@
         refreshLabel = data.error === 'provider_reduced' ? uiLabel('provider.review') :
           providerText('provider.refreshWebshare', source);
         refreshButton = button(refreshLabel, refresh);
-        showProgress(data.sync_progress, data.rate_limited_until);
-        checkAfterPause(progressTurn, data.rate_limited_until);
+        const scheduled = scheduledResume(data);
+        showProgress(data.sync_progress, data.rate_limited_until, scheduled);
+        checkAfterPause(progressTurn, data.rate_limited_until, scheduled);
         if (data.sync_progress && data.sync_progress.state !== 'paused') {
           const id = ++progressTurn;
-          setTimeout(() => readProgress(id), 750);
+          setTimeout(() => readProgress(id, 0, !!scheduled), 750);
         }
         area.append(hint(guard), schedule, save, review, refreshButton,
           button(uiLabel('provider.disconnectAccount'), () => {

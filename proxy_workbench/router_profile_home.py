@@ -1,4 +1,4 @@
-"""Private on-disk evidence for ranked HomeProxy, Passwall2 and Podkop exports."""
+"""Private evidence for ranked HomeProxy, Passwall2 and Podkop exports."""
 from __future__ import annotations
 
 import hashlib
@@ -23,7 +23,8 @@ def desktop_checks(pool, rendered, *, include_measurements):
     if any(grant.key not in available or available[grant.key][0] != grant for grant in grants):
         raise VpnError('approval_expired')
     report = rendered['report']
-    strict = include_measurements or (report['target'] == 'passwall2' and report['omitted'])
+    strict = (include_measurements or report['target'] == 'podkop'
+              or (report['target'] == 'passwall2' and report['omitted']))
     results = []
     for grant in grants:
         item = available[grant.key][1]
@@ -88,7 +89,13 @@ def _scores(results):
         raise VpnError('incomparable_checks') from None
 
 
-def _podkop(entry, count, max_bytes, credentials):
+def validate_podkop(entries, credentials):
+    _node_schemes(entries, 'podkop')
+    if not credentials and len({item.endpoint.canonical for item in entries}) != len(entries):
+        raise VpnError('podkop_duplicate_node')
+
+
+def podkop(entry, count, max_bytes, credentials):
     """Podkop assigns a section tag to a single sing-box outbound object."""
     outbound = vpn_devices._outbound(Exit(entry, Source.IMPORT), credentials)
     del outbound['tag']
@@ -123,9 +130,7 @@ def prepare(args, raw, source_info, evidence):
     if len({item.key for item in entries}) != len(entries):
         raise VpnError(f'{args.target}_duplicate_node')
     if args.target == 'podkop':
-        _node_schemes(entries, args.target)
-        if not args.include_credentials and len({item.endpoint.canonical for item in entries}) != len(entries):
-            raise VpnError('podkop_duplicate_node')
+        validate_podkop(entries, args.include_credentials)
         # One Outbound Config field takes one object, even with a larger CLI cap.
         trim = len(entries) > 1
     else:
@@ -146,7 +151,7 @@ def prepare(args, raw, source_info, evidence):
         if not source_info.st_mtime <= time.time() < deadline:
             raise VpnError('snapshot_expired')
     if args.target == 'podkop':
-        output, report = _podkop(entries[order[0]], len(entries), args.max_bytes, args.include_credentials)
+        output, report = podkop(entries[order[0]], len(entries), args.max_bytes, args.include_credentials)
     else:
         output, report = _node_links([entries[i] for i in order], args.max_exits, args.max_bytes,
                                      args.include_credentials, target=args.target)

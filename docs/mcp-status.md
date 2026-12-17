@@ -324,10 +324,46 @@ submits a run.
 
 ### Require the owner's local robots.txt rules
 
-For an approved check of your own HTTPS service, save the current, complete
-robots.txt text in `mcp-robots.json` in the **API's data directory**. Use
-a local UTF-8 JSON file of at most 128 KiB without symbolic or hard links.
-Replace the example IDs, revision, origin and text with your own values.
+For an approved check of your own HTTPS services, save each current,
+complete robots.txt in **one** `mcp-robots.json` in the **API's data
+directory**. Use a local UTF-8 JSON file of at most 128 KiB in total
+without symbolic or hard links. Replace the example IDs, revision,
+origins and text with your own values.
+
+**Several services in one profile.** For example, a profile checks
+`https://service.invalid/health` and `https://status.invalid:8443/ready`.
+Give each origin its own rules in `origins`.
+
+```json
+{
+  "collection_id": "approved-collection",
+  "profile_id": "approved-profile",
+  "profile_revision": 1,
+  "origins": {
+    "https://service.invalid": "User-agent: *\nDisallow: /\nAllow: /health$\n",
+    "https://status.invalid:8443": "User-agent: *\nDisallow: /\nAllow: /ready$\n"
+  }
+}
+```
+
+* List exactly the 1–40 distinct HTTPS origins in the saved profile.
+  Use lowercase DNS names, include each nondefault port and omit `:443`,
+  paths and trailing slashes. Separate ports and subdomains need separate
+  entries. Duplicate, missing or unused entries reject the whole run.
+* Every target path must match a winning `Allow` for its own origin.
+  An unrelated `Disallow` alone gives no approval. If the complete rules
+  do not explicitly permit a path, leave that target out of the profile.
+* Workbench saves a SHA-256 digest of the file with the job. At dispatch
+  and on resume the worker requires the same file contents, even if a
+  change only affects formatting. After any edit, review the profile and
+  submit a new run with a new operation label. Replaying a previous
+  submission can return the original job.
+
+**Single-service compatibility.** The original format still accepts one
+exact origin. In this format unmatched paths in an applicable group are
+allowed and the worker evaluates the current file without pinning its
+digest. To require explicit approval and pin the file for a single
+service, use one entry in `origins` instead. Mixing formats is invalid.
 
 ```json
 {
@@ -352,14 +388,13 @@ rules and at least daily while using this option. A modification time
 in the future or more than 24 hours old blocks approval. Workbench
 does not fetch the rules or verify when you obtained the copy.
 
-* Use a saved URL profile with 1–40 GET or HEAD targets on the exact
-  HTTPS origin and the built-in `ProxyWorkbench/<version>` User-Agent.
+* Use a saved URL profile with 1–40 GET or HEAD targets in total on the
+  listed origins and the built-in `ProxyWorkbench/<version>` User-Agent.
   Catalog profiles, speed tests, anonymity checks and DNS blocklist
   lookups are unavailable in this mode.
 * Supported directives are `User-agent`, `Allow` and `Disallow`, with
   `#` comments. Groups for `ProxyWorkbench` combine case-insensitively.
   The `*` groups apply only when the product has no group.
-  Within an applicable group, unmatched paths are allowed.
 * Saved URLs must have literal paths beginning with `/` and containing only
   ASCII letters, digits, `/`, `.`, `_`, `~` and `-`. Queries and encoded
   paths prevent approval.
@@ -369,7 +404,7 @@ does not fetch the rules or verify when you obtained the copy.
   rules or unsupported directives such as `Crawl-delay` invalidate the whole
   file, even in a different group. Keep the complete rules intact.
 
-For example, the following rules in `robots_txt` allow a saved target at
+For example, the following rules for one origin allow a saved target at
 `/releases/stable/status.json` and refuse both `/releases/stable/status.json.bak`
 and `/releases/internal/status.json`.
 

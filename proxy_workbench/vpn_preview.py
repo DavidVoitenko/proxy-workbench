@@ -292,8 +292,8 @@ class Preview:
         finally:
             pool.revoke()
 
-    def _router_links(self, pool, body):
-        """A single short-lived review under Preview.lock. Never retain the rendered links."""
+    def _router_nodes(self, pool, body):
+        """A single short-lived review under Preview.lock. Never retain the rendered file."""
         from . import router_profile
         from .router_profile_home import desktop_checks
 
@@ -305,7 +305,8 @@ class Preview:
         fields = {'action', 'selection', 'confirm', 'target', 'step', 'max_exits', 'max_bytes',
                   'include_credentials', 'confirm_credentials', 'confirm_nodes_only'}
         if 'include_measurements' in body:
-            if type(body['include_measurements']) is not bool:
+            if (type(body['include_measurements']) is not bool
+                    or (target == 'podkop' and body['include_measurements'])):
                 raise VpnError('invalid_request')
             fields.add('include_measurements')
         step = body.get('step')
@@ -430,8 +431,8 @@ class Preview:
                 self._router_review = None
             return dict(ok=True)
         if action == 'router-export':
-            if body.get('target') in ('homeproxy', 'passwall2'):
-                return self._router_links(pool, body)
+            if body.get('target') in ('homeproxy', 'passwall2', 'podkop'):
+                return self._router_nodes(pool, body)
             self._router_review = None
         if action in ('udp-template', 'udp-import', 'udp-probe', 'udp-export'):
             return self._udp_action(pool, body)
