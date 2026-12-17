@@ -197,6 +197,53 @@ new selection. For automation, `--passphrase-stdin` accepts a single line
 from a private pipe that is then closed. Keep the passphrase out of
 arguments, environment variables, logs and shell history.
 
+### Resolve the personal proxy over DoT or DoH
+
+First [save a DNS Lab selection](dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab)
+with `--save-lab-profile` using your own local authoritative servers.
+Keep the original Workbench Clash export, selection and public CA PEM in
+a directory you control. Choose a recently checked HTTP, HTTPS or SOCKS5H
+account from the file vault as above and approve the DNS server and CA
+separately with `--confirm-dns`.
+
+```sh
+proxy-workbench proxybroker serve --data DATA --account ACCOUNT_ID \
+  --revision REVISION --confirm-owner --seconds 120 \
+  --dns-profile personal-device.yaml selected-dns.json \
+  --ca-file lab-ca.pem --confirm-dns
+```
+
+The account must have a qualified hostname. Its hostname, scheme, port
+and Workbench exit ID must match an exported entry. An export made from
+the bare endpoint also works. If the export contains logins, add
+`--confirm-credentials` and keep the file private. The gateway takes its
+credentials from the vault. It does not import routing rules from the
+export. Numeric upstreams need no DNS lookup. Plain SOCKS5 would require
+a separate local lookup for client destinations. Both are refused in
+this mode.
+
+Before opening the port, Workbench verifies the selection against the
+export and CA bytes. Changed inputs or a different upstream prevent
+startup. Stop and restart to load new settings. The local URL confirms
+listener readiness. DNS checks begin with client traffic.
+
+For each new upstream connection the gateway sends A and AAAA questions
+for **only the proxy hostname** to the chosen `127.0.0.1` port, over the
+selected transport with recursion disabled. Both replies must be
+authoritative and complete within three seconds in total. Supply direct
+records, with NOERROR and an empty answer for a missing family. All
+returned addresses must be public. The gateway uses the first address
+(A before AAAA), applies its usual denylist and keeps the original host
+for HTTPS verification. The local DNS connection trusts only the
+approved PEM and checks the IP identity on every handshake.
+
+An invalid certificate, timeout, alias, nonpublic answer or lack of
+usable addresses fails that connection. There is no retry over plaintext,
+via another server or via system DNS. Client destinations still go to
+the proxy. This option does not change system DNS, the separate account
+check, other listeners or applications. Omit all DNS options on a new
+launch to return to the usual resolver.
+
 ## Serve an existing personal port
 
 Use this Python entry point inside the process that owns the Workbench

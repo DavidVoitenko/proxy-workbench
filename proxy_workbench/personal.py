@@ -1210,7 +1210,7 @@ class PersonalDesk:
                         if queue.batch.due():
                             self._flush_checks(queue)
 
-    def _open_listener(self, items, body, *, port=0):
+    def _open_listener(self, items, body, *, port=0, upstream_dns=None):
         from . import personal_blocklist, personal_usage, provider_budget
         from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
@@ -1281,7 +1281,8 @@ class PersonalDesk:
                                                  grant_guard=self._listener_usage.guard if self._listener_usage else None,
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
                                                  provider_limit=provider_limit, media_filter=media_filter,
-                                                 domain_blocklist=domain_blocklist, asset_cache=asset_cache)
+                                                 domain_blocklist=domain_blocklist, asset_cache=asset_cache,
+                                                 upstream_dns=upstream_dns)
             except Exception:
                 with store.conn:
                     store.conn.execute('BEGIN IMMEDIATE')

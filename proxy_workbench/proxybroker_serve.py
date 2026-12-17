@@ -26,6 +26,12 @@ class ServeError(ValueError):
 def _validate(args):
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
+    if args.dns_profile or args.ca_file or args.confirm_dns or args.confirm_credentials:
+        if (args.list_accounts or len(args.dns_profile or ()) != 1
+                or len(args.ca_file or ()) != 1):
+            raise ServeError('invalid_arguments')
+        if not args.confirm_dns:
+            raise ServeError('dns_confirmation_required')
     if args.list_accounts:
         if args.revision is not None or args.confirm_owner or args.port:
             raise ServeError('invalid_arguments')
@@ -71,6 +77,20 @@ def _fresh(item):
             and history.get('revision') == item['revision'])
 
 
+def _upstream_dns(desk, args, item):
+    from . import dns_gateway, dns_lab
+    endpoint = personal.parse_entry(item['proxy']).endpoint
+    store = desk._store(item['storage'])
+    access = desk._access(store, item)
+    with store.resolve(access.id, access_revision=item['revision']) as resolved:
+        entry = personal.Entry(endpoint, resolved.username, resolved.password)
+        try:
+            return dns_gateway.bind(entry, args.dns_profile[0], args.ca_file[0],
+                                    confirm_credentials=args.confirm_credentials)
+        except dns_lab.LabInputError as exc:
+            raise ServeError(exc.code) from None
+
+
 def _serve(desk, args, stop):
     request = dict(ids=[args.account], expected_accesses=[['file', args.revision]], confirm=True)
     with desk.lock:
@@ -82,8 +102,9 @@ def _serve(desk, args, stop):
         vault.require_current(unlock)
         if stop.is_set():
             return
+        upstream_dns = _upstream_dns(desk, args, item) if args.dns_profile else None
         try:
-            desk._open_listener([item], request, port=args.port)
+            desk._open_listener([item], request, port=args.port, upstream_dns=upstream_dns)
         except OSError:
             raise ServeError('listener_unavailable') from None
     try:
