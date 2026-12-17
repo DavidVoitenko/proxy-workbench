@@ -37,7 +37,7 @@
     return control;
   }
   const hint = value => node('p', 'hint', value);
-  let current = 0, ticket, expiration;
+  let current = 0, ticket, expiration, recompare;
   function discard(value) {
     if (value) post({action:'discard', ticket:value}).catch(() => {});
   }
@@ -46,6 +46,7 @@
     clearTimeout(expiration);
     discard(ticket);
     ticket = null;
+    recompare = null;
   }
   function reset() {
     cancel();
@@ -127,7 +128,7 @@
       storage.append(new Option(personal('chooseStorage'), ''), new Option(personal('thisSessionOnly'), 'session'));
       if (plan.system_available) storage.append(new Option(personal('systemPasswordStore'), 'system'));
       if (plan.file_unlocked) storage.append(new Option(personal('encryptedFile'), 'file'));
-      const differences = node('div', 'imp-counters');
+      const differences = node('div', 'imp-counters'), conflicts = node('div');
       differences.setAttribute('role', 'status');
       let revision = 0, review;
       approve.type = 'checkbox';
@@ -165,17 +166,49 @@
         approve.disabled = !review?.new || !review.comparison;
         save.disabled = approve.disabled || !approve.checked;
       }
-      storage.addEventListener('change', async () => {
+      function showConflicts(lines, version) {
+        const line = node('select');
+        line.autocomplete = 'off';
+        for (const number of lines) line.append(new Option(String(number), String(number)));
+        const locate = button(text('locate'), async () => {
+          if (request !== current || version !== revision || !ticket || !review || locate.disabled) return;
+          const number = Number(line.value);
+          line.disabled = locate.disabled = true;
+          status.textContent = personal('working');
+          try {
+            const item = await api('/api/personal/scrapoxy-selection', {
+              ticket, storage:storage.value, comparison:review.comparison, line:number
+            }, {timeoutMs:120000});
+            if (request !== current || version !== revision || !ticket) return;
+            status.textContent = '';
+            document.dispatchEvent(new CustomEvent('pwb:scrapoxy-open', {detail:{...item, line:number}}));
+          } catch (error) {
+            if (request !== current || version !== revision || !ticket) return;
+            status.textContent = failure(error);
+            if (error?.code === 'preview_expired') {
+              review = null;
+              approve.checked = false;
+              update();
+              conflicts.replaceChildren();
+            }
+          } finally {
+            line.disabled = locate.disabled = false;
+          }
+        });
+        conflicts.append(node('label','',node('span','',text('difference')),line), locate);
+      }
+      async function compare() {
         const version = ++revision;
         review = null;
         approve.checked = false;
         update();
         differences.replaceChildren();
+        conflicts.replaceChildren();
         status.textContent = '';
         if (!storage.value) return;
         status.textContent = personal('working');
         try {
-          const result = await post({action:'compare', ticket, storage:storage.value});
+          const result = await post({action:'compare', ticket, storage:storage.value, include_lines:true});
           if (request !== current || version !== revision) return;
           const [missing, other] = comparisonLabels[lang] || comparisonLabels.en;
           differences.append(counter(uiLabel('provider.new'), result.new),
@@ -184,14 +217,17 @@
             counter(missing, result.missing), counter(other, result.other));
           status.textContent = '';
           review = result;
+          if (result.changed_lines?.length) showConflicts(result.changed_lines, version);
           update();
         } catch (error) {
           if (request === current && version === revision) status.textContent = failure(error);
         }
-      });
+      }
+      storage.addEventListener('change', compare);
+      recompare = compare;
       approve.addEventListener('change', update);
       update();
-      summary.append(node('label','',node('span','',text('destination')),storage), differences, hint(text('existing')),
+      summary.append(node('label','',node('span','',text('destination')),storage), differences, conflicts, hint(text('existing')),
         hint(personal('sessionEntriesAndPasswordsAreLost')));
       if (!plan.system_available) summary.append(hint(personal('systemPasswordStoreUnavailable')));
       if (!plan.file_unlocked) summary.append(hint(personal('toSaveInAnEncryptedFile')));
@@ -200,6 +236,7 @@
   }
 
   document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:personal-change', () => { if (ticket) recompare?.(); });
   document.addEventListener('pwb:vault-change', reset);
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
   window.addEventListener('pagehide', reset);

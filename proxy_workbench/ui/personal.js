@@ -393,7 +393,7 @@
     return score;
   }
 
-  function list(area, status, run, active, renewal = null) {
+  function list(area, status, run, active, initialSelection = null) {
     const selected = new Set(), target = input('url'), echo = input('checkbox');
     const expected = input('number'), contains = input('text'), interval = input('number');
     const hardLimit = input('checkbox'), name = input('text');
@@ -846,18 +846,20 @@
       clearTimeout(usageTimer);
       ++pollVersion;
       const {summary, running, progress} = data;
-      const requested = renewal;
-      renewal = null;
+      const requested = initialSelection;
+      initialSelection = null;
       if (requested) {
         const found = data.items.filter(item => item.id === requested.id);
         const match = found[0];
         if (found.length !== 1 || match.storage !== requested.storage ||
-            match.revision !== requested.revision || match.expires !== requested.expires ||
+            match.revision !== requested.revision ||
+            (requested.line ? match.provider !== 'Scrapoxy' || !match.auth : match.expires !== requested.expires) ||
             match.status === 'delete_pending') {
-          status.textContent = uiLabel('renewDesk.stale');
+          status.textContent = uiLabel(requested.line ? 'provider.theListChangedOrThePreview' : 'renewDesk.stale');
           return;
         }
         selected.add(match.id);
+        if (requested.line) status.textContent = uiLabel('scrapoxy.selected', {line:requested.line});
       }
       if (observedRunning && !running) document.dispatchEvent?.(new Event('pwb:check-settled'));
       observedRunning = Boolean(running);
@@ -1952,6 +1954,15 @@
   }
 
   document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:scrapoxy-open', event => {
+    const item = event.detail;
+    if (currentTab !== 'sources' || document.hidden || !item ||
+        typeof item.id !== 'string' || !/^acc_[a-f0-9]{24}$/.test(item.id) ||
+        !['session','system','file'].includes(item.storage) || !Number.isSafeInteger(item.revision) ||
+        !Number.isSafeInteger(item.line) || item.line < 1) return;
+    const {id, storage, revision, line} = item;
+    openPanel((area, status, run, active) => list(area, status, run, active, {id, storage, revision, line}));
+  });
   document.addEventListener('pwb:renewal-open', event => {
     const item = event.detail;
     if (currentTab !== 'sources' || document.hidden || !item ||

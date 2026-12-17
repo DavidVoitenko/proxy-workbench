@@ -32,7 +32,7 @@
    предпросмотр личного списка заменяет предыдущий, в том числе в другой вкладке.
 5. Сверьте число добавленных и пропущенных записей. Существующий доступ
    с тем же адресом и логином в выбранном хранилище остаётся без изменений.
-   Для обновления его пароля используйте «Сменить пароль». Новые записи
+   Для обновления его пароля используйте «Изменить пароль». Новые записи
    получают метку Scrapoxy и статус «Не проверено». Приложение не начинает
    проверку, не открывает шлюз и не добавляет записи в публичную коллекцию.
 
@@ -52,8 +52,18 @@
 
 Сверка охватывает все текущие записи с меткой Scrapoxy в выбранном
 хранилище. Если вы переносили несколько списков, в число отсутствующих
-могут попасть записи из других списков. Сверка показывает только
-счётчики, без адресов и реквизитов. Она не сохраняет копию выгрузки.
+могут попасть записи из других списков. Сверка показывает счётчики
+и номера записей с отличающимися паролями, без адресов и реквизитов.
+Она не сохраняет копию выгрузки.
+
+Если пароль отличается, выберите номер записи в файле и нажмите
+**Выбрать в «Моих прокси»**. Для CSV, TSV и URI это номер строки
+с учётом заголовка и пустых строк, для JSON — номер элемента с единицы.
+Для повторов указан первый экземпляр. Откроется личный список с одним
+отмеченным доступом, даже когда на одном адресе несколько логинов.
+Сверьте запись с файлом. При необходимости нажмите **Изменить пароль**
+и введите его вручную. Сам переход ничего не меняет и не копирует пароль.
+После правки в этом окне сверка обновится, пока действует предпросмотр.
 
 Когда новых записей нет, кнопка переноса недоступна. При повторном
 переносе добавятся только новые записи. Отсутствующие в файле сохранятся,
@@ -173,8 +183,18 @@ counts as a new account. The old account stays in the store.
 
 The comparison covers all current Scrapoxy-labeled entries in the selected
 store. If you imported several lists, the missing count can include entries
-from those other lists. Only counts are shown, with no addresses or
-credentials. The comparison saves no copy of the export.
+from those other lists. The comparison shows counts and record numbers
+for password differences. It omits addresses and credentials and saves
+no copy of the export.
+
+For a password difference, choose a file record number and click
+**Select in My proxies**. CSV, TSV and URI numbers count lines including
+headers and blank lines. JSON items start at 1. Duplicates use the first
+occurrence. The private list opens with just the matching account selected,
+even when multiple logins share the address. Check the record against the
+file. If needed, choose **Change password** and enter it manually. Selecting
+an account changes nothing and copies no password. Editing it in the same
+window refreshes the comparison while the preview is valid.
 
 If there are no new accounts, the import button stays disabled. Reimport
 adds only new accounts. Missing entries are kept. Use **Change password**
