@@ -4,13 +4,14 @@ from contextlib import redirect_stdout
 import hashlib
 from io import StringIO
 import json
+import sys
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from proxy_workbench import __main__, file_vault, region_presets, workspace_transfer
+from proxy_workbench import __main__, dns_lab_refresh, file_vault, region_presets, workspace_transfer
 from tests import test_personal_dns182 as desktop
 from tests.test_ca_integration import service_cert
 from tests.test_dns_lab import case, cases
@@ -31,10 +32,10 @@ class RegionalDesktopPair(unittest.TestCase):
         self.key = self.signer.public_key().public_bytes_raw().hex()
         self.now = int(time.time())
 
-    def install(self, revision, transport):
+    def install(self, revision, transport, name='office'):
         options = dict(rate=5, workers=4, timeout=1, max_bytes=1024, request_profile='minimal')
         country = dict(options=options, warning=dict(en='Review', ru='Проверьте'),
-                       dns_lab=dict(profile='office', transport=transport))
+                       dns_lab=dict(profile=name, transport=transport))
         doc = dict(schema=1, issued_at=self.now - 60, expires_at=self.now + 600,
                    revision=revision, countries=dict(DE=country))
         signature = self.signer.sign(region_presets.signing_bytes(doc))
@@ -159,3 +160,122 @@ class RegionalDesktopPair(unittest.TestCase):
         with patch.object(region_presets, '_clock', side_effect=lambda now: clock[-1]):
             staged(lambda: clock.append(self.now + 600), 'expired')
         staged(lambda: self.install(8, 'dot'), 'revision_changed')
+
+    def refresh_args(self):
+        if not (sys.platform == 'darwin' or sys.platform.startswith('linux')):
+            self.skipTest('atomic exchange requires Darwin or Linux')
+        self.cli(self.prepare('dot'))
+        first_server = self.server
+        self.addCleanup(self.assertEqual, first_server.received, first_server.received.copy())
+        self.before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
+        self.old_binding = json.loads(self.before['gateway.json'])['binding_sha256']
+        self.select_dns('doh', credentials=True)
+        self.install(8, 'doh', 'branch')
+        old = self.binding
+        self.binding = json.loads(self.saved.read_bytes())['binding_sha256']
+        changes = {'7': '8', 'office': 'branch', self.data / 'dot.json': self.saved, old: self.binding}
+        command = [changes.get(v, v) for v in self.run_args]
+        return command + self.trust + ['--refresh-desktop-pair', '7', self.old_binding]
+
+    def assert_original(self):
+        self.assertEqual(self.before, {path.name: path.read_bytes() for path in self.folder.iterdir()})
+        self.assertFalse(list(self.data.glob('.pwb-dns-*')))
+
+    def test_signed_refresh_switches_both_clients_together(self):
+        command = self.refresh_args()
+        original = self.folder.stat().st_ino
+        report = self.cli(command)
+        self.assertEqual(report['profile'], dict(status='updated', target='mihomo_and_desktop',
+                                                 transport='doh', trust='client_store_and_pinned_ca',
+                                                 previous_revision=7, revision=8))
+        self.assertEqual(len(self.server.received), 2)
+        self.assertNotEqual(self.folder.stat().st_ino, original)
+        self.assertFalse(list(self.data.glob('.pwb-dns-*')))
+        after = {path.name: path.read_bytes() for path in self.folder.iterdir()}
+        self.assertEqual(self.before.keys(), after.keys())
+        for name in ('device.yaml', 'lab-ca.pem'):
+            self.assertEqual(self.before[name], after[name])
+        client = json.loads(after['mihomo.json'])
+        self.assertEqual(client['proxies'][0]['password'], 'local-test-secret')
+        for field in ('nameserver', 'proxy-server-nameserver', 'default-nameserver'):
+            self.assertEqual(client['dns'][field], ['https://' + self.server.address + '/dns-query'])
+        selection = json.loads(after['gateway.json'])
+        self.assertNotEqual(selection['binding_sha256'], self.old_binding)
+        self.assertNotEqual(selection['binding_sha256'], self.binding)
+        account, = self.post(dict(action='status'))['accounts']
+        preview = self.post(dict(action='preview', ids=[account['id']],
+                                 expected_accesses=[['file', account['revision']]],
+                                 binding_sha256=selection['binding_sha256']))
+        self.assertEqual(preview['candidate']['server'], self.server.address)
+        self.assertEqual(preview['candidate']['transport'], 'doh')
+        self.assertEqual(self.cli(command, 2)['reason'], 'lab_binding_mismatch')
+        self.assertEqual(len(self.server.received), 2)
+
+    def test_refresh_requires_signed_history_owner_and_intact_pair_before_queries(self):
+        command = self.refresh_args()
+        for args, reason in (
+                (command + self.export, 'invalid_option'),
+                (command + command[-3:], 'profile_confirmation_required'),
+                (command[:-2] + ['8', self.old_binding], 'invalid_previous_pair'),
+                (command[:-2] + ['6', self.old_binding], 'invalid_previous_release'),
+                (command[:-1] + ['0' * 64], 'lab_binding_mismatch'),
+                (command + ['--output', self.folder / 'report'], 'output_unwritable'),
+                ([v for v in command if v != '--confirm-region'], 'confirmation_required'),
+                ([v for v in command if v != '--confirm-owner'], 'profile_confirmation_required'),
+                ([v for v in command if v != '--confirm-credentials'], 'credentials_confirmation_required'),
+                (['0' * 64 if v == self.ca_hash else v for v in command], 'mihomo_ca_mismatch'),
+                (['0' * 64 if v == self.binding else v for v in command], 'lab_binding_mismatch')):
+            with self.subTest(reason=reason):
+                self.assertEqual(self.cli(args, 2)['reason'], reason)
+                self.assert_original()
+        client = self.folder / 'mihomo.json'
+        client.write_bytes(self.before['mihomo.json'].replace(b'local-test-secret', b'other-login'))
+        self.assertEqual(self.cli(command, 2)['reason'], 'invalid_previous_pair')
+        self.assertIn(b'other-login', client.read_bytes())
+        client.write_bytes(self.before['mihomo.json'])
+        extra = self.folder / 'extra'
+        extra.symlink_to(self.source)
+        self.assertEqual(self.cli(command, 2)['reason'], 'invalid_previous_pair')
+        self.assertTrue(extra.is_symlink())
+        extra.unlink()
+        for revision in (7, 8):
+            path, = (self.data / 'region-presets').glob(f'{revision:016d}-*.json')
+            previous = path.read_bytes()
+            path.write_bytes(previous.replace(b'Review', b'Edited'))
+            self.cli(command, 2)
+            path.write_bytes(previous)
+        self.assert_original()
+        self.assertEqual(self.server.received, [])
+
+    def test_refresh_fails_closed_during_measurement_and_publication(self):
+        command = self.refresh_args()
+        self.server.zone = self.answers(A=[])
+        self.assertEqual(self.cli(command, 1)['profile']['reason'], 'no_eligible_server')
+        self.assert_original()
+        self.server.zone = self.zone
+        with patch.object(dns_lab_refresh, '_exchange_operation', return_value=Mock(return_value=-1)):
+            self.assertEqual(self.cli(command, 2)['reason'], 'atomic_refresh_failed')
+            self.assert_original()
+        with patch.object(workspace_transfer, '_write_exclusive', side_effect=OSError):
+            self.assertEqual(self.cli(command, 2)['reason'], 'output_unwritable')
+            self.assert_original()
+        with region_presets._install_lock(self.data / 'region-presets', blocking=False):
+            self.assertEqual(self.cli(command, 2)['reason'], 'storage_error')
+            self.assert_original()
+        write = workspace_transfer._write_exclusive
+
+        def staged(change, reason):
+            def write_then_change(fd, stage, name, content, created):
+                write(fd, stage, name, content, created)
+                if name == 'lab-ca.pem':
+                    change()
+
+            with patch.object(workspace_transfer, '_write_exclusive', side_effect=write_then_change):
+                self.assertEqual(self.cli(command, 2)['reason'], reason)
+            self.assert_original()
+
+        staged(lambda: (self.folder / 'mihomo.json').write_bytes(self.before['mihomo.json']), 'pair_changed')
+        clock = [self.now]
+        with patch.object(region_presets, '_clock', side_effect=lambda now: clock[-1]):
+            staged(lambda: clock.append(self.now + 600), 'expired')
+        staged(lambda: self.install(9, 'doh', 'branch'), 'revision_changed')

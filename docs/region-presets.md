@@ -304,6 +304,15 @@ before publishing the measured pair in a new `DATA/dns-lab` folder.
 Installing, updating or expiring a preset never starts a client or changes
 files already exported.
 
+After reviewing a newer signed release, the owner can
+[refresh the existing pair](dns-lab.md#refresh-a-saved-regional-pair)
+with `dns-lab run-region` and `--refresh-desktop-pair PREVIOUS_REVISION DESKTOP_BINDING`
+in place of `--save-desktop-pair`. Keep the old revision and Desktop binding
+independently. The command verifies the old pair, requires fresh local
+approvals and tests the new loopback selection before exchanging both
+profiles together. This requires macOS or Linux with atomic directory exchange.
+The local and mirror watchers have no permission to refresh these files.
+
 ## Rollback protection
 
 Installations are serialized in the private `region-presets` subdirectory of

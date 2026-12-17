@@ -997,6 +997,10 @@ def _parser():
     region.add_argument('--region-key', required=True, metavar='HEX', help='trusted Ed25519 public key')
     region.add_argument('--region-revision', required=True, type=int, help='reviewed installed revision')
     region.add_argument('--confirm-region', action='store_true', help='approve the regional DNS reference for this run')
+    region.add_argument('--refresh-desktop-pair', nargs=2, action='append',
+                        metavar=('PREVIOUS_REVISION', 'DESKTOP_BINDING'),
+                        help='replace only the previously approved Desktop and Mihomo pair in DATA '
+                             'after checking a newer signed revision and the old gateway binding')
     region.add_argument('--local-profile', nargs=4, action='append', required=True,
                         metavar=('ID', 'INPUT', 'SELECTION', 'BINDING_SHA256'),
                         help='approved name, export, saved selection and independently retained binding (repeatable)')
