@@ -6,7 +6,7 @@ use crate::{confirm_pair, Command as Action, End, Revision, Role, Session, State
 
 struct Fixture(Vec<u8>);
 
-// Only the parent-death fixture passes a separate witness socket on stderr.
+// Tree fixtures pass a separate witness socket on stderr.
 // Signal entry into the actual child callback before the test kills its parent.
 fn witness(marker: u8, block: bool) {
     std::io::stderr().write_all(&[marker]).unwrap();
@@ -27,6 +27,12 @@ fn simulate(mode: &[u8], hang: &[u8], exit: &[u8]) {
 
 impl Runtime for Fixture {
     fn start(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
+        if snapshot.starts_with(b"lost-") || snapshot.starts_with(b"tree-") {
+            spawn_descendant("isolated_descendant_v1");
+            if snapshot == b"tree-crash" {
+                std::process::exit(19);
+            }
+        }
         if snapshot == b"lost-start" {
             witness(b'S', true);
         }
@@ -73,6 +79,11 @@ fn ordinary_user() -> bool {
 
 // The fixed worker argument selects just this test in the re-executed test
 // binary. Normal test discovery never reads stdin or enters the worker.
+#[test]
+fn vpn_helper_supervisor_v1() {
+    vpn_helper_worker_v1();
+}
+
 #[test]
 fn vpn_helper_worker_v1() {
     if is_worker() && serve_worker(Fixture(Vec::new())).is_err() {
@@ -219,6 +230,116 @@ fn process_owner_loss_interrupts_start_apply_and_stop_before_deadline() {
     }
 }
 
+// Each generation inherits the witness but gets a fresh stdin handshake.
+// Never rely on a sleep to guess whether the leaf process started.
+fn spawn_descendant(name: &str) {
+    let (mut probe, endpoint) = local_pair().unwrap();
+    probe
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .arg(name)
+        .env_clear()
+        .current_dir("/")
+        .stdin(Stdio::from(OwnedFd::from(endpoint)))
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+    thread::spawn(move || child.wait().unwrap());
+    let mut ready = [0];
+    probe.read_exact(&mut ready).unwrap();
+    assert_eq!(ready, [1]);
+}
+
+fn signal_ready(marker: u8) {
+    let mut parent = UnixStream::from(std::io::stdin().as_fd().try_clone_to_owned().unwrap());
+    witness(marker, false);
+    parent.write_all(&[1]).unwrap();
+    thread::sleep(Duration::from_secs(12));
+}
+
+#[test]
+fn isolated_leaf_v1() {
+    if std::env::args_os().skip(1).eq(["isolated_leaf_v1"]) {
+        signal_ready(b'L');
+    }
+}
+
+#[test]
+fn isolated_descendant_v1() {
+    if std::env::args_os().skip(1).eq(["isolated_descendant_v1"]) {
+        spawn_descendant("isolated_leaf_v1");
+        signal_ready(b'D');
+    }
+}
+
+#[test]
+fn process_missing_supervisor_confirmation_denies_cleanup_even_on_retry() {
+    if !ordinary_user() {
+        return;
+    }
+    // A missing control endpoint must fail before any worker is launched.
+    let (socket, worker) = local_pair().unwrap();
+    let (control, _peer) = local_pair().unwrap();
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .arg(SUPERVISOR)
+        .env_clear()
+        .current_dir("/")
+        .stdin(Stdio::from(OwnedFd::from(worker)))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    assert!(!child.wait().unwrap().success());
+    let mut runtime = ProcessRuntime::new(Duration::from_secs(2)).unwrap();
+    runtime.running = Some(Running {
+        child,
+        socket,
+        control,
+        terminating: false,
+    });
+    assert!(!runtime.alive());
+    assert_eq!(runtime.stop(), Err(Denied));
+    assert_eq!(runtime.stop(), Err(Denied));
+    assert!(runtime.running.is_some());
+}
+
+#[test]
+fn process_tree_cleanup_is_scoped_to_one_worker() {
+    if !ordinary_user() {
+        return;
+    }
+    let mut sibling = ProcessRuntime::new(Duration::from_secs(3)).unwrap();
+    sibling.start(b"unrelated").unwrap();
+    for mode in ["stop", "owner", "drop", "crash"] {
+        let (mut probe, endpoint) = local_pair().unwrap();
+        probe
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut runtime = ProcessRuntime::new(Duration::from_secs(3)).unwrap();
+        runtime.witness = Some(endpoint.into());
+        if mode == "crash" {
+            assert_eq!(runtime.start(b"tree-crash"), Err(Denied));
+            assert!(runtime.running.is_none());
+        } else {
+            runtime.start(b"tree-normal").unwrap();
+            match mode {
+                "stop" => runtime.stop().unwrap(),
+                "owner" => runtime.invoke(Operation::Stop, &mut || true).unwrap(),
+                "drop" => drop(runtime),
+                _ => unreachable!(),
+            }
+        }
+        let mut markers = [0; 2];
+        probe.read_exact(&mut markers).unwrap();
+        assert_eq!(&markers, b"LD");
+        assert_eq!(probe.read(&mut markers).unwrap(), 0, "{mode}");
+        sibling.apply_profile(b"unrelated").unwrap();
+    }
+    sibling.stop().unwrap();
+}
+
 // Run in an intermediate copy of this test binary. The test owns its Child
 // handle. The worker inherits a separate witness endpoint so the test can
 // observe the grandchild's exit without looking up or signalling its PID.
@@ -272,7 +393,7 @@ fn process_worker_exits_when_its_actual_parent_dies() {
             .stderr(Stdio::null())
             .spawn()
             .unwrap();
-        let mut marker = [0];
+        let mut marker = [0; 3];
         let ready = probe
             .write_all(&[phase])
             .and_then(|_| probe.read_exact(&mut marker));
@@ -282,13 +403,14 @@ fn process_worker_exits_when_its_actual_parent_dies() {
         killed.unwrap();
         assert!(!exit.success());
         ready.unwrap();
-        assert_eq!(marker, [phase]);
+        assert_eq!(marker, [b'L', b'D', phase]);
+        let mut marker = [0];
         if phase == b'I' {
             // A responsive worker must actually invoke cleanup before exiting.
             probe.read_exact(&mut marker).unwrap();
             assert_eq!(marker, [b'C']);
         }
-        // The last copy of the witness endpoint belongs to the worker.
+        // EOF requires the supervisor, worker and both descendants to exit.
         // Its hung callbacks take ten seconds; the four-second read cannot
         // succeed on natural return if parent-loss detection stops working.
         assert_eq!(probe.read(&mut marker).unwrap(), 0, "phase {phase}");

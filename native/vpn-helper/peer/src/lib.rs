@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! Kernel-reported peer UID of a connected local Unix stream.
+//! Kernel-reported peer UID and private worker process supervision.
 //!
-//! Integration interface (the only public items):
+//! Peer identity interface:
 //!
 //! ```text
 //! pub const SUPPORTED: bool;
@@ -16,7 +16,7 @@
 //!
 //! Why a separate crate: stable `UnixStream::peer_cred` is still unstable
 //! (E0658 on Rust 1.99.1), and the parent crate keeps `#![forbid(unsafe_code)]`.
-//! This seam holds the only `unsafe` blocks: one foreign call per platform,
+//! This seam holds the platform calls, including one UID lookup per platform,
 //! declared by hand from the system headers instead of depending on `libc`, so
 //! that a fresh build needs no network and no cached crates. Each declaration
 //! below was checked against the `libc` 0.2.189 definitions.
@@ -36,6 +36,8 @@
 #![warn(clippy::undocumented_unsafe_blocks)]
 
 use std::os::unix::net::UnixStream;
+
+pub mod group;
 
 /// Whether this build can ask the kernel for a peer UID at all.
 /// When `false`, [`peer_uid`] always returns `None`.
