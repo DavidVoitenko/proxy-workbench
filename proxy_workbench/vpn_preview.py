@@ -266,6 +266,10 @@ class Preview:
             raise VpnError('homeproxy_policy_not_representable')
         fields = {'action', 'selection', 'confirm', 'target', 'step', 'max_exits', 'max_bytes',
                   'include_credentials', 'confirm_credentials', 'confirm_nodes_only'}
+        if 'include_measurements' in body:
+            if type(body['include_measurements']) is not bool:
+                raise VpnError('invalid_request')
+            fields.add('include_measurements')
         step = body.get('step')
         if step == 'save':
             fields.update(('preview_token', 'confirm_export'))
@@ -290,6 +294,11 @@ class Preview:
                     pool, approved, max_exits=body['max_exits'], max_bytes=body['max_bytes'],
                     include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
                     target='homeproxy', confirm_nodes_only=body['confirm_nodes_only'])
+                if body.get('include_measurements'):
+                    from .router_profile_home import desktop_checks
+                    # The review proof covers the exact companion file too.
+                    # Neither file leaves the server until the confirmed save.
+                    rendered['measurements'] = desktop_checks(pool, rendered)
                 # Bind even omitted rows and vault replacements. Neither the
                 # approval state nor the preview response contains a password.
                 grants = [(grant.identity.hex(), grant.connection) for grant in pool._approved]

@@ -27,7 +27,8 @@ nodes only. It cannot carry routing, DNS, UDP, IPv6 or LAN policy.
    interface identifies the incompatible selections. Site restrictions,
    country assignments, application rules and a device traffic limit also
    block the transfer. Keep those protections in a compatible format.
-4. Confirm ownership. The router password option starts off and has its
+4. Confirm ownership. For [CLI ranking](#choose-the-best-measured-nodes),
+   also select **Prepare checks.json** before previewing. The router password option starts off and has its
    own plaintext confirmation. Acknowledge that you will manage router
    policy separately. Choose **Preview HomeProxy nodes**.
 5. Review the retained nodes in file order, excluded nodes and reason,
@@ -40,7 +41,12 @@ nodes only. It cannot carry routing, DNS, UDP, IPv6 or LAN policy.
    is `homeproxy-links.txt`. A browser without a save picker can download
    a password-free file after an additional warning. Credentials require
    a save picker or the private CLI export.
-7. In HomeProxy, open **Nodes → Import share links** and paste the lines
+7. If you requested the check results, choose **Save checks.json** now.
+   Use a new empty JSON file in a private folder. Changing the selection
+   or leaving the panel can dismiss this button. If you cancel the second
+   save, the links remain on disk. A browser without a save picker may
+   place each file in Downloads. Verify both files and their permissions.
+8. In HomeProxy, open **Nodes → Import share links** and paste the lines
    from the saved file. Review the node settings and separately configure
    routing, DNS, UDP, LAN and IPv6 restrictions before activating any node.
 
@@ -99,6 +105,8 @@ No HomeProxy installation or firmware was exercised for this mode.
 The CLI cannot establish provenance or freshness from a text file.
 Use only a recent Workbench personal export, with one canonical URI per
 line and no labels, comments, remote subscriptions or other additions.
+The only label exception is the exact numbered HomeProxy export paired
+with `--measurements` for [ranked refresh](#choose-the-best-measured-nodes).
 
 For a personal Clash file, use `--target homeproxy --input-format clash`
 with the same confirmations. Only the standard manual `Personal` group
@@ -193,10 +201,38 @@ refresh**. A count or byte limit that requires trimming multiple candidates
 without measurements returns `measurements_required`. For a one-time
 selection using saved Workbench results, use the VPN setup preview above.
 
-For automatic ranking your trusted local check process must supply a private
-UTF-8 JSON file in this format. Desktop links exports do not include this
-file. The example shows one result. Replace the placeholders and provide
-one result per input node in exact file order.
+**From VPN setup.** [Save both files](#save-homeproxy-links-directly-from-vpn-setup)
+from one review. Set the Desktop limits high enough to include **all**
+candidates. A trimmed Desktop file only has results for the retained nodes.
+Use a different path for the CLI output. For example, after saving four nodes
+in a private folder, restrict both input files to mode `0600` on POSIX and run
+
+```sh
+proxy-workbench router-profile --target homeproxy --input-format links \
+  --input homeproxy-links.txt --measurements checks.json \
+  --output ranked-links.txt --max-exits 2 \
+  --confirm-owner --confirm-nodes-only --preview-refresh
+```
+
+Follow the [refresh steps](#refresh-homeproxy-from-local-files) with these
+same paths and options for enable and refresh. Leave the numbered labels,
+line endings and order unchanged. Desktop binds the results to the exact
+file bytes and checks the measurements again on save. A changed check
+requires a new review. When rechecking the same set, you can replace only
+`checks.json` if the new links file is byte-identical to the approved input.
+
+The JSON contains a file digest and check statistics, without addresses,
+usernames or passwords. Keep it private even if you omitted credentials.
+It uses the retained history for the latest common check profile over
+the last seven days. The latest result for each current access revision
+must be an unambiguous recent pass, with a measured average latency.
+Desktop makes no new connections. If results are missing or incomparable,
+recheck the nodes with the same profile or clear **Prepare checks.json**
+to use the ordinary links export. Its trimming rules still apply.
+
+**From another trusted local check process.** You can also supply a private
+UTF-8 JSON file in this format. The example shows one result. Replace the
+placeholders and provide one result per input node in exact file order.
 
 ```json
 {
