@@ -103,14 +103,23 @@ def runner_tls(host, cert, key, ca, server_ca_sha256):
     return _tls(cert, key, ca, server_ca_sha256=server_ca_sha256)
 
 
+class FleetTLS:
+    """Validate the bind address, runner pins and TLS material before opening a cache."""
+
+    def __init__(self, host, cache, cert, key, ca, clients):
+        ip = _address(host)
+        self.host = host
+        self.clients = _clients(host, clients)
+        self.context = _tls(cert, key, ca, cache=cache, ip=ip)
+
+
 class FleetServer(BoundedLocalHTTPServer):
     """Check the socket peer before scheduling TLS, then pin its verified leaf."""
 
-    def __init__(self, address, handler, cache, cert, key, ca, clients):
-        ip = _address(address[0])
-        self.clients = _clients(address[0], clients)
-        self.tls = _tls(cert, key, ca, cache=cache, ip=ip)
-        super().__init__(address, handler)
+    def __init__(self, fleet, port, handler):
+        self.clients = fleet.clients
+        self.tls = fleet.context
+        super().__init__((fleet.host, port), handler)
 
     def server_bind(self):
         # HTTPServer would perform a reverse lookup on a non-loopback bind.
