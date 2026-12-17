@@ -1256,6 +1256,10 @@ class PersonalDesk:
                             self.progress['retry_at'] = limiter.backoff['next_attempt_at']
                     if status in ('target_unavailable', 'network_down', 'network_uncertain'):
                         self.progress['error'] = status
+                        if status == 'network_down' and limiter.backoff.get('local_resource'):
+                            self.progress['local_resource'] = limiter.backoff['local_resource']
+                        else:
+                            self.progress.pop('local_resource', None)
                         if limiter.backoff:
                             # No receipt is committed during service backoff.
                             if reference is not None:

@@ -117,8 +117,8 @@ def require_handoff(store, job, saved):
             raise jobs.Validation('private search allowance changed')
 
 
-def previous(wb, key, args, binding, limits, now, deadline):
-    """Verify every full queue before skipping its prefix of the approved collection."""
+def previous(wb, key, args, binding, limits, now, deadline, *, verified_prefix=None):
+    """Reuse queue seals only for a prefix verified in this exact snapshot."""
     store = wb.jobs()
     try:
         job = store.job(key)
@@ -138,13 +138,19 @@ def previous(wb, key, args, binding, limits, now, deadline):
                     raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
                 if queue.state != 'succeeded' or store.unfinished(queue.id):
                     raise conflict()
-                rows = wb.conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
-                                          FROM job_item WHERE job_id=? ORDER BY rowid""", (queue.id,))
-                digest, size = jobs._digest_rows('run', queue.scope, (tuple(row) for row in rows))
-                if digest != queue.input_digest or size != limits['max_items']:
-                    raise conflict()
-                offset += size
+                # Each verified predecessor was full. Only its ordered inputs
+                # are fixed. Always yield it for a fresh admission decision.
+                offset += limits['max_items']
+                if verified_prefix is None:
+                    rows = wb.conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
+                                              FROM job_item WHERE job_id=? ORDER BY rowid""", (queue.id,))
+                    rows.row_factory = None
+                    digest, size = jobs._digest_rows('run', queue.scope, rows)
+                    if digest != queue.input_digest or size != limits['max_items']:
+                        raise conflict()
                 yield queue
+            if verified_prefix is not None and offset != verified_prefix:
+                raise conflict()
 
         items = collection_find._results(wb, store._conn, job, now=now, history=verified(), want=args.want)['items']
         if len(items) >= args.want:

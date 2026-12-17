@@ -360,6 +360,10 @@ def _history(cache, public, version, stage=None):
     for path in cache.iterdir():
         if path.name == '.lock' or path == stage:
             continue
+        if re.fullmatch(r'\.pwb-kit-[0-9a-f]{32}', path.name):
+            # A killed downloader can leave a private stage. Never read or promote it.
+            dist._safe(path.lstat(), directory=True)
+            continue
         _require(re.fullmatch('v[1-9][0-9]{0,14}', path.name), 'invalid_cache')
         dist._safe(path.lstat(), directory=True)
         highest = max(highest, int(path.name[1:]))
@@ -369,7 +373,7 @@ def _history(cache, public, version, stage=None):
     return highest
 
 
-def _fetch(args):
+def _fetch(args, *, required=()):
     sources = dist._sources(args.mirror)
     _require('github' not in sources, 'invalid_mirrors')
     cache = dist._local(args.cache)
@@ -387,6 +391,8 @@ def _fetch(args):
             kit._write_new(root / _SIGNATURE, mirrors.get(_SIGNATURE, 64), stage)
             doc = _catalog(root, public, args.version)
             _confirm(doc, args.confirm_sha256)
+            for kind in required:
+                _require(kind in doc['assets'], kind + '_unavailable')
             for kind, pin in doc['assets'].items():
                 name = _asset_name(kind)
                 raw = mirrors.get(name, pin['size'])
@@ -401,9 +407,10 @@ def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
     parser.set_defaults(preview=False, confirm_sha256=None)
     commands = parser.add_subparsers(dest='command', required=True)
-    for action in ('create', 'verify', 'fetch', 'restore-geoip'):
+    for action in ('create', 'verify', 'fetch', 'restore-geoip', 'update-bundles'):
         cmd = commands.add_parser(action, allow_abbrev=False)
-        cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
+        if action != 'update-bundles':
+            cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
         cmd.add_argument('--version', type=_version, required=True, help='exact positive release number')
         if action != 'create':
             cmd.add_argument('--confirm-sha256', help='require this exact catalog_sha256 (64 lowercase hex digits)')
@@ -434,6 +441,14 @@ def _parser():
                                       help='use restore_sha256 from previewing the previous signed bundles')
             cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
             cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
+        elif action == 'update-bundles':
+            cmd.add_argument('--data', type=Path, required=True, help='Workbench folder with asset-publisher.pub')
+            cmd.add_argument('--mirror', action='append',
+                             help='with --preview, fetch if missing from gcs:BUCKET or s3:BUCKET')
+            choice = cmd.add_mutually_exclusive_group(required=True)
+            choice.add_argument('--preview', action='store_true', help='review both bundles with --confirm-sha256')
+            choice.add_argument('--select-bundles', metavar='SHA256',
+                                help='offline activation with select_sha256 from the reviewed pair')
         elif action == 'restore-geoip':
             cmd.add_argument('--data', type=Path, required=True, help='existing Workbench data folder')
             choice = cmd.add_mutually_exclusive_group(required=True)
@@ -478,6 +493,9 @@ def main(argv=None):
         with kit._errors('file_unavailable'):
             if args.command == 'create':
                 result = _create(args)
+            elif args.command == 'update-bundles':
+                from . import asset_catalog_bundles
+                result = asset_catalog_bundles.update(args)
             elif args.command == 'restore-geoip':
                 from . import asset_catalog_geoip
                 _require(args.confirm_sha256 is not None, 'catalog_pin_required')

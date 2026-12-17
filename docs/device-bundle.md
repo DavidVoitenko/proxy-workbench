@@ -214,9 +214,11 @@ also covers checker paths, executable digests, results, approved minima
 and the server snapshot's path and exact bytes when supplied. With
 `--server-data` it also covers the active executable path, SHA-256,
 verified release and generated snapshot. Workbench repeats the checks
-before writing. The exporter stages the files privately
-and reads both the input and any server snapshot again before publishing.
-If either changes, repeat the preview. It refuses to replace an existing
+before writing. After staging the files privately, Workbench probes
+the pinned clients for the selected profiles again without giving them a
+profile. It checks the versions, the active server core when selected,
+the original input and any server snapshot before publishing.
+If any check fails or the files change, repeat the preview. It refuses to replace an existing
 destination.
 Keep both the original and the new files private. On POSIX, the input
 must belong to the current user with no group or other permissions. The
@@ -314,6 +316,48 @@ exact sing-box version requirement still applies when creating a bundle.
 
 This is an offline compatibility check. It cannot confirm device import,
 live access, DNS behavior or permission to continue using a profile.
+
+## Reissue a checked bundle
+
+To give your devices a new copy after an upgrade, add
+`--reissue DIRECTORY` to a [saved bundle check](#recheck-a-saved-bundle).
+Use a new directory outside the original bundle. Leave out `--output` and
+`--with-manifest`. A reissue always includes the current `server.json`
+and a new `bundle.json`. The original folder stays intact.
+
+For example, to check both clients against the installed core, run
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck ./checked-devices --manifest-sha256 "$MANIFEST_SHA256" \
+  --server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.11.0 \
+  --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.0 1.14.0 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-owner --reissue ./updated-devices
+```
+
+You can also use `--server-requirements` as in the
+[two-client snapshot example](#check-several-saved-profiles-with-a-server-snapshot).
+For files containing credentials, add `--confirm-credentials` to both runs.
+Workbench preserves the checked profile bytes, including any logins.
+
+Every saved target must pass. An incompatible or unverified client blocks
+the entire reissue. Review the installed versions and proposed filenames.
+Save the preview's `manifest_sha256` separately for the **new** bundle.
+Repeat the same command with `--confirm "$CONFIRMATION"` using the preview's
+`confirmation` value. Keep the **original** manifest digest on this command.
+Approval covers the original manifest and directory, destination, pinned
+executables, results, policy and exact output. Workbench checks the
+profiles again and verifies the versions and files before publishing
+the directory. A failed check leaves no partial bundle at the destination.
+
+If sing-box advanced to 1.15.0, use the original label `sing-box@1.14.0`
+for both runs above. The new bundle contains `sing-box-1.15.0.json` and
+uses `sing-box@1.15.0` for future checks. The new installed releases
+become the minimum versions for those checks. If two saved profiles
+would get the same filename, `duplicate_client` stops the reissue.
+Use distinct releases or create a fresh bundle from the source export.
 
 ## Compatibility boundaries
 

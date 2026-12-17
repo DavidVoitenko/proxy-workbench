@@ -243,6 +243,10 @@ def _compare(desk, storage, differences=None):
                         elif access.secret_ref and not hmac.compare_digest(
                                 item.password.encode('utf-8'), saved.password.encode('utf-8')):
                             category = 'changed'
+                            # Keychain contents can change without a SQLite revision bump.
+                            # Only the keyed, preview-specific proof leaves the desk.
+                            proof.update(json.dumps([access.secret_ref, saved.username, saved.password,
+                                                     item.password]).encode('ascii'))
                             if differences is not None:
                                 differences[line] = dict(id=row['id'], revision=row['revision'], storage=storage)
                         else:
@@ -360,6 +364,112 @@ def _rotate(desk, payload):
     return dict(changed=1, line=payload['line'])
 
 
+def _rotation_plan(desk, payload):
+    """Pin the exact file rows and current saved accounts before asking for confirmation."""
+    if desk.closed:
+        raise personal.PersonalError('unavailable')
+    if desk.running or desk.sync.busy:
+        raise personal.PersonalError('busy')
+    lines = payload['lines']
+    differences = {}
+    _verify(desk, payload, differences)
+    if any(n not in differences for n in lines):
+        raise personal.PersonalError('preview_expired')
+    ids = [differences[n]['id'] for n in lines]
+    expected = [[payload['storage'], differences[n]['revision']] for n in lines]
+    selected = desk._selected(dict(ids=ids, expected_accesses=expected))
+    if desk.listener and desk.listener.access_id in ids:
+        raise personal.PersonalError('disconnect_first')
+    if any(row.get('managed') for row in selected):
+        raise personal.PersonalError('provider_conflict')
+    if any(not row['auth'] or row['provider'] != 'Scrapoxy' for row in selected):
+        raise personal.PersonalError('invalid_selection')
+    proof = hmac.new(desk.ticket[0].encode('ascii'), b'scrapoxy-rotation-v1\0', 'sha256')
+    proof.update(payload['comparison'].encode('ascii'))
+    keys = ('id', 'revision', 'proxy', 'note', 'expires', 'limit_mb', 'status', 'checked_at', 'latency_ms', 'country')
+    for line, row in zip(lines, selected, strict=True):
+        proof.update(json.dumps([line, *(row[k] for k in keys)]).encode('ascii'))
+    return proof.hexdigest(), selected
+
+
+def _rotate_batch(desk, payload):
+    """Switch all references at one commit. Never overwrite a live keychain item in place."""
+    from . import provider_sync
+
+    storage = payload['storage']
+    # A rejected request must not create even an empty system store.
+    if storage not in desk._db:
+        raise personal.PersonalError('preview_expired')
+    store = desk._store(storage)
+    conn, vault = store.conn, store.vault
+    entries = dict(zip(desk.scrapoxy_lines, desk.ticket[2], strict=True))
+    lines = payload['lines']
+    refs = [vaults.new_reference() for _ in lines]
+    if storage == 'system':
+        # Reuse the private store's durable cleanup queue. OS vaults cannot
+        # enumerate abandoned writes after a crash. Verify before any writes,
+        # then recheck under the writer lock after recording this intent.
+        if not hmac.compare_digest(_rotation_plan(desk, payload)[0], payload['rotation']):
+            raise personal.PersonalError('preview_expired')
+        provider_sync._setup(conn)
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.executemany('INSERT INTO provider_cleanup VALUES(?)', ((ref,) for ref in refs))
+            stamp = provider_sync._stamp(conn)
+    old = []
+    committed = False
+    try:
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if storage == 'system' and provider_sync._stamp(conn) != stamp:
+                raise personal.PersonalError('preview_expired')
+            proof, selected = _rotation_plan(desk, payload)
+            if not hmac.compare_digest(proof, payload['rotation']):
+                raise personal.PersonalError('preview_expired')
+            for line, row, ref in zip(lines, selected, refs, strict=True):
+                access = desk._access(store, row)
+                entry = entries[line]
+                current = vault.get(access.secret_ref)
+                if current.username != entry.username or current.revision != row['revision']:
+                    raise personal.PersonalError('preview_expired')
+                old.append(access.secret_ref)
+                vault.stage(ref, vaults.SecretPayload(
+                    entry.username, entry.password, vaults.make_verifier(entry.password),
+                    revision=current.revision + 1, previous_verifier=current.verifier))
+                vault.mark_ready(ref)
+            # Other applications can edit the OS store while fresh references
+            # are being staged. Re-read the original bindings before switching.
+            if storage == 'system':
+                _verify(desk, payload)
+            now = time.time()
+            for row, previous, ref in zip(selected, old, refs, strict=True):
+                revision = row['revision'] + 1
+                moved = conn.execute(
+                    'UPDATE accesses SET secret_ref=?,access_revision=?,rotated_at=? '
+                    'WHERE id=? AND secret_ref=? AND access_revision=?',
+                    (ref, revision, now, row['id'], previous, row['revision']))
+                reset = conn.execute(
+                    "UPDATE personal SET revision=?,status='unchecked',checked_at=NULL,latency_ms=NULL,country=NULL "
+                    "WHERE id=? AND revision=? AND provider='Scrapoxy'", (revision, row['id'], row['revision']))
+                if moved.rowcount != 1 or reset.rowcount != 1:
+                    raise personal.PersonalError('preview_expired')
+            if storage == 'system':
+                conn.executemany('DELETE FROM provider_cleanup WHERE ref=?', ((ref,) for ref in refs))
+                conn.executemany('INSERT INTO provider_cleanup VALUES(?)', ((ref,) for ref in old))
+            if time.monotonic() >= desk.ticket[1]:
+                raise personal.PersonalError('preview_expired')
+        committed = True
+    finally:
+        if storage == 'system':
+            provider_sync._cleanup(store)
+        else:
+            for ref in old if committed else refs:
+                vault.delete(ref)
+    if storage == 'file':
+        desk._save_file()
+    return dict(changed=len(lines), lines=lines)
+
+
 def handler(app, payload):
     """Owner-only POST. Only a fixed summary and a short-lived receipt leave the desk."""
     if type(payload) is not dict:
@@ -372,6 +482,20 @@ def handler(app, payload):
             raise personal.PersonalError('invalid_request')
         if payload['confirm'] is not True:
             raise personal.PersonalError('confirmation_required')
+    elif action in ('review-rotation', 'rotate-batch'):
+        fields = {'action', 'ticket', 'storage', 'comparison', 'lines'}
+        if action == 'rotate-batch':
+            fields.update(('rotation', 'confirm'))
+        lines = payload.get('lines')
+        if (payload.keys() != fields or payload['storage'] not in ('session', 'system', 'file')
+                or type(lines) is not list or not 1 <= len(lines) <= personal.MAX_ROWS
+                or any(type(n) is not int or n < 1 for n in lines) or len(set(lines)) != len(lines)):
+            raise personal.PersonalError('invalid_request')
+        if action == 'rotate-batch':
+            if payload['confirm'] is not True:
+                raise personal.PersonalError('confirmation_required')
+            if type(payload['rotation']) is not str or not re.fullmatch('[a-f0-9]{64}', payload['rotation']):
+                raise personal.PersonalError('invalid_request')
     elif action in ('compare', 'import'):
         fields = {'action', 'ticket', 'storage'}
         if action == 'compare' and payload.get('include_lines') is True:
@@ -409,6 +533,11 @@ def handler(app, payload):
                 return desk.handle('discard', dict(ticket=native))
             if time.monotonic() >= desk.ticket[1]:
                 raise personal.PersonalError('preview_expired')
+            if action == 'review-rotation':
+                rotation, _ = _rotation_plan(desk, payload)
+                return dict(lines=payload['lines'], rotation=rotation)
+            if action == 'rotate-batch':
+                return _rotate_batch(desk, payload)
             if action == 'compare':
                 differences = {} if payload.get('include_lines') else None
                 result = _compare(desk, payload['storage'], differences)

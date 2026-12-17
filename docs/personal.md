@@ -68,10 +68,12 @@ The file contains the private index, notes, credentials and any linked provider 
 
 ## Import a provider list
 
-1. Open **Sources → Providers**. Select Webshare, Proxy-Cheap or Proxy-Seller and choose where to store the account. Enter the API key. Proxy-Cheap also requires the API secret. **Preview list** retrieves the list without checking individual proxies.
+1. Open **Sources → Providers**. Select Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential and choose where to store the account. Enter the API key. Proxy-Cheap also requires the API secret. **Preview list** retrieves the list without checking individual proxies.
 2. Review the counts and select **Connect and import** within two minutes. Existing logins from other providers and manual entries are protected.
 3. Refresh manually or enable hourly sync. Each provider has its own setting. A reduction in list size needs manual approval. Proxy-Cheap and Proxy-Seller also require approval if an ID disappears and a different ID replaces it. The previous list stays available on a provider failure. Stop the private gateway before replacing its login.
 4. **Disconnect account** removes the selected provider credential and keeps the remaining rows as manual entries. If deletion is pending, unlock the OS vault and retry cleanup. Encrypted entries only sync while the file is open.
+
+For [Decodo Residential](provider-adapters.md#decodo-residential), also enter the proxy username and password. Sync checks that the account is active and displays its latest traffic figures. Check authentication separately in **My proxies**.
 
 Proxy-Seller sends the API key in the HTTPS path. The provider may log it. You can also import saved JSON without providing a key.
 

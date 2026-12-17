@@ -10,11 +10,12 @@ import sqlite3
 import threading
 import time
 
-from . import db, personal, provider_lists, provider_sync_pages, providers, secrets as vaults
+from . import db, personal, provider_decodo, provider_lists, provider_sync_pages, providers, secrets as vaults
 
 
 SOURCE = 'webshare'
-LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller'}
+LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller',
+          'decodo': 'Decodo'}
 INTERVAL = 3600
 DEFAULT_MINUTES = INTERVAL // 60
 MIN_MINUTES = 15
@@ -23,6 +24,7 @@ STORES = ('session', 'system', 'file')
 _RETRY_CODES = frozenset({'provider_unavailable', 'provider_rate', 'provider_format', 'provider_limit', 'provider_empty'})
 _FETCH_CODES = frozenset({
     'provider_format', 'provider_key', 'provider_limit', 'provider_empty', 'provider_rate',
+    'decodo_unavailable', 'decodo_exhausted',
     'provider_unavailable', 'provider_conflict', 'invalid_credentials', 'vault_unavailable',
     'preview_expired', 'disconnect_first', 'busy', 'unavailable', 'provider_reduced',
 })
@@ -187,6 +189,7 @@ class _Plan:
     remove: list = field(default_factory=list)
     skipped: int = 0
     replacement_review: str | None = None
+    usage_gb: tuple[float, float | None] | None = None
 
     def summary(self):
         replaced = sum(bool(old) for _, old in self.create)
@@ -284,6 +287,14 @@ def _plan(store, rows, source=SOURCE):
     if set(by_key) != set(old):
         raise personal.PersonalError('provider_conflict')
     plan = _Plan()
+    if source == 'decodo':
+        if len(rows) != 1 or rows[0].usage_gb is None:
+            raise personal.PersonalError('provider_format')
+        if by_key and set(by_key) != set(incoming):
+            # A deleted login can be recreated with the same spelling.
+            # Do not silently link the old password to a new sub-user.
+            raise personal.PersonalError('provider_conflict')
+        plan.usage_gb = rows[0].usage_gb
     for row in rows:
         prior = old.get(row.identity)
         if row.entry.key in manual:
@@ -346,6 +357,14 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
                              (now, next_sync, source))
                 if _has_reviews(conn):
                     conn.execute('DELETE FROM provider_review WHERE source=?', (source,))
+            if plan.usage_gb is not None:
+                # The last successful reading shares the account transaction.
+                # No name, credential, provider ID or response is persisted here.
+                conn.execute("""CREATE TABLE IF NOT EXISTS provider_usage_snapshot(
+                    source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
+                    used_gb REAL NOT NULL, limit_gb REAL)""")
+                conn.execute('INSERT OR REPLACE INTO provider_usage_snapshot VALUES(?,?,?)',
+                             (source, *plan.usage_gb))
             if plan.countries:
                 conn.executemany('UPDATE provider_link SET provider_country=? WHERE row_key=?', plan.countries)
             if not plan.create and not plan.remove:
@@ -602,6 +621,12 @@ class Sync:
                     status['error'] = ''
                 else:
                     status['rate_limited_until'] = until
+            if source == 'decodo' and conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_usage_snapshot'").fetchone():
+                usage = conn.execute('SELECT used_gb,limit_gb FROM provider_usage_snapshot WHERE source=?',
+                                     (source,)).fetchone()
+                if usage:
+                    status['usage_gb'] = dict(used=usage[0], limit=usage[1])
             self._show_progress(status, account['ref'])
         return status
 
@@ -872,8 +897,8 @@ class Sync:
                     if payload.username != source or not payload.matches(payload.password):
                         raise personal.PersonalError('provider_conflict')
                     key = payload.password
-                # Proxy-Cheap's API secret follows its key on a separate line.
-                api_key = key.partition('\n')[0] if source == 'proxycheap' else key
+                # Share the hold across proxy logins using the same API key.
+                api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo') else key
                 pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
                 now = time.time()
                 self._pauses = {k: pause for k, pause in self._pauses.items() if pause[0] > now}
@@ -895,7 +920,8 @@ class Sync:
                     pages = self._begin_pages(storage, store, account, payload, pause_key[1])
             # Do not keep the GUI lock while waiting for an external service.
             options = {'transport': self.transport}
-            if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller):
+            if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
+                           provider_decodo.decodo):
                 options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
                                                 or (pages is not None and pages.cancel.is_set()))
             if pages:
@@ -1123,12 +1149,18 @@ class Sync:
             if not isinstance(body.get('key'), str):
                 raise personal.PersonalError('provider_key')
             key = body['key']
-            if source == 'proxycheap':
+            if source == 'decodo':
+                if set(body) != {'storage', 'source', 'key', 'username', 'secret'}:
+                    raise personal.PersonalError('invalid_request')
+                key = provider_decodo.credentials(key, body['username'], body['secret'])
+            elif 'username' in body:
+                raise personal.PersonalError('invalid_request')
+            elif source == 'proxycheap':
                 key = provider_lists.credentials(key, body.get('secret'))
             elif 'secret' in body:
                 raise personal.PersonalError('invalid_request')
             return self._fetch(storage, key, source=source)
-        if 'key' in body or 'secret' in body:
+        if 'key' in body or 'secret' in body or 'username' in body:
             # Confirmation consumes exactly the key bound to its ticket.
             if action in ('provider-connect', 'provider-apply'):
                 with self.desk.lock:

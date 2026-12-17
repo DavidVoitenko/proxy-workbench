@@ -186,7 +186,8 @@ compiled filter and a region table containing DE.
 Use a [source bundle](source-bundle.md), a [check bundle](check-bundle.md)
 or both from one release you control. The selection applies only where
 you pass `@signed`. Other commands and Desktop keep their existing sources
-and profiles. Selection and rollback work offline.
+and profiles. Selection and rollback work offline. For a release that must
+include both files, use [update-bundles](#update-both-bundles-together).
 
 1. Set `DATA` to an existing Workbench data directory. Use the same
    [protected key and cache locations](#install-or-restore-geoip-in-desktop)
@@ -242,6 +243,48 @@ and files again. A missing kind, expired release or changed bytes stop the
 operation. There is no automatic fallback to other sources or targets.
 `@signed` reserves the exact argument. Use `./@signed` for an ordinary
 local file with that name.
+
+### Update both bundles together
+
+Use `update-bundles` to install or replace **both** `@signed` bundles in
+one operation. Set `DATA` and obtain the key, version and manifest hash as
+in step 1 above. The command uses `$DATA/asset-publisher.pub` and
+`$DATA/signed-assets/v8` for version 8.
+
+1. Preview the exact release. Omit both `--mirror` options for offline
+   review. With approved mirrors, preview downloads the complete release
+   only if its folder is missing. A damaged local copy blocks the update.
+   Preview leaves the active selection unchanged.
+
+   ```sh
+   proxy-workbench asset-catalog update-bundles --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --preview \
+     --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket
+   ```
+
+2. Check `bundle_selection_planned`, `current`, publisher, expiry, counts
+   and the local addresses and rules. For each file, `bundle_changes` shows
+   the SHA-256 declared by the old signed manifest (`before`, or `null`
+   for a new file) and the verified candidate (`after`). Keep the previous
+   signed manifest available even if it has expired. Copy `select_sha256`
+   from this review into `SELECT_SHA256`.
+
+   ```sh
+   proxy-workbench asset-catalog update-bundles --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --select-bundles "$SELECT_SHA256"
+   ```
+
+3. Expect `bundles_selected`. Confirmation works offline and rechecks the
+   release and current selection before changing one selection file
+   atomically. Save the report for [rollback](#roll-back-a-bundle-selection).
+   Use `@signed` as in steps 3 and 4 above.
+
+After an interruption, repeat the same preview. A fresh download ignores
+private, unfinished staging folders. A cached release is verified again.
+`bundles_current` means the exact pair is already active. Otherwise review
+the plan again before confirming. For `install_plan_mismatch`, check who
+changed the selection and repeat the preview. Never combine approval
+hashes from different releases or workspaces.
 
 ### Roll back a bundle selection
 

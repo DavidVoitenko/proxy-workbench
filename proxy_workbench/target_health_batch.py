@@ -4,6 +4,7 @@ import re
 import time
 
 from . import db, http_outcomes, local_failures, target_health as health, target_health_history as history
+from . import target_health_connectivity as connectivity
 from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, snapshot_network
 
 
@@ -94,7 +95,9 @@ def _signals(row, reports, pair, targets):
 
 
 class _Window:
-    def __init__(self, start, targets):
+    def __init__(self, start, targets, *, peers=False):
+        self.peers = peers
+        self.blocker = None
         self.start = self.end = start
         self.hosts = set()
         self.capped = False
@@ -128,6 +131,10 @@ class _Window:
         if host is None:
             raise ValueError
         signals, paired = _signals(row, reports, pair, config['targets'])
+        if self.peers and not self.blocker and paired in ('device_network', 'passed'):
+            expected = 'passed' if paired == 'passed' else 'connection'
+            if set(signals) == {expected}:
+                self.blocker = connectivity.blocker(row, pair['control'], paired == 'passed', config['targets'])
         self.pairs[paired or ('unusable' if record[6] is not None else 'missing')] += 1
         for counts, signal, report, reads in zip(self.counts, signals, reports, self.reads):
             counts[signal] += 1
@@ -277,7 +284,7 @@ def _peers(conn, scope, config, now, row, at, direct):
             break
         elif at - start <= TARGET_OUTAGE_WINDOW_S:
             if window is None:
-                window = _Window(start, config['targets'])
+                window = _Window(start, config['targets'], peers=True)
             endpoint = window.measure(conn, position, seq, measured, scope, config, now)
             if endpoint == row['endpoint_id']:
                 selected = position
@@ -310,17 +317,18 @@ def _peers(conn, scope, config, now, row, at, direct):
         signal = 'insufficient_evidence'
     else:
         signal = 'unconfirmed'
-    return dict(detail, signal=signal), window.start, max(window.end, direct)
+    return dict(detail, signal=signal), window.start, max(window.end, direct or at), window.blocker
 
 
 def recovery(conn, scope, config, now, records, origin):
     """Count corroborated episodes separately. Only unanimous passes close them."""
-    comparisons, intervals, times = [], [], []
+    comparisons, intervals, times, blockers = [], [], [], []
     for index, (key, row, at, direct) in enumerate(records):
         if row is None:
-            detail, start, end = dict(signal='unavailable', finding='unknown'), at, at
+            detail, start, end, blocker = dict(signal='unavailable', finding='unknown'), at, at, None
         else:
-            detail, start, end = _peers(conn, dict(scope, job_id=key), config, now, row, at, direct)
+            detail, start, end, blocker = _peers(conn, dict(scope, job_id=key), config, now, row, at, direct)
+        blockers.append(blocker)
         comparisons.append(detail)
         intervals.append((start, end, index))
         times.append(at - origin)
@@ -338,4 +346,6 @@ def recovery(conn, scope, config, now, records, origin):
     failures = dict(target=_GATEWAYS, path={'connection'}, device_network={'device_network'})
     causes = {cause: health._events(windows, values, timed=True, cause=cause)
               for cause, values in failures.items()}
-    return dict(comparisons=comparisons, windows=windows, causes=causes)
+    direct_times = [direct for _, _, _, direct in records]
+    return dict(comparisons=comparisons, windows=windows, causes=causes,
+                connectivity=connectivity.timeline(windows, blockers, direct_times, TARGET_OUTAGE_WINDOW_S))

@@ -5,10 +5,12 @@ trusted machine. Workbench keeps the upstream password. The exported
 [changedetection.io proxy list](https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration)
 contains one fixed HTTP loopback endpoint. It contains no upstream addresses,
 credentials, watched pages or direct fallback. A monitor still needs to
-select that entry for each watch. For a single static page with no UI or scheduler,
+select that entry for each watch. For static pages with no UI or scheduler,
 verify the listener and choose [Crawl4AI](#crawl4ai) or [Firecrawl](#firecrawl).
 For a repeating job, either converter can [compare with the last successful
 check](#compare-with-the-last-successful-check) in a private local directory.
+To check two to five approved pages on one host, use a
+[page set](#check-several-pages-on-one-host).
 
 ## Verify the listener
 
@@ -62,7 +64,7 @@ There is no switch to a manually supplied port or direct request.
 
 For a page check, first prepare [Crawl4AI](#crawl4ai) or [Firecrawl](#firecrawl)
 and publish the [owner marker](#compare-one-page). Set `page` to that HTTPS
-URL and `marker` to its public marker. Run one check per invocation.
+URL and `marker` to its public marker. This example checks one page.
 
 ```python
 result = run_monitor("--firecrawl", page, "--owner-meta", marker)
@@ -257,7 +259,7 @@ up to 256 KiB within ten seconds is eligible. Errors stop the command with
 a nonzero exit code. This includes redirects, a missing or mismatched
 marker, detected verification forms, failed conversion and an unavailable
 worker. Never treat errors as an unchanged page. Stop on service refusals
-or rate limits. Each invocation makes at most one page request, without
+or rate limits. Each listed page gets at most one request, without
 retries, direct fallback, linked resources or an automatic schedule.
 `--reuse-seconds` is for changedetection.io only.
 
@@ -265,7 +267,7 @@ retries, direct fallback, linked resources or an automatic schedule.
 
 Use the [Firecrawl HTML-to-Markdown library](https://github.com/firecrawl/html-to-markdown/tree/1af9901a5d61)
 locally on Linux. The worker uses the [converter and plugins from Firecrawl v2.10](https://github.com/firecrawl/firecrawl/tree/v2.10/apps/api/sharedLibs/go-html-to-md).
-Workbench handles the single HTTPS request through the checked personal port
+Workbench handles each HTTPS request through the checked personal port
 and verifies the owner marker before sending HTML to the worker on stdin.
 The worker runs with networking disabled. No API key, Firecrawl server,
 browser or `PROXY_SERVER` setting is needed.
@@ -363,9 +365,58 @@ The command never changes the route or repeats a refused request. A failed
 fetch, conversion or replacement leaves the previous fingerprint in place.
 Stop the job before restarting the gateway and verify its port again.
 
+## Check several pages on one host
+
+Use this mode for a small fixed set of pages you operate. Choose either
+local converter and publish the same [public marker](#compare-one-page)
+on each page. Verify the personal port and list the exact approved HTTPS
+URLs. Add `--also-page` once for each additional URL, up to four times.
+All pages must have the same hostname and use the default HTTPS port.
+A different subdomain, a duplicate URL or a query string stops the run
+before the first request. Use `--state-dir` with a fresh private directory for this set.
+The single-digest `--baseline` option does not apply.
+
+Create the directory once, then run the check with the same directory
+each time. Replace the example host, paths and public marker.
+
+```sh
+mkdir -m 700 "$HOME/service-watch"
+```
+
+```sh
+owner='status.example.com'
+marker='replace-with-your-public-marker'
+python -m proxy_workbench change-monitor --personal-port "$personal_port" \
+  --confirm-personal --confirm-owner "$owner" --owner-meta "$marker" \
+  --firecrawl 'https://status.example.com/health' \
+  --also-page 'https://status.example.com/maintenance' \
+  --also-page 'https://status.example.com/releases' \
+  --state-dir "$HOME/service-watch"
+```
+
+For Crawl4AI, replace `--firecrawl` with `--crawl4ai`. From a trusted
+[Desktop session](#select-the-approved-port-through-desktop), pass the
+same page options to `run_monitor` with a separate private directory.
+
+Workbench checks the list in order. It waits one second after each successful
+conversion before checking the listener for the next page. Every GET uses
+the original port. Desktop mode rechecks the original approval before each
+GET, after the response and after conversion. The first failure stops the
+run, including redirects, rate limits and marker mismatches. Remaining
+pages are skipped and all previous fingerprints stay in place.
+
+On success, `pages` contains one `markdown_sha256` and `changed` pair per
+URL in command order. No URLs appear in the report. On the first run,
+all change flags are null. Later, the top-level `changed` is true and the
+command exits with code 3 if any page changed. Otherwise it returns false
+and exits with code 0. Match the results to the command order, even after
+reordering pages. The private `markdown.sha256` file holds one record per
+URL, updated together after the entire set succeeds. Reordering preserves
+the comparisons. Adding, removing or replacing a URL needs a new directory.
+
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183 tests.test_change_monitor193`
+`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183 tests.test_change_monitor193 tests.test_monitor196`
 checks file contents, permissions, refusal of unsafe destinations and CLI
 preparation against a live loopback personal listener. The Crawl4AI tests
 exercise an actual HTTPX CONNECT refusal on loopback, use synthetic responses
@@ -381,6 +432,9 @@ The Desktop tests use the actual owner HTTP handler with synthetic access
 selection, a non-forwarding loopback TLS service and a substitute worker.
 They check both converters, rejection before CONNECT, changes after the GET
 and conversion, private exports and preservation of the last good digest.
+Page-set tests use the loopback HTTPS fixture with a substitute worker,
+clock delay and Desktop approval. They check request order, independent
+comparisons, changed ports, early refusal and atomic state updates.
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the

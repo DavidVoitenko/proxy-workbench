@@ -421,6 +421,63 @@ than 60 seconds, `extended_window` prevents an event. These comparisons
 cannot identify a faulty component, prove a global outage or establish
 whether the device changed networks.
 
+### Check for a shared internet connection failure
+
+If every service failed, first check whether the device could connect
+directly. Run either command against saved data. Both work offline.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --item 4 --recovery --peers
+python -m proxy_workbench service-evidence --file ./history.json
+```
+
+For a local job read `peers.connectivity.windows`. For a [version 2
+file](#review-incidents-and-recovery) read `connectivity.windows`.
+Each entry uses the row numbers and time offsets of the corresponding
+peer window or file comparison.
+
+| `finding` | How to interpret it |
+| --- | --- |
+| `internet_connection` | Repeated failures on all measured paths suggest a shared connection problem. Check the device's network connection before removing addresses. |
+| `target` | A service returned the same gateway error directly and through every measured address. Check the target number in the comparison. |
+| `path` | The failure was confined to one proxy path while the direct check and other paths passed. Review that address separately. |
+| `passed` | Every measured path and the direct check passed. |
+| `unknown` | Evidence is sparse or conflicts. Check `reasons` and the original comparison. |
+
+The broader `device_network` signal can result from a single failed
+device check. The stricter `internet_connection` finding requires all of
+the following observations.
+
+- Within each 60-second comparison, at least three distinct proxy hosts
+  failed to reach every target on at least two distinct service hosts.
+  Each target must use a separate host. Every planned attempt must be
+  present, with at least two attempts per target and address.
+- Both the device's DNS lookup and its direct TCP connection failed.
+  The direct HTTP check of the first URL and any additional HTTP checks
+  also failed to establish a connection. A missing direct GET, a response,
+  a reset, a TLS error or a partial read cannot establish this finding.
+- At least two distinct control times support the result. A control
+  paired with many addresses counts once in `control_times`. The count
+  alone does not establish that the controls were usable. A file
+  comparison already requires two times in the same window. Two adjacent
+  local job windows can also confirm each other when both qualify and
+  their first selected measurements are at most 120 seconds apart.
+  A lone observation remains `unknown` with `insufficient_control_times`.
+  Adding a later job can therefore confirm an earlier observation.
+
+The `event` field and `episodes` here track internet connection failures
+only. A later `passed` window marks `recovery`. A service refusal, a
+single working address or a missing control leaves the episode open.
+For example, after a failure at offset 0, a target error at 90 and a
+clean window at 180, `time_to_recovery_s` is 180. This measures the time
+until observed recovery. Connectivity may have returned earlier.
+
+Use one network and profile per history. If supplied, the network ID
+must agree across the file. Different hostnames can share infrastructure.
+These observations cannot identify a faulty component, determine a
+filtering policy or establish that the wider internet was unavailable.
+They never trigger retries or change the address selection.
+
 ## Interpret failed transfers
 
 Each service entry in `measurements` has a `transfer` object. Read its
@@ -549,6 +606,8 @@ The period from `start_offset_s` to `end_offset_s` covers the observations,
 including contemporaneous controls, relative to the first observation
 in the history. Absolute timestamps and addresses stay out of the report.
 The per-target incidents and recoveries above use their original criteria.
+For a stricter reading of repeated device failures, see [shared internet
+connection failures](#check-for-a-shared-internet-connection-failure).
 
 | Finding | Evidence in this window |
 | --- | --- |

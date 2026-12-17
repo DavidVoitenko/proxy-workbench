@@ -8,7 +8,7 @@ import httpx
 
 from proxy_workbench import personal, providers
 from tests import test_provider_sync_recovery as fixture
-from tests.test_provider_sync_recovery import KEY, page, row
+from tests.test_provider_sync_recovery import KEY, adapter_token, page, row
 
 
 class ProviderResumeTests(unittest.TestCase):
@@ -68,7 +68,7 @@ class ProviderResumeTests(unittest.TestCase):
             return httpx.Response(429, headers={'Retry-After': '10800'}, stream=BrokenStream())
 
         for source, adapter in providers.ADAPTERS.items():
-            token = KEY + '\nsecret' if source == 'proxycheap' else KEY
+            token = adapter_token(source)
             with self.subTest(source=source):
                 with self.assertRaisesRegex(personal.PersonalError, '^provider_rate$') as err:
                     adapter(token, transport=httpx.MockTransport(limited))

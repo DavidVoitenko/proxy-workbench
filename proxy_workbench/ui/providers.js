@@ -4,6 +4,8 @@
   if (!root) return;
   const errors = {
     provider_key: 'provider.checkYourApiKeyAndPlan',
+    decodo_unavailable: 'provider.decodoUnavailable',
+    decodo_exhausted: 'provider.decodoExhausted',
     provider_format: 'provider.theProviderSentAnIncompleteOr',
     provider_limit: 'provider.theListExceedsTheTimeSize',
     provider_rate: 'provider.theProviderRequestedAPauseTry',
@@ -15,7 +17,7 @@
     disconnect_first: 'provider.stopThePrivateGatewayBeforeUpdating',
     preview_expired: 'provider.theListChangedOrThePreview',
   };
-  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller'};
+  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller', decodo:'Decodo'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
   const validDeadline = at => Number.isFinite(at) && at > 0 && at <= 253402300799;
   function errorText(code, source, retryAt) {
@@ -92,7 +94,7 @@
   function reset() {
     turn++;
     discard();
-    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller', () => open()),
+    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller · Decodo', () => open()),
       button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
       button(uiLabel('allowance.title'), allowance), button(uiLabel('ledger.title'), ledger),
       button(uiLabel('invoice.title'), () => invoice()), button(uiLabel('quotaWatch.title'), () => quotaWatch()));
@@ -1551,6 +1553,13 @@
       if (data.connected) {
         area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
           (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
+        if (source === 'decodo' && data.usage_gb) {
+          const {used, limit} = data.usage_gb;
+          if (Number.isFinite(used) && (limit === null || Number.isFinite(limit))) {
+            area.append(hint(uiLabel('provider.decodoUsage', {used:String(used)}) + ' · ' +
+              (limit === null ? uiLabel('provider.decodoNoLimit') : uiLabel('provider.decodoLimit', {limit:String(limit)}))));
+          }
+        }
         if (data.error && !data.cancelled) status.textContent = errorText(data.error, source, data.rate_limited_until);
         auto.addEventListener('change', () => {
           const enabled = auto.checked;
@@ -1602,12 +1611,19 @@
       input.spellcheck = false;
       const title = el('label', providerText('provider.webshareApiKey', source));
       title.append(input);
-      const secret = source === 'proxycheap' ? input.cloneNode() : null;
+      const login = source === 'decodo' ? input.cloneNode() : null;
+      const secret = (source === 'proxycheap' || login) ? input.cloneNode() : null;
       const notice = {proxycheap:'provider.cheapHint', proxyseller:'provider.sellerHint',
-        webshare:'provider.readTheDirectProxyListFrom'};
+        decodo:'provider.decodoHint', webshare:'provider.readTheDirectProxyListFrom'};
       area.append(hint(uiLabel(notice[source])), title);
+      if (login) {
+        login.maxLength = 255;
+        const loginLabel = el('label', uiLabel('provider.decodoUser'));
+        loginLabel.append(login);
+        area.append(loginLabel);
+      }
       if (secret) {
-        const secretLabel = el('label', uiLabel('provider.secret'));
+        const secretLabel = el('label', uiLabel(login ? 'provider.decodoPassword' : 'provider.secret'));
         secretLabel.append(secret);
         area.append(secretLabel);
       }
@@ -1617,12 +1633,18 @@
         discard();
       }
       input.addEventListener('input', invalidate);
+      login?.addEventListener('input', invalidate);
       secret?.addEventListener('input', invalidate);
       area.append(button(uiLabel('provider.previewList'), () => {
-          if (!input.reportValidity() || (secret && !secret.reportValidity())) return;
+          if (!input.reportValidity() || (login && !login.reportValidity()) ||
+              (secret && !secret.reportValidity())) return;
           const fields = {key:input.value.trim()};
+          if (login) {
+            fields.username = login.value.trim();
+            login.value = '';
+          }
           if (secret) {
-            fields.secret = secret.value.trim();
+            fields.secret = login ? secret.value : secret.value.trim();
             secret.value = '';
           }
           input.value = '';

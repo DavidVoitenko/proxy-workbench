@@ -5208,9 +5208,23 @@ def _network_down(exc):
     return exc.errno in NETWORK_DOWN_ERRNOS or getattr(exc, 'winerror', None) == 10050
 
 
-LOCAL_CONNECT_ERRNOS = frozenset(getattr(errno, name) for name in
-                                 ('EMFILE', 'ENFILE', 'ENOBUFS', 'EADDRNOTAVAIL', 'ENOMEM')
-                                 if hasattr(errno, name))
+# Winsock may supply the socket code in either errno or winerror. Some
+# Python builds translate it to the equivalent POSIX errno first.
+_LOCAL_RESOURCES = {10024: 'handles', 10049: 'address', 10055: 'memory'}
+_LOCAL_RESOURCES.update({getattr(errno, symbol): reason for symbol, reason in (
+    ('EMFILE', 'handles'), ('ENFILE', 'handles'), ('EADDRNOTAVAIL', 'address'),
+    ('ENOMEM', 'memory'), ('ENOBUFS', 'memory')) if hasattr(errno, symbol)})
+LOCAL_CONNECT_ERRNOS = frozenset(_LOCAL_RESOURCES)
+
+
+def local_resource(exc):
+    if isinstance(exc, socket.gaierror):
+        if exc.errno is not None and exc.errno == getattr(socket, 'EAI_MEMORY', None):
+            return 'memory'
+        return None
+    if isinstance(exc, OSError):
+        return _LOCAL_RESOURCES.get(getattr(exc, 'winerror', None)) or _LOCAL_RESOURCES.get(exc.errno)
+    return None
 
 
 def local_os_error(exc):
@@ -5218,7 +5232,8 @@ def local_os_error(exc):
     seen = set()
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
-        if isinstance(exc, OSError) and (exc.errno in LOCAL_CONNECT_ERRNOS or _network_down(exc)):
+        if isinstance(exc, OSError) and (local_resource(exc) is not None
+                                       or (not isinstance(exc, socket.gaierror) and _network_down(exc))):
             return exc
         exc = exc.__cause__ or exc.__context__
     return None
@@ -11828,9 +11843,11 @@ def _dispatch(p, args, resources=None):
                     return report
 
                 report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
-                collection_run.finish(summary)
                 if args.check_as_collected:
+                    # Keep the durable cursor until the atomic rename succeeds.
+                    # A process killed here cannot rely on finally/interrupt().
                     save_collection(report)
+                collection_run.finish(summary)
                 country_of = country_resolver(db, geo)
                 update_progress(dict(summary, candidates=summary['scope_candidates'], phase='scanning'))
                 return summary

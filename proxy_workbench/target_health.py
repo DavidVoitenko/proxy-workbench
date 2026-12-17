@@ -1075,6 +1075,7 @@ def _compare_history(config, history, measurements, intervals, windows):
 
 
 def _review_history(document, now):
+    from . import target_health_connectivity
     from .proxytool import TARGET_OUTAGE_WINDOW_S
 
     if set(document) != {'version', 'config', 'history'}:
@@ -1098,9 +1099,11 @@ def _review_history(document, now):
     windows = _history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
     targets = [_target_history(i, profile, history, measurements, windows)
                for i, profile in enumerate(config['targets'])]
+    comparisons = _compare_history(config, history, measurements, intervals, windows)
     return dict(version=2, total=len(history), sampled=len(history), measurements=measurements,
                 window_seconds=TARGET_OUTAGE_WINDOW_S, targets=targets,
-                comparisons=_compare_history(config, history, measurements, intervals, windows))
+                comparisons=comparisons, connectivity=target_health_connectivity.from_history(
+                    config, history, comparisons, TARGET_OUTAGE_WINDOW_S))
 
 
 def _number(text):
@@ -1126,14 +1129,15 @@ def _parser():
     parser = _Parser(prog='proxy-workbench service-evidence', allow_abbrev=False,
                      description='Review saved service attempts and optional controls offline.')
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument('--file', action=_Once, metavar='PATH', help='one local JSON file')
+    source.add_argument('--file', action=_Once, metavar='PATH',
+                        help='one local JSON file (version 2 includes connectivity history)')
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
     parser.add_argument('--batch', action=_Once, nargs=0, help='compare all positions of one saved --data job')
     parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
     parser.add_argument('--peers', action=_Once, nargs=0,
-                        help='compare --recovery with other addresses in each job using stored controls')
+                        help='compare --recovery with other addresses and review connectivity using stored controls')
     parser.add_argument('--controls', action=_Once, metavar='PATH', help='saved controls by job for --recovery')
     parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
     parser.add_argument('--control-at', action=_Once, type=_number, help='original control time in Unix seconds')
@@ -1276,7 +1280,7 @@ def _recovery(records, scope, config, controls, now, *, include_later=False, pee
         if not row and pair:
             raise ValueError
         if peer_conn is not None:
-            peer_rows.append((key, row, at, pair.get('control_at', at)))
+            peer_rows.append((key, row, at, pair.get('control_at')))
         history.append(dict(row=row, **pair))
         measurements.append(reports)
         times.append(at)

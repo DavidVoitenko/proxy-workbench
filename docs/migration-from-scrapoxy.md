@@ -117,10 +117,16 @@
    доступно и без новых записей. Оно меняет только выбранный пароль,
    сохраняет заметку и лимит, сбрасывает результат прежней проверки.
    Повторную проверку при необходимости запустите в **Моих прокси**.
-3. Сверка обновится автоматически. Для каждого следующего пароля снова
-   выберите номер и подтвердите замену. Если за время подтверждения
-   сравниваемые доступы изменились или истекли две минуты с предпросмотра,
-   откройте файл заново.
+3. Если отличаются несколько паролей, отметьте нужные номера строк
+   под кнопкой одиночной замены. Можно выбрать **Все** и снять лишние
+   отметки. Нажмите **Заменить выбранные пароли из файла**. Сверьте
+   хранилище, количество и точные номера строк, затем подтвердите весь
+   набор один раз. Отмена сохраняет прежние пароли. Если соответствие
+   неоднозначно, доступ изменился за время подтверждения или истекли
+   две минуты с предпросмотра, весь набор отклоняется. Откройте файл
+   заново и повторите сверку. При успешной замене сверка обновится
+   автоматически. Заметки и лимиты сохранятся, результаты проверок
+   сбросятся только у выбранных записей.
 4. **Перенести в «Мои прокси»** добавляет только новые записи и завершает
    предпросмотр. Если новых записей нет, кнопка недоступна. Отсутствующие
    в файле доступы и остальные пароли сохраняются.
@@ -332,9 +338,15 @@ one record, comparison stops. Review duplicates in **My proxies**.
    when there are no new accounts. Only the selected password changes.
    The note and limit stay in place. The previous check result resets.
    Start a fresh check in **My proxies** if needed.
-3. The comparison refreshes automatically. Choose and confirm each further
-   replacement separately. If the compared accounts change while you are
-   confirming or the two-minute preview expires, review the file again.
+3. If several passwords differ, tick the record numbers below the
+   single replacement button. You can choose **All** and clear unwanted
+   rows. Choose **Replace selected passwords from file**. Review the
+   store, count and exact record numbers, then confirm the whole set
+   once. Cancel to keep all previous passwords. If a match is ambiguous,
+   an account changes during confirmation or the two-minute preview expires,
+   the entire set is rejected. Review the file again. After a successful
+   replacement the comparison refreshes automatically. Notes and limits
+   stay in place. Only the selected accounts lose their previous check results.
 4. **Import to My proxies** only adds new accounts and ends the preview.
    With no new accounts the button stays disabled. Missing accounts and
    all other passwords are kept.

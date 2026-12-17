@@ -823,6 +823,10 @@ class HostLimiter:
         if self.try_acquire(host):
             return
         self.waits += 1
+        if not self._waiting:
+            # Conditions bind to the loop on first wait. Keep host history
+            # across restarts, sharing a condition only among live waiters.
+            self._cond = asyncio.Condition()
         self._waiting[host] = self._waiting.get(host, 0) + 1
         try:
             while True:
@@ -1347,36 +1351,47 @@ class PipelineControl:
     """
 
     def __init__(self):
-        self._paused = asyncio.Event()
-        self._cancelled = asyncio.Event()
+        self._paused = False
+        self._cancelled = False
+        self._timers: set[asyncio.Event] = set()
 
     @property
     def paused(self) -> bool:
-        return self._paused.is_set()
+        return self._paused
 
     @property
     def cancelled(self) -> bool:
-        return self._cancelled.is_set()
+        return self._cancelled
 
     def pause(self) -> None:
-        self._paused.set()
+        self._paused = True
+        for timer in self._timers:
+            timer.set()
 
     def resume(self) -> None:
-        self._paused.clear()
+        self._paused = False
 
     def cancel(self) -> None:
-        self._cancelled.set()
+        self._cancelled = True
+        for timer in self._timers:
+            timer.set()
 
     def reset(self) -> None:
-        self._paused.clear()
-        self._cancelled.clear()
+        self._paused = False
+        self._cancelled = False
 
     async def wait_interval(self, delay: float, stopped: asyncio.Event) -> None:
         """Only a host pause needs a timer interruptible by both the run and its caller."""
-        waits = [asyncio.create_task(event.wait()) for event in (stopped, self._paused, self._cancelled)]
+        if self.paused or self.cancelled:
+            return
+        # The control survives a resume on a new loop, each timer does not.
+        timer = asyncio.Event()
+        self._timers.add(timer)
+        waits = [asyncio.create_task(event.wait()) for event in (stopped, timer)]
         try:
             await asyncio.wait(waits, timeout=delay, return_when=asyncio.FIRST_COMPLETED)
         finally:
+            self._timers.discard(timer)
             for task in waits:
                 task.cancel()
             await asyncio.gather(*waits, return_exceptions=True)
@@ -1941,11 +1956,15 @@ class Pipeline:
 
     async def _execute(self, emit) -> RunResult:
         config = self.config
-        self._stopped.clear()
         self._reason = None
         self._state = None
         self._counters.stage_failures.pop('stop', None)
         if self.last_result is not None:
+            # A caller may resume with a new asyncio.run(). Once awaited,
+            # these per-run signals belong to the previous event loop.
+            self._stopped = asyncio.Event()
+            self._drained = asyncio.Event()
+            self._target_cond = asyncio.Condition()
             # Task cancellation can bypass a worker's normal release and
             # discard queued or parked work. Only finished admissions survive.
             for endpoint in self.last_result.remaining:
@@ -1981,7 +2000,6 @@ class Pipeline:
         self._feed_complete = False
         self._closing = False
         self._abandoned.clear()
-        self._drained.clear()
         self._target_inflight.clear()
         self._target_used.clear()
         # A small request limit should fund complete checks, not just

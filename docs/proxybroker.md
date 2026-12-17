@@ -119,6 +119,22 @@ strings or `(host, port)` pairs, or pass multiline text such as
 addresses or inline text. The adapter never opens a path supplied to
 `data=`.
 
+You can also pass an open regular file, `io.StringIO` or `io.BytesIO`.
+Use ASCII content and strict decoding. Each call reads from the current
+position through the end and leaves the stream open. Rewind it before
+reusing the same filter. An exhausted stream selects no rows. Custom
+readers and pipes are unsupported.
+
+```python
+with open("addresses.txt", encoding="ascii") as addresses:
+    await broker.find(types=[("HTTP", None), "HTTPS"], data=addresses)
+```
+
+In `types=`, pairs such as `("HTTP", None)` in a list and mappings such
+as `{"HTTP": None, "HTTPS": None}` mean the same as plain type names.
+Only `None` is supported for the level. An anonymity requirement rejects
+the whole request, even if other types are valid.
+
 For the CLI, put one entry per line in a private local ASCII file.
 Use `--input-file` (`-i`) alongside the collection arguments above or
 `--file` for Fresh JSON. The CLI's `--data` still names the Workbench
@@ -243,9 +259,13 @@ packages and system settings stay unchanged. Finish all consumers inside
 the block. Cached broker references cannot read a later session's data.
 
 The temporary module exports `Broker`, `Proxy`, `PersonalLease` and `BrokerError`.
+The [ProxyBroker API](https://proxybroker.readthedocs.io/en/latest/api.html)
+import paths `from proxybroker.api import Broker` and
+`from proxybroker.proxy import Proxy` also work within the block.
 For a file or collection, use the following queue operations.
 
-- Pass an empty, dedicated `asyncio.Queue` to `Broker(queue)`. An explicit
+- Pass an empty, dedicated `asyncio.Queue` to `Broker(queue)`. Omitting the
+  queue creates an unbounded one available as `broker.queue`. An explicit
   `loop=` must be the same loop that runs the producer.
 - Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
   or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
@@ -343,6 +363,33 @@ python -m proxy_workbench.proxybroker grab --file my-fresh.json -p SOCKS5H -l 5 
 - Output defaults to one URI per line. `--json` or `--format json` returns
   a JSON array. Empty results are successful. Invalid requests exit with
   code 2 and a fixed JSON error on stderr.
+
+## Inspect a local selection
+
+Use [ProxyBroker's `--show-stats` option](https://github.com/constverum/ProxyBroker/blob/master/proxybroker/cli.py)
+on `find` or `grab` to count the results after filters, limits and paging.
+The CLI writes one JSON summary to stderr on success. Stdout or the
+output file still contains only the requested results.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" -i addresses.txt --show-stats --json
+python -m proxy_workbench proxybroker grab --file my-fresh.json --limit 5 --show-stats
+```
+
+In Python, call `broker.show_stats()` after awaiting the producer. It
+prints the count as JSON on stdout. `broker.show_stats(verbose=True)`
+or the older `broker.show_stats(full=True)` prints the same fields as the CLI.
+
+```json
+{"by_country": {"DE": 2}, "by_scheme": {"http": 2}, "selected": 2, "with_latency": 1}
+```
+
+Python counts rows delivered to the queue during the latest completed
+call. Expiry during delivery can reduce the count compared with a saved
+file. Before completion or after a failed selection, `show_stats()` raises
+`BrokerError("stats_unavailable")`. Country uses stored metadata or
+`unknown`. Scheme uses the endpoint URI even in strict mode. The counts
+contain no addresses, connection logs or claims of new checks.
 
 ## Save a queue to a new file
 

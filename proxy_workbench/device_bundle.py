@@ -55,6 +55,8 @@ def _parser():
                         help='include a manifest and server snapshot from --server-data or --server-requirements')
     parser.add_argument('--recheck', action='append', metavar='DIRECTORY',
                         help='check saved profiles with pinned clients and an installed core or reviewed snapshot')
+    parser.add_argument('--reissue', action='append', metavar='DIRECTORY',
+                        help='with --recheck, preview a new complete bundle and write only with --confirm')
     parser.add_argument('--manifest-sha256', action='append', metavar='SHA256',
                         help='for --recheck, trusted manifest digest from the approved preview')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all input accesses')
@@ -184,9 +186,16 @@ def _client_pins(args, targets):
     return pins, minimums
 
 
+def _stamp(path):
+    from .workspace_transfer import _stat_stamp
+
+    return _stat_stamp(path.lstat())
+
+
 def _server_requirements(source):
     try:
         path = corporate_bundle.local_path(source)
+        stamp = _stamp(path)
         raw = _read(path, _MAX_REQUIREMENTS)
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         if (set(doc) != {'schema', 'serverVersion', 'minClientVer'}
@@ -198,7 +207,7 @@ def _server_requirements(source):
             raise ValueError
         for text in limits.values():
             device_bundle_check.release(text)
-        return path, raw, doc
+        return path, raw, doc, stamp
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         raise VpnError('invalid_server_requirements') from None
 
@@ -210,6 +219,7 @@ class _Server:
     raw: bytes | None
     directory: Path | None
     pin: device_bundle_check.Pin | None
+    stamp: tuple | None
 
     @property
     def source(self):
@@ -223,7 +233,7 @@ class _Server:
         if self.pin:
             if device_bundle_check.server_core(self.directory) != (self.pin, self.snapshot['serverVersion']):
                 raise VpnError('plan_changed')
-        if self.path and _read(self.path, _MAX_REQUIREMENTS) != self.raw:
+        if self.path and (_read(self.path, _MAX_REQUIREMENTS) != self.raw or _stamp(self.path) != self.stamp):
             raise VpnError('plan_changed')
 
 
@@ -238,9 +248,9 @@ def _server(args, targets, minimums):
         raise VpnError('missing_client_minimum')
     programs = device_bundle_check.PROGRAMS
     required = {programs[kind] for kind, _ in targets}
-    path = raw = doc = directory = pin = None
+    path = raw = doc = directory = pin = stamp = None
     if args.server_requirements:
-        path, raw, doc = _server_requirements(args.server_requirements[0])
+        path, raw, doc, stamp = _server_requirements(args.server_requirements[0])
         if not required.issubset(doc['minClientVer']):
             raise VpnError('invalid_server_requirements')
     if args.server_data:
@@ -261,7 +271,7 @@ def _server(args, targets, minimums):
         if doc is not None and doc != current:
             raise VpnError('stale_server_requirements')
         doc = current
-    return _Server(doc, path, raw, directory, pin)
+    return _Server(doc, path, raw, directory, pin, stamp)
 
 
 def _keep_selector(data, kind, pool, tags):
@@ -340,6 +350,18 @@ def _client(kind, version, pool, tags, policy, credentials):
     return row, data
 
 
+def _destination(path):
+    if os.name == 'nt' and sys.version_info < (3, 13):
+        raise VpnError('private_storage_unavailable')
+    output = corporate_bundle.local_path(path)
+    parent = output.parent.lstat()
+    if os.path.lexists(output):
+        raise VpnError('output_exists')
+    if os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022):
+        raise VpnError('unsafe_permissions')
+    return output, parent
+
+
 def _publish(target, parent_info, files, recheck):
     from . import workspace_transfer as transfer
 
@@ -371,8 +393,9 @@ def _publish(target, parent_info, files, recheck):
                         raise VpnError('changed_file')
                 if stage_fd is not None:
                     os.fsync(stage_fd)
-            if (not os.path.samestat(parent_info, corporate_bundle.local_path(target).parent.lstat())
-                    or not os.path.samestat(made, os.stat(ref, dir_fd=fd, follow_symlinks=False))):
+            current = os.stat(ref, dir_fd=fd, follow_symlinks=False)
+            vpn_distribution._safe(current, directory=True)
+            if not os.path.samestat(parent_info, _destination(target)[1]) or not os.path.samestat(made, current):
                 raise VpnError('changed_directory')
             corporate_bundle._publish(fd, ref, target if fd is None else target.name)
         except transfer.WorkspaceTransferError:
@@ -387,7 +410,11 @@ def _manifest(plan, files):
     profiles = {}
     for row in plan['clients']:
         if row['ready']:
-            target = row['client'] + ('@' + row['version'] if row['version'] else '')
+            # A reissue may advance the original sing-box target. The new
+            # approved floor and target must both match the tested release.
+            target = row['client']
+            if target == 'sing-box':
+                target += '@' + row['client_check']['installed_version']
             profiles[target] = dict(installed=row['client_check']['installed_version'],
                                     sha256=hashlib.sha256(files[row['filename']]).hexdigest())
     doc = dict(schema='device-bundle-check/1', profiles=profiles,
@@ -440,7 +467,8 @@ def _inventory(folder, names):
 
 def _recheck(args):
     if (len(args.recheck) != 1 or args.with_manifest or args.input is not None or args.input_format
-            or args.client or args.output is not None or args.include_credentials or args.confirm is not None):
+            or args.client or args.output is not None or args.include_credentials
+            or len(args.reissue or []) > 1 or args.confirm is not None and not args.reissue):
         raise VpnError('invalid_arguments')
     if not args.confirm_owner:
         raise VpnError('confirmation_required')
@@ -452,6 +480,10 @@ def _recheck(args):
         raise VpnError('trusted_sha256_required')
     folder = corporate_bundle.local_path(args.recheck[0])
     vpn_distribution._safe(folder.lstat(), directory=True)
+    if args.reissue:
+        output, parent = _destination(args.reissue[0])
+        if os.path.samestat(parent, folder.lstat()):
+            raise VpnError('invalid_arguments')
     try:
         raw = _read(folder / 'bundle.json', 8192)
     except FileNotFoundError:
@@ -462,7 +494,7 @@ def _recheck(args):
     before = _inventory(folder, names)
     if _read(folder / 'bundle.json', 8192) != raw:
         raise VpnError('changed_file')
-    _, saved, snapshot = _server_requirements(folder / 'server.json')
+    _, saved, snapshot, _ = _server_requirements(folder / 'server.json')
     if hashlib.sha256(saved).hexdigest() != snapshot_hash:
         raise VpnError('snapshot_mismatch')
 
@@ -488,32 +520,56 @@ def _recheck(args):
     current_version = server.snapshot['serverVersion']
     if device_bundle_check.release(current_version) < device_bundle_check.release(snapshot['serverVersion']):
         raise VpnError('server_downgrade')
-    if _inventory(folder, names) != before:
-        raise VpnError('changed_file')
+
+    def check_source():
+        if _inventory(folder, names) != before:
+            raise VpnError('changed_file')
+
+    check_source()
     rows = []
     for target, data in candidates.items():
         kind, version = target
         report = device_bundle_check.check(kind, version, pins[target], data, previous=profiles[target][0],
                                            approved=minimums[target], server=server.minimum(kind))
         rows.append(dict(client=kind, version=version, client_check=report))
-    server.recheck()
-    if _inventory(folder, names) != before:
-        raise VpnError('changed_file')
     outcomes = {row['client_check']['compatibility'] for row in rows}
     code = 'ok'
     if 'incompatible' in outcomes:
         code = 'client_incompatible'
     elif 'unverified' in outcomes:
         code = 'client_unverified'
-    return dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
+    plan = dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
                 previous_server_version=snapshot['serverVersion'], previous_server_source=previous_source,
                 server_version=current_version, server_source=server.source, clients=rows, client_import='unknown')
+    if not args.reissue or not plan['ok'] or args.confirm is None:
+        server.recheck()
+        check_source()
+    if not args.reissue or not plan['ok']:
+        return plan
+
+    plan.update(reissue=True, credentials_confirmed=args.confirm_credentials)
+    files = {}
+    for row in rows:
+        kind, version = row['client'], row['version']
+        data = candidates[kind, version]
+        release = row['client_check']['installed_version'] if version else None
+        if release and not exportsvc.check_singbox(json.loads(data), release)[0]:
+            raise VpnError('incompatible_target')
+        filename = _filename(kind, release)
+        if filename in files:
+            raise VpnError('duplicate_client')
+        row.update(ready=True, filename=filename)
+        files[filename] = data
+    # The trusted manifest binds both the saved snapshot and every original
+    # profile. Never render a replacement from the parsed entries.
+    return _finish(plan, files, folder, raw, output, parent, server, pins, check_source,
+                   manifest=True, confirm=args.confirm)
 
 
 def _bundle(args):
     if args.recheck:
         return _recheck(args)
-    if (args.manifest_sha256 or not args.input or not args.input_format or not args.output or not args.client
+    if (args.reissue or args.manifest_sha256 or not args.input or not args.input_format or not args.output or not args.client
             or args.with_manifest and not (args.server_data or args.server_requirements)):
         raise VpnError('invalid_arguments')
     if not args.confirm_owner or args.include_credentials != args.confirm_credentials:
@@ -524,15 +580,9 @@ def _bundle(args):
     if len(set(targets)) != len(targets):
         raise VpnError('duplicate_client')
     pins, minimums = _client_pins(args, targets)
-    if os.name == 'nt' and sys.version_info < (3, 13):
-        raise VpnError('private_storage_unavailable')
     source = corporate_bundle.local_path(args.input)
-    output = corporate_bundle.local_path(args.output)
-    parent = output.parent.lstat()
-    if os.path.lexists(output):
-        raise VpnError('output_exists')
-    if os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022):
-        raise VpnError('unsafe_permissions')
+    output, parent = _destination(args.output)
+    source_stamp = _stamp(source)
     original = _read(source)
     pool, tags, policy = _profile(original, args.input_format)
     plan = dict(schema='device-bundle/1', input_format=args.input_format, entries=len(pool),
@@ -561,10 +611,20 @@ def _bundle(args):
         plan['clients'].append(row)
         if data is not None:
             files[row['filename']] = data
-    if server and (server.pin or args.with_manifest) and files:
+
+    def check_source():
+        if _read(source) != original or _stamp(source) != source_stamp:
+            raise VpnError('plan_changed')
+
+    return _finish(plan, files, source, original, output, parent, server, pins, check_source,
+                   manifest=args.with_manifest, confirm=args.confirm)
+
+
+def _finish(plan, files, source, original, output, parent, server, pins, check_source, *, manifest, confirm):
+    if server and (server.pin or manifest) and files:
         plan['server_snapshot'] = 'server.json'
         files[plan['server_snapshot']] = vpn_core._encode(server.snapshot).to_bytes() if server.pin else server.raw
-        if args.with_manifest:
+        if manifest:
             files['bundle.json'] = _manifest(plan, files)
             plan['manifest_sha256'] = hashlib.sha256(files['bundle.json']).hexdigest()
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
@@ -573,27 +633,29 @@ def _bundle(args):
     if server and server.path:
         digest.update(hashlib.sha256(os.fsencode(server.path)).digest())
         digest.update(hashlib.sha256(server.raw).digest())
-    bound_pins = [pins[target] for target in targets if target in pins]
+    bound_pins = [pins[row['client'], row['version']] for row in plan['clients'] if 'client_check' in row]
     if server and server.pin:
         bound_pins.append(server.pin)
     for pin in bound_pins:
         digest.update(hashlib.sha256(os.fsencode(pin.path)).digest())
         digest.update(bytes.fromhex(pin.sha256))
     fingerprint = digest.hexdigest()
-    if args.confirm is None:
+    if confirm is None:
         return dict(plan, ok=True, written=False, confirmation=fingerprint if files else None)
     if not files:
         if all(row.get('client_check', {}).get('compatibility') == 'unverified' for row in plan['clients']):
             raise VpnError('client_unverified')
         raise VpnError('no_compatible_clients')
-    if not re.fullmatch('[0-9a-f]{64}', args.confirm) or not hmac.compare_digest(args.confirm, fingerprint):
+    if not re.fullmatch('[0-9a-f]{64}', confirm) or not hmac.compare_digest(confirm, fingerprint):
         raise VpnError('plan_changed')
 
     def recheck():
-        if server:
-            server.recheck()
-        if _read(source) != original:
-            raise VpnError('plan_changed')
+        checked = [(row['client'], pins[row['client'], row['version']], row['client_check']['installed_version'])
+                   for row in plan['clients'] if row['ready'] and 'client_check' in row]
+        with device_bundle_check.verified_versions(checked):
+            if server:
+                server.recheck()
+            check_source()
 
     _publish(output, parent, files, recheck)
     return dict(plan, ok=True, written=True)
@@ -609,7 +671,16 @@ def _show(plan):
             label = row['client'] + ('@' + row['version'] if row['version'] else '')
             print(' | '.join([label, check['previous_version'], check['installed_version'] or 'unknown',
                               check['minimum_version'], check['status'], check['compatibility']]))
-        print('No files written. Client import unknown.')
+        if plan.get('reissue'):
+            for row in plan['clients']:
+                print('Profile', row['filename'])
+            print('Manifest SHA-256', plan['manifest_sha256'])
+            if plan['written']:
+                print('Bundle written. Client import unknown.')
+            else:
+                print('Preview only. Repeat with --confirm', plan['confirmation'])
+        else:
+            print('No files written. Client import unknown.')
         return
     if 'manifest_sha256' in plan:
         print('Manifest SHA-256', plan['manifest_sha256'])

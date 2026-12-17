@@ -14,7 +14,7 @@ import time
 
 import httpx
 
-from . import personal, provider_lists
+from . import personal, provider_decodo, provider_lists
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class Account:
     identity: str
     entry: personal.Entry = field(repr=False)
     country: str | None = None
+    usage_gb: tuple[float, float | None] | None = field(default=None, repr=False)
 
 
 def _invalid():
@@ -275,4 +276,5 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
         raise _invalid() from None
 
 
-ADAPTERS = {'webshare': webshare, 'proxycheap': provider_lists.proxycheap, 'proxyseller': provider_lists.proxyseller}
+ADAPTERS = {'webshare': webshare, 'proxycheap': provider_lists.proxycheap, 'proxyseller': provider_lists.proxyseller,
+            'decodo': provider_decodo.decodo}

@@ -1,4 +1,4 @@
-"""One fixed HTTPS request, followed by network-isolated Markdown conversion."""
+"""Sequential HTTPS checks with network-isolated Markdown conversion."""
 from __future__ import annotations
 
 import asyncio
@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import httpx
 
@@ -113,27 +114,33 @@ def _fingerprint(body, engine):
 
 
 def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='crawl4ai', state_dir=None,
-            desktop=None):
-    if engine not in _IMAGES or (state_dir is not None and baseline is not None):
+            desktop=None, also_pages=()):
+    if (engine not in _IMAGES or (state_dir is not None and baseline is not None)
+            or not isinstance(also_pages, (tuple, list)) or len(also_pages) > 4
+            or (also_pages and state_dir is None)):
         raise MonitorError('invalid_arguments')
     if sys.platform != 'linux' or os.geteuid() == 0:
         raise MonitorError('linux_non_root_required')
     if baseline is not None and (not isinstance(baseline, str) or not re.fullmatch('[a-f0-9]{64}', baseline)):
         raise MonitorError('invalid_baseline')
+    urls = (url, *also_pages)
     try:
-        host = owned_chain._host(url)
-        if '?' in url or marker is None:
+        hosts = {owned_chain._host(page) for page in urls}
+        if len(hosts) != 1 or len(set(urls)) != len(urls) or any('?' in page for page in urls) or marker is None:
             raise ValueError
+        host = hosts.pop()
         browser_check.validate_ownership(host, owner, marker)
     except (ValueError, TypeError):
         raise MonitorError('owned_page_required') from None
 
     route = _Route(port, confirmed, desktop, owner)
 
-    def check():
+    def check(page):
+        if page != url:
+            time.sleep(1)
         route.ready()
         try:
-            body = asyncio.run(_page(url, route.url))
+            body = asyncio.run(_page(page, route.url))
         except MonitorError:
             raise
         except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
@@ -145,9 +152,21 @@ def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='
         return digest
 
     if state_dir is not None:
-        config = [url, host, marker, engine, _IMAGES[engine], route.binding]
-        digest, changed = watch(state_dir, config, check)
+        # Bind every row to the full set so a truncated file cannot become a
+        # smaller watch. Keep the original one-page record byte-compatible.
+        settings = [host, marker, engine, _IMAGES[engine], route.binding]
+        if also_pages:
+            settings.append(sorted(urls))
+        configs = {page: [page, *settings] for page in urls}
+        digests, previous = watch(state_dir, configs, check)
     else:
-        digest = check()
-        changed = None if baseline is None else not hmac.compare_digest(digest, baseline)
-    return dict(ok=True, identity_verified=desktop is not None, markdown_sha256=digest, changed=changed)
+        digests = {url: check(url)}
+        previous = None if baseline is None else {url: baseline}
+
+    results = [dict(markdown_sha256=digest,
+                    changed=None if previous is None else not hmac.compare_digest(previous[page], digest))
+               for page, digest in digests.items()]
+    if not also_pages:
+        return dict(ok=True, identity_verified=desktop is not None, **results[0])
+    changed = None if previous is None else any(item['changed'] for item in results)
+    return dict(ok=True, identity_verified=desktop is not None, pages=results, changed=changed)

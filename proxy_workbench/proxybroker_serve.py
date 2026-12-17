@@ -26,7 +26,8 @@ class ServeError(ValueError):
 def _validate(args):
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
-    if args.pac or args.confirm_sha256 or args.approved_proxy or args.confirm_owned_host or args.preview_pac:
+    if (args.pac or args.confirm_sha256 or args.approved_proxy or args.confirm_owned_host
+            or args.preview_pac or args.confirm_direct_host):
         hosts = args.confirm_owned_host or ()
         if (args.list_accounts or args.udp_target or args.confirm_udp or args.dns_profile or args.ca_file
                 or args.confirm_dns or args.confirm_credentials
@@ -126,8 +127,10 @@ def _serve(desk, args, stop):
             except corporate_pac.CorporatePACError as exc:
                 raise ServeError(exc.code) from None
             rules = proxytool.load_local_denylist(desk.path.parent)
-            if rules.error or rules.invalid or rules.match(guard.proxy):
+            if (rules.error or rules.invalid or rules.match(guard.proxy)
+                    or any(rules.match(f'https://{host}:443') for host in guard.direct)):
                 raise ServeError('blocked')
+            guard.bind_rules(desk.path.parent, rules)
             if args.preview_pac:
                 print(json.dumps(dict(applied=False, pac_sha256=guard.digest, upstream_pinned=True,
                                       transport='connect', port=443, rows=guard.rows)))

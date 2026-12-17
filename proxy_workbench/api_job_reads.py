@@ -36,7 +36,7 @@ class ProgressVersion:
         self._lock = threading.Lock()
         self._conn = None
         self._closed = False
-        self._counting = {}
+        self._pending_reads = {}
         self._counts = {}
         self._version = None
 
@@ -70,14 +70,27 @@ class ProgressVersion:
             return read()
         # The query returns a mapping, so the order of the requested IDs
         # only matters when building each caller's response and validator.
-        key = (version, frozenset(ids),
+        key = ('progress', version, frozenset(ids),
                None if collections is None else frozenset(collections),
                None if pools is None else frozenset(pools))
+        return self._shared_read(key, read)
+
+    def result_hints(self, path, version, store, job, batch, history):
+        """Join only a matching in-flight history scan, never the result rows."""
+        # The job and live results have already been checked in this
+        # snapshot. Within one commit each job sequence identifies one
+        # verdict. Keep their order since hints are indexed by position.
+        if version is None or self.sample(path) != version:
+            return store.recheck_hints(job, history)
+        key = ('history', version, job.id, tuple(event['seq'] for event in batch))
+        return self._shared_read(key, lambda: store.recheck_hints(job, history))
+
+    def _shared_read(self, key, read):
         with self._lock:
-            pending = self._counting.get(key)
+            pending = self._pending_reads.get(key)
             owner = pending is None
             if owner:
-                self._counting[key] = pending = Future()
+                self._pending_reads[key] = pending = Future()
         if not owner:
             rows = pending.result()
             # A failed reader cannot supply a snapshot. Use the normal
@@ -90,7 +103,7 @@ class ProgressVersion:
             return rows
         finally:
             with self._lock:
-                del self._counting[key]
+                del self._pending_reads[key]
             pending.set_result(rows)
 
     def _reset(self):
@@ -308,6 +321,9 @@ def results(service, call):
         while remaining:
             # Bound payload materialization even for long sample histories.
             size = min(32, remaining)
+            version = None
+            if call.query.get('history') and service._reuse_stream_reader:
+                version = service._progress_version.sample(service.db_path)
             with service._job_reader(stream=True) as store:
                 job = service._read_job(store, call, job_id)
                 rows = store.result_events(job, after_seq=after, limit=size)
@@ -350,8 +366,10 @@ def results(service, call):
                     batch.append(dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data))
                 del rows
                 if history:
-                    for index, hint in store.recheck_hints(job, history).items():
-                        batch[index]['data']['history'] = hint
+                    hints = service._progress_version.result_hints(
+                        service.db_path, version, store, job, batch, history)
+                    for index, hint in hints.items():
+                        batch[index]['data']['history'] = hint.copy()
             # Release the read transaction before yielding to a slow client.
             remaining -= len(batch)
             yield from batch

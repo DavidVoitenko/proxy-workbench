@@ -191,18 +191,21 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
             if bound is not None:
                 limits[key] = min(limits[key], bound)
     marker = dict(binding=binding.hexdigest(), want=args.want)
+    request = _binding(call, body)
+    if previous is not None and previous.request != request:
+        previous = None
     offset, carried, spent = 0, [], None
     if 'advance_from' in body:
         marker['previous'] = body['advance_from']
         parent, offset, carried, spent = private_find_advance.previous(
-            wb, marker['previous'], args, marker['binding'], limits, now, deadline)
+            wb, marker['previous'], args, marker['binding'], limits, now, deadline,
+            verified_prefix=previous.excluded.get('previous') if previous else None)
         digest.update(_encoded(carried))
     geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if args.countries else None
     # GeoIP can change outside SQLite. The ordered prefix reader also does
     # not apply a denylist, so use the full pass whenever rules are active.
     simple = geo is None and not (deny and deny.rules)
-    request = _binding(call, body)
-    if simple and previous is not None and previous.request == request:
+    if simple and previous is not None:
         member_hash, total, excluded = previous.digest, previous.total, previous.excluded.copy()
         by_address = previous.by_address
         items, selected = [], {}

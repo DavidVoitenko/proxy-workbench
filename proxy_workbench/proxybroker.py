@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from collections import Counter
 from contextlib import asynccontextmanager, closing, contextmanager
 from dataclasses import dataclass, replace
 import hashlib
+import io
 import json
 import os
 import re
@@ -75,10 +77,16 @@ def _codes(values, *, countries=False):
         return None
     if type(values) is str:
         values = [values]
+    if not countries and type(values) is dict:
+        values = list(values.items())
     if type(values) not in (list, tuple, set, frozenset) or not values:
         raise BrokerError('invalid_filter')
     result = set()
     for value in values:
+        # ProxyBroker also accepts mappings and (type, anonymity) pairs.
+        # Only an explicitly absent level has a local equivalent.
+        if not countries and type(value) in (tuple, list) and len(value) == 2 and value[1] is None:
+            value = value[0]
         if type(value) is not str or not value.isascii():
             raise BrokerError('invalid_filter')
         code = value.upper()
@@ -179,10 +187,31 @@ def _read_bytes(file):
         raise BrokerError('invalid_file') from None
 
 
+def _address_stream(stream):
+    """Consume only bounded local input from the caller's current position."""
+    try:
+        if type(stream) not in (io.StringIO, io.BytesIO):
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > personal.MAX_INPUT:
+                raise ValueError
+            if type(stream) is io.TextIOWrapper and stream.errors != 'strict':
+                raise ValueError
+        text = stream.read(personal.MAX_INPUT + 1)
+        if type(text) is bytes:
+            text = text.decode('ascii')
+        if type(text) is not str or not text.isascii():
+            raise ValueError
+        return text
+    except (OSError, ValueError, TypeError):
+        raise BrokerError('invalid_filter') from None
+
+
 def _addresses(data):
     """Legacy data only narrows a saved selection. Never treat it as a source."""
     if data is None:
         return None
+    if type(data) in (io.StringIO, io.BytesIO, io.TextIOWrapper, io.BufferedReader, io.BufferedRandom, io.FileIO):
+        data = _address_stream(data)
     if type(data) is str:
         if len(data) > personal.MAX_INPUT:
             raise BrokerError('invalid_filter')
@@ -607,14 +636,52 @@ async def _put_fresh(queue, row):
         try:
             async with asyncio.timeout(row.valid_until - now):
                 await queue.put(row)
+                return True
         except TimeoutError:
             pass
+    return False
 
 
-class Broker:
+def _summary(rows):
+    """Count local results only. Never retain addresses or infer check outcomes."""
+    return dict(selected=len(rows),
+                by_scheme=Counter(row.scheme for row in rows),
+                by_country=Counter(row.geo.code or 'unknown' for row in rows),
+                with_latency=sum(row.avg_resp_time is not None for row in rows))
+
+
+class _QueueStats:
+    _stats = None
+
+    async def _deliver(self, rows):
+        delivered = []
+        for row in rows:
+            if await _put_fresh(self.queue, row):
+                delivered.append(row)
+            # Even an unbounded consumer must have an opportunity to stop.
+            await asyncio.sleep(0)
+        await self.queue.put(None)
+        self._stats = _summary(delivered)
+
+    def show_stats(self, verbose=False, **options):
+        """Print aggregate counts for the most recent completed find or grab."""
+        if options:
+            if options.keys() != {'full'} or verbose is not False:
+                raise BrokerError('unsupported_mode')
+            verbose = options['full']
+        if type(verbose) is not bool:
+            raise BrokerError('unsupported_mode')
+        if self._stats is None:
+            raise BrokerError('stats_unavailable')
+        print(json.dumps(self._stats if verbose else dict(selected=self._stats['selected']), sort_keys=True))
+
+
+class Broker(_QueueStats):
     """One local producer. Consume the supplied asyncio.Queue through its None marker."""
 
-    def __init__(self, queue, *, file=None, app=None, source=None, confirm_owner=False):
+    def __init__(self, queue=None, *, file=None, app=None, source=None, confirm_owner=False):
+        if queue is None and app is None:
+            queue = asyncio.Queue()
         if not isinstance(queue, asyncio.Queue):
             raise BrokerError('invalid_queue')
         if app is None:
@@ -629,11 +696,15 @@ class Broker:
         self._selection = None
 
     async def find(self, types=None, countries=None, limit=0, *, page_size=None, cursor=None,
-                   max_latency_ms=None, sort=None, data=None, strict=False, outfile=None, format=None):
+                   max_latency_ms=None, sort=None, data=None, strict=False, outfile=None, format=None,
+                   post=False, dnsbl=None):
         """Return the next cursor after the queue marker, or None when complete."""
         if self._app is not None:
             raise BrokerError('file_required')
+        self._stats = None
         try:
+            if post is not False or dnsbl is not None:
+                raise BrokerError('unsupported_mode')
             destination = _destination(outfile, format, page_size)
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
@@ -641,12 +712,10 @@ class Broker:
             if destination:
                 # Publish before queue delivery, so an output failure releases no rows.
                 await asyncio.to_thread(_save, destination, _render(rows, format, page_size, next_cursor))
-            for row in rows:
-                await _put_fresh(self.queue, row)
+            await self._deliver(rows)
         except Exception:
             await self.queue.put(None)
             raise
-        await self.queue.put(None)
         return next_cursor
 
     # Legacy grab callers get the same verified subset, never unchecked rows.
@@ -774,8 +843,10 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
     module = ModuleType('proxybroker')
     active = set()
 
-    class Broker:
-        def __init__(self, queue, *, loop=None, providers=None, judges=None, **options):
+    class Broker(_QueueStats):
+        def __init__(self, queue=None, *, loop=None, providers=None, judges=None, **options):
+            if queue is None and approved_port is None:
+                queue = asyncio.Queue()
             if type(queue) is not asyncio.Queue:
                 raise BrokerError('invalid_queue')
             if options or providers is not None or judges is not None:
@@ -806,15 +877,12 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             matches = _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict)
             if destination:
                 await asyncio.to_thread(_save, destination, _render(matches, format))
-            for row in matches:
-                await _put_fresh(self.queue, row)
-                # Even an unbounded consumer must have an opportunity to stop.
-                await asyncio.sleep(0)
-            await self.queue.put(None)
+            await self._deliver(matches)
 
         async def find(self, types=None, data=None, countries=None, post=False, strict=False, dnsbl=None,
                        limit=0, *, max_latency_ms=None, sort=None, outfile=None, format=None, **options):
             self._check_call()
+            self._stats = None
             try:
                 if make_broker is not None or options or post is not False or dnsbl is not None:
                     raise BrokerError('unsupported_mode')
@@ -877,9 +945,17 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
     module.PersonalLease = PersonalLease
     module.BrokerError = BrokerError
     module.WORKBENCH_LOCAL = True
-    if sys.modules.setdefault('proxybroker', module) is not module:
-        raise BrokerError('module_in_use')
+    # Support the documented submodule imports without searching installed packages.
+    module.__path__ = []
+    module.api = ModuleType('proxybroker.api')
+    module.api.Broker = Broker
+    module.proxy = ModuleType('proxybroker.proxy')
+    module.proxy.Proxy = Proxy
+    modules = {item.__name__: item for item in (module, module.api, module.proxy)}
     try:
+        for name, item in modules.items():
+            if sys.modules.setdefault(name, item) is not item:
+                raise BrokerError('module_in_use')
         yield module
     finally:
         closed = True
@@ -887,8 +963,9 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         for broker in active:
             broker.stop()
         snapshot = ()
-        if sys.modules.get('proxybroker') is module:
-            del sys.modules['proxybroker']
+        for name, item in reversed(modules.items()):
+            if sys.modules.get(name) is item:
+                del sys.modules[name]
 
 
 def _input_data(args):
@@ -992,6 +1069,8 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument('--approved-proxy', action='append', metavar='URI', help='One matching employer proxy URI')
     serve.add_argument('--confirm-owned-host', action='append', metavar='NAME',
                        help='Allow CONNECT to this exact owned name on port 443 if the PAC agrees (repeatable)')
+    serve.add_argument('--confirm-direct-host', action='append', metavar='NAME',
+                       help='Require an explicit PAC DIRECT decision for this exact confirmed owned host only (repeatable)')
     serve.add_argument('--preview-pac', action='store_true', help='Verify PAC and selected account without listening')
     serve.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
     serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
@@ -1003,6 +1082,8 @@ def _parser() -> argparse.ArgumentParser:
                              help='Require all requested HTTP, HTTPS or SOCKS5 checks in one private result')
         command.add_argument('-c', '--countries', nargs='+', help='Two-letter endpoint country codes')
         command.add_argument('-l', '--limit', type=int, default=0, help='Maximum results, 0 for all')
+        command.add_argument('--show-stats', action='store_true',
+                             help='Print local selection counts as JSON on stderr')
         command.add_argument('--page-size', type=int, help=f'JSON page of 1–{_MAX_PAGE} items, requires limit 0')
         command.add_argument('--cursor', help='Resume a JSON page with the same source and filters')
         command.add_argument('-o', '--outfile', action='append', metavar='FILE',
@@ -1047,6 +1128,8 @@ def main(argv=None):
         return 2
     if destination is None:
         sys.stdout.write(content)
+    if args.show_stats:
+        print(json.dumps(_summary(rows), sort_keys=True), file=sys.stderr)
     return 0
 
 

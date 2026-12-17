@@ -40,7 +40,7 @@ See [DNS lab](dns-lab.md) for `proxy-workbench dns-lab compare` with a saved bas
 
 Under **Sources**, [import a bundled profile](profile-gallery.md) for the API and CLI. In the opt-in VPN panel you can name a device, review supported formats and [renew its local subscription](vpn-subscription.md). Network changes invalidate old links.
 
-Link [Webshare, Proxy-Cheap or Proxy-Seller](personal.md) in **Sources**. Expand a personal entry's score to inspect seven days of results, gaps and recent failure series. A gap does not establish downtime.
+Link [Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential](personal.md) in **Sources**. Expand a personal entry's score to inspect seven days of results, gaps and recent failure series. A gap does not establish downtime.
 
 Use `proxy-workbench service-evidence --file checks.json` to read [saved service observations](target-health.md). Inspect the [local export notification history](export-events.md) with `proxy-workbench export-events --data ./data --status`. Neither command makes network requests.
 

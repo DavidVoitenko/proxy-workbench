@@ -543,6 +543,27 @@ class _PrivateGateway(gateway.Gateway):
         rules = await asyncio.to_thread(engine.load_local_denylist, self.pool.data)
         if rules.error or rules.match(proxy):
             raise gateway.UpstreamError('NO_PROXIES')
+        if self._grant_guard is not None:
+            from .corporate_pac_gateway import PACGrant, direct_address
+            guard = self._grant_guard
+            if isinstance(guard, PACGrant):
+                if (self.pool.route_policy is not guard or not guard.active or forward
+                        or port != 443 or host not in guard.hosts):
+                    raise gateway.UpstreamError('NO_PROXIES')
+                if host in guard.direct:
+                    # No upstream resolution, proxy handshake or credential read.
+                    # Keep the same slot, budget, cancellation and relay monitor.
+                    address = await direct_address(host, rules)
+                    if not await self._check_grant(fresh=True) or self._admission_paused():
+                        raise gateway.UpstreamError('NO_PROXIES')
+                    stream = await asyncio.open_connection(address, 443, limit=gateway.MAX_HEAD)
+                    try:
+                        if not await self._check_grant(fresh=True) or self._admission_paused():
+                            raise gateway.UpstreamError('NO_PROXIES')
+                        return stream, None
+                    except BaseException:
+                        stream[1].close()
+                        raise
         if self._upstream_dns is None:
             address = await personal_check.resolve_address(self.endpoint)
         else:

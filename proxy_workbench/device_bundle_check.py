@@ -127,6 +127,30 @@ def _versioned_binary(kind, pin):
         yield work, command, tuple(map(int, match[1].split(b'.')))
 
 
+@contextmanager
+def verified_versions(clients):
+    """Probe fresh pinned copies, then catch replacements during later probes."""
+    from .workspace_transfer import _stat_stamp
+
+    def stamp(pin):
+        return _stat_stamp(corporate_bundle.local_path(pin.path).lstat())
+
+    try:
+        before = {pin: stamp(pin) for _, pin, _ in clients}
+        for kind, pin, expected in clients:
+            with _versioned_binary(kind, pin) as (_, _, version):
+                if version != release(expected):
+                    raise VpnError('plan_changed')
+    except (OSError, ValueError, subprocess.SubprocessError, NotImplementedError):
+        raise VpnError('plan_changed') from None
+    yield
+    try:
+        if any(stamp(pin) != original for pin, original in before.items()):
+            raise VpnError('plan_changed')
+    except (OSError, ValueError):
+        raise VpnError('plan_changed') from None
+
+
 def server_core(directory):
     """Check only the active Workbench installation. Never pass it a profile."""
     binary, digest, tag = vpn_distribution.resolve_pinned(directory)
@@ -161,6 +185,9 @@ def _check(kind, requested, pin, data, report, minimum, *, recheck):
             config.write(data)
         args = ['check', '-c', filename] if sing else ['-t', '-d', '.', '-f', filename]
         _invoke([*command, *args], work, version=False)
+        with vpn_distribution._read(work / filename) as (config, info):
+            if info.st_size != len(data) or config.read(len(data) + 1) != data:
+                raise VpnError('changed_file')
 
 
 def _profile_minimum(kind, typed_dns):

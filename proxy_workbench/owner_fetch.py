@@ -474,7 +474,8 @@ class OwnerFetch:
         if type(body) is dict and 'feedback' in body:
             return self._feedback(body)
         if (type(body) is not dict or set(body) - {
-                'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset', 'request_receipt'}
+                'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
+                'request_receipt', 'repeat_scope'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -489,6 +490,9 @@ class OwnerFetch:
         receipt = body.get('request_receipt', False)
         if receipt and not self._allow_feedback:
             raise OwnerFetchError('scope_refused')
+        if 'repeat_scope' in body and (not record_har or type(body['repeat_scope']) is not str
+                                       or not re.fullmatch('[a-f0-9]{64}', body['repeat_scope'])):
+            raise OwnerFetchError('invalid_request')
         if record_har and (retries or include_exit_ip or receipt):
             raise OwnerFetchError('invalid_request')
         preset_name = body.get('preset')
@@ -541,6 +545,9 @@ class OwnerFetch:
             capture = None
             if record_har:
                 capture = self._capture(target, group, country, agent, signer._id, preset_name, preset)
+                # Compare the approved request before opening a tunnel. Never derive it from a HAR.
+                if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
+                    raise OwnerFetchError('scope_refused')
             tag_exit = None
             if receipt and self._allow_exit_tag and route is not None:
                 tag_exit = partial(self._tag_exit, route)

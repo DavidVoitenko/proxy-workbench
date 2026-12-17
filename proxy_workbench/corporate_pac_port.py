@@ -154,6 +154,7 @@ def _prepare(desk, body):
                            confirm_owned_host=hosts, seconds=body['seconds'])
     try:
         guard = _DesktopGrant(args, item, vault, threading.Event())
+        guard.bind_rules(desk.path.parent, rules)
     except ValueError:
         raise personal.PersonalError('invalid_corporate_pac') from None
     if not start:

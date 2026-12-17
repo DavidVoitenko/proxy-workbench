@@ -77,7 +77,7 @@ class PACPolicy:
     path: str | Path
     confirm_sha256: str
     approved_proxies: tuple[str, ...] = ()
-    allow_direct: bool = True
+    allow_direct: bool = False
 
 
 @dataclass(frozen=True)
@@ -777,7 +777,7 @@ class _Parser:
 
 
 def _validate_program(program: _Program, pac_sha256: str, *, only_proxy: str | None = None,
-                      host_only: bool = False) -> None:
+                      host_only: bool = False, allow_direct: bool = False) -> None:
     consts = program.consts
     params = frozenset(program.params)
 
@@ -852,7 +852,7 @@ def _validate_program(program: _Program, pac_sha256: str, *, only_proxy: str | N
                     raise CorporatePACError('untrusted_return_expression', rule_line=stmt.line, pac_sha256=pac_sha256)
                 # Unsupported routes invalidate the whole PAC, including dead branches.
                 decision, _, upstream = _parse_pac_directive(val, rule_line=stmt.line, pac_sha256=pac_sha256)
-                if only_proxy is not None and upstream != only_proxy:
+                if only_proxy is not None and upstream != only_proxy and not (allow_direct and decision == 'direct'):
                     code = 'direct_not_allowed' if decision == 'direct' else 'proxy_not_approved'
                     raise CorporatePACError(code, rule_line=stmt.line, pac_sha256=pac_sha256)
             else:
@@ -1348,7 +1348,15 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         '--confirm-owned-host', action='append', metavar='NAME',
-        help='one of 1–64 exact service names for the personal PAC update (repeatable)',
+        help='exact service name for a personal PAC update or local CONNECT comparison (repeatable)',
+    )
+    parser.add_argument(
+        '--confirm-direct-host', action='append', metavar='NAME',
+        help='require PAC DIRECT for this exact confirmed service only (repeatable)',
+    )
+    parser.add_argument(
+        '--expect-direct-host', action='append', metavar='NAME',
+        help='require PAC DIRECT for this exact confirmed service in the installed PAC before updating',
     )
     parser.add_argument(
         '--confirm-update-sha256', action=_SingleValue, metavar='SHA256',
@@ -1463,18 +1471,27 @@ def main(argv=None) -> int:
         parser.error('comparison requires a URL file')
     if args.urls_file is not None and (args.check_status or args.reveal_proxy):
         parser.error('batch previews are redacted and cannot check status')
-    if args.personal_pac is not None:
-        hosts = args.confirm_owned_host or ()
-        if (args.pac_url is None or args.check_status or args.reveal_proxy or args.expect_pac_sha256 is None
-                or len(args.approved_proxy or ()) != 1 or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)):
-            parser.error('personal PAC update requires one HTTPS source, old pin, one proxy and distinct names')
-    elif any(value is not None for value in (args.confirm_owned_host, args.expect_pac_sha256, args.confirm_update_sha256)):
+    update_opts = (args.expect_direct_host, args.expect_pac_sha256, args.confirm_update_sha256)
+    if args.personal_pac is None and any(value is not None for value in update_opts):
         parser.error('personal PAC update options without a profile')
+    if args.personal_pac is not None or args.confirm_owned_host or args.confirm_direct_host:
+        hosts = args.confirm_owned_host or ()
+        if (len(args.approved_proxy or ()) != 1 or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)
+                or args.check_status or args.reveal_proxy or args.disallow_direct and args.confirm_direct_host):
+            parser.error('personal PAC requires one proxy and distinct owned service names')
+        if args.personal_pac is not None:
+            if args.pac_url is None or args.expect_pac_sha256 is None:
+                parser.error('personal PAC update requires one HTTPS source and the old pin')
+        elif args.pac is None or args.confirm_sha256 is None or args.previous_pac is not None:
+            parser.error('CONNECT comparison requires one pinned local file')
     try:
         remote = _remote_source(args)
         if args.personal_pac is not None:
             from .corporate_pac_update import update
             result = update(args, remote)
+        elif args.confirm_owned_host:
+            from .corporate_pac_gateway import compare_urls
+            result = compare_urls(args)
         elif args.urls_file is not None:
             result = _batch_preview(args, remote)
         else:

@@ -7,9 +7,8 @@ VPN setup and the CLI support all four formats. The CLI can also update
 an approved local file for any of them. Router export never fetches a
 subscription, installs a profile, changes router settings or contacts a proxy.
 
-For Podkop, Passwall2 and HomeProxy you can [follow fresh personal
-checks](#follow-my-proxies-without-re-exporting-checks) from the local
-index. For Podkop you can also [validate the outbound in a pinned
+All four formats can [follow fresh personal checks](#follow-my-proxies-without-re-exporting-checks)
+from the local index. For Podkop you can also [validate the outbound in a pinned
 sing-box](#check-the-podkop-outbound-with-sing-box). Without that option
 Workbench checks file structure only. The tests use synthetic Workbench
 data. They do not run router software, validate firmware or test a live
@@ -20,6 +19,10 @@ connection.
 Use this CLI workflow to update one local file whenever another approved
 exit ranks higher. **My proxies** supplies the measurements. The watcher
 only reads them. It does not schedule checks or connect to a proxy.
+
+For [OpenClash](#follow-personal-checks-with-openclash), keep the complete
+Clash profile with its rules. For Podkop, HomeProxy and Passwall2 use
+the links workflow below.
 
 1. In **My proxies**, use 1–30 HTTP, HTTPS or SOCKS5 accesses you own in
    **system storage**, each without a username or password. Check them
@@ -77,16 +80,63 @@ proxy-workbench router-profile --target podkop --input personal-device.txt \
   --output podkop.json --confirm-owner --revoke-refresh
 ```
 
-The approval covers the exact links, database identity, access IDs and
-revisions, check profile and options. Workbench opens the index read-only
-and never opens the password store. Each candidate, including omitted ones,
-needs a successful check less than 15 minutes old. A blocked, expired,
+For all four formats the approval covers the exact input file contents,
+database identity, access IDs and revisions, check profile and options.
+Workbench opens the index read-only and never opens the password store.
+Each candidate, including omitted ones, needs a successful check less
+than 15 minutes old. A blocked, expired,
 over-limit, missing or ambiguous access stops the watcher. So do stale
 checks, an edited output or a client validation failure. On refusal the
 command exits with code 2 and preserves the existing file. After a temporary
-failure, refresh the checks or fix the cause and restart step 5. Changed
+failure, refresh the checks or fix the cause and restart the watcher. Changed
 accounts, profile, client or selection require a fresh approval at a new
 destination.
+
+### Follow personal checks with OpenClash
+
+1. In **My proxies**, check 1–30 HTTP, HTTPS or SOCKS5 accesses you own
+   with the same profile. Use **system storage** and a unique access per
+   protocol, address and port. Each must be anonymous. This workflow
+   rejects SOCKS5h, embedded credentials and profiles exported from
+   authenticated accounts even when credentials were omitted.
+2. In **VPN setup**, save the complete Workbench Clash profile as
+   `personal-device.yaml`. Keep all candidates and the intended site rules.
+   Leave the file unchanged. Follow the private folder and file permissions
+   in step 3 above. Preview a new destination, for example to keep the best
+   two exits of a larger manual selector.
+
+```sh
+proxy-workbench router-profile --target openclash --input personal-device.yaml \
+  --personal-checks /path/to/data/personal.sqlite3 --output openclash.yaml \
+  --max-exits 2 --confirm-owner --preview-refresh
+```
+
+3. Review the byte count, `"check_source": "personal"`, `"rules_exported": true`
+   and the included and omitted positions, numbered from zero in the input
+   profile. Within 120 seconds repeat the command with
+   `--enable-refresh --confirm-preview CODE` in place of `--preview-refresh`.
+   Use the returned `preview_token` for `CODE`. New checks during review
+   require a new preview.
+4. Repeat the command with `--refresh --watch 60` in place of
+   `--preview-refresh`. After fresh checks in **My proxies**, the next poll
+   selects the highest-ranked exits that fit. The selector keeps canonical
+   identifier order. A changed set reports `updated`. An unchanged file
+   reports `unchanged`. Check the file before manually importing it.
+5. Press Ctrl+C to stop watching. To withdraw the 30-day approval, run
+   the command below. A running watcher stops on its next poll. The last
+   exported file stays in place.
+
+```sh
+proxy-workbench router-profile --target openclash --input personal-device.yaml \
+  --output openclash.yaml --confirm-owner --revoke-refresh
+```
+
+The [limits and rule protections](#how-openclash-command-line-limits-apply)
+still apply. Exact site-to-exit assignments stay pinned and must all fit.
+If a new ranking would change the approved exit count because of the byte
+limit, the command refuses the update. A different profile, even a subset
+of the original, needs new approval. The separate local subscription
+workflow below allows subsets and does not read personal checks.
 
 ## Check the Podkop outbound with sing-box
 
@@ -684,10 +734,11 @@ on POSIX. Protect files with an owner-only ACL on Windows.
 
 ## How OpenClash command-line limits apply
 
-- A manual `Personal` group keeps a prefix of the original selector,
-  including its default exit. The command removes trailing exits until
-  both limits fit. Workbench orders exported members by identifier.
-  Use the selection step above for quality ranking.
+- Without measurements a manual `Personal` group keeps a prefix of the
+  original selector, including its default exit. The command removes
+  trailing exits until both limits fit. For ranking, use the selection
+  step above or [follow personal checks](#follow-personal-checks-with-openclash).
+  Workbench orders exported members by identifier in either case.
 - A country-routed profile binds each site to an individual exit. If
   keeping every assignment would exceed either limit, the command returns
   `pinned_routes_exceed_limit` and publishes no file. Review a smaller

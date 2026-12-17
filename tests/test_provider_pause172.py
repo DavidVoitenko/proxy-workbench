@@ -8,7 +8,7 @@ from proxy_workbench import personal, providers
 from tests import test_provider_restart171 as fixture
 from tests.offline_guard import offline_network
 from tests.test_provider_restart171 import ETAG, first, unchanged
-from tests.test_provider_sync_recovery import KEY, page, row
+from tests.test_provider_sync_recovery import KEY, adapter_token, page, row
 
 
 class ProviderPauseTests(unittest.TestCase):
@@ -96,7 +96,7 @@ class AdapterPauseTests(unittest.TestCase):
 
         for source, adapter in providers.ADAPTERS.items():
             with self.subTest(source=source):
-                token = KEY + '\nsecret' if source == 'proxycheap' else KEY
+                token = adapter_token(source)
                 with self.assertRaisesRegex(personal.PersonalError, '^provider_rate$') as error:
                     adapter(token, transport=httpx.MockTransport(unavailable))
                 self.assertEqual(error.exception.retry_at, error.exception.received_at + 7200)

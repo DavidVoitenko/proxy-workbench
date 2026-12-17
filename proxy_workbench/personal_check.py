@@ -292,12 +292,24 @@ def _outcome(sample, mode, target, tcp_failure):
     return 'failed', 'unknown'
 
 
-def _network_down(limiter):
+def _deferred(limiter):
+    reason = {'LOCAL_NETWORK_UNAVAILABLE': 'network_down', 'NETWORK_UNCERTAIN': 'network_uncertain'}.get(
+        limiter.backoff.get('stop_reason'), 'target_unavailable')
+    return reason, None, None, reason, 0, None
+
+
+def _network_down(limiter, cause=None):
+    """Stop admission without cancelling other checks or replacing a service hold."""
     if isinstance(limiter, engine.Rate):
+        if limiter.backoff:
+            return _deferred(limiter)
         try:
             limiter.network_down()
         except engine.MeasurementDeferred:
-            pass
+            resource = engine.local_resource(cause)
+            if resource and limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
+                limiter.backoff['local_resource'] = resource
+            return _deferred(limiter)
     return 'network_down', None, None, 'network_down', 0, None
 
 
@@ -345,8 +357,8 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
         if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
             return 'blocked', None, None, 'local_denied', 0, None
     except OSError as exc:
-        if engine._network_down(exc):
-            return _network_down(limiter)
+        if (local := engine.local_os_error(exc)) is not None:
+            return _network_down(limiter, local)
         measurement = _Measurement(('dns_error', None, None, 'dns_error', 0, None))
         measurement.no_reply = isinstance(exc, TimeoutError) or (
             isinstance(exc, socket.gaierror) and exc.errno == socket.EAI_AGAIN)
@@ -358,13 +370,20 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     # which can include credentials during SOCKS negotiation.
     connecting = False
     tcp_failure = None
+    local_failure = False
 
     async def trace(event, info):
-        nonlocal connecting, tcp_failure
+        nonlocal connecting, tcp_failure, local_failure
         if bound and event.endswith(('.connect_tcp.started', '.start_tls.started')):
             # HTTPX dispatch can wait for pacing after the initial client hooks.
             # No trace payload or upstream credential enters the approval record.
             require_current_ca(config)
+        # HTTPcore can drop the OS cause when reraising a transport error.
+        # Keep just the signal and close admission before transport cleanup.
+        if (event.endswith('.failed') and not event.endswith(('.close.failed', '.response_closed.failed'))
+                and (local := engine.local_os_error(info.get('exception'))) is not None):
+            local_failure = True
+            _network_down(limiter, local)
         if event.endswith('.connect_tcp.started'):
             connecting = info.get('host') in (endpoint.host, address) and info.get('port') == endpoint.port
             tcp_failure = None
@@ -408,6 +427,8 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
                 # The engine catches transport exceptions as failed samples.
                 # Revocation must instead stop the batch before recording one.
                 require_current_ca(config)
+            if local_failure:
+                return _network_down(limiter)
             # Preserve the last completed evidence during an outage, even
             # when the reference service gave no explicit Retry-After.
             refusal = sample.get('proxy_status') or sample.get('status')
@@ -423,13 +444,10 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     except vaults.SecretError:
         return 'vault_locked', None, None, 'vault_locked', 0, None
     except engine.MeasurementDeferred:
-        reason = {'LOCAL_NETWORK_UNAVAILABLE': 'network_down', 'NETWORK_UNCERTAIN': 'network_uncertain'}.get(
-            limiter.backoff.get('stop_reason'), 'target_unavailable')
-        return reason, None, None, reason, 0, None
+        return _deferred(limiter)
     except (OSError, httpx.TransportError) as exc:
-        local = engine.local_os_error(exc)
-        if local is not None and engine._network_down(local):
-            return _network_down(limiter)
+        if (local := engine.local_os_error(exc)) is not None:
+            return _network_down(limiter, local)
         raise
     status, observation = _outcome(sample, access.mode, target, tcp_failure)
     if status != 'passed':

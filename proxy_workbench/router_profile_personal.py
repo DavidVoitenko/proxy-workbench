@@ -1,4 +1,4 @@
-"""Read the current checks of an exact, password-free personal links selection."""
+"""Read the current checks of an exact, password-free personal selection."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -6,9 +6,39 @@ import os
 import sqlite3
 
 from . import corporate_bundle, personal, proxytool, secrets, vpn_distribution
-from .router_profile_home import check_row
-from .vpn_exits import VpnError
+from .router_profile import MAX_SELECTION, _clash_entry, _prepare, _review
+from .router_profile_home import _scores, check_row
+from .vpn_exits import Exit, Source, VpnError
 from .vpn_personal import _selection
+
+
+def clash_candidates(raw):
+    rows = _review(raw)['proxies']
+    if len(rows) > MAX_SELECTION:
+        raise VpnError('invalid_limit')
+    entries = []
+    for row in rows:
+        entry = _clash_entry(row)
+        # Workbench tags bind both the original login and protocol. A profile
+        # can omit credentials or encode SOCKS5h as SOCKS5. Reject both cases
+        # even if a different anonymous access matches the visible address.
+        if entry.username is not None or row['name'] != 'exit-' + Exit(entry, Source.IMPORT).id:
+            raise VpnError('personal_selection_unavailable')
+        entries.append(entry)
+    return entries, [row['name'] for row in rows]
+
+
+def prepare_clash(args, raw, tags, results):
+    ranking, profile, deadline = _scores(results)
+    priority = [tags[i] for i in ranking]
+    output, report = _prepare(raw, args.max_exits, args.max_bytes, False, priority=priority)
+    count = report['exits']
+    # As in the original profile, the selector is in canonical tag order.
+    omitted = sorted(ranking[count:])
+    report.update(target='openclash', nodes_only=False, rules_exported=True, policy_omissions=[],
+                  included_positions=sorted(ranking[:count]), omitted_positions=omitted, omitted=len(omitted),
+                  limit_reason=('count' if count == args.max_exits else 'bytes') if omitted else None)
+    return output, report, profile, deadline
 
 
 def _selected(desk, db, endpoints):

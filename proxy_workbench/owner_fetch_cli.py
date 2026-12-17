@@ -1,4 +1,4 @@
-"""Record one signed GET through a trusted Desktop preset, optionally comparing an earlier sample."""
+"""Record or repeat one signed GET through a trusted Desktop preset and compare private HAR samples."""
 from __future__ import annotations
 
 import argparse
@@ -22,6 +22,13 @@ class _Parser(argparse.ArgumentParser):
         raise _Error('invalid arguments, see owner-har --help')
 
 
+class _Selection(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            raise _Error('choose only one recording and one entry to repeat')
+        setattr(namespace, self.dest, values)
+
+
 def _parser():
     parser = _Parser(prog='proxy-workbench owner-har', description=__doc__, allow_abbrev=False,
                      epilog='Set PROXY_WORKBENCH_FETCH_URL and PROXY_WORKBENCH_FETCH_GROUP as on Desktop.')
@@ -30,7 +37,12 @@ def _parser():
     parser.add_argument('--preset', required=True, help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
     parser.add_argument('--output', required=True, help='new private HAR file')
-    parser.add_argument('--before', help='earlier private HAR from the same configuration')
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--before', help='compare with an earlier private HAR after the GET')
+    source.add_argument('--repeat', metavar='HAR', action=_Selection,
+                        help='require a matching private HAR scope before the GET')
+    parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
+                        help='select one entry from a --repeat timeline, numbered from 1')
     parser.add_argument('--timeline', action='store_true',
                         help='save local UTC start times and extend the timeline from --before in a new file')
     parser.add_argument('--confirm-get', action='store_true', required=True,
@@ -109,15 +121,18 @@ def _post(port, token, body):
         return raw
 
 
-def _sample(raw, *, timeline=False):
+def _sample(raw, *, timeline=False, entry=None):
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
     if timeline:
         log = doc['log']
         if log['comment'] != owner_fetch_har.TIMELINE_COMMENT:
             raise ValueError
-        # Validate all rows before carrying them forward, then compare only the latest.
+        # Validate all rows, even when comparing just one selected entry.
         har_report_compare.analyze(doc, 'timeline', {'owner.invalid'})
-        sample = owner_fetch_har.timeline_sample(log, log['entries'][-1])
+        if entry is not None and not 1 <= entry <= len(log['entries']):
+            raise _Error('choose an existing timeline entry, numbered from 1')
+        row = log['entries'][-1 if entry is None else entry - 1]
+        sample = owner_fetch_har.timeline_sample(log, row)
     else:
         owner_fetch_har.check_layout(doc)
         sample = doc
@@ -125,6 +140,10 @@ def _sample(raw, *, timeline=False):
 
 
 def _run(args):
+    if args.repeat is not None and args.timeline:
+        raise _Error('use --repeat without --timeline, choose --entry N for a saved timeline')
+    if args.entry is not None and args.repeat is None:
+        raise _Error('--entry requires --repeat')
     body = _request(args)
     try:
         header = _read(args.header_file)
@@ -135,15 +154,21 @@ def _run(args):
         raise _Error('check the private 0600 fetch header file') from None
     before = None
     history = []
-    if args.before is not None:
-        limit = owner_fetch_har.MAX_HAR_BYTES * (owner_fetch_har.MAX_TIMELINE_ENTRIES if args.timeline else 1)
+    source = args.repeat if args.repeat is not None else args.before
+    if source is not None:
+        timeline = args.timeline or args.entry is not None
+        limit = owner_fetch_har.MAX_HAR_BYTES * (owner_fetch_har.MAX_TIMELINE_ENTRIES if timeline else 1)
         try:
-            prior, before = _sample(_read(args.before, limit), timeline=args.timeline)
-            if args.timeline:
+            prior, before = _sample(_read(source, limit), timeline=timeline, entry=args.entry)
+            if args.repeat is not None:
+                body['repeat_scope'] = prior['log'][owner_fetch_har.SCOPE_FIELD]
+            elif args.timeline:
                 history = prior['log']['entries']
                 if len(history) >= owner_fetch_har.MAX_TIMELINE_ENTRIES:
                     raise _Error('timeline full, start a new one without --before')
         except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            if args.repeat is not None:
+                raise _Error('expected a private 0600 signed GET for --repeat or a timeline with --entry N') from None
             if args.timeline:
                 raise _Error('expected a private 0600 --timeline file for --before') from None
             raise _Error('expected a private 0600 signed GET recording for --before') from None
@@ -176,6 +201,8 @@ def _run(args):
                 comparison = har_report_compare.compare_samples(before, after)
             except ValueError:
                 raise _Error('incompatible recordings, check scope and preset. GET sent, no file saved') from None
+            if args.entry is not None:
+                comparison['repeat_entry'] = args.entry
             review = review or comparison['review_required']
             if args.timeline:
                 report['comparison_to_previous'] = comparison

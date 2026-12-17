@@ -49,6 +49,20 @@
     ja: ['ファイルのパスワードに変更', 'このパスワードのみ変更します。アカウントの再確認が必要です。',
       '1 件のレコードに複数のアカウントが一致します。「マイプロキシ」で重複を確認してください。']
   };
+  const batchLabels = {
+    en: ['Replace selected passwords from file', 'The selected accounts will need a new check.'],
+    ru: ['Заменить выбранные пароли из файла', 'Выбранные записи нужно будет проверить заново.'],
+    uk: ['Замінити вибрані паролі з файлу', 'Вибрані записи потрібно буде перевірити знову.'],
+    de: ['Ausgewählte Passwörter aus Datei übernehmen', 'Die ausgewählten Konten müssen erneut geprüft werden.'],
+    es: ['Reemplazar las contraseñas seleccionadas desde el archivo', 'Habrá que volver a comprobar las cuentas seleccionadas.'],
+    fr: ['Remplacer les mots de passe sélectionnés depuis le fichier', 'Il faudra revérifier les comptes sélectionnés.'],
+    pt: ['Substituir as senhas selecionadas pelo arquivo', 'Será preciso verificar novamente as contas selecionadas.'],
+    it: ['Sostituisci le password selezionate dal file', 'Gli account selezionati andranno verificati di nuovo.'],
+    pl: ['Zastąp wybrane hasła hasłami z pliku', 'Wybrane konta trzeba będzie sprawdzić ponownie.'],
+    tr: ['Seçili parolaları dosyadan değiştir', 'Seçili hesapların yeniden kontrol edilmesi gerekecek.'],
+    zh: ['用文件中的密码替换所选密码', '需要重新检查所选账户。'],
+    ja: ['選択したパスワードをファイルの内容で置換', '選択したアカウントの再確認が必要です。']
+  };
   function node(tag, name, ...children) {
     const item = document.createElement(tag);
     if (name) item.className = name;
@@ -250,6 +264,9 @@
           const number = Number(line.value);
           if (!lines.includes(number) || !confirm([replaceLabel, storage.selectedOptions[0].textContent,
               text('difference') + ' ' + number, warning, text('own')].join('\n'))) return;
+          await rotate({action:'rotate', line:number}, [number]);
+        });
+        async function rotate(payload, numbers) {
           const comparison = review.comparison;
           rotating = file.disabled = storage.disabled = true;
           review = null;
@@ -259,8 +276,9 @@
           changed.textContent = '';
           status.textContent = personal('working');
           try {
-            await post({action:'rotate', ticket, storage:storage.value, comparison, line:number, confirm:true});
-            changed.textContent = personal('line') + ' ' + number + ' · ' + personal('passwordsChanged') + ' 1';
+            const result = await post({...payload, ticket, storage:storage.value, comparison, confirm:true});
+            changed.textContent = personal('line') + ' ' + numbers.join(', ') + ' · ' +
+              personal('passwordsChanged') + ' ' + result.changed;
           } catch (error) {
             if (request === current) status.textContent = failure(error);
             return;
@@ -269,10 +287,66 @@
           }
           // Refresh an open My proxies list as well as this comparison.
           document.dispatchEvent(new Event('pwb:provider-change'));
-        });
+        }
         locate.disabled = replace.disabled = true;
         line.addEventListener('change', () => { locate.disabled = replace.disabled = !line.value; });
         conflicts.append(node('label','',node('span','',text('difference')),line), locate, replace);
+        if (lines.length < 2) return;
+
+        const [label, notice] = batchLabels[lang] || batchLabels.en;
+        const boxes = node('div', 'imp-counters'), selection = hint('');
+        selection.setAttribute('aria-live', 'polite');
+        function checkbox(title) {
+          const box = node('input');
+          box.type = 'checkbox';
+          box.autocomplete = 'off';
+          boxes.append(node('label','check-label',box,node('span','',title)));
+          return box;
+        }
+        const all = checkbox(personal('all'));
+        const choices = lines.map(n => checkbox(personal('line') + ' ' + n));
+        const checked = () => lines.filter((_, i) => choices[i].checked);
+        const batch = button(label, async () => {
+          if (request !== current || version !== revision || !ticket || !review || batch.disabled) return;
+          const numbers = checked();
+          if (!numbers.length) return;
+          const scope = {ticket, storage:storage.value, comparison:review.comparison, lines:numbers};
+          batch.disabled = all.disabled = true;
+          choices.forEach(box => { box.disabled = true; });
+          status.textContent = personal('working');
+          try {
+            const plan = await post({action:'review-rotation', ...scope});
+            if (request !== current || version !== revision || !ticket || !review) return;
+            status.textContent = '';
+            if (scope.storage !== storage.value || scope.comparison !== review.comparison ||
+                numbers.join() !== checked().join() || numbers.join() !== plan.lines.join()) return;
+            if (!confirm([label, storage.selectedOptions[0].textContent, t('results.selectedCount', {count:numbers.length}),
+                personal('line') + ' ' + numbers.join(', '), notice, text('own')].join('\n'))) return;
+            await rotate({action:'rotate-batch', lines:numbers, rotation:plan.rotation}, numbers);
+          } catch (error) {
+            if (request !== current || version !== revision || !ticket || !review) return;
+            status.textContent = failure(error);
+            review = null;
+            approve.checked = false;
+            update();
+            conflicts.replaceChildren();
+          } finally {
+            choices.forEach(box => { box.disabled = false; });
+            all.disabled = false;
+            batch.disabled = !checked().length;
+          }
+        });
+        boxes.addEventListener('change', event => {
+          if (event.target === all) choices.forEach(box => { box.checked = all.checked; });
+          const numbers = checked();
+          all.checked = numbers.length === lines.length;
+          all.indeterminate = !!numbers.length && !all.checked;
+          selection.textContent = t('results.selectedCount', {count:numbers.length}) +
+            (numbers.length ? ' · ' + numbers.join(', ') : '');
+          batch.disabled = !numbers.length;
+        });
+        batch.disabled = true;
+        conflicts.append(hint(notice), boxes, selection, batch);
       }
       async function compare() {
         if (rotating) return;

@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- В **Источниках** можно [подключить Decodo Residential](provider-adapters.md#decodo-residential) и сверять расход по выбранному логину. Для списка Scrapoxy доступна [замена выбранных паролей одной операцией](migration-from-scrapoxy.md#сверка-и-повторный-перенос).
+- [Восстановление CLI](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) сохраняет журнал до записи отчёта. В «Моих прокси» [сбой устройства](personal-history.md#when-a-manual-check-stops-on-this-device) не приводит к карантину. [Сравнение путей](target-health.md#check-for-a-shared-internet-connection-failure) отличает общий сбой от единичного по сохранённым проверкам.
+- В CLI доступны [обновление пары подписанных файлов](asset-catalog.md#update-both-bundles-together), [повтор GET по записи HAR](owner-fetch.md#repeat-one-recorded-get), [проверка нескольких страниц](change-monitor.md#check-several-pages-on-one-host), [явный прямой маршрут PAC](corporate-pac.md#personal-pac-direct), [переиздание комплекта устройств](device-bundle.md#reissue-a-checked-bundle) и [отбор для OpenClash](router-profile.md#follow-personal-checks-with-openclash).
+
 - [В истории API](api.md#recorded-exit-geography) появились сведения о проверенном выходе. Подписанную базу стран можно [обновить и вернуть в Desktop](asset-catalog.md#install-or-restore-geoip-in-desktop), а свой HTTPS-сервис [проверить по закреплённому IPv6](personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain).
 - В Desktop доступны [личный порт с корпоративным PAC](corporate-pac.md#запуск-из-desktop), [экспорт Podkop](router-profile.md#save-a-podkop-outbound-directly-from-vpn-setup) и [импорт Scrapoxy Proxy List](migration-from-scrapoxy.md#scrapoxy-proxy-list).
 

@@ -793,8 +793,11 @@ validity periods.
 The server reads up to 64 earlier observations per endpoint and profile
 revision, then checks the collection, network and access identity. Each
 batch of up to 32 results and its history share one SQLite snapshot. The
-server releases that snapshot before sending the batch. Omit `history`
-to skip these reads.
+server releases that snapshot before sending the batch. When HTTP readers
+request the same ordered batch from the same commit, they can share a
+history scan already in progress. Each request still checks access,
+membership and its cursor independently. The server discards the shared
+hints when the scan finishes. Omit `history` to skip these reads.
 
 ## Read the current publication
 

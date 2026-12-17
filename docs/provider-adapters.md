@@ -1,16 +1,17 @@
 # Provider adapter contract
 
-Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap and Proxy-Seller. A single import or refresh runs at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
+Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap, Proxy-Seller and Decodo Residential. A single import or refresh runs at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
 
 | Provider | How to connect | Supported input |
 | --- | --- | --- |
 | [Webshare](https://apidocs.webshare.io/proxy-list/list) | API key | Direct list on the default plan. Every page must arrive with a consistent count. |
 | [Proxy-Cheap](https://docs.proxy-cheap.com/) | API key and API secret | Active list with username and password. Supported types are HTTP, HTTPS and SOCKS5 with a matching port and connect address. |
+| [Decodo Residential](#decodo-residential) | API key, exact proxy username and proxy password | One selected active sub-user, the default HTTPS gateway and reported traffic. |
 | [Proxy-Seller](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) | API key or [local JSON](personal-import.md) | Active v2 entries with an HTTP port, login and password. A local file requires no key. |
 
 **Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Proxy-Cheap and Proxy-Seller must send the whole list in one response. Workbench rejects a response with a `Content-Range` header even if it contains valid JSON and reports HTTP 200. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
-All three providers can ask Workbench to pause manual and automatic refreshes.
+All four providers can ask Workbench to pause manual and automatic refreshes.
 
 - HTTP 429 imposes a minimum wait of one hour. A longer `Retry-After` extends the wait.
 - HTTP 503 with a future `Retry-After` pauses manual refresh until that deadline. Automatic refresh also waits for the configured interval. Without a valid future deadline, a 503 leaves manual retry available.
@@ -25,7 +26,7 @@ Webshare shows **Earliest retry** in local time. If a refresh error omits the de
 
 A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. For Webshare, only a single-page refresh outside a batch can replace missing IDs without prompting, and only if the list has at least as many entries and no earlier review is pending. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
 
-For all three providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
+For all four providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
 
 Changing a provider password for the same provider ID invalidates old results, keeps the note and limit and carries forward measured gateway usage and unconfirmed reservations. The current gateway must be stopped before replacing its login. Prices, provider-side IP allowlists and usage shown on the provider's bill are not synchronized.
 
@@ -244,6 +245,39 @@ Send only `run`, `retry_id` and `confirm` set to `true` to
 `POST /api/personal/provider-retry-failed`. If eligibility changes, reload
 the calendar and review the list again. Use the usual **Stop batch refresh**
 action with the new run number to cancel.
+
+## Decodo Residential
+
+1. Open **Sources → Providers**, select **Decodo** and choose a store.
+   Supply the [dashboard API key](https://help.decodo.com/api-reference/public-api-key-authentication),
+   the exact username of one active Residential proxy user and that user's
+   proxy password. Use the plain username without session or country options.
+   The integration supports one sub-user per store. The provider's public
+   API does not expose Datacenter or ISP accounts in this workflow.
+2. Select **Preview list**. Workbench reads the [Residential user list](https://help.decodo.com/api-reference/sub-users/get-sub-users)
+   using the key in the Authorization header. It matches the username locally.
+   The [gateway catalog](https://help.decodo.com/api-reference/endpoints/get-endpoints-by-type)
+   is read separately, without the API key or cookies. Only the documented
+   [HTTPS gateway](https://help.decodo.com/docs/residential-proxy-protocols)
+   at `gate.decodo.com:7000` is eligible. An entry represents a gateway.
+   The external address may change between requests.
+3. Confirm **Connect and import**. The private index records the last
+   reported traffic used and optional limit in GB. Refresh manually or
+   enable a schedule. These values belong to the selected sub-user. They
+   can include other clients and are independent of local traffic limits.
+4. **Check the imported login separately in My proxies.** The API does
+   not supply the proxy password. Preview and sync do not use that
+   password over the network. A successful sync cannot establish that
+   proxy authentication works. A separate live check can use paid traffic.
+
+A missing or recreated sub-user, exhausted quota, malformed response or
+gateway mismatch leaves the previous entry and successful reading intact.
+A failed sync does not revoke a login locally. Stop any active use and
+review the account before resuming. To change the saved proxy password,
+disconnect the provider, then [change the existing login](personal.md).
+Reconnecting the same login while a manual copy still exists is refused
+to avoid replacing manual entries. A new connection needs a separate store
+or removal of that manual copy after you have preserved the required data.
 
 ## Proxy-Seller
 

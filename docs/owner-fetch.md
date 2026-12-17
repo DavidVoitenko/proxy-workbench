@@ -220,12 +220,62 @@ use [har-compare](#record-one-private-har).
   as `har-compare`.
 - Exit 2 means the command failed. Check the message on standard error.
   A connection or file error can happen after the site receives the GET.
-  The client checks the earlier file before contact but can only detect
-  a scope mismatch after the GET. On mismatch it discards the new sample.
+  With `--before`, the client checks the earlier file before contact and
+  compares scope after the GET. On mismatch it discards the new sample.
+  Use [`--repeat`](#repeat-one-recorded-get) to check scope before the GET.
 - Use new filenames. The client publishes complete files with mode
   `0600` without overwriting existing entries. Input files must have mode
   `0600` and a single link. Use local paths without symlinks or `..` in
   directories you own that others cannot write to.
+
+## Repeat one recorded GET
+
+To check the same page again, choose a private HAR made by
+[`owner-har`](#record-and-compare-with-the-local-client). Use the same
+page and group settings, preset, country selection and trusted Desktop.
+Check the service pause first. Authorize one new recording and give it a
+new filename.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --repeat before.har --output repeated.har
+~~~
+
+For a [timeline](#save-several-checks-in-one-har), select exactly one row
+with `--entry`, counting from 1. For example, to compare the second
+measurement of a series with a new one, run
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --repeat run-03.har --entry 2 --output repeated-02.har
+~~~
+
+The client validates the full file locally. It accepts only the private
+Workbench format and rejects browser HARs, extra fields, headers and
+cookies. Omit `--entry` for a single recording. Use `--repeat` on its own
+without `--before` or `--timeline`. The output contains one new sample.
+The original file stays unchanged.
+
+Only the [scope tag](#record-one-private-har) from the HAR goes into the
+authenticated POST, as `repeat_scope`. This field requires `record_har:true`
+and 64 lowercase hexadecimal characters. Desktop checks the tag against
+its current page, group, requested country, agent, signing key and preset
+before opening the tunnel. A mismatch returns HTTP 403 without a GET.
+Keep the same Desktop data folder. The tag binds the request settings
+but cannot authenticate the recorded measurements. Use your own trusted
+originals.
+
+The usual HAR permission, running group and service pauses still apply.
+Desktop signs a fresh GET using the configured URL and preset. It never
+sends the placeholder URL, imports credentials from the HAR, follows a
+redirect or retries. `--port` selects the local GUI. A matching group
+does not guarantee the same exit.
+
+Check the JSON comparison for status, transfer result, sizes and timing
+changes. It compares two single samples, so each side starts at entry 1.
+For a timeline, `repeat_entry` also gives the original row number. The
+recordings omit content, so equal sizes cannot establish identical bodies.
+The [exit codes](#record-and-compare-with-the-local-client) still apply.
 
 ## Save several checks in one HAR
 
@@ -293,7 +343,7 @@ authenticated desktop and scoped script clients. Each recording requires
 a new POST with `"record_har":true`. That POST sends **one signed GET**.
 The desktop returns a HAR 1.2 document directly and keeps no HAR history.
 It observes only its own transfer. There is no interception, additional
-TLS inspection, redirect following, replay or exit change.
+TLS inspection, redirect following, automatic repeat or exit change.
 
 Use the same URL, group, optional country and local header file as above.
 For a [named preset](#named-request-presets), include the same

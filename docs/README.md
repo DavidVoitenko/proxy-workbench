@@ -9,7 +9,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Task | Guide |
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
-| Import your own proxies and connect Webshare, Proxy-Cheap or Proxy-Seller | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Update a provider account | [Decodo Residential](provider-adapters.md#decodo-residential) · [Batch changes from Scrapoxy](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) |
+| Resume checks after a local failure | [Device limits](personal-history.md#when-a-manual-check-stops-on-this-device) · [Compare direct controls](target-health.md#check-for-a-shared-internet-connection-failure) · [Restore CLI results](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) |
+| Repeat an authorized check | [One recorded GET](owner-fetch.md#repeat-one-recorded-get) · [Several pages on the same host](change-monitor.md#check-several-pages-on-one-host) |
+| Update trusted profiles | [Sources and checks together](asset-catalog.md#update-both-bundles-together) · [Reissue a bundle](device-bundle.md#reissue-a-checked-bundle) · [OpenClash ranking](router-profile.md#follow-personal-checks-with-openclash) |
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) · [Local AI on Mac](local-explanation.md) |
 | Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |

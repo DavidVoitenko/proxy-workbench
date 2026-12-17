@@ -1,0 +1,122 @@
+"""Read one owner's Decodo Residential sub-user. No account or traffic mutations."""
+from __future__ import annotations
+
+import hashlib
+import math
+import re
+import time
+
+import httpx
+
+from . import personal, provider_lists as lists
+
+_USERS = 'https://api.decodo.com/v2/sub-users'
+_ENDPOINTS = 'https://api.decodo.com/v2/endpoints/random'
+_HOST = 'gate.decodo.com'
+
+
+def credentials(key, username, password):
+    if (type(key) is not str or not re.fullmatch(r'[!-~]{1,1024}', key)
+            or type(username) is not str or not re.fullmatch(r'[A-Za-z0-9._-]{1,255}', username)
+            or type(password) is not str or not password.strip() or key in (username, password)):
+        raise personal.PersonalError('provider_key')
+    try:
+        personal._credential(password, 'https')
+    except (UnicodeError, personal.PersonalError):
+        raise personal.PersonalError('provider_key') from None
+    return '\n'.join((key, username, password))
+
+
+def _read(url, key, *, transport, cancelled, deadline):
+    headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity'}
+    if key is not None:
+        headers['Authorization'] = key
+    # Use distinct clients. No authentication header or account cookies may
+    # accompany the public gateway lookup, even on the same origin.
+    def check():
+        if cancelled and cancelled():
+            raise personal.PersonalError('unavailable')
+        if time.monotonic() >= deadline:
+            raise personal.PersonalError('provider_limit')
+
+    check()
+    with httpx.Client(transport=transport, follow_redirects=False, trust_env=False, timeout=6) as client:
+        with client.stream('GET', url, headers=headers) as reply:
+            if reply.status_code in (401, 403):
+                raise personal.PersonalError('provider_key')
+            lists.check_rate_limit(reply)
+            if reply.status_code != 200:
+                raise personal.PersonalError('provider_unavailable')
+            declared = lists._list_length(reply)
+            if 'link' in reply.headers:
+                raise lists._invalid()
+            raw = bytearray()
+            for chunk in reply.iter_bytes():
+                check()
+                if len(raw) + len(chunk) > lists._LIMIT:
+                    raise personal.PersonalError('provider_limit')
+                raw.extend(chunk)
+            check()
+            if declared is not None and declared != len(raw):
+                raise lists._invalid()
+            rows = lists._decode(raw.decode('utf-8-sig'))
+            if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                raise lists._invalid()
+            if len(rows) > personal.MAX_ROWS:
+                raise personal.PersonalError('provider_limit')
+            return rows
+
+
+def _amount(value):
+    if type(value) not in (float, int) or not 0 <= value <= 10**12 or not math.isfinite(value):
+        raise lists._invalid()
+    return value
+
+
+def _selected(rows, username):
+    seen_ids, seen_names = set(), set()
+    account = None
+    for row in rows:
+        number, name = row.get('id'), row.get('username')
+        if (type(number) is not int or not 0 < number < 2**63 or number in seen_ids
+                or type(name) is not str or not name or name in seen_names
+                or row.get('status') != 'active' or row.get('service_type') != 'residential_proxies'):
+            raise lists._invalid()
+        seen_ids.add(number)
+        seen_names.add(name)
+        if name == username:
+            used = _amount(row['traffic'])
+            limit = None if row['traffic_limit'] is None else _amount(row['traffic_limit'])
+            if limit is not None and used >= limit:
+                raise personal.PersonalError('decodo_exhausted')
+            account = (number, used, limit)
+    if not account:
+        raise personal.PersonalError('decodo_unavailable')
+    return account
+
+
+def decodo(token, *, transport=None, cancelled=None):
+    """Bind the locally supplied login to the exact active sub-user ID and fixed TLS gateway."""
+    from .providers import Account
+
+    if type(token) is not str or token.count('\n') != 2:
+        raise personal.PersonalError('provider_key')
+    key, username, password = token.split('\n')
+    credentials(key, username, password)
+    options = dict(transport=transport, cancelled=cancelled, deadline=time.monotonic() + 30)
+    try:
+        number, used, limit = _selected(_read(_USERS, key, **options), username)
+        # No location targeting. Never attach credentials to a server name
+        # taken from the response. An unexpected port requires a contract change.
+        gateways = [row for row in _read(_ENDPOINTS, None, **options)
+                    if row.get('hostname') == _HOST or row.get('location') == 'Random']
+        if (len(gateways) != 1 or gateways[0].get('hostname') != _HOST
+                or gateways[0].get('location') != 'Random' or gateways[0].get('port_range') != '7000'):
+            raise lists._invalid()
+        identity = hashlib.sha256(f'residential/{number}'.encode()).hexdigest()
+        entry = lists._entry(_HOST, 7000, username, password, 'https')
+        return [Account(identity, entry, usage_gb=(used, limit))]
+    except (httpx.HTTPError, httpx.StreamError, OSError):
+        raise personal.PersonalError('provider_unavailable') from None
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        raise lists._invalid() from None

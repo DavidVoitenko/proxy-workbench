@@ -22,12 +22,13 @@ _FORMAT = 'proxy-workbench/signed-bundles/v1'
 _BAD = 'invalid_bundle_selection'
 
 
-def _locations(data):
+def _locations(data, *, allow_missing_cache=False):
     _require(os.name != 'nt' or sys.version_info >= (3, 13), 'private_storage_unavailable')
     data = dist._local(data)
     _require(_stamp(data, folder=True), 'data_required')
     cache, key = data / 'signed-assets', data / 'asset-publisher.pub'
-    dist._safe(dist._local(cache).lstat(), directory=True)
+    if not allow_missing_cache or os.path.lexists(cache):
+        dist._safe(dist._local(cache).lstat(), directory=True)
     _require(_stamp(key), 'public_key_missing')
     return cache, key, data / 'signed-bundles.json'
 
@@ -67,27 +68,60 @@ def _read(path, public):
         raise VpnError(_BAD) from None
 
 
+def update(args):
+    """Optionally fill an empty cache slot, then review or apply the exact local pair."""
+    _require(args.confirm_sha256 is not None, 'catalog_pin_required')
+    if not args.preview:
+        _require(args.mirror is None, 'preview_required')
+        _require(_digest(args.select_bundles), 'invalid_digest')
+    cache, key, target = _locations(args.data, allow_missing_cache=True)
+    public = pipx_mirror._key(cache, key)
+    root = dist._local(cache / f'v{args.version}')
+    pins = dict(version=args.version, confirm_sha256=args.confirm_sha256, public_key_file=key)
+    if args.mirror and not root.exists():
+        state = _read(target, public)
+        _require(not state or args.version > state['highest'], 'version_not_newer')
+        fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror, **pins)
+        catalog._fetch(fetch, required=_KINDS)
+    dist._safe(cache.lstat(), directory=True)
+    dist._safe(dist._local(root).lstat(), directory=True)
+    verify = SimpleNamespace(command='verify', directory=root, bundles=target.parent, pair=True,
+                             preview=args.preview, select_bundles=args.select_bundles,
+                             data=None, db=None, country=None, target=None, **pins)
+    return catalog._verify(root, public, verify)
+
+
+def _changes(cache, public, active, doc):
+    # Compare publisher declarations even when the old release has expired.
+    assets = {}
+    if active:
+        root = dist._local(cache / f"v{active['version']}")
+        dist._safe(root.lstat(), directory=True)
+        old = catalog._catalog(root, public, active['version'], current=False)
+        catalog._confirm(old, active['catalog_sha256'])
+        assets = old['assets']
+    return {kind: dict(before=assets[kind]['sha256'] if kind in assets else None,
+                       after=doc['assets'][kind]['sha256']) for kind in _KINDS}
+
+
 def select(args, public, doc, unchanged):
     cache, key, target = _locations(args.bundles)
     root = cache / f'v{args.version}'
     _require(dist._local(args.directory) == root and dist._local(args.public_key_file) == key,
              'bundle_location_mismatch')
     dist._safe(dist._local(root).lstat(), directory=True)
-    _require(any(kind in doc['assets'] for kind in _KINDS), 'bundles_unavailable')
+    pair = getattr(args, 'pair', False)
+    if pair:
+        for kind in _KINDS:
+            _require(kind in doc['assets'], kind + '_unavailable')
+    else:
+        _require(any(kind in doc['assets'] for kind in _KINDS), 'bundles_unavailable')
     identity = _stamp(target.parent, folder=True)
     before = _stamp(target)
     state = _read(target, public)
     active = state['active'] if state else None
     high = state['highest'] if state else 0
     candidate = dict(version=args.version, catalog_sha256=args.confirm_sha256)
-    restore = state is not None and candidate == state['previous']
-    _require(restore or args.version > high, 'version_not_newer')
-    after = dict(format=_FORMAT, publisher=_sha(public), highest=max(high, args.version),
-                 active=candidate, previous=None if restore else active)
-    pin = _sha(_json(dict(directory=str(target.parent), identity=identity, stamp=before, old=state, new=after)))
-    report = dict(code='bundle_restore_planned' if restore else 'bundle_selection_planned',
-                  applied=False, current=active, highest_version=high, previous=after['previous'])
-    report['restore_sha256' if restore else 'select_sha256'] = pin
 
     def recheck():
         _require((cache, key, target) == _locations(target.parent)
@@ -95,6 +129,22 @@ def select(args, public, doc, unchanged):
                  and state == _read(target, public), 'changed_file')
         dist._safe(dist._local(root).lstat(), directory=True)
         unchanged()
+
+    if pair and args.preview and candidate == active:
+        recheck()
+        return dict(code='bundles_current', applied=False, current=active, highest_version=high,
+                    previous=state['previous'])
+
+    restore = not pair and state is not None and candidate == state['previous']
+    _require(restore or args.version > high, 'version_not_newer')
+    after = dict(format=_FORMAT, publisher=_sha(public), highest=max(high, args.version),
+                 active=candidate, previous=None if restore else active)
+    pin = _sha(_json(dict(directory=str(target.parent), identity=identity, stamp=before, old=state, new=after)))
+    report = dict(code='bundle_restore_planned' if restore else 'bundle_selection_planned',
+                  applied=False, current=active, highest_version=high, previous=after['previous'])
+    if pair:
+        report['bundle_changes'] = _changes(cache, public, active, doc)
+    report['restore_sha256' if restore else 'select_sha256'] = pin
 
     recheck()
     if args.preview:

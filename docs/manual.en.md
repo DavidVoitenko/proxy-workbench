@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** To update [signed sources and checks together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#update-both-bundles-together), preview the pair and confirm its digest offline.
+
 **Source checkout.** On Windows, choose [quiet startup and the tray](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/windows-login.md) together in Help. Desktop uses the selected profile at sign-in. Check [x64 and Arm64 support](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#windows-architecture-and-core-selection) before installing. After an interrupted update, [resume the verified restore](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
 
 **Source checkout.** In the signed Mac app, [check a staged release once](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#check-github-once-on-macos) without enabling daily GitHub checks. Backup and opening the DMG still require confirmation.
@@ -61,6 +63,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** [Connect Decodo Residential](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#decodo-residential) in Sources or [replace selected passwords from a Scrapoxy list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list). A [local resource warning](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#when-a-manual-check-stops-on-this-device) leaves the remaining checks pending. After an interruption, repeat the same [streaming CLI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline).
 
 **Source checkout.** When you [reimport a Scrapoxy list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list), compare passwords and approve one replacement at a time. It resets the saved check. The separate [Webshare submission](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#submit-one-included-webshare-replacement) changes the provider account permanently and consumes a replacement. Only use it after checking the allowance yourself.
 
@@ -153,6 +157,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** For a [personal PAC port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#personal-pac-direct), approve each direct destination separately. Direct connections expose your local DNS lookup and outgoing IP. Use [OpenClash with fresh personal checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#follow-personal-checks-with-openclash) to update an approved profile.
+
 **Source checkout.** To [prepare a Windows tunnel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#export-a-personal-profile), choose Windows in VPN setup. Save a default route or a list of selected addresses. Start the compatible client separately and [check the routes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#check-selected-ipv4-routes). For one authorized TCP service, the Windows CLI also supports [WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#open-one-port-on-windows) and [OpenSSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#windows-command-line).
 
 **Source checkout.** In VPN setup, [open a password-protected port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#open-a-password-protected-personal-port) for one checked personal access. For a Mac, [choose macOS when exporting](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#select-the-target-system). Installing the service requires a signed helper. In Linux, [verify a recent guard snapshot](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#verify-a-recent-firewall-snapshot) with `vpn-policy linux-status --verify-firewall`.
@@ -236,6 +242,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** [Continue a private search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#continue-a-private-search-after-a-short-queue) with its remaining budget. For diagnostics, [repeat one authorized GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#repeat-one-recorded-get), [compare several pages on one host](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#check-several-pages-on-one-host) or [inspect a local ProxyBroker selection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#inspect-a-local-selection).
+
 **Source checkout.** To let trusted CI runners [fill a missing image through one private gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/oci-cache.md#allow-private-runners-to-fill-the-cache), pin the digest and client certificates and explicitly approve the shared budget. Offline serving remains the default.
 
 **Source checkout.** For repeat [private searches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#поиск-через-локальный-api), use the same request and key. To check a page you control, [select an approved Desktop listener](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#select-the-approved-port-through-desktop) or [choose a Crawlee tier before the session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#choose-an-approved-tier-before-a-session).
@@ -295,6 +303,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** [Reissue a private bundle](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#reissue-a-checked-bundle) for compatible installed clients in a new directory. The old bundle stays intact.
 
 **Source checkout.** On Windows with Python 3.13 or later, keep [periodic snapshots of running group ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#periodic-private-snapshots-of-running-ports) on a private local drive. Approve a new session after a port restarts.
 
@@ -373,6 +383,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** If several services fail together, [compare recent direct controls and recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-for-a-shared-internet-connection-failure) before removing a proxy.
 
 **Source checkout.** When Windows changes Wi-Fi networks, [review the current connection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) before resuming the personal gateway. If the taskbar was restarted, use [tray recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#windows-explorer-restarts).
 

@@ -1,4 +1,4 @@
-"""Check a personal listener, prepare changedetection.io or monitor one owned page with Crawl4AI or Firecrawl."""
+"""Check a personal listener, prepare changedetection.io or monitor owned pages with Crawl4AI or Firecrawl."""
 from __future__ import annotations
 
 import argparse
@@ -158,7 +158,7 @@ def _record(config, digest):
     return f'{digest} {hashlib.sha256(raw).hexdigest()}\n'.encode('ascii')
 
 
-def _previous(directory, root, config):
+def _previous(directory, root, configs):
     current = os.fstat(directory)
     if (current.st_uid != os.geteuid() or stat.S_IMODE(current.st_mode) != 0o700
             or not os.path.samestat(current, corporate_bundle.local_path(root).lstat())):
@@ -177,13 +177,19 @@ def _previous(directory, root, config):
     with os.fdopen(fd, 'rb') as stream:
         if not os.path.samestat(info, os.fstat(fd)):
             raise MonitorError('unsafe_state')
-        raw = stream.read(131)
-    if not re.fullmatch(rb'[a-f0-9]{64} [a-f0-9]{64}\n', raw):
+        raw = stream.read(130 * len(configs) + 1)
+    records = raw.splitlines(keepends=True)
+    if not records or any(not re.fullmatch(rb'[a-f0-9]{64} [a-f0-9]{64}\n', row) for row in records):
         raise MonitorError('invalid_state')
-    digest = raw[:64].decode('ascii')
-    if not hmac.compare_digest(_record(config, digest), raw):
+    if len(records) != len(configs):
         raise MonitorError('state_mismatch')
-    return digest
+    previous = {}
+    for url, record in zip(sorted(configs), records):
+        digest = record[:64].decode('ascii')
+        if not hmac.compare_digest(_record(configs[url], digest), record):
+            raise MonitorError('state_mismatch')
+        previous[url] = digest
+    return previous
 
 
 def _save(directory, content, *, initial):
@@ -206,8 +212,8 @@ def _save(directory, content, *, initial):
                     os.unlink(stage, dir_fd=directory)
 
 
-def watch(state_dir, config, check):
-    """Lock across one request and conversion, including on the first run."""
+def watch(state_dir, configs, check):
+    """Check in command order, but persist in URL order in one atomic replacement."""
     import fcntl
     try:
         root = corporate_bundle.local_path(state_dir)
@@ -216,14 +222,14 @@ def watch(state_dir, config, check):
                 fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise MonitorError('state_busy') from None
-            previous = _previous(directory, root, config)
-            digest = check()
-            if _previous(directory, root, config) != previous:
+            previous = _previous(directory, root, configs)
+            digests = {url: check(url) for url in configs}
+            if _previous(directory, root, configs) != previous:
                 raise MonitorError('state_conflict')
-            changed = None if previous is None else not hmac.compare_digest(previous, digest)
-            if changed is not False:
-                _save(directory, _record(config, digest), initial=previous is None)
-            return digest, changed
+            if digests != previous:
+                content = b''.join(_record(configs[url], digests[url]) for url in sorted(configs))
+                _save(directory, content, initial=previous is None)
+            return digests, previous
     except MonitorError:
         raise
     except (OSError, ValueError, NotImplementedError):
@@ -258,13 +264,15 @@ def _parser():
                              help='Check one owned page with a local offline Crawl4AI worker on Linux')
     destination.add_argument('--firecrawl', action=_Once, metavar='HTTPS_URL',
                              help='Check one owned page with the offline Firecrawl Markdown converter on Linux')
+    parser.add_argument('--also-page', action='append', metavar='HTTPS_URL',
+                        help='Check another page on the same host in sequence (up to 4 more, requires --state-dir)')
     parser.add_argument('--confirm-owner', action=_Once, metavar='HOST', help='Repeat the hostname you operate')
     parser.add_argument('--owner-meta', action=_Once, help='Expected public proxy-workbench-owner meta value')
     comparison = parser.add_mutually_exclusive_group()
     comparison.add_argument('--baseline', action=_Once, metavar='SHA256',
                             help='Previous Markdown fingerprint from the same worker')
     comparison.add_argument('--state-dir', action=_Once, metavar='DIR',
-                            help='Private directory for this page. Save the last success and exit 3 on change')
+                            help='Private directory for this watch. Save the last success and exit 3 on change')
     parser.add_argument('--reuse-seconds', type=int, help='Minimum reuse delay (60 to 86400, default 300)')
     return parser
 
@@ -283,9 +291,9 @@ def main(argv=None):
             engine, url = ('firecrawl', args.firecrawl) if args.firecrawl is not None else ('crawl4ai', args.crawl4ai)
             result = monitor(url, engine=engine, port=args.personal_port, confirmed=args.confirm_personal,
                              owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline,
-                             state_dir=args.state_dir, desktop=desktop)
+                             state_dir=args.state_dir, desktop=desktop, also_pages=args.also_page or ())
         else:
-            if any(value is not None for value in (args.owner_meta, args.baseline, args.state_dir)):
+            if any(value is not None for value in (args.owner_meta, args.baseline, args.state_dir, args.also_page)):
                 raise MonitorError('invalid_arguments')
             result = prepare(args.personal_port, confirmed=args.confirm_personal, output=args.output,
                              reuse_seconds=300 if args.reuse_seconds is None else args.reuse_seconds,

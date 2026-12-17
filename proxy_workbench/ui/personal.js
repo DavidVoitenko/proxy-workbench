@@ -1200,7 +1200,11 @@
           area.append(hint(progress.repeated_status === progress.target_pause ?
             uiLabel('resumeOwn.repeatedStatus', {code:progress.target_pause}) :
             uiLabel('resumeOwn.targetPause', {code:progress.target_pause})));
-        else if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
+        else if (progress.error === 'network_down' && progress.local_resource) {
+          const local = {handles:'personal.localHandles', address:'personal.localAddress', memory:'personal.localMemory'};
+          area.append(hint(uiLabel(Object.hasOwn(local, progress.local_resource) ?
+            local[progress.local_resource] : statuses.network_down)));
+        } else if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
       }
       if (data.listener?.device_revoked) {
         area.append(hint(uiLabel('personal.grantStopped')),

@@ -37,13 +37,13 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument('--preview', action='store_true', help='review a one-time Passwall2 or Podkop export for 120 seconds')
     mode.add_argument('--save', action='store_true', help='save a confirmed Passwall2 or Podkop preview without refresh')
     mode.add_argument('--preview-refresh', action='store_true',
-                      help='review a new HomeProxy, Passwall2 or Podkop approval for 120 seconds')
+                      help='review a refresh approval for 120 seconds (OpenClash requires --personal-checks)')
     parser.add_argument('--confirm-preview', metavar='CODE',
                         help='confirm the preview with --save or --enable-refresh')
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument('--measurements', metavar='FILE', help='private local check results for ranked selection')
     checks.add_argument('--personal-checks', metavar='FILE',
-                        help='refresh from personal.sqlite3 for approved links without authentication')
+                        help='follow personal.sqlite3 for approved password-free Clash profiles (OpenClash) or links')
     parser.add_argument('--check-client', nargs=3, action='append', metavar=('CLIENT@VERSION', 'PATH', 'SHA256'),
                         help='validate the Podkop outbound with a pinned local sing-box before writing')
     parser.add_argument('--confirm-client-check', action='store_true',
@@ -143,6 +143,15 @@ def _prepare(content, max_exits, max_bytes, credentials, *, priority=None):
                      credentials=any('username' in row for row in rows))
 
 
+def _clash_entry(row):
+    """Read an already validated proxy. The tag must separately attest SOCKS DNS semantics."""
+    scheme = 'https' if row.get('tls') else row['type']
+    host = row['server']
+    authority = f'[{host}]' if ':' in host else host
+    endpoint = personal.parse_entry(f"{scheme}://{authority}:{row['port']}").endpoint
+    return personal.Entry(endpoint, row.get('username'), row.get('password'))
+
+
 def _node_entries(content, source_format, target):
     """Parse node inputs only. Never flatten a destination or application policy."""
     try:
@@ -168,12 +177,8 @@ def _node_entries(content, source_format, target):
         doc = _review(content)
         entries = []
         for row in doc['proxies']:
-            scheme = 'https' if row.get('tls') else row['type']
-            host = row['server']
-            authority = f'[{host}]' if ':' in host else host
-            endpoint = personal.parse_entry(f"{scheme}://{authority}:{row['port']}").endpoint
-            entry = personal.Entry(endpoint, row.get('username'), row.get('password'))
-            if scheme == 'socks5':
+            entry = _clash_entry(row)
+            if entry.endpoint.scheme == 'socks5':
                 # Clash serializes socks5h and socks5 identically. The original
                 # ID includes the scheme and username. If we cannot reproduce
                 # the plain SOCKS5 identity, never guess its DNS semantics.
@@ -344,9 +349,10 @@ def _export(args):
     if args.target != 'openclash' and not args.revoke_refresh and not args.confirm_nodes_only:
         raise VpnError('nodes_only_confirmation_required')
     once = args.preview or args.save
-    if args.personal_checks is not None and (not refresh or args.revoke_refresh or args.target == 'openclash'
-                                              or args.input_format != 'links' or args.include_credentials):
-        raise VpnError('invalid_arguments')
+    if args.personal_checks is not None:
+        required_format = 'clash' if args.target == 'openclash' else 'links'
+        if not refresh or args.revoke_refresh or args.input_format != required_format or args.include_credentials:
+            raise VpnError('invalid_arguments')
     if bool(args.check_client) != args.confirm_client_check:
         raise VpnError('client_confirmation_required')
     if args.check_client and (len(args.check_client) != 1 or args.target != 'podkop' or args.revoke_refresh):
@@ -356,7 +362,7 @@ def _export(args):
         raise VpnError('invalid_arguments')
     if reviewed and not (once or refresh):
         raise VpnError('confirmation_required')
-    if args.target == 'openclash' or not (once or refresh):
+    if (args.target == 'openclash' and args.personal_checks is None) or not (once or refresh):
         if args.preview_refresh or args.confirm_preview is not None or args.measurements is not None:
             raise VpnError('invalid_arguments')
     elif ((args.save or args.enable_refresh) != (args.confirm_preview is not None)

@@ -37,6 +37,28 @@ Three confirmed proxy failures in succession set the **quarantine** flag. An exc
 
 You can retry a selected access manually. If you have already included it in a [confirmed schedule](personal-schedule.md#quarantine), a recovery check after connection failures waits at least four plan intervals. A login rejection pauses the plan. Without a plan, no automatic check runs.
 
+## When a manual check stops on this device
+
+**Network down** (`progress.error` = `network_down`) also covers a device
+that cannot allocate a socket, local address, file descriptor or resolver
+memory. This can happen even while other apps still have a connection.
+Workbench stops starting requests on the first such error. It keeps earlier
+results for the affected rows, including any timeouts still pending review.
+They receive no new failure or quarantine. Independent checks already in
+flight can still finish and leave the queue.
+
+The progress response keeps `error=network_down` for older clients. When
+a resource shortage is known, `local_resource` distinguishes `handles`,
+`memory` and `address`. My proxies displays a corresponding recovery step.
+This includes [Winsock errors](https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2)
+10024, 10055 and 10049. An interface-down error carries no resource hint.
+
+Check connectivity and free up local resources. In **My proxies**, resume
+the unfinished checks with the original profile. Only pending rows are
+eligible. Workbench sends no automatic retry for this manual run. If a
+service has also requested a delay, wait until it expires. An ordinary
+unknown hostname still records a DNS error for that row.
+
 ## Private gateway
 
 The private gateway requires one authenticated access with a passed check and no quarantine. After a successful recovery you can confirm a new connection, even if the score is still too low for **Stable only**. Stop the gateway before checking that access again.
