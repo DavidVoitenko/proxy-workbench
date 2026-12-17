@@ -2162,6 +2162,10 @@ class JobStore:
                 FROM job j WHERE {' AND '.join(conditions)}
             ),"""
         if self._has_queue_index():
+            # If the 33rd entry from each end belongs to the same job,
+            # at most 32 entries lie on either side of it. As in
+            # _INDEXED_PROGRESS, derive one large state from the page
+            # count, subtracting both neighbours and the remaining states.
             sql = """
                 states(id, kind, status, last_seq, value) AS (
                     SELECT v.id, v.kind, v.state, v.last_seq,
@@ -2173,33 +2177,54 @@ class JobStore:
                            (SELECT state FROM job_item WHERE job_id=s.id AND state>s.value
                             ORDER BY state LIMIT 1)
                     FROM states s WHERE value IS NOT NULL
+                ), skipped AS (
+                    SELECT id, value FROM states
+                    WHERE id=(SELECT job_id FROM job_item ORDER BY job_id LIMIT 1 OFFSET 32)
+                      AND id=(SELECT job_id FROM job_item ORDER BY job_id DESC LIMIT 1 OFFSET 32)
+                      AND EXISTS (SELECT 1 FROM job_item WHERE job_id=states.id AND state=states.value
+                                  LIMIT 1 OFFSET 31)
+                    ORDER BY value='pending' DESC LIMIT 1
                 )
                 SELECT s.id, s.kind, s.status, s.last_seq, s.value,
-                       (SELECT count(*) FROM job_item WHERE job_id=s.id AND state IS s.value)
-                FROM states s"""
+                       CASE WHEN k.id IS NULL THEN
+                           (SELECT count(*) FROM job_item WHERE job_id=s.id AND state IS s.value) END,
+                       CASE WHEN k.id IS NOT NULL THEN (SELECT count(*) FROM job_item)
+                           - (SELECT count(*) FROM job_item WHERE job_id<s.id)
+                           - (SELECT count(*) FROM job_item WHERE job_id>s.id) END
+                FROM states s LEFT JOIN skipped k ON k.id=s.id AND k.value=s.value"""
         else:
             sql = """
                 counts AS (
                     SELECT job_id, state, count(*) AS n FROM job_item
                     WHERE job_id IN (SELECT id FROM visible) GROUP BY job_id, state
                 )
-                SELECT v.id, v.kind, v.state, v.last_seq, c.state, c.n
+                SELECT v.id, v.kind, v.state, v.last_seq, c.state, c.n, NULL
                 FROM visible v LEFT JOIN counts c ON c.job_id=v.id"""
         rows = self._conn.execute(visible_sql + sql, params)
         visible = {}
-        for job_id, kind, state, seq, item_state, count in rows:
+        skipped = None
+        for job_id, kind, state, seq, item_state, count, size in rows:
             if job_id not in visible:
                 progress = dict(total=0, finished=0, unfinished=0, last_seq=seq or 0,
                                 by_state=dict.fromkeys(ITEM_STATES, 0))
                 visible[job_id] = dict(id=job_id, kind=kind, state=state, progress=progress)
-            if count:
-                progress = visible[job_id]['progress']
-                by_state = progress['by_state']
-                bucket = item_state if item_state in ITEM_STATES else 'unknown'
-                by_state[bucket] = by_state.get(bucket, 0) + count
-                progress['total'] += count
-                progress['finished' if item_state in TERMINAL_ITEM_STATES else 'unfinished'] += count
+            progress = visible[job_id]['progress']
+            if size is not None:
+                skipped = progress, item_state, size
+            elif count:
+                self._add_state_count(progress, item_state, count)
+        if skipped is not None:
+            progress, item_state, size = skipped
+            self._add_state_count(progress, item_state, size - progress['total'])
         return visible
+
+    @staticmethod
+    def _add_state_count(progress, item_state, count):
+        by_state = progress['by_state']
+        bucket = item_state if item_state in ITEM_STATES else 'unknown'
+        by_state[bucket] = by_state.get(bucket, 0) + count
+        progress['total'] += count
+        progress['finished' if item_state in TERMINAL_ITEM_STATES else 'unfinished'] += count
 
     def _has_queue_index(self):
         # A standalone lifecycle store can predate the covering index.

@@ -3150,20 +3150,25 @@ class WorkbenchService(apiv1.Service):
             # commit races the read, its next poll will have a new version.
             version = self._progress_version.sample(self.db_path)
             if version is not None:
-                return apiv1.ProgressRead(version, read)
-        return read()
+                return apiv1.ProgressRead(version, lambda: read(version))
+        return read(None)
 
     def _op_jobs_progress(self, call):
         """A single read transaction for a dashboard's explicit job selection."""
         apiv1.require_permission(call.principal, 'jobs.read', self.clock())
         ids = apiv1.progress_ids(call.query.get('ids'))
-        return self._progress_read(call, lambda: self._progress_snapshot(call, ids))
+        return self._progress_read(call, lambda version: self._progress_snapshot(call, ids, version))
 
-    def _progress_snapshot(self, call, ids):
-        with self._job_reader() as store:
-            visible = {} if store is None else store.progress_many(
-                ids, collection_ids=_scope_values(call.principal, 'collections'),
-                pool_ids=_scope_values(call.principal, 'pools'))
+    def _progress_snapshot(self, call, ids, version):
+        collections = _scope_values(call.principal, 'collections')
+        pools = _scope_values(call.principal, 'pools')
+
+        def read():
+            with self._job_reader() as store:
+                return {} if store is None else store.progress_many(
+                    ids, collection_ids=collections, pool_ids=pools)
+
+        visible = self._progress_version.queues(version, ids, collections, pools, read)
         totals = dict(total=0, finished=0, unfinished=0)
         items = []
         for job_id in ids:
@@ -3201,7 +3206,7 @@ class WorkbenchService(apiv1.Service):
     _reused_sources = staticmethod(api_job_reads._reused_sources)
 
     def _op_jobs_get(self, call):
-        return self._progress_read(call, lambda: api_job_reads.detail(self, call))
+        return self._progress_read(call, lambda _: api_job_reads.detail(self, call))
 
     def _op_jobs_results(self, call):
         return api_job_reads.results(self, call)
