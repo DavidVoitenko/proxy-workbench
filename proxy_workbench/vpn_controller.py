@@ -353,14 +353,12 @@ def _write_provider(directory_fd, content, previous):
                 pass
 
 
-class Controller:
-    """One session's controller. No arbitrary URL, environment proxy or redirect."""
+class _ControllerTransport:
+    """Loopback ownership and version handshake, independent of provider files."""
 
-    __slots__ = ('_bindings', '_directory', '_confirm', '_expected', '_timeout', '_lock',
-                 '_selection', '_expires', '_provider')
+    __slots__ = ('_bindings', '_confirm', '_expected', '_timeout')
 
-    def __init__(self, bindings: Bindings, provider_dir, confirm_owner: Callable[[Peer], bool], *,
-                 expected_version: str = PINNED_VERSION, timeout: float = 5):
+    def __init__(self, bindings, confirm_owner, expected_version, timeout):
         if type(bindings) is not Bindings:
             raise ControllerError('invalid_bindings')
         if not callable(confirm_owner):
@@ -371,29 +369,9 @@ class Controller:
         if type(timeout) not in (int, float) or not 0 < timeout <= 30:
             raise ControllerError('invalid_timeout')
         self._bindings = bindings
-        self._directory = _Directory(provider_dir)
-        # By contract this is the private file the supervised core started
-        # with. Its public exit IDs alone cannot prove a password revision.
-        directory_fd = self._directory.open()
-        try:
-            _lock_provider(directory_fd, shared=True)
-            self._provider = _read_provider(directory_fd)[1]
-        except ControllerError:
-            # Connection-only clients need no provider. Never pin a file
-            # while another supervisor's reload is still unconfirmed.
-            self._provider = None
-        finally:
-            os.close(directory_fd)
         self._confirm = confirm_owner
         self._expected = expected
         self._timeout = timeout
-        self._lock = threading.Lock()
-        # Dropping the UI snapshot releases its labels and private handles.
-        self._selection = WeakKeyDictionary()
-        self._expires = 0.0
-
-    def __repr__(self):
-        return 'Controller(provider={!r})'.format(PROVIDER)
 
     # -- transport -----------------------------------------------------
 
@@ -483,6 +461,36 @@ class Controller:
         version = document.get('version') if type(document) is dict else None
         if _normalize_version(version) != self._expected:
             raise ControllerError('wrong_version')
+
+
+class Controller(_ControllerTransport):
+    """One session's controller. No arbitrary URL, environment proxy or redirect."""
+
+    __slots__ = ('_directory', '_lock', '_selection', '_expires', '_provider')
+
+    def __init__(self, bindings: Bindings, provider_dir, confirm_owner: Callable[[Peer], bool], *,
+                 expected_version: str = PINNED_VERSION, timeout: float = 5):
+        super().__init__(bindings, confirm_owner, expected_version, timeout)
+        self._directory = _Directory(provider_dir)
+        # By contract this is the private file the supervised core started
+        # with. Its public exit IDs alone cannot prove a password revision.
+        directory_fd = self._directory.open()
+        try:
+            _lock_provider(directory_fd, shared=True)
+            self._provider = _read_provider(directory_fd)[1]
+        except ControllerError:
+            # Connection-only clients need no provider. Never pin a file
+            # while another supervisor's reload is still unconfirmed.
+            self._provider = None
+        finally:
+            os.close(directory_fd)
+        self._lock = threading.Lock()
+        # Dropping the UI snapshot releases its labels and private handles.
+        self._selection = WeakKeyDictionary()
+        self._expires = 0.0
+
+    def __repr__(self):
+        return 'Controller(provider={!r})'.format(PROVIDER)
 
     def _loaded(self):
         body = self._call('GET', _PROVIDER_PATH, expect=200, limit=_MAX_PROVIDER)
