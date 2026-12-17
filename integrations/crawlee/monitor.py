@@ -1,5 +1,6 @@
-"""One HTTPS health check on an owned service via a private Workbench port."""
+"""HTTPS health checks on an owned service via a private Workbench port."""
 import asyncio
+from contextlib import asynccontextmanager
 from http.client import HTTPConnection, HTTPException
 import json
 import os
@@ -45,15 +46,18 @@ def _post(port, token, path, payload):
     raise RuntimeError('Desktop API unavailable')
 
 
-async def monitor_from_desktop(*, api_port: int, api_token: str, access_id: str, owner_host: str) -> int:
-    """One HEAD via the currently approved, metered personal listener."""
+@asynccontextmanager
+async def desktop_session(*, api_port: int, api_token: str, access_id: str, owner_host: str, max_checks: int):
+    """Yield a sequential check() pinned to a single personal access and Crawlee session."""
+    if type(max_checks) is not int or not 1 <= max_checks <= 50:
+        raise ValueError('Specify 1 to 50 checks')
     _validate(owner_host)
     if (type(api_port) is not int or not 1 <= api_port <= 65535
             or type(api_token) is not str or not re.fullmatch(r'[A-Za-z0-9_-]{43}', api_token)
             or type(access_id) is not str or not re.fullmatch(r'acc_[0-9a-f]{24}', access_id)):
         raise ValueError('Specify the Desktop API session and personal access ID')
 
-    def approved_port():
+    def approved_route():
         profile = _post(api_port, api_token, '/api/developer-export',
                         {'tool': 'browser-use', 'gateway': 'personal'})
         port = profile.get('port')
@@ -66,10 +70,33 @@ async def monitor_from_desktop(*, api_port: int, api_token: str, access_id: str,
                 or listener.get('url') != f'http://127.0.0.1:{port}'
                 or listener.get('device_metered') is not True or listener.get('device_revoked', False) is not False):
             raise RuntimeError('Personal route unavailable')
-        return port
+        limits = {}
+        for key in ('device_budget', 'budget', 'provider_budget', 'account_budget'):
+            if key not in listener:
+                continue
+            budget = listener[key]
+            if (not isinstance(budget, dict) or budget.get('exhausted') is not False
+                    or type(budget.get('remaining_bytes')) is not int or type(budget.get('limit_bytes')) is not int
+                    or not 0 < budget['remaining_bytes'] <= budget['limit_bytes']):
+                raise RuntimeError('Personal route unavailable')
+            limits[key] = budget['limit_bytes']
+        return port, limits
 
-    port = await asyncio.to_thread(approved_port)
-    return await _run(port, owner_host, approved_port)
+    initial = await asyncio.to_thread(approved_route)
+
+    async def verify():
+        if await asyncio.to_thread(approved_route) != initial:
+            raise RuntimeError('Gateway changed')
+
+    async with _checks(initial[0], owner_host, max_checks, verify) as check:
+        yield check
+
+
+async def monitor_from_desktop(*, api_port: int, api_token: str, access_id: str, owner_host: str) -> int:
+    """One HEAD via the currently approved, metered personal listener."""
+    async with desktop_session(api_port=api_port, api_token=api_token, access_id=access_id,
+                               owner_host=owner_host, max_checks=1) as check:
+        return await check()
 
 
 async def monitor(*, port: int, owner_host: str) -> int:
@@ -77,44 +104,85 @@ async def monitor(*, port: int, owner_host: str) -> int:
     _validate(owner_host)
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError('Specify a private gateway port')
-    return await _run(port, owner_host)
+    async with _checks(port, owner_host, 1) as check:
+        return await check()
 
 
-async def _run(port, owner_host, approved_port=None):
+@asynccontextmanager
+async def _checks(port, owner_host, max_checks, verify=None):
     gateway = f'http://127.0.0.1:{port}'
     target = f'https://{owner_host}/health'
     route = ProxyConfiguration(proxy_urls=[gateway])
-    attempted = False
+    pool_options = {}
+    if verify:
+        from crawlee import Request
+        from crawlee.sessions import Session, SessionPool
+
+        # BasicCrawler resets its pool between runs. Return only the original session.
+        session = Session()
+        pool_options = dict(session_pool=SessionPool(max_pool_size=1, create_session_function=lambda: session),
+                            max_session_rotations=0)
+
+    closed = busy = attempted = False
+    count = 0
     status = None
 
     async def handle(context):
         nonlocal attempted, status
-        if attempted or str(context.request.url) != target:
+        if closed or attempted or str(context.request.url) != target:
             raise RuntimeError('Unexpected request')
         attempted = True
         if context.proxy_info is None or context.proxy_info.url not in (gateway, gateway + '/'):
             raise RuntimeError('Gateway changed')
+        if verify and (context.session is not session or context.proxy_info.session_id != session.id):
+            raise RuntimeError('Session changed')
+        _validate(owner_host)
         if await asyncio.to_thread(check_gateway, port=port) != 1:
             raise RuntimeError('Expected a single available exit')
-        if approved_port and await asyncio.to_thread(approved_port) != port:
-            raise RuntimeError('Gateway changed')
+        if verify:
+            await verify()
+        if closed:
+            raise RuntimeError('Session closed')
         async with httpx.AsyncClient(proxy=gateway, trust_env=False, follow_redirects=False, timeout=5) as client:
             response = await client.head(target)
             status = response.status_code
 
-    # Crawlee caches the default queue across clients, deduplicating later checks.
+    async def check():
+        nonlocal busy, closed, attempted, count, status
+        if closed or busy:
+            raise RuntimeError('Session closed or busy')
+        busy = True
+        attempted = False
+        status = None
+        count += 1
+        reusable = False
+        try:
+            if verify and count > 1:
+                await verify()
+            request = Request.from_url(target, method='HEAD', session_id=session.id,
+                                       unique_key=f'health-{count}') if verify else target
+            await crawler.run([request])
+            if status is None:
+                raise RuntimeError('Health check unavailable')
+            reusable = count < max_checks and 200 <= status < 300
+            return status
+        finally:
+            busy = False
+            if not reusable:
+                closed = True
+
     storage = MemoryStorageClient()
     queue = await RequestQueue.open(name=f'health-{uuid4().hex}', storage_client=storage)
     try:
         crawler = BasicCrawler(
             request_handler=handle, proxy_configuration=route, storage_client=storage, request_manager=queue,
             concurrency_settings=ConcurrencySettings(max_concurrency=1, desired_concurrency=1),
-            max_requests_per_crawl=1, max_request_retries=0, use_session_pool=False,
-            retry_on_blocked=False, configure_logging=False,
+            # Hitting the Python SDK cap calls stop() on this crawler. The handler
+            # permits just one HEAD per run, even when the session spans many runs.
+            max_requests_per_crawl=max_checks, max_request_retries=0, use_session_pool=bool(verify),
+            retry_on_blocked=False, configure_logging=False, **pool_options,
         )
-        await crawler.run([target])
+        yield check
     finally:
+        closed = True
         await queue.drop()
-    if status is None:
-        raise RuntimeError('Health check unavailable')
-    return status
