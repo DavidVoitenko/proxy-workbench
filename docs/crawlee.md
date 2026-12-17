@@ -109,6 +109,64 @@ listener restarts, even on the same port. A HEAD response reports only
 status and cannot distinguish a challenge page returning 200. No challenge
 is solved or retried.
 
+## Choose an approved tier before a session
+
+Use this optional mode when your integration already has **one to three
+independently verified Desktop sessions** on the same machine. Each Desktop
+instance exports only its current personal listener. Keep using the
+[single session](#reuse-one-desktop-session) for one Desktop instance.
+
+List one listener per tier, in preference order. For example, put your own
+no-cost test gateway first and another private gateway with an agreed
+allowance second. Approve the exact same service and any traffic charges
+on **every** tier before running. The adapter cannot determine prices,
+buy access, start listeners or select a public pool. A metered route can
+consume an existing allowance.
+
+Use the current owner token, selected access ID and expected listener port
+from each trusted Desktop session. Keep all API and listener ports distinct.
+The adapter validates the whole list locally before contacting Desktop.
+It reads the [two Desktop endpoints](#read-the-approved-port-from-desktop)
+in order for each candidate and requires the returned port to match.
+Never pass tokens through Crawlee settings, the command line or logs.
+
+```python
+from integrations.crawlee.monitor import tiered_desktop_session
+
+tiers = [
+    dict(api_port=first_api, api_token=first_token, access_id=first_id, port=first_port),
+    dict(api_port=second_api, api_token=second_token, access_id=second_id, port=second_port),
+]
+async with tiered_desktop_session(tiers=tiers, owner_host=host, max_checks=2) as (check, tier):
+    status = await check()
+```
+
+```js
+import { withTieredDesktopSession } from './integrations/crawlee/monitor.mjs';
+
+const tiers = [
+    { apiPort: firstApi, apiToken: firstToken, accessId: firstId, port: firstPort },
+    { apiPort: secondApi, apiToken: secondToken, accessId: secondId, port: secondPort },
+];
+const result = await withTieredDesktopSession(
+    { tiers, ownerHost: host, maxChecks: 2 },
+    async (check, tier) => ({ tier, status: await check() }),
+);
+```
+
+The selected tier is numbered from 1. Only a **refused TCP connection** to
+the approved listener on `127.0.0.1` during selection allows the next tier.
+This probe sends no bytes. If Desktop already reports a stopped listener,
+cannot confirm permission, reports different settings or fails to respond,
+selection stops. A timeout also stops selection. If every port refuses the
+connection, the adapter fails without creating a Crawlee session.
+
+The first accepted connection ends selection. The adapter closes that
+probe socket and pins one new Crawlee session to that listener. The
+[session limits and rechecks](#reuse-one-desktop-session) still apply.
+Failures during `/status`, CONNECT or HTTPS never trigger another selection.
+Do not start a new session to retry a refusal or challenge.
+
 ## Use a port from the interface
 
 Without an embedded Desktop session, start the [private gateway](clients.md)
@@ -187,7 +245,7 @@ before any network access. The Node test needs Node.js 24.5 or later.
 With both SDKs installed as above, run the integration tests separately.
 
 ```sh
-PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182 tests.test_crawlee184
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182 tests.test_crawlee184 tests.test_crawlee193
 ```
 
 A single loopback listener serves the gateway status, accepts CONNECT and
@@ -205,3 +263,6 @@ listener or extra approved host prevents CONNECT. The tests inspect the
 gateway and HTTPS headers for leaked owner credentials.
 The session tests also verify that two calls use the same SDK session,
 then exercise call limits, closure, changed approval and depleted budgets.
+The tier tests use a closed loopback port and two live listeners to verify
+ordered selection, session identity and isolation, and a silent standby
+after API errors, revocation, gateway authentication failure or HTTP refusal.
