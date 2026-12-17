@@ -64,6 +64,8 @@ class SavedBundleTests(unittest.TestCase):
                 patch.object(device_bundle, '_publish', side_effect=AssertionError('unexpected write')):
             result = self.cli(*args)
         self.assertFalse(result['written'])
+        self.assertEqual(result['previous_server_source'], 'installed_core')
+        self.assertEqual(result['server_source'], 'installed_core')
         self.assertEqual(result['previous_server_version'], '1.19.35')
         self.assertEqual(result['server_version'], '1.19.36')
         clash, sing = (row['client_check'] for row in result['clients'])
@@ -123,12 +125,14 @@ class SavedBundleTests(unittest.TestCase):
 
     def test_new_limits_and_version_bounds_apply_before_sharing_credentials(self):
         self.save(sing=True)
-        for version, reason in [('1.13.5', 'version_too_old'), ('1.15.1', 'version_unverified')]:
+        for version, reason, outcome in [('1.13.5', 'version_too_old', 'incompatible'),
+                                         ('1.15.1', 'version_unverified', 'unverified')]:
             args = self.checks.copy()
             pos = args.index(self.target_label)
             args[pos+1:pos+3] = self.pin(self.target_label, name='blocked', banner='sing-box version ' + version)[-2:]
             result = self.cli(*args, error=True)
-            self.assertEqual(result['code'], 'client_incompatible')
+            self.assertEqual(result['code'], 'client_' + outcome)
+            self.assertEqual(result['clients'][1]['client_check']['compatibility'], outcome)
             self.assertEqual(result['clients'][0]['client_check']['status'], 'passed')
             self.assertEqual(result['clients'][1]['client_check']['status'], reason)
             self.assertFalse((self.home / 'blocked.sha256').exists())
