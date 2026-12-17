@@ -7,6 +7,32 @@ outbound](https://wiki.metacubex.one/en/config/proxies/wg/). It creates
 no system tunnel, default route, DNS server, control port or LAN listener.
 Other applications keep their usual network settings.
 
+## Open one port in Desktop
+
+1. Start Desktop normally on macOS or Linux as an ordinary user. In
+   **Gateway → Private WireGuard port**, enter the full path to your private
+   `.conf` file, one authorized service such as `10.77.33.2:443` or
+   `files.example.test=10.77.33.2:443`, and a lifetime of 1–86,400 seconds.
+   Follow the profile requirements below and
+   [install the pinned Mihomo core](vpn-distribution.md) in the Desktop
+   data directory first. Turn off gateway LAN access before starting.
+   The standalone browser GUI and remote API cannot open this port.
+2. Select **Review port**. Check the file, the exact service, core version
+   and lifetime. **Open port** confirms this selection within one minute.
+   Changing the file or settings requires another review. The port is
+   allocated automatically on `127.0.0.1`. No system profile is registered.
+3. When the port appears, select **Show temporary password**. In the
+   application that needs the service, use HTTP or SOCKS5 with the displayed
+   port, username `workbench` and this password. For a pinned name, send
+   the name through the proxy. The listening status does not verify delivery.
+4. Disconnect the application before selecting **Close port** or quitting
+   Desktop. Closing the tab leaves the port running until its deadline.
+   **Check port** lets you find and stop it again. The password is available
+   only in the opening tab until reload. To get a new password, close and
+   reopen the port.
+
+## Use the command line
+
 Run the CLI as an ordinary user on Linux or macOS. You can use the Python
 package, a source checkout or the standalone executable. Replace
 `proxy-workbench` below with the path to the executable. On macOS, use

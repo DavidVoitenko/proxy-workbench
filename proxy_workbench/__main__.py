@@ -141,6 +141,9 @@ def _start(module, argv):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     # Internal bootloader callback, outside the user's command grammar.
+    if argv and argv[0] == '--wireguard-desktop':
+        from .wireguard_port_panel import worker
+        return worker(argv[1:])
     if argv and argv[0] == '--wireguard-guard':
         if not getattr(sys, 'frozen', False):
             return 2

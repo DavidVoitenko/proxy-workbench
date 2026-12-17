@@ -8016,6 +8016,8 @@ class App(SavedViewsMixin):
     def close(self):
         from . import network_trust_panel, host_vpn_panel
         host_vpn_panel.close(self)
+        if getattr(self, '_wireguard_port', None) is not None:
+            self._wireguard_port.close()
         network_trust_panel.close(self)
         if getattr(self, 'vpn_lab', None) is not None:
             self.vpn_lab.close()
@@ -8093,7 +8095,7 @@ UI_ASSETS = {
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
                     'asset-review', 'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
-                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'purchase-claim',
+                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
@@ -8109,7 +8111,7 @@ UI_ASSETS = {
 _OWNER_PANELS = {
     '/api/asset-review': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
-    '/api/wireguard-panel': 8192,
+    '/api/wireguard-panel': 8192, '/api/wireguard-port': 16384,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
@@ -8323,6 +8325,8 @@ class Handler(BaseHTTPRequestHandler):
                                           '<script src="/provider-replacement.js" defer></script>'
                                           '<script src="/personal.js" defer></script>')
                 content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
+                if self._wireguard_port_enabled():
+                    content = content.replace('</head>', '<script src="/wireguard-port.js" defer></script></head>')
                 if self._host_vpn_enabled():
                     content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
                     if sys.platform == 'linux':
@@ -8665,6 +8669,12 @@ class Handler(BaseHTTPRequestHandler):
             self.app._view_transfer.release()
         return self.respond(code, result)
 
+    def _wireguard_port_enabled(self):
+        panel = getattr(self.app, '_wireguard_port', None)
+        return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
     def _host_vpn_enabled(self):
         return (sys.platform in ('darwin', 'linux') and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
                 and self.server.server_address[0] == '127.0.0.1')
@@ -8684,6 +8694,10 @@ class Handler(BaseHTTPRequestHandler):
             from .collection_find import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
+        elif path == '/api/wireguard-port':
+            if not self._wireguard_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .wireguard_port_panel import handler
         elif path == '/api/wireguard-panel':
             if sys.platform != 'linux' or not self._host_vpn_enabled():
                 return self.respond(404, dict(code='disabled'))
