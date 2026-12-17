@@ -10,7 +10,12 @@ Under **Sources → Providers**, pick a provider and storage mode first. Each st
 
 **Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Proxy-Cheap and Proxy-Seller must send the whole list in one response. Workbench rejects a response with a `Content-Range` header even if it contains valid JSON and reports HTTP 200. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
-For a connected account, HTTP 429 pauses manual and automatic refreshes for at least an hour. A longer `Retry-After` delay (in seconds or as an HTTP date) extends that pause. The deadline survives a restart for saved accounts, even when automatic refresh is turned off and on. HTTP dates use UTC, including the older format without a time zone. If multiple delays arrive, the latest valid deadline applies, including when a server combines values on one line. A broken response body or an invalid value cannot cancel a valid delay. When no valid delay is available the one-hour minimum still applies.
+All three providers can ask Workbench to pause manual and automatic refreshes.
+
+- HTTP 429 imposes a minimum wait of one hour. A longer `Retry-After` extends the wait.
+- HTTP 503 with a future `Retry-After` pauses manual refresh until that deadline. Automatic refresh also waits for the configured interval. Without a valid future deadline, a 503 leaves manual retry available.
+
+Workbench accepts seconds or an HTTP date in UTC, including the older format without a time zone. If multiple delays arrive, the latest valid deadline applies, including when a server combines values on one line. A broken response body or an invalid value cannot cancel a valid delay. The deadline survives a restart for saved accounts, even when automatic refresh is turned off and on.
 
 During the same app session, the pause also covers repeated previews with the same provider and API key across storage modes. A different key has its own deadline. A blocked attempt never extends the pause. Before connection, the app keeps this retry information only in memory and saves no credentials.
 
@@ -42,8 +47,10 @@ retry.
 **Encrypted file.** After a restart, unlock the same file and refresh the
 connected account. Workbench seals each completed page before requesting
 the next one. A transport interruption while reading a later page keeps
-the earlier progress. A provider wait still applies, even if you discard
-the progress. The last successful list remains available.
+the earlier progress. If Webshare sends HTTP 503 with a future
+`Retry-After`, wait until **Earliest retry** before resuming the interrupted
+page. Discarding progress leaves the deadline in place. The last successful
+list remains available.
 
 The [Webshare list API](https://apidocs.webshare.io/proxy-list/list)
 uses numbered pages. Workbench requests the missing pages first, then
@@ -109,7 +116,7 @@ settings across restarts. An encrypted account runs only while unlocked.
 Clear the automatic refresh checkbox to pause. Pausing preserves the
 saved interval and due date. Check it again and confirm to resume. A
 previously overdue account can run promptly after resuming. Pausing does
-not prevent a separate manual refresh. A provider's HTTP 429 hold applies
+not prevent a separate manual refresh. A provider pause applies
 to both kinds of refresh even if you shorten the interval or pause and
 resume. A longer chosen interval can postpone the automatic attempt beyond
 the end of the provider hold.
@@ -124,7 +131,7 @@ and clears that account's previous retry offer.
 
 Open **Sources → Provider refresh calendar** to compare the next manual and scheduled refreshes across providers and storage modes. **Refresh** rereads the local schedule. It sends no requests to providers, opens no password store and leaves approvals and timers alone. The calendar uses local time. Unlock the encrypted file separately to include its accounts.
 
-**Available** means no known pause or running operation prevents a manual attempt. It does not confirm that the credentials still work. An overdue time is a scheduled refresh whose deadline has passed. An open review can postpone a scheduled refresh in the same store. Disabled schedules and unknown times are shown separately. A failed preview that received HTTP 429 appears as an unsaved preview until its deadline or the end of the session. A manual JSON import has no connected account or refresh schedule.
+**Available** means no known pause or running operation prevents a manual attempt. It does not confirm that the credentials still work. An overdue time is a scheduled refresh whose deadline has passed. An open review can postpone a scheduled refresh in the same store. Disabled schedules and unknown times are shown separately. A preview paused by HTTP 429 or 503 appears as an unsaved preview until its deadline or the end of the session. A manual JSON import has no connected account or refresh schedule.
 
 The authenticated local action `POST /api/personal/provider-calendar` accepts only `{}`. Its `items` include the built-in provider code, storage mode, connection and schedule flags, last success, manual and automatic timing, active pause and fixed error code. Times are Unix seconds (UTC). Unknown or disabled times are null. The response omits user labels, addresses, vault references, API keys, credential fingerprints and preview tickets.
 
@@ -191,7 +198,7 @@ requires separate review.
 
 The button covers eligible failures from the last completed batch in this
 session. Network, format, size, timeout and empty-list failures can be
-retried manually before the next scheduled run. A provider's HTTP 429 wait
+retried manually before the next scheduled run. A provider pause after HTTP 429 or 503
 must expire first. Refresh the calendar to see which accounts are ready.
 Successful accounts, pending reviews, rejected credentials and cancelled
 batches are excluded. A later manual or automatic attempt supersedes the
