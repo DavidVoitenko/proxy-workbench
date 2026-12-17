@@ -411,6 +411,43 @@ For an export containing a login, keep it private and add
   system DNS and trust stores unchanged. To stop using the selection, omit
   `run-profile` from your workflow.
 
+### Run a regional DNS selection
+
+Use this when an [installed regional preset](region-presets.md#dns-lab-reference)
+names one of your saved choices. After a successful `--save-lab-profile` above,
+review the local server and transport in your private selection. Record its
+64-digit `binding_sha256` separately in a trusted location at that time.
+This digest covers the endpoint, transport, original export and CA file.
+It cannot prove who made the selection or how the server performed. If
+you lack a trusted record, compare the servers again. Reading a fresh pin
+from an untrusted selection at every run defeats the check.
+
+Review the installed country with the independently trusted public key.
+For example, if revision 7 names `office` with transport `dot`, set
+`OFFICE_BINDING` to your retained digest and run the second command only
+after approving that choice.
+
+```sh
+proxy-workbench region-presets show --data ./data --country DE --public-key "$PUBLIC_KEY"
+proxy-workbench dns-lab run-region --data ./data --region-preset DE \
+  --region-key "$PUBLIC_KEY" --region-revision 7 --confirm-region \
+  --local-profile office personal-device.yaml selected-dns.json "$OFFICE_BINDING" \
+  --ca-file lab-ca.pem --cases cases.json --confirm-owner
+```
+
+Repeat `--local-profile ID INPUT SELECTION BINDING_SHA256` for other
+approved choices using the same CA file. Use each ID once. DNS Lab opens
+only the files mapped to the signed ID. `--confirm-owner` approves the local inputs and
+`--confirm-region` approves this regional choice for one run. For an export
+with a login, add `--confirm-credentials`. Keep the mapping and digest local.
+
+DNS Lab checks the installed signature, validity and revision again before
+the first query. A changed revision, missing reference, unknown name, wrong
+transport or changed binding stops the run with exit 2. Review the current
+release and your original approval before retrying. No other choice is tried.
+The usual lab limits and report apply. The updater never starts queries,
+and the lab run leaves system DNS, routes, gateways and scan settings alone.
+
 ### Use the saved choice for a personal proxy
 
 After saving the selection, you can separately opt in to

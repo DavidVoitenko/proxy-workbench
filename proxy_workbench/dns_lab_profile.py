@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 from . import corporate_bundle, corporate_ca, device_policy_review, dns_lab as lab, router_profile
 from . import vpn_core, vpn_distribution
@@ -43,7 +44,7 @@ def _selection(endpoint, transport, source_hash, ca):
     return dict(**fields, binding_sha256=hashlib.sha256(binding).hexdigest())
 
 
-def _load_selection(profile, ca_file, *, confirm_credentials):
+def _load_selection(profile, ca_file, *, confirm_credentials, expected_binding=None):
     """Review both inputs and verify the binding before allowing TLS setup."""
     source, selection = profile
     document, source_hash = _profile(source, confirm_credentials)
@@ -65,17 +66,52 @@ def _load_selection(profile, ca_file, *, confirm_credentials):
     except (OSError, ValueError, RecursionError):
         raise lab.LabInputError('invalid_lab_profile') from None
 
+    if expected_binding is not None and data['binding_sha256'] != expected_binding:
+        raise lab.LabInputError('lab_binding_mismatch')
     return document, port, transport, ca
+
+
+def _region_choice(args):
+    """Only the owner maps a signed name to paths and a previously approved binding."""
+    from . import region_presets
+
+    try:
+        preset = region_presets.select(args.data, args.region_preset, args.region_key,
+                                       confirmed=args.confirm_region)
+    except region_presets.PresetError as error:
+        raise lab.LabInputError(error.code) from None
+    if preset['revision'] != args.region_revision:
+        raise lab.LabInputError('revision_changed')
+    if 'dns_lab' not in preset:
+        raise lab.LabInputError('dns_reference_unavailable')
+    ref = preset['dns_lab']
+    allowed = {}
+    for name, source, selection, binding in args.local_profile:
+        if (name in allowed or not region_presets.DNS_PROFILE_ID.fullmatch(name)
+                or not re.fullmatch('[a-fA-F0-9]{64}', binding)):
+            raise lab.LabInputError('invalid_local_profile')
+        allowed[name] = ((source, selection), binding.lower())
+    if ref['profile'] not in allowed:
+        raise lab.LabInputError('dns_profile_unapproved')
+    profile, binding = allowed[ref['profile']]
+    return profile, binding, ref['transport']
 
 
 def run_profile(args, cases, *, rounds, timeout, qps):
     """Apply a saved selection to this DNS Lab run only."""
     if not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
+    regional = args.command == 'run-region'
+    profile, binding, required_transport = _region_choice(args) if regional else (args.profile, None, None)
     _, port, transport, ca = _load_selection(
-        args.profile, args.ca_file, confirm_credentials=args.confirm_credentials)
+        profile, args.ca_file, confirm_credentials=args.confirm_credentials, expected_binding=binding)
+    if regional and required_transport != transport:
+        raise lab.LabInputError('dns_transport_mismatch')
     cases = lab._validate(cases, rounds, timeout, qps, 1)
     exchange = _build_exchange(transport, ca)
+    # The watcher can publish a new revision during file review or TLS setup.
+    if regional and _region_choice(args) != (profile, binding, transport):
+        raise lab.LabInputError('revision_changed')
     return lab._run_single(port, exchange, transport, cases, rounds, timeout, qps)
 
 
