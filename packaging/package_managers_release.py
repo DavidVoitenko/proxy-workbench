@@ -94,6 +94,8 @@ def windows(directory, stage, out):
     checksums['package-managers.json'] = pm.desktop.sha256_file(out / 'package-managers.json')
     pm.confirm_unchanged(out, checksums)
     (out / 'SHA256SUMS').write_bytes(origin.checksum_bytes(checksums))
+    # Pin the report independently of the files in the downloadable bundle.
+    print('Review report SHA-256:', checksums['package-managers.json'], file=sys.stderr)
     return summary
 
 

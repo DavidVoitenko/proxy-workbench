@@ -65,7 +65,8 @@ PE_SUBSYSTEMS = {2: 'windows-gui', 3: 'windows-console'}
 
 VERSION_RE = re.compile(r'(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})')
 SHA256_RE = re.compile(r'[0-9a-f]{64}')
-PACKAGE_ID_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,31}\.[A-Za-z0-9][A-Za-z0-9-]{0,63}')
+PACKAGE_ID_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,31}\.[A-Za-z0-9][A-Za-z0-9-]{0,31}')
+WINDOWS_DEVICE_RE = re.compile(r'CON|PRN|AUX|NUL|(?:COM|LPT)[1-9]', re.I)
 GUID_RE = re.compile(r'\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}')
 FILE_NAME_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._ -]{0,127}')
 URL_RE = re.compile(r'https://[A-Za-z0-9.-]+(?:/[A-Za-z0-9._~-]+)+')
@@ -129,10 +130,14 @@ def project_facts(pyproject=ROOT / 'pyproject.toml', license_file=ROOT / 'LICENS
     """Description and license from the project, held to the plain-text pattern."""
     import tomllib
     data = tomllib.loads(Path(pyproject).read_text(encoding='utf-8'))
-    description = _strict(data['project']['description'], TEXT_RE, 'description')
     first = Path(license_file).read_text(encoding='utf-8').splitlines()[0].strip()
     if first != 'MIT License':
         raise PackageManagerError(f'LICENSE starts with {first!r}; only MIT is mapped to an identifier')
+    return project_description(data['project']['description'])
+
+
+def project_description(description):
+    description = _strict(description, TEXT_RE, 'description')
     # Homebrew and winget want one short sentence without a trailing period.
     short = _strict(description.split(',')[0].strip().rstrip('.'), TEXT_RE, 'short description')
     homepage = _strict(branding.PROJECT_URL, URL_RE, 'PROJECT_URL')
@@ -333,8 +338,15 @@ def _yaml(pairs):
     return '\n'.join(lines) + '\n'
 
 
+def winget_identifier(package_id):
+    _strict(package_id, PACKAGE_ID_RE, 'package identifier')
+    if any(WINDOWS_DEVICE_RE.fullmatch(part) for part in package_id.split('.')):
+        raise PackageManagerError('Reserved Windows device name in package identifier')
+    return package_id
+
+
 def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKAGE_ID):
-    package_id = _strict(package_id, PACKAGE_ID_RE, 'package identifier')
+    package_id = winget_identifier(package_id)
     setup = windows['setup']
     if setup is None:
         raise PackageManagerError('winget needs the per-user setup; the build manifest has no installer')
@@ -343,7 +355,7 @@ def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKA
     common = [('PackageIdentifier', package_id), ('PackageVersion', version)]
     files = {}
     files[f'{package_id}.yaml'] = header.replace('{kind}', 'version') + _yaml(common + [
-        ('DefaultPackageLocale', WINGET_LOCALE), ('ManifestType', 'version'),
+        ('DefaultLocale', WINGET_LOCALE), ('ManifestType', 'version'),
         ('ManifestVersion', WINGET_MANIFEST_VERSION)])
     files[f'{package_id}.installer.yaml'] = header.replace('{kind}', 'installer') + _yaml(common + [
         ('InstallerType', 'inno'), ('Scope', 'user'), ('ProductCode', installer['product_code']),
@@ -351,7 +363,7 @@ def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKA
                          ('InstallerUrl', release_url(version, setup['name'])),
                          ('InstallerSha256', setup['sha256'].upper())]]),
         ('ManifestType', 'installer'), ('ManifestVersion', WINGET_MANIFEST_VERSION)])
-    files[f'{package_id}.locale.{WINGET_LOCALE}.yaml'] = header.replace('{kind}', 'defaultLocale') + _yaml(common + [
+    files[f'{package_id}.locale.{WINGET_LOCALE}.yaml'] = header.replace('{kind}', 'defaultlocale') + _yaml(common + [
         ('PackageLocale', WINGET_LOCALE), ('Publisher', PUBLISHER), ('PackageName', APP_NAME),
         ('PackageUrl', project['homepage']), ('License', project['license']),
         ('ShortDescription', project['short']), ('Description', project['description']),
@@ -429,9 +441,10 @@ def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PAC
         if 'winget' in targets:
             files.update(render_winget(version, windows, project, installer, package_id))
             digests[windows['setup']['name']] = windows['setup']['sha256']
-            report['targets']['winget'] = dict(artifact=windows['setup']['name'],
-                                               sha256=windows['setup']['sha256'],
-                                               signed=windows['setup']['signature']['signed'])
+            report['targets']['winget'] = dict(
+                artifact=windows['setup']['name'], sha256=windows['setup']['sha256'],
+                signed=windows['setup']['signature']['signed'], architecture='x64',
+                package_id=package_id, app_id=installer['app_id'], description=project['description'])
         if 'scoop' in targets:
             portable = windows['entries'][windows['names']['portable']]
             files.update(render_scoop(version, windows, project))
@@ -451,20 +464,24 @@ def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PAC
     return files, report
 
 
+def output_bytes(files, report):
+    data = {name: text.encode('utf-8') for name, text in files.items()}
+    digests = {name: hashlib.sha256(raw).hexdigest() for name, raw in data.items()}
+    summary = dict(report, files=digests, submitted=False)
+    data['package-managers.json'] = (json.dumps(summary, indent=2, sort_keys=True) + '\n').encode('utf-8')
+    return data, summary
+
+
 def write_outputs(out, files, report):
     """Write into a new or empty folder only; never over an earlier result."""
     out = Path(out)
     if out.is_symlink() or (out.exists() and (not out.is_dir() or any(out.iterdir()))):
         raise PackageManagerError(f'{out} must be a new or empty folder')
-    written = {}
-    for relative, text in sorted(files.items()):
+    data, summary = output_bytes(files, report)
+    for relative, raw in sorted(data.items()):
         path = out / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding='utf-8', newline='\n')
-        written[relative] = hashlib.sha256(text.encode('utf-8')).hexdigest()
-    summary = dict(report, files=written, submitted=False)
-    (out / 'package-managers.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n',
-                                               encoding='utf-8', newline='\n')
+        path.write_bytes(raw)
     return summary
 
 
