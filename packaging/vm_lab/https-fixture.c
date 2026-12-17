@@ -26,6 +26,9 @@ static void observe(const SSL *ssl, int event, int value) {
     if (event == 0x4004 && (value == 0x022a || value == 0x0230)) rejected = 1;
 }
 
+#ifdef DOT_FIXTURE
+#include "dot-fixture.h"
+#else
 static char headers[4096];
 static void receive(SSL *ssl) {
     int used = 0;
@@ -39,15 +42,23 @@ static void receive(SSL *ssl) {
     _exit(70);
 }
 
+#endif
+
 _Noreturn void _start(void) {
     char stage;
-    if (getppid() != 1 || access("/run/pwb/https-check-lab", 0) ||
+#ifdef DOT_FIXTURE
+    const char *guard = "/run/pwb/dot-check-lab";
+    static const unsigned char addr[16] = {2, 0, 3, 85, 127, 0, 0, 1};
+#else
+    const char *guard = "/run/pwb/https-check-lab";
+    static const unsigned char addr[16] = {2, 0, 0x4d, 0xb2, 127, 0, 0, 1};
+#endif
+    if (getppid() != 1 || access(guard, 0) ||
         read(0, &stage, 1) != 1 || (stage != 'A' && stage != 'X' && stage != 'B')) _exit(64);
     alarm(12);
     SSL_CTX *ctx = SSL_CTX_new(TLS_server_method());
     if (!ctx || SSL_CTX_use_certificate_file(ctx, stage == 'X' ? "foreign.pem" : "valid.pem", 1) != 1 ||
         SSL_CTX_use_PrivateKey_file(ctx, "leaf.key", 1) != 1 || SSL_CTX_check_private_key(ctx) != 1) _exit(65);
-    static const unsigned char addr[16] = {2, 0, 0x4d, 0xb2, 127, 0, 0, 1};
     int fd = socket(2, 1, 0), one = 1;
     if (fd < 0 || setsockopt(fd, 1, 2, &one, sizeof one) ||
         bind(fd, addr, sizeof addr) || listen(fd, 1)) _exit(66);
@@ -57,6 +68,9 @@ _Noreturn void _start(void) {
     SSL_set_info_callback(ssl, observe);
     if (SSL_accept(ssl) != 1) _exit(stage == 'X' && rejected ? 42 : 68);
     if (stage == 'X' || SSL_version(ssl) < 0x0303) _exit(69);
+#ifdef DOT_FIXTURE
+    answer_dns(ssl, stage);
+#else
     char basic[57] = {0}, expected[128];
     if (read(open("basic", 0), basic, 56) != 56) _exit(71);
     snprintf(expected, sizeof expected, "\r\nProxy-Authorization: Basic %s\r\n", basic);
@@ -69,6 +83,7 @@ _Noreturn void _start(void) {
     if (strcmp(headers, expected)) _exit(74);
     int size = snprintf(expected, sizeof expected, "HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%c", stage);
     if (SSL_write(ssl, expected, size) != size) _exit(75);
+#endif
     SSL_shutdown(ssl);
     _exit(0);
 }

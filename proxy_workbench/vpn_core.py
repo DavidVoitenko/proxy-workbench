@@ -19,6 +19,7 @@ import time
 
 from . import db, personal
 from .vpn_exits import Exit, Trust, VpnError
+from .vpn_tun_dns import TunDns
 
 
 _LOOPBACK = '127.0.0.1'
@@ -63,7 +64,7 @@ def _encode(data):
                                      separators=(',', ':')) + '\n').encode('utf-8'))
 
 
-def _proxies(exits, *, include_credentials=True):
+def _proxies(exits, *, include_credentials=True, tun_dns=None):
     if type(exits) not in (tuple, list) or not 1 <= len(exits) <= personal.MAX_ROWS:
         raise VpnError('invalid_pool')
     result = {}
@@ -87,20 +88,25 @@ def _proxies(exits, *, include_credentials=True):
         if include_credentials and entry.username is not None:
             proxy.update(username=entry.username, password=entry.password)
         result[item.id] = proxy
-    return [result[key] for key in sorted(result)]
+    proxies = [result[key] for key in sorted(result)]
+    if tun_dns is not None:
+        if type(tun_dns) is not TunDns:
+            raise VpnError('invalid_tun_dns')
+        tun_dns.validate_proxies(proxies)
+    return proxies
 
 
-def render_provider(exits) -> PrivateConfig:
+def render_provider(exits, *, tun_dns: TunDns | None = None) -> PrivateConfig:
     """Serialize a private provider payload, without configuring any refresh URL."""
-    return _encode({'proxies': _proxies(exits)})
+    return _encode({'proxies': _proxies(exits, tun_dns=tun_dns)})
 
 
-def render_config(exits, bindings: Bindings) -> PrivateConfig:
+def render_config(exits, bindings: Bindings, *, tun_dns: TunDns | None = None) -> PrivateConfig:
     """Pure JSON (valid YAML) for the same exits and the same session bindings."""
     if type(bindings) is not Bindings:
         raise VpnError('invalid_ports')
-    proxies = _proxies(exits)
-    return _encode({
+    proxies = _proxies(exits, tun_dns=tun_dns)
+    config = {
         'mode': 'rule', 'allow-lan': False, 'bind-address': _LOOPBACK,
         'mixed-port': bindings.mixed_port, 'authentication': ['workbench:' + bindings.password],
         'external-controller': f'{_LOOPBACK}:{bindings.control_port}', 'secret': bindings.secret,
@@ -109,12 +115,15 @@ def render_config(exits, bindings: Bindings) -> PrivateConfig:
         'proxies': proxies,
         'proxy-groups': [dict(name='Personal', type='select', proxies=[p['name'] for p in proxies])],
         'rules': ['NETWORK,UDP,REJECT', 'MATCH,Personal'],
-    })
+    }
+    if tun_dns is not None:
+        tun_dns.apply(config)
+    return _encode(config)
 
 
-def render_supervised(exits, bindings: Bindings) -> tuple[PrivateConfig, PrivateConfig]:
+def render_supervised(exits, bindings: Bindings, *, tun_dns: TunDns | None = None) -> tuple[PrivateConfig, PrivateConfig]:
     """Prepare a pinned file-backed private pool. Caller owns the approved.json lifetime."""
-    config = json.loads(render_config(exits, bindings).to_bytes())
+    config = json.loads(render_config(exits, bindings, tun_dns=tun_dns).to_bytes())
     # One snapshot, one set of credentials. Do not retain inline copies
     # after a failed member has been removed from the running provider.
     provider = _encode({'proxies': config.pop('proxies')})

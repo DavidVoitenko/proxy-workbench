@@ -539,9 +539,9 @@ static int run_client_answer(uint16_t txid, const uint8_t *qname, size_t qname_l
     return 0;
 }
 
-static int cmd_client_down(void) {
+static int cmd_client_down(const uint8_t *name, size_t length) {
     uint8_t query[64], rsp[512], peer[16];
-    size_t qlen = build_dns_query(query, 0x5052, QNAME_DOWN, sizeof QNAME_DOWN);
+    size_t qlen = build_dns_query(query, 0x5052, name, length);
     long fd = sys_socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0)
         return 50;
@@ -571,7 +571,7 @@ static int cmd_client_down(void) {
         return 53;
 
     uint32_t rcode = 0, ancount = 0, amatch = 0, wmatch = 0;
-    if (parse_dns_reply(rsp, (size_t)n, 0x5052, QNAME_DOWN, sizeof QNAME_DOWN,
+    if (parse_dns_reply(rsp, (size_t)n, 0x5052, name, length,
                         IP_EXPECTED_BEFORE, 0, &rcode, &ancount, &amatch, &wmatch) != 0)
         return 54;
     if ((rcode != 2 && rcode != 5) || ancount != 0)
@@ -635,7 +635,9 @@ _Noreturn void _start(void) {
     if (IS("client-before"))
         sys_exit(run_client_answer(0x5051, QNAME_BEFORE, sizeof QNAME_BEFORE, IP_EXPECTED_BEFORE, 0, 0));
     if (IS("client-down"))
-        sys_exit(cmd_client_down());
+        sys_exit(cmd_client_down(QNAME_DOWN, sizeof QNAME_DOWN));
+    if (IS("client-foreign"))
+        sys_exit(cmd_client_down(QNAME_WRONG, sizeof QNAME_WRONG));
     if (IS("client-wrong"))
         sys_exit(run_client_answer(0x5053, QNAME_WRONG, sizeof QNAME_WRONG,
                                    IP_EXPECTED_BEFORE, IP_WRONG_ANSWER, 1));

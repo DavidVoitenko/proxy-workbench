@@ -242,7 +242,7 @@ dns_emit_stub_metrics() {
 }
 
 dns_prepare() {
-    note experiment tun_dns_check
+    note experiment "${1:-tun_dns_check}"
     [ "$(ls /sys/class/net)" = lo ] || fail not_isolated
     dns_no_leftover_procs || fail baseline_procs
     dns_no_listeners || fail baseline_listeners
@@ -385,10 +385,15 @@ dns_run() {
     dns_run_with_stub_stage wrong 39 55 0 1 wrong_answer
     dns_run_with_stub_stage restore 41 57 1 0 delivered
 
+    dns_cleanup
+}
+
+dns_cleanup() {
     old_pid=$pid
     kill -TERM "$pid" || fail shutdown
     wait "$pid" || fail exit_code
     pid=''
+    if [ "$dot_check_lab" = 1 ]; then dot_remove; fi
     pinned_listener=''
     endpoint=''
     port=''
