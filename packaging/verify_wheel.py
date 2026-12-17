@@ -40,6 +40,8 @@ def verify(path):
                        'asset_catalog_panel', 'dns_gateway', 'export_events_archive', 'export_events_local',
                        'change_monitor_crawl4ai', 'router_profile_home', 'desktop_updates_catalog',
                        'network_trust_routes', 'vpn_app_routes_macos',
+                       'vpn_nodes', 'node_port', 'node_port_panel', 'ssh_port_saved', 'vpn_admission',
+                       'corporate_pac_kerberos', 'corporate_pac_sspi', 'portable_transfer', 'vpn_macos_control',
                        'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
                        'system_proxy_gnome', 'personal_udp', 'owner_fetch_pause', 'personal_schedule_recovery', 'local_failures',
                        'provider_allowlist_desktop', 'personal_udp_desktop', 'corporate_pac_fetch',
@@ -93,7 +95,7 @@ def verify(path):
                          'allowlist-from-usage.js', 'attempt-report.js', 'network-trust.js',
                          'asset-review.js', 'provider-replacement.js', 'collection-find.js', 'desktop-batch.js', 'scrapoxy-import.js', 'archive-panel.js',
                          'workspace-panel.js', 'outage-retry.js', 'renewal-panel.js',
-                         'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'ssh-port.js', 'dns-gateway.js', 'corporate-pac.js', 'purchase-claim.js',
+                         'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'node-port.js', 'ssh-port.js', 'dns-gateway.js', 'corporate-pac.js', 'purchase-claim.js',
                          'personal-ca-panel.js', 'observe-panel.js', 'device-replacement.js', 'tray-settings.js', 'blocklist-panel.js', 'error-help.js',
                          'connection-review.js', 'tailnet-panel.js',
                          'version-notice.js', 'desktop-updates.js', 'quick-start.js', 'glossary.js'):

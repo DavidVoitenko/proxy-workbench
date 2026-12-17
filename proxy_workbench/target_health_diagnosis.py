@@ -163,7 +163,8 @@ def with_connectivity(selected, result):
     if window['event'] == 'recovery':
         return dict(selected, event='recovery', reason='all_paths_recovered',
                     summary='All measured paths and the direct check passed after a shared connection loss.')
-    if len(window['rows']) > 1 and window['finding'] == 'unknown':
+    if window['finding'] == 'unknown' and (
+            len(window['rows']) > 1 or 'unpaired_observations' in window['reasons']):
         reason = window['reasons'][0]
         if reason != 'insufficient_control_times':
             review = Diagnosis()

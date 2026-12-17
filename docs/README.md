@@ -10,6 +10,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Use your own TLS nodes | [Desktop and CLI](personal-nodes.md) · [Approved HTTPS subscription](personal-nodes.md#fetch-a-pinned-private-subscription) · [Split TUN](personal-nodes.md#export-a-split-tunnel) · [Review trust evidence](vpn-policy.md#screen-a-batch-of-saved-measurements) |
+| Save client settings | [My SSH servers](ssh-port.md#my-ssh-servers-in-my-proxies) · [ZeroOmega backup](omega-profile.md#add-a-gateway-to-your-existing-settings) · [Portable transfer](portable.md#transfer-settings-between-windows-and-linux) |
+| Configure a local service | [Windows Kerberos](corporate-pac.md#windows-kerberos) · [Mac administrator handoff](vpn-macos-service.md#control-an-installed-job) · [Home Assistant ZIP](home-assistant.md#комплект-локального-приложения) |
+| Capture evidence | [Direct control during a long check](target-health.md#capture-a-control-during-a-long-check) · [Test response in HAR](owner-fetch.md#record-a-verified-test-response) · [Verify release evidence offline](signing.md#repeat-the-check-offline) |
 | Diagnose a connection failure | [Compare earlier jobs](target-health.md#check-whether-connectivity-returned) · [Compare exit and destination IP families](personal-history.md#compare-exit-and-target-families-in-one-run) · [Replacement proposals](provider-replacement.md#prepare-a-batch-of-proposals) |
 | Use a dedicated Linux gateway | [Control home sharing](vpn-linux-tun.md#control-home-sharing-in-desktop) · [Check a separate router client](vpn-linux-tun.md#home-gateway-with-a-separate-router-client) |
 | Resume interrupted work | [Signed bundle download](asset-catalog.md#resume-an-interrupted-pair-download) · [Proxmox recovery](proxmox.md#если-обновление-прервалось) · [LXC rollback](proxmox.md#откат-работающей-службы-одной-командой) |

@@ -140,6 +140,41 @@ Gateway change, or a change to the reviewed files or folders. Leave these
 folders unchanged during a session. The browser cannot provide SSH paths,
 key material, server addresses or additional destinations.
 
+## My SSH servers in My proxies
+
+Use the [same prepared folders](#desktop-gateway) and disable Gateway LAN
+access. In Desktop, open **Sources → My proxies**. The **My SSH servers**
+card follows the usual list.
+
+1. Click **Load profiles**, select a folder and choose **Review SSH connection**.
+   Verify the server, port, user, allowed service, duration and Ed25519
+   fingerprint. Check the permission box and choose **Connect and open
+   port · Save in My proxies**. The saved row appears when the port opens.
+2. Select **Check now · HTTPS GET / → 200** for a compatible service.
+   Use the temporary SOCKS5 login as described under [Desktop Gateway](#desktop-gateway).
+   **Close port** ends the session. **Last check** remains visible with
+   its time and outcome. A disconnected row with a past pass cannot carry
+   traffic. A new connection starts unverified until you check it.
+3. To reconnect, choose **Review SSH connection** on the saved row.
+   Every launch needs a new review and approval and issues a new password.
+   Opening the page or restarting Desktop never starts a connection.
+   Use the refresh button to check for changes to local files. When files
+   change or disappear, the previous measurement is hidden. Verify any
+   changed key, SSH port or service independently before approving a
+   replacement. A replacement clears the old measurement. For invalid or
+   missing files, repair the profile first.
+4. With the port closed, **Forget saved profile** removes only the local
+   bookmark and its check. Your SSH folder and keys remain in place.
+
+Desktop keeps up to 128 names, digests of the reviewed settings and file
+metadata, and the most recent complete HTTPS result per profile in
+`ssh-profiles.json` in the Desktop data folder. Protect this folder.
+The file contains no key, path, temporary password, session ID, listener
+port, server address or response body. The saved name locates the folder
+under the current login. It grants no access by itself. Bookmarks stay
+outside regular proxy tables, batch checks, schedules, exports and pools.
+Launching through **Gateway** or the CLI does not create or update a bookmark.
+
 ## Review and connect
 
 Replace all example values with your own approved values. Documentation
@@ -189,9 +224,10 @@ fresh preview. Omit it for other TCP protocols.
 
 The Desktop button and CLI option use the [My proxies](personal.md) HTTPS
 checker inside the process that owns the open SOCKS5 port. There is no
-import, saved credential, scheduled job or entry in proxy history. The
-browser supplies only the active session ID for the check. Closing the port
-discards its result.
+import, saved credential, scheduled job or entry in ordinary proxy history.
+The browser supplies only the active session ID for the check. Only a
+[connection saved in My proxies](#my-ssh-servers-in-my-proxies) retains
+the last completed check when the port closes.
 
 Each check sends one `GET /` over verified TLS through the authenticated
 loopback port, using the reviewed service port. For a named service the

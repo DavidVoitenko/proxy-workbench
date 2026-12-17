@@ -80,7 +80,50 @@ For a protected name, both third-party classes show `sensitive_owner_only`. A pe
 
 For the second example, all three rows include `unsupported_transport`. The untrusted row also reports `tcp_443_required` and `plaintext_dns_forbidden`. That class would require a selected application and site, recognized TLS over TCP 443 and a trusted DoH or DoT resolver. A bare host supplies no port. An HTTP URL remains cleartext even on 443. An HTTPS URL supplies a default port but leaves `tls_unconfirmed`.
 
-The CLI never measures or accepts claims of public exit admission. Such checks would require at least 24 hours of observation, 20 checks, 90% success over 24 hours, no history of tampering, elite anonymity, a hosting network and checks against Spamhaus XBL, SBL and FireHOL level1. Nodes would also need full certificate verification or a validated Reality key. This command runs no canary, tracks no session lifetime and grants no exception, direct route or downgrade.
+The explanation uses only the target and policy. For a comparison with captured data, use the batch command below. Neither command starts a canary, tracks session lifetime or grants an exception, direct route or downgrade.
+
+### Screen a batch of saved measurements
+
+Use `admission` to decide which entries warrant a separate check. Supply a policy, the application being evaluated, an independent reference and saved captures from one network. Keep both data files private. They can contain addresses, headers and response bodies. Use only a controlled, credential-free HTTPS service with stable content, headers and DNS. Keep the reference under your control, separate from the provider and measurement file.
+
+This synthetic example uses the earlier `ci.json`. Run it in an empty private working folder with the package available. The example creates two files and refuses existing names. Its short placeholder strings illustrate the comparison format only.
+
+```sh
+python - <<'PYTHON'
+import base64, json, time
+
+now = int(time.time())
+def capture(body):
+    parts = dict(body=body, certificate=b"example leaf", spki=b"example key",
+                 headers=b"Content-Type: application/octet-stream")
+    return dict({k: base64.b64encode(v).decode() for k, v in parts.items()},
+                dns=["93.184.216.34"])
+
+page, file = capture(b"page"), capture(b"file")
+shared = dict(schema=1, network_id="e"*64)
+reference = dict(**shared, page=page, file=file, own_ips=["93.184.216.35"],
+                 screening=dict(at=now, checked=[], hosting=[], xbl=[], sbl=[], firehol1=[]))
+attempts = [dict(probe_id=f"{i:064x}", at=now-age, page=0, file=1, echo="")
+            for i, age in enumerate([600, 5])]
+checks = dict(**shared, captures=[page, file], exits=[dict(exit_id="a"*64, attempts=attempts)])
+for path, value in [("reference.json", reference), ("checks.json", checks)]:
+    with open(path, "x", encoding="utf-8") as f:
+        json.dump(value, f)
+PYTHON
+python -m proxy_workbench vpn-policy admission https://api.example.test --file ci.json --app ci-build --reference reference.json --measurements checks.json
+```
+
+The first entry has `number: 1` and two matches. Its `classes.own.next_check` is `review`, inviting an independent ownership and connection check. The other classes are blocked for insufficient observation, missing judge evidence and missing reputation data. Change the first attempt's `page` in `checks.json` to `1` and repeat the command. The first page now differs from the reference. Every class reports `page_body_changed` and the entry has `excluded: true`, despite the later match.
+
+Read `reasons` for screening failures and `route_reasons` for the separate connection restrictions from `explain`. Every `action` stays `block`, even with `next_check: "review"`. An ID match alone never establishes ownership. The verified class still needs independent node admission and full TLS verification or a validated Reality key. The untrusted class still needs actual TLS, application identity and trusted encrypted DNS. Sensitive names block both weaker classes. The same optional `--transport` and `--blocklist` apply. The command creates no exit, modifies no pool and opens no connection.
+
+**Input contract**
+
+- Use regular UTF-8 JSON files without duplicate or extra fields. Limits are 4 MiB for the reference and 32 MiB for measurements, 4,096 captures, 1–1,000 distinct exits, and up to 4,096 attempts per exit. Supply lowercase 64-digit hexadecimal identifiers. A different network fingerprint, duplicate attempt ID or second within one exit, future timestamp, invalid capture index or invalid encoding refuses the batch with status 2. A completed report returns 0 even if all entries fail. Entries are numbered in input order. No addresses, IDs, captured bytes or file names appear in the report.
+- Supply actual bytes in standard Base64 for the complete body, DER leaf certificate, DER public key (SubjectPublicKeyInfo) and a consistent set of stable response headers. Include all DNS answers as distinct canonical IPs, up to 32. The reference page and file must have different bodies. The tool compares SHA-256 digests and unordered DNS sets. It cannot validate the supplied DER, the certificate chain or the association between captures and a remote peer. A legitimate certificate renewal or changed response also triggers exclusion and needs investigation.
+- Store captures once and use zero-based indices for each attempt's page and file. Use `null` for a missing capture or unavailable part. Keep every observed part after a failed transfer. Missing data fails the attempt. Any observed difference, including on an incomplete or old attempt, excludes that exit across all supplied history. Preserve historical mismatches in your own records. This read-only report cannot detect omitted history or persist a ban between files.
+- Supply a distinct `probe_id` and Unix second `at` per independent attempt. `matches_24h` counts checks where both captures matched in full during the previous 86,400 seconds. All classes require two matches, a successful latest check under 900 seconds old, a listed exit ID and the selected app. The weaker classes also require at least 24 hours between first and last observation, 20 checks within the last day and at least 90% matches in that window. Distinct IDs and times prevent simple replays. The tool cannot authenticate observers, prove independence or verify history completeness.
+- For both weaker classes, include the latest judge echo as an ASCII string (up to 4,096 characters), or an empty string when unavailable. The built-in classifier checks the echoed exit address and proxy headers against `own_ips` from your direct judge baseline. Only an elite result qualifies for review. Supply an independent `screening` snapshot under 24 hours old. Include in `checked` only addresses with complete results for network type, Spamhaus XBL, Spamhaus SBL and FireHOL level1. Include the respective subsets in `hosting`, `xbl`, `sbl` and `firehol1`, up to 4,096 addresses per list. The latest exit address must be public, checked, in hosting and absent from all three lists. No reputation lookup is performed. Keep unknown addresses out of `checked`.
 
 ### Extend the list locally
 

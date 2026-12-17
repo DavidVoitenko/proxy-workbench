@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** You can [transfer portable settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#transfer-settings-between-windows-and-linux) between a Windows kit and a Linux AppImage. The JSON is unencrypted. Use a fresh destination and check the digest.
+
 **Source checkout.** After an interrupted Windows setup, [verify the saved copy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation) of the previous app before launching it. When [system proxy recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md#if-the-session-was-interrupted) finds other changes, keep the journal and review those settings first.
 
 **Source checkout.** In [version notifications](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-platform-signature-before-saving-a-download), confirm a download and the operating system signature check together. Opening the installer still needs approval.
@@ -67,6 +69,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** During a long job, [record one direct control](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#capture-a-control-during-a-long-check) for a service you own. It exposes your direct IP. Read the separate interval result for the part of the queue that the control covers.
 
 **Source checkout.** Under **Compare the whole job**, select [Compare connectivity across saved jobs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-whether-connectivity-returned) to see whether connectivity returned. When your own HTTPS service reports the caller’s IP, [compare the exit and target families](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#compare-exit-and-target-families-in-one-run) in **My proxies** and filter the results by both.
 
@@ -169,6 +173,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** Open [Personal TLS nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-nodes-in-desktop) to test your own VLESS, VMess or Trojan entries. Only a successful check can open the selected port. You can also [save an SSH profile in My proxies](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#my-ssh-servers-in-my-proxies).
+
 **Source checkout.** On a dedicated Linux gateway, [stop sharing while keeping the tunnel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#control-home-sharing-in-desktop). Restarting the tunnel can resume sharing. For a trusted metered port, [automatic return](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) after Wi-Fi sign-in still requires a fresh check and prior authorization.
 
 **Source checkout.** For a compatible Android client, check the Clash invitation before [downloading the private YAML file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#schedule-exit-updates-in-mihomo). A new invitation can use the same tab and needs its own activation. Revocation stops downloads. Remove the profile and cached exits on the device too. On Mac you can [test a client and server together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) with temporary local credentials.
@@ -262,6 +268,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** [Review saved trust evidence](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#screen-a-batch-of-saved-measurements) before approving a route. The report grants no access. For your own test site, [record an agreed diagnostic response in HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-a-verified-test-response).
+
 **Source checkout.** [Test a Playwright MCP export in Chrome](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#test-the-playwright-mcp-export-in-local-chrome) before sharing it with a local client. Use [local lists with ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#select-from-several-local-provider-lists) or [review proposed replacements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#prepare-a-batch-of-proposals) without changing an account.
 
 **Source checkout.** You can [compare one owned page through two groups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-two-approved-groups) or [prepare paused watches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#prepare-paused-watches) for up to five pages. Review each route, limit and monitoring interval before enabling scheduled requests.
@@ -331,6 +339,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** Add a port to a [copy of your ZeroOmega settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#add-a-gateway-to-your-existing-settings). The separate [single-address TUN export](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-split-tunnel) contains node credentials. Keep that folder private.
 
 **Source checkout.** Use a separate local Git repository to [share aggregate reports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#publish-reports-to-a-local-git-reader). To [install or update a community profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/profile-gallery.md#local-sync), obtain the approved commit from the moderator.
 
@@ -415,6 +425,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** For managed installations, see [Kerberos for an approved Windows proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos), [the macOS administrator command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#control-an-installed-job), [local Home Assistant packages](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#комплект-локального-приложения) and [offline release evidence](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline).
 
 **Source checkout.** After an interrupted [signed bundle download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#resume-an-interrupted-pair-download), retry with the same approval. For a [Proxmox deployment](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#если-обновление-прервалось), inspect the pending version before choosing recovery or rollback.
 

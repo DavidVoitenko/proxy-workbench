@@ -82,6 +82,64 @@ operating-system temporary files have their own storage. A profile can still
 contain sensitive data. Its marker prevents accidental adoption and provides
 no proof of authorship or encryption.
 
+## Transfer settings between Windows and Linux
+
+**Source checkout, packaged launchers.** Use this procedure when switching
+between the marked Windows kit and a Linux AppImage. The receiving copy
+must be unused. Run the import **before** opening it or using `--print-paths`.
+Use a fresh kit folder or a new image name if a profile already exists.
+A second import never merges with or replaces a workspace.
+
+The transfer file is a standard [workspace plan](workspace-plan.md) in
+plain UTF-8 JSON, up to 256 KiB. It carries catalog source selections,
+named service check profiles, pool definitions, disabled schedules and
+stopped groups. Review the counts and warnings. New profile IDs are
+assigned and pools start empty. Collection members, measurements, keys,
+personal vaults, login credentials, VPN binaries, logs and active listeners
+stay behind. Previously saved account templates can remain in the plan.
+For collections and a sealed vault, see the separate
+[encrypted transfer](workspace-transfer.md). Keep the JSON private.
+SHA-256 detects changes when checked against a separately trusted digest.
+It provides no encryption or publisher authentication.
+
+1. Stop the source desktop with `--quit` and close all workers using its data.
+   Choose a new JSON filename in a private folder outside either copy.
+   Preview the export, then substitute its `export_id` for `EXPORT_ID`.
+   In PowerShell, from the Windows kit folder, run
+
+   ```powershell
+   .\proxy-workbench-cli.exe --portable-export "$HOME\move.json"
+   .\proxy-workbench-cli.exe --portable-export "$HOME\move.json" --confirm EXPORT_ID
+   ```
+
+2. Copy only `move.json` to the destination account's home. Keep the
+   confirmed export's `sha256` separately. Use it for `HASH` in both commands.
+   Preview the receiving copy's data path and planned settings. Substitute
+   the preview's `plan_id` for `PLAN_ID`.
+
+   ```sh
+   "./Proxy Workbench.AppImage" --portable-import "$HOME/move.json" --sha256 HASH
+   "./Proxy Workbench.AppImage" --portable-import "$HOME/move.json" --sha256 HASH --confirm PLAN_ID
+   ```
+
+   If the preview includes `policy_id`, inspect the destination rules in the
+   JSON and append `--approve-policy POLICY_ID` to the confirmation using
+   that value. Both calls verify the digest and validate against the local
+   catalogs. The launcher builds and checks the new workspace privately,
+   then publishes it with its portable marker in one rename.
+
+3. After `imported`, check `--print-paths` and `profile list --json`.
+   Compare names and profile digests before retiring the old copy.
+   Review the stopped groups and schedules before enabling them.
+   To go back, use the same export switches on the AppImage and the import
+   switches on a fresh Windows kit's `proxy-workbench-cli.exe`.
+
+A refusal exits with code 2. For `instance_running` or `pending_wal_changes`,
+close all users of the source cleanly. Keep SQLite journals and lock files
+intact. For `target_conflict`, choose a fresh destination. If the file,
+catalogs or target change, verify the source and preview again. Do not
+take a new hash from an unverified copy.
+
 ## Transfer a reproducible Linux source ZIP
 
 Use a trusted checkout on a POSIX filesystem with hard links. From the

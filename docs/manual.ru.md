@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** [Перенесите настройки переносимой сборки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#transfer-settings-between-windows-and-linux) между Windows и Linux AppImage. JSON не зашифрован. Выберите новую копию и проверьте контрольную сумму.
+
 **Рабочая ветка.** После прерывания установки в Windows [проверьте сохранённую программу](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation) перед запуском. Если [восстановление системного прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md#if-the-session-was-interrupted) обнаружило посторонние изменения, сохраните журнал и проверьте настройки.
 
 **Рабочая ветка.** В [уведомлениях о версии](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-platform-signature-before-saving-a-download) можно подтвердить загрузку с проверкой системной подписи. Открытие установщика требует отдельного разрешения.
@@ -67,6 +69,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** При долгой проверке можно [сохранить один прямой контроль](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#capture-a-control-during-a-long-check) своего сервиса. Запрос раскрывает ваш прямой IP. Отдельный результат относится только к подходящему интервалу очереди.
 
 **Рабочая ветка.** В окне «Сравнить всё задание» выберите [«Сравнить подключение в сохранённых заданиях»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-whether-connectivity-returned), чтобы узнать, восстановилась ли связь. Если ваш HTTPS-сервис возвращает IP клиента, в «Моих прокси» [сравните семейства выхода и цели](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#compare-exit-and-target-families-in-one-run) и отфильтруйте результаты по обоим.
 
@@ -169,6 +173,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** В разделе [«Мои узлы TLS»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-preview.ru.md#мои-узлы-tls) проверьте свои VLESS, VMess или Trojan. Порт открывается только после успешной проверки. В «Моих прокси» можно [сохранить профиль SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#my-ssh-servers-in-my-proxies).
+
 **Рабочая ветка.** На выделенном шлюзе Linux [остановите раздачу с сохранением туннеля](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#control-home-sharing-in-desktop). При перезапуске туннеля раздача может возобновиться. Для [автоматического возврата](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) личного порта после входа в Wi-Fi нужны предварительное разрешение и свежая проверка.
 
 **Рабочая ветка.** Для совместимого клиента Android проверьте приглашение Clash и [скачайте секретный файл YAML](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#mihomo). Новое приглашение можно открыть в той же вкладке и активировать отдельно. Отзыв остановит обновления. Удалите также профиль и кеш выходов на устройстве. На Mac можно [проверить связку клиента и сервера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) с временными локальными реквизитами.
@@ -262,6 +268,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** Перед согласованием маршрута [сопоставьте сохранённые данные о доверии](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#screen-a-batch-of-saved-measurements). Отчёт не выдаёт доступ. Для своего тестового сайта можно [записать согласованный диагностический ответ в HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-a-verified-test-response).
+
 **Рабочая ветка.** [Проверьте настройки Playwright MCP в Chrome](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#test-the-playwright-mcp-export-in-local-chrome) перед передачей локальному клиенту. Можно [передать ProxyBroker несколько списков](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#select-from-several-local-provider-lists) или [посмотреть предложения по замене](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#prepare-a-batch-of-proposals) без изменений в аккаунте.
 
 **Рабочая ветка.** Для своих страниц можно [сравнить два маршрута](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-two-approved-groups) или [подготовить до пяти наблюдений на паузе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#prepare-paused-watches). Перед включением расписания сверьте маршруты, лимиты и интервал.
@@ -331,6 +339,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Добавьте локальный порт в [копию настроек ZeroOmega](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#add-a-gateway-to-your-existing-settings). В [профиле TUN для одного адреса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-split-tunnel) есть секрет узла. Храните каталог в закрытом месте.
 
 **Рабочая ветка.** Для [передачи обезличенных отчётов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#publish-reports-to-a-local-git-reader) используйте отдельный локальный репозиторий Git. Для [установки и обновления профиля сообщества](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/profile-gallery.md#local-sync) получите идентификатор одобренного коммита у модератора.
 
@@ -415,6 +425,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** Для управляемых установок доступны [Kerberos для корпоративного прокси Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos), [команда администратора на Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#control-an-installed-job), [комплекты Home Assistant](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#комплект-локального-приложения) и [автономная проверка выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline).
 
 **Рабочая ветка.** После обрыва [загрузки подписанного набора](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#resume-an-interrupted-pair-download) повторите команду с тем же подтверждением. В [Proxmox](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#если-обновление-прервалось) проверьте незавершённое обновление перед восстановлением или откатом.
 

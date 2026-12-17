@@ -1,0 +1,152 @@
+# Check your own TLS nodes and use one from an application
+
+This workflow belongs to the source checkout. It requires the separately
+[installed, pinned Mihomo core](vpn-distribution.md) for node checks. Keep
+the core and credentials on a trusted machine. Workbench never trusts
+a node just because a link or subscription describes it as private.
+Use only nodes and the HTTPS test service you operate.
+
+## Prepare a private list
+
+Keep one through eight links in a private local UTF-8 file with the
+extension `.conf`. One link per line. A Base64 encoding of the complete
+list is also accepted. The limit is 16 KiB for the file and 4,096 ASCII
+characters per link. On macOS and Linux, use a regular file owned by you
+with mode 0600 or 0400 and no extra hard links. On Windows use Python
+3.13 or later on a fixed drive, absolute local paths and an owner-only
+ACL. The system and local Administrators may also have access. Run
+Workbench under your ordinary account.
+
+Use a literal public IPv4 for each server and a lower-case DNS name in
+`sni` that matches its certificate. The links must describe TCP with TLS.
+
+| Format | Required fields |
+| --- | --- |
+| [VLESS](https://wiki.metacubex.one/en/config/proxies/vless/) | `vless://UUID@IP:PORT?security=tls&type=tcp&encryption=none&sni=NAME` |
+| [VMess](https://wiki.metacubex.one/en/config/proxies/vmess/) | `vmess://` followed by a Base64 JSON object with `add`, `port`, `id`, `net` set to `tcp`, `tls` set to `tls`, and `sni`. Use version 2, `aid` zero and `scy` auto. |
+| [Trojan](https://wiki.metacubex.one/en/config/proxies/trojan/) | `trojan://PASSWORD@IP:PORT?security=tls&type=tcp&sni=NAME`. Percent-encode delimiters in a password of 12–128 printable non-space ASCII characters. |
+
+Use the UUID assigned by your server. Labels on URI links are ignored.
+One malformed link, duplicate or unsupported transport rejects the whole
+file. Certificate exceptions, other protocols including plain Shadowsocks,
+arbitrary core settings and plugins are unsupported. Never paste a link in
+command arguments, logs or screenshots. The file contains credentials.
+
+## Check nodes in Desktop
+
+1. Disable gateway LAN access. Open **Gateway → Personal TLS nodes**.
+   Enter the absolute path and the lower-case hostname of your own HTTPS
+   endpoint. Use just the name. The endpoint must accept `HEAD /` on TCP
+   port 443 and present a trusted certificate for that name.
+2. Select **Check all nodes**, then **Review nodes**. Review the file path,
+   hostname, row numbers, protocols and installed version. Nothing has been
+   sent yet. Editing the settings cancels the review. Within one minute,
+   confirm ownership and choose **Check all nodes** again.
+3. Read the HTTP status and elapsed time per attempted row. A 2xx reply
+   passes. A site refusal, including a redirect or rate limit, ends the
+   batch. An unconfirmed connection can reflect a bad route, a TLS problem
+   or a node failure. There are no direct retries.
+4. To connect an application, choose **Check and open a port for row N**
+   in the selector. Review and approve it separately. The selected row is
+   tested again before its port becomes available. Use the displayed
+   `127.0.0.1` port, username `workbench` and **Show temporary password**.
+   Only the initiating tab receives the password. After reload, close and
+   reopen the port if necessary.
+5. Choose **Close port** or wait for expiry. Closing the tab alone leaves
+   the session running. Exiting Desktop, changing the private file or
+   denying the endpoint closes the port. A network hold or change detected
+   by the Desktop host invalidates approval. Stop using the address in your
+   application before another process can reuse it.
+
+The port accepts HTTP CONNECT or SOCKS5 with authentication. Send the
+original destination hostname through the proxy. The rules restrict TCP
+to this one host and port 443. Other hosts and UDP are rejected. The port
+does not inspect application TLS. Keep HTTPS and certificate checks enabled
+in your client. The port is separate from the main gateway. Desktop keeps
+the latest check in memory and shows no server credentials or addresses
+in the result rows.
+
+## Use the CLI
+
+Run the preview and execution with identical selection arguments. Copy
+the returned `confirm` value to a private shell variable named `APPROVAL`.
+The token is tied to the file, core, target, limits and output. It expires
+after five minutes. These examples use POSIX shell syntax.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf --target status.example.test
+proxy-workbench "$@"
+proxy-workbench "$@" --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+For a single checked port, add `--serve 2 --seconds 600` to the selection
+**before** preview and review the new token. The optional `--port 8899`
+works only when that port is free. Omit it for an automatic port. Choose a
+new temporary password at the hidden prompt, 20–128 letters, digits,
+underscores or hyphens. Automation may deliver it over a private pipe
+with `--password-stdin`. No password appears in the CLI output.
+Stop with Ctrl+C. A refused check never opens a usable session.
+Exit 0 indicates success, 1 indicates an unsuccessful check and 2 means
+the input, approval, core or local runtime failed.
+
+## Fetch a pinned private subscription
+
+Put the single URL in a separate private `source.conf`. Use an HTTPS
+hostname on port 443 and a simple absolute path with no query, fragment,
+credentials in the authority or encoded characters. Protect the file if the
+path contains a secret. Obtain the expected SHA-256 of the response bytes
+from the publisher independently. The public DNS answer is checked before
+one direct GET. The server sees your direct IP. The request uses no
+ambient proxy, cookies, redirect, automatic retry or decompression.
+
+```sh
+set -- node-port --data ./data --conf ./source.conf --target profiles.example.test \
+  --fetch-sha256 "${EXPECTED_SHA256:?}" --output ./new-list
+proxy-workbench "$@"
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${APPROVAL:?}"
+```
+
+Use a new folder name under a private local directory. Only a complete
+matching supported file is saved as `new-list/nodes.conf`. No connections
+to nodes occur during download. Inspect the new list before selecting it
+for checks. A later update needs a fresh review and its own output folder.
+
+## Export a split tunnel
+
+This separate operation is for a service with a stable public IPv4 that
+you control. The address must be different from the node address. The
+test sends CONNECT to the numeric address and verifies the service's name
+in TLS. Only a successful test allows the export. Choose `linux`, `macos`
+or `windows` for the external client and review the exact IP and row.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf --target status.example.test \
+  --tun 1 --route-ip "${SERVICE_IPV4:?}" --platform linux --output ./private-route
+proxy-workbench "$@"
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm-route --confirm "${APPROVAL:?}"
+```
+
+**The file contains the node credential.** Keep `private-route/personal-node.yaml`
+private. Workbench only writes the file. Review it locally before loading
+it in an external compatible client with permission to manage routes.
+The client captures the selected IPv4 /32. It permits TCP port 443 to
+that address, blocks other captured traffic and opens no proxy or
+controller port. Another service at the same IP can share that TCP port.
+The profile has no system-wide kill switch. DNS, IPv6 and other addresses
+keep their existing routes. A service that changes IP may go directly.
+Stopping the client can also restore a direct route. This file is separate
+from the administrator-installed default-route service.
+
+## Verification scope
+
+A disposable Linux ARM64 guest with no external adapter hosted the CLI.
+A separate namespace provided the approved list, three real TLS listeners
+and a private HTTPS endpoint. The pinned core passed all three protocols,
+both authenticated local client protocols and the three exported Linux TUN
+profiles. The target returned HTTP 204. Other hosts, missing port credentials
+and a wrong TLS name failed. The test confirmed the target's /32 route
+and checked that the node and an unrelated address remained outside it.
+[Desktop and CLI tests](../tests/test_nodes201.py) cover review expiry,
+changed inputs, rejection, cleanup and Chrome with a simulated core.
+Native Windows and macOS tunnel operation and external providers were not
+tested. There is no public-node collection or automatic rotation.

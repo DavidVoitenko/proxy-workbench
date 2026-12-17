@@ -1,0 +1,164 @@
+"""One local owner and one checked TLS node port, bound to the reviewed network."""
+from __future__ import annotations
+
+import os
+import secrets
+import threading
+import time
+from types import SimpleNamespace
+
+from . import node_port, wireguard_port_panel
+from .vpn_exits import VpnError
+
+
+def _error(exc):
+    allowed = {'not_installed', 'binary_mismatch', 'review_changed', 'review_expired', 'invalid_row',
+               'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
+               'invalid_request', 'busy', 'cleanup_unconfirmed', 'stale_review', 'listener_unverified'}
+    code = getattr(exc, 'code', None)
+    return dict(ok=False, state='error', code=code if code in allowed else 'unavailable')
+
+
+class Panel:
+    def __init__(self, host):
+        self.host = host
+        self.lock = threading.RLock()
+        self.closed = False
+        self.stop = threading.Event()
+        self.job = self.review = self.password = self.claim = self.binding = None
+        self.status = dict(state='closed', ok=True)
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            self.stop.set()
+            self.password = self.review = self.claim = None
+            thread = self.job
+        if thread:
+            thread.join(15)
+
+    def _current(self, app):
+        if (self.closed or self.host.app is not app or self.host._quitting
+                or getattr(app, '_node_port', None) is not self):
+            raise VpnError('disabled')
+        return wireguard_port_panel._local(app)
+
+    def _run(self, app, args, binding, session):
+        def cancelled():
+            if self.stop.is_set():
+                return True
+            try:
+                current, revision = self._current(app)
+                return current is not binding[0] or revision != binding[1]
+            except VpnError:
+                return True
+
+        def emit(**row):
+            with self.lock:
+                if cancelled():
+                    return
+                if row['state'] == 'listening':
+                    self.status = dict(ok=True, state='listening', session=session, port=row['ports'][0],
+                                       expires=int(time.time()) + row['seconds'], rows=row['rows'])
+                else:
+                    self.status = row
+
+        failure = None
+        try:
+            node_port._execute(args, emit=emit, cancelled=cancelled, password=self.password)
+        except Exception as exc:
+            failure = _error(exc)
+        finally:
+            with self.lock:
+                if failure and failure['code'] == 'cleanup_unconfirmed':
+                    self.status = failure
+                elif cancelled():
+                    self.status = dict(ok=True, state='closed')
+                elif failure:
+                    self.status = failure
+                self.password = self.claim = self.job = self.binding = None
+
+    def request(self, app, body):
+        action = body.get('action')
+        with self.lock:
+            if self.closed or self.host.app is not app or self.host._quitting:
+                raise VpnError('disabled')
+            if action == 'status' and set(body) in ({'action'}, {'action', 'claim'}):
+                claim = body.get('claim')
+                if self.status['state'] == 'listening':
+                    try:
+                        gateway, revision = self._current(app)
+                        if gateway is not self.binding[0] or revision != self.binding[1]:
+                            self.stop.set()
+                    except VpnError:
+                        self.stop.set()
+                    if self.stop.is_set():
+                        self.password = self.claim = None
+                        return dict(ok=True, state='stopping', session=self.status['session'])
+                if (self.status['state'] == 'listening' and self.claim and type(claim) is str
+                        and claim.isascii() and secrets.compare_digest(claim, self.claim) and not self.stop.is_set()):
+                    password, self.password, self.claim = self.password, None, None
+                    return dict(self.status, password=password)
+                return dict(self.status)
+            review, self.review = self.review, None
+            if action == 'stop' and set(body) == {'action', 'session'}:
+                if not self.job or body['session'] != self.status.get('session') or not body['session']:
+                    raise VpnError('stale_review')
+                self.stop.set()
+                self.claim = None
+                self.status = dict(ok=True, state='stopping', session=body['session'])
+                return dict(self.status)
+            if self.job:
+                raise VpnError('busy')
+            if self.status.get('code') == 'cleanup_unconfirmed':
+                raise VpnError('cleanup_unconfirmed')
+            gateway, generation = self._current(app)
+            if action == 'preview' and set(body) == {'action', 'path', 'target', 'serve', 'seconds'}:
+                path, target, row, seconds = (body[k] for k in ('path', 'target', 'serve', 'seconds'))
+                if (type(path) is not str or not os.path.isabs(path) or not path.endswith('.conf')
+                        or len(path) > 4096 or type(target) is not str or len(target) > 253
+                        or type(row) is not int or not 0 <= row <= 8
+                        or type(seconds) is not int or not 1 <= seconds <= 86400):
+                    raise VpnError('invalid_request')
+                args = SimpleNamespace(conf=path, target=target, data=str(app.data), serve=row or None,
+                                       seconds=seconds if row else None, port=None, confirm=None,
+                                       confirm_owner=False, password_stdin=False, route_ip=None, platform=None,
+                                       tun=None, output=None, confirm_route=False, confirm_credentials=False,
+                                       fetch_sha256=None)
+                result = {}
+                node_port._execute(args, emit=result.update, cancelled=lambda: False)
+                args.confirm = result['confirm']
+                handle = secrets.token_hex(32)
+                self.review = (handle, args, gateway, generation, time.monotonic() + 60)
+                return dict(ok=True, state='preview', rows=result['rows'], core=result['core'], confirmation=handle)
+            if (action != 'apply' or set(body) != {'action', 'confirm', 'confirmation'}
+                    or body['confirm'] is not True):
+                raise VpnError('invalid_request')
+            if (not review or type(body['confirmation']) is not str or not body['confirmation'].isascii()
+                    or not secrets.compare_digest(body['confirmation'], review[0]) or gateway is not review[2]
+                    or generation != review[3] or time.monotonic() >= review[4]):
+                raise VpnError('stale_review')
+            args = review[1]
+            args.confirm_owner = True
+            self.stop.clear()
+            session = secrets.token_hex(16)
+            self.password = secrets.token_urlsafe(32) if args.serve else None
+            self.claim = secrets.token_hex(32) if args.serve else None
+            self.status = dict(ok=True, state='checking', session=session)
+            self.binding = (gateway, generation)
+            self.job = threading.Thread(target=self._run, args=(app, args, self.binding, session),
+                                        daemon=True, name='personal-node')
+            try:
+                self.job.start()
+            except RuntimeError:
+                self.password = self.claim = self.job = None
+                self.status = _error(None)
+                raise
+            return dict(self.status, **({'claim':self.claim} if self.claim else {}))
+
+
+def handler(app, payload):
+    try:
+        return app._node_port.request(app, payload)
+    except Exception as exc:
+        return _error(exc)

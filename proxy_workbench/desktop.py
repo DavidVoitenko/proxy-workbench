@@ -3442,6 +3442,8 @@ class DesktopHost:
             if self.platform == 'darwin' and frozen() and macos_bundle() and not self.layout.portable:
                 self.app.version_notice.catalog.bind_installer(self)
         if self.app is not None and self.platform in ('darwin', 'linux', 'win32') and self.platform == sys.platform:
+            from .node_port_panel import Panel as NodePanel
+            self.app._node_port = NodePanel(self)
             from .ssh_port_panel import Panel as SshPanel
             self.app._ssh_port = SshPanel(self)
         if self.app is not None and self.platform in ('win32', 'linux'):

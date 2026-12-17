@@ -49,7 +49,7 @@ The check is offline. Missing or extra files, ambiguous names, mismatches and fi
 
 This checkout's release workflow uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It separately attests the digest of the tested multi-platform container index. No proof is implied for previous releases, including 3.1.0, or for local builds.
 
-Use an authenticated [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on PATH and a trusted copy of Proxy Workbench. Keep the download unopened. Copy the release tag in place of `vVERSION`. Supply the original filename or its path in place of `FILE`, with the release's `SHA256SUMS` alongside. For `--all`, `DIR` must contain exactly the attached release assets, including every platform, manifest and checksum file. Exclude GitHub's automatically generated source links. Include the project's own `proxy-workbench-vVERSION.tar.gz`.
+Use an authenticated [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on PATH and a trusted copy of Proxy Workbench. Keep the download unopened. Copy the release tag in place of `vVERSION`. Supply the original filename or its path in place of `FILE`, with the release's `SHA256SUMS` alongside. For `--all`, `DIR` must contain exactly the attested build assets, including every platform, manifest and checksum file. Keep the optional, separately signed update catalog `updates.json` outside this directory. Exclude GitHub's automatically generated source links. Include the project's own `proxy-workbench-vVERSION.tar.gz`.
 
 ```sh
 proxy-workbench verify-release vVERSION FILE
@@ -61,6 +61,24 @@ From a trusted checkout replace `proxy-workbench` with `python -m proxy_workbenc
 The command checks the official repository, tag, complete asset inventory, GitHub-reported SHA-256 digests and uploader. It reconstructs the common list from those digests, checks the local list and selected files, then requires a valid attestation for each checked file from `DavidVoitenko/proxy-workbench/.github/workflows/release.yml` at that commit. It sends metadata queries, including digests, via `gh`. It never uploads or runs downloads. A personal account re-upload fails the uploader check even for identical bytes. An identical upload under the same bot identity cannot be distinguished by this check.
 
 Exit 0 confirms the selected files and list, 1 means verification failed or could not finish, and 2 means invalid syntax. Use `--json` for `ok`, `code`, `verified_files` and the resolved `commit` when available. Stop on failure. If offline, [compare SHA-256 locally](download-warnings.md#offline-sha-256-check) without making an origin claim.
+
+### Repeat the check offline
+
+For a release built from a tag, a trusted online machine can save the evidence for every file. Use a trusted checkout, the same full directory as for `--all` and GitHub CLI with `attestation download`, `trusted-root`, `--source-ref` and `--custom-trusted-root` support. Replace `vVERSION` and `COMMIT` with the exact tag and the independently reviewed 40-digit commit. Run from the checkout root with a new proof filename outside the downloads.
+
+```sh
+python3 packaging/verify_release_offline.py save vVERSION ./downloads --commit COMMIT --proof ./proof.json
+```
+
+This checks GitHub's tag mapping, inventory, asset digests and bot uploader before and after collecting the attestations. It reconstructs `SHA256SUMS` from the local bytes. It asks `gh` to verify each saved bundle against its file, including the list itself, with the project repository, release workflow, exact commit and `refs/tags/vVERSION`. A manual run on a branch fails this stricter policy even at the same commit.
+
+Retain the printed proof SHA-256, tag and commit independently of the files, for example in a protected release record. The proof contains the trust roots. **Never obtain its expected hash from the same untrusted copy.** Transfer the unchanged proof and downloads to the offline machine. From its trusted checkout with GitHub CLI installed, replace `HASH` with the retained proof hash and run
+
+```sh
+python3 packaging/verify_release_offline.py check vVERSION ./downloads --commit COMMIT --proof ./proof.json --proof-sha256 HASH
+```
+
+`check` rehashes the complete inventory and reruns `gh attestation verify` for every file using only the pinned proof's bundles and trust roots. Exit 0 means the saved release passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An old proof cannot validate a changed release. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
 
 ### How the common list is produced
 

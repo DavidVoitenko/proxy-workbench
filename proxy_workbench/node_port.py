@@ -1,0 +1,318 @@
+"""Check personal TLS nodes against one owned HTTPS service or open a checked local port."""
+from __future__ import annotations
+
+from contextlib import contextmanager, nullcontext
+import base64
+import hashlib
+import hmac
+from http.client import HTTPConnection, HTTPException
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import subprocess
+import sys
+import time
+from types import SimpleNamespace
+
+from . import corporate_bundle, device_bundle, proxytool, vpn_distribution, vpn_nodes
+from . import wireguard_nm, wireguard_port, wireguard_profile
+from .doctor_connectivity import _context
+from .vpn_exits import VpnError
+
+
+_REVIEW = re.compile(r'np1\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
+_LOCAL = '127.0.0.1'
+
+
+def _parser():
+    parser = wireguard_profile._Parser(prog='proxy-workbench node-port', description=__doc__, allow_abbrev=False)
+    add = parser.add_argument
+    once = wireguard_profile._Once
+    add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
+    add('--conf', required=True, action=once, help='Private .conf containing up to eight personal TLS links')
+    add('--target', required=True, action=once, help='One HTTPS hostname you operate, port 443')
+    add('--serve', metavar='ROW', type=int, action=once, help='Check this row and keep the port for the approved host')
+    add('--tun', metavar='ROW', type=int, action=once, help='Check one node and export a split TUN for one IPv4')
+    add('--route-ip', action=once, help='Approved public IPv4 of the target HTTPS name for --tun')
+    add('--platform', choices=('linux','macos','windows'), action=once, help='External client platform for --tun')
+    add('--output', action=once, help='New private directory for --tun or --fetch-sha256')
+    add('--fetch-sha256', action=once, metavar='HEX',
+        help='Fetch one owner-hosted TLS list, matching the independently approved SHA-256')
+    add('--confirm-route', action='store_true', help='Authorize the single-host route in the exported file')
+    add('--confirm-credentials', action='store_true', help='Allow a private profile containing the node credential')
+    add('--port', type=int, action=once, help='Local port for --serve, omitted for automatic allocation')
+    add('--seconds', type=int, action=once, help='Lifetime of the checked local port, default 600')
+    add('--confirm-owner', action='store_true', help='I control these nodes and the target and authorize these checks')
+    add('--confirm', action=once, help='Five-minute preview approval')
+    add('--password-stdin', action='store_true', help='Read a new loopback password from a private pipe for --serve')
+    return parser
+
+
+def _private(path):
+    if sys.platform == 'win32':
+        from .wireguard_port_windows import read
+        return read(path)
+    return wireguard_nm._read(path)
+
+
+def _policy(data, selected, target, address):
+    deny = proxytool.load_local_denylist(Path(data))
+    peers = [(n.server, n.port) for _, n in selected] + [(n.sni, n.port) for _, n in selected] + [(target, 443)]
+    if address:
+        peers.append((address, 443))
+    if deny.error or deny.invalid or any(deny.match(f'https://{host}:{port}') for host, port in peers):
+        raise VpnError('local_policy')
+    return deny.digest
+
+
+def _approval(args, raw, scope):
+    now = int(time.time())
+    if args.confirm is None:
+        issued, nonce = now, secrets.token_hex(16)
+    else:
+        match = _REVIEW.fullmatch(args.confirm)
+        if not match or not 0 <= now - int(match[1]) < 300:
+            raise VpnError('review_expired')
+        issued, nonce = int(match[1]), match[2]
+    binding = json.dumps([issued, nonce, scope]).encode()
+    mac = hmac.digest(hashlib.sha256(raw).digest(), binding, 'sha256')
+    token = f'np1.{issued}.{nonce}.{mac.hex()}'
+    if args.confirm is not None and not hmac.compare_digest(token, args.confirm):
+        raise VpnError('review_changed')
+    return token
+
+
+def _destination(args):
+    if sys.platform == 'win32':
+        from .wireguard_port_windows import _local_paths
+        _local_paths(args.data, args.output)
+    return device_bundle._destination(args.output)
+
+
+def _fetch(args, emit):
+    """Provision a new snapshot without authorizing or starting any of the downloaded nodes."""
+    from . import corporate_pac_fetch
+
+    if (args.output is None or any(x is not None for x in (args.serve, args.tun, args.port, args.seconds,
+                                                          args.route_ip, args.platform))
+            or args.password_stdin or args.confirm_route or not re.fullmatch('[a-f0-9]{64}', args.fetch_sha256)):
+        raise VpnError('invalid_subscription')
+    try:
+        target = vpn_nodes.hostname(args.target)
+    except ValueError:
+        raise VpnError('invalid_target') from None
+    path = corporate_bundle.local_path(args.conf)
+    raw, stamp = _private(path)
+    url = raw.decode('ascii').removesuffix('\n').removesuffix('\r')
+    base = 'https://' + target
+    resource = url.removeprefix(base)
+    if (not url.startswith(base) or len(resource) > 1024 or not re.fullmatch(r'(/[a-zA-Z0-9_.~-]+)+', resource)
+            or any(part in ('.','..') for part in resource.split('/'))):
+        raise VpnError('invalid_subscription')
+    output, parent = _destination(args)
+    policy = _policy(args.data, [], target, None)
+    token = _approval(args, raw, ['pwb-node-subscription-v1', str(path), stamp, args.fetch_sha256, target,
+                                  str(output), parent.st_dev, parent.st_ino, policy])
+    if args.confirm is None:
+        emit(ok=True, state='preview', target=target, requests=1, credentials=True, direct=True, confirm=token)
+        return 0
+    if not args.confirm_owner or not args.confirm_credentials:
+        raise VpnError('confirmation_required')
+    try:
+        body = corporate_pac_fetch.download(target, resource, wireguard_profile.MAX_CONF_BYTES)
+    except corporate_pac_fetch.DownloadError:
+        raise VpnError('subscription_failed') from None
+    if not hmac.compare_digest(hashlib.sha256(body).hexdigest(), args.fetch_sha256):
+        raise VpnError('subscription_changed')
+    nodes = vpn_nodes.parse(body)
+
+    def recheck():
+        if _private(path)[1] != stamp or _policy(args.data, list(enumerate(nodes)), target, None) != policy:
+            raise VpnError('review_changed')
+
+    device_bundle._publish(output, parent, {'nodes.conf':body}, recheck)
+    emit(ok=True, state='saved', count=len(nodes), connections_to_nodes=0)
+    return 0
+
+
+def _review(args):
+    try:
+        target = vpn_nodes.hostname(args.target)
+    except ValueError:
+        raise VpnError('invalid_target') from None
+    if args.serve is None and (args.port is not None or args.seconds is not None or args.password_stdin):
+        raise VpnError('serve_required')
+    if ((args.port is not None and not 1024 <= args.port <= 65535)
+            or (args.seconds is not None and not 1 <= args.seconds <= 86400)):
+        raise VpnError('invalid_ports_or_lifetime')
+    path = corporate_bundle.local_path(args.conf)
+    raw, stamp = _private(path)
+    nodes = vpn_nodes.parse(raw)
+    if args.tun is not None:
+        if args.serve is not None or not args.platform or not args.output or not args.route_ip:
+            raise VpnError('invalid_tun_selection')
+        try:
+            vpn_nodes.public_ipv4(args.route_ip)
+        except ValueError:
+            raise VpnError('invalid_destination') from None
+    elif any(x is not None for x in (args.platform, args.output, args.route_ip)) or args.confirm_route or args.confirm_credentials:
+        raise VpnError('tun_required')
+    row = args.tun if args.tun is not None else args.serve
+    if row is not None and not 1 <= row <= len(nodes):
+        raise VpnError('invalid_row')
+    core = vpn_distribution.resolve_pinned(Path(args.data))
+    binary, digest, version = core
+    selected = list(enumerate(nodes, 1)) if row is None else [(row, nodes[row - 1])]
+    policy = _policy(args.data, selected, target, args.route_ip)
+    export = None
+    if args.tun is not None:
+        if selected[0][1].server == args.route_ip:
+            raise VpnError('route_conflict')
+        export = _destination(args)
+    scope = ['pwb-personal-node-v1', str(binary), version, digest, str(path), stamp,
+             target, args.serve, args.port, args.seconds, args.tun, args.route_ip, args.platform,
+             [str(export[0]), export[1].st_dev, export[1].st_ino] if export else None, policy]
+    token = _approval(args, raw, scope)
+    return path, stamp, core, selected, token, export, policy
+
+
+@contextmanager
+def _listener(runtime, core, node, target, number, password, address):
+    with socket.socket() as reservation:
+        try:
+            reservation.bind((_LOCAL, number or 0))
+        except OSError:
+            raise VpnError('port_unavailable') from None
+        port = reservation.getsockname()[1]
+        config = vpn_nodes.render(node, target, port, password, address=address)
+    options = dict(password=password) if sys.platform == 'win32' else {}
+    with runtime.start(core, port, config, **options) as member:
+        yield member, port
+
+
+def _probe(target, port, password, address=None):
+    """One CONNECT, one TLS session, no retries, redirects or direct fallback."""
+    started = time.monotonic()
+    conn = HTTPConnection(_LOCAL, port, timeout=8)
+    token = base64.b64encode(('workbench:' + password).encode('ascii')).decode('ascii')
+    conn.set_tunnel(address or target, 443, headers={'Proxy-Authorization':'Basic ' + token})
+    try:
+        conn.connect()
+        conn.auto_open = False
+        conn.sock = _context().wrap_socket(conn.sock, server_hostname=target)
+        conn.request('HEAD', '/', headers={'Host':target, 'Accept-Encoding':'identity', 'Connection':'close'})
+        with conn.getresponse() as response:
+            status = response.status
+    except TimeoutError:
+        return dict(result='timeout')
+    except (OSError, HTTPException):
+        return dict(result='path_unconfirmed')
+    finally:
+        conn.close()
+    result = 'passed' if 200 <= status < 300 else 'target_refused'
+    return dict(result=result, http_status=status, elapsed_ms=round((time.monotonic() - started) * 1000))
+
+
+def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None):
+    if sys.platform == 'win32':
+        from . import wireguard_port_windows as runtime
+        platform = runtime.supported(SimpleNamespace(conf=[args.conf], data=args.data, allow=[args.target],
+                                                     group=None, at=None))
+    elif sys.platform in ('darwin', 'linux'):
+        from . import wireguard_port_runtime as runtime
+        if not os.getuid() or os.getuid() != os.geteuid() or os.getgid() != os.getegid():
+            raise VpnError('ordinary_user_required')
+        platform = nullcontext()
+    else:
+        raise VpnError('unsupported_platform')
+    with platform:
+        if args.fetch_sha256 is not None:
+            return _fetch(args, emit)
+        if cancelled is not None:
+            if cancelled() or (args.serve and args.confirm and not password):
+                raise VpnError('interrupted')
+            return _run(args, runtime, emit, cancelled, password)
+        with wireguard_port._signals() as stop:
+            return _run(args, runtime, emit, lambda: bool(stop), None)
+
+
+def _run(args, runtime, emit, cancelled, supplied):
+    from .wireguard_port_runtime import launcher_alive
+    path, stamp, pin, selected, token, export, policy = _review(args)
+    seconds = (args.seconds or 600) if args.serve else 0
+    if args.confirm is None:
+        if args.password_stdin:
+            raise VpnError('review_required')
+        emit(ok=True, state='preview', core=pin[2], target=args.target, requests=len(selected),
+             rows=[dict(row=i, protocol=n.kind) for i, n in selected],
+             port=args.port or 0, seconds=seconds, confirm=token,
+             **(dict(route=args.route_ip + '/32', platform=args.platform, contains_credentials=True,
+                     system_routes_changed=False) if export else {}))
+        return 0
+    if not args.confirm_owner or (export and not (args.confirm_route and args.confirm_credentials)):
+        raise VpnError('confirmation_required')
+    secret = (supplied or wireguard_port._password(args.password_stdin)) if args.serve else None
+    if not 0 <= int(time.time()) - int(token.split('.')[1]) < 300:
+        raise VpnError('review_expired')
+    rows = []
+    still_running = launcher_alive()
+    def current():
+        if cancelled() or not still_running():
+            raise VpnError('interrupted')
+        if (_private(path)[1] != stamp
+                or _policy(args.data, selected, args.target, args.route_ip) != policy):
+            raise VpnError('profile_changed')
+
+    current()
+    with runtime.verified_core(*pin) as core:
+        for index, node in selected:
+            current()
+            password = secret or secrets.token_urlsafe(32)
+            with _listener(runtime, core, node, args.target, args.port, password, args.route_ip) as (child, port):
+                current()
+                measurement = _probe(args.target, port, password, args.route_ip)
+                current()
+                if child.poll() is not None:
+                    raise VpnError('core_stopped')
+                rows.append(dict(row=index, protocol=node.kind, **measurement))
+                if measurement['result'] == 'target_refused':
+                    break
+                if secret and measurement['result'] == 'passed':
+                    wall = time.time() + seconds
+                    end = time.monotonic() + seconds
+                    emit(ok=True, state='listening', host=_LOCAL, ports=[port],
+                         username='workbench', seconds=seconds, rows=rows)
+                    next_review = 0.
+                    while not cancelled() and time.monotonic() < end and time.time() < wall:
+                        if child.poll() is not None:
+                            raise VpnError('core_stopped')
+                        if time.monotonic() >= next_review:
+                            current()
+                            next_review = time.monotonic() + 1
+                        time.sleep(.25)
+    success = len(rows) == len(selected) and all(row['result'] == 'passed' for row in rows)
+    if export and success:
+        current()
+        profile = vpn_nodes.render(selected[0][1], args.target, None, None, address=args.route_ip,
+                                   platform=args.platform)
+        device_bundle._publish(*export, {'personal-node.yaml':profile.to_bytes()}, current)
+        emit(ok=True, state='exported', rows=rows, platform=args.platform, system_routes_changed=False)
+        return 0
+    if secret and success:
+        emit(ok=True, state='closed')
+    else:
+        emit(ok=success, state='checked', rows=rows, skipped=len(selected) - len(rows))
+    return 0 if success else 1
+
+
+def main(argv=None):
+    try:
+        return _execute(_parser().parse_args(argv))
+    except (VpnError, wireguard_profile.WireGuardProfileError) as exc:
+        wireguard_port._output(ok=False, code=exc.code)
+    except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError):
+        wireguard_port._output(ok=False, code='local_runtime_error')
+    return 2

@@ -470,8 +470,14 @@ def main(argv=None):
                                   help='Read the Windows adapter and selected routes without sending test traffic')
     windows.add_argument('--split-stdin', action='store_true',
                          help='Read up to 256 approved IPv4 service addresses from stdin')
-    commands.add_parser('macos-status', allow_abbrev=False,
-                        help='Read local macOS service, process, routes and DNS hints without test traffic')
+    status = commands.add_parser('macos-status', allow_abbrev=False,
+                                 help='Read the local tunnel or prepare an administrator command')
+    installed = status.add_subparsers(dest='scope').add_parser('installed', allow_abbrev=False)
+    controls = installed.add_subparsers(dest='operation', required=True)
+    for operation in ('status', 'start', 'stop'):
+        action = controls.add_parser(operation, allow_abbrev=False)
+        action.add_argument('--profile', required=True)
+        action.add_argument('--team-id', required=True)
     mac = commands.add_parser('macos-service', allow_abbrev=False,
                               help='Check a macOS profile and prepare launchd files. Never installs or starts')
     mac.add_argument('--profile', type=Path, required=True, help='Exact macos-personal-default-tun.yaml')
@@ -508,13 +514,23 @@ def main(argv=None):
     explain.add_argument('--transport', choices=('tcp', 'udp', 'quic'), action='append',
                          help='Traffic to explain (default TCP). Never opens a connection.')
     explain.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
+    admission = commands.add_parser('admission', allow_abbrev=False,
+                                    help='Compare offline canary captures for a batch of exits. Never grants a route')
+    admission.add_argument('target', help='Host, IP or HTTP(S) URL without credentials or query')
+    admission.add_argument('--transport', choices=('tcp', 'udp', 'quic'), action='append')
+    admission.add_argument('--file', type=Path, required=True, action='append', help='Local policy or - for stdin')
+    admission.add_argument('--app', required=True, action='append')
+    admission.add_argument('--reference', type=Path, required=True, action='append',
+                           help='Independent canary captures and local screening snapshot')
+    admission.add_argument('--measurements', type=Path, required=True, action='append',
+                           help='Saved observations on one network')
     preview = commands.add_parser('dry-run', allow_abbrev=False)
     preview.add_argument('target', help='Host or IP, never include credentials')
     preview.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
     preview.add_argument('--app', required=True)
     preview.add_argument('--exit-id', required=True)
     preview.add_argument('--answer', action='append', help='Synthetic DNS answer, repeat for every address')
-    for command in (validate, explain, preview):
+    for command in (validate, explain, admission, preview):
         command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
     try:
         args = parser.parse_args(argv)
@@ -536,9 +552,19 @@ def main(argv=None):
         if args.blocklist and len(args.blocklist) != 1:
             raise VpnError('invalid_arguments')
         blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None
+        if args.command == 'admission':
+            if any(len(values) != 1 for values in (args.file, args.app, args.reference, args.measurements,
+                                                    args.transport or ['tcp'])):
+                raise VpnError('invalid_arguments')
+            args.file = args.file[0]
         policy = _read(args.file, blocklist=blocklist)
         if args.command == 'validate':
             result = policy.summary()
+        elif args.command == 'admission':
+            from . import vpn_admission
+            result = vpn_admission.report(policy, args.target, app=args.app[0],
+                                          transport=args.transport[0] if args.transport else 'tcp',
+                                          reference=args.reference[0], measurements=args.measurements[0])
         elif args.command == 'explain':
             if args.transport and len(args.transport) != 1:
                 raise VpnError('invalid_arguments')

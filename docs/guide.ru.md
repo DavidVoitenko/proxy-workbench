@@ -4,6 +4,7 @@
 
 ## Новые возможности рабочей ветки
 
+- В **Шлюз → Мои узлы TLS** [проверьте свои VLESS, VMess или Trojan](personal-nodes.md#check-nodes-in-desktop) на своём HTTPS-сервисе. В **Источники → Мои прокси** можно [сохранить профиль SSH](ssh-port.md#my-ssh-servers-in-my-proxies).
 - При повторных сбоях [сравните связь в нескольких заданиях](target-health.md#check-whether-connectivity-returned), прежде чем удалять адрес. На своём HTTPS-сервисе с ответом IP [сопоставьте семейства цели и выхода](personal-history.md#compare-exit-and-target-families-in-one-run).
 - В Linux можно [отключить раздачу устройствам](vpn-linux-tun.md#control-home-sharing-in-desktop), сохранив сам туннель.
 - В результатах откройте [сравнение всего задания](target-health.md#read-the-overall-diagnosis). При отказе одного пути из сводки доступна история строки.

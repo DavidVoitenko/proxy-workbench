@@ -160,12 +160,7 @@ def prepare(base, argv, *, linux=False):
                 stream.flush()
                 os.fsync(stream.fileno())
         rollback.pop_all()
-    # Discard another copy's settings, credentials and migration source before
-    # the CLI parser, GUI child environment or keyring can cache them.
-    for key in tuple(os.environ):
-        if key.startswith('PROXY_WORKBENCH_') and key != 'PROXY_WORKBENCH_LANG':
-            del os.environ[key]
-    os.environ['PYTHON_KEYRING_BACKEND'] = 'keyring.backends.null.Keyring'
+    _clear_inherited_settings()
     if linux:
         os.environ.update(HOME=str(home), TMPDIR=str(tmp), XDG_CONFIG_HOME=str(home / '.config'),
                           XDG_CACHE_HOME=str(cache), XDG_DATA_HOME=str(home / '.local/share'),
@@ -174,6 +169,23 @@ def prepare(base, argv, *, linux=False):
     desktop.activate_portable(desktop.Layout(data, cache, logs, 'portable', base, tr(
         'Переносимая копия', 'Portable distribution')))
     return adopt
+
+
+def _clear_inherited_settings():
+    # Discard another copy's settings, credentials and migration source before
+    # the CLI parser, GUI child environment or keyring can cache them.
+    for key in tuple(os.environ):
+        if key.startswith('PROXY_WORKBENCH_') and key != 'PROXY_WORKBENCH_LANG':
+            del os.environ[key]
+    os.environ['PYTHON_KEYRING_BACKEND'] = 'keyring.backends.null.Keyring'
+
+
+def transfer(base, argv, *, linux=False):
+    if argv[:1] not in (['--portable-export'], ['--portable-import']):
+        return None
+    _clear_inherited_settings()
+    from . import portable_transfer
+    return portable_transfer.main(base, argv, linux=linux)
 
 
 def failure(exc, base, *, linux=False):
@@ -227,6 +239,9 @@ def prepare_windows(argv):
                     or any(fields.get(k) != k for k in ('data', 'cache', 'logs'))):
                 raise ValueError(tr('Восстановите метку из исходного ZIP.',
                                     'Restore the portable marker from the original ZIP.'))
+            result = transfer(root, argv)
+            if result is not None:
+                return result
             if prepare(root, argv):
                 return 0
     except (OSError, sqlite3.Error, ValueError) as exc:

@@ -9,7 +9,9 @@ proxy-workbench vpn-policy macos-status
 
 This command checks the system daemon for the personal TUN. For VPN profiles
 already in macOS System Settings, use the [host VPN commands](host-vpn.md).
-The check accepts no options or targets. Use `-h` or `--help` for usage.
+The basic check takes no arguments. To [prepare commands for an installed
+job](vpn-macos-service.md#control-an-installed-job), use the separate
+`installed` subcommand. Use `-h` or `--help` for usage.
 
 ## Read the result
 

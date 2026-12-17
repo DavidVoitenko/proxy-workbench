@@ -19,10 +19,13 @@
   const panel = node('section', 'card'), title = node('h2'), intro = node('p', 'hint');
   panel.id = 'ssh-port';
   const controls = node('div', 'button-row'), load = button(() => request('list'));
+  const savedHint = node('p', 'hint'), savedList = node('div'), warning = node('p', 'hint');
+  savedList.id = 'ssh-saved-profiles';
+  warning.setAttribute('role', 'alert');
   const field = node('label'), caption = node('span', 'hint'), select = node('select');
   select.id = 'ssh-port-profile';
   field.append(caption, select);
-  const preview = button(() => request('preview'), true), refresh = button(() => request('status'));
+  const preview = button(() => request(personal ? 'save-preview' : 'preview'), true), refresh = button(() => request('status'));
   const stop = button(() => request('stop')), reveal = button(() => { visible = !visible; render(); });
   const verify = button(() => request('check')), result = node('p', 'hint');
   result.setAttribute('role', 'status');
@@ -33,7 +36,8 @@
   const dialog = node('dialog'), heading = node('h2'), scope = node('p');
   heading.id = 'ssh-port-review';
   dialog.setAttribute('aria-labelledby', heading.id);
-  dialog.append(heading);
+  const change = node('p', 'hint');
+  dialog.append(heading, change);
   const facts = ['server', 'service', 'key'].map(key => {
     const caption = node('p', 'hint'), value = node('code', 'catalog-sample');
     dialog.append(caption, value);
@@ -46,9 +50,17 @@
   const actions = node('div', 'button-row'), cancel = button(dismiss), start = button(() => request('apply'), true);
   actions.append(cancel, start);
   dialog.append(scope, approval, actions);
-  panel.append(title, intro, controls, status, verify, result, dialog);
-  if ($('gateway-traffic')) $('gateway-traffic').before(panel);
-  else page.append(panel);
+  panel.append(title, intro, savedHint, warning, savedList, controls, status, verify, result, dialog);
+
+  let personal = false, saved = [], storageError = false, reload = false;
+  function place() {
+    // Share one review, listener and temporary password across both entry points.
+    personal = Boolean($('personal-proxies') && currentTab === 'sources');
+    if (personal) $('personal-proxies').after(panel);
+    else if ($('gateway-traffic')) $('gateway-traffic').before(panel);
+    else page.append(panel);
+  }
+  place();
 
   let windows = false, busy = false, note = '', review, active, poll, expiry, secret = '', visible = false, epoch = 0;
   const lan = () => Boolean(state?.gateway?.lan);
@@ -79,7 +91,33 @@
     ].filter(Boolean).join(' · ');
   }
   function render() {
-    title.textContent = label('title');
+    title.textContent = label(personal ? 'savedTitle' : 'title');
+    savedHint.hidden = savedList.hidden = !personal;
+    savedHint.textContent = personal ? label('savedHint') : '';
+    warning.hidden = !storageError;
+    warning.textContent = storageError ? label('storage') : '';
+    savedList.replaceChildren();
+    if (personal && !lan()) for (const row of saved) {
+      const group = node('div', 'button-row'), name = node('strong'), detail = node('span', 'hint');
+      name.textContent = row.profile;
+      const isOpen = active?.profile === row.profile && active.saved;
+      detail.textContent = [isOpen ? 'SOCKS5 · 127.0.0.1:' + active.port : label('closed'),
+        row.changed ? label('changed') : row.https ? label('lastCheck') + ' · ' + measurement(row.https)
+          : uiLabel('personal.unchecked')].join(' · ');
+      const connect = button(() => {
+        select.replaceChildren(new Option(row.profile, row.profile));
+        select.value = row.profile;
+        request('save-preview');
+      });
+      const remove = button(() => {
+        if (window.confirm(label('forget') + ' · ' + row.profile + '?')) request('forget', row.profile);
+      });
+      connect.textContent = label('preview');
+      remove.textContent = label('forget');
+      connect.disabled = remove.disabled = Boolean(busy || active);
+      group.append(name, detail, connect, remove);
+      savedList.append(group);
+    }
     intro.textContent = label(windows ? 'windowsIntro' : 'intro');
     load.textContent = label('load');
     caption.textContent = label('profile');
@@ -111,6 +149,8 @@
     }
     if (!review) return;
     heading.textContent = label('heading', review);
+    change.hidden = !review.changed;
+    change.textContent = review.changed ? label('changed') : '';
     const values = [review.user + '@' + review.server + ':' + review.ssh_port, review.allow, review.fingerprint];
     facts.forEach(({caption, value, key}, index) => {
       caption.textContent = label(key);
@@ -119,13 +159,15 @@
     scope.textContent = label('scope', review);
     consent.textContent = label('approve');
     start.disabled = !check.checked || busy || lan();
-    start.textContent = label('start');
+    start.textContent = [label('start'), review.saving && label('save')].filter(Boolean).join(' · ');
     cancel.textContent = uiLabel('hostVpn.cancel');
   }
-  async function request(action) {
+  async function request(action, profile) {
     if (busy) return;
-    const generation = epoch, payload = {action};
-    if (action === 'preview') payload.profile = select.value;
+    if (action === 'status' && personal && !lan()) action = 'saved';
+    const generation = epoch, payload = {action}, previewing = action === 'preview' || action === 'save-preview';
+    if (previewing) payload.profile = select.value;
+    if (action === 'forget') payload.profile = profile;
     if (action === 'apply') {
       if (!review || !dialog.open || !check.checked || lan() || review.profile !== select.value) return;
       Object.assign(payload, {confirmation: review.confirmation, confirm: true});
@@ -141,13 +183,18 @@
       if (generation !== epoch) return;
       if (!row?.ok) throw Object.assign(new Error(), {code: row?.code});
       windows = row.windows === true;
+      if (row.saved) {
+        saved = row.saved;
+        storageError = Boolean(row.storage_error);
+      }
+      if (personal && (action === 'apply' || action === 'stop')) reload = true;
       note = '';
       if (action === 'list') {
         select.replaceChildren(...row.profiles.map(name => new Option(name, name)));
         select.value = row.profiles[0] || '';
         if (!select.value) note = windows ? 'sshPort.windowsEmpty' : 'sshPort.empty';
-      } else if (action === 'preview') {
-        if (lan() || row.profile !== select.value) return;
+      } else if (previewing) {
+        if (reload || lan() || row.profile !== select.value || Boolean(row.saving) !== personal) return;
         review = row;
         render();
         dialog.showModal();
@@ -158,7 +205,7 @@
           visible = false;
           secret = row.password || '';
         }
-        active = {session: row.session, profile: row.profile, port: row.port, expires: row.expires, https: row.https};
+        active = {session: row.session, profile: row.profile, port: row.port, expires: row.expires, https: row.https, saved: row.bookmarked};
       } else {
         if (active) note = 'wireguardPort.closed';
         forget();
@@ -167,22 +214,33 @@
       if (generation !== epoch) return;
       dismiss();
       forget();
-      if (error.code === 'lan_enabled') note = 'wireguardPort.lan';
+      if (action === 'saved') saved = [];
+      if (error.code === 'ssh_storage') note = 'sshPort.storage';
+      else if (error.code === 'lan_enabled') note = 'wireguardPort.lan';
       else if (['stale_review', 'review_changed', 'review_expired'].includes(error.code)) note = 'wireguardPort.changed';
       else if (error.code === 'ssh_unavailable') note = 'sshPort.failed';
-      else if (['preview', 'list'].includes(action)) note = windows ? 'sshPort.windowsInvalid' : 'sshPort.invalid';
+      else if (previewing || action === 'list') note = windows ? 'sshPort.windowsInvalid' : 'sshPort.invalid';
       else note = 'wireguardPort.unknown';
     } finally {
       if (generation === epoch) {
         busy = false;
         render();
-        if (active) poll = setTimeout(() => request('status'), active.https?.result === 'checking' ? 500 : 3000);
+        if (reload) { reload = false; request('status'); }
+        else if (active) poll = setTimeout(() => request('status'), active.https?.result === 'checking' ? 500 : 3000);
       }
     }
   }
   select.addEventListener('change', () => { dismiss(); note = ''; render(); });
   dialog.addEventListener('cancel', dismiss);
   document.addEventListener('pwb:language', render);
+  document.addEventListener('pwb:tab', () => {
+    dismiss();
+    visible = false;
+    place();
+    render();
+    if (busy) reload = true;
+    else if (personal || currentTab === 'gateway') request('status');
+  });
   document.addEventListener('pwb:state', () => { if (lan()) dismiss(); render(); });
   window.addEventListener('pagehide', () => {
     epoch++;
@@ -191,6 +249,7 @@
     clearTimeout(poll);
     forget();
     select.replaceChildren();
+    saved = [];
     render();
   });
   window.addEventListener('pageshow', event => { if (event.persisted) request('status'); });

@@ -55,10 +55,14 @@ _TOOLS = {
     'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
+    'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --measurements=',
     'vpn-policy/explain': '--file= --blocklist= --transport=',
     'vpn-policy/linux-status': '--verify-firewall --home',
     'vpn-policy/windows-status': '--split-stdin',
     'vpn-policy/macos-status': '',
+    'vpn-policy/macos-status/installed/status': '--profile= --team-id=',
+    'vpn-policy/macos-status/installed/start': '--profile= --team-id=',
+    'vpn-policy/macos-status/installed/stop': '--profile= --team-id=',
     'vpn-policy/macos-service': '--profile= --output= --data= --confirm-owner --confirm=',
     'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --home-link= --home-address= --home-client= --confirm-home --confirm-owner --confirm=',
     'vpn-policy/validate': '--blocklist=',
@@ -216,6 +220,8 @@ def _grammar(names):
     from . import wireguard_port, provider_replacement
     from . import ssh_port
     flags(ssh_port._parser(), 'ssh-port')
+    from . import node_port
+    flags(node_port._parser(), 'node-port')
     flags(wireguard_port._parser(), 'wireguard-port')
     table['value/wireguard-port/--group'] = group_ids
     flags(provider_replacement._parser(), 'provider-replacement')
@@ -263,6 +269,7 @@ def _grammar(names):
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
     table['value/vpn-policy/linux-guard/--systemd'] = ['arm64', 'amd64']
+    table['value/vpn-policy/admission/--transport'] = ['tcp', 'udp', 'quic']
     table['value/vpn-policy/explain/--transport'] = ['tcp', 'udp', 'quic']
     from . import filter_presets
     table['value/domain-blocklist/preset/--name'] = tuple(filter_presets.PRESETS)

@@ -110,12 +110,17 @@ class PACGrant:
     timeout = 0.75
 
     def __init__(self, args, item, vault, stop):
-        self.path = args.pac[0]
-        self.proxy = corporate_pac_policy.approved_proxy(args.approved_proxy[0])
-        if self.proxy != item['proxy']:
+        proxy = corporate_pac_policy.approved_proxy(args.approved_proxy[0])
+        if proxy != item['proxy']:
             raise pac.CorporatePACError('proxy_not_approved')
-        raw = self._read()
-        snapshot = pac._program_bytes(raw, args.confirm_sha256[0], require_pin=True, only_proxy=None)
+        self._configure(args, stop, proxy, args.pac[0], args.confirm_sha256[0])
+        self.account = item['id']
+        self.revision = item['revision']
+        self.unlock = vault.unlock_id
+
+    def _configure(self, args, stop, proxy, path, pin):
+        self.path, self.proxy = path, proxy
+        snapshot = pac._program_bytes(self._read(), pin, require_pin=True, only_proxy=None)
         self.digest = snapshot[1]
         self.hosts = frozenset(args.confirm_owned_host)
         self.direct = direct_hosts(self.hosts, getattr(args, 'confirm_direct_host', None))
@@ -127,9 +132,6 @@ class PACGrant:
                 row['route'] = match.decision
             self.rows.append(row)
         self._rules = None
-        self.account = item['id']
-        self.revision = item['revision']
-        self.unlock = vault.unlock_id
         self.stop = stop
         self.deadline = time.monotonic() + args.seconds
         self.wall = time.time() + args.seconds
@@ -168,6 +170,9 @@ class PACGrant:
         vault.require_current(self.unlock)
         if access.id != self.account or access.access_revision != self.revision:
             return False
+        return self._verify_policy()
+
+    def _verify_policy(self):
         try:
             current = self._read()
             if hashlib.sha256(current).hexdigest() == self.digest:

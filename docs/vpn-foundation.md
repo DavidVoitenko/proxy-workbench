@@ -9,6 +9,11 @@ See [the Linux service pair](vpn-linux-tun.md) to use the default-route
 export with a dedicated Linux account and an independent firewall guard.
 The standalone check below performs no installation or activation.
 
+The [personal TLS node workflow](personal-nodes.md) has its own strict
+link parser and separate owner confirmation. Its private links never
+become ordinary HTTP or SOCKS entries. The trust boundary below applies
+to the existing personal-list adapter.
+
 ## Trust boundary
 
 `vpn_exits.from_personal(entry, *, source)` takes an existing

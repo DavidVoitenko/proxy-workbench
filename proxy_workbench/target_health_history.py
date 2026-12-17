@@ -47,6 +47,52 @@ def _facts(config, control):
     return facts
 
 
+def _running_job(conn, profile, revision, started, finished):
+    """Only an explicitly named profile can select an in-progress public check."""
+    from . import jobrunner
+    if not profile:
+        return None
+    kinds = jobrunner._CHECK_KINDS
+    # The job can finish during the request. Never fall back to a previous
+    # job when this one has no fresh rows or there are concurrent matches.
+    rows = conn.execute(f"""
+        SELECT id FROM job j
+        WHERE profile_id=? AND profile_revision=? AND collection_id=?
+          AND kind IN ({','.join('?' for _ in kinds)}) AND created_at>0 AND started_at BETWEEN created_at AND ?
+          AND ((state='running' AND finished_at IS NULL) OR (finished_at>? AND finished_at<=?))
+          AND length(CAST(id AS BLOB))=20 AND id GLOB ?
+          AND NOT EXISTS (SELECT 1 FROM job_item i WHERE i.job_id=j.id
+                          AND (i.access_id IS NOT ? OR i.access_revision IS NOT 1))
+        LIMIT 2""", (profile, revision, db.PUBLIC_COLLECTION_ID, *kinds, started, started, finished,
+                     local_failures._PATTERN, db.PUBLIC_ACCESS_ID)).fetchall()
+    if not rows:
+        return None
+    (key,), = rows
+    return key
+
+
+def _fresh_item(conn, scope, config, started, finished):
+    """Require a committed, complete first series before the direct request."""
+    from . import target_health as health
+    from .proxytool import TARGET_OUTAGE_WINDOW_S, snapshot_network
+
+    latest = conn.execute("""
+        SELECT i.rowid FROM job_item i JOIN observations o
+          ON o.id=i.observation_id AND o.job_id=i.job_id AND o.endpoint_id=i.endpoint_id
+        WHERE i.job_id=? AND i.state='done' AND o.started_at>=?
+          AND o.finished_at BETWEEN o.started_at AND ?
+        ORDER BY o.started_at DESC, i.rowid DESC LIMIT 1""",
+        (scope['job_id'], finished - TARGET_OUTAGE_WINDOW_S, started)).fetchone()
+    if not latest:
+        return False
+    record = _records(conn, scope, 1, seq=latest[0]).fetchone()
+    row, reports, _ = health._saved_observation(record, scope, config, {}, finished)
+    return (row is not None and record[4] == scope['access_revision'] and reports and reports[0]['complete']
+            and row.get('network_id') == snapshot_network(config)
+            and row.get('mode') == config.get('mode', 'services')
+            and health._timestamp(row.get('valid_until')) and finished < row['valid_until'])
+
+
 def save_control(conn, config, profile, revision, control, started, finished):
     """Record an explicitly requested control against just the latest matching public check."""
     from . import target_health as health
@@ -61,6 +107,18 @@ def save_control(conn, config, profile, revision, control, started, finished):
         facts['started'] = started
         with conn:
             conn.execute('BEGIN IMMEDIATE')
+            running = _running_job(conn, profile, revision, started, finished)
+            if running:
+                scope, raw = _profile(conn, running)
+                stored = health._decode(raw)
+                if stored != config:
+                    return
+                # A repeat remains ambiguous even if all rows have since expired.
+                exists = conn.execute('SELECT 1 FROM checkpoint WHERE job_id=? AND name=?',
+                                      (running, _CONTROL)).fetchone()
+                if exists or _fresh_item(conn, scope, stored, started, finished):
+                    _write_control(conn, scope, stored, finished, dict(facts, live=True))
+                return
             match = None
             for job in local_failures.recent(conn)['jobs']:
                 key = job['job_id']
@@ -94,7 +152,24 @@ def _write_control(conn, scope, config, finished, facts):
                  (scope['job_id'], _CONTROL, finished, payload))
 
 
-def saved_control(scope, config, row, at, payload, now):
+def control_interval(conn, key, now):
+    """Bounds only. A window still requires at least one fully validated saved_control pair."""
+    from . import target_health as health
+    from .proxytool import TARGET_OUTAGE_WINDOW_S
+
+    saved = conn.execute("""SELECT at, CAST(state_json AS BLOB) FROM checkpoint
+        WHERE job_id=? AND name=? AND length(CAST(state_json AS BLOB))<=1024""", (key, _CONTROL)).fetchone()
+    if saved and health._timestamp(saved[0]) and saved[0] <= now:
+        try:
+            started = health._decode(saved[1])['facts']['started']
+            if health._timestamp(started) and 0 <= saved[0] - started <= TARGET_OUTAGE_WINDOW_S:
+                return started, saved[0]
+        except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+            pass
+    return None, None
+
+
+def saved_control(scope, config, row, at, payload, now, measured_until=None):
     """Validate both ends of a local pair before reconstructing its in-memory verdict."""
     from . import target_health as health
     from .proxytool import TARGET_OUTAGE_WINDOW_S, snapshot_network
@@ -116,7 +191,12 @@ def saved_control(scope, config, row, at, payload, now):
                   for p, (kind, target) in zip(facts['probes'], _expected(config), strict=True)]
         control = dict(probes=probes, checked=len(probes), limit=len(probes),
                        state=facts['state'], code=facts['code'])
-        if dict(_facts(config, control), started=facts['started']) != facts:
+        expected = dict(_facts(config, control), started=facts['started'])
+        if facts.get('live') is True:
+            if not health._timestamp(measured_until) or not row['checked_at'] <= measured_until <= facts['started']:
+                return {}
+            expected['live'] = True
+        if expected != facts:
             return {}
         return dict(control=control, control_at=at)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
@@ -148,7 +228,8 @@ def _records(conn, scope, position, *, endpoint=None, seq=None):
         SELECT i.endpoint_id, o.started_at, e.canonical, o.access_id, o.access_revision,
           CASE WHEN i.state='done' AND a.mode='none' AND a.secret_ref IS NULL
                AND length(CAST(o.verdict AS BLOB))<=? THEN CAST(o.verdict AS BLOB) END,
-          c.at, CASE WHEN length(CAST(c.state_json AS BLOB))<=1024 THEN CAST(c.state_json AS BLOB) END
+          c.at, CASE WHEN length(CAST(c.state_json AS BLOB))<=1024 THEN CAST(c.state_json AS BLOB) END,
+          o.finished_at
         FROM items i
         LEFT JOIN observations o ON o.id=i.observation_id AND o.endpoint_id=i.endpoint_id
           AND o.job_id=? AND o.profile_id=? AND o.profile_revision=?

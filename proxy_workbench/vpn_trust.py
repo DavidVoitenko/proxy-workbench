@@ -72,3 +72,14 @@ def explain_classes(target, *, transport, sensitive, reason):
                     reasons.extend(_untrusted_target(target, transport))
         classes[trust.value] = dict(action='block', reasons=reasons)
     return classes
+
+
+def review_denials(reasons):
+    """Only these pending connection checks can wait for independent review."""
+    pending = {
+        'verification_required', 'resolution_required', 'sensitive_profile_required',
+        'bound_resolution_required', 'unapproved_exit', 'node_admission_required',
+        'verified_tls_or_reality_required', 'proxy_admission_required', 'application_identity_required',
+        'tls_unconfirmed', 'trusted_encrypted_dns_required',
+    }
+    return [reason for reason in reasons if reason not in pending]

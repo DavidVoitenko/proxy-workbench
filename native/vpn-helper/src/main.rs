@@ -19,6 +19,8 @@ fn main() -> Result<(), &'static str> {
     match args.as_slice() {
         #[cfg(target_os = "macos")]
         [cmd] if cmd == "macos-service" => vpn_helper::macos_service().map_err(|_| "service refused"),
+        #[cfg(target_os = "macos")]
+        [cmd, rest @ ..] if cmd == "macos-control" => vpn_helper::macos_control(rest),
         [cmd] if cmd == "local" => local::run(false, None, None),
         [cmd, flag, path] if cmd == "local" && flag == "--preflight" => {
             local::run(false, None, Some(Path::new(path)))

@@ -45,7 +45,7 @@ def _read(*command):
     return None, ''
 
 
-def _job():
+def _job(*, installed=False):
     code, text = _read('/bin/launchctl', 'print', _TARGET)
     if code != 0:
         if text.strip().split('\n')[-1] == f'Could not find service "{_LABEL}" in domain for system':
@@ -78,7 +78,7 @@ def _job():
                 return 'unknown', None
         elif not row[0].isspace():
             key, _, value = row.partition(' = ')
-            if key in ('state', 'program', 'arguments', 'pid', 'runs'):
+            if key in ('state', 'program', 'arguments', 'pid', 'runs', 'path', 'type'):
                 if key in fields:
                     return 'unknown', None
                 fields[key] = value
@@ -87,7 +87,15 @@ def _job():
         return 'unknown', None
     if fields['program'] != _HELPER or args != [_HELPER, 'macos-service']:
         return 'unexpected', None
+    if installed and (fields.get('path') != '/Library/LaunchDaemons/' + _LABEL + '.plist'
+                      or fields.get('type') != 'LaunchDaemon'
+                      or not re.fullmatch('0|[1-9][0-9]{0,9}', fields.get('runs', ''))):
+        return 'unexpected', None
     if fields['state'] in ('not running', 'exited', 'waiting'):
+        if installed:
+            if 'pid' in fields or fields['state'] == 'waiting':
+                return 'transition', None
+            return 'stopped', (None, fields['runs'])
         return 'stopped', None
     if fields['state'] in ('spawn scheduled', 'spawning', 'starting', 'terminating'):
         return 'transition', None
@@ -216,8 +224,12 @@ def main(argv=None):
     if args in (['--help'], ['-h']):
         print('usage: proxy-workbench vpn-policy macos-status\n'
               'Check the local macOS launch daemon, process and routes as an ordinary user.\n'
-              'Interface ownership, DNS operation and traffic protection remain unverified.')
+              'Interface ownership, DNS operation and traffic protection remain unverified.\n'
+              'Use macos-status installed --help for the signed administrator handoff.')
         return 0
+    if args[:1] == ['installed']:
+        from . import vpn_macos_control
+        return vpn_macos_control.main(args[1:])
     if args:
         error = 'invalid_arguments'
     elif sys.platform != 'darwin':

@@ -409,6 +409,8 @@ a recording for the configured page and running group. This applies to
 authenticated desktop and scoped script clients. Each recording requires
 a new POST with `"record_har":true`. That POST sends **one signed GET**.
 The desktop returns a HAR 1.2 document directly and keeps no HAR history.
+The steps below produce the default redacted file. For a synthetic page
+you can separately [record a verified test response](#record-a-verified-test-response).
 It observes only its own transfer. There is no interception, additional
 TLS inspection, redirect following, automatic repeat or exit change.
 
@@ -484,6 +486,67 @@ Check status, timings, transfer result and byte counts together. An
 interrupted 200 response counts as a failure. Redirect destinations are
 omitted, so a recorded redirect appears as `missing_location`. A timing
 change alone can produce exit 1.
+
+## Record a verified test response
+
+Use this option to check the language sent to a diagnostic page and
+inspect its exact test JSON alongside the transfer timings. Prepare a
+fixed, credential-free test route at your approved URL. Keep the existing
+[Desktop and client configuration](#record-and-compare-with-the-local-client),
+including HAR permission and a preset with `accept` set to `application/json`.
+
+1. After verifying the signed GET, have the service explicitly allow
+   recording with these response headers and HTTP 200. This example body
+   is 42 ASCII bytes **including one final LF**.
+
+~~~http
+Content-Type: application/json
+Content-Length: 42
+Cache-Control: no-store
+X-Workbench-HAR: fixture-v1
+
+{"ok":true,"database":true,"cache":false}
+~~~
+
+Only `Date`, `Server` and `Connection` may accompany these fields. Omit
+cookies, redirects, encoding, chunking, and extra fields. Use compact JSON
+of at most 128 bytes with a required `ok` and optional `cache`, `database`,
+`queue` and `storage`. Each field may occur once and must be a boolean.
+No spaces, escapes or extra lines are allowed. A single final LF is
+optional and changes the length and digest.
+
+2. Pin the SHA-256 of your **known test bytes** before launching Desktop.
+   For the example above, verify it locally and set the matching value.
+
+~~~sh
+printf '%s\n' '{"ok":true,"database":true,"cache":false}' | shasum -a 256
+export PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256=828d2cfe4381b6da3978da5d7fa07ce1468563861111afa05a4a70dec1327efc
+~~~
+
+3. In the client shell, authorize one recording with the same digest.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --output test.har \
+  --fixture-sha256 828d2cfe4381b6da3978da5d7fa07ce1468563861111afa05a4a70dec1327efc
+~~~
+
+The CLI adds `fixture_sha256` to the authenticated `record_har:true` POST.
+A missing Desktop pin or a mismatch returns 403 before contacting the
+site. Desktop checks the service headers and exact body. The client
+rechecks the digest, test format and entire HAR layout before publishing
+a new private file. A refusal, service pause, transfer error or failed
+check exits 2 and saves no sample. Honor any `Retry-After` before another
+request. Success means the test bytes matched, even when a flag is false.
+
+Open the file locally. Check `request.headers` for Accept, Accept-Language
+and Accept-Encoding, and `response.headers` for Content-Type,
+Content-Length and X-Workbench-HAR. The JSON is in `response.content.text`.
+The URL and date remain placeholders. No marker, credentials, signing
+headers, cookies or addresses are copied. Use a single recording without
+timeline, comparison or repeat flags. Omit `--fixture-sha256` for an
+ordinary redacted HAR. Unset the pin and restart Desktop to revoke this
+extra permission.
 
 ## Read the response
 

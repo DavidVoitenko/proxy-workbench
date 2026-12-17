@@ -23,6 +23,7 @@ import time
 SUPERVISOR = '172.30.32.2'
 SUPERVISOR_PORT = 80
 INGRESS_PORT = 8099
+INGRESS_PATH = re.compile(r'/api/hassio_ingress/[A-Za-z0-9_-]{1,512}={0,2}/?')
 POLL_SECONDS = 60
 CACHE_SECONDS = 10
 PRIVATE = tuple(map(ipaddress.IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
@@ -140,7 +141,7 @@ def _count(value):
 
 
 def overview(target, problem=None):
-    """Project only fixed local labels and checked integers, including on upstream failure."""
+    """None for metrics marks a failed API request. Empty means a valid response without numbers."""
     if target is None:
         return 'Проверьте настройки и файл ключа', [], [
             ('Настройки', problem or 'Проверьте адрес, порт и минимум'), ('API', 'Не проверен')]
@@ -156,13 +157,13 @@ def overview(target, problem=None):
         if reader == 'missing':
             return 'Публикации пока нет', [], checks + [('API', 'Доступен')]
     except PermissionError:
-        return 'Доступ к API отклонён', [], checks + [('API', 'Проверьте ключ и read.status')]
+        return 'Доступ к API отклонён', None, checks + [('API', 'Проверьте ключ и read.status')]
     except ssl.SSLError:
-        return 'Проверьте HTTPS и сертификат', [], checks + [('API', 'Ошибка TLS')]
+        return 'Проверьте HTTPS и сертификат', None, checks + [('API', 'Ошибка TLS')]
     except (OSError, http.client.HTTPException):
-        return 'Сервис недоступен', [], checks + [('API', 'Не удалось подключиться')]
+        return 'Сервис недоступен', None, checks + [('API', 'Не удалось подключиться')]
     except (ValueError, RecursionError):
-        return 'Некорректный ответ API', [], checks + [('API', 'Проверьте версию и порт')]
+        return 'Некорректный ответ API', None, checks + [('API', 'Проверьте версию и порт')]
 
     deficit = max(0, target.minimum - available)
     message = 'Ниже минимума' if deficit else 'Минимум достигнут'
@@ -435,8 +436,15 @@ def _rows(metrics):
     return ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in metrics)
 
 
-def render(summary, stamp, watch):
+def render(summary, stamp, watch, last_success=None):
     message, metrics, checks = summary
+    recovery = ''
+    if metrics is None:
+        last = last_success + ' UTC' if last_success else 'Пока нет'
+        recovery = (f'<p>Последний успешный ответ API после запуска · {last}</p>'
+                    '<p>Проверьте доступность Workbench и строку «API» ниже. '
+                    'Панель повторит запрос через 30 секунд. После восстановления связи '
+                    'перезапуск не нужен.</p><a href="?retry=1">Проверить API снова</a>')
     extra = ''
     if watch:
         label, readings, watch_checks = watch.display()
@@ -455,7 +463,7 @@ h1 {{font-size:1.55rem}} h2 {{font-size:1.1rem}} dl div {{display:flex;align-ite
 justify-content:space-between;padding:.55rem 0;border-bottom:1px solid #8886}}
 dd {{font-weight:600;font-variant-numeric:tabular-nums}} dl div:first-child dd {{font-size:2rem}}
 footer {{margin-top:2rem;font-size:.9rem}}
-</style><main><h1>Proxy Workbench</h1><h2 role="status">{message}</h2><dl>{_rows(metrics)}</dl>
+</style><main><h1>Proxy Workbench</h1><h2 role="status">{message}</h2>{recovery}<dl>{_rows(metrics or [])}</dl>
 {extra}<h2>Проверка установки</h2><dl>{diagnostics}</dl>
 <footer>Сводка сервиса · {stamp} UTC · Обновление панели каждые 30 секунд</footer></main></html>""".encode()
 
@@ -482,6 +490,23 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', '0')
         self.end_headers()
 
+    def _panel_route(self):
+        # Supervisor normally strips the prefix. Never trust a forwarded
+        # address, echo the session path, or accept a prefix from the URL alone.
+        if self.requestline.split()[1] != self.path:
+            return None
+        headers = self.headers.get_all('X-Ingress-Path', [])
+        path = self.path
+        if headers:
+            if len(headers) != 1 or not INGRESS_PATH.fullmatch(headers[0]):
+                return None
+            prefix = headers[0].rstrip('/')
+            if path.startswith((prefix + '/', prefix + '?')) or path == prefix:
+                path = path[len(prefix):]
+                if not path.startswith('/'):
+                    path = '/' + path
+        return path if path in ('/', '/?retry=1') else None
+
     def do_GET(self):
         # Container liveness is independent of files, upstream services and credentials.
         if self.path == '/healthz' and self.requestline.split()[1] == self.path:
@@ -495,18 +520,27 @@ class Handler(BaseHTTPRequestHandler):
         if self.client_address[0] != SUPERVISOR:
             self.close_connection = True
             return
-        if self.path != '/':
+        route = self._panel_route()
+        if route is None:
             self.send_error(404)
             return
         # Only the on-demand requests share a cache. A completed background poll
         # (including an outage) must be visible even on an immediate reload.
         app = self.server
-        if app.minimum is not None or app.summary is None or time.monotonic() >= app.refresh_at:
+        # Permit one early retry per failed cache window. Repeated clicks
+        # cannot cause an unbounded burst of outbound TLS requests.
+        now = time.monotonic()
+        early = (route == '/?retry=1' and app.summary is not None and app.summary[1] is None
+                 and app.retry_at <= now < app.refresh_at)
+        if app.minimum is not None or app.summary is None or now >= app.refresh_at or early:
             app.summary = (overview(app.target, app.problem) if app.minimum is None
                            else local_snapshot(app.minimum, app.snapshot))
             app.stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
+            if app.target is not None and app.summary[1] is not None:
+                app.last_success = app.stamp
             app.refresh_at = time.monotonic() + CACHE_SECONDS
-        body = render(app.summary, app.stamp, app.watch)
+            app.retry_at = app.refresh_at if early else 0
+        body = render(app.summary, app.stamp, app.watch, app.last_success)
         self.send_response(200)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
@@ -525,7 +559,8 @@ def server(target, bind=('0.0.0.0', INGRESS_PORT)):
     httpd.minimum = None
     httpd.watch = None
     httpd.summary = None
-    httpd.refresh_at = 0
+    httpd.last_success = None
+    httpd.refresh_at = httpd.retry_at = 0
     return httpd
 
 

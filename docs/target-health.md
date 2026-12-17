@@ -331,6 +331,63 @@ The connection uses that address and verifies TLS for the approved host.
 If the selection, measurement or profile changes, open a fresh preview.
 Desktop cannot take a replacement URL from the browser.
 
+#### Capture a control during a long check
+
+When a public job is still running, wait until the queue has saved a
+few complete results. To check **your own authorized service** once
+during that job, use `diagnose control` with its exact `--profile-id`,
+revision, target configuration and check options. This **exposes your
+direct IP**. The command performs the DNS and TCP checks described
+below and one direct GET, even if the journal cannot pair the result.
+For example, replace the profile ID and configuration in this command.
+
+```sh
+python -m proxy_workbench diagnose control --data ./data --config ./targets.json --profile-id my-service --profile-revision 1 --attempts 2 --no-fail-fast
+```
+
+With a named profile, a single matching running public job takes
+precedence over a finished one. Its latest fresh completed row must
+have a complete first service series and match the job, mode and
+network. If two jobs match, the settings differ or no such row exists,
+the live request cannot be attached. A diagnostic response alone does
+not establish that a pairing was saved. **Do not repeat the control
+for this job.** Two saved controls invalidate the pairing. Desktop's
+own direct action remains available only after a check finishes.
+
+After the job finishes, run the offline report.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --batch
+```
+
+Read `control_window.diagnosis` when only part of the queue had a valid
+pair. This separate comparison covers all rows measured from 60 seconds
+before the control **finished** through the time it **started**. For a live
+control each row must also have finished recording before the control
+started. A conflicting, invalid or late record inside the interval stays
+in the comparison. Look at `rows`, `before` and `after` for the coverage.
+`control_offset_s` is the control completion time relative to the first
+measurement. A queue with untimed items or no valid pair cannot produce
+this separate verdict. If the whole queue fits, use the usual `diagnosis`.
+
+For example, a control starting at second 120 and ending at 125 can
+support measurements at seconds 116, 117 and 118. It cannot explain
+a failure at second 5 or a success at second 122. The three recent
+measurements must still meet all [coverage requirements](#check-for-a-shared-internet-connection-failure)
+to support a shared connectivity finding.
+
+With several saved jobs, `control_history` compares the observed intervals
+when at least one job has partial coverage. Its `partial_jobs` and
+`windows[].rows` use the same one-based job numbering within that
+history. Each job contributes once. Two independent control times are
+still required to confirm a connection loss. Unpaired observations
+between windows (`gap_before`) prevent mutual confirmation. Overlap with
+an uncovered span gives `unpaired_observations`. Read
+`control_history.diagnosis` for the selected interval only. Neither
+interval report changes the whole-job `diagnosis` or `connectivity`.
+The Desktop batch response includes the interval data, while the
+Desktop headline continues to describe the entire job.
+
 #### Record a control from the CLI
 
 **Only if you want to send direct requests**, run the existing
@@ -345,8 +402,8 @@ in the following command.
 python -m proxy_workbench diagnose control --data ./data --config ./targets.json --attempts 2 --no-fail-fast
 ```
 
-The local record belongs to the most recent matching job among the 20
-eligible jobs. If several recent profiles have identical settings, use
+After a check, the local record belongs to the most recent matching job
+among the 20 eligible jobs. If several recent profiles have identical settings, use
 `--profile-id` to identify one. Use `--profile-revision` for revisions other
 than 1. The first URL
 must be unique in the profile and use GET without custom headers. A

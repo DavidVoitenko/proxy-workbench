@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import secrets
 import select
 import signal
@@ -20,13 +19,14 @@ from typing import ClassVar
 from . import (
     backup_guard,
     ssh_port,
+    ssh_port_saved,
     wireguard_nm,
     wireguard_port_guard,
     wireguard_port_panel,
 )
 from .vpn_exits import VpnError
 
-_NAME = re.compile('[a-z][a-z0-9_-]{0,31}')
+_NAME = ssh_port_saved.NAME
 _FIELDS = {'server', 'ssh_port', 'user', 'allow', 'seconds'}
 
 
@@ -108,6 +108,23 @@ def _read(name, ticket=None, *, windows=None):
     return args, plan
 
 
+def _changed(name, saved):
+    # Opening My proxies must not read any private keys or start SSH.
+    try:
+        with _session() as windows:
+            root = windows.profile_root() if windows else _root()
+            directory = windows.directory if windows else _directory
+            directory(root)
+            folder = root / name
+            directory(folder)
+            files = ('identity', 'host.pub', 'profile.json')
+            if {entry.name for entry in folder.iterdir()} != set(files):
+                return True
+            return ssh_port_saved.digest([wireguard_nm._stamp((folder / f).lstat()) for f in files]) != saved['files']
+    except (OSError, VpnError):
+        return True
+
+
 def worker(argv):
     """Private re-exec. Receive the selection and password through stdin only."""
     if sys.platform == 'win32':
@@ -156,6 +173,8 @@ class _Child(wireguard_port_panel._Child):
     count = 1
 
     https = None
+    record = None
+    storage_error = False
 
     def _rows(self):
         return super()._events()
@@ -168,6 +187,13 @@ class _Child(wireguard_port_panel._Child):
                 if (self.https != {'result': 'checking'} or set(row) != {'state', 'check'}
                         or not valid(row['check'])):
                     raise VpnError('listener_unverified')
+                if self.record:
+                    self.check_owner()
+                    try:
+                        self.record(row['check'])
+                        self.storage_error = False
+                    except VpnError:
+                        self.storage_error = True
                 self.https = row['check']
                 yield None
             else:
@@ -219,6 +245,11 @@ class Panel(wireguard_port_panel.Panel):
     def __init__(self, host):
         super().__init__(host)
         self._server = host.server
+        self.save_review = None
+
+    @property
+    def bookmarks(self):
+        return ssh_port_saved.Bookmarks(self._server.app.data)
 
     def _owner(self, app, review=None):
         with app.mutex:
@@ -237,6 +268,19 @@ class Panel(wireguard_port_panel.Panel):
             ended = self._stop()
             if not ended['ok']:
                 return ended
+        if payload == {'action': 'saved'}:
+            status = self.request(app, {'action': 'status'})
+            if not status['ok']:
+                return status
+            self._owner(app)
+            saved = []
+            try:
+                for name, row in self.bookmarks.read().items():
+                    changed = _changed(name, row)
+                    saved.append({'profile': name, 'changed': changed, 'https': None if changed else row['https']})
+            except VpnError:
+                return dict(status, storage_error=True, saved=[])
+            return dict(status, saved=saved, storage_error=bool(self.child and self.child.storage_error))
         if payload == {'action': 'status'} or (
                 payload.get('action') == 'check' and set(payload) == {'action', 'session'}):
             checking = payload['action'] == 'check'
@@ -259,6 +303,7 @@ class Panel(wireguard_port_panel.Panel):
             except (OSError, VpnError):
                 return self._stop()
         review, self.review = self.review, None
+        save_review, self.save_review = self.save_review, None
         action = payload.get('action')
         if action == 'stop' and set(payload) == {'action', 'session'}:
             if not self.session or self.session['session'] != payload['session']:
@@ -269,7 +314,10 @@ class Panel(wireguard_port_panel.Panel):
         gateway, generation = self._owner(app)
         if payload == {'action': 'list'}:
             return {'ok': True, 'profiles': _profiles()}
-        if action == 'preview' and set(payload) == {'action', 'profile'}:
+        if action == 'forget' and set(payload) == {'action', 'profile'}:
+            self.bookmarks.forget(payload['profile'])
+            return self.request(app, {'action': 'saved'})
+        if action in ('preview', 'save-preview') and set(payload) == {'action', 'profile'}:
             name = payload['profile']
             with _session() as windows:
                 args, plan = _read(name, windows=windows)
@@ -277,11 +325,18 @@ class Panel(wireguard_port_panel.Panel):
             pending = wireguard_port_panel._Review(
                 selection, plan['review'], secrets.token_urlsafe(32), time.monotonic() + 60, gateway, generation)
             self._owner(app, pending)
+            changed = False
+            if action == 'save-preview':
+                current = self.bookmarks.read().get(name)
+                pin = ssh_port_saved.binding(args, plan)
+                changed = bool(current and current != dict(pin, https=current['https']))
+                self.save_review = pin
             self.review = pending
             return {
                 'ok': True, 'state': 'preview', 'profile': name, 'server': args.server, 'ssh_port': args.ssh_port,
                 'user': args.user, 'allow': args.allow, 'seconds': args.seconds, 'fingerprint': plan['fingerprint'],
                 'confirmation': self.review.handle, 'expires_in': 60,
+                'saving': self.save_review is not None, 'changed': changed,
             }
         if action != 'apply' or set(payload) != {'action', 'confirmation', 'confirm'}:
             raise VpnError('invalid_request')
@@ -292,7 +347,9 @@ class Panel(wireguard_port_panel.Panel):
         self._owner(app, review)
         name, stamps, seconds = review.selection
         with _session() as windows:
-            _, plan = _read(name, review.token, windows=windows)
+            args, plan = _read(name, review.token, windows=windows)
+        if save_review and ssh_port_saved.binding(args, plan) != save_review:
+            raise VpnError('review_changed')
         if [list(stamp) for _, stamp in plan['stamps']] != stamps:
             raise VpnError('review_changed')
 
@@ -313,6 +370,11 @@ class Panel(wireguard_port_panel.Panel):
                 self.child = child = _Child()
         try:
             port = child.launch(review, password, check_owner)
+            if save_review:
+                check_owner()
+                self.bookmarks.save(name, save_review)
+                bookmarks = self.bookmarks
+                child.record = lambda result: bookmarks.save(name, save_review, result)
             with app.mutex:
                 check_owner()
                 if child.failed or child.process.poll() is not None or child.owner.closed:
@@ -320,6 +382,7 @@ class Panel(wireguard_port_panel.Panel):
                 self.session = {
                     'ok': True, 'state': 'listening', 'session': secrets.token_hex(16),
                     'profile': name, 'port': port, 'expires': int(time.time()) + seconds,
+                    'bookmarked': save_review is not None,
                 }
                 return dict(self.session, password=password)
         except (BrokenPipeError, EOFError):
@@ -341,7 +404,7 @@ def handler(app, payload):
     except VpnError as exc:
         if exc.code in ('invalid_request', 'disabled', 'stale_review', 'busy', 'lan_enabled', 'review_changed',
                         'review_expired', 'cleanup_unconfirmed', 'listener_unverified', 'ordinary_user_required',
-                        'openssh_required', 'ssh_unavailable'):
+                        'openssh_required', 'ssh_unavailable', 'ssh_storage'):
             return {'ok': False, 'code': exc.code}
     except Exception:  # noqa: BLE001 - never expose local exceptions in owner HTTP
         return {'ok': False, 'code': 'unavailable'}

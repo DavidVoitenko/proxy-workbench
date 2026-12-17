@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Check up to eight personal TLS nodes from a private file or a SHA-256-pinned HTTPS subscription. Use a checked VLESS, VMess or Trojan node for one service over HTTP CONNECT or SOCKS5. Export a separate single-IP TUN profile from the CLI.
+- Save SSH profiles in My proxies. Add a gateway to a supported ZeroOmega backup. Transfer reviewed portable settings between Windows and Linux.
+- Pair a direct control with a running check, review saved trust evidence and record an agreed diagnostic JSON response in a private HAR.
+- Add a Windows Kerberos PAC port, administrator commands for the installed macOS helper, local Home Assistant packages and repeatable offline verification of release attestations.
+
 - Speed up cached private searches and broad API pages sorted by speed or quality. Compare saved connection failures and recovery times across jobs. Filter paired HTTPS results by the observed exit and destination IP families.
 - Control sharing separately from the Linux host tunnel. Recheck NetworkManager connectivity after wake and Wi-Fi sign-in.
 - Preview a batch of replacement proposals, select several local ProxyBroker lists and try a Playwright export against one approved page. Resume signed bundle downloads and recover interrupted LXC deployments.

@@ -1161,7 +1161,7 @@ def _local_path(path):
 def _saved_observation(record, scope, config, pair, now):
     from . import db, target_health_history
 
-    endpoint, at, canonical, _, _, raw, direct_at, payload = record
+    endpoint, at, canonical, _, _, raw, direct_at, payload, finished = record
     if raw and _timestamp(at) and at <= now:
         try:
             row = _decode(raw)
@@ -1170,7 +1170,8 @@ def _saved_observation(record, scope, config, pair, now):
                     and db.endpoint_id(canonical) == endpoint and row.get('endpoint_id') == endpoint
                     and row.get('checked_at') == at and row.get('probe_targets')
                     and all(type(row.get(k)) is type(v) and row[k] == v for k, v in scope.items())):
-                evidence = pair or target_health_history.saved_control(scope, config, row, direct_at, payload, now)
+                evidence = pair or target_health_history.saved_control(
+                    scope, config, row, direct_at, payload, now, finished)
                 at_control = evidence.get('control_at')
                 reports = _review_row(row, config, max(at, at_control or at),
                                       evidence.get('control'), at_control, engine=True)

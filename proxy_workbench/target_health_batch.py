@@ -113,28 +113,32 @@ class _Window:
         self.failed_item = None
         self.failed_host = None
 
-    def measure(self, conn, position, seq, at, scope, config, now):
-        self.end = at
+    def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None):
         record = history._records(conn, scope, 1, seq=seq).fetchone()
+        windows = (self, overlap) if overlap else (self,)
+        for window in windows:
+            window.rows += 1
+            window.end = at
         try:
-            self.add(position, record, scope, config, now)
+            row, reports, pair = health._saved_observation(record, scope, config, {}, now)
+            if (row is None or record[4] != scope['access_revision']
+                    or row.get('network_id') != snapshot_network(config)
+                    or row.get('mode') != config.get('mode', 'services')):
+                raise ValueError
+            host = health._comparison_host(normalize_custom(row['proxy']))
+            if host is None:
+                raise ValueError
+            signals, paired = _signals(row, reports, pair, config['targets'])
+            for window in windows:
+                window.add(position, record, config, row, reports, pair, host, signals, paired)
         except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
-            self.reasons.add('unavailable')
-            for counts in self.counts:
-                counts['unavailable'] += 1
+            for window in windows:
+                window.reasons.add('unavailable')
+                for counts in window.counts:
+                    counts['unavailable'] += 1
         return record[0]
 
-    def add(self, position, record, scope, config, now):
-        self.rows += 1
-        row, reports, pair = health._saved_observation(record, scope, config, {}, now)
-        if (row is None or record[4] != scope['access_revision']
-                or row.get('network_id') != snapshot_network(config)
-                or row.get('mode') != config.get('mode', 'services')):
-            raise ValueError
-        host = health._comparison_host(normalize_custom(row['proxy']))
-        if host is None:
-            raise ValueError
-        signals, paired = _signals(row, reports, pair, config['targets'])
+    def add(self, position, record, config, row, reports, pair, host, signals, paired):
         if not self.peers and not self.blocker and target_health_diagnosis.row_conflict(row, config['targets']):
             self.blocker = 'summary_conflict'
         if not self.blocker and paired in ('device_network', 'passed'):
@@ -251,7 +255,12 @@ def _job(conn, scope, config, now):
     windows = deque(maxlen=_MAX_WINDOWS)
     findings = Counter()
     diagnosis = target_health_diagnosis.Diagnosis()
-    origin = window = None
+    # Independently anchor one 60-second comparison at the saved control.
+    # Include every row in that span, even an invalid, late or conflicting one.
+    started, anchor = history.control_interval(conn, scope['job_id'], now)
+    origin = window = observed = None
+    before = after = 0
+    last_before = first_after = None
     total = unavailable = untimed = 0
 
     def finish():
@@ -275,7 +284,19 @@ def _job(conn, scope, config, now):
             window = None
         if window is None:
             window = _Window(at, targets)
-        window.measure(conn, position, seq, at, scope, config, now)
+        overlap = None
+        if anchor:
+            if at < anchor - TARGET_OUTAGE_WINDOW_S:
+                last_before = at
+                before += 1
+            elif at > started:
+                first_after = first_after or at
+                after += 1
+            else:
+                if observed is None:
+                    observed = _Window(at, targets)
+                overlap = observed
+        window.measure(conn, position, seq, at, scope, config, now, overlap=overlap)
     if window:
         finish()
     report = dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
@@ -288,6 +309,21 @@ def _job(conn, scope, config, now):
     if window and not untimed:
         direct = window.direct_at if report['diagnosis'].get('control_times') else None
         evidence = dict(start=origin, end=window.end, direct=direct, diagnosis=report['diagnosis'])
+        if observed and observed.direct_at and (before or after):
+            summary = observed.result(origin, hosts, config['attempts'], untimed)
+            scoped = target_health_diagnosis.Diagnosis()
+            scoped.batch(summary, observed.blocker)
+            verdict = scoped.result()
+            report['control_window'] = dict(summary, before=before, after=after,
+                                            control_offset_s=anchor - origin, diagnosis=verdict)
+            # Retain uncovered spans as barriers between independent controls.
+            gaps = []
+            if before:
+                gaps.append((origin, last_before))
+            if after:
+                gaps.append((first_after, window.end))
+            evidence['observed'] = dict(start=observed.start, end=anchor, gaps=gaps, diagnosis=verdict,
+                                        direct=anchor if verdict.get('control_times') else None)
     return report, evidence
 
 
@@ -317,6 +353,22 @@ def review(conn, scope, config, now, *, keys=None):
             result['stopped_at'] = stopped
         report['connectivity'] = result
         report['diagnosis'] = target_health_diagnosis.with_connectivity(report['diagnosis'], result)
+        if any('observed' in record for record in records):
+            # A job gets exactly one vote. Never feed an interval result back
+            # into the queue-wide diagnosis or claim later recovery for it.
+            samples = [record.get('observed', record) for record in records]
+            cutoff = samples[-1]['direct'] or samples[-1]['end']
+            for i in range(len(samples) - 2, -1, -1):
+                if (samples[i]['direct'] or samples[i]['end']) > cutoff:
+                    samples = samples[i + 1:]
+                    stopped = 'later_observation'
+                    break
+            scoped = connectivity.from_jobs(samples, TARGET_OUTAGE_WINDOW_S)
+            scoped['partial_jobs'] = [i for i, sample in enumerate(samples, 1) if sample.get('gaps')]
+            if stopped:
+                scoped['stopped_at'] = stopped
+            scoped['diagnosis'] = target_health_diagnosis.with_connectivity(samples[-1]['diagnosis'], scoped)
+            report['control_history'] = scoped
     return report
 
 

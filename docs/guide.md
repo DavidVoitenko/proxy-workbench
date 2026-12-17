@@ -4,6 +4,11 @@
 
 ## New in the development checkout
 
+Open **Gateway → Personal TLS nodes** to [check your own VLESS, VMess
+or Trojan links](personal-nodes.md#check-nodes-in-desktop) against your
+HTTPS service. Under **Sources → My proxies** you can [save an SSH
+profile](ssh-port.md#my-ssh-servers-in-my-proxies) for a future connection.
+
 For repeated failures, [compare connectivity across saved jobs](target-health.md#check-whether-connectivity-returned)
 before removing an address. [Compare target and exit families](personal-history.md#compare-exit-and-target-families-in-one-run)
 with your own HTTPS echo endpoint. On Linux you can [stop sharing with

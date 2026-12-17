@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub use macos::macos_service;
+pub use macos::{macos_control, macos_service};
 mod pair;
 pub mod preflight;
 mod process;

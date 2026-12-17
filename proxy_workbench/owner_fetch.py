@@ -32,7 +32,7 @@ _CLIENT_IP = 'x-workbench-client-ip'
 _IP_SOURCE = 'response_header:' + _CLIENT_IP
 _RECEIPT_TTL = 120
 _LABEL = re.compile('[a-z][a-z0-9-]{0,23}')
-_LANGUAGES = ('en', 'de', 'es', 'fr', 'it', 'pl', 'pt', 'ru', 'uk')
+_LANGUAGES = owner_fetch_har.LANGUAGES
 _ACCEPT = ('application/json', 'text/html', 'text/plain')
 _REPORTS = ('incomplete', 'refused', 'unavailable')
 _WINDOW = 1800
@@ -209,10 +209,15 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
         response = await transfer.send(client, target, signer, deadline)
         try:
             status = response.status_code
-            paired = transfer.capture is not None and transfer.capture.paired
-            if on_pause is not None and (status in (429, 503) or paired and any(
+            capture = transfer.capture
+            fixture = capture is not None and capture.fixture_sha256 is not None
+            strict_pause = capture is not None and (capture.paired or fixture)
+            if on_pause is not None and (status in (429, 503) or strict_pause and any(
                     name in response.headers for name in sourcedesk.RETRY_AFTER_HEADERS)):
                 on_pause(response.headers)
+            if fixture:
+                owner_fetch_har.check_fixture_headers(response)
+                max_bytes = min(max_bytes, owner_fetch_har.MAX_FIXTURE_BYTES)
             if not 200 <= status < 300:
                 return dict(status=status, headers={}, body_base64='', bytes=0)
             fields = response.headers
@@ -238,12 +243,15 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                     transfer.capture.received = size
                 if size > max_bytes:
                     raise OwnerFetchError('too_large')
-                if transfer.capture is None:
+                if capture is None or fixture:
                     data.extend(chunk)
             if length is not None and int(length) != size:
                 raise OwnerFetchError('incomplete_body')
             transfer.reading_body = False
-            if transfer.capture is not None:
+            if fixture:
+                capture.fixture = owner_fetch_har.verified_fixture(
+                    data, response.request.headers['accept-language'], capture.fixture_sha256)
+            if capture is not None:
                 return dict(status=status)
             headers = {}
             for name in _FIELDS:
@@ -320,11 +328,13 @@ class OwnerFetch:
                    allow_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_FEEDBACK') == '1',
                    allow_exit_tag=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_TAG') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
+                   fixture_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256'),
                    compare_group=os.environ.get('PROXY_WORKBENCH_FETCH_COMPARE_GROUP'))
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
                  allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
-                 compare_group=None):
+                 compare_group=None, fixture_sha256=None):
+        self._fixture_sha256 = fixture_sha256
         self._compare_group = compare_group
         self._pending_pair = None
         self._data = data
@@ -363,13 +373,14 @@ class OwnerFetch:
         except (OSError, ValueError):
             raise OwnerFetchError('pause_unavailable') from None
 
-    def _capture(self, *scope, paired=False):
+    def _capture(self, *scope, paired=False, fixture_sha256=None):
         try:
             key = self._memory_key if self._data is None else owner_fetch_pause.comparison_key(self._data)
         except (ValueError, OSError):
             raise OwnerFetchError('har_unavailable') from None
         raw = json.dumps(scope, separators=(',', ':')).encode('ascii')
-        return owner_fetch_har.Capture(hmac.digest(key, raw, 'sha256').hex(), paired=paired)
+        return owner_fetch_har.Capture(hmac.digest(key, raw, 'sha256').hex(), paired=paired,
+                                       fixture_sha256=fixture_sha256)
 
     def _pair_nonce(self, body):
         if 'repeat_scope' not in body:
@@ -497,7 +508,7 @@ class OwnerFetch:
             return self._feedback(body)
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
-                'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest'}
+                'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -530,6 +541,13 @@ class OwnerFetch:
             raise OwnerFetchError('invalid_request')
         preset_name = body.get('preset')
         preset = self._presets.get(preset_name)
+        fixture_sha256 = body.get('fixture_sha256')
+        if 'fixture_sha256' in body:
+            if (not record_har or paired or 'repeat_scope' in body or not preset_name
+                    or type(fixture_sha256) is not str or not re.fullmatch('[a-f0-9]{64}', fixture_sha256)):
+                raise OwnerFetchError('invalid_request')
+            if (fixture_sha256 != self._fixture_sha256 or preset is None or preset.accept != 'application/json'):
+                raise OwnerFetchError('scope_refused')
         if ((preset_name is not None and preset is None)
                 or (include_exit_ip and not self._allow_exit_ip) or (record_har and not self._allow_har)
                 or body.get('url') != self._url or body.get('group') != self._group or not _GROUP.fullmatch(self._group)
@@ -587,7 +605,9 @@ class OwnerFetch:
                         raise OwnerFetchError('group_changed')
                     nonce = self._pair_nonce(body)
                     scope += (other, bindings[0].route_binding, bindings[1].route_binding, nonce)
-                capture = self._capture(*scope, paired=paired)
+                if fixture_sha256 is not None:
+                    scope += ('fixture-v1', fixture_sha256)
+                capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256)
                 # Compare the approved request before opening a tunnel. Never derive it from a HAR.
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
                     raise OwnerFetchError('scope_refused')
@@ -605,6 +625,9 @@ class OwnerFetch:
             except OwnerFetchError as exc:
                 if receipt and route is not None and exc.interrupted and current():
                     self._interruptions.append((time.monotonic(), route))
+                if fixture_sha256 is not None:
+                    exc.retry_after = retry_after or exc.retry_after
+                    raise
                 # A failed transfer can be reported only after the signed GET
                 # was sent and the group still matches. Never invent an entry.
                 if capture is None or capture.sent is None or exc.code not in owner_fetch_har.TRANSFER_ERRORS:

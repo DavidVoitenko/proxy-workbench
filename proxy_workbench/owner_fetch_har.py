@@ -3,13 +3,20 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import hashlib
+import hmac
 import json
 from time import monotonic_ns
 
 from . import branding
+from .route_policy import unique_fields
 
 
 MAX_HAR_BYTES = 4096
+MAX_FIXTURE_BYTES = 128
+LANGUAGES = ('en', 'de', 'es', 'fr', 'it', 'pl', 'pt', 'ru', 'uk')
+_FIXTURE_HEADERS = {'content-type', 'content-length', 'x-workbench-har',
+                    'date', 'server', 'connection', 'cache-control'}
+_FIXTURE_COMMENT = 'Signed GET. Only selected headers and verified test JSON retained. URL and date are placeholders.'
 MAX_TIMELINE_ENTRIES = 100
 PLACEHOLDER_DATE = '1970-01-01T00:00:00.000Z'
 TIMELINE_COMMENT = ('Signed GETs. URL is a placeholder. Start is the local Desktop POST time in UTC. '
@@ -39,10 +46,42 @@ def _ms(start, end):
     return round((end - start) / 1_000_000, 3)
 
 
-class Capture:
-    """Keep scalar measurements only. CONNECT and the GET share a trace."""
+def check_fixture_headers(response):
+    fields = response.headers
+    request = response.request.headers
+    if (response.status_code != 200 or set(fields) - _FIXTURE_HEADERS
+            or fields.get_list('x-workbench-har') != ['fixture-v1']
+            or fields.get_list('content-type') != ['application/json']
+            or fields.get_list('cache-control') != ['no-store']
+            or len(fields.get_list('content-length')) != 1
+            or fields['content-length'].startswith('0')
+            or request.get_list('accept') != ['application/json']
+            or request.get_list('accept-encoding') != ['identity']
+            or request.get('accept-language') not in LANGUAGES):
+        raise ValueError('invalid_fixture_headers')
 
-    def __init__(self, scope, *, paired=False):
+
+def verified_fixture(data, language, digest):
+    # A pinned digest alone cannot establish that the payload is safe to log.
+    if (language not in LANGUAGES or not 0 < len(data) <= MAX_FIXTURE_BYTES
+            or not hmac.compare_digest(hashlib.sha256(data).hexdigest(), digest)):
+        raise ValueError('invalid_fixture')
+    text = data.decode('ascii')
+    values = json.loads(text, object_pairs_hook=unique_fields)
+    if (type(values) is not dict or 'ok' not in values
+            or set(values) - {'ok', 'cache', 'database', 'queue', 'storage'}
+            or any(type(value) is not bool for value in values.values())
+            or text.removesuffix('\n') != json.dumps(values, separators=(',', ':'))):
+        raise ValueError('invalid_fixture')
+    return text, language
+
+
+class Capture:
+    """Record scalar measurements and, only with explicit consent, verified test data."""
+
+    def __init__(self, scope, *, paired=False, fixture_sha256=None):
+        self.fixture_sha256 = fixture_sha256
+        self.fixture = None
         self.scope = scope
         self.paired = paired
         self.start = self.tls = self.secure = self.send = self.sent = self.headers = self.end = None
@@ -115,12 +154,30 @@ class Capture:
             'comment': COMMENT, SCOPE_FIELD: self.scope,
             'entries': [entry],
         }}
+        if self.fixture_sha256 is not None:
+            if not self.fixture or self.status != 200 or outcome != 'success' or not self.version:
+                raise ValueError('missing_fixture')
+            text, language = self.fixture
+            if len(text) != size:
+                raise ValueError('invalid_fixture_size')
+            document['log']['comment'] = _FIXTURE_COMMENT
+            entry['request']['headers'] = [
+                dict(name='Accept', value='application/json'),
+                dict(name='Accept-Language', value=language),
+                dict(name='Accept-Encoding', value='identity'),
+            ]
+            entry['response']['headers'] = [
+                dict(name='Content-Type', value='application/json'),
+                dict(name='Content-Length', value=str(size)),
+                dict(name='X-Workbench-HAR', value='fixture-v1'),
+            ]
+            entry['response']['content'].update(mimeType='application/json', text=text)
         if len(json.dumps(document, allow_nan=False).encode()) > MAX_HAR_BYTES:
             raise ValueError('oversized_trace')
         return document
 
 
-def check_layout(document):
+def check_layout(document, *, fixture_sha256=None):
     """Match the recorder's fixed fields exactly before saving a Desktop reply.
 
     The comparison reader checks scope, result, status and byte counts. Here
@@ -129,7 +186,13 @@ def check_layout(document):
     log = document['log']
     entry, = log['entries']
     response = entry['response']
-    capture = Capture(log[SCOPE_FIELD])
+    capture = Capture(log[SCOPE_FIELD], fixture_sha256=fixture_sha256)
+    if fixture_sha256 is not None:
+        text = response['content']['text']
+        _, language, _ = entry['request']['headers']
+        if type(text) is not str:
+            raise ValueError('invalid_fixture')
+        capture.fixture = verified_fixture(text.encode('ascii'), language['value'], fixture_sha256)
     capture.status = response['status']
     capture.received = response['_receivedBytes']
     capture.request_size = entry['request']['headersSize']

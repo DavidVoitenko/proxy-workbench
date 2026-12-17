@@ -17,6 +17,17 @@ the configured collection under approved rules and limits. [Crawlee](crawlee.md)
 uses the selected personal port. The target and proxy can record these
 requests. Review the permitted names, credentials and traffic budget.
 
+[Personal TLS node links](personal-nodes.md) and exported profiles contain
+credentials. The optional subscription download sends one direct request
+to your approved host. Protect both the URL file and downloaded snapshot.
+The node and target can log the checks. The panel reports row numbers,
+protocols and results. The [saved SSH list](ssh-port.md) stores profile
+bindings and check metadata locally. A [Windows Kerberos port](corporate-pac.md)
+can identify your signed-in account to the approved corporate proxy.
+A [direct control](target-health.md) reveals your direct IP. A
+[diagnostic HAR](owner-fetch.md) can retain the explicitly approved
+test JSON and selected headers. Treat exported files as private.
+
 The optional [exit family comparison](personal-history.md) reads the IP
 from your own HTTPS service in the two existing responses. It keeps the IP
 family and a run-specific local route tag. It does not store the returned

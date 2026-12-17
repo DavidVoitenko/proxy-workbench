@@ -84,6 +84,8 @@ def timeline(windows, blockers, control_times, seconds, *, whole_jobs=False):
         result.append(dict(rows=base['rows'], start_offset_s=base['start_offset_s'],
                            end_offset_s=base['end_offset_s'], finding=finding,
                            control_times=len(times), reasons=sorted(reasons)))
+        if base.get('gap_before'):
+            result[-1]['gap_before'] = True
 
     # A job can have just one direct check. Accept a repeat in an adjacent
     # window, but never bridge a contradictory window or a long gap.
@@ -93,7 +95,7 @@ def timeline(windows, blockers, control_times, seconds, *, whole_jobs=False):
             continue
         if window['control_times'] >= 2:
             confirmed[i].update(controls[i])
-        if (i and result[i - 1]['finding'] == 'device_network'
+        if (i and not window.get('gap_before') and result[i - 1]['finding'] == 'device_network'
                 and window['start_offset_s'] - result[i - 1]['start_offset_s'] <= 2 * seconds
                 and (not whole_jobs or min(controls[i]) - max(controls[i - 1]) <= 2 * seconds)):
             for index in (i - 1, i):
@@ -154,9 +156,18 @@ def from_jobs(records, seconds):
     origin = min(r['start'] for r in records)
     offsets = [r['start'] - origin for r in records]
     windows = health._window_findings(groups, signals, times=offsets)
+    gaps = [gap for record in records for gap in record.get('gaps', ())]
+    previous_end = None
     for indices, window in zip(groups, windows):
-        if max(intervals[i][1] for i in indices) - min(intervals[i][0] for i in indices) > seconds:
+        start = min(intervals[i][0] for i in indices)
+        end = max(intervals[i][1] for i in indices)
+        if end - start > seconds:
             window.update(finding='unknown', reasons=['extended_window'])
+        elif any(a <= end and b >= start for a, b in gaps):
+            window.update(finding='unknown', reasons=['unpaired_observations'])
+        if previous_end is not None and any(previous_end < a <= b < start for a, b in gaps):
+            window['gap_before'] = True
+        previous_end = end
     result = timeline(windows, [None] * len(records), controls, seconds, whole_jobs=True)
     result['jobs'] = len(records)
     for window in result['windows']:

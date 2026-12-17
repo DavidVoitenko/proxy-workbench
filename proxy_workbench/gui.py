@@ -8029,6 +8029,8 @@ class App(SavedViewsMixin):
         host_vpn_panel.close(self)
         if getattr(self, '_wireguard_port', None) is not None:
             self._wireguard_port.close()
+        if getattr(self, '_node_port', None) is not None:
+            self._node_port.close()
         if getattr(self, '_ssh_port', None) is not None:
             self._ssh_port.close()
         network_trust_panel.close(self)
@@ -8108,7 +8110,7 @@ UI_ASSETS = {
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
                     'asset-review', 'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
-                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'ssh-port', 'purchase-claim',
+                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'node-port', 'ssh-port', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
@@ -8124,7 +8126,7 @@ UI_ASSETS = {
 _OWNER_PANELS = {
     '/api/asset-review': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
-    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/ssh-port': 1024,
+    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 8192, '/api/ssh-port': 1024,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
@@ -8343,6 +8345,8 @@ class Handler(BaseHTTPRequestHandler):
                                           '<script src="/provider-replacement.js" defer></script>'
                                           '<script src="/personal.js" defer></script>')
                 content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
+                if self._node_port_enabled():
+                    content = content.replace('</head>', '<script src="/node-port.js" defer></script></head>')
                 if self._ssh_port_enabled():
                     content = content.replace('</head>', '<script src="/ssh-port.js" defer></script></head>')
                 if self._wireguard_port_enabled():
@@ -8705,6 +8709,12 @@ class Handler(BaseHTTPRequestHandler):
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)
 
+    def _node_port_enabled(self):
+        panel = getattr(self.app, '_node_port', None)
+        return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
     def _wireguard_port_enabled(self):
         panel = getattr(self.app, '_wireguard_port', None)
         return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
@@ -8743,6 +8753,12 @@ class Handler(BaseHTTPRequestHandler):
             if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
                 return self.respond(403, dict(code='session_required'))
             from .vpn_linux_controls import handler
+        elif path == '/api/node-port':
+            if not self._node_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .node_port_panel import handler
         elif path == '/api/ssh-port':
             if not self._ssh_port_enabled():
                 return self.respond(404, dict(code='disabled'))

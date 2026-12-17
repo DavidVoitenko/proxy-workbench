@@ -41,6 +41,8 @@ def _parser():
     source.add_argument('--before', help='compare with an earlier private HAR after the GET')
     source.add_argument('--repeat', metavar='HAR', action=_Selection,
                         help='require a matching private HAR scope before the GET')
+    source.add_argument('--fixture-sha256', action=_Selection, metavar='HEX',
+                        help='save selected headers and verified test JSON for this one GET')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
@@ -67,6 +69,11 @@ def _request(args):
     except ValueError:
         raise _Error('check PROXY_WORKBENCH_FETCH_URL') from None
     body = dict(url=url, group=group, preset=args.preset, record_har=True, retries=0)
+    if args.fixture_sha256 is not None:
+        if (args.compare_group is not None or args.timeline
+                or not re.fullmatch('[0-9a-f]{64}', args.fixture_sha256)):
+            raise _Error('use --fixture-sha256 with one recording and 64 lowercase hex characters')
+        body['fixture_sha256'] = args.fixture_sha256
     if args.compare_group is not None:
         if (not owner_fetch._GROUP.fullmatch(args.compare_group) or args.compare_group == group
                 or args.before is not None or args.timeline or args.entry is not None):
@@ -116,6 +123,8 @@ def _post(port, token, body):
                 429: 'service paused, wait before another request', 502: 'check the transfer and HAR storage',
                 503: 'check the signing key and pause storage', 504: 'transfer timed out',
             }.get(response.status_code, 'unexpected Desktop response')
+            if response.status_code == 502 and 'fixture_sha256' in body:
+                reason = 'check transfer, fixture consent, headers, body and SHA-256'
             raise _Error(f'Desktop HTTP {response.status_code}, {reason}')
         if (response.headers.get('content-type', '').split(';')[0] != 'application/json'
                 or response.headers.get('content-encoding', 'identity') != 'identity'):
@@ -128,7 +137,7 @@ def _post(port, token, body):
         return raw, delay is not None
 
 
-def _sample(raw, *, timeline=False, entry=None):
+def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None):
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
     if timeline:
         log = doc['log']
@@ -141,7 +150,7 @@ def _sample(raw, *, timeline=False, entry=None):
         row = log['entries'][-1 if entry is None else entry - 1]
         sample = owner_fetch_har.timeline_sample(log, row)
     else:
-        owner_fetch_har.check_layout(doc)
+        owner_fetch_har.check_layout(doc, fixture_sha256=fixture_sha256)
         sample = doc
     return doc, har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
 
@@ -213,7 +222,9 @@ def _run(args):
         except (httpx.HTTPError, OSError, ValueError):
             raise _Error('Desktop connection failed, the GET may already have been sent') from None
         try:
-            document, after = _sample(raw)
+            if args.fixture_sha256 is not None and paused:
+                raise _Error('service paused, no fixture saved')
+            document, after = _sample(raw, fixture_sha256=args.fixture_sha256)
         except (ValueError, KeyError, TypeError, RecursionError):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None
         item = document['log']['entries'][0]

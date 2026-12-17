@@ -119,6 +119,34 @@ enum Step {
     Run,
 }
 
+fn installed(
+    root: &Path,
+    uid: u32,
+    (size, pin): (u64, Revision),
+) -> Result<(TrustedFile, TrustedFile, TrustedFile, Revision), Denied> {
+    let core = TrustedFile::open(root.join(preflight::CORE), uid, Kind::Executable)?;
+    if !sha256::matches(&core.read(size)?, pin) {
+        return Err(Denied);
+    }
+    let digest = TrustedFile::open(root.join("default.sha256"), uid, Kind::Private)?;
+    let line = digest.read(65)?;
+    let hex = line.strip_suffix(b"\n").ok_or(Denied)?;
+    let profile_pin = Revision::parse(std::str::from_utf8(hex).map_err(|_| Denied)?)?;
+    let profile = TrustedFile::open(root.join("default.json"), uid, Kind::Private)?;
+    let len = profile.original.len();
+    if !(1..=MAX_PROFILE as u64).contains(&len)
+        || !sha256::matches(&profile.read(len)?, profile_pin)
+    {
+        return Err(Denied);
+    }
+
+    Ok((core, digest, profile, profile_pin))
+}
+
+#[path = "macos_control.rs"]
+mod control;
+pub use control::macos_control;
+
 fn start(
     root: &Path,
     uid: u32,
@@ -137,21 +165,7 @@ fn start(
     call(Step::Signature, verify, None)?;
     helper.check()?;
 
-    let core = TrustedFile::open(root.join(preflight::CORE), uid, Kind::Executable)?;
-    if !sha256::matches(&core.read(size)?, pin) {
-        return Err(Denied);
-    }
-    let digest = TrustedFile::open(root.join("default.sha256"), uid, Kind::Private)?;
-    let line = digest.read(65)?;
-    let hex = line.strip_suffix(b"\n").ok_or(Denied)?;
-    let profile_pin = Revision::parse(std::str::from_utf8(hex).map_err(|_| Denied)?)?;
-    let profile = TrustedFile::open(root.join("default.json"), uid, Kind::Private)?;
-    let len = profile.original.len();
-    if !(1..=MAX_PROFILE as u64).contains(&len)
-        || !sha256::matches(&profile.read(len)?, profile_pin)
-    {
-        return Err(Denied);
-    }
+    let (core, digest, profile, _) = installed(root, uid, (size, pin))?;
 
     let run = root.join("run");
     match DirBuilder::new().mode(0o700).create(&run) {

@@ -383,6 +383,9 @@ def frozen_main(argv):
             raise ValueError('The portable profile must be outside the AppDir.')
         if '--portable' in argv:
             raise ValueError('This AppImage is already portable.')
+        result = portable_profile.transfer(base, argv, linux=True)
+        if result is not None:
+            return result
         browser = DesktopBrowser()
         if GNOME_FLAVOR:
             config = _gnome_config(base, argv == ['--system-proxy-watch'])

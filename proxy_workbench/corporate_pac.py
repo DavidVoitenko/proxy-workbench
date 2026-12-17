@@ -1313,7 +1313,7 @@ class _SingleValue(argparse.Action):
 def _parser() -> argparse.ArgumentParser:
     parser = _PACParser(
         prog='proxy-workbench pac-review',
-        description='Review a local PAC offline or fetch one approved HTTPS PAC. Only --check-status contacts the target.',
+        description='Review a local PAC offline or fetch one approved HTTPS PAC. Use --check-status for a request or --serve-kerberos for a temporary Windows port.',
         allow_abbrev=False,
     )
     sources = parser.add_mutually_exclusive_group(required=True)
@@ -1342,13 +1342,25 @@ def _parser() -> argparse.ArgumentParser:
         '--personal-pac', action=_SingleValue, metavar='DATA',
         help='review a pinned HTTPS update to an existing DATA/corporate-pac/proxy.pac for personal CONNECT',
     )
+    targets.add_argument(
+        '--serve-kerberos', action=_SingleValue, metavar='DATA',
+        help='open a protected Windows CONNECT port using the current Kerberos session and local DATA denylist',
+    )
+    parser.add_argument(
+        '--confirm-kerberos-spn', action=_SingleValue, metavar='HTTP/FQDN',
+        help='authorize Windows SSPI only for this exact approved HTTPS proxy service',
+    )
+    parser.add_argument(
+        '--seconds', action=_SingleValue, type=int,
+        help='lifetime of the Windows Kerberos port in seconds (1-900, default 300)',
+    )
     parser.add_argument(
         '--expect-pac-sha256', action=_SingleValue, metavar='SHA256',
         help='confirmed SHA-256 of the installed personal PAC before updating',
     )
     parser.add_argument(
         '--confirm-owned-host', action='append', metavar='NAME',
-        help='exact service name for a personal PAC update or local CONNECT comparison (repeatable)',
+        help='exact service name for a PAC update, CONNECT comparison or Kerberos port (repeatable)',
     )
     parser.add_argument(
         '--confirm-direct-host', action='append', metavar='NAME',
@@ -1474,7 +1486,12 @@ def main(argv=None) -> int:
     update_opts = (args.expect_direct_host, args.expect_pac_sha256, args.confirm_update_sha256)
     if args.personal_pac is None and any(value is not None for value in update_opts):
         parser.error('personal PAC update options without a profile')
-    if args.personal_pac is not None or args.confirm_owned_host or args.confirm_direct_host:
+    serving = args.serve_kerberos is not None
+    if not serving and (args.confirm_kerberos_spn is not None or args.seconds is not None):
+        parser.error('Kerberos options require a port')
+    if serving and (not args.confirm_kerberos_spn or args.seconds is not None and not 1 <= args.seconds <= 900):
+        parser.error('Kerberos port requires explicit consent and a limited duration')
+    if serving or args.personal_pac is not None or args.confirm_owned_host or args.confirm_direct_host:
         hosts = args.confirm_owned_host or ()
         if (len(args.approved_proxy or ()) != 1 or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)
                 or args.check_status or args.reveal_proxy or args.disallow_direct and args.confirm_direct_host):
@@ -1485,6 +1502,9 @@ def main(argv=None) -> int:
         elif args.pac is None or args.confirm_sha256 is None or args.previous_pac is not None:
             parser.error('CONNECT comparison requires one pinned local file')
     try:
+        if serving:
+            from .corporate_pac_kerberos import serve
+            return serve(args)
         remote = _remote_source(args)
         if args.personal_pac is not None:
             from .corporate_pac_update import update
