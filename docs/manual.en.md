@@ -34,7 +34,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** In **How it works → Version notifications**, you can [check a local signed catalog](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#signed-catalog-notifications) once a day. After checking a local catalog, choose **Download and verify**. Confirm the version, size and filename. Origin checks require a configured GitHub CLI (`gh`). Workbench saves the installer in `updates/`. Installation is a separate step. In a signed Mac build, choose [Verify macOS signature](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-macos-disk-image) for a DMG. macOS may contact Apple.
 
-**Source checkout.** For a signed Windows app, use the separate [Authenticode check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-windows-installer). The CLI can [fetch a release from an approved mirror](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-and-check-a-release) without starting an installer.
+**Source checkout.** In an installed, signed Windows build, check [Authenticode](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-windows-installer), then [prepare the update](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#open-setup-from-windows-desktop). Close other writers and keep your recovery passphrase. Desktop stops, checks the encrypted backup and asks separately before opening setup. Portable builds are excluded. [Downloading from a mirror](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-and-check-a-release) by CLI only saves files.
 
 <a id="check"></a>
 
@@ -73,9 +73,13 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 **Source checkout.** If several personal proxies stop responding in sequence, check your connection and [resume unfinished checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#continue-an-interrupted-manual-check). For persistent failures, [preview replacement candidates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#run-the-preview) without contacting the provider.
 
+**Source checkout.** After an interruption, [resume Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list) when the provider allows another request. In **My proxies**, [review replacement candidates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#review-in-desktop) and [follow up on a manual request](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-on-submitted-requests). No request goes to the provider from this review. A [Scrapoxy comparison](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) can select a saved account for a manual password change.
+
 **Source checkout.** You can select several [trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes) for a device port. Allow automatic return only on the networks you choose. Manual stops stay in force.
 
 **Source checkout.** When [resuming a check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), keep the same inputs to skip completed sources. To [move one Webshare IP authorization](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#schedule-one-approved-move), review the snapshot and approve the exact address.
+
+**Source checkout.** Review [interruptions and recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#follow-one-address-through-earlier-jobs) with `service-evidence --data ./data --item 1 --recovery`. Select the row you want. Results for one path alone cannot confirm a service outage.
 
 <a id="gateway"></a>
 
@@ -93,7 +97,9 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 **Source checkout.** To [run one trusted CI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command), choose a stopped group and specify the allowed hostnames, byte limit and timeout. `allowlist-from-usage run` limits traffic through the temporary port. By default the rules exclude direct connections. For trusted HTTPS jobs on Linux, combine [process isolation](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-private-networking-on-linux) and [destination checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) with `--strict-linux --public-dns`. This mode rejects plain HTTP forwarding.
 
-**Source checkout.** To use your own WireGuard profile for one application, start a [dedicated port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#use-several-profiles-or-existing-group-ports) from the Python package on Linux or macOS. Approve exact destinations and connect the client to 127.0.0.1 with the temporary password. System routes remain unchanged.
+**Source checkout.** To use a private WireGuard profile for one application on Linux or macOS, start a [dedicated port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#use-several-profiles-or-existing-group-ports) from the standalone CLI or Python package. Approve exact destinations and connect to 127.0.0.1 with the temporary password. To [switch profiles on one port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#switch-profiles-on-one-port), pair each file with one UTC start time. Reconnect long-lived clients after a change. System routes remain unchanged.
+
+**Source checkout.** For a single PAC-aware client, [preview each destination](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#export-client-routes-to-a-local-pac) and confirm every direct route, including [your local devices](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#create-and-move-a-local-device-list). A block depends on client settings and an unused 127.0.0.1:9. Disconnect the PAC before stopping a group.
 
 **Source checkout.** In [DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-one-selection-for-the-gateway-and-mihomo), one comparison selects a DoT or DoH server for both Mihomo and a [personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resolve-the-personal-proxy-over-dot-or-doh). Approve the selection separately in each client.
 
@@ -122,11 +128,15 @@ To read fresh results without starting another check, use [the saved matches end
 
 **Source checkout.** When polling the same selection, send its previous `ETag` in `If-None-Match`. Keep the original data on a 304. For your own service, you can [allow another connection attempt to the local gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#optional-connection-retries) before sending a request.
 
+**Source checkout.** To [page through filtered results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list), keep the filters unchanged between pages. For a service you control, you can [record one redacted HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-one-private-har) with separate approval at startup and in the request.
+
 **Source checkout.** To [share an MCP budget](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts) across processes for a single agent, create the file once with `--init-budget` and use the same path for `--budget-file` in each process. Restarting does not renew the byte allowance.
 
 **Source checkout.** To check the remaining allowance without starting the server, run `proxy-workbench mcp-status --budget-status FILE` with an absolute path.
 
 **Source checkout.** For a fixed MCP job, add `--run-robots` to `--allow-run` and [save local rules](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules) for your service. Workbench reads them again on resume. This setting does not control an external browser.
+
+**Source checkout.** To [cancel the approved MCP run](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#cancel-the-approved-run), start the server with `--allow-run` and `--allow-cancel`. The client calls `cancel_run()` without a job ID. The same key needs permission to read and control that job.
 
 <a id="export"></a>
 
@@ -147,6 +157,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Source checkout.** Use `export-events --collect` to [keep local summaries](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#collect-summaries-on-disk) across interruptions without duplicating recent events. Summaries omit addresses. To [resume a saved queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resume-a-saved-queue), pass its cursor with the same input file.
 
 **Source checkout.** To save summaries for one collection in a [dedicated local folder](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#archive-reports-for-one-collection), run `export-events --archive DIR --collection ID --once`.
+
+**Source checkout.** Use [telegram-profile --batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#choose-a-saved-address) for a local list of up to 32 of your checked SOCKS5 addresses without passwords. Keep the page private. Its freshness label cannot revoke copied links.
 
 <a id="faq"></a>
 

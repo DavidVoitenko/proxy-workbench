@@ -6,6 +6,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Schedule personal WireGuard profiles on a single port from the CLI, including standalone Mac and Linux builds. Export reviewed per-client routes to PAC.
+- Resume interrupted Webshare transfers, honor provider maintenance delays, review replacement requests in Desktop and follow up on them locally. Open the corresponding private account from a Scrapoxy import conflict.
+- Read filtered API results faster, trace repeated interruptions in saved history, record one redacted HAR on request and cancel an explicitly authorized MCP job.
+- Choose a Telegram link from a local batch, handle native Windows power and network events, restore the tray after Explorer restarts and confirm a verified Windows installer after an encrypted backup.
+- Recover a guest service after an interrupted Proxmox upgrade, summarize profile gallery contributions and stage package manager catalogs in Actions.
+
 - Use an approved private WireGuard profile on a dedicated local port from the Python CLI on Linux or macOS. Review explicit DIRECT exceptions and bind UDP exports to checked IPv4 addresses.
 - Pause manual checks on correlated loss of connectivity, retain uncertain entries for recovery and review provider replacements offline. Linux Desktop can consume native system sleep and network events.
 - Revalidate unchanged saved matches using an ETag. Optionally retry a failed TCP connection to the same local listener before a signed request.

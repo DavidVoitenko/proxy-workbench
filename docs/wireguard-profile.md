@@ -56,7 +56,7 @@ python -m proxy_workbench.wireguard_profile --stdin < /local/wg-home.conf
 
 Чтобы отправить трафик одной программы через свой профиль без смены
 маршрутов всей системы, используйте [wireguard-port](wireguard-port.md).
-Команда доступна в пакете Python на Linux и macOS. Установите закреплённое
+Команда доступна через CLI из пакета Python или приложения на Linux и macOS. Установите закреплённое
 ядро Mihomo. Проверьте конфигурацию и выберите точный адрес своего сервиса
 в пределах `AllowedIPs`.
 
@@ -73,6 +73,9 @@ proxy-workbench wireguard-port --data ./data --conf ./private/home.conf \
 Работает только TCP к выбранным адресам IPv4. Настройки DNS профиля не
 применяются. Проверка готовности порта не подтверждает доставку.
 Можно [указать несколько файлов или порты остановленных групп](wireguard-port.md#use-several-profiles-or-existing-group-ports).
+Чтобы сохранить один порт, задайте [расписание](wireguard-port.md#switch-profiles-on-one-port)
+с отдельным `--at ЧЧ:ММ` в UTC для каждого файла. При смене профиля
+переподключите клиентов с долгоживущими соединениями. Таймер не продлевается.
 
 ## Временный WireGuard в Desktop Linux
 

@@ -52,6 +52,12 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Switch WireGuard profiles on one port](wireguard-port.md#switch-profiles-on-one-port) or [review client routes before exporting a PAC](route-policy.md#export-client-routes-to-a-local-pac).
+- [Resume Webshare](provider-adapters.md#resume-an-interrupted-webshare-list), [review replacements in Desktop](provider-replacement.md#review-in-desktop), [follow submitted requests](provider-replacement.md#follow-up-on-submitted-requests) and [resolve migration differences](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list).
+- [Read filtered pages](api.md#page-through-a-filtered-result-list), [review service recovery](target-health.md#follow-one-address-through-earlier-jobs), [record one private HAR](owner-fetch.md#record-one-private-har) or [cancel an approved MCP run](mcp-status.md#cancel-the-approved-run).
+- [Choose a saved Telegram address](telegram-profile.md#choose-a-saved-address), [recover a tray icon](platform-tray.md#windows-explorer-restarts), [handle network changes](vpn-wake.md#events-and-limits) or [prepare a Windows update](update-preflight.md#open-setup-from-windows-desktop).
+- [Recover an interrupted LXC update](proxmox.md#если-обновление-прервалось), [review a gallery contribution](profile-gallery.md#сравнить-две-ревизии-в-отдельной-галерее) or [check catalogs in Actions](package-managers.md#check-the-catalog-trees-from-actions).
+
 - [Run dedicated WireGuard ports](wireguard-port.md#use-several-profiles-or-existing-group-ports), [use measured UDP exports](vpn-devices.md#separate-measured-exports) or [review direct site exceptions](country-routes.ru.md#как-подключаться-к-своим-сайтам-напрямую).
 - [Resume personal checks after an outage](personal.md#continue-an-interrupted-manual-check), [review replacement candidates](provider-replacement.md#run-the-preview) or [poll saved matches conditionally](api.md#read-saved-private-matches).
 - [Check the local server core](device-bundle.md#create-a-snapshot-from-the-installed-server-core), [fetch signed Desktop files from mirrors](update-mirrors.md#fetch-and-check-a-release) or [check Authenticode](update-preflight.md#verify-a-windows-installer).

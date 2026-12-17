@@ -34,7 +34,7 @@ proxy-workbench
 
 **Рабочая ветка.** В «Как это работает → Уведомления о версиях» можно включить [проверку локального подписанного каталога](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#signed-catalog-notifications) раз в сутки. После проверки локального каталога можно нажать **Скачать и проверить**. Сверьте версию, размер и имя файла. Для проверки происхождения нужен настроенный GitHub CLI (`gh`). Установщик сохраняется в `updates/`, запускать его надо отдельно. В подписанной версии для Mac выберите [Проверить подпись macOS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-macos-disk-image) для файла DMG. Может потребоваться связь с Apple.
 
-**Рабочая ветка.** Для подписанного приложения Windows доступна отдельная [проверка Authenticode](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-windows-installer). В CLI можно [получить выпуск с подтверждённого зеркала](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-and-check-a-release). Установщик не запускается.
+**Рабочая ветка.** В установленной подписанной сборке Windows проверьте [Authenticode](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-windows-installer) и [подготовьте обновление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#open-setup-from-windows-desktop). Закройте другие программы, записывающие данные, и сохраните пароль восстановления. Desktop завершит работу, проверит зашифрованную копию и отдельно запросит согласие на открытие установщика. В переносимой версии этот путь недоступен. Команда [загрузки с зеркала](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-and-check-a-release) только сохраняет файлы.
 
 <a id="check"></a>
 
@@ -73,9 +73,13 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** Если несколько личных прокси подряд перестали отвечать, проверьте сеть и [продолжите незавершённые проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.ru.md#как-продолжить-прерванную-проверку). Чтобы оценить устойчивые отказы, запустите [предпросмотр возможных замен](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#run-the-preview) без обращения к поставщику.
 
+**Рабочая ветка.** После обрыва [возобновите Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list), когда провайдер разрешит следующий запрос. В «Моих прокси» [просмотрите кандидатов на замену](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#review-in-desktop) и [сверьте уже поданную заявку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-on-submitted-requests). Просмотр не отправляет заявку провайдеру. Из [сверки Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#сверка-и-повторный-перенос) можно выбрать сохранённый доступ для ручной смены пароля.
+
 **Рабочая ветка.** Для порта устройства теперь можно выбрать несколько [доверенных сетей](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes). Автоматический возврат разрешите только в нужных сетях. Ручная остановка остаётся в силе.
 
 **Рабочая ветка.** При [продолжении проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline) сохраняйте прежние параметры. Полностью обработанные источники пропускаются. Для [переноса одной привязки Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#schedule-one-approved-move) проверьте снимок и подтвердите конкретный адрес.
+
+**Рабочая ветка.** Разберите [обрывы и восстановление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#follow-one-address-through-earlier-jobs) командой `service-evidence --data ./data --item 1 --recovery`. Укажите номер нужной строки. Наблюдений на одном пути недостаточно для подтверждения сбоя сервиса.
 
 <a id="gateway"></a>
 
@@ -93,7 +97,9 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** Для [одной доверенной команды CI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command) выберите остановленную группу. Укажите разрешённые имена, лимит байтов и время работы. Команда `allowlist-from-usage run` применяет эти ограничения к трафику через временный порт. По умолчанию правила не охватывают прямые подключения. В Linux для доверенного задания с HTTPS включите [изоляцию процессов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-private-networking-on-linux) и [проверку адресов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) флагами `--strict-linux --public-dns`. В этом режиме обычный HTTP отклоняется.
 
-**Рабочая ветка.** Чтобы направить одну программу через свой WireGuard, используйте [отдельный порт](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#use-several-profiles-or-existing-group-ports) из пакета Python на Linux или macOS. Укажите точные разрешённые назначения. Клиент подключается с временным паролем к 127.0.0.1. Системные маршруты остаются прежними.
+**Рабочая ветка.** Для одной программы в Linux или macOS откройте [отдельный порт WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#use-several-profiles-or-existing-group-ports) через CLI приложения или пакета Python. Подтвердите точные назначения и подключитесь к 127.0.0.1 с временным паролем. Для [смены профилей на одном порту](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#switch-profiles-on-one-port) укажите время начала в UTC для каждого файла. После смены переподключите клиентов с долгоживущими соединениями. Системные маршруты сохраняются.
+
+**Рабочая ветка.** Для одного клиента с поддержкой PAC [проверьте назначение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#export-client-routes-to-a-local-pac) и подтвердите каждый прямой маршрут, включая [локальные устройства](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#create-and-move-a-local-device-list). Блокировка зависит от настроек клиента и свободного 127.0.0.1:9. Перед остановкой группы отключите PAC.
 
 **Рабочая ветка.** В [DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-one-selection-for-the-gateway-and-mihomo) один замер выбирает сервер DoT или DoH для профиля Mihomo и [личного порта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resolve-the-personal-proxy-over-dot-or-doh). Для каждой программы подтвердите использование выбранного сервера отдельно.
 
@@ -122,11 +128,15 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **Рабочая ветка.** При повторном запросе той же выборки передайте прежний `ETag` в `If-None-Match`. При ответе 304 сохраните данные первого ответа. Для своего сервиса можно [разрешить повторное подключение к локальному шлюзу](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#optional-connection-retries) до отправки запроса.
 
+**Рабочая ветка.** При [чтении результатов по страницам](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list) сохраняйте фильтры между запросами. Для своего сервиса можно [получить обезличенный HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-one-private-har) с отдельным согласием при запуске и в самом запросе.
+
 **Рабочая ветка.** Чтобы несколько процессов одного агента расходовали [общий лимит MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts), создайте файл один раз через `--init-budget` и передавайте тот же путь в `--budget-file`. Перезапуск не восстанавливает запас байтов.
 
 **Рабочая ветка.** Для проверки остатка без запуска сервера используйте `proxy-workbench mcp-status --budget-status FILE` с абсолютным путём к файлу.
 
 **Рабочая ветка.** Для фиксированного задания MCP добавьте `--run-robots` к `--allow-run` и [сохраните локальные правила](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules) своего сервиса. При возобновлении программа перечитает их. Действия стороннего браузера остаются вне этого режима.
+
+**Рабочая ветка.** Чтобы [отменить согласованное задание MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#cancel-the-approved-run), запустите сервер с `--allow-run` и `--allow-cancel`. Клиент вызывает `cancel_run()` без номера задания. У того же ключа должны быть права чтения и управления заданием.
 
 <a id="export"></a>
 
@@ -147,6 +157,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Рабочая ветка.** Чтобы после сбоя сохранить [сводки выдачи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#collect-summaries-on-disk) без повторов, используйте `export-events --collect`. Сводки не содержат самих адресов. [Постраничное чтение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resume-a-saved-queue) продолжает работу с тем же файлом по курсору.
 
 **Рабочая ветка.** Чтобы сохранить сводки по одной коллекции в [отдельную локальную папку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#archive-reports-for-one-collection), используйте `export-events --archive DIR --collection ID --once`.
+
+**Рабочая ветка.** Используйте [telegram-profile --batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#choose-a-saved-address), чтобы получить локальную страницу для 1–32 своих проверенных адресов SOCKS5 без паролей. Храните её в закрытой папке. Истечение срока актуальности не отзывает скопированные ссылки.
 
 <a id="faq"></a>
 

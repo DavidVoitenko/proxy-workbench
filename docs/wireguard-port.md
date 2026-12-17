@@ -7,9 +7,12 @@ outbound](https://wiki.metacubex.one/en/config/proxies/wg/). It creates
 no system tunnel, default route, DNS server, control port or LAN listener.
 Other applications keep their usual network settings.
 
-Use the Python package or a source checkout on Linux or macOS under an
-ordinary login. A Python interpreter is needed for the separate supervisor.
-The standalone desktop executable cannot launch this command. First
+Run the CLI as an ordinary user on Linux or macOS. You can use the Python
+package, a source checkout or the standalone executable. Replace
+`proxy-workbench` below with the path to the executable. On macOS, use
+`"/Applications/Proxy Workbench.app/Contents/MacOS/Proxy Workbench"`.
+On Linux, use the [portable image](portable.md) with its own data directory.
+The standalone executable also runs the supervisor. First
 [install the pinned external core](vpn-distribution.md) in the data
 directory. Workbench never downloads a core during a port launch.
 
@@ -88,6 +91,35 @@ confirmation and watches it while running. Any change stops the launch.
 The command leaves the saved group file untouched. It never uses the
 group's normal proxy pool as a fallback.
 
+## Switch profiles on one port
+
+For a daily schedule, pair each of two to eight reviewed files with one
+`--at HH:MM` or `--at HH:MM:SS` time in strictly increasing UTC order.
+Use one port (or one stopped group) for the entire schedule. The last
+profile carries over midnight until the next start. The command chooses
+the active profile immediately. The lifetime still ends after `--seconds`
+(up to 86,400) and a new launch requires confirmation.
+
+```sh
+proxy-workbench wireguard-port --data ./data \
+  --conf ./private/day.conf --at 08:00 \
+  --conf ./private/night.conf --at 18:30 \
+  --port 8181 --allow files.example.test=10.77.33.2:443 --seconds 3600
+```
+
+Check `starts_utc`, the one-based `current` file number and all destinations
+in the command you entered. Repeat the command with `--confirm REVIEW` from
+that preview, then enter a new port password. A `switched` event identifies
+the newly selected file. Reconnect long-lived clients if they must move
+immediately. A selection does not prove that the service is reachable.
+If the program cannot verify the selection, it stops the launch.
+
+Only scheduled runs use a [local Unix control socket](https://wiki.metacubex.one/en/config/general/)
+in a private directory. The supervisor checks the running process and the
+[profile selection](https://wiki.metacubex.one/en/api/). The socket has
+no separate password. Use this mode only on an account whose other
+processes you trust. No TCP control port is opened.
+
 ## Limits and failure handling
 
 - Only TCP and IPv4 destinations are supported. Each launch allows up
@@ -107,7 +139,7 @@ group's normal proxy pool as a fallback.
   port and verify the child has exited before attempting another start.
 - This controls applications configured to use the listener. It cannot
   stop independent connections by another program, enforce a system
-  firewall or switch between peers on a schedule.
+  firewall or force a client to reopen existing connections.
 
 ## Verification scope
 
@@ -119,8 +151,16 @@ peer disappeared, a local test server at the same destination received
 no direct connection. The client had no new kernel tunnel or default
 route. The port closed on normal exit and forced CLI termination. A
 second exercise started two ports and changed one configuration file.
-Both listeners stopped.
+Both listeners stopped. With the Linux ARM64 AppImage in extraction mode,
+the same three requests reached the peer. The listener closed on timeout
+and when the outer AppImage process was killed. Editing either file
+stopped both ports. These checks used an isolated guest with no external
+network adapter.
 
-In a macOS ARM64 sandbox with outbound network access denied, the CLI
-verified ownership, refused an unauthenticated request and closed on
-expiry. No live peer or external service was used on the Mac.
+On macOS ARM64 the Python CLI and the bundled application both reached a
+non-forwarding WireGuard peer over loopback. HTTP by numeric address and
+pinned name and SOCKS5 returned the expected local marker. The listener
+refused unauthenticated access and closed on exit. A second run with two
+peers received distinct markers before and after the scheduled change on
+the same port. External access was denied during both runs. These are
+per-application checks. They do not establish device-wide VPN coverage.
