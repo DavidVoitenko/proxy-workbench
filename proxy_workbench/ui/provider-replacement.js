@@ -4,6 +4,8 @@
     locate:['Find synced entry', 'Найти запись после синхронизации'],
     recheck:['Review matched entry', 'Проверить сохранённую пару'],
     openChecks:['Select in My proxies', 'Выделить в «Моих прокси»'],
+    confirmed:['Webshare confirmed this IP and port for the request. Check the entry on all affected profiles.',
+      'Webshare подтвердил IP и порт по этой заявке. Проверьте запись на всех затронутых профилях.'],
     suggestion:['One entry changed in a complete Webshare sync. This is a local suggestion. Webshare has not confirmed the pair.',
       'При полной синхронизации Webshare изменилась одна запись. Это местное предположение. Webshare не подтвердил пару.'],
     noSuggestion:['No single change could be linked to this request. Only match manually if you verified the exact pair with Webshare.',
@@ -80,16 +82,18 @@
       const identifier = address ? (row.item == null ? '—' : address(row.item)) : row.code;
       const line = node('tr', '', node('td', 'mono', identifier), node('td', '', utc(row.recorded_at)),
         node('td', '', label('follow.' + row.state)), node('td', '', label('reason.' + row.reason)));
+      if (row.webshare_state) line.lastElementChild.append(node('p', 'hint', 'Webshare · ' + row.webshare_state));
       if (row.receipt) {
         line.lastElementChild.append(node('p', 'hint', label('matchReceipt', {
           matched:utc(row.receipt.matched_at), sync:utc(row.receipt.last_sync)})));
       }
       if (!address) {
         const actions = node('td');
-        if (row.state === 'missing' && report.source === 'webshare') {
+        const canMatch = row.state === 'missing' && (!row.webshare_state || row.webshare_state === 'completed');
+        if (canMatch && report.source === 'webshare') {
           actions.append(button(row.receipt ? 'recheck' : 'locate', () => openMatch(row.code, true)));
         }
-        if (row.state === 'missing' && !row.receipt) {
+        if (canMatch && !row.receipt) {
           actions.append(button('matchOpen', () => openMatch(row.code)));
         }
         line.append(node('td', '', String(row.failures)),
@@ -125,7 +129,7 @@
       const {id, revision, proxy} = entry;
       if (locate) {
         result.append(node('strong', 'mono', label('matchOption', {proxy, revision})));
-        if (report.state !== 'operator_matched') result.append(hint('suggestion'));
+        if (report.state !== 'operator_matched') result.append(hint(report.provider_confirmed ? 'confirmed' : 'suggestion'));
       }
       result.append(node('p', '', label('matchDelta', {...report, sync:utc(report.last_sync)})),
         hint(report.identity === 'retained' ? 'matchRetained' : 'matchNew'));

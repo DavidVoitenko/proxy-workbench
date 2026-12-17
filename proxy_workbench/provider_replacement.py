@@ -1,4 +1,4 @@
-"""Review static entries locally or explicitly request one Webshare dry run."""
+"""Review static entries locally or explicitly approve a single Webshare operation."""
 from __future__ import annotations
 
 import argparse
@@ -421,6 +421,11 @@ def _receipt(row):
                 last_sync=row['last_sync'], check_at_match='fresh_pass')
 
 
+def _webshare_job(conn, review):
+    if _has_ledger(conn, 'provider_webshare_job'):
+        return conn.execute('SELECT * FROM provider_webshare_job WHERE review=?', (review,)).fetchone()
+
+
 def _follow_up(conn, p, now, *, archive=False):
     # The original policy can outlive its period, controls and static entries.
     # Its historical allowance is still governed by the same ledger rules.
@@ -432,6 +437,11 @@ def _follow_up(conn, p, now, *, archive=False):
         contexts = {row['review']: row for row in conn.execute(
             'SELECT c.* FROM provider_replacement_context c JOIN provider_replacement d USING(review) '
             'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start']))}
+    jobs = {}
+    if submitted and p['source'] == 'webshare' and _has_ledger(conn, 'provider_webshare_job'):
+        jobs = dict(conn.execute(
+            'SELECT j.review,j.state FROM provider_webshare_job j JOIN provider_replacement d USING(review) '
+            'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start'])))
     receipts = {}
     if submitted and _has_ledger(conn, 'provider_replacement_receipt'):
         receipts = {row['review']: _receipt(row) for row in conn.execute(
@@ -466,8 +476,12 @@ def _follow_up(conn, p, now, *, archive=False):
                        first_at=decision['first_at'], last_at=decision['last_at'])
         else:
             row['item'] = item
+        job = jobs.get(decision['review'])
+        if job:
+            row['webshare_state'] = job
         if decision['review'] in receipts:
             row['receipt'] = receipts[decision['review']]
+            row['receipt']['provider_confirmed'] = job == 'completed'
         rows.append(row)
         counts[state] += 1
     used = p['prior_used'] + len(submitted)
@@ -625,6 +639,11 @@ def _reconcile(data, request, revision, *, suggested=False, entries=None):
         entry = request['replacement']
         new, summary, inventory = _candidate(conn, source, entry, decision, context, now,
                                              change=change, matched=bool(receipt))
+        job = _webshare_job(conn, review)
+        if job:
+            _require(job['state'] == 'completed', 'submission_unconfirmed')
+            endpoint = next(personal._records(conn, access_ids=[entry['id']]))['proxy']
+            _require(job['new_endpoint'] == _digest([new, urlsplit(endpoint).port]), 'identity_conflict')
         if not receipt and _has_ledger(conn, 'provider_replacement_receipt'):
             _require(not conn.execute('SELECT 1 FROM provider_replacement_receipt '
                                       'WHERE review=? OR address_key=? OR entry_key=?',
@@ -635,7 +654,7 @@ def _reconcile(data, request, revision, *, suggested=False, entries=None):
             after = max(after, _receipt(receipt)['matched_at'])
         evidence = _passing_evidence(conn, entry, after, json.loads(context['failed_profiles']), now)
         report = dict(schema='provider-replacement-reconciliation/1', source=source, code=code,
-                      provider_changes=0, provider_confirmed=False, dry_run=revision is None,
+                      provider_changes=0, provider_confirmed=bool(job), dry_run=revision is None,
                       generated_at=now, recorded_at=decision['recorded_at'], original='missing',
                       replacement='fresh_pass' if evidence else 'unverified', **summary, **position)
         if receipt:
@@ -663,6 +682,21 @@ def _refused_series(row, events):
     return series if all(e.status in ('proxy_error', 'connect_refused') for e in series) else []
 
 
+def _record(conn, p, report, keys, prior, samples, now, record, item, revision):
+    _require(report['revision'] == revision, 'revision_conflict')
+    _require(1 <= item <= len(report['rows']), 'invalid_item')
+    row = report['rows'][item - 1]
+    _require(row['state'] == 'review', 'not_eligible')
+    key = keys[p['static'][item - 1]['id']]
+    conn.execute(_LEDGER)
+    conn.execute('INSERT INTO provider_replacement VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                 (p['source'], p['period_start'], p['period_end'], p['limit'], p['prior_used'],
+                  json.dumps(sorted(prior)), key, record, now, revision,
+                  row['failures'], row['first_at'], row['last_at']))
+    if record == 'submitted':
+        _remember(conn, p, p['static'][item - 1], revision, row, samples)
+
+
 def _run(data, p, *, record=None, item=None, revision=None, follow_up=False, desktop_view=False):
     with _index(data, write=bool(record)) as conn:
         now = time.time()
@@ -670,18 +704,7 @@ def _run(data, p, *, record=None, item=None, revision=None, follow_up=False, des
             return _follow_up(conn, p, now)
         report, keys, prior, samples = _plan(conn, p, now)
         if record:
-            _require(report['revision'] == revision, 'revision_conflict')
-            _require(1 <= item <= len(report['rows']), 'invalid_item')
-            row = report['rows'][item - 1]
-            _require(row['state'] == 'review', 'not_eligible')
-            key = keys[p['static'][item - 1]['id']]
-            conn.execute(_LEDGER)
-            conn.execute('INSERT INTO provider_replacement VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                         (p['source'], p['period_start'], p['period_end'], p['limit'], p['prior_used'],
-                          json.dumps(sorted(prior)), key, record, now, revision,
-                          row['failures'], row['first_at'], row['last_at']))
-            if record == 'submitted':
-                _remember(conn, p, p['static'][item - 1], revision, row, samples)
+            _record(conn, p, report, keys, prior, samples, now, record, item, revision)
             report, _, _, samples = _plan(conn, p, now)
             report['recorded'] = dict(item=item, decision=record)
             if record == 'submitted':
@@ -778,7 +801,13 @@ def _parser():
     mode.add_argument('--dry-run', action='store_true', help='read-only preview (default)')
     mode.add_argument('--webshare-preview', action='append_const', const=True,
                       help='approve one online dry run for this Webshare plan, item and revision')
-    parser.add_argument('--plan-id', action='append', help='Webshare plan number for --webshare-preview only')
+    mode.add_argument('--webshare-prepare', action='append_const', const=True,
+                      help='check the included quota and prepare an approval after a validated Webshare dry run')
+    mode.add_argument('--webshare-submit', action='append', metavar='APPROVAL',
+                      help='irreversibly replace one failed IP using one included slot with this exact approval')
+    mode.add_argument('--webshare-status', action='append', metavar='CODE',
+                      help='check a recorded Webshare submission by local code without resubmitting')
+    parser.add_argument('--plan-id', action='append', help='Webshare plan number for preview, preparation or submission')
     mode.add_argument('--follow-up', action='store_true', help='compare logged submissions with the local synced list')
     mode.add_argument('--record', action='append', choices=('submitted', 'kept'), help='local decision only')
     parser.add_argument('--item', action='append', type=int, help='one-based position in the static list')
@@ -790,18 +819,22 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id',
+                     'webshare_prepare', 'webshare_submit', 'webshare_status',
                      'archive', 'reconcile', 'confirm_replacement'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
                 setattr(args, name, values[0])
-        selection = bool(args.record or args.webshare_preview)
+        online = bool(args.webshare_preview or args.webshare_prepare or args.webshare_submit is not None)
+        selection = bool(args.record or online)
         _require(selection == (args.item is not None) and (not args.confirm_replacement or args.reconcile)
                  and bool(selection or args.confirm_replacement) == (args.revision is not None)
                  and (args.revision is None or re.fullmatch('[a-f0-9]{64}', args.revision))
-                 and bool(args.webshare_preview) == (args.plan_id is not None), 'invalid_arguments')
+                 and (args.webshare_submit is None or re.fullmatch('[a-f0-9]{64}', args.webshare_submit))
+                 and (args.webshare_status is None or re.fullmatch('[a-f0-9]{12}', args.webshare_status))
+                 and online == (args.plan_id is not None), 'invalid_arguments')
         history_mode = bool(args.list_periods or args.archive)
-        _require(bool(history_mode or args.reconcile) == (args.policy is None), 'invalid_arguments')
+        _require(bool(history_mode or args.reconcile or args.webshare_status) == (args.policy is None), 'invalid_arguments')
         if args.reconcile:
             result = _reconcile(args.data, _private_json(args.reconcile), args.revision)
         elif history_mode:
@@ -809,11 +842,17 @@ def main(argv=None):
                 source, start, end = args.archive
                 _require(source in provider_sync.LABELS and _valid_period(start, end), 'invalid_arguments')
             result = _archive(args.data, tuple(args.archive) if args.archive else None)
-        elif args.webshare_preview:
+        elif args.webshare_status:
             from . import provider_replacement_webshare
+            result = provider_replacement_webshare.status(args.data, args.webshare_status)
+        elif online:
+            from . import provider_replacement_webshare as webshare
             plan_id = _plan_id(args.plan_id, 'invalid_arguments')
-            result = provider_replacement_webshare.preview(args.data, args.policy, plan_id,
-                                                           args.item, args.revision)
+            if args.webshare_preview:
+                result = webshare.preview(args.data, args.policy, plan_id, args.item, args.revision)
+            else:
+                result = webshare.prepare_or_submit(args.data, args.policy, plan_id, args.item,
+                                                     args.revision, args.webshare_submit)
         else:
             result = _run(args.data, _policy(args.policy), record=args.record, item=args.item,
                           revision=args.revision, follow_up=args.follow_up)
