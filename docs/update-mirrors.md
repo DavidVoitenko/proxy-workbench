@@ -82,8 +82,9 @@ Use the same data folder for both launches. Keep other database writers stopped.
    staging command below with the original digest to diagnose or retry.
 4. After `update_staged`, reopen Desktop yourself. Choose **Check catalog**,
    compare the release again and choose **Verify local package**. Confirm the
-   native signature check separately. The platform restrictions below still
-   apply. A cache check grants no permission to install or open the package.
+   native signature check separately. On macOS you can then
+   [check GitHub once](#check-github-once-on-macos) without enabling daily
+   GitHub checks. A cache check grants no permission to install or open the package.
 
 For a cache from an older CLI without the saved digest, use the next command
 with your independent record. Never derive a replacement digest from a
@@ -125,9 +126,10 @@ signature check. Staging neither verifies GitHub attestations nor creates a
 backup or grants permission to run the installer.
 
 - On macOS, [Back up and open DMG](update-preflight.md#open-a-dmg-from-macos-desktop)
-  still requires the signed app and a matching live GitHub catalog check in this
-  session. Enable daily GitHub checks separately if desired. A local catalog
-  alone allows verification only.
+  requires the signed app and a matching live GitHub check in this session.
+  Use [Check GitHub once](#check-github-once-on-macos) with the Desktop
+  cache or enable [daily GitHub checks](update-preflight.md#daily-github-checks)
+  separately. A local catalog alone allows verification only.
 - On Windows, [Prepare Windows update](update-preflight.md#open-setup-from-windows-desktop)
   requires a signed app and setup with matching certificates. Unsigned releases
   cannot proceed.
@@ -138,6 +140,38 @@ It rechecks both sources and any existing destination files, adds missing files
 and never overwrites a different copy. If the destination already contains an
 older catalog, check it and keep it separately before retrying. Never open
 temporary files or continue with a failed check.
+
+## Check GitHub once on macOS
+
+Keep the private Desktop cache and the staged files in place. In the signed,
+installed Mac app, leave daily GitHub catalog checks off. After **Check catalog**
+and **Verify local package**, compare the release details and confirm
+**Verify macOS signature**. Apple may be contacted for this check.
+
+1. If the staged catalog matches the saved SHA-256 for the highest release
+   in the Desktop cache and the GitHub check is due, a separate macOS prompt
+   shows the version and catalog SHA-256. Compare them with your independent
+   record. **Cancel** keeps the DMG closed and sends nothing to GitHub.
+2. **Check GitHub once** requests only the latest release metadata from the
+   GitHub API. GitHub sees the requesting IP and the public repository request.
+   Desktop checks the release tag, uploader, checksum index, catalog digest
+   and every signed package digest against the publication. It reuses the
+   local catalog and DMG. It does not download either file again or change
+   your daily preferences.
+3. On a match, choose [Back up and open DMG](update-preflight.md#open-a-dmg-from-macos-desktop).
+   Keep the previous app and save the recovery details. Desktop rechecks
+   the pinned local release after shutdown and requires separate confirmation
+   before opening the image. Verify and copy the app manually. Launch it
+   with the same data folder and [check the running version and publisher](update-preflight.md#check-the-running-app-after-an-update).
+   If installation failed, keep the backup and follow the
+   [recovery plan](update-preflight.md#recovery-plan).
+
+The one-time and daily GitHub catalog checks share one attempt per 24 hours,
+including failed attempts. Restarting Desktop, changing the catalog source
+or waiting 24 hours ends the permission to proceed. Rechecking the signature
+cannot extend it. If the prompt is missing, check the cache location,
+saved digest and last GitHub attempt. For a mismatch or an unpublished
+catalog, leave the image closed and consult the publisher.
 
 ## Preview for a manual installation
 

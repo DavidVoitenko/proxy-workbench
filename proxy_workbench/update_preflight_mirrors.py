@@ -260,6 +260,29 @@ def _require_history(version, state_path):
         raise check.Refusal('catalog_rollback')
 
 
+def staged_digest(data, version):
+    """Recognize the latest private Desktop mirror pin without touching any live database."""
+    from . import desktop_updates as updates
+
+    try:
+        cache, data, _, _ = _trusted_paths(_desktop_cache(), data)
+        if _highest(cache) != version:
+            return None
+        _require_history(version, dist._local(data / updates.STATE_NAME))
+        with dist._read(cache / ('v' + version) / _PIN) as (stream, _):
+            pin = stream.read(65).decode('ascii')
+        name = _request(version, pin)
+        folder = dist._local(data / updates.DIRECTORY)
+        dist._safe(folder.lstat(), directory=True)
+        dist._safe((folder / name).lstat())
+        dist._safe((folder / _CATALOG).lstat())
+        check._read_pointer(folder / _CATALOG, expected_sha256=pin)
+        return pin
+    except (OSError, ValueError, VpnError, check.Refusal, desktop.UpdateError):
+        # A normal local signature check is still available without a mirror.
+        return None
+
+
 def _inspect_cache(data):
     """Check only files for the running host. Never inspect a live database."""
     from . import desktop_updates as updates
