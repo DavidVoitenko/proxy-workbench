@@ -66,12 +66,12 @@
     }
     return row;
   }
+  const exitName = n => n === 'home' ? portText('home') : portText('exit') + ' #' + n;
+  const assignments = (port, exits) => port.networks.map((index, i) => '#' + (index + 1) + ' → ' + exitName(exits[i]));
   function networkExits(state, description, updateResume) {
     const port = state.port;
-    const name = n => n === 'home' ? portText('home') : portText('exit') + ' #' + n;
-    const pair = (index, n) => '#' + (index + 1) + ' → ' + name(n);
     if (port.routes?.length) {
-      content.append(hint(port.networks.map((index, i) => pair(index, port.routes[i])).join(' · ')));
+      content.append(hint(assignments(port, port.routes).join(' · ')));
       if (port.routes.includes('home')) content.append(hint(portText('homeHint')));
       return;
     }
@@ -86,18 +86,18 @@
       const current = index === port.rule;
       if (!current) field.add(new Option(portText('routeChoose'), ''));
       for (const entry of port.exits) {
-        field.add(new Option(name(entry.number) + ' · 127.0.0.1:' + entry.port, String(entry.number)));
+        field.add(new Option(exitName(entry.number) + ' · 127.0.0.1:' + entry.port, String(entry.number)));
       }
-      field.add(new Option(name('home'), 'home'));
+      field.add(new Option(exitName('home'), 'home'));
       field.disabled = current;
       if (current) field.value = String(port.exit);
       group.append(node('label', '', '#' + (index + 1) + ' ', field));
-      if (current) group.append(node('label', '', pauseHere, ' #' + (index + 1) + ' ' + name('home')));
+      if (current) group.append(node('label', '', pauseHere, ' #' + (index + 1) + ' ' + exitName('home')));
       return field;
     });
     const apply = button(portText('route'), () => {
       const exits = selectors.map(field => field.value === 'home' ? 'home' : Number(field.value));
-      const pairs = port.networks.map((index, i) => pair(index, exits[i]));
+      const pairs = assignments(port, exits);
       const prompt = exits.includes('home')
         ? [portText('homeConfirm'), portText('homeHint'), '127.0.0.1:' + port.number]
         : [portText('routeConfirm'), description];
@@ -132,7 +132,7 @@
     else if (port.exit) parts.push(portText('exit') + ' #' + port.exit);
     if (port.remaining !== null) {
       if (port.networks?.length && !port.routes?.length) parts.push(list('available', port.networks));
-      if (port.returns?.length) parts.push(list('returns', port.returns));
+      if (port.auto && port.returns?.length) parts.push(list('returns', port.returns));
       parts.push(port.paused || port.phone ? t('sched.paused') : t('sched.enabled'));
       parts.push(portText(port.auto ? 'auto' : 'manual'));
       if (port.remaining > 0) parts.push(t('duration.minutes', {count: Math.ceil(port.remaining / 60)}));
@@ -188,8 +188,25 @@
       updateResume();
       row.append(resume);
     }
+    if (port.auto || port.suspended) {
+      const label = t(port.suspended ? 'sched.resume' : 'sched.pause');
+      const control = button(label, () => {
+        const prompt = port.suspended
+          ? [portText('resumeSetConfirm'), description, list('returns', port.returns)]
+          : [portText('title') + ' · ' + label + '?', '127.0.0.1:' + port.number, portText('manual')];
+        if (port.suspended && port.routes?.length) prompt.push(...assignments(port, port.routes));
+        if (window.confirm(prompt.join('\n'))) {
+          request(port.suspended
+            ? {action:'continue-port', confirm:true, revision:state.revision}
+            : {action:'suspend-port', confirm:true, revocation:port.revocation});
+        }
+      });
+      control.disabled = port.suspended && !port.can_continue;
+      row.append(control);
+    }
     if (port.revocation) row.append(action('revoke'));
     content.append(row);
+    if (port.suspended) content.append(hint(t('sched.resume') + ' · ' + list('returns', port.returns)));
     if (port.can_limit) content.append(hint(portText('exitHint')));
     networkExits(state, description, selected => {
       hasHome = selected;

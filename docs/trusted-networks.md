@@ -70,6 +70,29 @@ stop remains in effect. Forgetting any selected rule, withdrawing consent or the
 hour ending permanently pauses admission for this session. Closing the
 gateway ends the restriction. No consent transfers to a replacement port.
 
+### Temporarily pause the port and automatic return
+
+In **Trusted networks → Personal gateway**, use **Pause** after you have
+authorized automatic return. Confirm the port number. This interrupts
+traffic and suspends automatic return and exit switching. The observer
+can keep running with the panel closed. Sleep, signing in to Wi-Fi and
+returning to a selected network cannot lift this pause.
+
+To continue, return to a network selected for **automatic return**. Check
+the connection and use **Refresh**. If necessary restart the watcher or
+confirm connectivity again on Mac or Windows. Select **Resume** and
+confirm the port and return rules. Desktop rereads a live connection. A
+file observer must supply a higher sequence number and a reading taken
+after the pause. A changed review requires a fresh confirmation.
+
+The gateway rechecks the device grant before accepting new connections.
+The same port, return networks, assigned exits, remaining traffic and
+original deadline still apply. A phone pause must be cleared separately.
+**Withdraw consent and pause**, forgetting a selected rule or reaching
+the deadline ends the option to resume. A missing or externally replaced
+policy detected during this session also cancels return, even if the
+original file is restored.
+
 ### Returning after sleep or a lost route
 
 When Desktop detects sleep, wake or a network change, it immediately

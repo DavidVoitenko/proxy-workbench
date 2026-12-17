@@ -14,7 +14,7 @@ import time
 from types import SimpleNamespace
 
 from . import db, geoip, jobrunner, jobs, maintenance, overlap, pipeline, proxytool as engine
-from . import quick_find
+from . import private_matches, quick_find
 from .http_outcomes import service_stop
 from .i18n import tr
 from .redirect_compare import write_new_file
@@ -75,10 +75,9 @@ def _policy(wb, job, *, desktop=False):
     # consume the recovery budget or change the approved row order.
     selected = {}
     membership = hashlib.sha256()
-    rows = wb.conn.execute("""
+    rows = wb.conn.execute(f"""
         SELECT j.item_id,j.endpoint_id,j.access_id,j.access_revision,e.canonical,m.origin,m.added_at,c.country,
-               EXISTS (SELECT 1 FROM accesses a WHERE a.endpoint_id=j.endpoint_id AND
-                       (a.mode IS NOT 'none' OR a.secret_ref IS NOT NULL OR a.access_revision IS NOT 1))
+               {quick_find._restricted_member_sql(wb.conn)}
         FROM job_item j LEFT JOIN endpoints e ON e.id=j.endpoint_id
         LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=?
         LEFT JOIN candidate_meta c ON c.proxy=e.canonical
@@ -150,13 +149,14 @@ def _results(wb, queues, plan, want):
     geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if flags['countries'] else None
     now = time.time()
 
-    def matches():
-        for queue in queues:
-            _, _, permitted = quick_find._selection(wb.conn, queue.collection_id, flags['protocol'], flags['countries'],
-                                                    geo, owned_only=True, finished_job=queue)
-            yield from quick_find._accepted(wb, queue, permitted, config, minimum, now)
-
-    items = heapq.nsmallest(want, matches(), key=lambda item: (not item['reused'], item['proxy']))
+    # Outside advance/finalization there is no enclosing writer. Keep job
+    # membership, observation IDs and each 64-row read in one snapshot there too.
+    wb.conn.execute('SAVEPOINT quick_find_results')
+    try:
+        accepted = private_matches.accepted(wb, queues[0], queues, config, minimum, now, geo, want)
+        items = heapq.nsmallest(want, accepted, key=lambda item: (not item['reused'], item['proxy']))
+    finally:
+        wb.conn.execute('RELEASE quick_find_results')
     at = time.time()
     if at < now:
         raise Refusal('plan_clock_changed')

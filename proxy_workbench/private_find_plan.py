@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 import time
+from typing import NamedTuple
 
 from . import apiv1, core, geoip, jobs, private_find_advance, proxytool as engine, quick_find
 from .source_assessment import Refusal
@@ -35,6 +36,35 @@ def _conflict():
 
 def _binding(call, token):
     return hashlib.sha256(_encoded([call.principal.key_id, token])).digest()
+
+
+class _MemberPage(NamedTuple):
+    # The boundary IDs are hashes. Never retain addresses or verdicts in a plan.
+    request: bytes
+    digest: bytes
+    total: int
+    excluded: dict
+    bounds: tuple | None
+    by_address: bool
+
+
+def _pending_page(service, conn, call, version):
+    """Reuse a pending preview only for the same key, request and pinned snapshot."""
+    if version is None:
+        return None
+    key = _binding(call, call.body)
+    now, tick = service.clock(), time.monotonic()
+    with service._lock:
+        for _, issued, expiry, deadline, stamp, page in reversed(service._private_find_plans.values()):
+            if (stamp == version and page and page.request == key and issued <= now < expiry
+                    and tick < deadline):
+                break
+        else:
+            return None
+    # BEGIN is deferred. Pin the snapshot before the second sample so a
+    # concurrent change cannot combine old counts with a newly read queue.
+    conn.execute('SELECT 1 FROM collections LIMIT 1').fetchone()
+    return page if service._progress_version.sample(service.db_path) == version else None
 
 
 def _members(wb, args, cap, deny, digest, deadline, *, geo=None, by_address=False, offset=0):
@@ -162,12 +192,21 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
     geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if args.countries else None
     # GeoIP can change outside SQLite. The ordered prefix reader also does
     # not apply a denylist, so use the full pass whenever rules are active.
-    simple = not offset and geo is None and not (deny and deny.rules)
-    if simple and previous is not None:
-        member_hash, total, excluded = previous
-        members, selected = quick_find._cached_candidates(wb.conn, args, args.countries, None, cap)
-        items = [jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1)
-                 for endpoint in members]
+    simple = geo is None and not (deny and deny.rules)
+    request = _binding(call, body)
+    if simple and previous is not None and previous.request == request:
+        member_hash, total, excluded = previous.digest, previous.total, previous.excluded.copy()
+        by_address = previous.by_address
+        items, selected = [], {}
+        if previous.bounds:
+            # The inclusive bounds already account for all prior queues and
+            # exclusions. Revalidate each member and bind the actual queue below.
+            members, selected = quick_find._cached_candidates(
+                wb.conn, args, args.countries, None, cap, bounds=previous.bounds, by_address=by_address)
+            items = [jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1)
+                     for endpoint in members]
+        if len(items) + sum(excluded.values()) != total or excluded.get('previous', 0) != offset:
+            raise _conflict()
     else:
         # Dense collections can stream the canonical index in queue order,
         # avoiding a full temporary sort. Keep sparse reads collection-first.
@@ -181,6 +220,7 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
         if by_address and total != size:
             # A dangling membership has no index entry. Rebuild the digest
             # with the original LEFT JOIN so it still counts as invalid.
+            by_address = False
             member_digest = hashlib.sha256()
             total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline,
                                                        geo=geo, offset=offset)
@@ -216,7 +256,8 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
     if not now <= wb.clock() < expires:
         raise _conflict()
-    summary = (member_hash, total, excluded.copy()) if simple else None
+    bounds = (items[0].endpoint_id, items[-1].endpoint_id) if items else None
+    summary = _MemberPage(request, member_hash, total, excluded.copy(), bounds, by_address) if simple else None
     return digest.digest(), dict(report, as_of=now, expires_at=expires), (
         (raw, config, minimum, total, items, selected), marker, spent), summary
 
@@ -233,7 +274,8 @@ def preview(service, call, args, cap):
         with closing(conn):
             conn.execute('BEGIN')
             wb = engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
-            digest, report, _, summary = _snapshot(wb, args, cap, call.body, call)
+            previous = _pending_page(service, conn, call, version)
+            digest, report, _, summary = _snapshot(wb, args, cap, call.body, call, previous=previous)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
