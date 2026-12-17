@@ -240,13 +240,18 @@ def desktop_package(data, encoded, country, public_key, *, install_digest=None):
                 digest=digest, countries=sorted(payload['countries']), **payload['countries'][code])
 
 
+def _install_lock(folder, *, blocking):
+    """Serialize release installation and publication of a reviewed DNS choice."""
+    lock = folder / '.install.lock'
+    if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
+        raise PresetError('unsafe_storage')
+    return exclusive_lock(lock, blocking=blocking)
+
+
 def _publish(data, raw, payload, public_key, now, *, updating=False):
     try:
         folder = _directory(data, create=True)
-        lock = folder / '.install.lock'
-        if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
-            raise PresetError('unsafe_storage')
-        with exclusive_lock(lock, blocking=not updating):
+        with _install_lock(folder, blocking=not updating):
             current = _latest(folder)
             if current is not None:
                 # An expired release still sets the revision floor.

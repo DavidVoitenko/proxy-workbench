@@ -1018,14 +1018,15 @@ def _parser():
     servers.add_argument('--ca-file', help='Local PEM trust anchors, required for dot and doh')
     servers.add_argument('--apply-to-clash', nargs=2, action='append', metavar=('INPUT', 'COPY'),
                          help='write a new Workbench Mihomo profile with the measured local winner')
-    servers.add_argument('--confirm-mihomo-ca-sha256', action='append', metavar='HEX',
-                         help='DoT/DoH export only: my Mihomo client already trusts this PEM file '
-                              '(SHA-256 of its exact bytes) and verifies the loopback IP')
     servers.add_argument('--save-client-pair', nargs=2, action='append', metavar=('INPUT', 'DIRECTORY'),
                          help='save one measured DoT/DoH selection for both Mihomo and a personal gateway')
-    servers.add_argument('--save-desktop-pair', nargs=2, action='append', metavar=('INPUT', 'DATA'),
-                         help='prepare a new dns-lab folder in existing Desktop data with the gateway '
-                              'selection, redacted source, public CA and a separate Mihomo profile')
+    for command in (servers, region):
+        command.add_argument('--confirm-mihomo-ca-sha256', action='append', metavar='HEX',
+                             help='DoT/DoH export only: my Mihomo client already trusts this PEM file '
+                                  '(SHA-256 of its exact bytes) and verifies the loopback IP')
+        command.add_argument('--save-desktop-pair', nargs=2, action='append', metavar=('INPUT', 'DATA'),
+                             help='prepare a new dns-lab folder in existing Desktop data with the gateway '
+                                  'selection, redacted source, public CA and a separate Mihomo profile')
     servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
                          help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
     for command in (servers, profile, region, export):
