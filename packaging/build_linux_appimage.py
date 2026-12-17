@@ -18,6 +18,7 @@ import tempfile
 
 import build_linux_portable as source
 from linux_portable import check_dependencies
+from verify_portable_linux import verify_gnome
 
 
 APP_RUN = b'''#!/bin/sh
@@ -91,15 +92,31 @@ def freezer_available(arch):
             and importlib.util.find_spec('PyInstaller') is not None)
 
 
-def frozen_appdir(path, stage, arch):
+def check_gnome_build():
+    if sys.platform != 'linux' or os.geteuid() == 0:
+        raise ValueError('build the GNOME AppImage as an ordinary Linux user')
+    if not shutil.which('glib-compile-schemas'):
+        raise ValueError('GNOME build requires glib-compile-schemas')
+    return verify_gnome()
+
+
+def frozen_appdir(path, stage, arch, *, gnome=False):
     """Freeze the checked Git snapshot, never the developer's checkout or profile."""
     if not freezer_available(arch):
         raise ValueError(f'build on {arch} Linux with PyInstaller available in the build interpreter')
+    if gnome:
+        check_gnome_build()
     payload = stage / 'source'
     receipt = source.build(payload)
     launcher = payload / 'packaging/linux_portable.py'
-    if 'def frozen_main(' not in launcher.read_text(encoding='utf-8'):
+    entry = launcher.read_bytes()
+    if b'def frozen_main(' not in entry:
         raise ValueError('Git HEAD lacks the self-contained AppImage launcher')
+    if gnome:
+        if entry.count(b'GNOME_FLAVOR = False') != 1 or b'--check-gnome' not in entry:
+            raise ValueError('Git HEAD lacks the GNOME AppImage probe')
+        launcher = stage / 'gnome_entry.py'
+        launcher.write_bytes(entry.replace(b'GNOME_FLAVOR = False', b'GNOME_FLAVOR = True'))
     check_dependencies(payload)
     path.mkdir(mode=0o700)
     binaries = path / 'usr/bin'
@@ -113,6 +130,12 @@ def frozen_appdir(path, stage, arch):
                '--collect-data', 'tzdata',
                # The source builder admits UI files through SOURCE, outside STATIC.
                '--add-data', f'{payload / "proxy_workbench/ui"}:proxy_workbench/ui']
+    if gnome:
+        # Activate PyInstaller's GI hooks for native libraries, overrides,
+        # typelibs, GIO modules and compiled schemas, even for lazy imports.
+        for module in ('gi', 'gi._gi', 'gi.repository.GObject', 'gi.repository.GLib', 'gi.repository.Gio',
+                       'proxy_workbench.desktop_linux_events', 'proxy_workbench.system_proxy_gnome'):
+            command.extend(('--hidden-import', module))
     for name in sorted(source.STATIC):
         relative = Path(source.bundle_name(name))
         if relative.parts[0] == 'proxy_workbench':
@@ -127,6 +150,9 @@ def frozen_appdir(path, stage, arch):
         raise ValueError('frozen Linux application does not match the AppImage runtime')
     _metadata(path, payload, FROZEN_RUN)
     shutil.copyfile(payload / 'LICENSE', path / 'LICENSE')
+    if gnome:
+        # Execute only the just-built payload, never the supplied AppImage runtime.
+        receipt = dict(receipt, flavor='gnome', gnome_probe=verify_gnome(path))
     return dict(receipt, format='AppDir', python_bundled=True)
 
 
@@ -138,7 +164,7 @@ def missing_build_tools():
     return [name for name in ('git', 'ldd', 'objdump', 'objcopy') if shutil.which(name) is None]
 
 
-def build_image(destination, runtime, digest):
+def build_image(destination, runtime, digest, *, gnome=False):
     binary, architecture = runtime_bytes(runtime, digest)
     programs = tools()
     if not all(programs.values()):
@@ -151,7 +177,7 @@ def build_image(destination, runtime, digest):
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix='.pwb-image-') as work:
         stage = Path(work).resolve()
         folder = stage / 'Workbench.AppDir'
-        receipt = frozen_appdir(folder, stage, architecture)
+        receipt = frozen_appdir(folder, stage, architecture, gnome=gnome)
         # -all-root changes ownership. Every packaged source must remain
         # readable by ordinary users of the read-only mounted filesystem.
         for path in (folder, *folder.rglob('*')):
@@ -194,6 +220,7 @@ def main():
     mode.add_argument('--check', action='store_true')
     mode.add_argument('--appdir', type=Path)
     mode.add_argument('--appimage', type=Path)
+    parser.add_argument('--gnome', action='store_true', help='require and verify GNOME desktop bindings')
     parser.add_argument('--runtime', type=Path)
     parser.add_argument('--runtime-sha256')
     args = parser.parse_args()
@@ -206,13 +233,21 @@ def main():
             freezer = freezer_available(arch)
             missing = missing_build_tools()
             ready = all(programs.values()) and freezer and not missing
-            print(json.dumps(dict(ready=ready, runtime_arch=arch, tools=programs, freezer=freezer,
-                                  missing_build_tools=missing)))
+            report = dict(runtime_arch=arch, tools=programs, freezer=freezer, missing_build_tools=missing)
+            if args.gnome:
+                try:
+                    report['gnome_probe'] = check_gnome_build()
+                except ValueError as exc:
+                    report['gnome_error'] = str(exc)
+                    ready = False
+            print(json.dumps(dict(report, ready=ready)))
             return 0 if ready else 1
         if args.appdir:
+            if args.gnome:
+                parser.error('--gnome requires --check or --appimage')
             result = appdir(args.appdir)
         else:
-            result = build_image(args.appimage, args.runtime, args.runtime_sha256)
+            result = build_image(args.appimage, args.runtime, args.runtime_sha256, gnome=args.gnome)
     except (OSError, ValueError, subprocess.CalledProcessError, tarfile.TarError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2))

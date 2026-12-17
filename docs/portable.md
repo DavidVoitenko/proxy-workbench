@@ -254,6 +254,66 @@ directory writable and private. Move the matching profile folder together
 with the image. Running `AppRun` from the developer `--appdir` stage keeps the
 profile under `usr/share/proxy-workbench/portable/data/` inside the directory.
 
+### Optional GNOME AppImage
+
+Use `--gnome` for a separate Linux build with the bindings for
+[desktop events](vpn-wake.md#events-and-limits) and the
+[GNOME system proxy](system-proxy-gnome.md#linux-desktop). The standard
+AppImage build has no GNOME prerequisite. Source `--appdir` staging cannot
+request this flavor.
+
+Build as a regular user on a prepared Linux machine. In addition to the
+usual build tools, the isolated build interpreter (`python3 -I`) needs
+PyGObject and PyInstaller with its GI hooks and `GiModuleInfo`. Install
+the matching native GLib, GObject and Gio libraries and 2.0 typelibs,
+the GIRepository typelib used by PyInstaller, the dconf GSettings module
+(`libdconfsettings.so`), GNOME desktop schemas and `glib-compile-schemas`
+before building. Use a committed launcher with GNOME support in Git `HEAD`.
+
+```sh
+python3 -B packaging/build_linux_appimage.py --gnome --check \
+    --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
+python3 -B packaging/build_linux_appimage.py --gnome --appimage "Workbench GNOME.AppImage" \
+    --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
+```
+
+The preflight checks the build interpreter. A native dependency failure
+sets `ready` to false and reports `gnome_error`. Before creating the image,
+the builder runs the newly frozen AppDir in a temporary home. If the
+desktop adapters fail to import, the GI typelibs resolve outside the bundle,
+or the required native libraries, proxy schemas or keys are missing, the
+build stops. The receipt includes `flavor` set to `gnome` and the frozen
+`gnome_probe` report. The supplied AppImage runtime remains unexecuted.
+
+Check the trusted image on the target machine as a regular user. For a
+trusted, already extracted image, the verifier can also run the same probe
+with an isolated environment.
+
+```sh
+"./Workbench GNOME.AppImage" --check-gnome
+python3 -B packaging/verify_portable_linux.py --gnome-appdir squashfs-root
+```
+
+The probe lists the bindings and resources it checked. It exits nonzero
+on a missing dependency. It opens no portable profile, reads no proxy
+values and makes no bus connection. `system_bus_socket` only records
+whether the standard socket path is a socket on the machine running the
+probe. A false value leaves the bindings usable but prevents live event
+delivery through that socket. The target still needs a working system
+bus and the corresponding logind or NetworkManager service. The check
+does not exercise sleep, service permissions, proxy changes or recovery.
+It does not certify tray support or libnm registration of WireGuard profiles.
+
+For proxy switching, use the normal GNOME login, account home, default
+configuration directory, `/run/user/<uid>` runtime directory and standard
+session bus. The launcher checks the login configuration directory for
+GLib before redirecting the application's home into the portable profile.
+It disables switching if it cannot establish that directory for the session.
+The recovery process derives the same directory from the login account.
+Keep the image and its profile in place until the proxy is restored. Test
+switching and recovery separately in a disposable GNOME session before
+relying on them.
+
 ## Linux source launcher
 
 Use a trusted copy of the source tree on a private, writable POSIX filesystem.

@@ -11,6 +11,7 @@ import tempfile
 
 
 BUNDLED = False
+GNOME_FLAVOR = False
 MANIFEST = 'portable-sha256.json'
 
 
@@ -188,6 +189,12 @@ class DesktopBrowser:
         self.env = {k: v for k, v in os.environ.items()
                     if not k.startswith(('PROXY_WORKBENCH_', '_PYI_', 'APPIMAGE'))
                     and k not in ('APPDIR', 'ARGV0', 'OWD', 'LD_LIBRARY_PATH')}
+        if GNOME_FLAVOR:
+            for name in ('GIO_MODULE_DIR', 'GI_TYPELIB_PATH'):
+                self.env.pop(name, None)
+            share = str(Path(sys._MEIPASS) / 'share')
+            self.env['XDG_DATA_DIRS'] = os.pathsep.join(
+                p for p in self.env.get('XDG_DATA_DIRS', '').split(os.pathsep) if p and p != share)
         if 'LD_LIBRARY_PATH_ORIG' in self.env:
             self.env['LD_LIBRARY_PATH'] = self.env.pop('LD_LIBRARY_PATH_ORIG')
 
@@ -215,6 +222,135 @@ class DesktopBrowser:
         return False
 
 
+def gnome_probe():
+    """Probe the desktop bindings before opening a profile or creating Settings."""
+    import ctypes
+    import importlib
+
+    frozen = bool(getattr(sys, 'frozen', False))
+    os.environ.update(GSETTINGS_BACKEND='memory', DBUS_SESSION_BUS_ADDRESS='disabled:',
+                      DBUS_SYSTEM_BUS_ADDRESS='disabled:')
+    report = dict(frozen=frozen, checked=[])
+    step = 'PyGObject'
+    try:
+        if frozen and not GNOME_FLAVOR:
+            report['failed'] = 'GNOME flavor required'
+            print(json.dumps(report))
+            return 1
+        gi = importlib.import_module('gi')
+        root = Path(sys._MEIPASS).resolve() if frozen else None
+        if root and not Path(gi._gi.__file__).resolve().is_relative_to(root):
+            raise ImportError
+        report['pygobject'] = gi.__version__
+        report['checked'].append(step)
+
+        for name in ('GLib', 'GObject', 'Gio'):
+            step = name + '-2.0'
+            gi.require_version(name, '2.0')
+            importlib.import_module('gi.repository.' + name)
+            if root:
+                # A missing typelib can silently resolve from the build host.
+                path = gi.Repository.get_default().get_typelib_path(name)
+                if Path(path).resolve() != root / 'gi_typelibs' / (step + '.typelib'):
+                    raise ImportError
+                if not (root / ('lib' + name.lower() + '-2.0.so.0')).is_file():
+                    raise ImportError
+            report['checked'].append(step)
+
+        step = 'desktop_linux_events'
+        if frozen:
+            events = importlib.import_module('proxy_workbench.desktop_linux_events')
+            gio, glib = events._bindings()
+        else:
+            from gi.repository import Gio as gio, GLib as glib
+        # Construct local objects only. Never start the observer or open a bus.
+        if not (glib.MainContext.new() and gio.Cancellable.new()
+                and callable(gio.DBusConnection.new_for_address_sync)
+                and callable(gio.DBusProxy.new_sync)
+                and gio.DBusMessage.new_method_call('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                                                    'org.freedesktop.DBus', 'GetId')):
+            raise ImportError
+        report['checked'].append('Gio.DBus')
+
+        step = 'system_proxy_gnome'
+        if frozen:
+            proxy = importlib.import_module('proxy_workbench.system_proxy_gnome')
+            if proxy._bindings() is not gio:
+                raise ImportError
+        if not callable(gio.Settings.new_full) or not callable(gio.Settings.apply):
+            raise ImportError
+        report['checked'].append('Gio.Settings')
+
+        step = 'org.gnome.system.proxy'
+        if root:
+            schemas = gio.SettingsSchemaSource.new_from_directory(
+                str(root / 'share/glib-2.0/schemas'), None, False)
+        else:
+            schemas = gio.SettingsSchemaSource.get_default()
+        children = {'http': ('host', 'port', 'use-authentication'), 'https': ('host', 'port'),
+                    'ftp': ('host',), 'socks': ('host',)}
+        for child, keys in {'': ('mode', 'use-same-proxy', 'autoconfig-url'), **children}.items():
+            schema = schemas.lookup(step + ('.' + child if child else ''), not frozen)
+            if (not schema or schema.get_path() != '/system/proxy/' + (child + '/' if child else '')
+                    or not all(schema.has_key(key) for key in keys)
+                    or (not child and not children.keys() <= set(schema.list_children()))):
+                raise ImportError
+        report['checked'].append(step)
+
+        step = 'libdconfsettings.so'
+        if root:
+            modules = root / 'gio_modules'
+            if os.environ.get('GIO_MODULE_DIR') != str(modules):
+                raise ImportError
+        else:
+            # Use the same native module directory as PyInstaller's Gio hook.
+            hooks = importlib.import_module('PyInstaller.utils.hooks.gi')
+            modules = Path(hooks.GiModuleInfo('Gio', '2.0').get_libdir()) / 'gio/modules'
+        ctypes.CDLL(str(modules / step))
+        report['checked'].append(step)
+    except Exception:
+        # Never pass native error text, host paths or environment values through.
+        report['failed'] = step
+    if frozen:
+        try:
+            report['system_bus_socket'] = Path('/run/dbus/system_bus_socket').is_socket()
+        except OSError:
+            report['system_bus_socket'] = None
+    print(json.dumps(report))
+    return 1 if 'failed' in report else 0
+
+
+def _gnome_config(base, watcher):
+    """Pin GLib's cached config directory before portable HOME redirection."""
+    import pwd
+    from proxy_workbench import system_proxy_gnome as proxy
+
+    try:
+        proxy._desktop_scope()
+        home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        expected = base / 'data/home' if watcher else home
+        if (not home.is_absolute() or os.environ.get('HOME') != str(expected)
+                or os.environ.get('XDG_RUNTIME_DIR') != f'/run/user/{os.getuid()}'):
+            return None
+        # The recovery child inherits the portable HOME. Derive the login
+        # directory independently, never from an application-supplied path.
+        config = str(home / '.config')
+        previous = os.environ.get('XDG_CONFIG_HOME')
+        try:
+            os.environ['XDG_CONFIG_HOME'] = config
+            from gi.repository import GLib
+            if GLib.get_user_config_dir() == config:
+                return GLib, config
+        finally:
+            if previous is None:
+                os.environ.pop('XDG_CONFIG_HOME', None)
+            else:
+                os.environ['XDG_CONFIG_HOME'] = previous
+    except (proxy.ProxyError, KeyError, ImportError, AttributeError, OSError, ValueError):
+        pass
+    return None
+
+
 def frozen_main(argv):
     """Run the self-contained Linux image and every worker through one guard."""
     import sqlite3
@@ -229,6 +365,8 @@ def frozen_main(argv):
         if (not os.environ.get('APPDIR') or Path(os.environ['APPDIR']).resolve() != appdir
                 or Path(sys.executable).resolve() != appdir / 'usr/bin/proxy-workbench'):
             raise ValueError('Start the AppImage or its extracted AppRun.')
+        if argv == ['--check-gnome']:
+            return gnome_probe()
         if argv and argv[0] in ('--wireguard-guard', '--wireguard-desktop'):
             # A private re-exec reads the pinned core from its staging area.
             # It must not open another portable profile inside the mounted image.
@@ -243,8 +381,18 @@ def frozen_main(argv):
         if '--portable' in argv:
             raise ValueError('This AppImage is already portable.')
         browser = DesktopBrowser()
+        if GNOME_FLAVOR:
+            config = _gnome_config(base, argv == ['--system-proxy-watch'])
+            disabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '0'
         if portable_profile.prepare(base, argv, linux=True):
             return 0
+        if GNOME_FLAVOR:
+            if disabled:
+                os.environ['PROXY_WORKBENCH_SYSTEM_PROXY'] = '0'
+            if not config or config[0].get_user_config_dir() != config[1]:
+                # Never let the adapter read from a portable shadow database
+                # while the session's dconf service writes to the login one.
+                os.environ['GSETTINGS_BACKEND'] = 'memory'
     except (OSError, sqlite3.Error, ValueError, RuntimeError) as exc:
         return portable_profile.failure(exc, base, linux=True)
     from proxy_workbench.__main__ import _launches_app, main as launch
