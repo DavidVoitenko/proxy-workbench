@@ -33,8 +33,8 @@ the same build gives the same SHA-256.  The checksum goes into
 reads.  Existing files are never overwritten and nothing is followed through a
 symbolic link, neither on input nor on output.
 
-Integration interface (not wired into build_windows.py, CI or the release
-workflow by this module):
+Integration interface (used by ci_windows.py separately from the build and
+release workflows):
 
 * ``build_kit(dist, *, manifest=None, out=None) -> KitResult`` - raises
   ``PortableError``; ``KitResult.as_dict()`` is the JSON receipt printed by the

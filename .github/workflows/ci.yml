@@ -445,6 +445,8 @@ jobs:
   windows-artifact:
     name: Windows desktop
     uses: ./.github/workflows/windows.yml
+    with:
+      check-delivery: true
 
   # Keep the check name stable across matrix changes. A skipped gate can
   # satisfy branch rules, so run even when a prerequisite did not pass.
@@ -493,6 +495,13 @@ jobs:
                       failures.append(f"{name}/{target}")
           if failures:
               raise SystemExit("Required CI checks did not succeed: " + ", ".join(failures))
+
+      - name: Require Windows launches from this run
+        env:
+          LAUNCHES: ${{ needs.windows-artifact.outputs.launches }}
+        shell: bash
+        run: |
+          test "$LAUNCHES" = "$GITHUB_SHA/$GITHUB_RUN_ID/portable-kit,portable-zip,installed"
 
       - name: Reject a cancelled workflow
         if: ${{ cancelled() }}

@@ -44,18 +44,30 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#ifdef CiFilesOnly
+; A second, temporary CI build exercises the same [Files] installation
+; without modifying the runner's registry, shortcuts or running apps.
+Uninstallable=no
+CreateUninstallRegKey=no
+UsePreviousAppDir=no
+CloseApplications=no
+RestartApplications=no
+#else
 UninstallDisplayIcon={app}\{#AppExeName}
 ; The "addtopath" task edits the user's Path. Without this, Explorer is never
 ; told about the change and a new console does not find the command until the
 ; user signs out and back in.
 ChangesEnvironment=yes
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+#ifndef CiFilesOnly
 [Tasks]
 Name: "addtopath"; Description: "Add the command line tool to PATH"; GroupDescription: "Command line:"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+#endif
 
 [Files]
 ; The note about where data goes ships with the installed program as well as
@@ -65,6 +77,7 @@ Source: "{#SourceDir}\proxy-workbench-gui.exe"; DestDir: "{app}"; Flags: ignorev
 Source: "{#SourceDir}\proxy-workbench-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\portable-README.txt"; DestDir: "{app}"; Flags: ignoreversion
 
+#ifndef CiFilesOnly
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 ; Windows has no menu bar item and the GUI executable has no console, so this
@@ -103,3 +116,4 @@ begin
   end;
   Result := Pos(';' + Uppercase(Param) + ';', ';' + Uppercase(OrigPath) + ';') = 0;
 end;
+#endif
