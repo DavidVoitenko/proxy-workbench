@@ -106,6 +106,7 @@ class _PortLimit(_NetworkLimit):
         self.listener = listener
         self.networks = networks
         self.returns = ()
+        self.suspended = None
         self.paused = False
         self.revocation = secrets.token_hex(16)
         self.routes = {}
@@ -134,12 +135,17 @@ class _PortLimit(_NetworkLimit):
 
     @property
     def auto(self):
-        return bool(self.returns)
+        return bool(self.returns) and self.suspended is None
+
+    def observed_since_pause(self):
+        seq, wall = self.suspended
+        return (self.tracker._last_seq > seq and self.tracker._last_observed is not None
+                and self.tracker._last_observed >= wall)
 
     def _matches(self, identity):
         # The grant monitor calls allowed() off the listener loop before
         # attempting a return. A stay-only connection cannot clear a pause.
-        return identity in self.returns and self._right_exit(identity)
+        return self.auto and identity in self.returns and self._right_exit(identity)
 
     def _right_exit(self, identity):
         # A home connection is part of the reviewed set, but has no exit.
@@ -166,7 +172,10 @@ class _PortLimit(_NetworkLimit):
                 if identity not in self.returns or self._right_exit(identity):
                     return
                 target = self.routes[identity]
+                # A host event must still reach this restriction while the
+                # desk has closed the old socket and hasn't published its successor.
                 self.switching = True
+                panel.handoff = self
             try:
                 if not target.matches(old.gateway._grant_guard):
                     switch(desk, self, target)
@@ -176,7 +185,6 @@ class _PortLimit(_NetworkLimit):
                     self.listener = desk.listener
                     self.pin_deadline()
                     self.active_network = identity
-                    self.switching = False
                 # Only the existing idle, fresh-grant monitor clears the pause.
             except Exception:
                 # A failed settlement or admission can leave no live socket.
@@ -184,13 +192,17 @@ class _PortLimit(_NetworkLimit):
                 panel.route_failed = True
                 with panel.guard._lock:
                     self.pause(permanent=True)
+            finally:
+                with panel.guard._lock:
                     self.switching = False
+                    panel.handoff = None
 
     def pause(self, *, permanent=False):
         # Called with the delivery lock. Close admission before scheduling
         # cancellation, including when the reading came from the GUI thread.
-        if permanent or self.expired or not self.auto:
+        if permanent or self.expired or not self.returns:
             self.expired = True
+            self.suspended = None
             self.returns = ()
         if not self.paused:
             self.paused = True
@@ -246,7 +258,7 @@ class _Panel:
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.refresh = threading.Event()
-        self.port_interruption = None
+        self.port_interruption = self.handoff = None
         self.thread = None
         self.observer = None
         self.watching = False
@@ -258,7 +270,7 @@ class _Panel:
 
     def _port_limit(self):
         listener = getattr(self.desk, 'listener', None)
-        return getattr(getattr(listener, 'gateway', None), 'network_limit', None)
+        return getattr(getattr(listener, 'gateway', None), 'network_limit', None) or self.handoff
 
     def interrupt_port(self):
         # Called inside Desktop's delivery hold, before any potentially slow
@@ -273,7 +285,7 @@ class _Panel:
     def refresh_port(self):
         with self.guard._lock:
             limit = self._port_limit()
-            if (limit and limit.auto and self.watching and not self.guard._sleeping
+            if (limit and limit.returns and self.watching and not self.guard._sleeping
                     and not self.guard._stopping and not self.guard._failed):
                 self.refresh.set()
 
@@ -288,10 +300,15 @@ class _Panel:
         try:
             policy = tn.TrustPolicy.loads(_private(self.path))
         except FileNotFoundError:
-            if tracker is not None and tracker.policy.summary():
-                raise VpnError('policy_changed')
-            return tracker.policy if tracker is not None else None
-        if tracker is not None and tracker.policy.dumps() != policy.dumps():
+            if tracker is None or not tracker.policy.summary():
+                return tracker.policy if tracker is not None else None
+            policy = None
+        if tracker is not None and (policy is None or tracker.policy.dumps() != policy.dumps()):
+            # Called under the delivery lock. A deleted or externally replaced
+            # rule must not regain its old authority if the file is restored.
+            limit = self._port_limit()
+            if limit:
+                limit.pause(permanent=True)
             raise VpnError('policy_changed')
         return policy
 
@@ -330,7 +347,6 @@ class _Panel:
         with self.guard._lock:
             interruption = self.port_interruption
         tracker = self._tracker()
-        policy = self._policy(tracker)
         path = evidence = None
         if live:
             delivery = self.guard.state()
@@ -349,6 +365,9 @@ class _Panel:
                 raise VpnError('stale_review')
         else:
             raw = _private(self.source)
+        # Read the policy after the potentially slow native or file read.
+        with self.guard._lock:
+            policy = self._policy(tracker)
         snapshot = tn.parse_event(raw)
         if snapshot.type != 'snapshot':
             raise VpnError('sample_mode')
@@ -377,15 +396,19 @@ class _Panel:
             # The tracker itself can rotate the delivery revision. Check the
             # host event separately so a racing read cannot inherit a wake.
             with self.guard._lock:
-                if self.port_interruption != interruption or self.guard._stopping:
+                if self.port_interruption != interruption or self.guard._stopping or self.stop.is_set():
                     raise VpnError('stale_review')
                 self.port_interruption = None
                 self.seen = result.seq
                 self.observed_revision = self.guard._revision
                 self.failed = False
                 self.problem = None
-                self.observation = (tracker, result.seq, self.observed_revision,
-                                    self._association(tracker, snapshot), path)
+                association = self._association(tracker, snapshot)
+                if self.observation and self.observation[3:] != (association, path):
+                    # An A → B → A route change can leave the tracker ref and
+                    # delivery revision untouched between two panel requests.
+                    self.review = None
+                self.observation = (tracker, result.seq, self.observed_revision, association, path)
             self._notify_limits()
             return snapshot
         elif live or result.reason != 'stale_event':
@@ -583,6 +606,9 @@ class _Panel:
         if limit and (identity not in limit.networks or not remaining):
             limit.pause()
         can_resume = bool(eligible and limit and not limit.paused and not limit.auto)
+        suspended = bool(limit and limit.suspended is not None)
+        can_continue = bool(suspended and eligible and identity in limit.returns
+                            and (self.observer != 'file' or limit.observed_since_pause()))
         choices = ()
         if limit and not limit.expired:
             choices = limit.networks
@@ -594,6 +620,7 @@ class _Panel:
         row = dict(number=listener.port, rule=index, phone=listener.phone_paused,
                    choices=indices if not limit else [], networks=indices if limit else [], returns=returns,
                    can_limit=eligible and not limit, can_resume=can_resume,
+                   suspended=suspended, can_continue=can_continue,
                    remaining=0 if limit and limit.expired else remaining,
                    paused=bool(limit and limit.paused), auto=bool(limit and limit.auto),
                    revocation=limit.revocation if limit and not limit.expired else None)
@@ -609,7 +636,7 @@ class _Panel:
                          if limit and limit.routes else [])
         return row, (listener.phone_binding, listener.port, choices, tuple(returns), eligible,
                      row['can_save_exit'], row['exit'], row['can_route'], tuple(e['number'] for e in row['exits']),
-                     row['phone'], row['paused'], row['revocation'])
+                     row['phone'], row['paused'], row['revocation'], suspended, can_continue)
 
     def _select_exits(self, payload, port, listener, identity):
         from . import network_trust_routes as routes
@@ -720,6 +747,15 @@ class _Panel:
                 if payload['action'] in ('save-exit', 'route-port'):
                     self._select_exits(payload, port, listener, identity)
                     return None
+                if payload['action'] == 'continue-port':
+                    if (payload['revision'] != self.revision or not port or not port['can_continue']
+                            or not listener.gateway.network_limit.observed_since_pause()):
+                        raise VpnError('stale_review')
+                    # The grant monitor alone may reopen admission. Keep the
+                    # original return subset, exit mapping and deadlines.
+                    listener.gateway.network_limit.suspended = None
+                    self.review = None
+                    return None
                 if payload['action'] in ('limit-port', 'resume-port'):
                     self._select_port(payload, port, listener, identity, rules)
                     return None
@@ -805,6 +841,7 @@ class _Panel:
                 if self.observer not in _LIVE.values():
                     raise VpnError('unavailable')
                 self.watching = False
+                self.wifi_evidence = None
                 self._notify_limits()
                 self.review = None
             elif action in ('mac-connectivity', 'windows-connectivity'):
@@ -816,16 +853,22 @@ class _Panel:
                 live_snapshot = self._live(False, statement=payload['state'])
                 if live_snapshot is None or self.wifi_evidence is None:
                     raise VpnError('stale_review')
-            elif action == 'revoke-port':
+            elif action in ('revoke-port', 'suspend-port'):
                 # Withdrawal must still work after an observation or policy change.
                 with getattr(self.desk, 'lock', nullcontext()), self.guard._lock:
                     listener = _current_port(self.desk)
                     limit = listener.gateway.network_limit if listener else None
                     if not limit or payload['revocation'] != limit.revocation:
                         raise VpnError('stale_review')
-                    limit.pause(permanent=True)
+                    if action == 'suspend-port':
+                        if not limit.auto or not limit.remaining():
+                            raise VpnError('stale_review')
+                        with limit.tracker._lock:
+                            limit.suspended = (limit.tracker._last_seq, limit.tracker._now()[0])
+                    limit.pause(permanent=action == 'revoke-port')
                     self.review = None
-            elif (action in ('trust', 'limit-plan', 'limit-port', 'resume-port', 'save-exit', 'route-port')
+            elif (action in ('trust', 'limit-plan', 'limit-port', 'resume-port', 'save-exit', 'route-port',
+                             'continue-port')
                   and self.observer in _LIVE.values()):
                 previous = self._view({'action': 'status'})
                 if action == 'trust':
@@ -834,7 +877,8 @@ class _Panel:
                     eligible = any(p['index'] == payload['index'] and p['can_limit'] for p in previous['plans'])
                 else:
                     field = {'limit-port': 'can_limit', 'resume-port': 'can_resume',
-                             'save-exit': 'can_save_exit', 'route-port': 'can_route'}[action]
+                             'save-exit': 'can_save_exit', 'route-port': 'can_route',
+                             'continue-port': 'can_continue'}[action]
                     eligible = previous['port'] and previous['port'][field]
                 if not eligible or previous['revision'] != payload['revision']:
                     raise VpnError('stale_review')
@@ -855,6 +899,8 @@ class _Panel:
                 self._limit_plan(payload)
                 return self._view({'action': 'status'})
             result = self._view(payload, live_snapshot)
+            if action == 'continue-port':
+                self._notify_limits()
             return result if result is not None else self._view({'action': 'status'})
 
 
@@ -881,6 +927,10 @@ def close(app):
     if panel is not None:
         panel.stop.set()
         panel.refresh.set()
+        with panel.guard._lock:
+            limit = panel._port_limit()
+            if limit:
+                limit.pause(permanent=True)
         if panel.thread is not None:
             panel.thread.join()
 
@@ -897,7 +947,8 @@ def action(app, payload):
               'limit-port': {'confirm', 'revision'}, 'resume-port': {'confirm', 'revision'},
               'save-exit': {'confirm', 'revision', 'port'},
               'route-port': {'confirm', 'revision', 'port', 'rules', 'exits'},
-              'revoke-port': {'confirm', 'revocation'},
+              'revoke-port': {'confirm', 'revocation'}, 'suspend-port': {'confirm', 'revocation'},
+              'continue-port': {'confirm', 'revision'},
               'forget': {'confirm', 'revision', 'index'}}
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
