@@ -15,6 +15,18 @@ The 24-hour and 7-day windows roll with the current time. Future observations ar
 | Site refusal, verification page, service error or response mismatch | Excluded | Failure |
 | Rate limit, unavailable target, DNS or device network failure, ambiguous timeout, local denial or locked vault | Excluded | Excluded |
 
+A TCP connection timeout can mean the device lost its route to the proxy.
+New checks record it as `timeout` and keep the TCP stage in the attempt
+report. Even three such checks of one address leave its score and failure
+streak unchanged. An explicit TCP refusal still counts as a failure.
+Older entries recorded as `proxy_timeout` keep their original classification.
+
+An HTTP 407 on CONNECT or a rejected SOCKS5 password counts against the
+access. When the check observes the HTTPS request inside an established
+tunnel or a successful SOCKS5 handshake, a subsequent HTTP 407 counts only
+against the site. For plain HTTP through an HTTP proxy, a 407 still counts
+as a proxy authentication challenge.
+
 Each rate divides successes by checks with a definite outcome for that measure. Unknown observations are counted separately. Without a definite result the rate and score are unavailable.
 
 The **score** is the rounded success percentage of up to ten most recent definite access checks within seven days. Nine successes in ten checks give 90 points. An access qualifies as **stable** at 80 points or more, with at least five such checks, a success in the last 24 hours and no outstanding failure streak.

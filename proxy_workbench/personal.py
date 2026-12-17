@@ -1216,6 +1216,11 @@ class PersonalDesk:
                     measurement = await personal_check.check_one(
                         store, access, endpoint, config, limiter, rules, **options)
                     status, latency, country, observation, transferred, family = measurement
+                    # A trace locates the TCP deadline but cannot distinguish
+                    # a lost route from a dead proxy. Keep the raw lesson and
+                    # no_reply signal even when the outage window never fills.
+                    if observation == 'proxy_timeout':
+                        observation = 'timeout'
                 except (PersonalError, vaults.SecretError):
                     status, latency, country, observation, transferred, family = 'vault_locked', None, None, 'vault_locked', 0, None
                 finally:
