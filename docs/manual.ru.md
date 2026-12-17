@@ -46,6 +46,10 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** В настройках Webshare [создайте план домашних IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#create-a-home-plan-in-desktop). Сверьте привязку, свои 2–8 адресов, срок и число переносов. Сохранение плана не запускает его.
+
+**Рабочая ветка.** При недавней ошибке [посмотрите условия прямой проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-your-own-endpoint-once-in-desktop). Сверьте адрес и подтвердите владение. Это действие раскрывает прямой IP и включает запросы DNS и отдельную проверку TCP. Замер должен завершиться в течение 60 секунд после исходной проверки.
+
 **Рабочая ветка.** Для [отдельной прямой проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#pair-a-saved-direct-control) вскоре после завершения задания запустите `diagnose control` с теми же настройками профиля и цели. Запросы пойдут напрямую. Сохранённое сравнение поможет отличить отказ сервиса от сбоя на выбранном пути. При нехватке или противоречии данных причина останется неизвестной.
 
 **Рабочая ветка.** В [настройках Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#run-a-home-plan-in-desktop) сверьте свой план домашних адресов и запись системного хранилища. Перед запуском подтвердите адреса и срок сопровождения. Пауза завершает текущий запуск. Отзыв также запрещает повторно использовать этот план.
@@ -115,6 +119,12 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** Для [выгрузки DNS в sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#export-a-saved-selection-to-sing-box) укажите сохранённый отпечаток и версию клиента. Перед записью нового файла подтвердите хеш предпросмотра, затем проверьте результат в целевом клиенте.
+
+**Рабочая ветка.** Для [продления UDP-сеанса](personal.ru.md#socks5-udp-для-одного-сервиса) подтвердите новый замер до истечения срока. Сохраняются клиент, порт, IP выхода и счётчики трафика. Неудачный или запоздалый замер времени не добавляет.
+
+**Рабочая ветка.** Для HTTPS-клиента без PAC [откройте временный порт CONNECT](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#use-one-connect-port-without-pac) в редакторе групп. Сверьте назначения и подтвердите порты запущенных групп. Для прямого маршрута укажите точные IPv4 и порт. Работайте только на личном доверенном компьютере. Подключиться к порту могут и другие локальные процессы.
+
 **Рабочая ветка.** В [«Обновлениях подписок устройств»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#diagnose-a-failed-update-on-android-or-iphone) по номеру последнего запроса проверьте, повторило ли устройство попытку. Уточните версию на самом устройстве до исправления. Можно отозвать одну ссылку. На Linux при [требовании войти в Wi-Fi](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) выдача ждёт восстановления связи и вашего повторного согласия.
 
 **Рабочая ветка.** В [редакторе группы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#export-from-desktop) проверьте маршруты клиента, выбранную группу и каждое прямое назначение. Импортируйте PAC в совместимую программу. Работа PAC зависит от клиента и действующего порта группы. Файл не заменяет межсетевой экран.
@@ -165,6 +175,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Рабочая ветка.** Через [proxybroker scopes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-private-collection-directly) выберите коллекцию и профиль. Укажите их ревизии для чтения свежих результатов без промежуточного JSON. После изменения ревизии повторите выбор.
 
 **Рабочая ветка.** Скрипт может [сообщить о неполном ответе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#report-an-incomplete-response) в API подписанного GET. Разрешите обратную связь при запуске, запросите квитанцию и верните её в течение двух минут. Это приостановит запросы к сервису минимум на пять минут без повторного GET.
 

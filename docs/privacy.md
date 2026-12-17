@@ -22,6 +22,12 @@ private WireGuard panel shares the chosen path and destination with the
 local Desktop process. The temporary password is shown only in the opening
 tab and disappears on reload.
 
+An approved one-time Desktop control resolves the selected target and `example.com`,
+opens a TCP connection to `1.1.1.1:443` and requests the chosen HTTPS target
+outside the proxy. This exposes your direct address. Preview is local.
+A temporary CONNECT router accepts connections from local processes.
+Direct routes contact only the address and port you approved.
+
 The optional signed GET feedback mode keeps up to 32 receipt hashes for two minutes in memory. An accepted report stores only the service pause deadline under the existing origin hash. It does not send the report to the site.
 
 An explicit Webshare replacement preview contacts the selected plan through the connected account. The provider receives the selected address and a dry-run request. No replacement is submitted. The ordinary local review stays offline.

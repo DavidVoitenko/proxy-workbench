@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Route HTTPS clients through one local CONNECT port without PAC. Add one-shot direct checks from the recovery report, UDP renewal, creation of a Webshare home plan and a revision-bound private source for ProxyBroker scripts.
+- Reuse recent filter masks in the results API, export approved DNS settings for sing-box and hold device refresh on Windows when connectivity is limited.
+- Support an optional GNOME AppImage with an offline runtime probe and a separate manual Windows embedded ZIP workflow.
+
 - Let an authorized local script pause the signed GET service with a short-lived receipt after an incomplete or refused response. The optional report cannot trigger another request or change the exit.
 
 - Spend less time on the first private check plan and the second filtered results page. Compare saved results with an explicit direct control and keep diagnostic presets consistent across HAR comparisons.

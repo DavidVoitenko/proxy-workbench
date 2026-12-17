@@ -1098,6 +1098,8 @@ class App(SavedViewsMixin):
         self._view_transfer = threading.Lock()
         self._redirect_review = threading.Lock()
         self._local_explanation = threading.Lock()
+        from .local_failures import DirectControl
+        self.direct_control = DirectControl()
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
@@ -8129,6 +8131,7 @@ _OWNER_PANELS = {
 }
 _OWNER_JSON_LIMITS = {
     **_OWNER_PANELS,
+    '/api/results/direct-control': 1024,
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
     '/api/personal/provider-reset-pages': 4096,
@@ -8939,6 +8942,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, result)
         if path in _ENCRYPTED_VIEWS:
             return self._encrypted_views(path, payload)
+        if path == '/api/results/direct-control':
+            from .local_failures import LocalFailureError
+            try:
+                reply = self.app.direct_control.action(self.app, payload)
+            except LocalFailureError as exc:
+                return self.respond(400 if exc.code == 'invalid_request' else 409, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='control_unavailable'))
+            return self.respond(200, reply)
         if path == '/api/results/local-explanation':
             from . import local_explanation, local_failures
             # This route accepts only an existing saved attempt. It cannot

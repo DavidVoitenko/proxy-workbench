@@ -46,6 +46,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** In Webshare settings, [create a home IP plan in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#create-a-home-plan-in-desktop). Verify the existing authorization, the 2–8 addresses you own, the lifetime and the move budget. Saving a plan does not start it.
+
+**Source checkout.** From a recent failure, [preview one direct check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-your-own-endpoint-once-in-desktop). Read the exact destination and confirm ownership. This action reveals your direct IP and uses DNS and a separate TCP connectivity check. The comparison must finish within 60 seconds of the original measurement.
+
 **Source checkout.** For [a separate direct control](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#pair-a-saved-direct-control), run `diagnose control` with the same profile and target settings soon after a finished job. This sends requests outside the proxy. The saved comparison can help distinguish a service failure from a problem on the selected path. Missing or conflicting evidence stays unknown.
 
 **Source checkout.** In [Webshare settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#run-a-home-plan-in-desktop), review your existing private home plan and the account in the system store. Confirm both the IP list and maintenance period before starting. Pausing ends the current run. Revocation also prevents that plan from being reused.
@@ -115,6 +119,12 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** To [export your DNS selection for sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#export-a-saved-selection-to-sing-box), provide your saved binding and client version. Confirm the preview digest before writing the new file and check it in the target client.
+
+**Source checkout.** To [renew your UDP session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#socks5-udp-for-one-service), confirm another measurement before expiry. The client, port, upstream IP and byte counters stay the same. A failed or late measurement grants no extra time.
+
+**Source checkout.** For an HTTPS client without PAC, [start one temporary CONNECT port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#use-one-connect-port-without-pac) in the group editor. Review each destination and approve the running ports. A direct route needs its own fixed IPv4 and port. Use this only on a trusted single-user computer. Other local processes can reach the same port.
+
 **Source checkout.** In [Device subscription updates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#diagnose-a-failed-update-on-android-or-iphone), use the last request number to check whether the device tried again. Correct a declared version only after checking it on the device. You can revoke one link separately. On Linux, [a Wi-Fi sign-in page](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) keeps delivery paused until connectivity returns and you approve it again.
 
 **Source checkout.** In the [group editor](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#export-from-desktop), review the client routes, check the selected group and confirm each direct destination. Import the PAC file into a compatible client. The PAC depends on the client and the current group port. Do not rely on it as a firewall.
@@ -165,6 +175,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** Use [proxybroker scopes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#read-a-private-collection-directly) to choose an existing collection and profile. Supply their revisions to read fresh results without exporting a JSON file. Repeat the selection after a revision changes.
 
 **Source checkout.** A local script can [report an incomplete response](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#report-an-incomplete-response) to the signed GET API. Enable feedback at startup, request a receipt and return it within two minutes. This pauses the service for at least five minutes and sends no extra GET.
 

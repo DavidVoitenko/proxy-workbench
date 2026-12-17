@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- Для работы без PAC выберите [один порт CONNECT](route-policy.md#use-one-connect-port-without-pac). В редакторе подтвердите каждую группу и отдельную пару адреса и порта для своего прямого назначения.
+- В Desktop доступны [прямой контроль своей цели](target-health.md#check-your-own-endpoint-once-in-desktop), [продление UDP](personal.ru.md#socks5-udp-для-одного-сервиса) и [создание плана Webshare](provider-allowlist.md#create-a-home-plan-in-desktop). Личную коллекцию теперь можно [передать в ProxyBroker](proxybroker.md#read-a-private-collection-directly) без сохранения файла с адресами.
+- Для [sing-box](dns-lab.md#export-a-saved-selection-to-sing-box) выгружается одобренный профиль DNS. Для сборки есть [вариант GNOME](portable.md#optional-gnome-appimage) и [процесс ZIP для Windows](windows-embedded.md#build-with-github-actions).
+
 - **Обратная связь от скрипта.** На [свой подписанный запрос](owner-fetch.md#report-an-incomplete-response) можно получить одноразовую квитанцию. Если данные не пришли, верните её с причиной в течение двух минут. В этом каталоге данных приостанавливаются новые запросы к этому сервису.
 
 - **Свои адреса.** В Desktop можно [открыть порт UDP для одного сервиса](personal.ru.md#socks5-udp-для-одного-сервиса) и [запустить согласованный план Webshare](provider-allowlist.md#run-a-home-plan-in-desktop). Для [сопоставления с прямым запросом](target-health.md#pair-a-saved-direct-control) используйте явную команду `diagnose control`.

@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Start a CONNECT router without PAC](route-policy.md#use-one-connect-port-without-pac), [confirm a direct check](target-health.md#check-your-own-endpoint-once-in-desktop) or [create a Webshare home plan](provider-allowlist.md#create-a-home-plan-in-desktop).
+- [Read a private collection from ProxyBroker](proxybroker.md#read-a-private-collection-directly), [extend UDP](personal.md#socks5-udp-for-one-service), [check network status](vpn-wake.md#events-and-limits) or [export DNS for sing-box](dns-lab.md#export-a-saved-selection-to-sing-box).
+- [Build the GNOME AppImage](portable.md#optional-gnome-appimage) and [prepare an embedded Windows ZIP in Actions](windows-embedded.md#build-with-github-actions).
+
 - [Report an incomplete response with a short-lived receipt](owner-fetch.md#report-an-incomplete-response) to pause the signed GET service without sending another request to the site.
 
 - [Use SOCKS5 UDP from My proxies](personal.md#socks5-udp-for-one-service), [manage an approved Webshare home plan](provider-allowlist.md#run-a-home-plan-in-desktop) or [corroborate a failure with a direct control](target-health.md#pair-a-saved-direct-control).
