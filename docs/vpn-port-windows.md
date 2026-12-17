@@ -35,19 +35,51 @@ the parent can interrupt cleanup. Discard the isolated machine after testing.
   or `auth_unconfirmed` means a required authentication step failed.
   `check_unavailable` covers an unsupported environment or local API failure.
   Failures return exit code 2.
-- IP Helper returns system TCP snapshots. The check uses only the requested
-  ports and the connected loopback pair. It saves no table and opens no
-  handles to other programs. Both IPv4 listeners must belong to the live
-  child identified through its retained process handle. Duplicate listeners,
-  wildcard binds, an IPv6 listener on either port or ambiguous ownership
-  prevent success. Before sending application data the check requires both
-  ends of the exact established connection, including the accepted socket
-  in that same child. It repeats this check before the SOCKS5 password.
-  Snapshots cannot exclude changes between observations.
+- IP Helper returns system TCP snapshots. The check saves no table and opens
+  no handles to other programs. Both IPv4 listeners must belong to the live
+  child identified through its original process handle and PID. Duplicate
+  listeners, wildcard binds, an IPv6 listener on either port or any extra
+  TCP listener owned by the child prevent success.
+- The check records the creation time of each listener when first observed,
+  even during startup. A missing listener or a changed creation time stops
+  the run, including a rebind by the same child. Windows must supply creation
+  times through `TCP_TABLE_OWNER_MODULE_ALL`. Missing evidence fails the
+  check. The probe does not fall back to matching only a PID and port.
+- Before sending application data, the probe checks the expected service
+  port and both ends of the exact established loopback connection. It checks
+  the socket addresses, owners and connection creation times again before
+  each SOCKS5 password. It checks the listeners again after authentication.
+  An observed early child exit or a failure to confirm shutdown prevents
+  success. The waits for startup and shutdown are limited to eight and five
+  seconds respectively. If cleanup fails, discard the isolated machine.
+- Snapshots are separate observations. They cannot exclude changes between
+  observations or distinguish two sockets with identical recorded identity
+  and creation time.
+
+## Run the Windows integration tests
+
+From a source checkout with project dependencies installed, run the following
+on an isolated Windows runner with Python 3.13 or newer.
+
+```powershell
+py -3.13 -m unittest -v tests.test_port_windows184 tests.test_port_windows_native195
+```
+
+The [CLI tests](../tests/test_port_windows184.py) exercise the normal command
+with real loopback sockets, simulated WinAPI tables and a simulated child.
+The [Windows tests](../tests/test_port_windows_native195.py) substitute a
+[temporary Python server](../tests/fixtures/port_windows195.py) at process
+launch and use actual Winsock connections, IP Helper tables and the retained
+process handle. They check successful authentication and shutdown, a listener
+rebound by the same process, and an extra listener before the controller
+token would be sent. The server uses only IPv4 loopback, disposable secrets
+from stdin and a temporary directory. No core installation is needed.
+All three Windows tests must run. A skip on another platform provides no
+native evidence.
 
 ## Verification scope
 
-[Automated checks](../tests/test_port_windows184.py) exercise the command
-with real loopback sockets, simulated WinAPI tables and a simulated child.
-Native Windows execution with the pinned core remains unverified. This
-experiment does not enable Windows profile preflight or provider updates.
+The synthetic server does not exercise core installation, binary pinning or
+the installed core's protocol implementation. Native Windows execution with
+the pinned core remains unverified. This experiment does not enable Windows
+profile preflight or provider updates.
