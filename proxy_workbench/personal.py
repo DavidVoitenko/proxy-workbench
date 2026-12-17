@@ -586,8 +586,14 @@ class PersonalDesk:
                         result.update(managed=True, provider_country=country, managed_by=account)
                     yield result
 
+    def _listener_info(self):
+        if self.listener is None:
+            return None
+        udp = getattr(self.listener, '_udp_associate', None)
+        return udp.describe(self.listener) if udp is not None else self.listener.info()
+
     def listing(self):
-        from . import personal_pair_default, personal_recovery
+        from . import personal_pair_default, personal_recovery, vpn_udp
         items = list(self._items())
         status = Counter(item['status'] for item in items)
         return dict(items=items, system_available=self._vault('system') is not None,
@@ -598,7 +604,8 @@ class PersonalDesk:
                     running=self.running, progress=dict(self.progress),
                     remaining=self._remaining.summary() if self._remaining and not self.running else None,
                     saved_checks=[] if self.running else [p.summary(self) for p in personal_recovery.saved_checks(self)],
-                    listener=self.listener.info() if self.listener else None)
+                    udp_probe_ready=vpn_udp.Measurements.configured(),
+                    listener=self._listener_info())
 
     @property
     def running(self):
@@ -1404,6 +1411,9 @@ class PersonalDesk:
         if listener is None:
             self._settle_listener_usage()
             return
+        udp = getattr(listener, '_udp_associate', None)
+        if udp is not None:
+            udp.stop()
         stopped = False
         try:
             listener.close()
@@ -1513,6 +1523,9 @@ class PersonalDesk:
                apply_saved_reference=True, scheduled=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
+        if action == 'connect-udp':
+            from . import personal_udp_desktop
+            return personal_udp_desktop.start(self, body)
         if action == 'device-options':
             from . import listener_usage
             return dict(grants=listener_usage.options(self, body))
@@ -1595,7 +1608,7 @@ class PersonalDesk:
         if action == 'listener-status':
             if body:
                 raise PersonalError('invalid_request')
-            return dict(listener=self.listener.info() if self.listener else None)
+            return dict(listener=self._listener_info())
         if action == 'list':
             return self.listing()
         if action == 'scrapoxy-selection':
@@ -1733,6 +1746,8 @@ class PersonalDesk:
                 and any(i['storage'] != 'file' for i in items)):
             raise PersonalError('mixed_storage')
         if action == 'connect':
+            if 'confirm_udp' in body or any(key.startswith('udp_') for key in body):
+                raise PersonalError('invalid_request')
             return self._open_listener(items, body)
         if (self.listener and action in ('rotate', 'update', 'delete', 'check')
                 and any(item['id'] == self.listener.access_id for item in items)):

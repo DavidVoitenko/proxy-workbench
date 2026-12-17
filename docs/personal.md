@@ -82,6 +82,34 @@ See [provider support and replacement rules](provider-adapters.md), [importing s
 - Export selected entries to TXT or a Clash or sing-box configuration section. Exports omit usernames and passwords by default. Explicitly including credentials creates a plaintext file.
 - Delete an entry in **My proxies** to remove its login and password from the vault. If deletion is pending, unlock the vault and retry. The main database backup excludes the private list. Make sure you can recover access through your provider.
 
+### SOCKS5 UDP for one service
+
+1. On a trusted single-user computer, [configure your own UDP echo server](vpn-devices.md#measuring-one-approved-socks-exit).
+   Set `PROXY_WORKBENCH_UDP_ECHO` and `PROXY_WORKBENCH_UDP_ECHO_KEY` in the
+   private process environment before launching Desktop. Keep the key out
+   of the browser. Start `python -m proxy_workbench.vpn_udp --serve-once`
+   on the server for each attempt.
+2. In **Sources → My proxies**, select one password-protected SOCKS5 or
+   SOCKS5h entry from your unlocked encrypted file. Its latest check must
+   have passed in the last 15 minutes. Stop any running private gateway.
+3. Open **SOCKS5 UDP for one service**. Enter the echo server’s public
+   IPv4 and your application port as `IPv4:port` (1024–65535). Choose
+   1–900 seconds. Confirm ownership, select **Verify and start UDP** and
+   approve the exact destination. Local applications need no password.
+   SOCKS5 leaves your upstream credentials and data unencrypted.
+4. Wait for the signed echo result, measurement time, deadline and
+   `socks5://127.0.0.1:PORT`. The probe verifies the relay to the echo
+   service. The application port may still be unreachable. A saved note
+   cannot authorize forwarding. Use a [UDP ASSOCIATE client](proxybroker.md#relay-udp-to-one-application-on-your-own-server)
+   with a fixed local source port and unfragmented IPv4 payloads of 1–1200 bytes.
+
+The panel counts both directions including the SOCKS headers. Configured
+account and provider limits always apply. Closing a tab leaves the gateway
+running. Choose **Stop private gateway** to settle usage early. The earlier
+of the session deadline and the original check expiry ends the session.
+Closing the TCP control connection or 30 seconds of inactivity ends an
+association. There is no direct retry, alternate exit or system proxy change.
+
 ## Continue an interrupted schedule
 
 In **My proxies → Schedules**, a confirmed plan handles a service pause

@@ -37,6 +37,7 @@
     check_plan_storage: 'keepCheck.storage',
     blocklist_changed: 'blocklist.changed',
     budget_exhausted: 'personal.budgetExceeded',
+    udp_unavailable: 'personalUdp.failed',
     device_denied: 'personal.grantUnavailable',
     profile_limit: 'personal.profileLimit',
     pair_changed: 'integrityNow.defaultPaused',
@@ -1157,10 +1158,11 @@
       if (data.listener?.device_revoked) {
         area.append(hint(uiLabel('personal.grantStopped')),
           button(uiLabel('personal.stopPrivateGateway'), () => run(() => post('disconnect', {}), render), 'danger'));
-      } else if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
+      } else if (data.listener?.udp || (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url))) {
+        const udp = data.listener.udp;
         const url = data.listener.url;
         const queue = data.listener.provider_queue;
-        const autoUsage = data.listener.provider_budget || data.listener.blocklist_active ||
+        const autoUsage = udp || data.listener.provider_budget || data.listener.blocklist_active ||
           data.listener.asset_cache || data.listener.device_metered;
         if (queue?.limit != null || data.listener.save_traffic || autoUsage) {
           const usage = node('div', 'imp-counters');
@@ -1194,6 +1196,21 @@
           function showUsage(listener) {
             const value = listener.provider_queue, cap = listener.provider_budget;
             usage.replaceChildren();
+            if (udp) {
+              const measured = listener.udp;
+              if (measured.state === 'passed' && measured.source === 'probe' &&
+                  measured.expires_at * 1000 > Date.now() && /^socks5:\/\/127\.0\.0\.1:\d{1,5}$/.test(url)) {
+                usage.append(hint(uiLabel('personalUdp.passed', {
+                  time:new Date(measured.measured_at * 1000).toLocaleTimeString(lang),
+                  target:measured.target, end:new Date(measured.expires_at * 1000).toLocaleTimeString(lang)
+                })), node('code', '', url), counter(uiLabel('personalUdp.used'), measured.bytes));
+                for (const budget of [listener.budget, listener.account_budget]) {
+                  if (budget) usage.append(counter(uiLabel('allowance.remaining'), humanBytes(budget.remaining_bytes)));
+                }
+              } else {
+                usage.append(hint(uiLabel(measured.state === 'checking' ? 'personalUdp.pending' : 'personalUdp.stopped')));
+              }
+            }
             if (value?.limit != null) {
               usage.append(counter(uiLabel('personal.connectionLimit'), value.limit),
                 counter(uiLabel('personal.connectedClients'), value.active),
@@ -1244,7 +1261,7 @@
               const latest = await api('/api/personal/listener-status', {}, {timeoutMs:5000});
               if (!visible() || sequence !== id || area.inert) return;
               if (latest.listener?.id !== activeId || latest.listener.url !== url ||
-                  latest.listener.asset_replay?.binding !== replayBinding) {
+                  latest.listener.udp?.state !== udp?.state || latest.listener.asset_replay?.binding !== replayBinding) {
                 refresh();
                 return;
               }
@@ -1254,9 +1271,12 @@
               }
               showUsage(latest.listener);
             } catch {
-              if (visible() && sequence === id) notice.textContent = uiLabel('allowance.failed');
+              if (visible() && sequence === id) {
+                if (udp) usage.replaceChildren();
+                notice.textContent = uiLabel('allowance.failed');
+              }
             } finally {
-              if (visible() && sequence === id && !running && autoUsage)
+              if (visible() && sequence === id && (!running || udp) && autoUsage)
                 usageTimer = setTimeout(() => readUsage(false), 2500);
             }
           }
@@ -1264,7 +1284,7 @@
           update.disabled = Boolean(running);
           area.append(usage, notice, update);
           if (replayBinding) area.append(replay);
-          if (!running && autoUsage) usageTimer = setTimeout(() => readUsage(false), 2500);
+          if ((!running || udp) && autoUsage) usageTimer = setTimeout(() => readUsage(false), 2500);
         } else if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
         const copy = (title, text) => button(title, async () => {
           try {
@@ -1272,13 +1292,15 @@
             status.textContent = uiLabel('personal.copied');
           } catch { status.textContent = text; }
         });
-        area.append(hint(uiLabel('personal.privateGatewayRunningUntilStoppedOr')),
+        const stopGateway = button(uiLabel('personal.stopPrivateGateway'),
+          () => run(() => post('disconnect', {}), render), 'danger');
+        if (udp) area.append(hint(uiLabel('personalUdp.client')), stopGateway);
+        else area.append(hint(uiLabel('personal.privateGatewayRunningUntilStoppedOr')),
           node('div', 'button-row', node('code', '', url),
             copy('Chrome', '--proxy-server=' + url),
             copy('Playwright', 'proxy={"server": "' + url + '"}'),
             copy('PAC', 'function FindProxyForURL(url, host) { return "PROXY ' + url.slice(7) + '"; }'),
-            button(uiLabel('personal.stopPrivateGateway'),
-              () => run(() => post('disconnect', {}), render), 'danger')));
+            stopGateway));
       }
       const savedQueues = node('div');
       function savedControls(onContinue) {
@@ -1563,16 +1585,50 @@
       const grantBox = node('div', 'button-row', label(uiLabel('personal.grantSelect'), grant),
         hint(uiLabel('personal.grantScope')));
       grantBox.hidden = true;
+      const udpPanel = node('details', 'advanced-accordion', node('summary', '', uiLabel('personalUdp.title')));
+      udpPanel.id = 'personal-udp';
+      const destination = input('text'), seconds = input('number'), udpOwner = input('checkbox');
+      destination.required = seconds.required = true;
+      destination.maxLength = 21;
+      destination.pattern = '(?:[0-9]{1,3}\\.){3}[0-9]{1,3}:[1-9][0-9]{3,4}';
+      Object.assign(seconds, {min:'1', max:'900', step:'1', value:'120'});
+      const startUdp = button(uiLabel('personalUdp.start'), () => {
+        const item = byId.get(eligibleId);
+        if (!item || startUdp.disabled || !udpOwner.checked ||
+            !destination.reportValidity() || !seconds.reportValidity()) return;
+        const target = destination.value;
+        if (!confirm(uiLabel('personalUdp.confirm', {proxy:item.proxy, target, seconds:seconds.value}))) return;
+        udpOwner.checked = false;
+        updateMeter();
+        run(() => {
+          status.textContent = uiLabel('personalUdp.pending');
+          return post('connect-udp', {ids:[item.id], expected_accesses:[[item.storage, item.revision]],
+            confirm:true, confirm_udp:true, udp_target:target, seconds:Number(seconds.value)});
+        }, render);
+      });
+      if (data.udp_probe_ready) {
+        udpPanel.append(hint(uiLabel('personalUdp.help')), node('code', '', 'python -m proxy_workbench.vpn_udp --serve-once'),
+          node('div', 'field-grid two', label(uiLabel('personalUdp.target'), destination),
+            label(uiLabel('personalUdp.seconds'), seconds)), label(uiLabel('personalUdp.owner'), udpOwner), startUdp);
+      } else udpPanel.append(hint(uiLabel('personalUdp.setup')));
+      for (const control of [udpOwner, saver, applyList, useCache]) control.addEventListener('change', updateMeter);
       let eligibleId = '';
       function updateMeter() {
         const one = selected.size === 1 ? items.find(row => selected.has(row.id)) : null;
         const id = one?.status === 'passed' && one.auth && !one.history?.quarantined ? one.id : '';
         if (id !== eligibleId) {
           eligibleId = id;
+          udpOwner.checked = false;
           metered.checked = false;
           grant.replaceChildren();
           grantBox.hidden = true;
         }
+        const usable = data.udp_probe_ready && !activeId && !running && id && one.storage === 'file' &&
+          /^socks5h?:\/\//.test(one.proxy) && !one.over_limit && one.checked_at * 1000 > Date.now() - 900000 &&
+          !saver.checked && !applyList.checked &&
+          !useCache.checked && !metered.checked;
+        udpOwner.disabled = !usable;
+        startUdp.disabled = !usable || !udpOwner.checked;
         metered.disabled = running || !id;
         grantBox.hidden = !metered.checked;
         if (metered.checked) hardLimit.checked = true;
@@ -1983,7 +2039,7 @@
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
         label(uiLabel('media.save'), saver), media, review, listInfo,
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
-        label(uiLabel('personal.grantLink'), metered), grantBox, connect);
+        label(uiLabel('personal.grantLink'), metered), grantBox, connect, udpPanel);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
         node('div', 'button-row', change, rotate, download, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice, integrityControls, pairControls,
