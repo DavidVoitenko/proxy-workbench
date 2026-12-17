@@ -1,0 +1,55 @@
+name: Attach desktop update catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Confirm the published stable tag at the default branch commit (vX.Y.Z)
+        required: true
+        type: string
+      prepare_run_id:
+        description: Confirm the successful preparation run ID from the Actions URL
+        required: true
+        type: string
+      catalog_sha256:
+        description: Confirm SHA-256 of the reviewed updates.json (64 lowercase hex digits)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: attach-desktop-update-catalog
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    if: >-
+      github.repository == 'DavidVoitenko/proxy-workbench' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == '1' &&
+      vars.ATTACH_UPDATE_CATALOG == 'true'
+    environment: desktop-update-attachment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8  # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the review, artifact and stable release, then create one asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ATTACH_UPDATE_CATALOG: ${{ vars.ATTACH_UPDATE_CATALOG }}
+          UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
+          CATALOG_SHA256: ${{ inputs.catalog_sha256 }}
+        run: /usr/bin/python3 -I packaging/attach_update_catalog.py
