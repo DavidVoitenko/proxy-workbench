@@ -96,7 +96,7 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
           document.body.append(dialog);
           dialog.showModal();
         });
-        install.disabled = busy;
+        install.disabled = busy || data.installation?.restore_state === 'working';
         row.append(install);
       }
       if (data.code === 'downloaded') message += ' · ' + label('downloaded');
@@ -142,7 +142,64 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
         point.style.overflowWrap = 'anywhere';
         recovery.append(point);
       }
-      recovery.append(node('p', label('installRecoveryHint'), 'hint'));
+      if (installation.restore_token) {
+        const restore = button(label('restore'), () => {
+          const dialog = node('dialog');
+          dialog.setAttribute('aria-label', label('restore'));
+          dialog.append(node('h3', label('restore')), node('p', label('restoreHint')));
+          const field = (key, type = 'text') => {
+            const caption = node('label', label(key, installation));
+            const input = node('input');
+            input.type = type;
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            caption.append(input);
+            dialog.append(caption);
+            return input;
+          };
+          const code = field('restoreId');
+          const digest = field('restoreDigest');
+          const password = field('restorePassword', 'password');
+          const error = node('p', '', 'hint');
+          error.setAttribute('role', 'alert');
+          const actions = node('div', '', 'button-row');
+          actions.append(button(label('cancelInstall'), () => dialog.close()),
+            button(label('restoreConfirm'), () => {
+              const point_id = code.value.trim().toLowerCase();
+              const sha256 = digest.value.trim().toLowerCase();
+              const passphrase = password.value;
+              const length = Array.from(passphrase).length;
+              if (!/^[a-f0-9]{16}$/.test(point_id) || sha256 !== installation.recovery_sha256 ||
+                  !passphrase.trim() || length < 12 || length > 1024) {
+                error.textContent = label('restoreInvalid');
+                return;
+              }
+              password.value = '';
+              dialog.close();
+              update({action: 'catalog-restore', confirm: true, point_id, sha256, passphrase,
+                restore_token: installation.restore_token});
+            }));
+          dialog.append(error, actions);
+          dialog.addEventListener('close', () => {
+            password.value = '';
+            dialog.remove();
+          }, {once: true});
+          document.body.append(dialog);
+          dialog.showModal();
+        });
+        restore.disabled = busy;
+        recovery.append(restore);
+      }
+      if (installation.restore_state) {
+        const messages = {working: 'restoreWorking', done: 'restoreDone', failed: 'restoreFailed'};
+        const report = node('p', label(messages[installation.restore_state], installation));
+        report.setAttribute('role', 'status');
+        recovery.open = true;
+        recovery.append(report);
+      }
+      if (!['working', 'done'].includes(installation.restore_state)) {
+        recovery.append(node('p', label('installRecoveryHint'), 'hint'));
+      }
       settings.append(recovery);
     }
   }
