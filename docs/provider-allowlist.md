@@ -326,6 +326,8 @@ markers remain, creation is blocked. Preserve the files and
    this plan** permanently blocks the approval locally, including for the CLI
    using this folder. Neither action can cancel a request already sent.
    If a write is uncertain, [check the dashboard](#if-interrupted).
+   For a lost removal reply you can
+   [verify the interrupted move in Desktop](#verify-an-interrupted-home-move).
 
 If a check fails, verify the plan file, system account and provider state
 before trying again. A changed or disconnected account stops further moves
@@ -391,17 +393,28 @@ For a new plan, review the live record again and use a fresh approval time.
 
 If a home run reports `removal_unconfirmed` or stops during the final
 check, Webshare may already have completed the move. Stop the run, check
-the dashboard and wait out any `wait_seconds`. With the original plan,
-private state and claim in place, run this once from the approved new IP.
-For a Desktop plan use `~/.proxy-workbench-webshare/home.json`.
+the dashboard and wait out any `wait_seconds`. Keep the original plan,
+private state and claim in place. Check from the approved new IP.
+
+**In Desktop**, open **Sources → Providers → Webshare → Webshare home IP
+authorization**. Refresh the local status after any wait. The panel offers
+**Verify interrupted move** only for a saved removal with a valid claim
+and a connected system account. Check that the old ID is gone and the new
+ID belongs to your current public IP in the Webshare dashboard. Select the
+button and confirm the plan and both IDs. Cancelling sends no request.
+If the result is unavailable, refresh local status before taking any
+further action. Verification never starts monitoring.
+
+**In a terminal**, run this once. For a Desktop plan use
+`~/.proxy-workbench-webshare/home.json`.
 
 ```sh
 python -m proxy_workbench provider-allowlist --snapshot home.json --reconcile-ip
 ```
 
-This command makes **only GET requests**. Before requesting removal, home
+Both interfaces make **only GET requests to Webshare**. Before requesting removal, home
 maintenance saves the verified new record ID and a fingerprint of the
-expected final list. The command checks the plan, public IP and complete
+expected final list. Verification checks the plan, public IP and complete
 list twice, with a separate lookup of the new record between checks. The
 old ID must be absent and every row must match, including usage timestamps.
 An exact match returns `verified`, counts one move in the local state and
@@ -409,7 +422,7 @@ reports `remaining`. The old claim stays in place. To continue with unused
 moves, start maintenance separately and confirm both phrases again.
 
 If either entry is uncertain, both entries remain, the plan expired or was
-revoked, or any row changed, the command cannot settle the move.
+revoked, or any row changed, verification cannot settle the move.
 `no_pending_removal` means there is no saved removal to verify. This also
 applies to lost creation replies, earlier versions without the fingerprint
 and moves already counted. Keep the files and review the dashboard. Never

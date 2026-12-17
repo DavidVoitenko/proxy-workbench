@@ -125,15 +125,18 @@ def _snapshot(path, *, watch=False):
 
 
 class _Webshare:
-    def __init__(self, wire, key, snapshot):
+    def __init__(self, wire, key, snapshot, *, before_request=None):
         self.wire = wire
         self.key = key
         self.snapshot = snapshot
         self.deadline = time.monotonic() + 120
         self.plan = snapshot['plan_id']
+        self.before_request = before_request
 
     def _request(self, method, path, *, query=None, data=None, expected=200):
         _require(method == 'GET' or self.snapshot['schema'] == 'webshare-allowlist/1', 'watch_read_only')
+        if self.before_request:
+            self.before_request()
         _require(time.monotonic() < self.deadline, 'review_expired')
         request = httpx.Request(method, _BASE + path, params=query, json=data,
                                 headers={'Authorization': 'Token ' + self.key, 'Accept': 'application/json',
@@ -642,7 +645,7 @@ class _HomePlan:
             publish_private_file(self.revoked, _encode({'schema': 'webshare-revocation/1'}),
                                  expected_parent=self.source.parent)
 
-    def load(self, *, reconcile=False):
+    def load(self, *, reconcile=False, inspect_pending=False):
         scope = [self.doc['plan_id'], self.doc['owned_authorization']['id'], self.approved]
         name = 'webshare-' + _digest(json.dumps(scope).encode()) + '.home.json'
         self.state = _WatchFile(self.source.path.with_name(name), resume=True)
@@ -671,7 +674,7 @@ class _HomePlan:
                      and type(data['retry_at']) is int and data['retry_at'] >= 0, 'invalid_home_state')
             self.ids, self.records, self.retry_at = ids, data['records'], data['retry_at']
         self.check()
-        if reconcile:
+        if reconcile or (inspect_pending and self.pending):
             _require(self.pending and self.pending['id'] not in self.ids, 'no_pending_removal')
             self.claim = _WatchFile(self.marker(), resume=True)
             _require(self.claim.previous == _encode({'schema': 'webshare-sync-claim/1'}), 'invalid_home_state')
@@ -794,8 +797,13 @@ class _HomePlan:
         self.finish(added, final, progress)
 
     def reconcile(self, api, progress):
-        # This API retains the home schema. Even an accidental write is refused.
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
+        added, records = self.verify_removal(api)
+        self.claim.verify()
+        self.finish(added, records, progress)
+
+    def verify_removal(self, api):
+        # This API retains the home schema. Even an accidental write is refused.
         self.check()
         api.deadline = min(api.deadline, self.deadline)
         plan, records, current = api.inspect()
@@ -809,8 +817,7 @@ class _HomePlan:
                  and _exact_list(records) == self.pending['final'], 'state_changed')
         api.check_owned(added)
         _require(api.inspect() == (plan, records, current), 'state_changed')
-        self.claim.verify()
-        self.finish(added, records, progress)
+        return added, records
 
     def finish(self, added, final, progress):
         self.check()
