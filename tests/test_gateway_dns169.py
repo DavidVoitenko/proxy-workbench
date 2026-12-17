@@ -2,6 +2,7 @@
 import asyncio
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+import hashlib
 import json
 import socket
 import sys
@@ -49,7 +50,7 @@ class GatewayDNS(unittest.TestCase):
     def answers(**records):
         return lab.LoopbackZone({NAME: records}, zones=(NAME,))
 
-    def select_dns(self, transport='dot', *, entry=None, credentials=False):
+    def select_dns(self, transport='dot', *, entry=None, credentials=False, pair=False):
         node = vpn_exits.Exit(entry or self.entry, vpn_exits.Source.OWNER_APPROVED)
         self.source.write_bytes(vpn_devices.render_clash(
             [node], include_credentials=credentials, confirm=credentials).to_bytes())
@@ -58,10 +59,13 @@ class GatewayDNS(unittest.TestCase):
         self.server = self.serve(doh=transport == 'doh')
         other = self.serve(doh=transport == 'doh', zone=self.answers(A=[]))
         approved = ['--confirm-credentials'] if credentials else []
+        mode = '--save-client-pair' if pair else '--save-lab-profile'
+        if pair:
+            approved.extend(['--confirm-mihomo-ca-sha256',hashlib.sha256(self.ca_file.read_bytes()).hexdigest()])
         with redirect_stdout(StringIO()) as output:
             code = __main__.main(['dns-lab', 'servers', '--server', other.address, '--server', self.server.address,
                                   '--transport', transport, '--ca-file', str(self.ca_file), '--rounds', '2',
-                                  '--cases', str(self.questions), '--confirm-owner', '--save-lab-profile',
+                                  '--cases', str(self.questions), '--confirm-owner', mode,
                                   str(self.source), str(self.saved), *approved])
         self.assertEqual(code, 1)  # Server 1 deliberately failed both cases.
         self.assertEqual(json.loads(output.getvalue())['profile']['server'], 'server_2')
@@ -69,6 +73,11 @@ class GatewayDNS(unittest.TestCase):
         self.server.http.clear()
         other.received.clear()
         self.addCleanup(self.assertEqual, other.received, [])
+        if pair:
+            self.assertEqual(json.loads(output.getvalue())['profile']['target'], 'mihomo_and_gateway')
+            self.assertEqual({p.name for p in self.saved.iterdir()}, {'gateway.json', 'mihomo.json'})
+            approved = []
+            self.saved = self.saved/'gateway.json'
         self.profile = [str(self.source), str(self.saved)]
         self.options = ['--dns-profile', *self.profile, '--ca-file', str(self.ca_file), '--confirm-dns', *approved]
 
@@ -108,6 +117,19 @@ class GatewayDNS(unittest.TestCase):
         self.assertTrue(responses[0].startswith(b'HTTP/1.1 200' if success else b'HTTP/1.1 502'))
         if success:
             self.assertTrue(responses[0].endswith(b'\r\n\r\nOK'))
+
+    def test_one_decision_supplies_both_clients(self):
+        for kind in ('dot', 'doh'):
+            with self.subTest(kind=kind):
+                self.select_dns(kind, pair=True)
+                guide = json.loads((self.saved.parent / 'mihomo.json').read_bytes())
+                choice = json.loads(self.saved.read_bytes())
+                self.assertEqual(choice['server'], self.server.address)
+                endpoint = ('tls://' + self.server.address if kind == 'dot'
+                            else 'https://' + self.server.address + '/dns-query')
+                self.assertEqual(guide['dns']['nameserver'], [endpoint])
+                self.request(success=True)
+                self.assertEqual(len(self.server.received), 2)
 
     def test_no_options_preserve_normal_resolution(self):
         self.options = []

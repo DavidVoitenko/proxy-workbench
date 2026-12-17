@@ -52,6 +52,25 @@ class EncryptedExport(unittest.TestCase):
                 self.assertEqual(self.profile_cli(command, 2)['reason'], 'output_exists')
                 self.assertEqual((len(slow.received), len(winner.received)), (2, 2))
 
+    def test_pair_is_not_published_if_the_second_file_fails(self):
+        from proxy_workbench import workspace_transfer
+        _, _, command = self.command('dot')
+        command[command.index('--apply-to-clash')] = '--save-client-pair'
+        write = workspace_transfer._write_exclusive
+        names = []
+
+        def partial(fd, stage, name, content, created):
+            names.append(name)
+            if name == 'gateway.json':
+                raise OSError('synthetic write failure')
+            write(fd, stage, name, content, created)
+
+        with patch.object(workspace_transfer, '_write_exclusive', side_effect=partial):
+            self.assertEqual(self.profile_cli(command, 2)['reason'], 'output_unwritable')
+        self.assertEqual(names, ['mihomo.json', 'gateway.json'])
+        self.assertFalse(self.saved.exists())
+        self.assertFalse(list(self.directory.glob('.pwb-device-*')))
+
     def test_no_queries_without_matching_approval(self):
         slow, winner, command = self.command('dot')
         for args, reason in (

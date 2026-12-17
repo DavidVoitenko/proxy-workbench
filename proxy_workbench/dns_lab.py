@@ -994,13 +994,15 @@ def _parser():
     servers.add_argument('--confirm-mihomo-ca-sha256', action='append', metavar='HEX',
                          help='DoT/DoH export only: my Mihomo client already trusts this PEM file '
                               '(SHA-256 of its exact bytes) and verifies the loopback IP')
+    servers.add_argument('--save-client-pair', nargs=2, action='append', metavar=('INPUT', 'DIRECTORY'),
+                         help='save one measured DoT/DoH selection for both Mihomo and a personal gateway')
     servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
                          help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
     for command in (servers, profile):
         command.add_argument('--confirm-owner', action='store_true',
                              help='I own and approve the input exits, local DNS servers and any supplied CA')
         command.add_argument('--confirm-credentials', action='store_true',
-                             help='I approve a credentialed input and plaintext copying for --apply-to-clash')
+                             help='I approve a credentialed input and plaintext copying for --apply-to-clash or --save-client-pair')
     for command in (compare, servers, profile):
         command.add_argument('--output', metavar='FILE',
                              help='write the JSON report to a new local file instead of stdout')
@@ -1056,7 +1058,7 @@ def main(argv=None):
                     from .dns_lab_profile import run_profile
                     report = run_profile(args, cases, **options)
                 elif args.command == 'servers' and (
-                        args.apply_to_clash or args.save_lab_profile or args.confirm_mihomo_ca_sha256
+                        args.apply_to_clash or args.save_lab_profile or args.save_client_pair or args.confirm_mihomo_ca_sha256
                         or args.confirm_owner or args.confirm_credentials):
                     from .dns_lab_profile import compare_for_profile
                     report = compare_for_profile(args, cases, **options)

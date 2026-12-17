@@ -81,7 +81,8 @@ def run_profile(args, cases, *, rounds, timeout, qps):
 
 def compare_for_profile(args, cases, **options):
     """Bind the winner to this exact tuple. Never accept a saved report or an index from the caller."""
-    exports = (args.apply_to_clash or []) + (args.save_lab_profile or [])
+    pair = getattr(args, 'save_client_pair', None)
+    exports = (args.apply_to_clash or []) + (args.save_lab_profile or []) + (pair or [])
     if len(exports) != 1 or not args.confirm_owner:
         raise lab.LabInputError('profile_confirmation_required')
     lab_only = bool(args.save_lab_profile)
@@ -92,7 +93,7 @@ def compare_for_profile(args, cases, **options):
     approved = args.confirm_mihomo_ca_sha256
     if approved and (lab_only or not encrypted):
         raise lab.LabInputError('invalid_option')
-    if (lab_only and not encrypted) or (encrypted and not lab_only and not approved):
+    if ((lab_only or pair) and not encrypted) or (encrypted and not lab_only and not approved):
         raise lab.LabInputError('unsupported_profile_transport')
     source, destination = exports[0]
     document, source_hash = _profile(source, args.confirm_credentials)
@@ -128,8 +129,11 @@ def compare_for_profile(args, cases, **options):
         report['profile'] = dict(status='refused', reason='mixed_transport')
         return report
     endpoint = servers[measured['index']]
-    if encrypted and (_pin(args.ca_file) != ca or _profile(source, args.confirm_credentials)[1] != source_hash):
-        raise lab.LabInputError('profile_input_changed')
+    def recheck():
+        if encrypted and (_pin(args.ca_file) != ca or _profile(source, args.confirm_credentials)[1] != source_hash):
+            raise lab.LabInputError('profile_input_changed')
+
+    recheck()
     if lab_only:
         document = _selection(endpoint, transport, source_hash, ca)
     else:
@@ -146,14 +150,25 @@ def compare_for_profile(args, cases, **options):
             'default-nameserver': [upstream], 'fallback': [],
         }
     try:
-        corporate_bundle.publish_private_file(target, vpn_core._encode(document).to_bytes(),
-                                              expected_parent=parent)
+        content = vpn_core._encode(document).to_bytes()
+        if pair:
+            from . import device_bundle
+            selection = _selection(endpoint, transport, source_hash, ca)
+            device_bundle._publish(target, parent, {
+                'mihomo.json': content, 'gateway.json': vpn_core._encode(selection).to_bytes(),
+            }, recheck)
+        else:
+            corporate_bundle.publish_private_file(target, content, expected_parent=parent)
+    except lab.LabInputError:
+        raise
     except FileExistsError:
         raise lab.LabInputError('output_exists') from None
     except (OSError, ValueError, NotImplementedError):
         raise lab.LabInputError('output_unwritable') from None
     report['profile'] = dict(status='written', server=winner, transport=transport)
-    if lab_only:
+    if pair:
+        report['profile'].update(target='mihomo_and_gateway', trust='client_store_and_pinned_ca')
+    elif lab_only:
         report['profile']['target'] = 'dns_lab'
     elif encrypted:
         report['profile'].update(target='mihomo', trust='client_store')

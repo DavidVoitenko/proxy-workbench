@@ -342,6 +342,30 @@ store, which may accept other roots. Before use, verify in an isolated
 client that a certificate error stops resolution and that no plaintext
 DNS server appears in its effective configuration.
 
+### Save one selection for the gateway and Mihomo
+
+For one client and an approved personal account on the same host, use
+`--save-client-pair INPUT DIRECTORY` instead of `--apply-to-clash`.
+Choose a new private directory and supply the same trusted CA confirmation
+as above. One comparison writes both files together or leaves neither.
+
+```sh
+proxy-workbench dns-lab servers --transport dot --rounds 3 \
+  --server 127.0.0.1:8853 --server 127.0.0.1:8854 \
+  --ca-file lab-ca.pem --cases cases.json --confirm-owner \
+  --confirm-mihomo-ca-sha256 "$MIHOMO_CA_SHA256" \
+  --save-client-pair personal-device.yaml ./selected
+```
+
+Use `selected/mihomo.json` as a full local client profile. For the
+[personal gateway](#use-the-saved-choice-for-a-personal-proxy) keep the
+original Workbench export and use `--dns-profile personal-device.yaml
+selected/gateway.json --ca-file lab-ca.pem --confirm-dns`. The client
+uses its own trust store. The gateway checks the pinned CA and resolves
+only the selected upstream name. Neither client starts automatically.
+If the source contains credentials, both the original and the Mihomo
+file contain readable secrets. Review `--confirm-credentials` before use.
+
 ### Reuse a DoT or DoH selection in DNS Lab
 
 Use a reviewed personal Workbench Clash export to identify your local
