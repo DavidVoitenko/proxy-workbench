@@ -23,34 +23,49 @@ browser. The panel cannot start a tunnel, change routes or resume deliveries.
 
 ### Pause a personal gateway when the network changes
 
-1. In **Sources → My proxies**, start a [private gateway](listener-usage.md)
+1. In **Sources → Trusted networks**, start the appropriate watcher below.
+   To use several networks, visit each one in this Desktop session before
+   starting the gateway. Select **Refresh** on each connection and check
+   its matching rule number. Only trusted connections reviewed while
+   watching can appear in the selection. A rule pinned to a profile is
+   ineligible because the gateway has no schedule profile.
+2. In **Sources → My proxies**, start a [private gateway](listener-usage.md)
    with a device grant and a finite measured traffic limit. Find its local
    port number. A regular port or an unlimited grant is ineligible.
-2. In **Sources → Trusted networks**, start the appropriate watcher below.
-   Check the current connection and matching rule. Use a rule without a
-   pinned profile because the gateway has no schedule profile.
-3. Under **Personal gateway**, verify the port and rule numbers and confirm
-   **Pause this port when I leave**. This consent lasts up to one hour.
-   The first interruption keeps the port paused for the rest of the session
-   unless you also complete step 4 before the interruption.
-4. Optionally confirm **Allow automatic return** separately while still on
-   that connection. **Refresh** shows the remaining time and pause status.
-   **Withdraw consent and pause** interrupts the port and cancels automatic
-   return. To settle traffic and end the session, choose **Stop private
-   gateway** in **My proxies**.
+3. Return to **Trusted networks → Personal gateway**. The current network
+   is required. Tick any additional networks where this port may remain
+   available. Check the port and rule numbers in the confirmation for
+   **Pause this port when I leave**. Consent lasts up to one hour.
+4. To allow recovery after a network pause, separately select which of
+   those networks may resume the port and confirm **Allow automatic
+   return** before the first interruption. No return network is selected
+   by default. For just one network, the two confirmations apply to that
+   connection without checkboxes. **Refresh** shows the selections, pause
+   status and remaining time.
+5. **Withdraw consent and pause** interrupts the port and cancels automatic
+   return. To change either selection, settle traffic and end the session
+   with **Stop private gateway** in **My proxies**, then start a new one.
 
-A change of connection, a sign-in page, a failed reading, a reading over
+For example, select rules 1 and 2 for availability and only rule 1 for
+return. A direct change between verified connections 1 and 2 can keep the
+port available. A gap in verification or a move to rule 3 pauses it, even
+if rule 3 is trusted. Rule 2 cannot lift that pause. A fresh match for
+rule 1 can. Without separate return consent the first interruption keeps
+the port paused for the rest of the session.
+
+Leaving the selected connections, a sign-in page, a failed reading, a reading over
 30 seconds old or stopping observation interrupts existing connections
 and rejects new traffic. This takes effect on detection. The watcher reads
 live connections every ten seconds or a local file every two seconds.
 The gateway also checks observation age at admission and during its regular
 device checks. The loopback socket remains reserved during a network pause.
 
-With automatic return enabled, only a fresh match for the original
-connection can clear the network pause. On Mac and Windows you may need
+Each selection fixes the exact association and route when available.
+Adding a trusted rule never expands either selection. Automatic return
+requires a fresh match for a selected return connection. On Mac and Windows you may need
 to confirm connectivity again. The gateway rechecks the grant and keeps
 the same port, traffic counters, filters and deadlines. A phone pause or
-stop remains in effect. Forgetting the rule, withdrawing consent or the
+stop remains in effect. Forgetting any selected rule, withdrawing consent or the
 hour ending permanently pauses admission for this session. Closing the
 gateway ends the restriction. No consent transfers to a replacement port.
 

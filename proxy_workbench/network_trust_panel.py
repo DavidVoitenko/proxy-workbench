@@ -73,9 +73,12 @@ class _NetworkLimit:
                     return False
                 panel._policy(self.tracker)
                 state = self.tracker.status()
-                return panel._network_identity(self.tracker, state) == self.identity
+                return self._matches(panel._network_identity(self.tracker, state))
         except (OSError, ValueError, RuntimeError):
             return False
+
+    def _matches(self, identity):
+        return identity == self.identity
 
 
 def _current_port(desk):
@@ -97,18 +100,29 @@ def _current_port(desk):
 class _PortLimit(_NetworkLimit):
     """A network hold can only clear its own pause, never the phone's."""
 
-    def __init__(self, panel, identity, listener):
+    def __init__(self, panel, identity, listener, networks):
         super().__init__(panel, identity)
         self.listener = listener
-        self.auto = self.paused = False
+        self.networks = networks
+        self.returns = ()
+        self.paused = False
         self.revocation = secrets.token_hex(16)
+
+    @property
+    def auto(self):
+        return bool(self.returns)
+
+    def _matches(self, identity):
+        # The grant monitor calls allowed() off the listener loop before
+        # attempting a return. A stay-only connection cannot clear a pause.
+        return identity in self.returns
 
     def pause(self, *, permanent=False):
         # Called with the delivery lock. Close admission before scheduling
         # cancellation, including when the reading came from the GUI thread.
         if permanent or self.expired or not self.auto:
             self.expired = True
-            self.auto = False
+            self.returns = ()
         if not self.paused:
             self.paused = True
             if not self.listener._closed:
@@ -120,15 +134,14 @@ class _PortLimit(_NetworkLimit):
         panel = self.panel
         with panel.guard._lock, self.tracker._lock:
             try:
+                identity = panel._network_identity(self.tracker, self.tracker.status(), verify_file=False)
                 valid = (self.remaining() and panel.guard._tracker is self.tracker
-                         and _current_port(panel.desk) is self.listener
-                         and panel._network_identity(self.tracker, self.tracker.status(),
-                                                  verify_file=False) == self.identity)
+                         and _current_port(panel.desk) is self.listener and identity in self.networks)
             except (OSError, ValueError, RuntimeError):
                 valid = False
             if not valid:
                 self.pause()
-            elif resume and self.auto:
+            elif resume and self._matches(identity):
                 self.paused = False
             return not self.paused
 
@@ -140,6 +153,9 @@ class _Panel:
         self.desk = getattr(app, 'personal', None)
         self.schedule = getattr(self.desk, 'schedule', None)
         self.observation = self.review_deadline = None
+        # One exact association and route per trusted rule reviewed in the
+        # panel. The watcher alone never populates this list or grants consent.
+        self.port_choices = {}
         self.restricted = False
         self.source = Path(app.data) / 'network-snapshot.json'
         self.path = Path(app.data) / 'trusted-networks.json'
@@ -436,25 +452,58 @@ class _Panel:
             self._view(payload, approved={profile['id']})
 
     def _port_row(self, listener, identity, rules):
+        positions = {rule['label']: i for i, rule in enumerate(rules)}
+        index = positions.get(identity[1]) if identity else None
+        if index is not None and rules[index]['profile'] is None:
+            self.port_choices[identity[1]] = identity
         if listener is None:
             return None, None
         gateway = listener.gateway
         limit = gateway.network_limit
-        labels = [r['label'] for r in rules]
-        label = limit.label if limit else identity[1] if identity else None
-        index = labels.index(label) if label in labels else None
-        eligible = bool(identity and index is not None and rules[index]['profile'] is None
-                        and (not limit or limit.identity == identity)
-                        and not listener.phone_paused and gateway.can_admit_device())
-        if limit and (not identity or limit.identity != identity or not limit.remaining()):
+        eligible = bool(index is not None and rules[index]['profile'] is None and not listener.phone_paused
+                        and gateway.can_admit_device() and (not limit or identity in limit.networks))
+        remaining = limit.remaining() if limit else None
+        if limit and (identity not in limit.networks or not remaining):
             limit.pause()
         can_resume = bool(eligible and limit and not limit.paused and not limit.auto)
+        choices = ()
+        if limit and not limit.expired:
+            choices = limit.networks
+        elif not limit and eligible:
+            choices = tuple(self.port_choices[label] for label in positions
+                            if label in self.port_choices and self.port_choices[label][0] is identity[0])
+        indices = [positions[item[1]] for item in choices]
+        returns = [positions[item[1]] for item in limit.returns] if limit else []
         row = dict(number=listener.port, rule=index, phone=listener.phone_paused,
+                   choices=indices if not limit else [], networks=indices if limit else [], returns=returns,
                    can_limit=eligible and not limit, can_resume=can_resume,
-                   remaining=limit.remaining() if limit else None,
+                   remaining=0 if limit and limit.expired else remaining,
                    paused=bool(limit and limit.paused), auto=bool(limit and limit.auto),
                    revocation=limit.revocation if limit and not limit.expired else None)
-        return row, (listener.phone_binding, eligible, row['phone'], row['paused'], row['auto'], row['revocation'])
+        return row, (listener.phone_binding, listener.port, choices, tuple(returns), eligible,
+                     row['phone'], row['paused'], row['revocation'])
+
+    def _select_port(self, payload, port, listener, identity, rules):
+        initial = payload['action'] == 'limit-port'
+        if (payload['revision'] != self.revision or not port
+                or not port['can_limit' if initial else 'can_resume']):
+            raise VpnError('stale_review')
+        # Older clients confirmed only the one current connection. Never
+        # interpret that confirmation as consent for an entire list.
+        selected = payload.get('rules', [port['rule']])
+        available = port['choices' if initial else 'networks']
+        if (payload.get('port', port['number']) != port['number']
+                or not set(selected).issubset(available)
+                or initial and port['rule'] not in selected
+                or not initial and len(available) > 1 and 'rules' not in payload):
+            raise VpnError('stale_review')
+        if initial:
+            networks = tuple(self.port_choices[rules[i]['label']] for i in selected)
+            listener.gateway.network_limit = _PortLimit(self, identity, listener, networks)
+        else:
+            limit = listener.gateway.network_limit
+            limit.returns = tuple(item for i, item in zip(available, limit.networks) if i in selected)
+        self.review = None
 
     def _view(self, payload, live_snapshot=None, *, approved=()):
         # Keep DeliveryGuard -> NetworkTracker lock order. Never call Preview.close
@@ -497,7 +546,7 @@ class _Panel:
                     medium = candidate.medium if candidate else None
                 plans, plan_stamp, identity = self._plan_rows(tracker, state, rules)
                 listener = _current_port(self.desk)
-                if listener and identity is None:
+                if identity is None and tracker and state['state'] == 'trusted':
                     identity = self._network_identity(tracker, state)
                 port, port_stamp = self._port_row(listener, identity, rules)
                 stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.live_path,
@@ -507,15 +556,7 @@ class _Panel:
                     self.review, self.revision = stamp, secrets.token_hex(16)
                     self.review_deadline = now + tn.MAX_EVENT_AGE if identity else None
                 if payload['action'] in ('limit-port', 'resume-port'):
-                    initial = payload['action'] == 'limit-port'
-                    if (payload['revision'] != self.revision or not port
-                            or not port['can_limit' if initial else 'can_resume']):
-                        raise VpnError('stale_review')
-                    if initial:
-                        listener.gateway.network_limit = _PortLimit(self, identity, listener)
-                    else:
-                        listener.gateway.network_limit.auto = True
-                    self.review = None
+                    self._select_port(payload, port, listener, identity, rules)
                     return None
                 if payload['action'] == 'limit-plan':
                     index = payload['index']
@@ -559,11 +600,12 @@ class _Panel:
                         if payload['action'] == 'trust':
                             tracker._classify(candidate, tracker._now()[1])
                         else:
+                            self.port_choices.pop(removed, None)
                             if state['label'] == removed:
                                 tracker._hold('no_snapshot', tracker._now()[1])
                             if listener:
                                 limit = listener.gateway.network_limit
-                                if limit and limit.label == removed:
+                                if limit and any(item[1] == removed for item in limit.networks):
                                     limit.pause(permanent=True)
                             if self.schedule:
                                 for plan in self.schedule.plans.values():
@@ -685,6 +727,14 @@ def action(app, payload):
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
     keys = fields.get(payload['action'])
+    if payload['action'] in ('limit-port', 'resume-port') and ('port' in payload or 'rules' in payload):
+        keys = keys | {'port', 'rules'}
+        selected = payload.get('rules')
+        if (type(payload.get('port')) is not int or not 1 <= payload['port'] <= 65535
+                or type(selected) is not list or not 1 <= len(selected) <= tn.MAX_NETWORKS
+                or any(type(i) is not int or not 0 <= i < tn.MAX_NETWORKS for i in selected)
+                or selected != sorted(set(selected))):
+            raise VpnError('invalid_request')
     if (keys is None or set(payload) != keys | {'action'}
             or 'confirm' in keys and payload['confirm'] is not True
             or 'revision' in keys and type(payload['revision']) is not str
