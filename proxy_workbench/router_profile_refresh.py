@@ -7,7 +7,7 @@ import json
 import os
 import time
 
-from . import corporate_bundle, device_policy_review, route_policy, vpn_distribution
+from . import corporate_bundle, device_bundle_check, device_policy_review, route_policy, vpn_distribution
 from .router_profile import MAX_BYTES, MAX_SELECTION, _prepare, _review
 from .vpn_exits import VpnError
 from .vpn_grants import DEFAULT_TTL
@@ -163,6 +163,24 @@ def _save(fd, parent, state, previous, record):
         return staged[1]
 
 
+def _client(values):
+    name, path, digest = values
+    kind, _, version = name.partition('@')
+    if kind != 'sing-box':
+        raise VpnError('invalid_client_pin')
+    device_bundle_check.approved_minimum(kind, version)
+    return version, device_bundle_check.Pin(path, digest.lower())
+
+
+def _validate(output, version, pin):
+    # Podkop supplies the tag. Wrap just the exported object for sing-box check.
+    config = _encode(dict(outbounds=[dict(json.loads(output), tag='podkop')]))
+    checked = device_bundle_check.check('sing-box', version, pin, config)
+    if checked['status'] != 'passed':
+        raise VpnError(checked['status'])
+    return dict(program='sing-box', installed_version=checked['installed_version'], status='passed')
+
+
 def _pass(args, source, target, state, fd, parent, measurements):
     links = args.target in _LINK_SCHEMAS
     schema = _LINK_SCHEMAS.get(args.target, _SCHEMA)
@@ -173,6 +191,12 @@ def _pass(args, source, target, state, fd, parent, measurements):
     settings = [args.max_exits, args.max_bytes, args.include_credentials]
     if links:
         settings.extend([args.input_format, str(measurements)])
+    live = args.personal_checks is not None
+    if live:
+        settings.append('personal-checks')
+    if args.check_client:
+        version, pin = _client(args.check_client[0])
+        settings.append(['sing-box', version, pin.path, pin.sha256])
     if once:
         settings.append('one-time')
     options = _digest(settings)
@@ -208,11 +232,26 @@ def _pass(args, source, target, state, fd, parent, measurements):
     if links:
         from . import router_profile_home
 
-        evidence = None
-        if measurements is not None:
+        entries, trim = router_profile_home.candidates(args, raw, measured=measurements is not None)
+        evidence = results = None
+        if live:
+            from . import router_profile_personal
+
+            if any(entry.username is not None for entry in entries):
+                raise VpnError('personal_selection_unavailable')
+            endpoints = [entry.endpoint.canonical for entry in entries]
+            if not enrolling and [_digest(endpoint) for endpoint in endpoints] != record['members']:
+                # Never look up other accounts if someone edits the approved links.
+                raise VpnError('selection_changed')
+            identities, results = router_profile_personal.snapshot(measurements, endpoints)
+        elif measurements is not None:
             evidence, info = _read(measurements, MAX_BYTES, 'measurements_unavailable')
             inputs[measurements] = _revision(info)
-        output, report, rows, profile, deadline = router_profile_home.prepare(args, raw, source_info, evidence)
+        output, report, rows, profile, deadline = router_profile_home.prepare(
+            args, raw, source_info, entries, trim, evidence, results)
+        if live:
+            report['check_source'] = 'personal'
+            profile = [profile, identities, hashlib.sha256(raw).hexdigest()]
         policy = _digest([args.input_format, profile])
     else:
         doc = _review(raw)
@@ -246,12 +285,17 @@ def _pass(args, source, target, state, fd, parent, measurements):
         token = os.urandom(16).hex() if preview else args.confirm_preview
         issued = int(time.time()) if preview else pending['issued']
         proof = _digest([token, issued, record, report, list(inputs.values()), hashlib.sha256(output).hexdigest(),
-                         hashlib.sha256(evidence).hexdigest() if evidence else None])
+                         hashlib.sha256(evidence).hexdigest() if evidence else results])
         if confirming and proof != pending['preview']:
             raise VpnError('preview_expired')
         record['issued'] = issued
 
+    if args.check_client:
+        report['client_check'] = _validate(output, version, pin)
+
     def check_inputs():
+        if live and router_profile_personal.snapshot(measurements, endpoints) != (identities, results):
+            raise VpnError('selection_changed')
         for path, stamp in inputs.items():
             _check(path, stamp)
         if links:
@@ -311,7 +355,8 @@ def _pass(args, source, target, state, fd, parent, measurements):
 def run(args):
     try:
         source = corporate_bundle.local_path(args.input)
-        measurements = corporate_bundle.local_path(args.measurements) if args.measurements is not None else None
+        checks = args.personal_checks if args.personal_checks is not None else args.measurements
+        measurements = corporate_bundle.local_path(checks) if checks is not None else None
     except (OSError, ValueError):
         raise VpnError('input_unavailable') from None
     try:
@@ -320,6 +365,11 @@ def run(args):
         paths = [source, target, state] + ([measurements] if measurements else [])
         if len(set(paths)) != len(paths) or any(path.name == '.pwb-router.lock' for path in paths):
             raise VpnError('invalid_arguments')
+        if args.personal_checks is not None:
+            reserved = {measurements.with_name(measurements.name + ext) for ext in ('-journal', '-wal', '-shm')}
+            reserved.add(measurements.with_name('denylist.txt'))
+            if reserved.intersection((source, target, state)):
+                raise VpnError('invalid_arguments')
         with _locked(target.parent) as (fd, parent):
             return _pass(args, source, target, state, fd, parent, measurements)
     except VpnError:

@@ -7,9 +7,108 @@ VPN setup and the CLI support all four formats. The CLI can also update
 an approved local file for any of them. Router export never fetches a
 subscription, installs a profile, changes router settings or contacts a proxy.
 
-**Compatibility is checked at the file-structure level only.** The tests
-use synthetic Workbench data. They do not run the router software,
-validate firmware or test a live connection.
+For Podkop, Passwall2 and HomeProxy you can [follow fresh personal
+checks](#follow-my-proxies-without-re-exporting-checks) from the local
+index. For Podkop you can also [validate the outbound in a pinned
+sing-box](#check-the-podkop-outbound-with-sing-box). Without that option
+Workbench checks file structure only. The tests use synthetic Workbench
+data. They do not run router software, validate firmware or test a live
+connection.
+
+## Follow My proxies without re-exporting checks
+
+Use this CLI workflow to update one local file whenever another approved
+exit ranks higher. **My proxies** supplies the measurements. The watcher
+only reads them. It does not schedule checks or connect to a proxy.
+
+1. In **My proxies**, use 1–30 HTTP, HTTPS or SOCKS5 accesses you own in
+   **system storage**, each without a username or password. Check them
+   with the same profile. Each address, protocol and port must identify
+   exactly one personal access. Removing a password from a link cannot
+   turn an authenticated access into an eligible one. For shared endpoints,
+   logins, session entries or an encrypted file use the
+   [links and checks.json workflow](#choose-the-best-measured-nodes).
+2. Save **all** approved links once in a private folder as `personal-device.txt`.
+   Use canonical personal links or the complete numbered HomeProxy export.
+   For Podkop and Passwall2, a complete numbered Passwall2 export works too.
+   Keep the file unchanged. Use this method only if you handle routing, DNS,
+   UDP rejection, LAN and IPv6 separately and need no policy from the source.
+3. Locate `personal.sqlite3` in your Workbench data directory. Use the actual
+   local index so new checks appear. On POSIX keep the data and output
+   folders private (mode `0700`) and input files at `0600`. On Windows
+   restrict access to your account. Replace the sample path below and
+   preview a **new** destination. To require a local sing-box check, add
+   [both client options](#check-the-podkop-outbound-with-sing-box) from
+   this step onward.
+
+```sh
+proxy-workbench router-profile --target podkop --input-format links \
+  --input personal-device.txt --personal-checks /path/to/data/personal.sqlite3 \
+  --output podkop.json --confirm-owner --confirm-nodes-only --preview-refresh
+```
+
+4. Review the selected and omitted positions, byte size, policy omissions
+   and `"check_source": "personal"`. Within 120 seconds repeat the command
+   with `--enable-refresh --confirm-preview CODE` in place of
+   `--preview-refresh`. Replace `CODE` with the returned `preview_token`.
+   A new check during review requires a new preview.
+5. Start the watcher. Keep the same options. For a list of the two best
+   nodes instead, use `--target passwall2 --max-exits 2 --output best.txt`
+   or `--target homeproxy --max-exits 2 --output best.txt` throughout
+   steps 3–5, replacing the Podkop target and destination.
+
+```sh
+proxy-workbench router-profile --target podkop --input-format links \
+  --input personal-device.txt --personal-checks /path/to/data/personal.sqlite3 \
+  --output podkop.json --confirm-owner --confirm-nodes-only --refresh --watch 60
+```
+
+6. Repeat the checks in **My proxies** with the same profile. For example,
+   if the second of three candidates now ranks first, the next poll reports
+   `updated` and `"included_positions": [1]` for Podkop. No new links or
+   measurements export is needed. Identical output reports `unchanged`.
+   Review the result before manually importing it on the router.
+7. Press Ctrl+C to stop watching. To withdraw the 30-day approval, run
+   the following command with the approved target and paths. Revocation
+   works even if the personal database or client is unavailable.
+
+```sh
+proxy-workbench router-profile --target podkop --input personal-device.txt \
+  --output podkop.json --confirm-owner --revoke-refresh
+```
+
+The approval covers the exact links, database identity, access IDs and
+revisions, check profile and options. Workbench opens the index read-only
+and never opens the password store. Each candidate, including omitted ones,
+needs a successful check less than 15 minutes old. A blocked, expired,
+over-limit, missing or ambiguous access stops the watcher. So do stale
+checks, an edited output or a client validation failure. On refusal the
+command exits with code 2 and preserves the existing file. After a temporary
+failure, refresh the checks or fix the cause and restart step 5. Changed
+accounts, profile, client or selection require a fresh approval at a new
+destination.
+
+## Check the Podkop outbound with sing-box
+
+For either Podkop workflow, add these options to the preview, confirmation
+and each refresh. Supply the exact release, absolute executable path and
+trusted SHA-256 digest of your own local sing-box binary.
+
+```sh
+--check-client sing-box@1.12.0 /absolute/path/to/sing-box SHA256 --confirm-client-check
+```
+
+Workbench verifies the digest and exact version in network isolation
+on supported macOS or Linux systems. It runs `sing-box check` with the
+selected outbound in a temporary configuration, adding a temporary tag
+as Podkop would. The saved JSON stays tag-free. The executable sees the
+selected credentials if you explicitly included them. Use a trusted client.
+
+Look for `"status": "passed"` and the installed version under `client_check`.
+An unavailable sandbox, digest or version mismatch, timeout or rejected
+configuration stops publication. Once approved, the check cannot be
+dropped or switched to a different executable on refresh. This check covers
+the outbound only. Review Podkop routing and firmware compatibility separately.
 
 ## Save a Podkop outbound directly from VPN setup
 
@@ -44,8 +143,9 @@ Workbench prefers higher success rate, then lower average latency, more
 checks, newer results and finally selection order. If the best outbound
 exceeds the byte limit, saving stops. To refresh from local files later,
 use [the CLI workflow](#prepare-a-podkop-outbound-from-the-cli) with a
-complete links export and its matching measurements. The Desktop Podkop
-export writes only the selected outbound.
+complete links export and its matching measurements or
+[follow the personal index](#follow-my-proxies-without-re-exporting-checks).
+The Desktop Podkop export writes only the selected outbound.
 
 ## Prepare a Podkop outbound from the CLI
 
@@ -150,7 +250,9 @@ manual import. Revocation leaves the last file and router settings intact.
 
 ### Refresh the downloaded Passwall2 selection
 
-The download authorizes no future updates. Keep the two original files
+The download authorizes no future updates. For password-free system
+entries you can [follow My proxies directly](#follow-my-proxies-without-re-exporting-checks).
+To use exported measurements, keep the two original files
 together in a private folder. Use mode `0700` for the folder and `0600`
 for both files on POSIX, or restrict access to your account on Windows.
 The checks cover the exact links, numbering, order and line endings.

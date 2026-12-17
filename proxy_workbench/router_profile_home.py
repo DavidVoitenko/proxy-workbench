@@ -16,6 +16,16 @@ from .vpn_personal import MAX_AGE
 _CHECK_FIELDS = ('profile_id', 'status', 'checked_at', 'checks', 'success_rate', 'avg_latency_ms')
 
 
+def check_row(item, *, strict):
+    history, stamp = item['history'], item['checked_at']
+    sites = history.get('sites')
+    if strict and (not sites or sites[0].get('checked_at') != stamp or sites[0].get('last_ok') != stamp
+            or history.get('last_ok') != stamp or history.get('trimmed_at') == stamp
+            or (len(sites) > 1 and sites[1].get('checked_at') == stamp)):
+        raise VpnError('incomparable_checks')
+    return {field: sites[0].get(field) for field in _CHECK_FIELDS} if sites else None
+
+
 def desktop_checks(pool, rendered, *, include_measurements):
     """Bind the entire selection to review. Only export checks for retained nodes."""
     grants = pool._approved
@@ -25,16 +35,7 @@ def desktop_checks(pool, rendered, *, include_measurements):
     report = rendered['report']
     strict = (include_measurements or report['target'] == 'podkop'
               or (report['target'] == 'passwall2' and report['omitted']))
-    results = []
-    for grant in grants:
-        item = available[grant.key][1]
-        history, stamp = item['history'], item['checked_at']
-        sites = history.get('sites')
-        if strict and (not sites or sites[0].get('checked_at') != stamp or sites[0].get('last_ok') != stamp
-                or history.get('last_ok') != stamp or history.get('trimmed_at') == stamp
-                or (len(sites) > 1 and sites[1].get('checked_at') == stamp)):
-            raise VpnError('incomparable_checks')
-        results.append({field: sites[0].get(field) for field in _CHECK_FIELDS} if sites else None)
+    results = [check_row(available[grant.key][1], strict=strict) for grant in grants]
     if strict:
         # Apply the CLI constraints to all candidates, including omitted ones.
         ranking, _, _ = _scores(results)
@@ -108,9 +109,9 @@ def podkop(entry, count, max_bytes, credentials):
                      omitted=count - 1, bytes=len(raw), credentials='username' in outbound)
 
 
-def prepare(args, raw, source_info, evidence):
+def candidates(args, raw, *, measured):
     source, labelled = raw, None
-    if evidence is not None and args.input_format == 'links' and b'#' in raw:
+    if measured and args.input_format == 'links' and b'#' in raw:
         # A Desktop snapshot must round-trip byte for byte with the original
         # sequential labels. Keep the labelled bytes for the evidence digest.
         if len(raw) > MAX_BYTES or raw.count(b'\n') > MAX_SELECTION:
@@ -138,10 +139,15 @@ def prepare(args, raw, source_info, evidence):
         trim = len(entries) > args.max_exits or full['bytes'] > args.max_bytes or full['omitted']
     if labelled is not None and _node_links(entries, MAX_SELECTION, MAX_BYTES, True, target=labelled)[0] != raw:
         raise VpnError('invalid_profile')
+    return entries, trim
+
+
+def prepare(args, raw, source_info, entries, trim, evidence, personal_results):
     order = list(range(len(entries)))
     profile = None
-    if evidence is not None:
-        ranking, profile, deadline = _ranking(raw, evidence, len(entries))
+    if personal_results is not None or evidence is not None:
+        ranking, profile, deadline = (_scores(personal_results) if personal_results is not None
+                                      else _ranking(raw, evidence, len(entries)))
         if trim:
             order = ranking
     elif trim and len(entries) > 1:
