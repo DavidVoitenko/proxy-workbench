@@ -805,10 +805,27 @@ limits, the server can prepare timestamps and measurements in one pass.
 It can also sort numeric columns for selections of 128 to 131,072 rows.
 Larger sorts and unsupported data use the original ordering function.
 Sorting columns are temporary. They do not cache filtered responses.
-When age excludes only part of the selection, the server collects matching
-positions in a request-local array. A page reads the selected row objects
-at those positions. Reusing the same cursor still rechecks the caller and
-the current time. An expired tail can produce an empty page.
+For a single page the server can collect matching positions in a
+request-local array and read just the rows at the requested positions.
+Reusing the same cursor still rechecks the caller and the current time.
+An expired tail can produce an empty page.
+
+When you combine `max_latency_ms`, a positive `min_mbps` and
+`max_age_seconds` on 4,096 to 131,072 fresh candidates, the second
+request in the same order can take longer. It builds an index for each
+measurement. Later pages use binary search and update only the positions
+that crossed a limit. The server combines the three sets of positions
+with the current access checks, counts all matches and skips blocks of
+1,024 positions on the way to a deep page.
+
+The index covers one order and hosting mode per freshness window. It uses
+three 32-bit position arrays and three bitmaps. For restricted reads,
+it can also group rows by collection, profile, revision and anonymity
+using up to 64 disjoint bitmaps. Each bitmap needs at most 16 KiB of bits.
+The server checks each group's access on every request and discards the
+combined selection after use. More groups or unsupported fields fall back
+to the usual scan. Changing sort, protocol, countries or hosting mode can
+require a rebuild.
 
 For fresh rows, the service can verify once per publication window
 that a collection, profile, revision or anonymity level is uniform.
@@ -821,8 +838,8 @@ and requests for stale or unknown records can require
 a full pass over the applicable rows.
 
 The server checks whether the key covers every collection in the current
-publication before taking a shortcut. Otherwise it checks access row by
-row. A malformed collection identifier in a legacy file is treated as
+publication before taking a shortcut. Otherwise it checks access by
+group or by row. A malformed collection identifier in a legacy file is treated as
 unknown. It never grants access to a restricted key.
 
 `tests/test_filtered_page_cost.py` follows cursors over loopback and
