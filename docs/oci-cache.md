@@ -193,7 +193,7 @@ Each missing child is requested using its parent descriptor under the same
 repository. An index includes **all** its supported descendants. Pin the
 platform-specific manifest instead if you need only one platform.
 
-Before each registry GET, the client requests the listener's local
+Before each registry or token GET, the client requests the listener's local
 `/metrics` and requires a private pool with one matching and available
 address. A rotating public pool or an empty listener does not qualify.
 Keep that private port under your control throughout the pull. The
@@ -201,18 +201,18 @@ metrics are a readiness signal, not cryptographic proof of the listener's
 identity. The private gateway handles the upstream route and destination
 resolution. The client never connects directly to the registry.
 
-Registry GETs use HTTPS with certificate verification and a fresh transport
-for each object. Reads are anonymous by default. The registry must return
-a single Content-Length and an identity-encoded body. The client ignores
-environment proxy settings, cookies, authentication challenges and
-alternate URLs. It refuses redirects, including those to storage services.
+Every GET to an external service uses HTTPS with certificate verification
+and a fresh transport. By default, reads are anonymous and a challenge
+ends the pull. Each object requires a single Content-Length and an
+identity-encoded body. The client ignores environment proxy settings,
+cookies and alternate URLs. It refuses redirects, including those to storage services.
 An HTTP 429 or 503 ends the pull with `registry_paused`. Respect the
-provider's waiting period. The command performs no automatic retries.
+provider's waiting period. The command never retries those responses.
 
-The example shows the defaults. The allowed limits are 1–1,024 registry
-GETs, 1 byte–8 GiB of registry response bodies and a 1–900 second deadline
+The example shows the defaults. The allowed limits are 1–1,024 external
+GETs, 1 byte–8 GiB of external response bodies and a 1–900 second deadline
 shared across the pull. Each local readiness response is capped at 64 KiB.
-The byte limit excludes HTTP and TLS overhead, control traffic and the
+The byte limit excludes HTTP and TLS overhead, local readiness probes and the
 gateway's own accounting. Set a separate gateway budget when required.
 The deadline covers network waits and is checked between local operations.
 An in-progress filesystem operation can take longer.
@@ -224,6 +224,47 @@ privately, checked against their digests and sizes and published by
 content address. The name and root digest become available together
 only after the full graph passes. A running server never acquires new
 allowlist entries.
+
+### Handle a public Docker Hub or GHCR challenge
+
+Use `--public-bearer` only for an approved public image. Supply the full
+repository path, including the namespace, and its independently approved
+OCI digest. For an official Docker Hub image, include `library/` in `NAME`.
+Use the same private gateway as above.
+
+```sh
+proxy-workbench oci-cache pull --cache ./ci-cache \
+  --allow-registry https://registry-1.docker.io --name "$NAME" --digest "$DIGEST" \
+  --gateway-port "$PRIVATE_PORT" --public-bearer
+proxy-workbench oci-cache verify --cache ./ci-cache --allow "$NAME@$DIGEST"
+```
+
+For [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry),
+use `--allow-registry https://ghcr.io` with the approved owner and image
+path. The option authorizes exactly one corresponding token endpoint.
+
+| Registry origin | Token endpoint | Service |
+|---|---|---|
+| `https://registry-1.docker.io` | `https://auth.docker.io/token` | `registry.docker.io` |
+| `https://ghcr.io` | `https://ghcr.io/token` | `ghcr.io` |
+
+Each missing object starts with an anonymous GET. Only a single matching
+[Bearer challenge](https://docs.docker.com/reference/api/registry/auth/)
+on HTTP 401 permits a token request. The challenge must contain exactly
+the expected realm, service and `repository:NAME:pull` scope. The token
+service receives that service and scope without user credentials. The
+client sends the returned token once on the same object GET. It never
+saves the token or uses it for another object. A second 401 stops the pull.
+The option excludes both private token input modes. It is unavailable
+with `SSLKEYLOGFILE` or `serve --upstream`.
+
+Allow **three GETs per challenged object** in `--max-requests`. Both
+the 401 body and token JSON count toward `--max-bytes` and
+`downloaded_bytes`. Each has a separate 64 KiB cap and accepts a single
+Content-Length or chunked transfer encoding. All requests share the same
+deadline and private gateway checks. If a registry redirects a layer GET
+to storage, the pull stops with `redirect_refused`. Use a reviewed
+[local layout](#admit-an-image) for those images.
 
 ### Pull from your private registry
 
@@ -531,6 +572,10 @@ temporary certificates and a preloaded cache. An external private registry
 and a physical LAN were outside the exercise.
 
 ## Reproduce the checks
+
+Run `python -m unittest tests.test_registry_auth169` for Docker Hub and
+GHCR challenges, token isolation, limits and refusals on a synthetic
+transport. This check never contacts either service.
 
 Run `python -m unittest tests.test_oci_fleet168` for concurrent reads
 from two temporary client identities over HTTPS, refusals and cache

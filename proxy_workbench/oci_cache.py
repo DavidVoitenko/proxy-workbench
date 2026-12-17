@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 import getpass
 import hashlib
 from http.server import BaseHTTPRequestHandler
@@ -19,6 +19,7 @@ import sys
 import tempfile
 import threading
 import time
+from urllib.parse import urlencode
 import warnings
 
 from . import backup_guard, corporate_bundle, vpn_distribution as files
@@ -39,6 +40,10 @@ DIGEST = re.compile('sha256:[0-9a-f]{64}')
 NAME = re.compile(r'[a-z0-9]+(?:(?:[._/]|__|-+)[a-z0-9]+)*')
 TAG = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}')
 ROUTE = re.compile(r'/v2/([^?#%]{1,220})/(manifests|blobs)/(sha256:[0-9a-f]{64})')
+PUBLIC_ISSUERS = {
+    'https://registry-1.docker.io': ('https://auth.docker.io/token', 'registry.docker.io'),
+    'https://ghcr.io': ('https://ghcr.io/token', 'ghcr.io'),
+}
 
 
 def _validate(name, digest):
@@ -521,6 +526,12 @@ async def _private_gateway(proxy):
         raise VpnError('private_gateway_required')
 
 
+def _checked_bearer(token):
+    if not isinstance(token, str) or len(token) > 8192 or not re.fullmatch(r'[A-Za-z0-9._~+/-]+=*', token):
+        raise VpnError('invalid_bearer')
+    return token
+
+
 def _read_bearer(source, registry, name):
     """One opaque token, scoped to this pull. Never fall back to echoed input."""
     if os.environ.get('SSLKEYLOGFILE'):
@@ -544,15 +555,44 @@ def _read_bearer(source, registry, name):
         raise VpnError('invalid_bearer') from None
     except (EOFError, OSError, KeyboardInterrupt, getpass.GetPassWarning):
         raise VpnError('bearer_input_unavailable') from None
-    if len(token) > 8192 or not re.fullmatch(r'[A-Za-z0-9._~+/-]+=*', token):
+    return _checked_bearer(token)
+
+
+def _issuer_url(headers, registry, name):
+    # Compare against a closed set. No part of the target comes from a server header.
+    realm, service = PUBLIC_ISSUERS[registry]
+    scope = f'repository:{name}:pull'
+    expected = {f'realm="{realm}"', f'service="{service}"', f'scope="{scope}"'}
+    challenges = headers.get_list('www-authenticate')
+    if len(challenges) != 1 or len(challenges[0]) > 1024:
+        raise VpnError('invalid_registry_challenge')
+    scheme, _, fields = challenges[0].partition(' ')
+    params = [field.strip(' \t') for field in fields.split(',')]
+    if scheme.lower() != 'bearer' or len(params) != 3 or set(params) != expected:
+        raise VpnError('invalid_registry_challenge')
+    return realm + '?' + urlencode({'service': service, 'scope': scope})
+
+
+def _public_token(raw):
+    try:
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=files._unique)
+    except (ValueError, RecursionError):
+        raise VpnError('invalid_bearer') from None
+    if not isinstance(doc, dict) or doc.keys() - {'token', 'access_token', 'expires_in', 'issued_at'}:
+        raise VpnError('invalid_bearer')
+    token = _checked_bearer(doc.get('token', doc.get('access_token')))
+    expiry = doc.get('expires_in', 60)
+    if (doc.get('access_token', token) != token or type(expiry) is not int or expiry <= 0
+            or not isinstance(doc.get('issued_at', ''), str)):
         raise VpnError('invalid_bearer')
     return token
 
 
 class _Pull:
-    """Single-origin, serial transfers with one shared deadline and body budget."""
+    """Serial transfers for one repository with a shared deadline and body budget."""
 
-    def __init__(self, registry, name, port, max_requests, max_bytes, timeout, *, bearer_input=None):
+    def __init__(self, registry, name, port, max_requests, max_bytes, timeout, *,
+                 bearer_input=None, public_bearer=False):
         from . import browser_check
 
         match = re.fullmatch(r'https://([a-z0-9.-]{1,253})', registry)
@@ -566,6 +606,15 @@ class _Pull:
                 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_TOTAL
                 or type(timeout) is not int or not 1 <= timeout <= 900):
             raise VpnError('invalid_pull_limits')
+        if type(public_bearer) is not bool or (public_bearer and bearer_input is not None):
+            raise VpnError('invalid_bearer_input')
+        if public_bearer:
+            if registry not in PUBLIC_ISSUERS or '/' not in name:
+                raise VpnError('invalid_public_registry')
+            if os.environ.get('SSLKEYLOGFILE'):
+                raise VpnError('tls_key_logging_enabled')
+        self.public_registry = registry if public_bearer else None
+        self.name = name
         self._bearer = None if bearer_input is None else _read_bearer(bearer_input, registry, name)
         self.prefix = registry + '/v2/' + name + '/'
         self.proxy = f'http://{HOST}:{port}'
@@ -579,51 +628,112 @@ class _Pull:
             raise VpnError('pull_timeout')
         return seconds
 
+    @asynccontextmanager
+    async def _get(self, target, accept, bearer=None):
+        import httpx
+
+        if self.requests >= self.max_requests:
+            raise VpnError('request_limit')
+        if self.public_registry and os.environ.get('SSLKEYLOGFILE'):
+            raise VpnError('tls_key_logging_enabled')
+        # Use the transport directly: no cookie jar, auth discovery, redirect
+        # preparation, HTTPX request logging or response body buffering.
+        await _private_gateway(self.proxy)
+        async with httpx.AsyncHTTPTransport(proxy=httpx.Proxy(self.proxy), trust_env=False,
+                                            verify=True, retries=0) as transport:
+            timeout = httpx.Timeout(min(30, self.remaining()))
+            request = httpx.Request('GET', target, headers={
+                'Accept': accept, 'Accept-Encoding': 'identity',
+            }, extensions={'timeout': timeout.as_dict()})
+            if str(request.url) != target:
+                raise VpnError('invalid_registry_target')
+            if bearer is not None:
+                if not target.startswith(self.prefix):
+                    raise VpnError('invalid_registry_target')
+                request.headers['Authorization'] = 'Bearer ' + bearer
+            self.requests += 1
+            response = await transport.handle_async_request(request)
+            try:
+                yield response
+            finally:
+                await response.aclose()
+
+    async def _auth_body(self, response):
+        """Bound both control messages, including chunked token responses."""
+        headers = response.headers
+        if headers.get('content-encoding', 'identity').lower() != 'identity' or 'content-range' in headers:
+            raise VpnError('invalid_registry_response')
+        length = None
+        if 'transfer-encoding' in headers:
+            if headers['transfer-encoding'].lower() != 'chunked' or 'content-length' in headers:
+                raise VpnError('invalid_length')
+        else:
+            value = headers.get('content-length', '')
+            if not re.fullmatch('[0-9]{1,12}', value):
+                raise VpnError('invalid_length')
+            length = int(value)
+            if length > min(65536, self.max_bytes - self.received):
+                raise VpnError('byte_limit')
+        body = bytearray()
+        async for block in response.aiter_raw():
+            self.remaining()
+            if len(block) > min(65536 - len(body), self.max_bytes - self.received):
+                raise VpnError('byte_limit')
+            self.received += len(block)
+            body.extend(block)
+        if length is not None and len(body) != length:
+            raise VpnError('size_mismatch')
+        return body
+
     async def download(self, path, digest, size=None, media=None):
         import httpx
 
         if self.requests >= self.max_requests:
             raise VpnError('request_limit')
-        available = self.max_bytes - self.received
-        if (size if size is not None else 1) > available:
+        minimum = size if size is not None else 1
+        if minimum > self.max_bytes - self.received:
             raise VpnError('byte_limit')
         is_document = media is None or media in DOCUMENTS
         target = self.prefix + ('manifests/' if is_document else 'blobs/') + digest
         accept = ', '.join(DOCUMENTS) if is_document else 'application/octet-stream'
-        # Use the transport directly: no cookie jar, auth discovery, redirect
-        # preparation, HTTPX request logging or response body buffering.
         try:
             async with asyncio.timeout(self.remaining()):
-                await _private_gateway(self.proxy)
-                async with httpx.AsyncHTTPTransport(proxy=httpx.Proxy(self.proxy), trust_env=False,
-                                                    verify=True, retries=0) as transport:
-                    timeout = httpx.Timeout(min(30, self.remaining()))
-                    request = httpx.Request('GET', target, headers={
-                        'Accept': accept, 'Accept-Encoding': 'identity',
-                    }, extensions={'timeout': timeout.as_dict()})
-                    if str(request.url) != target:
-                        raise VpnError('invalid_registry_target')
-                    if self._bearer is not None:
-                        request.headers['Authorization'] = 'Bearer ' + self._bearer
-                    self.requests += 1
-                    response = await transport.handle_async_request(request)
-                    try:
+                async with self._get(target, accept, self._bearer) as response:
+                    if not self.public_registry or response.status_code != 401:
                         return await self._receive(response, path, digest, size, media, is_document)
-                    finally:
-                        await response.aclose()
+                    issuer = _issuer_url(response.headers, self.public_registry, self.name)
+                    await self._auth_body(response)
+                # Only request a token if we can afford the exact same object GET.
+                if self.requests + 2 > self.max_requests:
+                    raise VpnError('request_limit')
+                if minimum >= self.max_bytes - self.received:
+                    raise VpnError('byte_limit')
+                async with self._get(issuer, 'application/json') as response:
+                    self._require_success(response.status_code)
+                    kind = response.headers.get('content-type', '').partition(';')[0].strip().lower()
+                    if kind != 'application/json':
+                        raise VpnError('invalid_registry_response')
+                    token = _public_token(await self._auth_body(response))
+                if minimum > self.max_bytes - self.received:
+                    raise VpnError('byte_limit')
+                async with self._get(target, accept, token) as response:
+                    return await self._receive(response, path, digest, size, media, is_document)
         except (TimeoutError, httpx.TimeoutException):
             raise VpnError('pull_timeout') from None
         except (OSError, httpx.HTTPError, httpx.InvalidURL):
             raise VpnError('pull_unavailable') from None
 
-    async def _receive(self, response, path, digest, size, media, is_document):
-        status = response.status_code
+    @staticmethod
+    def _require_success(status):
         if status in (429, 503):
             raise VpnError('registry_paused')
         if 300 <= status < 400:
             raise VpnError('redirect_refused')
         if status != 200:
             raise VpnError('registry_refused')
+
+    async def _receive(self, response, path, digest, size, media, is_document):
+        self._require_success(response.status_code)
         headers = response.headers
         if (headers.get('content-encoding', 'identity').lower() != 'identity'
                 or 'content-range' in headers or 'transfer-encoding' in headers
@@ -663,13 +773,14 @@ class _Pull:
 
 
 def pull(cache, registry, name, digest, gateway_port, *, max_requests=32, max_bytes=256 << 20,
-         timeout=120, bearer_input=None):
+         timeout=120, bearer_input=None, public_bearer=False):
     """Materialize exactly one operator-approved graph."""
     _validate(name, digest)
-    job = _Pull(registry, name, gateway_port, max_requests, max_bytes, timeout, bearer_input=bearer_input)
+    job = _Pull(registry, name, gateway_port, max_requests, max_bytes, timeout,
+                bearer_input=bearer_input, public_bearer=public_bearer)
     folder = _cache(cache, True)
     with ExitStack() as stack:
-        if bearer_input is not None:
+        if bearer_input is not None or public_bearer:
             # Debug traces include response headers, which may echo the token.
             # As in corporate_pac_status, only silence this pull's thread.
             thread = threading.get_ident()
@@ -1031,9 +1142,12 @@ def _parser() -> argparse.ArgumentParser:
                               help='prompt privately for a short-lived pull-only token for this origin and repository')
             auth.add_argument('--bearer-stdin', action='store_const', dest='bearer_input', const='stdin',
                               help='read one short-lived pull-only token from a dedicated stdin pipe')
+            auth.add_argument('--public-bearer', action='store_true',
+                              help='allow anonymous pull-only challenges on registry-1.docker.io or ghcr.io')
             sub.add_argument('--gateway-port', type=int, required=True, action=_Once,
                              help='active private Workbench loopback port')
-            sub.add_argument('--max-requests', type=int, action=_Once, help='registry GET limit (1..1024, default 32)')
+            sub.add_argument('--max-requests', type=int, action=_Once,
+                             help='GET limit including any public token exchanges (1..1024, default 32)')
             sub.add_argument('--max-bytes', type=int, action=_Once, help='total response body budget (default 268435456)')
             sub.add_argument('--timeout', type=int, action=_Once, help='total pull deadline in seconds (1..900, default 120)')
         if action == 'serve':
@@ -1074,7 +1188,8 @@ def main(argv=None):
             result = pull(args.cache, args.allow_registry, args.name, args.digest, args.gateway_port,
                           max_requests=32 if args.max_requests is None else args.max_requests,
                           max_bytes=256 << 20 if args.max_bytes is None else args.max_bytes,
-                          timeout=120 if args.timeout is None else args.timeout, bearer_input=args.bearer_input)
+                          timeout=120 if args.timeout is None else args.timeout, bearer_input=args.bearer_input,
+                          public_bearer=args.public_bearer)
         elif args.command == 'verify':
             selected = routes(args.cache, args.allow)
             unique = {path: size for path, size, _ in selected.values()}
