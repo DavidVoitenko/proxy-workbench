@@ -81,6 +81,7 @@ def verify_setup(package, candidate, recheck):
     try:
         host = vpn_distribution._local(host)
         original = check._stamp(host)
+        digest = check._artifact_digest(host, original)
     except (OSError, check.Refusal, vpn_distribution.VpnError):
         raise check.Refusal(_HOST) from None
     try:
@@ -126,4 +127,5 @@ def verify_setup(package, candidate, recheck):
         raise check.Refusal('changed_during_check')
     if lines[3:] != [PRODUCT_NAME.encode('ascii'), candidate.version.encode('ascii')]:
         raise check.Refusal('windows_product_mismatch')
-    return lines[0].decode('ascii').lower()
+    check._artifact_digest(host, original, digest)
+    return lines[0].decode('ascii').lower(), (host, original, digest)
