@@ -10,7 +10,7 @@ import sqlite3
 import threading
 import time
 
-from . import db, personal, provider_lists, providers, secrets as vaults
+from . import db, personal, provider_lists, provider_sync_pages, providers, secrets as vaults
 
 
 SOURCE = 'webshare'
@@ -410,6 +410,7 @@ class Sync:
         self._batch = None
         self._selection_nonce = secrets.token_bytes(32)
         self._pages = {}
+        self._file_attempt = secrets.token_bytes(16)
         # A preview has no saved account. Match retries in this desk only,
         # without retaining the submitted API key or a reusable fingerprint.
         self._pause_secret = secrets.token_bytes(32)
@@ -496,17 +497,27 @@ class Sync:
             pages.cancel.set()
 
     def _begin_pages(self, storage, store, account, payload, key_proof):
-        # Scope the cursor to this credential revision, vault session and
-        # managed access set. Unrelated accounts may finish the same batch.
-        binding = hmac.new(self._pause_secret, digestmod='sha256')
-        binding.update(key_proof)
-        binding.update(repr((storage, id(store.conn), id(store.vault), getattr(store.vault, 'unlock_id', None),
-                             account['ref'], account['last_sync'], getattr(payload, 'revision', None))).encode())
+        # File checkpoints belong to the encrypted file and credential,
+        # independent of this unlock. Other stores remain session-only.
+        if storage == 'file':
+            store.vault.require_current(store.vault.unlock_id)
+            binding = hmac.new(payload.password.encode(), b'webshare/pages/1' + store.vault.header, 'sha256')
+            binding.update(repr((payload.verifier, payload.revision)).encode())
+        else:
+            binding = hmac.new(self._pause_secret, key_proof, 'sha256')
+            binding.update(repr((id(store.conn), id(store.vault), getattr(store.vault, 'unlock_id', None),
+                                 getattr(payload, 'revision', None))).encode())
+        binding.update(repr((storage, account['ref'], account['last_sync'])).encode())
         for record in store.conn.execute("""SELECT l.row_key,l.access_id,p.revision,a.access_revision,
                 a.endpoint_id,a.secret_ref FROM provider_link l JOIN personal p ON p.id=l.access_id
                 JOIN accesses a ON a.id=l.access_id WHERE instr(l.row_key, ':')=0 ORDER BY l.row_key"""):
             binding.update(repr(tuple(record)).encode())
         proof = binding.digest()
+        if storage == 'file':
+            pages = provider_sync_pages.restore(store, proof, _account_id(storage, SOURCE, account['ref']))
+            self._file_attempt = secrets.token_bytes(16)
+            self._pages[storage] = pages
+            return pages
         pages = self._pages.get(storage)
         if pages is None or not hmac.compare_digest(pages.binding, proof):
             self._discard_pages(storage)
@@ -520,6 +531,8 @@ class Sync:
         pages = self._pages.get(storage)
         if source == SOURCE and pages and pages.account_id == _account_id(storage, source, ref):
             return pages.public()
+        if source == SOURCE and storage == 'file' and self.desk._file:
+            return provider_sync_pages.public(self.desk._db['file'], self.desk._file.unlock_id, self._file_attempt)
         return None
 
     def _reset_pages(self, storage, source, body):
@@ -528,14 +541,19 @@ class Sync:
             raise personal.PersonalError('invalid_request')
         with self.desk.lock:
             pages = self._pages.get(storage)
-            if (self.desk.closed or pages is None or pages.cancel.is_set()
-                    or body['progress_id'] != pages.progress_id):
+            account = _account(self.desk._db.get(storage), source)
+            current = account and self._page_status(storage, source, account['ref'])
+            if (self.desk.closed or not current or current['state'] == 'cancelling'
+                    or body['progress_id'] != current['progress_id']):
                 raise personal.PersonalError('preview_expired')
-            if pages.public()['state'] == 'paused':
+            if current['state'] == 'paused':
                 self._discard_pages(storage)
             else:
                 # Keep the stop visible until the in-flight response closes.
                 pages.cancel.set()
+            if storage == 'file':
+                provider_sync_pages.clear(self.desk._db[storage])
+                self.desk._save_file()
             if self._batch:
                 self._batch.failures.pop((storage, source), None)
             return dict(reset=True)
@@ -845,8 +863,7 @@ class Sync:
                 stamp = _stamp(conn)
                 adapter = providers.ADAPTERS[source]
                 if source == SOURCE and account and adapter is providers.webshare:
-                    # An explicitly retried batch always reads a fresh list.
-                    if batch and batch.retry:
+                    if storage != 'file' and batch and batch.retry:
                         self._discard_pages(storage)
                     pages = self._begin_pages(storage, store, account, payload, pause_key[1])
             # Do not keep the GUI lock while waiting for an external service.
@@ -856,15 +873,35 @@ class Sync:
                                                 or (pages is not None and pages.cancel.is_set()))
             if pages:
                 options['resume'] = pages
+                if storage == 'file':
+                    def checkpoint():
+                        nonlocal stamp
+                        with self.desk.lock:
+                            if options['cancelled']() or _stamp(conn) != stamp:
+                                raise personal.PersonalError('preview_expired')
+                            if store.vault.get(account['ref']) != payload:
+                                raise personal.PersonalError('provider_conflict')
+                            provider_sync_pages.save(conn, pages)
+                            stamp = _stamp(conn)
+                            self.desk._save_file()
+
+                    pages.checkpoint = checkpoint
             contacted = True
-            rows = adapter(key, **options)
+            try:
+                rows = adapter(key, **options)
+            finally:
+                if pages:
+                    pages.checkpoint = None
             with self.desk.lock:
-                if pages and self._pages.get(storage) is pages:
-                    del self._pages[storage]
                 if (batch and batch.cancel.is_set()) or (pages and pages.cancel.is_set()):
                     raise personal.PersonalError('unavailable')
                 if self.desk.closed or _stamp(conn) != stamp:
                     raise personal.PersonalError('preview_expired')
+                if pages and self._pages.get(storage) is pages:
+                    del self._pages[storage]
+                if pages and storage == 'file':
+                    provider_sync_pages.clear(conn)
+                    stamp = _stamp(conn)
                 plan = _plan(store, rows, source)
                 self._ready(plan)
                 # Reject stale previews too, before displaying proposed
@@ -878,6 +915,7 @@ class Sync:
                 summary = plan.summary()
                 review = account and summary['removed'] > 0 and (
                     batch is not None or _awaiting_review(conn, account)
+                    or (pages and storage == 'file' and pages.public()['pages'] > 1)
                     or source in ('proxycheap', 'proxyseller') or summary['removed'] > summary['added'])
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
@@ -898,10 +936,20 @@ class Sync:
         except Exception as exc:
             code = _failure(exc)
             with self.desk.lock:
+                if storage == 'file' and self.desk._db.get(storage) is not conn:
+                    # A failed seal relocks the file. Do not write to a closed
+                    # connection or a later unlock from this in-flight fetch.
+                    if isinstance(exc, personal.PersonalError) and exc.code in (
+                            'vault_changed', 'vault_size', 'vault_write', 'invalid_record', 'invalid_storage'):
+                        raise personal.PersonalError(exc.code) from None
+                    raise personal.PersonalError('vault_unavailable') from None
                 cancelled = (batch and batch.cancel.is_set()) or (pages and pages.cancel.is_set())
                 if pages and self._pages.get(storage) is pages:
-                    if cancelled or code not in ('provider_unavailable', 'provider_rate') or not pages.pause():
+                    paused = not cancelled and code in ('provider_unavailable', 'provider_rate') and pages.pause()
+                    if not paused or storage == 'file':
                         del self._pages[storage]
+                    if not paused and storage == 'file':
+                        provider_sync_pages.clear(conn)
                 if cancelled and code != 'provider_rate':
                     # Do not let the timer immediately repeat a request that
                     # was already sent. Untouched accounts keep their dates.

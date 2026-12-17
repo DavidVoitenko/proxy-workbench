@@ -39,30 +39,42 @@ refresh starts at the interrupted page. This applies to manual refresh,
 the timer and batches of overdue accounts. There is no immediate automatic
 retry.
 
-A read timeout, a broken response body or an invalid page clears page
-progress. The next refresh starts at page one. **Retry failed accounts**
-also starts from page one, even if an earlier batch saved progress.
-The last successful list stays available throughout. An interrupted first
-page, an unconnected preview and the other providers have no saved progress.
+**Encrypted file.** After a restart, unlock the same file and refresh the
+connected account. Workbench seals each completed page before requesting
+the next one. A transport interruption while reading a later page keeps
+the earlier progress. A provider wait still applies, even if you discard
+the progress. The last successful list remains available.
 
 The [Webshare list API](https://apidocs.webshare.io/proxy-list/list)
-provides numbered pages. Workbench never follows a returned link or assumes
-that a count alone proves a stable list. The session keeps only keyed
-digests of imported fields, row counts and a page number. It does not cache
-credentials or page bodies between attempts. After reaching the last page
-it reads the earlier pages again, compares the recorded digests and checks
-the full list for duplicate IDs and logins. A successful attempt therefore
-still reads every page once. Repeated interruptions can advance the resume
-point without rereading the prefix on every failed attempt.
+uses numbered pages. Workbench requests the missing pages first, then
+checks every earlier page against the provider. It ignores continuation
+URLs and checks the full list for duplicate IDs and logins.
+
+If a page has a strong HTTP ETag and permits storage, Workbench saves the
+fields needed for import in encrypted form inside the same file. On a
+retry, a 304 response with that exact tag lets it reuse the page without
+downloading its body. With no usable tag, Workbench reads the page again
+and compares a keyed digest of the imported fields. An inconclusive 304
+triggers a regular request for that page. A changed count or a mismatch
+on any recorded page clears progress and leaves the previous list in
+place. The next refresh starts from page one.
+
+A checkpoint belongs to its file, connected account, API credential
+revision and managed entries. An incompatible checkpoint stops the attempt
+before a provider request and clears progress. Review any proposed removal
+from a multi-page file refresh, even if another ID takes its place. Only
+**Apply changes** commits those removals.
+
+**Session and system password store.** Progress lasts only until the app
+closes. Workbench keeps counts, a page number and keyed digests in memory.
+A read timeout or a broken response body clears that progress. A successful
+retry reads all pages again. In every mode an invalid page clears progress.
+An interrupted first page, an unconnected preview and the other providers
+have no saved progress.
 
 If the full list is unchanged, Workbench records the successful refresh
 and updates the schedule without rewriting the saved entries. A change
 to a country label alone keeps the same local entry and its history.
-
-A changed count or a mismatch on a recorded page discards the progress
-and leaves the previous list in place. The next refresh starts from page
-one. Changing the account, managed access revisions or vault session also
-prevents reuse. Progress lasts only within the running application.
 
 Use **Stop this download** to cancel one transfer at a page or body
 boundary, or **Discard page progress** to start over on the next refresh.
@@ -171,9 +183,11 @@ The calendar's `batch` field holds the current or last result for this session.
 
 After an interrupted or incomplete download, reopen the calendar and choose
 **Retry failed accounts**. Review the provider and storage names in the
-confirmation. Each confirmed retry starts a new batch. Webshare restarts at
-page one and keeps the last successful list until the full response passes
-validation. Removing a managed ID still requires separate review.
+confirmation. Each confirmed retry starts a new batch. Webshare resumes
+from a compatible encrypted file checkpoint if available. Otherwise, a
+batch retry starts at page one. The last successful list remains available
+until the full response passes validation. Removing a managed ID still
+requires separate review.
 
 The button covers eligible failures from the last completed batch in this
 session. Network, format, size, timeout and empty-list failures can be
