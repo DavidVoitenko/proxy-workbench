@@ -35,7 +35,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop
-from release_manifest import build_manifest, write_manifest
+from release_manifest import ProvenanceError, build_manifest, write_manifest
+import windows_signing
 from verify_delivery import (CheckError, child_environment, stop as stop_process,
                              verify_service_catalog, wait_for_gui_page)
 
@@ -151,14 +152,22 @@ def check_subsystems(gui, cli):
     return found
 
 
-def sign(thumbprint, target):
+def sign(thumbprint, target, *, timestamp=True):
     """Sign from the certificate store; the password never appears in argv."""
-    run(['signtool', 'sign', '/sha1', thumbprint, '/fd', 'SHA256', '/tr', TIMESTAMP_URL,
-         '/td', 'SHA256', '/v', str(target)])
-    info = desktop.signature_of(target, platform='win32')
-    if not info.signed:
+    thumbprint = windows_signing.thumbprint(thumbprint)
+    system, tool = windows_signing.tools()
+    if target.is_symlink() or not target.is_file():
+        raise BuildError(f'Cannot sign a missing or linked file: {target}')
+    stamp = ['/tr', TIMESTAMP_URL, '/td', 'SHA256'] if timestamp else []
+    run([tool, 'sign', '/sha1', thumbprint, '/fd', 'SHA256', *stamp, str(target.absolute())],
+        cwd=str(system), timeout=180)
+    info = desktop.signature_of(target, platform='win32', runner=windows_signing.sdk_runner,
+                                finder=windows_signing.find_sdk)
+    if not info.signed or info.kind != 'authenticode':
         raise BuildError(f'signtool did not produce a verifiable signature: {info.reason}')
-    return info
+    digest = desktop.sha256_file(target)
+    windows_signing.check_publisher(target, thumbprint, digest, timestamp=timestamp)
+    return dict(info.as_dict(), sha256=digest)
 
 
 def make_portable_zip(dist, version, *, executables, out=None):
@@ -281,20 +290,26 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--dist', default=str(root / 'dist'))
     parser.add_argument('--installer', action='store_true', help='also build the per-user installer')
-    parser.add_argument('--sign', action='store_true', help='sign with the certificate named by the environment')
-    parser.add_argument('--channel', default='stable')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--sign', action='store_true', help='sign with the configured certificate and timestamp')
+    mode.add_argument('--sign-local', action='store_true', help='local testing only, omit the timestamp service')
+    parser.add_argument('--channel', default=None)
     parser.add_argument('--notes-url', default=None)
     parser.add_argument('--pyinstaller', default=None, help='path to the pyinstaller entry point')
     parser.add_argument('--no-verify', action='store_true', help='skip starting the built application')
     args = parser.parse_args(argv)
+    if args.sign_local and args.channel not in (None, 'local'):
+        parser.error('--sign-local is restricted to the local channel')
     dist = Path(args.dist)
 
     from proxy_workbench.branding import PRODUCT_VERSION
-    signing = desktop.signing_status(platform='win32')
+    signed_build = args.sign or args.sign_local
+    sdk = dict(finder=windows_signing.find_sdk, runner=windows_signing.sdk_runner) if signed_build else {}
+    signing = desktop.signing_status(platform='win32', **sdk)
     thumbprint = os.environ.get(THUMBPRINT_ENV, '')
     print(json.dumps(dict(version=PRODUCT_VERSION, platform=sys.platform, signing=signing.as_dict(),
                           thumbprint_configured=bool(thumbprint)), ensure_ascii=False, indent=2), flush=True)
-    if args.sign and (not signing.available or not thumbprint):
+    if signed_build and (not signing.available or not thumbprint):
         missing = []
         if not signing.available:
             missing.append(signing.reason)
@@ -310,39 +325,39 @@ def main(argv=None):
         subsystems = check_subsystems(gui, cli)
         launch = None if args.no_verify else verify_launch(gui)
         signatures = {}
-        if args.sign:
+        if signed_build:
             for target in (gui, cli):
-                signatures[Path(target).name] = sign(thumbprint, target).as_dict()
+                signatures[Path(target).name] = sign(thumbprint, target, timestamp=args.sign)
         write_portable_readme(dist)
         portable = make_portable_zip(dist, PRODUCT_VERSION, executables=[gui, cli])
         installer, skipped = (None, None)
         if args.installer:
             installer, skipped = build_installer(root, dist, PRODUCT_VERSION)
-            if args.sign:
+            if signed_build:
                 if not installer:
                     raise BuildError(f'Cannot sign the requested installer: {skipped}')
-                signatures[installer.name] = sign(thumbprint, installer).as_dict()
-    except BuildError as exc:
+                signatures[installer.name] = sign(thumbprint, installer, timestamp=args.sign)
+        artifacts = [gui, cli, portable]
+        if installer:
+            artifacts.append(installer)
+        manifest = build_manifest(artifacts, version=PRODUCT_VERSION,
+                                  channel='local' if args.sign_local else args.channel or 'stable',
+                                  notes_url=args.notes_url, platform='win32', **sdk)
+        manifest['built_at'] = time.time()
+        manifest['subsystems'] = subsystems
+        manifest['verified'] = dict(launched=bool(launch), detail=launch)
+        manifest['installer'] = dict(built=bool(installer), per_user=True,
+                                     note=skipped or 'Inno Setup per-user installer')
+        if signed_build:
+            manifest['signing'] = dict(per_executable=signatures, thumbprint_configured=True,
+                                       thumbprint=windows_signing.thumbprint(thumbprint), timestamped=args.sign)
+            expected = thumbprint if args.sign and args.installer else None
+            windows_signing.verify_signed_set(manifest, dist, expected, platform='win32')
+        path = write_manifest(dist / f'proxy-workbench-{PRODUCT_VERSION}-windows-x64.manifest.json', manifest)
+    except (BuildError, ProvenanceError, windows_signing.SigningError, OSError, subprocess.SubprocessError) as exc:
         print(f'build failed: {exc}', file=sys.stderr)
         return 2
 
-    artifacts = [gui, cli, portable]
-    if installer:
-        artifacts.append(installer)
-    manifest = build_manifest(artifacts, version=PRODUCT_VERSION, channel=args.channel,
-                              notes_url=args.notes_url, platform='win32')
-    if args.sign and any(not item['signature']['signed'] for item in manifest['artifacts']
-                         if item['name'] in signatures):
-        print('A final executable failed Authenticode verification.', file=sys.stderr)
-        return 2
-    manifest['built_at'] = time.time()
-    manifest['subsystems'] = subsystems
-    manifest['verified'] = dict(launched=bool(launch), detail=launch)
-    manifest['installer'] = dict(built=bool(installer), per_user=True,
-                                 note=skipped or 'Inno Setup per-user installer')
-    if signatures:
-        manifest['signing'] = dict(per_executable=signatures, thumbprint_configured=True)
-    path = write_manifest(dist / f'proxy-workbench-{PRODUCT_VERSION}-windows-x64.manifest.json', manifest)
     print(f'manifest: {path}')
     if skipped:
         print(f'installer skipped: {skipped}', file=sys.stderr)
