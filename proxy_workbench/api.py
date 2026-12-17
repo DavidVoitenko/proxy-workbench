@@ -739,9 +739,23 @@ class _ExportView:
         key = (sort if sort in _SORT_KEYS else None, protocol, countries)
         with self._lock:
             cached = self._country_union
+            if cached is not None and cached[0] == key:
+                return cached[1]
             order = self._orders.get(sort) if len(self.fresh) > _MAX_COUNTRY_UNION_ROWS else None
-        if cached is not None and cached[0] == key:
-            return cached[1]
+            candidate = None
+            if (len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS and sort == 'quality'
+                    and _SORT_KEYS[sort] is _DEFAULT_SORT_KEYS[sort]):
+                candidate = self._orders.get((sort, protocol), self._orders.get(sort))
+                if cached is not None:
+                    (prior_sort, prior_protocol, prior_countries), prior = cached
+                    if (prior_sort == sort and prior_protocol in (None, protocol)
+                            and (candidate is None or len(prior) < len(candidate))
+                            and set(countries).issubset(prior_countries)):
+                        candidate = prior
+        # These smaller selections historically filtered before sorting.
+        # Validate the entire source, including keys outside the new subset.
+        if candidate is not None and _quality_ordered(candidate):
+            order = candidate
 
         # The limit applies to the selected rows, even when the publication
         # itself is much larger. Reuse an existing full order if available.
@@ -1492,6 +1506,30 @@ def _numeric_column(rows, field, missing):
     return values, has_none
 
 
+def _quality_ordered(rows):
+    """Prove the published order matches the default key, including every tie."""
+    previous_score = math.inf
+    previous_latency = -math.inf
+    previous_proxy = ''
+    try:
+        for row in rows:
+            score, latency, proxy = row['score'], row['latency_ms'], row['proxy']
+            if (type(score) not in _NUMERIC_OR_NONE or type(latency) not in _NUMERIC_OR_NONE
+                    or type(proxy) is not str):
+                return False
+            score = -math.inf if score is None else float(score)
+            latency = math.inf if latency is None else float(latency)
+            if score != score or latency != latency or score > previous_score:
+                return False
+            if score == previous_score and (latency < previous_latency or
+                                             (latency == previous_latency and proxy < previous_proxy)):
+                return False
+            previous_score, previous_latency, previous_proxy = score, latency, proxy
+    except (KeyError, OverflowError):
+        return False
+    return True
+
+
 def _sort_order(rows, name):
     """Permutation of ``rows`` matching ``_DEFAULT_SORT_KEYS[name]``, or ``None``."""
     proxies = [row['proxy'] for row in rows]
@@ -1574,6 +1612,8 @@ def sort_rows(rows, sort):
         return list(rows)
     if key is _DEFAULT_SORT_KEYS.get(name):
         items = rows if isinstance(rows, (list, tuple)) else list(rows)
+        if name == 'quality' and _quality_ordered(items):
+            return list(items)
         if not 128 <= len(items) <= _MAX_SORT_ROWS:
             return sorted(items, key=key)
         try:
