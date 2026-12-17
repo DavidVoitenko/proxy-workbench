@@ -1,9 +1,9 @@
-"""Review static provider entries offline and record the owner's manual decisions locally."""
+"""Review static entries locally or explicitly request one Webshare dry run."""
 from __future__ import annotations
 
 import argparse
 from bisect import bisect_left, bisect_right
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import date, datetime, timezone
 import hashlib
 import ipaddress
@@ -357,18 +357,24 @@ def _follow_up(conn, p, now):
                 generated_at=now, dry_run=True)
 
 
-def _run(data, p, *, record=None, item=None, revision=None, follow_up=False):
+@contextmanager
+def _index(data, *, write):
     path = data / personal.PRIVATE_DB
     _require(path.is_file() and not path.is_symlink(), 'invalid_storage')
-    uri = path.absolute().as_uri() + ('?mode=rw' if record else '?mode=ro')
+    uri = path.absolute().as_uri() + ('?mode=rw' if write else '?mode=ro')
     with closing(sqlite3.connect(uri, uri=True, timeout=1)) as conn, conn:
         conn.row_factory = sqlite3.Row
         conn.execute('PRAGMA trusted_schema=OFF')
-        if not record:
+        if not write:
             conn.execute('PRAGMA query_only=ON')
-        conn.execute('BEGIN IMMEDIATE' if record else 'BEGIN')
+        conn.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
         _require(conn.execute('PRAGMA application_id').fetchone()[0] == personal.APP_ID
                  and conn.execute('PRAGMA user_version').fetchone()[0] == 1, 'invalid_storage')
+        yield conn
+
+
+def _run(data, p, *, record=None, item=None, revision=None, follow_up=False):
+    with _index(data, write=bool(record)) as conn:
         now = time.time()
         if follow_up:
             return _follow_up(conn, p, now)
@@ -424,6 +430,9 @@ def _parser():
     parser.add_argument('--policy', action='append', type=Path, required=True, help='private local JSON policy')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='read-only preview (default)')
+    mode.add_argument('--webshare-preview', action='append_const', const=True,
+                      help='approve one online dry run for this Webshare plan, item and revision')
+    parser.add_argument('--plan-id', action='append', help='Webshare plan number for --webshare-preview only')
     mode.add_argument('--follow-up', action='store_true', help='compare logged submissions with the local synced list')
     mode.add_argument('--record', action='append', choices=('submitted', 'kept'), help='local decision only')
     parser.add_argument('--item', action='append', type=int, help='one-based position in the static list')
@@ -434,15 +443,24 @@ def _parser():
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        for name in ('data', 'policy', 'record', 'item', 'revision'):
+        for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
                 setattr(args, name, values[0])
-        _require(bool(args.record) == (args.item is not None) == (args.revision is not None)
-                 and (not args.record or re.fullmatch('[a-f0-9]{64}', args.revision)), 'invalid_arguments')
-        result = _run(args.data, _policy(args.policy), record=args.record, item=args.item,
-                      revision=args.revision, follow_up=args.follow_up)
+        selection = bool(args.record or args.webshare_preview)
+        _require(selection == (args.item is not None) == (args.revision is not None)
+                 and (not selection or re.fullmatch('[a-f0-9]{64}', args.revision))
+                 and bool(args.webshare_preview) == (args.plan_id is not None), 'invalid_arguments')
+        if args.webshare_preview:
+            from . import provider_replacement_webshare
+            _require(re.fullmatch('[1-9][0-9]{0,18}', args.plan_id) and int(args.plan_id) < 2**63,
+                     'invalid_arguments')
+            result = provider_replacement_webshare.preview(args.data, args.policy, int(args.plan_id),
+                                                           args.item, args.revision)
+        else:
+            result = _run(args.data, _policy(args.policy), record=args.record, item=args.item,
+                          revision=args.revision, follow_up=args.follow_up)
     except _Refused as exc:
         result = dict(error=str(exc), provider_changes=0)
     except (OSError, sqlite3.Error, ValueError, TypeError, IndexError, RecursionError, ArithmeticError,
