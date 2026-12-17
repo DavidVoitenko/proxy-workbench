@@ -34,12 +34,18 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument('--input', required=True, metavar='FILE', help='reviewed Workbench personal export')
     parser.add_argument('--output', required=True, metavar='FILE', help='private destination, new unless refreshing')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--preview-refresh', action='store_true',
+                      help='review a new HomeProxy approval for 120 seconds')
+    parser.add_argument('--confirm-preview', metavar='CODE',
+                        help='HomeProxy only, confirm the preview with --enable-refresh')
+    parser.add_argument('--measurements', metavar='FILE',
+                        help='private local HomeProxy check results, required for ranked selection')
     mode.add_argument('--enable-refresh', action='store_true',
-                      help='create a new OpenClash file and approve this local subscription for refresh')
+                      help='approve a new local router file for refresh')
     mode.add_argument('--refresh', action='store_true',
-                      help='update only the previously approved OpenClash file from disk')
+                      help='update only the previously approved router file from disk')
     mode.add_argument('--revoke-refresh', action='store_true',
-                      help='end local refresh approval without changing the OpenClash file')
+                      help='end local refresh approval without changing the router file')
     parser.add_argument('--watch', type=int, metavar='SECONDS',
                         help='with --refresh, repeat every 1–86400 seconds until stopped or refused')
     parser.add_argument('--max-exits', type=int, default=DEFAULT_EXITS, help='1–30 exits, default 8')
@@ -203,6 +209,19 @@ def _homeproxy(entries, max_exits, max_bytes, credentials):
                                  bytes=size, credentials=exposed)
 
 
+def _homeproxy_report(report, entries, order, max_exits, credentials):
+    """Use the same zero-based positions in desktop and disk review receipts."""
+    count = report['exits']
+    included = order[:count]
+    report['included_positions'] = included
+    report['omitted_positions'] = sorted(order[count:])
+    report['limit_reason'] = ('count' if count == max_exits else 'bytes') if report['omitted'] else None
+    with_auth = sum(entries[i].username is not None for i in included)
+    report['credentials_included'] = with_auth if credentials else 0
+    report['credentials_omitted'] = 0 if credentials else with_auth
+    report['policy_omissions'] = ['routing', 'dns', 'udp_rejection', 'lan', 'ipv6']
+
+
 def _approved_links(pool, approved, max_exits, max_bytes, credentials):
     from .vpn_personal import _selection
 
@@ -231,16 +250,9 @@ def _approved_links(pool, approved, max_exits, max_bytes, credentials):
     raw, report = _homeproxy([item.entry for item in selected], max_exits, max_bytes, credentials)
     if tuple(pool.resolve()) != exits:
         raise VpnError('approval_expired')
-    included = selected[:report['exits']]
-    retained = {item.id for item in included}
     positions = {item.id: i for i, item in enumerate(exits)}
-    report['included_positions'] = [positions[item.id] for item in included]
-    report['omitted_positions'] = [i for i, item in enumerate(exits) if item.id not in retained]
-    report['limit_reason'] = ('count' if len(included) == max_exits else 'bytes') if report['omitted'] else None
-    with_auth = sum(item.entry.username is not None for item in included)
-    report['credentials_included'] = with_auth if credentials else 0
-    report['credentials_omitted'] = 0 if credentials else with_auth
-    report['policy_omissions'] = ['routing', 'dns', 'udp_rejection', 'lan', 'ipv6']
+    _homeproxy_report(report, [item.entry for item in exits], [positions[item.id] for item in selected],
+                      max_exits, credentials)
     return dict(filename='homeproxy-links.txt', content=raw.decode('ascii'), report=report)
 
 
@@ -302,13 +314,17 @@ def _export(args):
         raise VpnError('invalid_arguments')
     if args.watch is not None and (not args.refresh or not 1 <= args.watch <= 86400):
         raise VpnError('invalid_arguments')
-    if args.enable_refresh or args.refresh or args.revoke_refresh:
-        if args.target != 'openclash':
+    refresh = args.preview_refresh or args.enable_refresh or args.refresh or args.revoke_refresh
+    if args.target == 'homeproxy' and not args.revoke_refresh and not args.confirm_nodes_only:
+        raise VpnError('nodes_only_confirmation_required')
+    if args.target == 'openclash' or not refresh:
+        if args.preview_refresh or args.confirm_preview is not None or args.measurements is not None:
             raise VpnError('invalid_arguments')
+    elif args.enable_refresh != (args.confirm_preview is not None) or (args.revoke_refresh and args.measurements):
+        raise VpnError('invalid_arguments')
+    if refresh:
         from . import router_profile_refresh
         return router_profile_refresh.run(args)
-    if args.target == 'homeproxy' and not args.confirm_nodes_only:
-        raise VpnError('nodes_only_confirmation_required')
     try:
         source = corporate_bundle.local_path(args.input)
         with vpn_distribution._read(source, private=args.include_credentials) as (stream, info):

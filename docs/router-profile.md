@@ -4,9 +4,10 @@ Use this offline export for an OpenClash installation that accepts the
 Mihomo rule-mode profile produced by Workbench. **Compatibility is checked
 at the file-structure level only.** The tests use synthetic Workbench data.
 They do not run OpenClash, validate router firmware or test a live connection.
-Workbench creates a local file. The CLI can [refresh an approved OpenClash
-file from disk](#refresh-openclash-from-a-local-subscription). It never fetches a
-subscription, installs a profile, changes router settings or contacts a proxy.
+The CLI can update an approved [HomeProxy file](#refresh-homeproxy-from-local-files)
+or [OpenClash file](#refresh-openclash-from-a-local-subscription) from disk.
+It never fetches a subscription, installs a profile, changes router settings
+or contacts a proxy.
 
 OpenClash remains the default. For HomeProxy, VPN setup and the CLI can
 prepare a local text file for **Import share links**. This mode transfers
@@ -109,7 +110,7 @@ SOCKS5 identity, the command returns `homeproxy_socks_dns_unproven`.
 This can happen when the login was omitted. A fresh personal links export
 retains the original scheme without requiring the login.
 
-The CLI keeps the longest leading selection that fits both limits,
+A one-time CLI export keeps the longest leading selection that fits both limits,
 including label and newline bytes. It never writes a partial line.
 `source_exits`, `exits`, `omitted`, `bytes` and `credentials` describe the
 result. `nodes_only: true` and `rules_exported: false` distinguish it from
@@ -121,6 +122,114 @@ present in your private input, pass both `--include-credentials` and
 `--confirm-credentials`. Percent encoding protects the URI syntax.
 It does **not** encrypt credentials. Protect the file and clipboard.
 The CLI never prints the generated links.
+
+## Refresh HomeProxy from local files
+
+Use a **new destination** and a private folder. On POSIX use mode `0700`
+for the output directory and `0600` for all input files. On Windows set
+owner-only ACLs. Review the full personal selection, including any nodes
+that may be omitted initially. Use up to 30 canonical personal links or
+the unrestricted Workbench Clash selector described above. All protocol,
+credential and policy restrictions apply to the entire selection.
+
+1. Preview the export. For this example all nodes must fit. Use a fresh
+   snapshot saved less than 15 minutes ago. File modification time only
+   indicates when the file was saved. It cannot establish check quality.
+
+```sh
+proxy-workbench router-profile --target homeproxy --input-format links \
+  --input personal-device.txt --output homeproxy-links.txt \
+  --confirm-owner --confirm-nodes-only --preview-refresh
+```
+
+2. Check the zero-based `included_positions` and `omitted_positions`,
+   credential counts, byte size and omitted policies in the JSON receipt.
+   The preview writes a private approval record beside the destination.
+   It leaves the destination absent. Replace `CODE` below with the
+   `preview_token` from the receipt within 120 seconds. Another preview
+   replaces the pending one. Changing files, limits or credential options
+   requires another preview.
+
+```sh
+proxy-workbench router-profile --target homeproxy --input-format links \
+  --input personal-device.txt --output homeproxy-links.txt \
+  --confirm-owner --confirm-nodes-only --enable-refresh --confirm-preview CODE
+```
+
+3. Save a fresh complete source to the same path. In the example you can
+   reorder the original links. New nodes, missing nodes, duplicate accounts
+   and changed credentials are refused. Keep the same options for every
+   refresh. Omit `--watch 60` for one pass. Otherwise press Ctrl+C to stop.
+
+```sh
+proxy-workbench router-profile --target homeproxy --input-format links \
+  --input personal-device.txt --output homeproxy-links.txt \
+  --confirm-owner --confirm-nodes-only --refresh --watch 60
+```
+
+4. Revoke local approval separately, including when a device grant is
+   revoked. This also works without the measurements or credential flags.
+
+```sh
+proxy-workbench router-profile --target homeproxy --input personal-device.txt \
+  --output homeproxy-links.txt --confirm-owner --revoke-refresh
+```
+
+Approval expires 30 days after preview (`expires_at` in Unix seconds).
+Revocation and expiry leave the last file intact. To start over, review a
+new destination. Keep `.homeproxy-links.txt.refresh.json` private and
+untouched. Each pass checks the approval and existing file before atomic
+replacement. An edited or replaced destination causes `refresh_conflict`.
+A refusal stops the watcher with exit code 2. A successful pass reports
+`refresh_enabled`, `unchanged` or `updated`. Import each desired update
+into HomeProxy yourself. This command cannot update a router or observe
+a remote revocation.
+
+### Choose the best measured nodes
+
+For example, to keep the best two of four nodes, add
+`--measurements checks.json --max-exits 2` to **preview, enable and
+refresh**. A count or byte limit that requires trimming multiple candidates
+without measurements returns `measurements_required`. For a one-time
+selection using saved Workbench results, use the VPN setup preview above.
+
+For automatic ranking your trusted local check process must supply a private
+UTF-8 JSON file in this format. Desktop links exports do not include this
+file. The example shows one result. Replace the placeholders and provide
+one result per input node in exact file order.
+
+```json
+{
+  "schema": "homeproxy-checks/1",
+  "source_sha256": "<lowercase SHA-256 of the entire input file, including newlines>",
+  "results": [
+    {
+      "profile_id": "0123456789abcdef01234567",
+      "status": "passed",
+      "checked_at": 1760000000,
+      "checks": 10,
+      "success_rate": 0.9,
+      "avg_latency_ms": 42.5
+    }
+  ]
+}
+```
+
+Use one common check profile (24 lowercase hexadecimal characters).
+Every latest check must have passed less than 15 minutes ago. Supply
+`checked_at` as Unix seconds, a positive integer check count, a success
+fraction above zero through 1 and a finite nonnegative mean latency.
+Keep the complete input in its approved order. Replace the results file
+atomically when new checks are ready. Workbench verifies the snapshot
+digest and profile consistency. It cannot authenticate who measured the
+results. Protect both files as private data.
+
+When trimming, the highest success rate wins, followed by lower mean
+latency, more checks, newer results and original order. Workbench takes
+the leading ranked nodes that fit both limits. If the best node cannot
+fit or the retained count would change, refresh stops. Expired, missing,
+inconsistent or incomplete measurements also stop refresh. The command
+never substitutes an unchecked node.
 
 ## Save OpenClash directly from VPN setup
 
@@ -265,7 +374,7 @@ must match an approved row including name, protocol, address, TLS, UDP and
 any credentials, even when omitted from the output. Rules, their order and
 the final action stay fixed. Country assignments require the complete
 original mapping. A changed account, policy or limit requires a fresh review
-and a new destination. HomeProxy has no refresh mode.
+and a new destination.
 
 **Receipts and failures.** Each successful pass prints one JSON line with
 `refresh_enabled`, `updated` or `unchanged`. Unchanged output is left in
