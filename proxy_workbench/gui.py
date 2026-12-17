@@ -8097,7 +8097,7 @@ UI_ASSETS = {
                     'personal-ca-panel', 'observe-panel', 'device-replacement',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
-                    'provider-trial', 'region-report', 'redirect-review')},
+                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -8126,6 +8126,7 @@ _OWNER_JSON_LIMITS = {
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
     '/api/personal/provider-reset-pages': 4096,
+    '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
     '/api/personal/pair-default': 16384,
@@ -8318,6 +8319,9 @@ class Handler(BaseHTTPRequestHandler):
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
+                content = content.replace('<script src="/personal.js" defer></script>',
+                                          '<script src="/provider-replacement.js" defer></script>'
+                                          '<script src="/personal.js" defer></script>')
                 content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
                 if self._host_vpn_enabled():
                     content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
@@ -9037,6 +9041,9 @@ class Handler(BaseHTTPRequestHandler):
                     if self.app.vpn_preview is None:
                         return self.respond(404, dict(code='unavailable'))
                     result = self.app.vpn_preview.action(payload)
+                elif path == '/api/personal/provider-replacement':
+                    from . import provider_replacement
+                    result = provider_replacement.desktop(self.app.data, payload)
                 elif (path == '/api/personal/purchase-history' and type(payload) is dict
                       and (payload.get('network_type') or payload.get('public_overlap') is True)):
                     asn = self.app.asn() if payload.get('network_type') else None
