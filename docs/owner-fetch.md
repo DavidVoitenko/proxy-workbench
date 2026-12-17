@@ -227,6 +227,64 @@ use [har-compare](#record-one-private-har).
   `0600` and a single link. Use local paths without symlinks or `..` in
   directories you own that others cannot write to.
 
+## Save several checks in one HAR
+
+Use `--timeline` with the [local client](#record-and-compare-with-the-local-client)
+to store the UTC time of each check. This reveals when you ran the checks.
+Keep the HAR private and use a local viewer. The normal single recording
+keeps its placeholder date.
+
+Start a new timeline with one authorized check.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --timeline --output run-01.har
+~~~
+
+Read the result and honor any `Retry-After` before proceeding. When ready
+for one more GET, supply the last timeline and a new filename.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --timeline --before run-01.har --output run-02.har
+~~~
+
+`run-02.har` contains both entries in time order. The first file stays
+unchanged. To add a third, use `--before run-02.har --output run-03.har`
+with the same options. Each invocation authorizes at most one signed
+GET. There is no background recording. Start a new series after 100
+entries. The client rejects a full timeline, a non-increasing start time
+or a single recording made without `--timeline` before sending the POST.
+
+- The JSON summary includes `timeline_entries` and the latest result.
+  With `--before`, `comparison_to_previous` compares the last two checks.
+  Exit 1 still saves the new timeline. The [scope tag](#record-one-private-har)
+  must match the page, group, filter, signing configuration and preset.
+  A mismatch can only be detected after the GET and leaves no new file.
+  A matching group does not identify a particular exit.
+- In your browser's developer tools, open **Network** and import the
+  latest HAR 1.2 file. Look for one GET to `https://owner.invalid/` per
+  check. Compare status and duration in the waterfall. Each
+  `startedDateTime` marks the client's local POST in UTC, to milliseconds.
+  The duration and [phase timings](#record-one-private-har) cover only the
+  signed transfer. The gap between rows includes your own waiting time.
+  The viewer may hide `_result` and `response._receivedBytes`. Check these
+  in the file for interrupted 2xx responses. URLs, group IDs, headers,
+  cookies and content remain hidden.
+- To compare two separate series offline, start each one without
+  `--before`, then pass the final files to the following command.
+
+~~~sh
+proxy-workbench har-compare --domain owner.invalid --before morning.har --after evening.har
+~~~
+
+It matches the first check with the first, the second with the second,
+and so on. Extra checks count as added or removed. The report lists
+changed rows by entry number and includes phase differences, status,
+transfer result and byte counts. Start times and scope tags stay in
+the files. Use the original private HARs, since a viewer may drop
+custom fields when exporting again.
+
 ## Record one private HAR
 
 Before starting the desktop, set `PROXY_WORKBENCH_FETCH_HAR=1` to allow

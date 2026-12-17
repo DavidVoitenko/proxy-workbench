@@ -31,6 +31,8 @@ def _parser():
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
     parser.add_argument('--output', required=True, help='new private HAR file')
     parser.add_argument('--before', help='earlier private HAR from the same configuration')
+    parser.add_argument('--timeline', action='store_true',
+                        help='save local UTC start times and extend the timeline from --before in a new file')
     parser.add_argument('--confirm-get', action='store_true', required=True,
                         help='authorize a single signed GET to your configured page')
     return parser
@@ -56,18 +58,24 @@ def _request(args):
     return body
 
 
-def _read(path):
-    # Apply the signing key's pinned-directory, 0600 and single-link rules.
+def _read(path, limit=owner_fetch_har.MAX_HAR_BYTES):
+    # Keep the key reader's 0600 and single-link rules but allow longer timelines.
+    def snapshot(info):
+        web_bot_keys._private_file(info)
+        if not 0 < info.st_size <= limit:
+            raise ValueError
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
     with web_bot_keys._parent(path) as (parent, name):
-        before = web_bot_keys._snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False))
+        before = snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False))
         fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
         with os.fdopen(fd, 'rb') as stream:
-            if web_bot_keys._snapshot(os.fstat(fd)) != before:
+            if snapshot(os.fstat(fd)) != before:
                 raise ValueError
-            data = stream.read(owner_fetch_har.MAX_HAR_BYTES + 1)
-            if (not 0 < len(data) <= owner_fetch_har.MAX_HAR_BYTES or len(data) != before[2]
-                    or web_bot_keys._snapshot(os.fstat(fd)) != before
-                    or web_bot_keys._snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False)) != before):
+            data = stream.read(limit + 1)
+            if (len(data) != before[2]
+                    or snapshot(os.fstat(fd)) != before
+                    or snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False)) != before):
                 raise ValueError
             return data
 
@@ -101,11 +109,19 @@ def _post(port, token, body):
         return raw
 
 
-def _sample(raw):
+def _sample(raw, *, timeline=False):
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
-    owner_fetch_har.check_layout(doc)
-    analysis = har_report_compare.analyze(doc, 'recording', {'owner.invalid'})
-    return doc, analysis
+    if timeline:
+        log = doc['log']
+        if log['comment'] != owner_fetch_har.TIMELINE_COMMENT:
+            raise ValueError
+        # Validate all rows before carrying them forward, then compare only the latest.
+        har_report_compare.analyze(doc, 'timeline', {'owner.invalid'})
+        sample = owner_fetch_har.timeline_sample(log, log['entries'][-1])
+    else:
+        owner_fetch_har.check_layout(doc)
+        sample = doc
+    return doc, har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
 
 
 def _run(args):
@@ -118,10 +134,18 @@ def _run(args):
     except (OSError, ValueError):
         raise _Error('check the private 0600 fetch header file') from None
     before = None
+    history = []
     if args.before is not None:
+        limit = owner_fetch_har.MAX_HAR_BYTES * (owner_fetch_har.MAX_TIMELINE_ENTRIES if args.timeline else 1)
         try:
-            _, before = _sample(_read(args.before))
+            prior, before = _sample(_read(args.before, limit), timeline=args.timeline)
+            if args.timeline:
+                history = prior['log']['entries']
+                if len(history) >= owner_fetch_har.MAX_TIMELINE_ENTRIES:
+                    raise _Error('timeline full, start a new one without --before')
         except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            if args.timeline:
+                raise _Error('expected a private 0600 --timeline file for --before') from None
             raise _Error('expected a private 0600 signed GET recording for --before') from None
     with web_bot_keys._parent(args.output) as (parent, name):
         try:
@@ -130,6 +154,11 @@ def _run(args):
             pass
         else:
             raise _Error('choose a new --output file')
+        if args.timeline:
+            started = owner_fetch_har.utc_start()
+            previous = history[-1]['startedDateTime'] if history else owner_fetch_har.PLACEHOLDER_DATE
+            if started <= previous:
+                raise _Error('check the local clock, timeline starts must increase')
         try:
             raw = _post(args.port, match[1].decode('ascii'), body)
         except (httpx.HTTPError, OSError, ValueError):
@@ -144,10 +173,18 @@ def _run(args):
         review = item['_result'] != 'success'
         if before is not None:
             try:
-                report = har_report_compare.compare_samples(before, after)
+                comparison = har_report_compare.compare_samples(before, after)
             except ValueError:
                 raise _Error('incompatible recordings, check scope and preset. GET sent, no file saved') from None
-            review = review or report['review_required']
+            review = review or comparison['review_required']
+            if args.timeline:
+                report['comparison_to_previous'] = comparison
+            else:
+                report = comparison
+        if args.timeline:
+            item['startedDateTime'] = started
+            document['log'].update(comment=owner_fetch_har.TIMELINE_COMMENT, entries=[*history, item])
+            report['timeline_entries'] = len(history) + 1
         web_bot_keys._publish(parent, name, json.dumps(document, allow_nan=False).encode('ascii'))
     print(json.dumps(report, allow_nan=False))
     return int(review)

@@ -1,6 +1,7 @@
 """One private timing sample from the signed GET's own HTTPX trace."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 from time import monotonic_ns
 
@@ -8,6 +9,10 @@ from . import branding
 
 
 MAX_HAR_BYTES = 4096
+MAX_TIMELINE_ENTRIES = 100
+PLACEHOLDER_DATE = '1970-01-01T00:00:00.000Z'
+TIMELINE_COMMENT = ('Signed GETs. URL is a placeholder. Start is the local Desktop POST time in UTC. '
+                    'Durations measure the signed transfer only. Wait includes response headers.')
 PLACEHOLDER = 'https://owner.invalid/'
 SCOPE_FIELD = '_workbenchOwnerScope'
 COMMENT = 'Signed GET. URL and date are placeholders. Wait includes response headers.'
@@ -85,7 +90,7 @@ class Capture:
     def _document(self, outcome, duration, timings):
         size = self.received if outcome == 'success' else -1
         entry = {
-            'startedDateTime': '1970-01-01T00:00:00.000Z',
+            'startedDateTime': PLACEHOLDER_DATE,
             'time': duration, 'timings': timings, '_result': outcome,
             'request': {'method': 'GET', 'url': PLACEHOLDER, 'httpVersion': 'HTTP/1.1',
                         'headers': [], 'cookies': [], 'queryString': [],
@@ -134,3 +139,29 @@ def check_layout(document):
     expected = capture._document(entry['_result'], duration, timings)
     if json.dumps(document, sort_keys=True, allow_nan=False) != json.dumps(expected, sort_keys=True):
         raise ValueError('invalid_layout')
+
+
+def utc_start():
+    return datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+
+def timeline_sample(log, entry):
+    # Restore a single Desktop record for the existing validation and comparison path.
+    return {'log': dict(log, comment=COMMENT, entries=[dict(entry, startedDateTime=PLACEHOLDER_DATE)])}
+
+
+def check_timeline(document):
+    log = document['log']
+    entries = log['entries']
+    if (set(document) != {'log'} or log['comment'] != TIMELINE_COMMENT
+            or not 1 <= len(entries) <= MAX_TIMELINE_ENTRIES):
+        raise ValueError('invalid_timeline')
+    previous = PLACEHOLDER_DATE
+    for entry in entries:
+        stamp = entry['startedDateTime']
+        moment = datetime.fromisoformat(stamp)
+        if (moment.isoformat(timespec='milliseconds').replace('+00:00', 'Z') != stamp
+                or not stamp.endswith('Z') or stamp <= previous):
+            raise ValueError('invalid_start')
+        check_layout(timeline_sample(log, entry))
+        previous = stamp
