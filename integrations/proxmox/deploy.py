@@ -151,12 +151,23 @@ def deploy(args):
                 or result.get('status') not in ('active', 'inactive', 'failed', 'activating',
                                                 'deactivating', 'absent', 'restored', 'recovery_failed')
                 or any(type(result.get(key)) is not bool for key in ('enabled', 'ready'))
+                or type(result.get('recovery_pending', False)) is not bool
                 or any(value is not None and (not isinstance(value, str) or not HASH.fullmatch(value))
                        for value in (result.get('current'), result.get('previous')))):
             raise ValueError('invalid service response')
         report = {key: result[key] for key in ('status', 'current', 'previous', 'enabled', 'ready')}
         if result.get('recovery_pending') is True:
             report['recovery_pending'] = True
+        if args.action == 'deploy':
+            # A ready service can belong to a different release after rollback.
+            report['requested'] = args.sha256
+            report['deployed'] = (report['status'] == 'active' and report['current'] == args.sha256
+                                  and report['enabled'] and report['ready'] and not report.get('recovery_pending'))
+            if report['status'] in ('restored', 'recovery_failed') and 'candidate' in result:
+                if (not HASH.fullmatch(result['candidate'])
+                        or result.get('failure') not in ('start', 'readiness', 'activation', 'pending')):
+                    raise ValueError('invalid recovery response')
+                report.update(candidate=result['candidate'], failure=result['failure'])
         return report
     command = (*guest, args.action, args.sha256, uploaded)
     if args.action == 'serve':
@@ -199,6 +210,8 @@ def main(argv=None):
         print(json.dumps({'status': 'refused', 'action': args.action}), file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True))
+    if args.action == 'deploy' and args.apply:
+        return int(not result['deployed'])
     return int(result['status'] in ('restored', 'recovery_failed'))
 
 

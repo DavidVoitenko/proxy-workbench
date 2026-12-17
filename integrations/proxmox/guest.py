@@ -318,12 +318,14 @@ def clear_candidate(candidate, digest):
     candidate.unlink(missing_ok=True)
 
 
-def restore(unit, journal, candidate):
+def restore(unit, journal, candidate, failure):
     """Replay the same compensation after either an ordinary error or a killed helper."""
     record = re.fullmatch(r'(-|[0-9a-f]{64}) ([0-9a-f]{64}) ([01]) ([01])\n', read_record(journal))
     if not record:
         raise ValueError('invalid deployment record')
     previous = None if record[1] == '-' else record[1]
+    # A recovery-only request can carry an entirely different bundle.
+    recovery = dict(previous=previous, candidate=record[2], failure=failure)
     running, enabled = record[3] == '1', record[4] == '1'
     if current_digest() not in (previous, record[2]) or (running and not previous):
         raise ValueError('release changed during recovery')
@@ -355,10 +357,10 @@ def restore(unit, journal, candidate):
         sync_base()
         journal.unlink()
     except (OSError, ValueError, subprocess.SubprocessError):
-        return dict(status='recovery_failed', current=current_digest(), previous=previous,
-                    enabled=autostart, ready=False, recovery_pending=True)
+        return dict(status='recovery_failed', current=current_digest(), enabled=autostart,
+                    ready=False, recovery_pending=True, **recovery)
     sync_base()
-    return dict(status='restored', current=previous, previous=previous, enabled=enabled, ready=running)
+    return dict(status='restored', current=previous, enabled=enabled, ready=running, **recovery)
 
 
 def managed(action, digest):
@@ -381,7 +383,7 @@ def managed(action, digest):
         control('daemon-reload')
     candidate = runtime / 'proxy-workbench.candidate'
     if action == 'deploy' and pending:
-        return restore(unit, journal, candidate)
+        return restore(unit, journal, candidate, 'pending')
     state, enabled, pid = service_info(unit)
 
     def report():
@@ -417,10 +419,13 @@ def managed(action, digest):
         raise ValueError('unexpected service state')
     write_once(journal, f"{previous or '-'} {digest} {int(state == 'active')} {int(enabled)}\n")
     sync_base()
+    failure = 'start'
     try:
         write_once(candidate, f'PWB_RELEASE=releases/{digest}\n')
         control('restart', UNIT)
+        failure = 'readiness'
         wait_ready(unit, digest)
+        failure = 'activation'
         if not enabled:
             control('enable', UNIT)
         publish(digest)
@@ -431,7 +436,7 @@ def managed(action, digest):
         sync_base()
         journal.unlink()
     except (OSError, ValueError, subprocess.SubprocessError):
-        return restore(unit, journal, candidate)
+        return restore(unit, journal, candidate, failure)
     sync_base()
     return result
 
