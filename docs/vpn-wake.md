@@ -40,15 +40,26 @@ confirmed in another after the transition.
 
 ## Events and limits
 
-The desktop host uses its existing platform observer. The initial native
-network report establishes a baseline. Later reported changes revoke links
-even when the rotating gateway is off. A wake without an earlier sleep event
-also revokes links. A network change or vault lock during sleep cannot
-resume delivery.
+Desktop monitors the network while the app runs, even with the browser
+closed and the rotating gateway off. Every five seconds it checks which
+local addresses the system would use for IPv4 and IPv6. This sends no
+packets. If both routes disappear, Desktop revokes active links and
+reports `network_offline` for recovery. Returning to the same address still
+requires a new review. A local route alone cannot clear an offline or
+connection-required report from the system. Neither signal proves
+internet access.
 
-Coverage depends on which notifications the host receives. The macOS tray
-helper forwards native events. Polling can detect address changes and large
-clock gaps, but clocks that include sleep may show no gap. A standalone web
+The macOS menu bar helper reports system sleep and wake, including short
+sleeps. Turning off the display alone leaves delivery unchanged. The first
+native network report establishes a baseline. Subsequent changes, including
+a reported switch between Wi-Fi and Ethernet with the same local address,
+revoke links. A wake without an earlier sleep event also revokes links.
+A network change or vault lock during sleep cannot resume delivery.
+
+Coverage depends on which notifications the host receives. Without a native
+notification, polling can miss an outage between samples or a switch that
+keeps the same addresses. It detects large clock gaps, but clocks that
+include sleep may show no gap. A standalone web
 interface without the desktop observer cannot provide the same power
 notifications. No system tunnel, route, DNS, firewall or
 [trusted-network policy](trusted-networks.md) is changed. A trusted network

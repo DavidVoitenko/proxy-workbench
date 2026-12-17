@@ -1,6 +1,7 @@
 """Invalidate one desktop preview's device deliveries on local lifecycle signals."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 import secrets
 import threading
 
@@ -48,6 +49,7 @@ class DeliveryGuard:
         self._failed = False
         self._network_online = None
         self._network_state = None
+        self._route_available = None
         self._tracker = None
 
     def attach_tracker(self, tracker):
@@ -57,14 +59,28 @@ class DeliveryGuard:
         with self._lock:
             self._tracker = tracker
 
-    def set_network_state(self, *, online=None, network_state=None):
+    def set_network_state(self, *, online=None, network_state=None, route_available=None):
         """Update normalized host connectivity state without rotating delivery revision."""
-        state, effective_online = _normalize_network_state(network_state, online)
         with self._lock:
-            if network_state is not None:
-                self._network_state = state
-            if effective_online is not None:
-                self._network_online = effective_online
+            self._update_network_locked(network_state, online, route_available)
+
+    def _update_network_locked(self, network_state, online, route_available):
+        state, effective_online = _normalize_network_state(network_state, online)
+        if route_available is not None:
+            if type(route_available) is not bool:
+                raise ValueError('invalid route flag')
+            self._route_available = route_available
+        if network_state is not None:
+            self._network_state = state
+        if effective_online is not None:
+            self._network_online = effective_online
+
+    def _connectivity_locked(self):
+        # A local route can disappear before a native path notification, or
+        # return while the OS still requires a connection. Respect both holds.
+        if self._route_available is False:
+            return False, 'offline'
+        return self._network_online, self._network_state
 
     def observe_network(self, event, *, close=None):
         """A tracker transition invalidates delivery just like a native signal."""
@@ -85,8 +101,12 @@ class DeliveryGuard:
 
     def state(self) -> dict:
         with self._lock:
-            return dict(reason=self._reason, revision=self._revision, sleeping=self._sleeping,
-                        network_online=self._network_online, network_state=self._network_state)
+            return self._state_locked()
+
+    def _state_locked(self):
+        online, state = self._connectivity_locked()
+        return dict(reason=self._reason, revision=self._revision, sleeping=self._sleeping,
+                    network_online=online, network_state=state)
 
     def matches_revision(self, revision) -> bool:
         with self._lock:
@@ -95,7 +115,8 @@ class DeliveryGuard:
 
     def network_status(self) -> dict:
         with self._lock:
-            online, state, tracker = self._network_online, self._network_state, self._tracker
+            online, state = self._connectivity_locked()
+            tracker = self._tracker
         advisory = tracker.status() if tracker is not None else None
         if advisory is not None:
             # The browser needs the blocker, not a local network identifier.
@@ -111,18 +132,14 @@ class DeliveryGuard:
         with self._lock:
             return not (self._stopping or self._sleeping or self._failed)
 
-    def interrupt(self, reason, close, *, online=None, network_state=None):
+    def interrupt(self, reason, close, *, online=None, network_state=None, route_available=None):
         if reason not in ('sleep', 'wake', 'network', 'vault-lock'):
             raise ValueError('invalid delivery event')
-        norm_state, norm_online = _normalize_network_state(network_state, online)
         # Invalidate even a request already inside Preview.action. Do not wait
         # for Preview.lock while holding this lock: action takes them in reverse.
         with self._lock:
+            self._update_network_locked(network_state, online, route_available)
             self._begin_locked(reason)
-            if network_state is not None:
-                self._network_state = norm_state
-            if norm_online is not None:
-                self._network_online = norm_online
             tracker = self._tracker
         self._stop(reason, close, tracker)
 
@@ -198,22 +215,27 @@ class DeliveryGuard:
             if self._revision != revision:
                 raise VpnError('preview_expired')
             if reading:
-                result['delivery'] = dict(reason=self._reason, revision=revision, sleeping=self._sleeping,
-                                          network_online=self._network_online, network_state=self._network_state)
+                result['delivery'] = self._state_locked()
             return result
 
 
-def interrupt(app, reason, *, online=None, network_state=None):
+def interrupt(app, reason, *, online=None, network_state=None, route_available=None):
     """Call outside the personal desk and preview locks. Preview is opt-in."""
-    guest = getattr(app, 'vpn_lab', None)
-    if guest is not None:
-        guest.stop()
-    controller = getattr(app, 'system_proxy', None)
-    if controller is not None:
-        controller.stop()
     preview = getattr(app, 'vpn_preview', None)
-    if preview is not None:
-        if online is None and network_state is None:
-            preview.delivery.interrupt(reason, preview.close)
-        else:
-            preview.delivery.interrupt(reason, preview.close, online=online, network_state=network_state)
+
+    def close(*, permanent):
+        # Set the delivery hold before a slow runtime stop. Still close the
+        # listener and the other runtime if one of the stops raises.
+        with ExitStack() as stops:
+            if preview is not None:
+                stops.callback(preview.close, permanent=permanent)
+            for name in ('system_proxy', 'vpn_lab'):
+                runtime = getattr(app, name, None)
+                if runtime is not None:
+                    stops.callback(runtime.stop)
+
+    if preview is None:
+        close(permanent=False)
+    else:
+        preview.delivery.interrupt(reason, close, online=online, network_state=network_state,
+                                   route_available=route_available)
