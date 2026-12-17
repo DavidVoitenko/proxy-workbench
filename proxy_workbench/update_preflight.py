@@ -1,4 +1,4 @@
-"""Preview or fetch a signed desktop update, or manage an encrypted recovery point."""
+"""Preview, fetch or stage a signed desktop update, or manage an encrypted recovery point."""
 from __future__ import annotations
 
 import argparse
@@ -289,12 +289,12 @@ def _verify_package(artifact, candidate):
     return original
 
 
-def _preview(manifest, artifact, data, *, publisher_key, catalog, create=None):
+def _preview(manifest, artifact, data, *, publisher_key, catalog, create=None, expected_sha256=None):
     result = dict(ok=False, publisher_verified=False, package_verified=False, applied=False,
                   backup_created=False, rollback_plan=ROLLBACK, current_version=PRODUCT_VERSION)
     try:
         manifest, artifact, data = map(Path, (manifest, artifact, data))
-        pointer, payload = _read_pointer(manifest)
+        pointer, payload = _read_pointer(manifest, expected_sha256=expected_sha256)
         if catalog:
             name, candidate = _select_catalog(payload, publisher_key, require_newer=True)
             _require_release_dir(artifact)
@@ -356,9 +356,11 @@ def _parser():
     source.add_argument('--catalog', type=Path, help='signed desktop catalog, used with --release-dir')
     source.add_argument('--fetch-version', metavar='X.Y.Z',
                         help='fetch a signed catalog and the package for this host without installing')
+    source.add_argument('--stage-version', metavar='X.Y.Z',
+                        help='copy a verified cached update into stopped Desktop data for separate confirmation')
     parser.add_argument('--mirror', action='append', metavar='PROVIDER:BUCKET',
                         help='approved gcs:BUCKET or s3:BUCKET for --fetch-version, in priority order')
-    parser.add_argument('--cache', type=Path, help='dedicated private release cache for --fetch-version')
+    parser.add_argument('--cache', type=Path, help='dedicated private release cache for fetch or staging')
     source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
     source.add_argument('--restore-recovery', type=Path, metavar='FILE', help='recover into a new data directory')
     source.add_argument('--rehearse-recovery', type=Path, metavar='FILE',
@@ -366,13 +368,13 @@ def _parser():
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--artifact', type=Path)
     files.add_argument('--release-dir', type=Path, help='directory containing the local package for this host')
-    parser.add_argument('--data', type=Path, help='stopped data directory for a preview or backup')
+    parser.add_argument('--data', type=Path, help='stopped data directory for preview, staging or backup')
     parser.add_argument('--create-recovery', type=Path, metavar='FILE', help='save an encrypted point after preview')
     parser.add_argument('--restore-to', type=Path, metavar='NEW_DIR', help='new directory for --restore-recovery')
     parser.add_argument('--resume-restore', action='store_true',
                         help='resume an interrupted restore or verify an already published result')
     parser.add_argument('--confirm-sha256',
-                        help='SHA-256 of updates.json for fetch, or of the recovery point for restore/rehearsal')
+                        help='SHA-256 of updates.json for fetch/staging, or of the recovery point for restore/rehearsal')
     parser.add_argument('--passphrase-stdin', action='store_true', help='read recovery passphrase from non-TTY stdin')
     parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
     return parser
@@ -390,8 +392,13 @@ def main(argv=None):
                 or args.data or args.artifact or args.release_dir or args.create_recovery
                 or args.restore_to or args.passphrase_stdin):
             parser.error('invalid fetch options')
+    elif args.stage_version is not None:
+        if (args.cache is None or args.confirm_sha256 is None or not args.data or args.mirror
+                or args.artifact or args.release_dir or args.create_recovery or args.restore_to
+                or args.passphrase_stdin):
+            parser.error('invalid staging options')
     elif args.cache is not None or args.mirror:
-        parser.error('mirror options require --fetch-version')
+        parser.error('invalid mirror options')
     elif recovering:
         if (args.data or args.artifact or args.release_dir or args.create_recovery
                 or bool(args.restore_recovery) != bool(args.restore_to)
@@ -400,7 +407,7 @@ def main(argv=None):
     elif (not args.data or not (args.catalog and args.release_dir or args.manifest and args.artifact)
           or args.restore_to or args.confirm_sha256 is not None or args.passphrase_stdin and not args.create_recovery):
         parser.error('invalid preview options')
-    if args.fetch_version is not None:
+    if args.fetch_version is not None or args.stage_version is not None:
         from . import update_preflight_mirrors
         result = update_preflight_mirrors.run(args)
     elif args.create_recovery or recovering:
