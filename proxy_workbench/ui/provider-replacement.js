@@ -43,8 +43,52 @@
     }
   }
 
-  function panel(area, status, run, active) {
-    area.append(node('h3', '', label('open')), hint('scope'));
+  function table(titles, body) {
+    return node('div', 'table-wrap', node('table', 'imp-table',
+      node('thead', '', node('tr', '', ...titles.map(title => node('th', '', title)))), body));
+  }
+
+  function showFollow(results, report, address) {
+    const sync = report.last_sync == null ? '—' : utc(report.last_sync);
+    results.append(node('p', '', label('followBudget', {...report, sync})),
+      node('p', '', label('followCounts', report.counts)), hint('followNote'));
+    if (!report.rows.length) return results.append(hint('noRecords'));
+    const body = node('tbody');
+    const titles = [address ? uiLabel('personal.address') : label('requestCode'),
+      label('recordedAt'), label('result'), label('reason')];
+    if (!address) titles.push(label('failures'), label('times'));
+    for (const row of report.rows) {
+      const identifier = address ? (row.item == null ? '—' : address(row.item)) : row.code;
+      const line = node('tr', '', node('td', 'mono', identifier), node('td', '', utc(row.recorded_at)),
+        node('td', '', label('follow.' + row.state)), node('td', '', label('reason.' + row.reason)));
+      if (!address) line.append(node('td', '', String(row.failures)),
+        node('td', '', utc(row.first_at) + ' – ' + utc(row.last_at)));
+      body.append(line);
+    }
+    results.append(table(titles, body));
+  }
+
+  function archivePanel(area, status, run) {
+    area.append(node('h3', '', label('archive')), hint('archiveHint'));
+    run(() => api('/api/personal/provider-replacement', {action:'list-periods'}), ({periods}) => {
+      if (!periods.length) return area.append(hint('archiveEmpty'));
+      const select = node('select'), results = node('div');
+      for (const period of periods) {
+        select.append(new Option(providers[period.source] + ' · ' + period.period_start + ' – ' + period.period_end));
+      }
+      select.addEventListener('change', () => results.replaceChildren());
+      const check = button('archiveOpen', () => {
+        results.replaceChildren();
+        const {source, period_start, period_end} = periods[select.selectedIndex];
+        run(() => api('/api/personal/provider-replacement', {action:'archive', source, period_start, period_end}),
+          report => showFollow(results, report));
+      });
+      area.append(field(label('archivePeriod'), select), check, results);
+    });
+  }
+
+  function panel(area, status, run, active, openPanel) {
+    area.append(node('h3', '', label('open')), hint('scope'), button('archive', () => openPanel(archivePanel)));
     run(() => api('/api/personal/list', {}), ({items}) => {
       const rows = items.filter(row => row.storage === 'system' &&
         !['unavailable', 'expired', 'delete_pending'].includes(row.status) &&
@@ -128,6 +172,7 @@
             const report = await api('/api/personal/provider-replacement', request, {timeoutMs: online ? 45000 : 30000});
             if (!active() || version !== ticket || !form.contains(preview)) return;
             message.textContent = report.recorded ? label('saved') : '';
+            if (report.recorded?.code) message.textContent += ' ' + label('savedCode', report.recorded);
             if (online) {
               const proxy = addresses.get(request.policy.static[request.item - 1].id);
               const outcome = report.state === 'validated' ? 'validated' : 'declined';
@@ -135,32 +180,15 @@
                 (report.cached ? ' ' + label('cached') : '');
               return;
             }
-            if (request.action === 'follow-up') return showFollow(report, request.policy);
+            if (request.action === 'follow-up') {
+              return showFollow(results, report, item => addresses.get(request.policy.static[item - 1].id));
+            }
             show(report, request.policy, ticket);
           } catch (error) {
             if (active() && version === ticket) message.textContent = label(errorKey(error?.code, online));
           } finally {
             preview.disabled = follow.disabled = policyFields.inert = source.disabled = false;
           }
-        }
-
-        function table(titles, body) {
-          return node('div', 'table-wrap', node('table', 'imp-table',
-            node('thead', '', node('tr', '', ...titles.map(title => node('th', '', title)))), body));
-        }
-
-        function showFollow(report, policy) {
-          const sync = report.last_sync == null ? '—' : utc(report.last_sync);
-          results.append(node('p', '', label('followBudget', {...report, sync})),
-            node('p', '', label('followCounts', report.counts)), hint('followNote'));
-          if (!report.rows.length) return results.append(hint('noRecords'));
-          const body = node('tbody');
-          for (const row of report.rows) {
-            const proxy = row.item == null ? '—' : addresses.get(policy.static[row.item - 1].id);
-            body.append(node('tr', '', node('td', 'mono', proxy), node('td', '', utc(row.recorded_at)),
-              node('td', '', label('follow.' + row.state)), node('td', '', label('reason.' + row.reason))));
-          }
-          results.append(table([uiLabel('personal.address'), label('recordedAt'), label('result'), label('reason')], body));
         }
 
         function show(report, policy, ticket) {
@@ -211,6 +239,6 @@
   }
 
   window.pwbProviderReplacement = (toolbar, openPanel) => {
-    toolbar.append(button('open', () => openPanel(panel)));
+    toolbar.append(button('open', () => openPanel((...args) => panel(...args, openPanel))));
   };
 })();

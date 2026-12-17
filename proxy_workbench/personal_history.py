@@ -157,13 +157,16 @@ class _Event(NamedTuple):
     family: int | None
 
     @property
-    def target_family(self):
-        if self.status == 'passed':
-            if self.stored_origin.startswith('https://[6]'):
-                return 6
-            if self.stored_origin.startswith('https://[4.'):
-                return 4
+    def requested_family(self):
+        if self.stored_origin.startswith('https://[6]'):
+            return 6
+        if self.stored_origin.startswith('https://[4.'):
+            return 4
         return None
+
+    @property
+    def target_family(self):
+        return self.requested_family if self.status == 'passed' else None
 
     @property
     def origin(self):
@@ -370,12 +373,14 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                              key=Evidence.tie_key, default=None)
             clear_country = previous.country and (prior[2] or unresolved)
             clear_family = previous.family and previous.family != event.family
-            if clear_country or previous.target_family or clear_family:
+            # Preserve the ambiguity even if a failed attempt arrived
+            # first. The existing leading zero marker survives old readers.
+            if clear_country or previous.requested_family or clear_family:
                 rows = json.loads(raw)
                 row = rows[events.index(previous)]
                 if clear_family:
                     row.pop()  # Legacy 7-field shape means no measured family.
-                if previous.target_family:
+                if previous.requested_family:
                     row[1] = previous.stored_origin.replace('[', '[0')
                 if clear_country:
                     row[5] = None
@@ -646,6 +651,12 @@ def summary(conn, now=None, *, access_ids=None):
                 family, target_family = event.family, event.target_family
                 if attempts[event.at, event.task] > 1 or trimmed_at == event.at:
                     reference = tunnel = family = target_family = None
+                # A failure confirms no destination. Only attribute the
+                # attempt to a literal family if its marker is unambiguous.
+                site.pop('attempted_family', None)
+                if (event.status != 'passed' and event.requested_family
+                        and attempts[event.at, event.task] == 1 and trimmed_at != event.at):
+                    site['attempted_family'] = event.requested_family
                 _update_ipv6(site, event.at, family, target_family, now)
                 site.update(status=event.status, checked_at=event.at, exit_family=family,
                             origin=event.origin, target_family=target_family,

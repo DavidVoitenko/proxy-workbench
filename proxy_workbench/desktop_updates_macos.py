@@ -25,6 +25,16 @@ def verify_image(package, candidate, recheck):
             or package.name != check._target(candidate.version)
             or desktop.compare_versions(candidate.version, PRODUCT_VERSION) <= 0):
         raise check.Refusal('unsupported_desktop_target')
+    return _verify(recheck, package)
+
+
+def verify_running(recheck):
+    if sys.platform != 'darwin':
+        raise check.Refusal(_HOST_REQUIRED)
+    return _verify(recheck)
+
+
+def _verify(recheck, package=None):
     bundle = desktop.macos_bundle() if desktop.frozen() else None
     if bundle is None or bundle.name != PRODUCT_NAME + '.app':
         raise check.Refusal(_HOST_REQUIRED)
@@ -59,6 +69,9 @@ def verify_image(package, candidate, recheck):
             f'and info[CFBundleVersion] = "{PRODUCT_VERSION}"')
     verify = (_CODESIGN, '--verify', '--strict', '--verbose=2')
     probe(_HOST_REQUIRED, *verify, '--deep', '-R', host, str(os.getpid()))
+
+    if package is None:
+        return team
 
     # The release builder signs the DMG under its official filename. Require
     # this signed identifier as well as the Ed25519 catalog's digest and name.
@@ -142,7 +155,7 @@ def _protect(folder_fd, file_fd):
         yield
 
 
-def open_image(package, stamp, candidate, team, recheck):
+def open_image(package, stamp, candidate, team, recheck, before_open):
     """Keep DiskImageMounter on a private immutable copy through synchronous handoff."""
     if sys.platform != 'darwin' or package.name != check._target(candidate.version) or package.suffix != '.dmg':
         raise check.Refusal('unsupported_desktop_target')
@@ -178,6 +191,8 @@ def open_image(package, stamp, candidate, team, recheck):
         check._artifact_digest(image, expected, candidate.sha256)
         if verify_image(image, candidate, ready) != team:
             raise check.Refusal('macos_signature_failed')
+        ready()
+        before_open()
         ready()
         # Launch Services must use the named system app, never a registered
         # default handler. Wait for that instance before discarding the copy.

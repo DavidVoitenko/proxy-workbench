@@ -161,6 +161,7 @@ class _Catalog(version_notice.VersionNotice):
         self._result = {}
         self._downloading = False
         self._host = self._pins = self._pending = self._published = None
+        self._installation = None
 
     def _remaining(self):
         # A backwards clock must neither grant a new network slot nor extend trust.
@@ -170,7 +171,26 @@ class _Catalog(version_notice.VersionNotice):
 
     def bind_installer(self, host):
         """Only the installed Desktop entry point can arrange an orderly shutdown."""
-        self._host = host
+        from . import desktop_updates_receipt as receipt
+
+        with self._condition:
+            self._host = host
+            if os.path.lexists(self._path.parent / receipt.DIRECTORY):
+                # Native certificate checks may be slow. Never block GUI startup
+                # or invoke tools from a status poll.
+                self._installation = dict(code='checking')
+                threading.Thread(target=self._check_installation, name='desktop-receipt', daemon=True).start()
+
+    def _check_installation(self):
+        from . import desktop_updates_receipt as receipt
+
+        try:
+            result = receipt.inspect(self._path.parent)
+        except (ImportError, OSError, ValueError, RecursionError, check.Refusal, desktop.UpdateError):
+            result = dict(code='invalid_receipt')
+        with self._condition:
+            self._installation = result
+            self._condition.notify_all()
 
     def request_install(self, payload):
         from . import workspace_transfer as transfer
@@ -253,6 +273,10 @@ class _Catalog(version_notice.VersionNotice):
                         state['cached'] = True
                 else:
                     state.update(code='expired')
+            if self._installation:
+                state['installation'] = self._installation.copy()
+                if self._installation['code'] == 'checking':
+                    state['checking'] = True
             return state
 
     def _fetch(self, generation, *, cached=None, expected=None, downloading=False, native=False):

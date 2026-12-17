@@ -31,10 +31,15 @@ function Fingerprint($path) {
 $exe = [Diagnostics.Process]::GetProcessById([int]$env:PWB_PID).MainModule.FileName
 if (![string]::Equals($exe, $env:PWB_APP, [StringComparison]::OrdinalIgnoreCase)) { exit 10 }
 $app = [IO.File]::OpenRead($exe)
-$setup = [IO.File]::OpenRead($env:PWB_SETUP)
+$setup = $null
+if ($env:PWB_SETUP) { $setup = [IO.File]::OpenRead($env:PWB_SETUP) }
 $sha = [Security.Cryptography.SHA256]::Create()
 try {
     $publisher = Fingerprint $exe
+    if (!$env:PWB_SETUP) {
+        [Console]::WriteLine($publisher)
+        return
+    }
     $signer = Fingerprint $env:PWB_SETUP
     $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($env:PWB_SETUP)
     $hash = [BitConverter]::ToString($sha.ComputeHash($setup)).Replace('-', '')
@@ -45,7 +50,7 @@ try {
     [Console]::WriteLine($info.ProductVersion)
 } finally {
     $sha.Dispose()
-    $setup.Dispose()
+    if ($setup) { $setup.Dispose() }
     $app.Dispose()
 }
 """
@@ -75,6 +80,17 @@ def verify_setup(package, candidate, recheck):
             or package.name != check._target(candidate.version)
             or desktop.compare_versions(candidate.version, PRODUCT_VERSION) <= 0):
         raise check.Refusal('unsupported_desktop_target')
+    return _verify(recheck, package, candidate)
+
+
+def verify_running(recheck):
+    """The one-file GUI embeds PRODUCT_VERSION in the signed executable."""
+    if sys.platform != 'win32':
+        raise check.Refusal(_HOST)
+    return _verify(recheck)
+
+
+def _verify(recheck, package=None, candidate=None):
     host = Path(sys.executable)
     if not desktop.frozen() or not host.is_absolute() or host.name.lower() != 'proxy-workbench-gui.exe':
         raise check.Refusal(_HOST)
@@ -85,7 +101,8 @@ def verify_setup(package, candidate, recheck):
     except (OSError, check.Refusal, vpn_distribution.VpnError):
         raise check.Refusal(_HOST) from None
     try:
-        package = vpn_distribution._local(package)
+        if package is not None:
+            package = vpn_distribution._local(package)
     except vpn_distribution.VpnError:
         raise check.Refusal('local_file_required') from None
     try:
@@ -110,16 +127,24 @@ def verify_setup(package, candidate, recheck):
     def sdk(command):
         return probe([str(tool), *command[1:]])
 
-    for path, error in ((host, _HOST), (package, _SETUP)):
+    paths = [(host, _HOST)]
+    if package is not None:
+        paths.append((package, _SETUP))
+    for path, error in paths:
         result = desktop.signature_of(path, platform='win32', finder=lambda _: tool, runner=sdk)
         if not result.signed or result.kind != 'authenticode':
             raise check.Refusal(error)
 
     report = probe([str(shell), '-NoProfile', '-NonInteractive', '-Command', _REPORT],
-                   PWB_PID=str(os.getpid()), PWB_APP=str(host), PWB_SETUP=str(package))
+                   PWB_PID=str(os.getpid()), PWB_APP=str(host), PWB_SETUP=str(package) if package is not None else '')
     if report.returncode == 10:
         raise check.Refusal(_HOST)
     lines = report.stdout.splitlines()
+    if package is None:
+        if report.returncode or report.stderr or len(lines) != 1 or not re.fullmatch(rb'[A-F0-9]{64}', lines[0]):
+            raise check.Refusal(_HOST)
+        check._artifact_digest(host, original, digest)
+        return lines[0].decode('ascii').lower()
     if (report.returncode or report.stderr or len(lines) != 5
             or not re.fullmatch(rb'[A-F0-9]{64}', lines[0]) or lines[0] != lines[1]):
         raise check.Refusal(_SETUP)

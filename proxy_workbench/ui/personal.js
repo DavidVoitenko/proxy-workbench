@@ -47,6 +47,7 @@
     invalid_metadata: 'personal.checkTheProviderAndNoteDo',
     invalid_credentials: reasons.invalid_credentials,
     invalid_target: 'personal.enterAnHttpOrHttpsAddress',
+    invalid_family_pair: 'family.invalid',
     vault_unavailable: 'personal.passwordStoreUnavailable',
     busy: 'personal.waitForTheCurrentCheckTo',
     check_first: 'personal.checkThisProxyFirst',
@@ -91,6 +92,13 @@
   const systemTitle = () => uiLabel('personal.systemPasswordStore');
   const fileTitle = () => uiLabel('personal.encryptedFile');
   const warning = () => uiLabel('personal.useOnlyTrustedProxiesTheOperator');
+
+  function saveText(content, filename) {
+    const link = node('a');
+    link.href = URL.createObjectURL(new Blob([content], {type:'application/octet-stream'}));
+    link.download = filename;
+    try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+  }
 
   function metadata(initial = {}) {
     const provider = input('text'), note = input('text'), expires = input('date'), limit = input('number');
@@ -1797,19 +1805,69 @@
           save('delete', {});
         }
       }, 'danger');
+      const compareFamilies = button(uiLabel('family.compare'), () => {
+        const ipv4 = node('select'), ipv6 = node('select'), period = node('select'), output = node('div');
+        // Keep the profile names, which can contain addresses, out of this panel.
+        const keys = [...new Set((data.profiles || []).map(entry => entry.id))];
+        for (const field of [ipv4, ipv6]) {
+          field.append(new Option('—', ''));
+          for (const key of keys) field.append(new Option(key.slice(0,8), key));
+        }
+        period.append(new Option(uiLabel('personal.ipv6LastDay'), '24h'),
+          new Option(uiLabel('personal.ipv6LastWeek'), '7d'));
+        const show = button(uiLabel('family.show'), () => compare(false));
+        function clear() {
+          output.replaceChildren();
+          show.disabled = !ipv4.value || !ipv6.value || ipv4.value === ipv6.value;
+        }
+        for (const field of [ipv4, ipv6, period]) field.addEventListener('change', clear);
+        clear();
+        edit.replaceChildren(hint(uiLabel('family.help')), node('div', 'button-row',
+          label('IPv4', ipv4), label('IPv6', ipv6), label(uiLabel('personal.checked'), period), show), output);
+        function attempt(probe, version) {
+          const cell = node('td', '', probe.result === 'passed'
+            ? uiLabel('personal.targetFamily', {version}) : uiLabel('family.' + probe.result));
+          if (probe.checked_at !== null) cell.append(hint(new Date(probe.checked_at * 1000).toLocaleString(lang)));
+          if (probe.result === 'passed') cell.append(hint(probe.exit_family
+            ? uiLabel('personal.profileExitFamily', {version:probe.exit_family}) : uiLabel('family.noExit')));
+          return cell;
+        }
+        function compare(save) {
+          clear();
+          if (show.disabled) return;
+          const chosen = items.filter(item => selected.has(item.id));
+          const positions = ids.flatMap((id, i) => selected.has(id) ? [i + 1] : []);
+          const body = {ids:chosen.map(item => item.id),
+            expected_accesses:chosen.map(item => [item.storage, item.revision]),
+            ipv4_profile:ipv4.value, ipv6_profile:ipv6.value, window:period.value};
+          run(() => post('family-report', body), report => {
+            if (!area.contains(output)) return;
+            const totals = node('div', 'imp-counters');
+            for (const [result, count] of Object.entries(report.counts))
+              totals.append(counter(uiLabel('family.' + result), count));
+            const rows = node('tbody');
+            for (const row of report.rows) {
+              row.list_row = positions[row.position - 1];
+              const result = node('td', '', uiLabel('family.' + row.verdict));
+              if (row.truncated) result.append(hint(uiLabel('family.truncated')));
+              rows.append(node('tr', '', node('td', '', String(row.list_row)), attempt(row.ipv4, 4),
+                attempt(row.ipv6, 6), result));
+            }
+            const head = node('tr');
+            for (const title of [uiLabel('family.rows'), 'IPv4', 'IPv6', uiLabel('personal.status')])
+              head.append(node('th', '', title));
+            output.append(totals, button(uiLabel('family.save'), () => compare(true)),
+              node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
+            if (save) saveText(JSON.stringify(report, null, 2), 'ipv4-ipv6.json');
+          });
+        }
+      });
       const download = button(uiLabel('personal.export'), () => {
         const format = node('select'), include = input('checkbox');
         const title = uiLabel('personal.exportTemplate');
         for (const [name, value] of [['TXT', 'txt'], ['Clash', 'clash'], ['sing-box', 'sing-box'], [title, 'template']]) {
           format.append(new Option(name, value));
         }
-        function saveText(content, filename) {
-          const link = node('a');
-          link.href = URL.createObjectURL(new Blob([content], {type:'application/octet-stream'}));
-          link.download = filename;
-          try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
-        }
-
         // Match export_templates.py. Neither preview nor template file handling uses a selected record.
         const sample = {'{scheme}':'https', '{host}':'proxy.example', '{port}':'8443',
           '{username}':'demo', '{password}':'demo@123', '{country}':'DE', '{note}':'test note',
@@ -2064,7 +2122,7 @@
           uiLabel('personal.delete');
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
-        for (const b of [change, remove, download, rotate]) b.disabled = !selected.size;
+        for (const b of [change, remove, download, compareFamilies, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         updateMeter();
@@ -2087,7 +2145,7 @@
         chooseReference.disabled = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
@@ -2095,7 +2153,7 @@
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect, udpPanel);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
-        node('div', 'button-row', change, rotate, download, remove), bulkHint, edit,
+        node('div', 'button-row', change, rotate, download, compareFamilies, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
         node('div', 'button-row', checkAll, checkChosen));

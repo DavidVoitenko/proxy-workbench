@@ -10,6 +10,7 @@ import threading
 import time
 
 from . import db, desktop_updates as updates, desktop_updates_macos as mac, desktop_updates_windows as win
+from . import desktop_updates_receipt as receipt
 from . import update_preflight as check, update_preflight_recovery as recovery
 from . import update_preflight_rehearsal as rehearsal, workspace_transfer as transfer
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
@@ -132,6 +133,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         check._verify_package(package, candidate)
         if not image:
             check._artifact_digest(app, app_stamp, app_digest)
+        receipt_dir = receipt.prepare(data)
         _, unchanged = stack.enter_context(transfer._stopped_source_guard(data))
 
         def recheck():
@@ -206,8 +208,17 @@ def _handoff(data, catalog, state, pins, password, stopped):
             if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
                 raise check.Refusal('recovery_changed')
         recheck()
+
+        def record():
+            publisher = state['developer_team' if image else 'certificate_sha256']
+            path, stamp = receipt.save(data, receipt_dir, signed['entries'][package.name], publisher, digest, recheck)
+            stack.enter_context(pin(path))
+            stamps[path] = stamp
+            recheck()
+
         if image:
-            return mac.open_image(package, package_stamp, candidate, state['developer_team'], recheck)
+            return mac.open_image(package, package_stamp, candidate, state['developer_team'], recheck, record)
+        record()
         return _launch(package)
 
 
