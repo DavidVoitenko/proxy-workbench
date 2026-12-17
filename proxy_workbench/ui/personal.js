@@ -1193,6 +1193,50 @@
               }
             }
           });
+          const renewal = udp?.binding && data.items.find(row => row.id === activeId);
+          let updateRenewal, renewalControls;
+          if (renewal) {
+            const extra = input('number'), message = hint(''), progress = hint('');
+            progress.setAttribute('role', 'status');
+            Object.assign(extra, {required:true, min:'1', step:'1', max:String(udp.extra_seconds),
+              value:String(Math.min(120, udp.extra_seconds))});
+            const caption = node('span'), form = node('div', 'button-row');
+            let current = udp, pending = false;
+            const extend = button(uiLabel('personalUdp.extend'), async () => {
+              if (!visible() || area.inert || pending || extend.disabled || !extra.reportValidity() ||
+                  current.expires_at * 1000 <= Date.now()) return;
+              const seconds = Number(extra.value), target = current.target;
+              if (!confirm(uiLabel('personalUdp.extendConfirm', {proxy:renewal.proxy, url, target, seconds}))) return;
+              pending = extend.disabled = true;
+              progress.textContent = uiLabel('personalUdp.extending');
+              try {
+                await post('extend-udp', {ids:[activeId], expected_accesses:[[renewal.storage, renewal.revision]],
+                  binding:current.binding, confirm:true, confirm_udp:true, udp_target:target, seconds});
+                progress.textContent = '';
+              } catch {
+                progress.textContent = uiLabel('personalUdp.extendFailed');
+              } finally {
+                pending = false;
+                // Keep Stop available while the probe is in flight. An old reply
+                // cannot restore a stopped or replaced listener.
+                if (visible() && !area.inert) readUsage(true);
+              }
+            });
+            form.append(node('label', '', caption, extra), extend);
+            renewalControls = node('div', '', message, form, progress);
+            updateRenewal = measured => {
+              current = measured;
+              const max = measured?.extra_seconds;
+              form.hidden = !max;
+              extra.max = String(max || 0);
+              caption.textContent = max ? uiLabel('personalUdp.extra', {max}) : '';
+              extend.disabled = Boolean(!max || pending || running || measured.renewing || measured.cooldown);
+              message.textContent = !measured || pending ? '' : !max ? uiLabel('personalUdp.atLimit') :
+                measured.renewing ? uiLabel('personalUdp.extending') :
+                measured.cooldown ? uiLabel('personalUdp.cooldown', {seconds:measured.cooldown}) :
+                uiLabel('personalUdp.repeat');
+            };
+          }
           function showUsage(listener) {
             const value = listener.provider_queue, cap = listener.provider_budget;
             usage.replaceChildren();
@@ -1204,10 +1248,16 @@
                   time:new Date(measured.measured_at * 1000).toLocaleTimeString(lang),
                   target:measured.target, end:new Date(measured.expires_at * 1000).toLocaleTimeString(lang)
                 })), node('code', '', url), counter(uiLabel('personalUdp.used'), measured.bytes));
+                if (measured.limit_at) usage.append(hint(uiLabel('personalUdp.remaining', {
+                  seconds:Math.ceil(measured.expires_at - Date.now()/1000),
+                  end:new Date(measured.limit_at * 1000).toLocaleTimeString(lang)
+                })));
+                updateRenewal?.(measured);
                 for (const budget of [listener.budget, listener.account_budget]) {
                   if (budget) usage.append(counter(uiLabel('allowance.remaining'), humanBytes(budget.remaining_bytes)));
                 }
               } else {
+                updateRenewal?.(null);
                 usage.append(hint(uiLabel(measured.state === 'checking' ? 'personalUdp.pending' : 'personalUdp.stopped')));
               }
             }
@@ -1272,7 +1322,10 @@
               showUsage(latest.listener);
             } catch {
               if (visible() && sequence === id) {
-                if (udp) usage.replaceChildren();
+                if (udp) {
+                  usage.replaceChildren();
+                  updateRenewal?.(null);
+                }
                 notice.textContent = uiLabel('allowance.failed');
               }
             } finally {
@@ -1283,6 +1336,7 @@
           const update = button(uiLabel('traffic.refresh'), () => readUsage(true));
           update.disabled = Boolean(running);
           area.append(usage, notice, update);
+          if (renewalControls) area.append(renewalControls);
           if (replayBinding) area.append(replay);
           if ((!running || udp) && autoUsage) usageTimer = setTimeout(() => readUsage(false), 2500);
         } else if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
