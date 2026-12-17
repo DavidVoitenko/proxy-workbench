@@ -65,7 +65,10 @@
       }));
     }
     box.append(hint(parts.join(' · ')));
-    if (paused) box.append(hint(uiLabel('providerResume.recheck')));
+    if (paused) {
+      box.append(hint(uiLabel(mode === 'file' ? 'providerResume.durable' : 'providerResume.temporary')),
+        hint(uiLabel('providerResume.recheck')));
+    }
     const stop = button(uiLabel(paused ? 'providerResume.reset' : 'providerResume.stop'), async () => {
       if (!confirm(uiLabel('providerResume.confirm'))) return;
       stop.disabled = true;
@@ -76,11 +79,13 @@
         onReset(false);
       }
     });
+    stop.disabled = paused && progress.can_discard === false;
     box.append(stop);
     return box;
   }
-  let turn = 0, pending, storage = 'session', selected = 'webshare';
+  let turn = 0, pending, pauseTimer, storage = 'session', selected = 'webshare';
   function discard() {
+    clearTimeout(pauseTimer);
     if (pending) post('discard', pending).catch(() => {});
     pending = null;
   }
@@ -1341,10 +1346,17 @@
     discard();
     const area = el('div'), status = hint(''), select = el('select');
     const progressArea = el('div');
-    let progressTurn = 0, lastProgress = '';
+    let progressTurn = 0, lastProgress = '', refreshButton, refreshLabel, resume, resumeHold = false;
     progressArea.setAttribute('aria-live', 'polite');
-    function showProgress(progress) {
-      const signature = JSON.stringify(progress || null);
+    function showProgress(progress, retryAt = 0) {
+      resume = progress?.state === 'paused' && typeof progress.can_resume === 'boolean' ? progress : null;
+      // A discarded checkpoint leaves the provider deadline in force.
+      resumeHold = !!retryAt && (!!resume || resumeHold);
+      if (refreshButton) {
+        refreshButton.textContent = resume ? uiLabel('providerResume.resume', {page:resume.page}) : refreshLabel;
+        refreshButton.disabled = resumeHold || (resume ? !resume.can_resume : !!progress && progress.state !== 'paused');
+      }
+      const signature = JSON.stringify([progress || null, retryAt]);
       if (signature === lastProgress) return;
       lastProgress = signature;
       progressArea.replaceChildren();
@@ -1353,10 +1365,24 @@
         // A late stop response must not overwrite a completed refresh or a provider pause.
         if (current !== turn || lastProgress !== signature) return;
         progressTurn++;
-        showProgress(null);
+        showProgress(null, retryAt);
         status.textContent = uiLabel(ok ? 'providerResume.discarded' : 'provider.theListChangedOrThePreview');
-        readProgress(progressTurn);
+        readProgress(progressTurn, retryAt);
       }));
+      if (resume) {
+        progressArea.append(button(uiLabel('providerResume.checkStatus'), () => {
+          if (current === turn && !area.inert) readProgress(++progressTurn, retryAt);
+        }));
+        if (!resume.can_resume && !retryAt) progressArea.append(hint(uiLabel('provider.waitForTheCurrentOperationTo')));
+      }
+    }
+    function checkAfterPause(id, until, now = Date.now() / 1000) {
+      // Only reread the local calendar. Even after the deadline, require a click to resume.
+      clearTimeout(pauseTimer);
+      if (resumeHold && validDeadline(until)) {
+        const delay = Math.min(2147483647, Math.max(1000, Math.ceil((until - now) * 1000)));
+        pauseTimer = setTimeout(() => readProgress(id, until), delay);
+      }
     }
     async function readProgress(id, retryAt = 0) {
       if (current !== turn || id !== progressTurn || source !== 'webshare') return;
@@ -1366,15 +1392,20 @@
         const account = data.items.find(item => item.connected && item.source === source &&
           item.storage === storage);
         const progress = account?.sync_progress;
-        showProgress(progress);
+        if (retryAt && data.as_of >= retryAt) {
+          retryAt = 0;
+          status.textContent = '';
+        }
         // A progress snapshot can fill in a missing deadline or extend the
         // displayed pause, but must never shorten the refresh response's hold.
         const until = account?.rate_limited_until;
         if (account?.error === 'provider_rate' && validDeadline(until) &&
             until > retryAt && until > (data.as_of ?? 0)) {
           retryAt = until;
-          status.textContent = errorText(account.error, source, until);
         }
+        if (retryAt) status.textContent = errorText('provider_rate', source, retryAt);
+        showProgress(progress, retryAt);
+        checkAfterPause(id, retryAt, data.as_of);
         if (data.busy && progress && progress.state !== 'paused') {
           setTimeout(() => readProgress(id, retryAt), 750);
         }
@@ -1421,7 +1452,7 @@
           return;
         }
         progressTurn++;
-        showProgress(null);
+        showProgress(null, data.rate_limited_until);
         status.textContent = data.cancelled ? uiLabel('providerResume.discarded') : '';
         if (data.cancelled) render(data);
         else done(data);
@@ -1440,11 +1471,7 @@
     }
     function render(data) {
       area.replaceChildren();
-      showProgress(data.sync_progress);
-      if (data.sync_progress && data.sync_progress.state !== 'paused') {
-        const id = ++progressTurn;
-        setTimeout(() => readProgress(id), 750);
-      }
+      refreshButton = null;
       if (storage === 'file' && !data.file_unlocked) {
         area.append(hint(uiLabel('provider.unlockTheEncryptedFileFirst')));
         return;
@@ -1500,9 +1527,10 @@
         });
         const review = el('div');
         function refresh() {
+          const fields = resume ? {progress_id:resume.progress_id, confirm:true} : {};
           discard();
           review.replaceChildren();
-          run('refresh', {}, result => {
+          run('refresh', fields, result => {
             if (!result.review) return changed(result);
             pending = {ticket:result.ticket, storage, source};
             const details = counts(result);
@@ -1514,9 +1542,16 @@
               }), button(uiLabel('personal.close'), () => { discard(); review.replaceChildren(); }));
           });
         }
-        area.append(hint(guard), schedule, save, review,
-          button(data.error === 'provider_reduced' ? uiLabel('provider.review') :
-            providerText('provider.refreshWebshare', source), refresh),
+        refreshLabel = data.error === 'provider_reduced' ? uiLabel('provider.review') :
+          providerText('provider.refreshWebshare', source);
+        refreshButton = button(refreshLabel, refresh);
+        showProgress(data.sync_progress, data.rate_limited_until);
+        checkAfterPause(progressTurn, data.rate_limited_until);
+        if (data.sync_progress && data.sync_progress.state !== 'paused') {
+          const id = ++progressTurn;
+          setTimeout(() => readProgress(id), 750);
+        }
+        area.append(hint(guard), schedule, save, review, refreshButton,
           button(uiLabel('provider.disconnectAccount'), () => {
             if (confirm(uiLabel('provider.removeTheApiKeyAndKeep'))) run('disconnect', {confirm:true}, changed);
           }));

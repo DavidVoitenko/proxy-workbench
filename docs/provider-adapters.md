@@ -23,7 +23,7 @@ While a connected account is paused, the authenticated `provider-status` respons
 
 Webshare shows **Earliest retry** in local time. If a refresh error omits the deadline, the panel can recover it from the local calendar for the connected Webshare account in the selected storage mode. An earlier calendar value cannot shorten the delay reported by the refresh. If neither source provides a deadline, the panel shows the minimum wait without guessing a date from the automatic schedule or another account. Reading progress does not retry the download.
 
-A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. Outside a batch, Webshare can replace missing IDs without prompting when its full list has at least as many entries and no earlier review is pending. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
+A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. For Webshare, only a single-page refresh outside a batch can replace missing IDs without prompting, and only if the list has at least as many entries and no earlier review is pending. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
 
 For all three providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
 
@@ -38,13 +38,27 @@ the current page, the number of recorded pages and the number of rows out
 of the declared total. These counts include invalid entries that Webshare
 returned but that Workbench will exclude from the usable list.
 
+In **Sources → Providers**, select **Webshare** and the same storage
+mode. Choose **Resume from page …** to continue the displayed download.
+The button waits for any provider pause or running operation. **Check
+progress** reads the local calendar without contacting Webshare. At
+**Earliest retry**, the panel checks the calendar again. A manual account
+still needs a click to continue. A separately enabled automatic schedule
+can also resume an eligible download.
+
+If another window already resumed or discarded the download, check the
+current progress before trying again. An outdated resume request cannot
+start a new download. **Discard page progress** clears only the unfinished
+download after confirmation. The previous list, API key, schedule and
+provider pause stay in place.
+
 If Workbench cannot establish a connection or receives HTTP 408, 429,
 500, 502, 503 or 504 after recording a complete page, the next permitted
 refresh starts at the interrupted page. This applies to manual refresh,
 the timer and batches of overdue accounts. There is no immediate automatic
 retry.
 
-**Encrypted file.** After a restart, unlock the same file and refresh the
+**Encrypted file.** After a restart, unlock the same file and reopen the
 connected account. Workbench seals each completed page before requesting
 the next one. A transport interruption while reading a later page keeps
 the earlier progress. If Webshare sends HTTP 503 with a future
@@ -69,8 +83,10 @@ place. The next refresh starts from page one.
 A checkpoint belongs to its file, connected account, API credential
 revision and managed entries. An incompatible checkpoint stops the attempt
 before a provider request and clears progress. Review any proposed removal
-from a multi-page file refresh, even if another ID takes its place. Only
-**Apply changes** commits those removals.
+from a multi-page refresh in any storage mode, even if another ID takes
+its place. Only **Apply changes** commits those removals. Closing the
+review or letting it expire keeps this protection for later refreshes,
+including a one-page response that still omits an ID.
 
 **Session and system password store.** Progress lasts only until the app
 closes. Workbench keeps counts, a page number and keyed digests in memory.
@@ -93,9 +109,19 @@ The authenticated `provider-status` response and connected calendar rows
 optionally include `sync_progress`. It holds `progress_id`, `state`
 (`downloading`, `checking`, `paused` or `cancelling`), `page`, `pages`,
 `records` and `expected`. The total is null until a page is accepted.
-Send `POST /api/personal/provider-reset-pages` with `source` set to
-`webshare`, the selected `storage`, the current `progress_id` and
-`confirm` set to `true`. A stale ID cannot cancel a later attempt.
+For paused downloads, `can_resume` reports whether a manual attempt is
+currently available. The account's `rate_limited_until` is the earliest
+retry time during a provider pause. When `can_discard` is true, you can
+discard the checkpoint locally even during that pause.
+
+Send `POST /api/personal/provider-refresh` with `source` set to
+`webshare`, the selected `storage`, the paused `progress_id` and
+`confirm` set to `true` for a revision-checked resume. A stale ID returns
+`preview_expired` before any provider request. Each new attempt or file
+unlock issues a new ID. The ordinary refresh with just the source and
+storage still picks up the latest compatible progress. Send the same
+four fields to `POST /api/personal/provider-reset-pages` to discard
+paused progress or stop a running download using its current ID.
 
 ## Choose a refresh interval
 
