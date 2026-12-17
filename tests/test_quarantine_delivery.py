@@ -24,7 +24,10 @@ ADDRESS = 'http://owned.invalid:8412'
 def without_listener(listener, data, host, port, lan, **options):
     """Run the private pool setup, omitting Background's event thread and TCP server."""
     assert (host, port, lan) == ('127.0.0.1', 0, False)
-    listener.server = asyncio.run(listener._listen(data, bind=gateway.Bind(), token=None, **options))
+    # Mirror Background's bind resolution. Bind() alone means the public
+    # gateway's fixed default, even though the personal desk requested 0.
+    binding = gateway.resolve_bind(host, port, lan)
+    listener.server = asyncio.run(listener._listen(data, bind=binding, token=None, **options))
     listener.port = 0
     listener.thread = SimpleNamespace(is_alive=lambda: False)
     listener._closed = True
