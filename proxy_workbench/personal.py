@@ -701,6 +701,9 @@ class PersonalDesk:
         task = body.get('profile_id', '')
         if type(stable) is not bool or not isinstance(task, str) or (task and not re.fullmatch('[a-f0-9]{24}', task)):
             raise PersonalError('invalid_selection')
+        target_family = body.get('target_family')
+        if 'target_family' in body and (not task or type(target_family) is not int or target_family not in (4, 6)):
+            raise PersonalError('invalid_selection')
         comparison = body.get('reference_status')
         if 'reference_status' in body and (comparison not in ('matched', 'changed') or not task):
             raise PersonalError('invalid_selection')
@@ -747,6 +750,7 @@ class PersonalDesk:
             if task:
                 site = next((s for s in history.get('sites', ()) if s['profile_id'] == task), None)
                 if (not site or (comparison and site.get('reference_status') != comparison)
+                        or (target_family and site.get('target_family') != target_family)
                         or (comparison != 'changed' and site['status'] != 'passed')):
                     continue
             endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)

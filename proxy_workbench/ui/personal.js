@@ -303,6 +303,12 @@
   const comparisons = {
     matched:'personal.referenceMatched', changed:'personal.referenceChanged', unverified:'personal.referenceUnverified',
   };
+  function reachedFamily(site) {
+    // The tab may have stayed open past the history window.
+    const age = Date.now() / 1000 - site.checked_at;
+    return site.status === 'passed' && Number.isFinite(site.checked_at) && age >= 0 && age <= 7 * 86400
+      ? site.target_family : null;
+  }
   function evidence(site) {
     const labels = [];
     if (site.reference_parts && Object.hasOwn(comparisons, site.reference_parts.text) &&
@@ -323,6 +329,15 @@
         }));
     }
     if (site.https_connect === true) labels.push(uiLabel('personal.httpsConnect'));
+    const version = reachedFamily(site);
+    if (version === 4 || version === 6) {
+      labels.push(uiLabel('personal.targetFamily', {version}));
+    } else if (site.target_family !== undefined) {
+      labels.push(uiLabel('personal.targetUnknown'));
+    }
+    if (site.exit_family === 4 || site.exit_family === 6) {
+      labels.push(uiLabel('personal.profileExitFamily', {version:site.exit_family}));
+    }
     return labels.join(' · ');
   }
   function latestObservation(item) {
@@ -388,7 +403,7 @@
     contains.maxLength = 256;
     interval.min = 0;
     interval.max = 10080;
-    let onlyStable = false, profile = '', comparison = '', family = null;
+    let onlyStable = false, profile = '', comparison = '', family = null, targetIPv6 = false;
     let statusFilter = 'all', providerFilter = '';
     let networks = false, subnetCap = 0, observedRunning = false;
     const file = input('file'), notice = hint(''), fileNotice = hint('');
@@ -852,7 +867,9 @@
         }
       }
       if (profile && !tasks.has(profile)) {
-        profile = comparison = '';
+        // If a selection ages out, keep the IPv6 filter empty until the user clears it.
+        if (targetIPv6) tasks.set(profile, '—');
+        else profile = comparison = '';
         selected.clear();
       }
       if (comparison) compared.add(profile);
@@ -866,6 +883,7 @@
         }
         const site = siteFor(item);
         return !!site && (comparison === 'changed' || site.status === 'passed') &&
+          (!targetIPv6 || reachedFamily(site) === 6) &&
           (!comparison || site.reference_status === comparison);
       }
       // A mutation may return a regular list. Never apply the previous
@@ -946,6 +964,7 @@
           profile = comparison = providerFilter = '';
           onlyStable = false;
           family = null;
+          targetIPv6 = false;
           subnetCap = 0;
           selected.clear();
           render(data);
@@ -1003,7 +1022,7 @@
       }
       if (family || data.items.some(row => row.history?.exit_family)) {
         for (const version of [4, 6]) {
-          const toggle = button('IPv' + version, () => {
+          const toggle = button(uiLabel('personal.latestExitFamily', {version}), () => {
             family = family === version ? null : version;
             selected.clear();
             render(data);
@@ -1034,12 +1053,22 @@
         bySite.disabled = Boolean(running);
         bySite.addEventListener('change', () => {
           [profile, comparison = ''] = bySite.value.split(':');
+          targetIPv6 = false;
           selected.clear();
           render(data);
         });
-        filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite));
+        const v6 = button(uiLabel('personal.profileIPv6'), () => {
+          targetIPv6 = !targetIPv6;
+          selected.clear();
+          render(data);
+        }, targetIPv6 ? 'primary' : 'light');
+        v6.setAttribute('aria-pressed', String(targetIPv6));
+        v6.title = uiLabel('personal.profileIPv6Hint');
+        v6.disabled = Boolean(running) || !profile;
+        filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite), v6);
       }
       area.append(filters);
+      if (profile) area.append(hint(uiLabel('personal.profileIPv6Hint')));
       if (compared.size) area.append(hint(uiLabel('integrityNow.scope')));
       // Keep the existing actions next to the summary, even when gateway
       // options, history and provider controls occupy multiple screens.
@@ -1234,7 +1263,7 @@
       }
       const all = input('checkbox'), rows = node('tbody'), boxes = [];
       const head = node('tr', '', node('th', '', label(uiLabel('personal.all'), all)));
-      for (const title of [uiLabel('personal.address'), providerTitle(), uiLabel('personal.exitCountry'), uiLabel('personal.status'),
+      for (const title of [uiLabel('personal.address'), providerTitle(), uiLabel('personal.latestExit'), uiLabel('personal.status'),
         uiLabel('personal.stability'), uiLabel('personal.latency'), uiLabel('personal.checked'), expiryTitle(),
         uiLabel('personal.gatewayUsageLimitMb'), noteTitle()]) {
         head.append(node('th', '', title));
@@ -1815,6 +1844,7 @@
             const body = {ids:[...selected], format:format.value, include_credentials:secrets, confirm:secrets};
             if (onlyStable) body.stable_only = true;
             if (family) body.exit_family = family;
+            if (targetIPv6) body.target_family = 6;
             if (profile) body.profile_id = profile;
             if (comparison && profile) body.reference_status = comparison;
             if (comparison && !profile) {
