@@ -13,6 +13,33 @@ from .vpn_exits import VpnError
 from .vpn_personal import MAX_AGE
 
 
+_CHECK_FIELDS = ('profile_id', 'status', 'checked_at', 'checks', 'success_rate', 'avg_latency_ms')
+
+
+def desktop_checks(pool, rendered):
+    """Use only the current revision's latest site result, in saved link order."""
+    grants = pool._approved
+    available = pool._available({grant.key for grant in grants})
+    if any(grant.key not in available or available[grant.key][0] != grant for grant in grants):
+        raise VpnError('approval_expired')
+    results = []
+    for pos in rendered['report']['included_positions']:
+        item = available[grants[pos].key][1]
+        history, stamp = item['history'], item['checked_at']
+        sites = history.get('sites')
+        if (not sites or sites[0].get('checked_at') != stamp or sites[0].get('last_ok') != stamp
+                or history.get('last_ok') != stamp or history.get('trimmed_at') == stamp
+                or (len(sites) > 1 and sites[1].get('checked_at') == stamp)):
+            raise VpnError('incomparable_checks')
+        results.append({field: sites[0].get(field) for field in _CHECK_FIELDS})
+    raw = rendered['content'].encode('ascii')
+    document = dict(schema='homeproxy-checks/1', source_sha256=hashlib.sha256(raw).hexdigest(), results=results)
+    evidence = json.dumps(document, separators=(',', ':')) + '\n'
+    # Apply the same profile, age and numeric constraints as the consumer.
+    _ranking(raw, evidence.encode('ascii'), rendered['report']['exits'])
+    return evidence
+
+
 def _ranking(raw, evidence, count):
     """Match every observation to its original position in one exact snapshot."""
     now = time.time()
@@ -25,8 +52,7 @@ def _ranking(raw, evidence, count):
             raise ValueError
         scores, profile = [], None
         for row in doc['results']:
-            if (type(row) is not dict or set(row) != {'profile_id', 'status', 'checked_at', 'checks',
-                                                       'success_rate', 'avg_latency_ms'}
+            if (type(row) is not dict or row.keys() != set(_CHECK_FIELDS)
                     or row['status'] != 'passed' or not re.fullmatch('[a-f0-9]{24}', row['profile_id'])
                     or profile is not None and row['profile_id'] != profile):
                 raise ValueError
@@ -49,13 +75,22 @@ def _ranking(raw, evidence, count):
 
 
 def prepare(args, raw, source_info, evidence):
-    entries = _homeproxy_entries(raw, args.input_format)
+    source = raw
+    if evidence is not None and args.input_format == 'links' and b'#' in raw:
+        # A Desktop snapshot must round-trip byte for byte with the original
+        # sequential labels. Keep the labelled bytes for the evidence digest.
+        if len(raw) > MAX_BYTES or raw.count(b'\n') > MAX_SELECTION:
+            raise VpnError('invalid_limit')
+        source = b''.join(line.partition(b'#')[0] + b'\n' for line in raw.removesuffix(b'\n').split(b'\n'))
+    entries = _homeproxy_entries(source, args.input_format)
     if len(entries) > MAX_SELECTION:
         raise VpnError('invalid_limit')
     # Validate *all* nodes before ranking, including collisions after password
     # removal. A future selection must never silently merge two accounts.
     if len({item.key for item in entries}) != len(entries):
         raise VpnError('homeproxy_duplicate_node')
+    if source != raw and _homeproxy(entries, MAX_SELECTION, MAX_BYTES, True)[0] != raw:
+        raise VpnError('invalid_profile')
     _, full = _homeproxy(entries, MAX_SELECTION, MAX_BYTES, args.include_credentials)
     trim = len(entries) > args.max_exits or full['bytes'] > args.max_bytes or full['omitted']
     order = list(range(len(entries)))

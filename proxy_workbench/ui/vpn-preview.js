@@ -1135,6 +1135,8 @@
     routerTarget.autocomplete = 'off';
     routerTarget.append(new Option('OpenClash', 'openclash'), new Option('HomeProxy', 'homeproxy'));
     const homeConsent = checkbox(uiLabel('homeRouter.consent'));
+    const homeChecks = checkbox(uiLabel('homeRouter.checks'));
+    homeChecks.input.id = 'vpn-homeproxy-checks';
     const homeReview = node('div'), routerExplanation = node('div');
     homeReview.setAttribute('role', 'status');
     homeReview.id = 'vpn-homeproxy-review';
@@ -1166,7 +1168,7 @@
       const home = routerTarget.value === 'homeproxy';
       routerSave.textContent = home ? uiLabel('homeRouter.preview') : title('routerSave');
       routerExplanation.replaceChildren(...(home
-        ? [hint(uiLabel('homeRouter.loss')), homeConsent.label]
+        ? [hint(uiLabel('homeRouter.loss')), homeConsent.label, homeChecks.label]
         : [hint(title('routerHint'))]));
     }
     function homeBlocker() {
@@ -1211,7 +1213,7 @@
       routerMode();
       policyChanged();
     });
-    for (const box of [routerSecrets, homeConsent]) box.input.addEventListener('change', () => {
+    for (const box of [routerSecrets, homeConsent, homeChecks]) box.input.addEventListener('change', () => {
       forgetHomeReview();
       report.replaceChildren();
       update();
@@ -1270,12 +1272,13 @@
       const home = routerTarget.value === 'homeproxy';
       const blocked = home ? homeBlocker() : hasApps ? title('routerNoApps') : direct ? title('directFileOnly') : '';
       homeConsent.input.disabled = !confirmed || !!blocked;
+      homeChecks.input.disabled = !confirmed || !!blocked;
       routerSecrets.input.disabled = home && !confirmed;
       routerSave.disabled = !confirmed || !!blocked || (home && !homeConsent.input.checked);
       routerNote.textContent = blocked;
       if (!confirmed) {
         forgetHomeReview();
-        homeConsent.input.checked = false;
+        homeConsent.input.checked = homeChecks.input.checked = false;
       }
       formats.disabled = !confirmed || hasApps;
       check.disabled = !confirmed || !status.core.ok || hasApps;
@@ -1322,7 +1325,8 @@
         case 'homeproxy_remote_dns_unsupported':
         case 'homeproxy_scheme_unsupported': return uiLabel('homeRouter.unsupported');
         case 'homeproxy_duplicate_node': return uiLabel('homeRouter.duplicate');
-        case 'incomparable_checks': return title('rankUnavailable');
+        case 'checks_expired':
+        case 'incomparable_checks': return homeChecks.input.checked ? uiLabel('homeRouter.noChecks') : title('rankUnavailable');
         case 'invalid_limit':
         case 'profile_too_large': return title('routerLimits');
         case 'invalid_selection':
@@ -1332,6 +1336,45 @@
         case 'file_exists': return uiLabel('homeRouter.newFile');
         default: return title('routerFailed');
       }
+    }
+
+    function offerChecks(file) {
+      // Keep only the password-free companion blob after the links are saved.
+      const save = button(uiLabel('homeRouter.saveChecks'), async () => {
+        if (controls.inert || save.disabled || !save.isConnected || current !== generation) return;
+        save.disabled = true;
+        controls.inert = restores.inert = true;
+        let writable;
+        try {
+          if (typeof window.showSaveFilePicker === 'function') {
+            const handle = await window.showSaveFilePicker({suggestedName:'checks.json',
+              types:[{description:'JSON', accept:{'application/json':['.json']}}]});
+            if (!handle || !/\.json$/i.test(handle.name) || (await handle.getFile()).size !== 0) {
+              throw {code:'file_exists'};
+            }
+            writable = await handle.createWritable();
+            if (!save.isConnected || current !== generation) throw {code:'preview_expired'};
+            await writable.write(file);
+            if (!save.isConnected || current !== generation) throw {code:'preview_expired'};
+            await writable.close();
+            writable = null;
+          } else {
+            if (!confirm(uiLabel('homeRouter.checksFallback'))) return;
+            await saveAsFallback(file, 'checks.json');
+          }
+          if (current === generation) {
+            forgetHomeReview();
+            message.textContent = uiLabel('homeRouter.import');
+          }
+        } catch (error) {
+          if (writable) { try { await writable.abort(); } catch {} }
+          if (current === generation && !isPickerCancel(error)) message.textContent = uiLabel('homeRouter.checksRetry');
+        } finally {
+          controls.inert = restores.inert = save.disabled = false;
+        }
+      });
+      save.id = 'vpn-homeproxy-save-checks';
+      homeReview.append(hint(uiLabel('homeRouter.checksPrivate')), save);
     }
 
     async function previewHome() {
@@ -1345,9 +1388,11 @@
       const body = confirmed({action:'router-export', target:'homeproxy', step:'preview', confirm:true,
         selection:[...selected.values()], max_exits:routerCount.valueAsNumber, max_bytes:routerSize.valueAsNumber,
         confirm_nodes_only:true, include_credentials:credentials, confirm_credentials:credentials});
+      if (homeChecks.input.checked) body.include_measurements = true;
       const active = () => current === generation && ticket === routerTicket && homeReview.isConnected &&
         routerTarget.value === 'homeproxy' && trust.input.checked && homeConsent.input.checked && !homeBlocker() &&
         body.max_exits === routerCount.valueAsNumber && body.max_bytes === routerSize.valueAsNumber &&
+        !!body.include_measurements === homeChecks.input.checked &&
         credentials === routerSecrets.input.checked && JSON.stringify(body.selection) === JSON.stringify([...selected.values()]);
       controls.inert = restores.inert = true;
       clearLink();
@@ -1358,7 +1403,7 @@
         const preview = await post(body);
         if (!active()) return;
         const info = preview.report;
-        if ('content' in preview || 'filename' in preview || typeof preview.preview_token !== 'string' ||
+        if ('content' in preview || 'filename' in preview || 'measurements' in preview || typeof preview.preview_token !== 'string' ||
             !/^[0-9a-f]{64}$/.test(preview.preview_token) || preview.expires_in !== 120 ||
             info.target !== 'homeproxy' || info.nodes_only !== true || info.rules_exported !== false ||
             JSON.stringify(info.policy_omissions) !== '["routing","dns","udp_rejection","lan","ipv6"]' ||
@@ -1391,6 +1436,7 @@
         homeReview.append(hint(uiLabel('homeRouter.loss')), hint(uiLabel('homeRouter.includedAuth') +
           ' · ' + info.credentials_included), hint(uiLabel('homeRouter.omittedAuth') + ' · ' + info.credentials_omitted));
         if (info.credentials) homeReview.append(node('strong', '', uiLabel('homeRouter.plaintext')));
+        if (body.include_measurements) homeReview.append(hint(uiLabel('homeRouter.checksPrivate')));
         const reviewed = checkbox(uiLabel('homeRouter.reviewed'));
         const save = button(uiLabel('homeRouter.save'), saveHome);
         save.id = 'vpn-homeproxy-save';
@@ -1410,7 +1456,7 @@
           save.disabled = true;
           controls.inert = restores.inert = true;
           const filename = 'homeproxy-links.txt';
-          let writable;
+          let writable, checksFile;
           try {
             let handle;
             if (typeof window.showSaveFilePicker === 'function') {
@@ -1437,6 +1483,13 @@
                 lines.filter(line => line.includes('@')).length !== info.credentials_included) throw new Error();
             const file = new Blob([result.content], {type:'application/octet-stream'});
             if (file.size !== info.bytes) throw new Error();
+            if (body.include_measurements) {
+              const doc = JSON.parse(result.measurements);
+              const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+              if (doc.schema !== 'homeproxy-checks/1' || !Array.isArray(doc.results) || doc.results.length !== info.exits ||
+                  doc.source_sha256 !== Array.from(hash, b => b.toString(16).padStart(2, '0')).join('')) throw new Error();
+              if (!active() || performance.now() >= deadline) throw {code:'preview_expired'};
+            }
             if (handle) {
               if ((await handle.getFile()).size !== 0) throw {code:'file_exists'};
               writable = await handle.createWritable();
@@ -1448,7 +1501,10 @@
             } else {
               await saveAsFallback(file, filename);
             }
-            if (current === generation) message.textContent = uiLabel('homeRouter.import');
+            if (current === generation) {
+              message.textContent = uiLabel('homeRouter.import');
+              if (body.include_measurements && active()) checksFile = new Blob([result.measurements], {type:'application/json'});
+            }
           } catch (error) {
             if (writable) { try { await writable.abort(); } catch {} }
             if (current === generation) message.textContent = isPickerCancel(error) ? '' : homeFailure(error);
@@ -1459,6 +1515,7 @@
               trust.input.checked = routerSecrets.input.checked = homeConsent.input.checked = false;
               include.input.checked = false;
               update();
+              if (checksFile) offerChecks(checksFile);
             }
           }
         }
