@@ -94,15 +94,19 @@ def _preview(kind, data, args):
     return result
 
 
-def _confirm(doc, args):
+def _confirm(doc, expected_sha256):
     digest = _sha(_json(doc))
-    _require(args.confirm_sha256 is None or args.confirm_sha256 == digest, 'catalog_mismatch')
+    _require(expected_sha256 is None or expected_sha256 == digest, 'catalog_mismatch')
     return digest
 
 
 def _catalog(root, public, version, *, current=True):
     raw = offline_delivery._read_bounded(root / _CATALOG, _MAX_CATALOG, 'invalid_catalog')
     signature = offline_delivery._read_bounded(root / _SIGNATURE, 64, 'invalid_catalog_signature')
+    return _parse_catalog(raw, signature, public, version, current=current)
+
+
+def _parse_catalog(raw, signature, public, version, *, current=True):
     try:
         Ed25519PublicKey.from_public_bytes(public).verify(signature, _DOMAIN + raw)
     except (InvalidSignature, ValueError):
@@ -130,10 +134,15 @@ def _catalog(root, public, version, *, current=True):
     return doc
 
 
+def _checked_asset(kind, pin, raw):
+    _require(len(raw) == pin['size'] and _sha(raw) == pin['sha256'], 'asset_mismatch')
+    return _validate(kind, raw)
+
+
 def _verify(root, public, args, expected=None):
     doc = _catalog(root, public, args.version)
     _require(expected is None or expected == doc, 'changed_file')
-    digest = _confirm(doc, args)
+    digest = _confirm(doc, args.confirm_sha256)
     preview = {}
     if args.preview:
         _require(args.target is None or 'filter' in doc['assets'], 'filter_unavailable')
@@ -143,8 +152,7 @@ def _verify(root, public, args, expected=None):
     before = kit._inventory(root, names)
     for kind, pin in doc['assets'].items():
         raw = offline_delivery._read_bounded(root / (kind + '.json'), pin['size'], 'asset_mismatch')
-        _require(len(raw) == pin['size'] and _sha(raw) == pin['sha256'], 'asset_mismatch')
-        data = _validate(kind, raw)
+        data = _checked_asset(kind, pin, raw)
         if args.preview:
             preview[kind] = _preview(kind, data, args)
     _require(before == kit._inventory(root, names) and not before[1]
@@ -258,7 +266,7 @@ def _fetch(args):
             kit._write_new(root / _CATALOG, mirrors.get(_CATALOG, _MAX_CATALOG), stage)
             kit._write_new(root / _SIGNATURE, mirrors.get(_SIGNATURE, 64), stage)
             doc = _catalog(root, public, args.version)
-            _confirm(doc, args)
+            _confirm(doc, args.confirm_sha256)
             for kind, pin in doc['assets'].items():
                 name = kind + '.json'
                 raw = mirrors.get(name, pin['size'])

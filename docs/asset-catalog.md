@@ -7,6 +7,36 @@ enables a filter, modifies installed resources or adds a trusted key.
 The CLI never contacts addresses declared inside data files, imports source
 lists or runs checks.
 
+## Review a local release in Desktop
+
+1. Obtain the publisher's **public** Ed25519 key file, release number and
+   SHA-256 of the entire `catalog.json` through a trusted channel independent
+   of the release. The key file contains 64 hexadecimal digits. Keep it
+   outside the release folder. Never select a private signing seed.
+2. In the owner window, open **Sources and your own lists → Signed data
+   releases → Review a release**. Choose the trusted key file, enter the
+   positive release number and paste the 64 lowercase hexadecimal digits
+   of the manifest hash. Desktop requires all three values.
+3. Choose the folder containing `catalog.json`, `catalog.sig` and only
+   the declared data files. Select **Verify and preview**. The browser
+   passes the selected bytes to the local app. No directory paths go
+   to the server.
+4. Check the version, expiry, publisher fingerprint and manifest digest.
+   Each data file shows its byte count, SHA-256 and a summary such as
+   rule counts or profile class. Any failed verification rejects the
+   entire preview. Stop and check with the publisher on a mismatch.
+
+This is an offline review. Desktop does not store a trust decision,
+download files, visit listed addresses, run checks, import profiles or
+activate filters. The result covers the selected bytes at review time.
+Changing an input clears the report. Recheck before using a changed copy.
+
+The browser may omit hidden files or empty directories and cannot prove
+that a selection is free of links. Use the CLI below to verify the folder
+on disk, for releases over 23 MiB total, or if your browser lacks folder
+selection. The Desktop limit leaves room for encoding within the local
+32 MiB request limit. Both interfaces enforce the per-file limits below.
+
 ## Fetch a release
 
 Obtain the release number and publisher's Ed25519 public key through a

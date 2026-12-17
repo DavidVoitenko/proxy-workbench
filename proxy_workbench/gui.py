@@ -8091,7 +8091,7 @@ UI_ASSETS = {
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'desktop-updates', 'glossary',
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
-                    'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
+                    'asset-review', 'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
                     'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement',
@@ -8107,6 +8107,7 @@ UI_ASSETS = {
 
 
 _OWNER_PANELS = {
+    '/api/asset-review': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
     '/api/wireguard-panel': 8192,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
@@ -8317,6 +8318,7 @@ class Handler(BaseHTTPRequestHandler):
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
+                content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
                 if self._host_vpn_enabled():
                     content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
                     if sys.platform == 'linux':
@@ -8702,6 +8704,8 @@ class Handler(BaseHTTPRequestHandler):
             from .personal_ca_panel import handler
         elif path == '/api/tray-settings':
             from .tray_settings import handler
+        elif path == '/api/asset-review':
+            from .asset_catalog_panel import handler
         elif path == '/api/signed-gallery':
             from .signed_gallery_panel import handler
         elif path == '/api/blocklist-panel':
