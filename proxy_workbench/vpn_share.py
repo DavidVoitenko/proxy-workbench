@@ -433,6 +433,8 @@ class DeviceShare:
             self._claims[key] = _Claim(self.owner._clock(), self.owner._monotonic())
             self.owner._claimed(served)
             result = dict(url=self.settings.origin + '/sub/' + token, kind=kind)
+            if kind == 'clash' and served.country_plan is None:
+                result['mihomo_profile'] = True
             if pictures:
                 result['pictures'] = pictures
             return result

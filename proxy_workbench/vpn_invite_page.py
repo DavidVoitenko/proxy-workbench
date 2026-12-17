@@ -91,6 +91,13 @@ _PAGE = """<!doctype html>
     <button id="open" class="primary" type="button" data-text="open" hidden></button>
     <button id="copy" type="button" data-text="copy"></button>
   </div>
+  <details id="startup" hidden>
+    <summary data-text="startup"></summary>
+    <p data-text="startupHelp"></p>
+    <p id="startupRisk" data-text="startupRisk"></p>
+    <button id="download" type="button" data-text="download" aria-describedby="startupRisk"></button>
+    <p id="fileStatus" role="status"></p>
+  </details>
   <p id="finish" data-text="finish"></p>
   <div id="pictures"></div>
   <p class="note" data-text="lifetime"></p>
@@ -172,6 +179,12 @@ _SCRIPT = r"""(() => {
       ready: 'Subscription ready.', format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
       verify: 'Check the subscription first to enable import. The check verifies the response format.',
       install: 'The app registered on this device will receive your private subscription URL. Continue only if you trust that app.',
+      startup: 'Automatic exit updates with Mihomo',
+      startupHelp: 'For apps that support Mihomo HTTP proxy providers. Import the YAML file as a local profile. Keep certificate checks enabled. Workbench must be reachable for updates.',
+      startupRisk: 'The file contains your secret subscription URL. Never share it. Revocation stops updates, but cached exits may still work. Remove the file, profile and cache when you stop using them.',
+      download: 'Download private YAML file', confirmFile: 'Save the secret file on this device?',
+      downloading: 'Preparing file…', fileReady: 'Check Downloads for pwb-device.yaml and import it in your app.',
+      fileFailed: 'Could not download the file. Check the subscription again or contact the owner.',
       openClash: 'Open in Clash', openSingBox: 'Open in sing-box',
       sent: 'Confirm the import in the app. If nothing opens, copy the URL and add a remote profile manually.',
       paste: 'Copy the URL. In a client that supports this format, add a subscription by URL and confirm the import.',
@@ -226,6 +239,12 @@ _SCRIPT = r"""(() => {
       ready: 'Подписка готова.', format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
       verify: 'Сначала нажмите «Проверить подписку». После проверки формата ответа станет доступен импорт.',
       install: 'Приложение на этом устройстве получит личную ссылку на подписку. Продолжайте, только если доверяете ему.',
+      startup: 'Автообновление выходов в Mihomo',
+      startupHelp: 'Для приложений с поддержкой HTTP-провайдеров прокси Mihomo. Импортируйте YAML как локальный профиль. Оставьте проверку сертификатов включённой. Для обновлений нужен доступ к Workbench.',
+      startupRisk: 'В файле секретная ссылка на подписку. Не пересылайте его. Отзыв остановит обновления, но сохранённые выходы могут продолжить работу. Когда доступ больше не нужен, удалите файл, профиль и кеш.',
+      download: 'Скачать секретный файл YAML', confirmFile: 'Сохранить секретный файл на этом устройстве?',
+      downloading: 'Подготовка файла…', fileReady: 'Найдите pwb-device.yaml в загрузках и импортируйте в приложение.',
+      fileFailed: 'Не удалось скачать файл. Проверьте подписку ещё раз или обратитесь к владельцу.',
       openClash: 'Открыть в Clash', openSingBox: 'Открыть в sing-box',
       sent: 'Подтвердите импорт в приложении. Если оно не открылось, скопируйте ссылку и добавьте удалённый профиль вручную.',
       paste: 'Скопируйте ссылку. В приложении с поддержкой этого формата добавьте подписку по ссылке и подтвердите импорт.',
@@ -251,6 +270,7 @@ _SCRIPT = r"""(() => {
     ['links', 'text/plain; charset=utf-8'], ['base64', 'text/plain; charset=us-ascii']
   ]);
   let url = '', kind = '', deadline = 0, timer, checked = false;
+  let startupAllowed = false, fileStatus = '', blobURL = '', releaseTimer;
   let status = valid ? '' : 'invalid';
   let profileResult = 'unchecked', verdict = '', delivery = null;
   const request = (path, init) => fetch(path, {...options, ...init});
@@ -296,6 +316,64 @@ _SCRIPT = r"""(() => {
     return imports.has(kind) && (platform === 'android' || (platform === 'ios' && kind === 'sing-box')) &&
       (id('client').value === 'auto' || id('client').value === kind);
   }
+  function canDownload() {
+    return startupAllowed && kind === 'clash' && checked && canOpen();
+  }
+  function updateDownload() {
+    const section = id('startup');
+    if (!section) return;
+    section.hidden = !canDownload();
+    if (section.hidden) {
+      section.open = false;
+      fileStatus = '';
+    }
+    id('fileStatus').textContent = fileStatus ? messages[id('language').value][fileStatus] : '';
+  }
+  function releaseFile() {
+    clearTimeout(releaseTimer);
+    if (blobURL) URL.revokeObjectURL(blobURL);
+    blobURL = '';
+  }
+  async function download(event) {
+    const button = id('download');
+    if (!event.isTrusted || navigator.userActivation?.isActive === false || document.hidden ||
+        button.disabled || !id('startup').open || !active() || !canDownload()) return;
+    const text = messages[id('language').value];
+    if (!window.confirm(text.startupRisk + '\n\n' + text.confirmFile) || !active()) return;
+    button.disabled = id('check').disabled = true;
+    fileStatus = 'downloading';
+    updateDownload();
+    try {
+      const reply = await request(url, {method:'GET', referrerPolicy:'no-referrer',
+        headers:{'X-PWB-Invite-Check':'1', 'X-PWB-Mihomo-Profile':'1'}});
+      const size = Number(reply.headers.get('Content-Length'));
+      if (!active() || !validProfile(reply) || size > 1024 * 1024) {
+        await reply.body?.cancel();
+        throw new Error();
+      }
+      // A regular Clash response has the same MIME type and may include credentials.
+      const file = await reply.blob();
+      const profile = JSON.parse(await file.text());
+      const provider = profile['proxy-providers']?.Approved;
+      if (file.size !== size || 'proxies' in profile || provider?.type !== 'http' ||
+          !accept({url:provider.url, kind}) || new URL(provider.url).href !== url) throw new Error();
+      if (!active() || !canDownload() || !id('startup').open || document.hidden) return;
+      releaseFile();
+      const link = document.createElement('a');
+      link.download = 'pwb-device.yaml';
+      link.href = blobURL = URL.createObjectURL(file);
+      link.click();
+      releaseTimer = setTimeout(releaseFile, 1000);
+      fileStatus = 'fileReady';
+    } catch {
+      releaseFile();
+      fileStatus = 'fileFailed';
+    } finally {
+      button.disabled = id('check').disabled = false;
+      if (fileStatus === 'downloading') fileStatus = '';
+      updateDownload();
+    }
+  }
   function update() {
     const lang = id('language').value;
     const text = messages[lang];
@@ -306,6 +384,7 @@ _SCRIPT = r"""(() => {
     const selected = id('client').value;
     const suggested = kind || (selected === 'auto' ? '' : selected);
     showSources(platform, suggested);
+    updateDownload();
     reviewStatus();
     id('guide').textContent = typeof familyGuide === 'function'
       ? familyGuide(lang, platform, suggested)
@@ -363,7 +442,9 @@ _SCRIPT = r"""(() => {
     id('pictures')?.replaceChildren();
     removeQR();
     ticket = url = kind = '';
-    checked = false;
+    checked = startupAllowed = false;
+    releaseFile();
+    updateDownload();
     id('open').disabled = true;
     clearTimeout(timer);
     controller.abort();
@@ -389,6 +470,11 @@ _SCRIPT = r"""(() => {
     return result.url === location.origin + path ||
       (!location.port && result.url === 'https://' + location.hostname + ':443' + path);
   }
+  function validProfile(response) {
+    return response.status === 200 && !response.redirected && response.url === url &&
+      response.headers.get('Content-Type') === media.get(kind) &&
+      /^[1-9][0-9]*$/.test(response.headers.get('Content-Length'));
+  }
   async function activate() {
     if (!ticket) return;
     id('claim').disabled = true;
@@ -406,6 +492,7 @@ _SCRIPT = r"""(() => {
       if (!accept(result)) throw new Error();
       url = new URL(result.url).href;
       kind = result.kind;
+      startupAllowed = result.mihomo_profile === true;
       deadline = Date.now() + 60000;
       timer = setTimeout(clear, 60000);
       id('claim').hidden = true;
@@ -428,6 +515,7 @@ _SCRIPT = r"""(() => {
     id('claim').disabled = !ticket;
     id('claim').addEventListener('click', activate, {once:true});
     id('clear').addEventListener('click', clear);
+    id('download')?.addEventListener('click', download);
     id('review')?.addEventListener('click', async () => {
       if (delivery === 'checking') return;
       id('reviewSteps').hidden = false;
@@ -487,9 +575,7 @@ _SCRIPT = r"""(() => {
                                              referrerPolicy:'no-referrer'});
         if (response.body) await response.body.cancel();
         if (!active()) return;
-        checked = response.status === 200 && !response.redirected && response.url === url &&
-          response.headers.get('Content-Type') === media.get(kind) &&
-          /^[1-9][0-9]*$/.test(response.headers.get('Content-Length'));
+        checked = validProfile(response);
         profileResult = checked ? 'available' : 'unavailable';
         update();
         show(profileResult);
@@ -537,7 +623,7 @@ button:disabled { opacity: .58; cursor: default }
 #pictures figure { margin: 1rem 0 }
 #pictures img { max-width: 100%; height: auto }
 #transfer { margin-bottom: 1rem }
-#transfer summary { cursor: pointer; font-weight: 600 }
+#transfer summary, #startup summary { cursor: pointer; font-weight: 600 }
 #code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
 @media print {
   #transfer button, #claim, #actions, #connection, header select { display: none !important }

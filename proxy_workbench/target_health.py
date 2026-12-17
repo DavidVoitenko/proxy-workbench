@@ -1075,7 +1075,7 @@ def _compare_history(config, history, measurements, intervals, windows):
 
 
 def _review_history(document, now):
-    from . import target_health_connectivity
+    from . import target_health_connectivity, target_health_diagnosis
     from .proxytool import TARGET_OUTAGE_WINDOW_S
 
     if set(document) != {'version', 'config', 'history'}:
@@ -1100,10 +1100,11 @@ def _review_history(document, now):
     targets = [_target_history(i, profile, history, measurements, windows)
                for i, profile in enumerate(config['targets'])]
     comparisons = _compare_history(config, history, measurements, intervals, windows)
+    connectivity = target_health_connectivity.from_history(config, history, comparisons, TARGET_OUTAGE_WINDOW_S)
     return dict(version=2, total=len(history), sampled=len(history), measurements=measurements,
                 window_seconds=TARGET_OUTAGE_WINDOW_S, targets=targets,
-                comparisons=comparisons, connectivity=target_health_connectivity.from_history(
-                    config, history, comparisons, TARGET_OUTAGE_WINDOW_S))
+                comparisons=comparisons, connectivity=connectivity,
+                diagnosis=target_health_diagnosis.from_history(config, history, comparisons, connectivity))
 
 
 def _number(text):
@@ -1134,7 +1135,7 @@ def _parser():
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
-    parser.add_argument('--batch', action=_Once, nargs=0, help='compare all positions of one saved --data job')
+    parser.add_argument('--batch', action=_Once, nargs=0, help='diagnose one saved --data job across all queue positions')
     parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
     parser.add_argument('--peers', action=_Once, nargs=0,
                         help='compare --recovery with other addresses and review connectivity using stored controls')

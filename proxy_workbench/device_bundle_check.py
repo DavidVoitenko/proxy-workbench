@@ -202,7 +202,8 @@ def profile_limits(kind, *, typed_dns=False):
     return limits
 
 
-def check(kind, requested, pin, data, *, approved=None, server=None, previous=None, typed_dns=False):
+def check(kind, requested, pin, data, *, approved=None, server=None, previous=None, typed_dns=False,
+          loopback_server=None):
     minimum = max(_profile_minimum(kind, typed_dns), approved or (), server or (), previous or ())
     report = dict(profile_limits(kind, typed_dns=typed_dns), minimum_version='.'.join(map(str, minimum)),
                   versioned_fields=list(_FIELDS[kind]), installed_version=None, status='not_run',
@@ -215,10 +216,18 @@ def check(kind, requested, pin, data, *, approved=None, server=None, previous=No
         report['server_minimum_version'] = '.'.join(map(str, server))
     if previous is not None:
         report['previous_version'] = '.'.join(map(str, previous))
+    if loopback_server is not None:
+        report['loopback_status'] = 'not_run'
     if data is None:
         return report
     try:
         _check(kind, requested, pin, data, report, minimum, recheck=previous is not None)
+        if loopback_server is not None:
+            from . import device_bundle_loopback
+
+            report['loopback_status'] = device_bundle_loopback.check(kind, pin, loopback_server)
+            if report['loopback_status'] != 'passed':
+                raise VpnError(report['loopback_status'])
         report['status'] = 'passed'
         report['compatibility'] = 'compatible'
     except VpnError as exc:

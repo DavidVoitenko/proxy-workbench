@@ -17,6 +17,16 @@ the configured collection under approved rules and limits. [Crawlee](crawlee.md)
 uses the selected personal port. The target and proxy can record these
 requests. Review the permitted names, credentials and traffic budget.
 
+The [monitor setup](change-monitor.md) checks your approved pages and
+saves their URLs locally. It rejects `changedetection.io` share imports.
+Keep the datastore private. After you unpause a watch, its own scheduler
+contacts the site. [Comparing two groups](owner-fetch.md) sends two
+separately approved requests that may use different exits. HAR files
+exclude response bodies. A [Mihomo startup file](vpn-subscription.md)
+contains a secret link. Its provider requests updates directly from
+the configured private HTTPS listener. Revocation does not erase the
+downloaded file or the client cache.
+
 The optional blocklist command contacts `adguardteam.github.io` only with
 `domain-blocklist preset --download`. This is a direct HTTPS request and the
 list provider can see your network address. The family help page links to

@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- В отчёте по сбоям выберите [сравнение всего задания](target-health.md#read-the-overall-diagnosis). Кнопка в сводке открывает историю единственного проблемного пути независимо от фильтра.
+- В [Scrapoxy](migration-from-scrapoxy.md#сверка-и-повторный-перенос) совместите добавление и замену паролей. Для своих страниц можно [сравнить две группы](owner-fetch.md#compare-two-approved-groups) и [создать наблюдения на паузе](change-monitor.md#prepare-paused-watches).
+- Подготовьте [автообновление для Mihomo](vpn-subscription.md#schedule-exit-updates-in-mihomo) или [проверьте совместимость клиента и сервера](device-bundle.md#test-a-local-server-and-client-together) на Mac. После прерывания проверьте [журнал системного прокси](system-proxy.md#if-the-session-was-interrupted) и [сохранённую версию Windows](update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation).
+- [Сводки без адресов](export-events.md#publish-reports-to-a-local-git-reader) и [одобренные профили](profile-gallery.md#local-sync) доступны через локальный Git.
 - В Desktop доступны [парная проверка IPv4 и IPv6](personal-history.md#check-both-families-in-desktop), [защищённый личный порт VPN](vpn-devices.md#open-a-password-protected-personal-port) и [подключение независимого замера WebRTC](vpn-leaks.md#use-an-updating-webrtc-file).
 - На отдельном компьютере Linux администратор может подготовить [домашний шлюз](vpn-linux-tun.md#use-a-dedicated-home-gateway). Для роутера есть [четыре формата](router-profile.md#offline-import-tests) с отбором по измерениям.
 - [Поиск в MCP](mcp-status.md#let-an-agent-check-its-own-collection) работает в пределах разрешённой коллекции. [Crawlee](crawlee.md#verify-live-desktop-accounting-on-loopback) использует отдельный учёт трафика для каждого разрешённого порта.

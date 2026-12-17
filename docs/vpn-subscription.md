@@ -56,6 +56,65 @@ The server never runs probes on demand or adds another account from the
 pool. Incomparable check histories can prevent saving a ranked selection.
 Repeat the same checks in **My proxies** or choose a fixed subset.
 
+## Schedule exit updates in Mihomo
+
+Use this option with Mihomo 1.19.35 and a client that preserves HTTP
+proxy providers. Both the initial downloader and Mihomo must trust the
+[private HTTPS server](vpn-share-tls.md). Keep certificate checks enabled.
+
+1. Activate a **Clash** invitation without country routes. Choose the
+   interval in **Device subscription updates**. Exact site restrictions
+   are supported. Set the link lifetime longer than the interval.
+2. On the [Android invitation page](device-invite.md#mihomo), choose Clash
+   or automatic selection. After **Check subscription**, expand the Mihomo
+   option and choose **Download private YAML file**. Confirm that you can
+   keep it private. Import the downloaded `pwb-device.yaml` in step 3.
+   For a manual download, request the activated HTTPS subscription URL
+   once with the single header `X-PWB-Mihomo-Profile: 1`. Save the response
+   as a private YAML file. For example, run this Bash command in a private
+   directory. Paste the subscription URL at the hidden prompt. The command
+   uses curl's existing trust settings and keeps the URL out of its arguments.
+
+   ```bash
+   (
+     set -e
+     set +x
+     umask 077
+     read -rs -p 'Activated HTTPS URL> ' link </dev/tty
+     printf '\n'
+     [[ $link =~ ^https://[0-9.]+:[0-9]+/sub/pwg_[a-zA-Z0-9_-]{43}$ ]] || exit 1
+     mkdir pwb-device
+     printf 'url = "%s"\n' "$link" |
+       curl -q --silent --fail --noproxy '*' --proto '=https' \
+         --header 'X-PWB-Mihomo-Profile: 1' --config - --output pwb-device/device.yaml
+   )
+   ```
+
+3. Import the downloaded YAML file as a local configuration. The **Approved** provider
+   fetches the exits at startup and then checks on its own timer, by
+   default every 3,600 seconds. The provider connects directly to the
+   configured private HTTPS listener so site rules cannot block its own
+   download. Device traffic keeps the approved rules and UDP block. An
+   empty group rejects traffic. The file enables no proxy listener or TUN.
+4. Save an exit change on the desktop and check the next request under
+   **Refresh devices**. Exit changes stay pending until the client
+   requests the exit list. The provider uses ordinary GETs and its own
+   ETag. A changed exit list produces a new download. For a new interval,
+   download and import the startup file again in a fresh directory.
+   Changing site rules requires a new invitation.
+
+**Treat the startup file as a password.** It contains the private URL.
+The provider cache can contain proxy credentials. Keep both out of logs,
+support bundles and shared directories. The profile silences core logs
+because a failed download can expose the URL. Check whether the app
+overrides this setting. Revocation stops future downloads. The last
+loaded exits can keep working. Remove the configuration and its cache
+from the device and rotate exposed credentials if needed.
+
+A regular GET returns the original profile without embedding the URL.
+The two representations have independent ETags. The opt-in header is
+refused on loopback HTTP, other formats and country-routed profiles.
+
 ## Require a compatible core on an activated device
 
 In **Sources → Device subscription updates**, match the device ID and
@@ -154,17 +213,23 @@ the absolute path of a local archive for this platform matching
 [`vpn-cores.json`](../proxy_workbench/vpn-cores.json), then run
 
 ```sh
-python -m unittest -v tests.test_subscription_client151
+python -m unittest -v tests.test_subscription_client151 tests.test_subscriptions199
 ```
 
-The test uses temporary accounts and a temporary certificate on loopback.
-It activates a Clash subscription, reduces two approved exits to one
+Both suites use temporary accounts and a temporary certificate on loopback.
+The first activates a Clash subscription, reduces two approved exits to one
 through the desktop API and requests the same URL with the original tag.
 It checks the archive and executable against the manifest and feeds both
 HTTPS response bodies unchanged to Mihomo in separate temporary directories
-with networking disabled (`-t -d . -f config.yaml`). This verifies that
-the client parses both profiles. It does not test scheduled refreshes,
-a tunnel or connectivity to the exits.
+with networking disabled (`-t -d . -f config.yaml`).
+
+On macOS, the second suite also starts one sandboxed Mihomo process.
+It adds the temporary CA and an authenticated loopback controller and
+shortens the verified one-hour interval to one second. The only permitted
+outbound connection is to the test HTTPS listener. The test checks the
+empty group during a delivery pause, then the live group membership after
+scheduled downloads, conditional reads and revocation. It does not test
+a physical phone, an hour of elapsed time, tunneling or exit connectivity.
 
 Client validation requires macOS with `sandbox-exec` or Linux with
 `unshare` and permission to create user and network namespaces. With no

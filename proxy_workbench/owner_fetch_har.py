@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 from time import monotonic_ns
 
@@ -20,6 +21,12 @@ TRANSFER_ERRORS = frozenset({'timeout', 'fetch_failed', 'unsupported_encoding',
                              'incomplete_body', 'invalid_length', 'too_large'})
 
 
+def recording_digest(document):
+    """Bind the second request to all fields of the first redacted recording."""
+    raw = json.dumps(document, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(raw.encode('ascii')).hexdigest()
+
+
 def result_for_status(status):
     if 200 <= status < 300:
         return 'success'
@@ -35,8 +42,9 @@ def _ms(start, end):
 class Capture:
     """Keep scalar measurements only. CONNECT and the GET share a trace."""
 
-    def __init__(self, scope):
+    def __init__(self, scope, *, paired=False):
         self.scope = scope
+        self.paired = paired
         self.start = self.tls = self.secure = self.send = self.sent = self.headers = self.end = None
         self.request_size = -1
         self.version = ''

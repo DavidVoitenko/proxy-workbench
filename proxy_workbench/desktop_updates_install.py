@@ -178,7 +178,8 @@ def _handoff(data, catalog, state, pins, password, stopped):
         recovery._check_settings(files)
         files[db.DB_FILENAME] = recovery._snapshot(data / db.DB_FILENAME, schema)
         recheck()
-        raw = recovery._seal(files, signed['entries'][package.name], password)
+        previous_gui = None if image else app_digest
+        raw = recovery._seal(files, signed['entries'][package.name], password, previous_gui=previous_gui)
         digest = hashlib.sha256(raw).hexdigest()
         point = data.parent / f'pre-update-{PRODUCT_VERSION}-{secrets.token_hex(8)}.pwr'
         transfer._publish_file(point, raw, point.parent.lstat(), recheck)
@@ -188,7 +189,8 @@ def _handoff(data, catalog, state, pins, password, stopped):
         if saved != raw:
             raise check.Refusal('recovery_changed')
         del raw
-        restored, restored_schema, target = recovery._open(saved, password, key, rehearse=True)
+        restored, restored_schema, target = recovery._open(saved, password, key, rehearse=True,
+                                                            running_gui=previous_gui)
         if (restored != files or restored_schema != schema or target != candidate.version
                 or rehearsal.rehearse_open(restored, schema).get('ready') is not True):
             raise check.Refusal('rehearsal_open_failed')
@@ -202,8 +204,12 @@ def _handoff(data, catalog, state, pins, password, stopped):
             signer = f"Developer ID {state['developer_team']}"
             dialog = mac.dialog
         else:
-            prompt = tr('Передать установщик Windows? Отмена сохранит копию. Приложение уже закрыто.',
-                        'Open setup with Windows? Cancel keeps the recovery point. Desktop has closed.')
+            fallback = point.with_suffix('') / 'proxy-workbench-gui.exe'
+            prompt = tr('Сохранить прежнее приложение и открыть установщик Windows? '
+                        'Отмена сохранит только копию данных. Запишите путь и SHA-256 прежней программы.',
+                        'Save the previous app and open Windows setup? Cancel keeps only the data backup. '
+                        'Record the previous app path and SHA-256.')
+            prompt += f'\n{fallback}\nSHA-256 {previous_gui}'
             signer = f"Authenticode SHA-256 {state['certificate_sha256']}"
             dialog = _dialog
         backup = tr('Проверенная копия', 'Verified recovery point')
@@ -219,14 +225,20 @@ def _handoff(data, catalog, state, pins, password, stopped):
 
         def record():
             publisher = state['developer_team' if image else 'certificate_sha256']
-            path, stamp = receipt.save(data, receipt_dir, signed['entries'][package.name], publisher, digest, recheck)
+            path, stamp = receipt.save(data, receipt_dir, signed['entries'][package.name], publisher, digest,
+                                       recheck, previous_gui=previous_gui)
             stack.enter_context(pin(path))
             stamps[path] = stamp
             recheck()
 
         if image:
             return mac.open_image(package, package_stamp, candidate, state['developer_team'], recheck, record)
+        verify_copy = win.preserve_gui(platform_pin, fallback, recheck)
+        stack.enter_context(pin(fallback))
+        stamps[fallback] = check._stamp(fallback)
+        verify_copy()
         record()
+        verify_copy()
         return _launch(package)
 
 

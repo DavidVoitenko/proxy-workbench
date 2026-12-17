@@ -19,7 +19,8 @@ on the desktop.
    Replace the example addresses, group and key file. The URL must be a
    canonical HTTPS URL with a DNS name and explicit path. Omit the port,
    credentials, query and fragment. Keep secrets out of the path. Only this
-   exact page and this group will work.
+   exact page and this group will work unless you separately
+   [approve a second group for comparison](#compare-two-approved-groups).
 
 ~~~sh
 export PROXY_WORKBENCH_FETCH_URL='https://owner.example.test/status'
@@ -276,6 +277,72 @@ changes. It compares two single samples, so each side starts at entry 1.
 For a timeline, `repeat_entry` also gives the original row number. The
 recordings omit content, so equal sizes cannot establish identical bodies.
 The [exit codes](#record-and-compare-with-the-local-client) still apply.
+
+## Compare two approved groups
+
+Use this check for a read-only HTTPS page you operate. Each invocation
+authorizes one signed GET. The first uses the primary group. The second
+requires the successful first recording and uses the other group once.
+Different groups can share an exit.
+
+1. Save both groups before starting either listener. Follow the
+   [local recording setup](#record-and-compare-with-the-local-client).
+   Keep `PROXY_WORKBENCH_FETCH_GROUP` set to the primary ID in both shells.
+   Before starting Desktop, additionally set
+   `PROXY_WORKBENCH_FETCH_COMPARE_GROUP=fedcba9876543210` with `export`,
+   replacing the example with the second group's distinct ID. This
+   authorizes authenticated Desktop users and script clients to compare
+   this pair. Ordinary fetches remain limited to the primary group.
+2. Start both groups. Keep them running and leave the configuration
+   unchanged until the comparison ends. Supply the same named preset
+   and optional country in both commands. If supplied, the country must
+   match both group filters. Record the primary sample.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --compare-group fedcba9876543210 \
+  --confirm-get --output primary.har
+~~~
+
+3. **Stop** on any refusal, limit, incomplete transfer, error or
+   `Retry-After`. Only if the summary shows `"comparison_ready":true`
+   and you still have permission, run this second command within 120
+   seconds. Use a new output file.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --compare-group fedcba9876543210 \
+  --confirm-get --repeat primary.har --output comparison.har
+~~~
+
+Read `group_comparison.primary` and `group_comparison.comparison` for
+status, transfer result, received bytes, total milliseconds and wait
+until the response headers or failure. `delta_ms` and `wait_delta_ms`
+subtract the primary measurement from the second. Positive means slower.
+A short failure time does not imply better service. Equal sizes cannot
+prove identical content. The [exit codes](#record-and-compare-with-the-local-client)
+still apply. Honor all pauses. No further GET runs automatically.
+
+Both private files share a unique [scope tag](#record-one-private-har)
+for this pair only. You can compare them again offline with
+`proxy-workbench har-compare --domain owner.invalid --before primary.har --after comparison.har`.
+This shows the usual changes and phase timings. Keep track of file order
+because the files contain no group names or IDs.
+
+Both POSTs use `group` for the primary ID and `compare_group` for the
+approved second ID. Only the second POST adds `repeat_scope` and
+`repeat_digest` (SHA-256 of the canonical redacted HAR). Desktop keeps
+only the first recording's digest, a random nonce and an expiry in memory.
+It checks the exact URL, agent, key, preset, country and both running
+listeners before sending another freshly signed GET. The client never
+executes a HAR or sends its contents to Desktop. Use a single private
+recording, without `--timeline`, `--entry` or `--before`.
+
+The next transfer consumes the pending comparison even on connection
+failure. A service pause, listener or Desktop restart, or changed
+recording also prevents completion. Paired checks honor a retry delay
+even on a 2xx response. Unset `PROXY_WORKBENCH_FETCH_COMPARE_GROUP` and
+restart Desktop to revoke the additional permission.
 
 ## Save several checks in one HAR
 

@@ -87,13 +87,34 @@ Desktop verifies the publisher key, signed catalog and setup bytes again. It run
 
 This option requires a signed, non-portable Windows Desktop build, the verified setup above and an existing database. Ordinary unsigned releases remain ineligible. A source checkout, a standalone browser server and the CLI cannot request this handoff. The Windows tools and shell have been simulated in tests. No real installer was run.
 
-1. Keep the current program and independently trusted publisher key. Stop external writers and save your work. Use private folders on a fixed local drive with room for an [encrypted recovery point](#create-an-encrypted-recovery-point) beside the data folder and a [temporary plaintext rehearsal](#rehearse-database-opening). Back up vaults and other excluded data separately.
+1. Keep the current program, matching CLI and independently trusted publisher key. Stop external writers and save your work. Use private folders on a fixed local drive with room for an [encrypted recovery point](#create-an-encrypted-recovery-point) and a separate copy of the running GUI beside the data folder, plus a [temporary plaintext rehearsal](#rehearse-database-opening). Back up vaults and other excluded data separately.
 2. Select **Prepare Windows update**. Enter the same new recovery passphrase twice (12–1,024 characters) and keep it separately. **Cancel** leaves Desktop running. **Stop work, close and back up** sends the passphrase to the local Desktop session, stops jobs and listeners and closes Desktop. The app does not save the passphrase or a pending installation request.
 3. Wait for the Windows dialog. Desktop authenticates the same catalog, running app, version, certificate and setup again. It checks the stopped database and settings, creates a new `pre-update-VERSION-RANDOM.pwr` beside the data folder, decrypts it, compares the contents and rehearses opening a disposable copy with the current build. This cannot predict how the new build will open your data.
-4. Check the version, filename, setup SHA-256 and signing certificate. Save the recovery point path and SHA-256 separately. **Cancel** is the default and keeps the backup. Desktop stays closed. **OK** repeats the signature and digest checks and asks Windows to open the setup normally. Windows may contact certificate services again. Keep SmartScreen and UAC enabled and follow [Download warnings](download-warnings.md) if prompted.
+4. Check the version, filename, setup SHA-256 and signing certificate. Separately record the **previous GUI** path and SHA-256, signing certificate fingerprint and **recovery point** path and SHA-256. **Cancel** is the default and keeps only the data backup with Desktop closed. **OK** repeats the signature and digest checks and saves the previous GUI in a new private folder. Desktop verifies the copy against the signed running executable and holds both files open against changes through the request to open setup. If copying or verification fails, setup stays closed. Windows may contact certificate services again. Keep SmartScreen and UAC enabled and follow [Download warnings](download-warnings.md) if prompted.
 5. Follow the installer prompts. Launch Desktop yourself and [check the result](#check-the-running-app-after-an-update). If necessary, follow the [recovery plan](#recovery-plan).
 
 A busy writer, pending journal, changed file, failed rehearsal or expired selection blocks handoff. Desktop holds the checked files against writes and replacement during the final checks and shell request. If you see an error, keep the old program and data, treat leftover files as unverified, close other writers and start verification again. If Windows declined or could not confirm the launch, check whether setup is already open before retrying.
+
+### Recover the previous Windows app after an interrupted installation
+
+If setup has stopped and the installed GUI is missing or damaged, find `pre-update-VERSION-CODE\proxy-workbench-gui.exe` beside `pre-update-VERSION-CODE.pwr`. The unencrypted, single-file GUI is independent of the installed file. Desktop never starts this copy or writes it back over the installation.
+
+1. Before opening the copy, match its path with your saved record and check that its private folder contains only this executable, including hidden files. In PowerShell, check its hash and embedded signature. Enter the full path without enclosing quotes.
+
+   ```powershell
+   $gui = Read-Host 'Full path to the saved proxy-workbench-gui.exe'
+   Get-FileHash -LiteralPath $gui -Algorithm SHA256
+   $signature = Get-AuthenticodeSignature -LiteralPath $gui
+   $signature | Select-Object Status, SignatureType
+   $sha = [Security.Cryptography.SHA256]::Create()
+   [BitConverter]::ToString($sha.ComputeHash($signature.SignerCertificate.RawData)).Replace('-', '')
+   $sha.Dispose()
+   ```
+
+2. Require the previous GUI SHA-256, `Valid`, `Authenticode` and the saved signing certificate SHA-256. Stop on any error or mismatch. Keep incomplete folders separate. Never run temporary files or bypass Windows warnings.
+3. If the newer app may already have migrated the database, **leave the saved GUI closed**. Use the [matching previous CLI](#check-the-saved-point-and-rehearse-a-restore) to restore into a fresh folder. Otherwise open the verified copy yourself with the same original data folder. Check for **Previous version**, then [restore a separate copy](#restore-a-separate-copy-in-desktop) if necessary.
+
+Desktop checks the running GUI's signature and SHA-256 against the handoff receipt before offering recovery. It also compares that SHA-256 with the value inside the encrypted recovery point during restore. Earlier points and receipts without this value remain readable and have no matching saved GUI from this step. Keep the independent records until you have verified the new app and data. Tests simulated a lost setup response and a damaged installed file using inert executables, a local Desktop session and simulated Windows signature tools.
 
 ### Check the running app after an update
 
@@ -110,7 +131,7 @@ Launch the installed, non-portable app with the same data folder. Open **How it 
 
 **How to recover data** shows the manual procedure and, for a validated receipt, the previous version and recorded SHA-256. If the previous version is running and its publisher matches, you can [restore a separate copy in Desktop](#restore-a-separate-copy-in-desktop). The app check itself never restores data.
 
-The last receipt remains until the next approved handoff and is checked afresh at startup. It contains the signed package description, previous version, platform signer ID and encrypted recovery point digest. Only the package description carries the publisher's Ed25519 signature. Protect the local folder and keep the independent recovery record. No passphrase, local path, consent token or launch command is stored. The receipt cannot authorize another installation or restore.
+The last receipt remains until the next approved handoff and is checked afresh at startup. It contains the signed package description, previous version, platform signer ID, encrypted recovery point digest and, on Windows, the previous GUI's SHA-256. Only the package description carries the publisher's Ed25519 signature. Protect the local folder and keep the independent recovery record. No passphrase, local path, consent token or launch command is stored. The receipt cannot authorize another installation or restore.
 
 ### Restore a separate copy in Desktop
 

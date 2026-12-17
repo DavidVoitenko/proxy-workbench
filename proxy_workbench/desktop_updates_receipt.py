@@ -27,13 +27,15 @@ def prepare(data):
     return info
 
 
-def save(data, directory, pointer, signer, digest, recheck):
+def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None):
     """Atomically replace only our local record, then read it back before dispatch."""
     from . import corporate_bundle, workspace_transfer as transfer
 
     path = vpn_distribution._local(data / DIRECTORY / FILE)
-    raw = json.dumps(dict(previous=PRODUCT_VERSION, pointer=pointer, signer=signer,
-                          recovery_sha256=digest), separators=(',', ':')).encode('ascii')
+    record = dict(previous=PRODUCT_VERSION, pointer=pointer, signer=signer, recovery_sha256=digest)
+    if previous_gui is not None:
+        record['previous_gui_sha256'] = previous_gui
+    raw = json.dumps(record, separators=(',', ':')).encode('ascii')
     if len(raw) > check.MAX_MANIFEST:
         raise check.Refusal('receipt_too_large')
     if os.path.lexists(path):
@@ -76,7 +78,8 @@ def inspect(data):
     vpn_distribution._safe(path.parent.lstat(), directory=True)
     vpn_distribution._safe(info)
     stamp, receipt = check._read_pointer(path)
-    if (not isinstance(receipt, dict) or set(receipt) != {'previous', 'pointer', 'signer', 'recovery_sha256'}
+    required = {'previous', 'pointer', 'signer', 'recovery_sha256'}
+    if (not isinstance(receipt, dict) or set(receipt) not in (required, required | {'previous_gui_sha256'})
             or not all(isinstance(receipt[k], str) for k in ('previous', 'signer', 'recovery_sha256'))
             or not recovery._PROGRAM_VERSION.fullmatch(receipt['previous'])
             or not _DIGEST.fullmatch(receipt['recovery_sha256'])):
@@ -87,6 +90,9 @@ def inspect(data):
     name = check._target(target.version)
     mac = name.endswith('.dmg')
     signer = receipt['signer']
+    if 'previous_gui_sha256' in receipt and (mac or not isinstance(receipt['previous_gui_sha256'], str)
+                                              or not _DIGEST.fullmatch(receipt['previous_gui_sha256'])):
+        raise check.Refusal('invalid_receipt')
     if (desktop.compare_versions(target.version, receipt['previous']) <= 0
             or target.url != f'{check.PROJECT_URL}/releases/download/v{target.version}/{name}'
             or not (re.fullmatch('[A-Z0-9]{10}', signer) if mac else _DIGEST.fullmatch(signer))):
@@ -115,6 +121,9 @@ def inspect(data):
         return dict(result, code='installed'), None
     if PRODUCT_VERSION != receipt['previous']:
         return dict(result, code='version_mismatch'), None
+    running_gui = None if mac else app[2]
+    if 'previous_gui_sha256' in receipt and receipt['previous_gui_sha256'] != running_gui:
+        return dict(result, code='unverified'), None
 
     def restore(point_id, password, active):
         """Keep the original trust decision in this process. Never re-run platform tools."""
@@ -142,7 +151,8 @@ def inspect(data):
         digest = hashlib.sha256(raw).hexdigest()
         if digest != receipt['recovery_sha256']:
             raise check.Refusal('pin_mismatch')
-        files, _, version = recovery._open(raw, password, key, expected_pointer=None if mac else receipt['pointer'])
+        files, _, version = recovery._open(raw, password, key, expected_pointer=receipt['pointer'],
+                                            running_gui=running_gui)
         del raw
         if version != target.version:
             raise check.Refusal('invalid_recovery')

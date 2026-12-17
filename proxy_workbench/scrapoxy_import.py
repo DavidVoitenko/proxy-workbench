@@ -209,7 +209,7 @@ def _preview(desk, entries, lines, report):
                 file_unlocked=plan['file_unlocked'])
 
 
-def _compare(desk, storage, differences=None):
+def _compare(desk, storage, differences=None, additions=None):
     """Compare only this destination. Never persist an import manifest or a password digest."""
     native, deadline, entries = desk.ticket
     pending = {entry.key: (line, entry) for line, entry in zip(desk.scrapoxy_lines, entries, strict=True)}
@@ -257,6 +257,8 @@ def _compare(desk, storage, differences=None):
             proof.update(json.dumps([row['id'], row['revision'], category, line]).encode('ascii'))
     if time.monotonic() >= deadline:
         raise personal.PersonalError('preview_expired')
+    if additions is not None:
+        additions.update(pending.values())
     return dict(counts, new=len(pending), comparison=proof.hexdigest())
 
 
@@ -266,10 +268,10 @@ def _matches(desk, token):
             and hmac.compare_digest(token, _binding(desk.ticket[0])))
 
 
-def _verify(desk, payload, differences=None):
+def _verify(desk, payload, differences=None, additions=None):
     proof = payload['comparison']
     if (type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)
-            or not hmac.compare_digest(proof, _compare(desk, payload['storage'], differences)['comparison'])):
+            or not hmac.compare_digest(proof, _compare(desk, payload['storage'], differences, additions)['comparison'])):
         raise personal.PersonalError('preview_expired')
 
 
@@ -372,7 +374,11 @@ def _rotation_plan(desk, payload):
         raise personal.PersonalError('busy')
     lines = payload['lines']
     differences = {}
-    _verify(desk, payload, differences)
+    merging = payload['action'] in ('review-merge', 'merge')
+    additions = {}
+    _verify(desk, payload, differences, additions if merging else None)
+    if merging and (not additions or (payload['action'] == 'merge' and payload['new_lines'] != list(additions))):
+        raise personal.PersonalError('preview_expired')
     if any(n not in differences for n in lines):
         raise personal.PersonalError('preview_expired')
     ids = [differences[n]['id'] for n in lines]
@@ -386,10 +392,29 @@ def _rotation_plan(desk, payload):
         raise personal.PersonalError('invalid_selection')
     proof = hmac.new(desk.ticket[0].encode('ascii'), b'scrapoxy-rotation-v1\0', 'sha256')
     proof.update(payload['comparison'].encode('ascii'))
+    if merging:
+        # A password-only approval must never authorize an import or vice versa.
+        proof.update(b'merge\0' + json.dumps(list(additions)).encode('ascii'))
     keys = ('id', 'revision', 'proxy', 'note', 'expires', 'limit_mb', 'status', 'checked_at', 'latency_ms', 'country')
     for line, row in zip(lines, selected, strict=True):
         proof.update(json.dumps([line, *(row[k] for k in keys)]).encode('ascii'))
-    return proof.hexdigest(), selected
+    return proof.hexdigest(), selected, additions
+
+
+def _stage_additions(store, additions, refs):
+    # Keep new accesses out of the comparison until all old keychain bindings
+    # have been rechecked. Only rows joined to personal are visible to _compare.
+    pending = vaults.AccessStore(store.conn, store.vault, commit=False, ref_factory=iter(refs).__next__)
+    identities, existing = personal._import_endpoints(pending, additions.values())
+    created = {}
+    for line, item in additions.items():
+        endpoint = identities[item.endpoint.canonical]
+        if item.username in existing.get(endpoint, ()):
+            raise personal.PersonalError('preview_expired')
+        access = pending.create(endpoint, item.endpoint.scheme, username=item.username, password=item.password)
+        created[line] = (access.id, access.access_revision)
+    pending.finish_pending()
+    return created
 
 
 def _rotate_batch(desk, payload):
@@ -404,7 +429,12 @@ def _rotate_batch(desk, payload):
     conn, vault = store.conn, store.vault
     entries = dict(zip(desk.scrapoxy_lines, desk.ticket[2], strict=True))
     lines = payload['lines']
-    refs = [vaults.new_reference() for _ in lines]
+    new_lines = payload.get('new_lines', ())
+    if any(n not in entries for n in new_lines):
+        raise personal.PersonalError('preview_expired')
+    replacements = [vaults.new_reference() for _ in lines]
+    fresh = [vaults.new_reference() for n in new_lines if entries[n].username is not None]
+    refs = replacements + fresh
     if storage == 'system':
         # Reuse the private store's durable cleanup queue. OS vaults cannot
         # enumerate abandoned writes after a crash. Verify before any writes,
@@ -423,10 +453,10 @@ def _rotate_batch(desk, payload):
             conn.execute('BEGIN IMMEDIATE')
             if storage == 'system' and provider_sync._stamp(conn) != stamp:
                 raise personal.PersonalError('preview_expired')
-            proof, selected = _rotation_plan(desk, payload)
+            proof, selected, additions = _rotation_plan(desk, payload)
             if not hmac.compare_digest(proof, payload['rotation']):
                 raise personal.PersonalError('preview_expired')
-            for line, row, ref in zip(lines, selected, refs, strict=True):
+            for line, row, ref in zip(lines, selected, replacements, strict=True):
                 access = desk._access(store, row)
                 entry = entries[line]
                 current = vault.get(access.secret_ref)
@@ -437,12 +467,13 @@ def _rotate_batch(desk, payload):
                     entry.username, entry.password, vaults.make_verifier(entry.password),
                     revision=current.revision + 1, previous_verifier=current.verifier))
                 vault.mark_ready(ref)
+            created = _stage_additions(store, additions, fresh) if additions else {}
             # Other applications can edit the OS store while fresh references
             # are being staged. Re-read the original bindings before switching.
             if storage == 'system':
                 _verify(desk, payload)
             now = time.time()
-            for row, previous, ref in zip(selected, old, refs, strict=True):
+            for row, previous, ref in zip(selected, old, replacements, strict=True):
                 revision = row['revision'] + 1
                 moved = conn.execute(
                     'UPDATE accesses SET secret_ref=?,access_revision=?,rotated_at=? '
@@ -453,6 +484,9 @@ def _rotate_batch(desk, payload):
                     "WHERE id=? AND revision=? AND provider='Scrapoxy'", (revision, row['id'], row['revision']))
                 if moved.rowcount != 1 or reset.rowcount != 1:
                     raise personal.PersonalError('preview_expired')
+            if created:
+                conn.executemany("INSERT INTO personal(id,revision,provider,note,expires,limit_mb) "
+                                 "VALUES(?,?,'Scrapoxy','','',0)", created.values())
             if storage == 'system':
                 conn.executemany('DELETE FROM provider_cleanup WHERE ref=?', ((ref,) for ref in refs))
                 conn.executemany('INSERT INTO provider_cleanup VALUES(?)', ((ref,) for ref in old))
@@ -467,6 +501,11 @@ def _rotate_batch(desk, payload):
                 vault.delete(ref)
     if storage == 'file':
         desk._save_file()
+    if created:
+        desk._forget()
+        desk.scrapoxy_batch = _Batch(storage, created)
+        return dict(added=len(created), changed=len(lines), skipped=len(entries) - len(created) - len(lines),
+                    batch=desk.scrapoxy_batch.token)
     return dict(changed=len(lines), lines=lines)
 
 
@@ -482,16 +521,21 @@ def handler(app, payload):
             raise personal.PersonalError('invalid_request')
         if payload['confirm'] is not True:
             raise personal.PersonalError('confirmation_required')
-    elif action in ('review-rotation', 'rotate-batch'):
+    elif action in ('review-rotation', 'rotate-batch', 'review-merge', 'merge'):
         fields = {'action', 'ticket', 'storage', 'comparison', 'lines'}
-        if action == 'rotate-batch':
+        applying = action in ('rotate-batch', 'merge')
+        if applying:
             fields.update(('rotation', 'confirm'))
-        lines = payload.get('lines')
-        if (payload.keys() != fields or payload['storage'] not in ('session', 'system', 'file')
-                or type(lines) is not list or not 1 <= len(lines) <= personal.MAX_ROWS
-                or any(type(n) is not int or n < 1 for n in lines) or len(set(lines)) != len(lines)):
+        if action == 'merge':
+            fields.add('new_lines')
+        if payload.keys() != fields or payload['storage'] not in ('session', 'system', 'file'):
             raise personal.PersonalError('invalid_request')
-        if action == 'rotate-batch':
+        for key in fields & {'lines', 'new_lines'}:
+            lines = payload[key]
+            if (type(lines) is not list or not 1 <= len(lines) <= personal.MAX_ROWS
+                    or any(type(n) is not int or n < 1 for n in lines) or len(set(lines)) != len(lines)):
+                raise personal.PersonalError('invalid_request')
+        if applying:
             if payload['confirm'] is not True:
                 raise personal.PersonalError('confirmation_required')
             if type(payload['rotation']) is not str or not re.fullmatch('[a-f0-9]{64}', payload['rotation']):
@@ -533,10 +577,13 @@ def handler(app, payload):
                 return desk.handle('discard', dict(ticket=native))
             if time.monotonic() >= desk.ticket[1]:
                 raise personal.PersonalError('preview_expired')
-            if action == 'review-rotation':
-                rotation, _ = _rotation_plan(desk, payload)
-                return dict(lines=payload['lines'], rotation=rotation)
-            if action == 'rotate-batch':
+            if action in ('review-rotation', 'review-merge'):
+                rotation, _, additions = _rotation_plan(desk, payload)
+                plan = dict(lines=payload['lines'], rotation=rotation)
+                if additions:
+                    plan['new_lines'] = list(additions)
+                return plan
+            if action in ('rotate-batch', 'merge'):
                 return _rotate_batch(desk, payload)
             if action == 'compare':
                 differences = {} if payload.get('include_lines') else None

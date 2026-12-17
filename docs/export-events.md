@@ -114,6 +114,50 @@ Keep the directory dedicated to the command. If its record is missing or
 a write was interrupted, preserve the old folder and choose a new path.
 Only the six generated files are intended for sharing.
 
+### Publish reports to a local Git reader
+
+Use `--publish-local DIR` with `--confirm-commit` to maintain a separate
+bare Git repository. This is a local handoff on one machine. Choose a new
+directory on a trusted local disk outside the data folder, report folder
+and any checkout. Use an existing parent directory without links or
+`..` components. Avoid mounted shares and cloud sync. On Windows use
+Python 3.13 or later and a fixed drive.
+
+From a directory outside any Git checkout, start a foreground watcher.
+It samples the active publication immediately and then every 15 minutes.
+Use `--once` instead of `--interval 900` for one run.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./reports --collection col-1 --confirm-commit --publish-local ./counts.git --interval 900
+```
+
+Wait for `published`. In another terminal in the same directory, clone
+once as the same user. Read `reader/README.md` and `reader/summary.json`.
+For future updates, repeat only the pull command.
+
+```sh
+git clone --no-local ./counts.git reader
+git -C reader pull --ff-only
+```
+
+The receiver's `main` branch starts with the first approved snapshot. Each
+change adds a commit with the six generated reports and the publication
+time in UTC. The publisher builds these files from verified counts. It
+copies no Git objects from the working archive, configures no remote,
+uses no network transport and runs no hooks. The two histories have
+independent commit IDs. Omitting `--publish-local` leaves the receiver
+alone. A later run publishes only the current eligible snapshot, skipping
+intermediate changes. An identical snapshot returns `unchanged`.
+
+Keep the receiver read-only for consumers. Its private receipt under
+`--data` binds it to one archive and collection. Repeating the command
+after interruption at the branch update reconciles the receipt with the
+actual tip. A different tip, modified configuration, extra refs, hooks or
+manual repacking stops the watcher with exit code 2. The publisher never
+force-updates the branch. Preserve a damaged receiver and choose a new
+path. The working archive and inbox can be ahead if delivery failed.
+Stop the watcher with Ctrl+C. Both histories remain on disk.
+
 ## Private archive of local group ports
 
 Use this one-shot mode to keep a private copy of the client addresses for

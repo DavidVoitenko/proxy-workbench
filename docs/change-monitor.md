@@ -4,8 +4,8 @@ Use a dedicated **personal gateway** for an authorized monitoring job on a
 trusted machine. Workbench keeps the upstream password. The exported
 [changedetection.io proxy list](https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration)
 contains one fixed HTTP loopback endpoint. It contains no upstream addresses,
-credentials, watched pages or direct fallback. A monitor still needs to
-select that entry for each watch. For static pages with no UI or scheduler,
+credentials, watched pages or direct fallback. You can [prepare paused watches](#prepare-paused-watches)
+with that entry selected for each page, or choose it manually. For static pages with no UI or scheduler,
 verify the listener and choose [Crawl4AI](#crawl4ai) or [Firecrawl](#firecrawl).
 For a repeating job, either converter can [compare with the last successful
 check](#compare-with-the-last-successful-check) in a private local directory.
@@ -80,7 +80,8 @@ leaves the previous fingerprint intact. These are snapshots. Desktop cannot
 reserve the listener through CONNECT or detect every same-port restart.
 Stop the job before restarting Workbench or the listener.
 
-For changedetection.io, call `run_monitor("--compose-dir", monitor)` or
+For changedetection.io with preconfigured pages, [prepare paused watches](#prepare-paused-watches).
+For an empty project or a proxy list alone, call `run_monitor("--compose-dir", monitor)` or
 `run_monitor("--output", proxies_path)` with the paths described below.
 Check the return code before starting the monitor. The CLI repeats its
 approval checks after writing. On failure, leave the monitor stopped and
@@ -201,7 +202,7 @@ disables pulls and version checks. Use a clean shell, since exported variables
 take precedence over the generated settings.
 
 ```sh
-unset MONITOR_UID MONITOR_GID MONITOR_DATA MONITOR_PROXIES MONITOR_UI_PORT COMPOSE_PROJECT_NAME
+unset MONITOR_UID MONITOR_GID MONITOR_DATA MONITOR_PROXIES MONITOR_UI_PORT MONITOR_WATCH_SHA256 COMPOSE_PROJECT_NAME
 monitor="$(mktemp -d "$HOME/monitor.XXXXXXXX")"
 python -m proxy_workbench change-monitor --personal-port "$personal_port" \
   --confirm-personal --compose-dir "$monitor"
@@ -237,6 +238,46 @@ finished. The UI port is available at preparation time and can be taken
 before launch. If launch fails, bring the project down with the command
 above before trying again. Use a fresh private directory after a failed
 preparation or a port change. Existing files are never replaced.
+
+### Prepare paused watches
+
+Use the [trusted Desktop helper](#select-the-approved-port-through-desktop)
+and the [same Linux Compose setup](#run-locally-with-compose). Start with a
+fresh private directory in `monitor`. Skip the manual preparation command.
+Publish the [ownership marker](#compare-one-page) on every page and supply
+one to five distinct HTTPS URLs on the single approved host.
+
+```python
+reply = run_monitor("--compose-dir", monitor, "--changedetection", page,
+                    "--also-page", second_page, "--owner-meta", marker)
+reply.check_returncode()
+setup = json.loads(reply.stdout)
+print(setup["monitor_url"], setup["watches"])
+```
+
+Repeat `--also-page` for each additional URL. Each page gets one GET through
+the verified port. The same static HTML, marker, refusal and redirect rules
+as [a single page](#compare-one-page) apply. changedetection.io share imports
+are excluded. The command checks Desktop before and after each GET and again
+during export. If it fails, discard the setup. It never starts Docker.
+
+Keep `datastore/workbench-pages.json` private. It contains the URLs, without
+the marker or Desktop credentials. The checksum in `monitor.env` binds it to
+`proxies.json`. Use the Compose commands above with this directory. On first
+start the [0.71.3 store](https://github.com/dgtlmoon/changedetection.io/blob/0.71.3/changedetectionio/store/__init__.py)
+creates paused HTTP watches using **Workbench personal**. On restart it checks
+the existing list, HTTP backend and proxy selection without adding duplicates.
+A mismatch stops startup. Use a fresh project for a different list or port.
+
+Verify the expected pages and pause state in the UI. Recheck Desktop and
+the port, review the interval and allowance, then resume only the intended
+watches and release the global pause. Each launch restores the global pause.
+The Compose process restricts Python socket connections to the selected
+listener, which also prevents ordinary outbound notification connections.
+Keep other egress blocked on the trusted host. The process guard cannot
+isolate native code or prevent another program taking over a stopped port.
+Later scheduled checks run independently of Desktop and the ownership marker.
+Stop the monitor before changing the grant or restarting the listener.
 
 ## Native changedetection.io
 
@@ -490,7 +531,7 @@ the comparisons. Adding, removing or replacing a URL needs a new directory.
 
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183 tests.test_change_monitor193 tests.test_monitor196`
+`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183 tests.test_change_monitor193 tests.test_monitor196 tests.test_monitor199`
 checks file contents, permissions, refusal of unsafe destinations and CLI
 preparation against a live loopback personal listener. The Crawl4AI tests
 exercise an actual HTTPX CONNECT refusal on loopback, use synthetic responses
@@ -528,3 +569,11 @@ personal listener. A local fixture supplied the upstream address and handled
 requests without forwarding. Both requests returned 200 and `down` removed
 the container. Scheduled checks, notifications and external pages were
 outside this test.
+
+For the prepared-watch flow, the loopback-only ARM64 guest ran the CLI
+against the Desktop HTTP fixture and two synthetic HTTPS pages. Two
+successive Compose launches of 0.71.3 with the same datastore returned
+exactly two watches via the local API, each paused and bound to
+`workbench-personal` with `html_requests`. The global pause remained on
+and the server observed only the two CLI marker checks. No scheduled
+fetch, notification or external network access was tested in that run.

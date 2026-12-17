@@ -11,7 +11,7 @@ from ctypes import wintypes as w
 import sys
 import time
 
-from .system_proxy import ProxyError, Snapshot, Windows
+from .system_proxy import ProxyError, Snapshot, Windows, pending_peer
 
 
 _SETTINGS = r'Software\Microsoft\Windows\CurrentVersion\Internet Settings'
@@ -48,8 +48,12 @@ def _decode(name, value):
     return text[:-1]
 
 
-def _views(tx) -> tuple[Snapshot, bool]:
-    """Read the guarded snapshot and flag a manual proxy mismatch with WinINet."""
+def _active(fields):
+    return fields.get('ProxyServer') if fields.get('ProxyEnable') else None
+
+
+def _views(tx) -> tuple[Snapshot, str | None]:
+    """Read the guarded registry snapshot and WinINet's active manual route."""
     fields = {}
     for name in _OWNED:
         raw = tx.read(name)
@@ -63,9 +67,9 @@ def _views(tx) -> tuple[Snapshot, bool]:
     detect = bool(flags & 8) or (auto is not None and _decode('AutoDetect', auto) == 1)
     state = Snapshot(tx.scope, fields, tx.managed(), pac, detect, any(tx.has(name) for name in _AUTH))
     enabled = bool(flags & 2)
-    mismatch = not (pac or detect) and (
-        enabled != bool(fields.get('ProxyEnable')) or (enabled and server != fields.get('ProxyServer')))
-    return state, mismatch
+    if enabled and not (pac or detect):
+        _require(type(server) is str and server)
+    return state, server if enabled else None
 
 
 def _supported(state):
@@ -83,6 +87,13 @@ class Operations:
     watch_required = True
 
     def read(self) -> Snapshot:
+        state, _ = self._read()
+        return state
+
+    def read_for_restore(self, before, port):
+        return self._read((before, Windows.target(port)))
+
+    def _read(self, recovery=None):
         try:
             native = _Native()
             previous = None
@@ -93,41 +104,55 @@ class Operations:
                 if delay:
                     time.sleep(delay)
                 with native.transaction(write=False) as tx:
-                    state, mismatch = _views(tx)
-                _require(previous is None or state == previous)
-                if not mismatch:
-                    return state
+                    state, active = _views(tx)
+                _require(previous is None or state == previous[0])
+                if state.pac or state.auto_detect or active == _active(state.fields):
+                    return state, False
                 _require(_supported(state))
-                previous = state
+                _require(previous is None or active == previous[1])
+                previous = state, active
+            if recovery is not None and active == _active(pending_peer(state.fields, *recovery)):
+                return state, True
             raise ProxyError('read_failed')
         except Exception:
             raise ProxyError('read_failed') from None
 
-    def compare_exchange(self, expected: Snapshot, replacement: dict) -> bool:
+    def compare_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None) -> bool:
         try:
             if not _supported(expected):
                 return False
             Windows.validate(expected.fields)
             Windows.validate(replacement)
             before, after = expected.fields.copy(), replacement.copy()
-            if not (_loopback_target(before) or _loopback_target(after)):
-                return False
-            native = _Native()
-            with native.transaction(write=True) as tx:
-                current, mismatch = _views(tx)
-                _require(not mismatch)
-                if (not _supported(current) or current.scope != expected.scope
-                        or current.fields != before):
+            if pending_port is None:
+                if not (_loopback_target(before) or _loopback_target(after)):
                     return False
-                if before == after:
+                peer = before
+            else:
+                peer = pending_peer(before, after, Windows.target(pending_port))
+                _require(_active(peer) != _active(before))
+            native = _Native()
+            with native.transaction(write=before != after) as tx:
+                current, active = _views(tx)
+                if not _supported(current) or current.scope != expected.scope or current.fields != before:
+                    return False
+                _require(active == _active(peer))
+                if before != after:
+                    for name in _OWNED:
+                        if name not in after:
+                            if name in before:
+                                tx.delete(name)
+                        elif name not in before or before[name] != after[name]:
+                            tx.set(name, after[name])
+                    # WinINet is outside the registry transaction. A new
+                    # route or policy while staging must abort the commit.
+                    staged, live = _views(tx)
+                    if staged != Snapshot(expected.scope, after, False, False, False, False) or live != active:
+                        return False
+                    tx.commit()
+                elif pending_port is None:
                     return True
-                for name in _OWNED:
-                    if name not in after:
-                        if name in before:
-                            tx.delete(name)
-                    elif name not in before or before[name] != after[name]:
-                        tx.set(name, after[name])
-                tx.commit()
+                # A crash during restore can leave only notification pending.
             # Returning False after commit would discard Switch's recovery
             # journal. A missed notification or an uncertain result must raise.
             native.notify()

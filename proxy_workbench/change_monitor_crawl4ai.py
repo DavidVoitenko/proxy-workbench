@@ -114,6 +114,33 @@ def _fingerprint(body, engine):
     return run.stdout[:-1].decode('ascii')
 
 
+def validate_pages(urls, owner, marker):
+    try:
+        hosts = {owned_chain._host(page) for page in urls}
+        if len(hosts) != 1 or len(set(urls)) != len(urls) or any('?' in page for page in urls) or marker is None:
+            raise ValueError
+        host = hosts.pop()
+        browser_check.validate_ownership(host, owner, marker)
+    except (ValueError, TypeError):
+        raise MonitorError('owned_page_required') from None
+    return host
+
+
+def checked_html(route, page, marker, *, delay):
+    if delay:
+        time.sleep(1)
+    route.ready()
+    try:
+        body = asyncio.run(_page(page, route.url))
+    except MonitorError:
+        raise
+    except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
+        raise MonitorError('fetch_failed') from None
+    route.verify()
+    _verify(body, marker)
+    return body
+
+
 def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='crawl4ai', state_dir=None,
             desktop=None, also_pages=(), compose_worker=None):
     if (engine not in _IMAGES or (state_dir is not None and baseline is not None)
@@ -125,29 +152,11 @@ def monitor(url, *, port=None, confirmed, owner, marker, baseline=None, engine='
     if baseline is not None and (not isinstance(baseline, str) or not re.fullmatch('[a-f0-9]{64}', baseline)):
         raise MonitorError('invalid_baseline')
     urls = (url, *also_pages)
-    try:
-        hosts = {owned_chain._host(page) for page in urls}
-        if len(hosts) != 1 or len(set(urls)) != len(urls) or any('?' in page for page in urls) or marker is None:
-            raise ValueError
-        host = hosts.pop()
-        browser_check.validate_ownership(host, owner, marker)
-    except (ValueError, TypeError):
-        raise MonitorError('owned_page_required') from None
-
+    host = validate_pages(urls, owner, marker)
     route = _Route(port, confirmed, desktop, owner)
 
     def check(page):
-        if page != url:
-            time.sleep(1)
-        route.ready()
-        try:
-            body = asyncio.run(_page(page, route.url))
-        except MonitorError:
-            raise
-        except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError):
-            raise MonitorError('fetch_failed') from None
-        route.verify()
-        _verify(body, marker)
+        body = checked_html(route, page, marker, delay=page != url)
         digest = convert(body) if convert else _fingerprint(body, engine)
         route.verify()
         return digest

@@ -2,10 +2,9 @@
 
 A gallery entry is a small JSON file (``examples/gallery/<id>.json``) that wraps one
 :class:`profiles.ProfileSpec` together with what a reviewer needs to judge it.  The
-gallery owns no network, no clock-dependent data and no database of its own: the
-only thing it ever writes is a *new* file, and only after the content has passed
-the strict schema and a round trip through the real ``profiles.import_profile`` in
-a throw-away synthetic database.
+gallery owns no network or database of its own. File exports create new files.
+Only confirmed installs and updates write profiles into the selected database
+after validation and a round trip in a throw-away synthetic database.
 
 Two classes of entries are kept apart on purpose:
 
@@ -43,7 +42,7 @@ Integration interface (stable)
 ``apply_install(db_path, source, *, confirm_sha256, on_conflict) -> dict``
                                          one locked transaction, rolled back on any error.
 ``write_new_file(path, payload) -> Path`` exclusive create, never overwrites.
-CLI: ``python -m proxy_workbench.profile_gallery check|build|export|install ...``.
+CLI: ``python -m proxy_workbench.profile_gallery check|build|export|install|sync ...``.
 Errors are :class:`GalleryError` with a ``code`` (``E_GALLERY_*``).
 """
 from __future__ import annotations
@@ -827,13 +826,30 @@ def apply_install(db_path: Any, source: InstallSource, *, confirm_sha256: str,
     return plan
 
 
-def _write_install(conn, entry, on_conflict, catalog=None, *, before_commit=None):
+def _sync_decision(store, entry, update):
+    if update is None:
+        return _install_decision(store, entry, 'fail')
+    previous, expected = update
+    if previous.name != entry.name or previous.entry_class != entry.entry_class:
+        raise _fail(E_GALLERY_SHADOW, 'изменилось имя или класс записи галереи')
+    _, existing = _install_decision(store, previous, 'reuse')
+    if (existing is None or existing.row_id != expected
+            or existing.spec.as_dict() != previous.spec.as_dict()):
+        raise _fail(E_GALLERY_SHADOW, 'профиль или его ревизия не совпадают с прежней записью')
+    return ('reuse' if existing.digest == entry.digest else 'update'), existing
+
+
+def _write_install(conn, entry, on_conflict, catalog=None, *, before_commit=None, update=None):
     """Check for conflicts and verify the inserted row under one write lock."""
     store = _HeldStore(conn)
     conn.execute('BEGIN IMMEDIATE')
     try:
-        action, _ = _install_decision(store, entry, on_conflict)
-        ref = install(store, entry, on_conflict=on_conflict, catalog=catalog)
+        if update is None:
+            action, _ = _install_decision(store, entry, on_conflict)
+            ref = install(store, entry, on_conflict=on_conflict, catalog=catalog)
+        else:
+            action, existing = _sync_decision(store, entry, update)
+            ref = store.update(existing.profile_id, entry.spec, base_revision=existing.revision)
         record = store.get(ref.profile_id, ref.revision)
         if (record.name != entry.name or record.digest != entry.digest
                 or record.spec.as_dict() != entry.spec.as_dict() or record.archived):
@@ -846,6 +862,55 @@ def _write_install(conn, entry, on_conflict, catalog=None, *, before_commit=None
             conn.execute('ROLLBACK')
         raise
     return action, record, ref
+
+
+def _sync(args) -> dict[str, Any]:
+    """Bind the plan to both Git commits, the profile revision and the database."""
+    from .gallery_git import LocalGallery, RepositoryError
+
+    if (args.update is None) != (args.from_commit is None):
+        raise _fail(E_GALLERY_SCHEMA, 'для обновления нужны вместе --update и --from-commit')
+    try:
+        repo = LocalGallery(args.repository, args.approved_commit)
+        raw, old = repo.read(args.entry, args.from_commit)
+    except (OSError, RepositoryError) as exc:
+        raise _fail('E_GALLERY_REPOSITORY', str(exc)) from exc
+
+    path = Path('examples/gallery') / (args.entry + '.json')
+
+    def parse(data):
+        entry = validate_entry(_parse_entry_bytes(data, path.name), where=path.name)
+        if entry.entry_id != args.entry:
+            raise _fail(E_GALLERY_SCHEMA, 'ID записи не совпадает с именем файла')
+        return entry
+
+    source = InstallSource(path, hashlib.sha256(raw).hexdigest(), parse(raw))
+    update = (parse(old), args.update) if old is not None else None
+    database = _workbench_db(args.db).resolve()
+    plan = _plan_dict(source, database, 'fail' if update is None else 'update')
+    plan.update(approved_commit=args.approved_commit, from_commit=args.from_commit)
+    with contextlib.closing(db.connect(database, read_only=True)) as conn:
+        action, existing = _sync_decision(profiles.ProfileStore(conn), source.entry, update)
+    plan['action'] = action
+    if existing is not None:
+        plan['existing'] = {**existing.ref.as_dict(), 'digest': existing.digest,
+                            'is_default': existing.is_default}
+    plan['profile']['config'] = source.entry.spec.as_dict()
+    plan['confirm_sha256'] = hashlib.sha256(_dumps(plan).encode()).hexdigest()
+    if args.confirm is None:
+        return plan
+    if args.confirm.lower() != plan['confirm_sha256']:
+        raise _fail(E_GALLERY_CONFIRM, 'план отличается от подтверждённого, проверьте его заново')
+    try:
+        with contextlib.closing(db.connect(database)) as conn:
+            conn.execute(f'PRAGMA busy_timeout={int(INSTALL_BUSY_TIMEOUT_MS)}')
+            action, record, ref = _write_install(
+                conn, source.entry, 'fail', update=update, before_commit=repo.check_main)
+    except RepositoryError as exc:
+        raise _fail('E_GALLERY_REPOSITORY', str(exc)) from exc
+    plan.update(applied=action != 'reuse', action=action,
+                result={**ref.as_dict(), 'name': record.name, 'digest': record.digest})
+    return plan
 
 
 @contextlib.contextmanager
@@ -1131,6 +1196,15 @@ def _parser() -> argparse.ArgumentParser:
     setup.add_argument('--confirm-sha256', metavar='SHA256', dest='confirm',
                        help='записать: sha256 файла из плана; без флага база не меняется')
     setup.add_argument('--json', action='store_true', help='машиночитаемый план или итог')
+    sync = sub.add_parser('sync', help='установить или обновить профиль из одобренной локальной main')
+    sync.add_argument('entry', help='ID записи галереи')
+    sync.add_argument('--repository', required=True, help='корень локального клона галереи')
+    sync.add_argument('--approved-commit', required=True, help='полный SHA одобренного коммита main')
+    sync.add_argument('--db', required=True, help='существующая база или папка данных Workbench')
+    sync.add_argument('--update', metavar='ID@REV', help='ID и ревизия ранее установленного профиля')
+    sync.add_argument('--from-commit', help='полный SHA ранее установленного коммита')
+    sync.add_argument('--confirm-sha256', dest='confirm', help='для записи укажите confirm_sha256 из плана')
+    sync.add_argument('--json', action='store_true', help='машиночитаемый план или итог')
     return parser
 
 
@@ -1170,6 +1244,22 @@ def main(argv: list[str] | None = None) -> int:
             roundtrip(entry)
             written = write_new_file(args.out, entry.as_dict())
             print(f'записан {written} [{entry.entry_class}] {entry.digest[:12]}')
+            return 0
+        if args.command == 'sync':
+            plan = _sync(args)
+            if args.json:
+                print(_dumps(plan), end='')
+            else:
+                print(f"{plan['action']} {plan['profile']['name']!r} — {plan['db']}")
+                print(f"main {plan['approved_commit']}, SHA-256 файла {plan['entry']['sha256']}")
+                if plan['result']:
+                    ref = plan['result']
+                    print(f"Профиль {ref['profile_id']}@{ref['profile_revision']}")
+                else:
+                    if plan['existing']:
+                        print(f"Текущий профиль {args.update}, по умолчанию {plan['existing']['is_default']}")
+                    print(_dumps(plan['profile']['config']), end='')
+                    print(f"Для записи повторите команду с --confirm-sha256 {plan['confirm_sha256']}")
             return 0
         if args.command == 'install':
             on_conflict = 'reuse' if args.reuse else 'fail'

@@ -13,6 +13,7 @@ services:
       - /tmp:rw,nosuid,nodev,size=128m
     environment:
       HOME: /tmp
+      MONITOR_WATCH_SHA256: "${MONITOR_WATCH_SHA256:-}"
       ENABLE_NO_PROXY_OPTION: "false"
       HTTP_PROXY: ""
       HTTPS_PROXY: ""
@@ -60,14 +61,53 @@ services:
       - python
       - -c
       - |
+        import hashlib, json, os, sys
         from pathlib import Path
+        from urllib.parse import urlsplit
         import changedetectionio
         from changedetectionio.store import ChangeDetectionStore
-        if not Path('/datastore/changedetection.json').exists():
-            ChangeDetectionStore(datastore_path='/datastore', include_default_watches=False,
-                                 version_tag=changedetectionio.__version__)
-            if not Path('/datastore/changedetection.json').is_file():
+
+        root = Path('/datastore')
+        fresh = not (root / 'changedetection.json').exists()
+        seed = root / 'workbench-pages.json'
+        digest = os.environ.get('MONITOR_WATCH_SHA256')
+        if digest or seed.exists():
+            raw = seed.read_bytes()
+            proxies = (root / 'proxies.json').read_bytes()
+            if hashlib.sha256(proxies + raw).hexdigest() != digest:
+                raise SystemExit('Workbench setup changed')
+            pages = json.loads(raw)
+            key = 'workbench-personal'
+            endpoint = urlsplit(json.loads(proxies)[key]['url'])
+            if endpoint.scheme != 'http' or endpoint.hostname != '127.0.0.1' or not endpoint.port:
+                raise SystemExit('Personal listener required')
+
+            # Restrict outbound Python socket connections even if a watch loses its proxy.
+            def require_listener(event, args):
+                if event == 'socket.connect' and args[1] != ('127.0.0.1', endpoint.port):
+                    raise PermissionError('Personal listener required')
+            sys.addaudithook(require_listener)
+
+        def load():
+            return ChangeDetectionStore(datastore_path='/datastore', include_default_watches=False,
+                                        version_tag=changedetectionio.__version__)
+        if fresh or digest:
+            store = load()
+            if not (root / 'changedetection.json').is_file():
                 raise SystemExit('Empty datastore initialization failed')
+        if digest:
+            if fresh:
+                for url in pages:
+                    if not store.add_watch(url=url, extras=dict(proxy=key, fetch_backend='html_requests', paused=True)):
+                        raise SystemExit('Watch initialization failed')
+                store = load()
+            watches = store.data['watching']
+            if (store.proxy_list != json.loads(proxies)
+                    or sorted(w['url'] for w in watches.values()) != sorted(pages)
+                    or any(w.get('proxy') != key or store.get_preferred_proxy_for_watch(uid) != key
+                           or w.get('fetch_backend') != 'html_requests' or (fresh and w.get('paused') is not True)
+                           for uid, w in watches.items())):
+                raise SystemExit('Workbench watch settings changed')
         changedetectionio.main()
       - -d
       - /datastore

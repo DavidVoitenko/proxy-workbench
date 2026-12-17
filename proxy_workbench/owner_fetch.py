@@ -39,6 +39,12 @@ _WINDOW = 1800
 _LISTENER_PAUSE = 900
 
 
+class _PendingPair(NamedTuple):
+    expires: float
+    nonce: str
+    digest: str
+
+
 class _Receipt(NamedTuple):
     expires: float
     scope: bytes
@@ -203,9 +209,11 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
         response = await transfer.send(client, target, signer, deadline)
         try:
             status = response.status_code
+            paired = transfer.capture is not None and transfer.capture.paired
+            if on_pause is not None and (status in (429, 503) or paired and any(
+                    name in response.headers for name in sourcedesk.RETRY_AFTER_HEADERS)):
+                on_pause(response.headers)
             if not 200 <= status < 300:
-                if status in (429, 503) and on_pause is not None:
-                    on_pause(response.headers)
                 return dict(status=status, headers={}, body_base64='', bytes=0)
             fields = response.headers
             if fields.get('content-encoding', 'identity').strip().lower() != 'identity':
@@ -311,10 +319,14 @@ class OwnerFetch:
                    presets=os.environ.get('PROXY_WORKBENCH_FETCH_PRESETS'),
                    allow_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_FEEDBACK') == '1',
                    allow_exit_tag=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_TAG') == '1',
-                   allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1')
+                   allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
+                   compare_group=os.environ.get('PROXY_WORKBENCH_FETCH_COMPARE_GROUP'))
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
-                 allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False):
+                 allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
+                 compare_group=None):
+        self._compare_group = compare_group
+        self._pending_pair = None
         self._data = data
         self._presets = _presets(presets)
         self._memory_key = os.urandom(32) if data is None and allow_har is True else None
@@ -351,13 +363,22 @@ class OwnerFetch:
         except (OSError, ValueError):
             raise OwnerFetchError('pause_unavailable') from None
 
-    def _capture(self, *scope):
+    def _capture(self, *scope, paired=False):
         try:
             key = self._memory_key if self._data is None else owner_fetch_pause.comparison_key(self._data)
         except (ValueError, OSError):
             raise OwnerFetchError('har_unavailable') from None
         raw = json.dumps(scope, separators=(',', ':')).encode('ascii')
-        return owner_fetch_har.Capture(hmac.digest(key, raw, 'sha256').hex())
+        return owner_fetch_har.Capture(hmac.digest(key, raw, 'sha256').hex(), paired=paired)
+
+    def _pair_nonce(self, body):
+        if 'repeat_scope' not in body:
+            return os.urandom(16).hex()
+        pending = self._pending_pair
+        if (pending is None or time.monotonic() >= pending.expires
+                or not hmac.compare_digest(pending.digest, body['repeat_digest'])):
+            raise OwnerFetchError('scope_refused')
+        return pending.nonce
 
     def _check_pause(self, origin, groups):
         until = self._deadline(origin)
@@ -379,6 +400,7 @@ class OwnerFetch:
             raise OwnerFetchError('service_pause', retry_after=math.ceil(remaining))
 
     def _pause(self, origin, headers):
+        self._pending_pair = None
         now = time.time()
         until = sourcedesk.retry_after_from_response(headers, now=now)
         until = max(now + 60, until or 0)
@@ -475,7 +497,7 @@ class OwnerFetch:
             return self._feedback(body)
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
-                'request_receipt', 'repeat_scope'}
+                'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -495,6 +517,17 @@ class OwnerFetch:
             raise OwnerFetchError('invalid_request')
         if record_har and (retries or include_exit_ip or receipt):
             raise OwnerFetchError('invalid_request')
+        paired = 'compare_group' in body
+        second = paired and 'repeat_scope' in body
+        if paired:
+            other = body['compare_group']
+            if not record_har or 'preset' not in body or type(other) is not str or not _GROUP.fullmatch(other):
+                raise OwnerFetchError('invalid_request')
+            if other != self._compare_group or other == self._group:
+                raise OwnerFetchError('scope_refused')
+        if second != ('repeat_digest' in body) or (second and (
+                type(body['repeat_digest']) is not str or not re.fullmatch('[a-f0-9]{64}', body['repeat_digest']))):
+            raise OwnerFetchError('invalid_request')
         preset_name = body.get('preset')
         preset = self._presets.get(preset_name)
         if ((preset_name is not None and preset is None)
@@ -511,17 +544,21 @@ class OwnerFetch:
             self._check_pause(origin, groups)
             manager = groups()
             country = body.get('country')
-            bound = manager.fetch_binding(group, country=country)
-            if bound.host != '127.0.0.1' or bound.group_id != group:
-                raise OwnerFetchError('group_changed')
+            requested = (group, other) if paired else (group,)
+            bindings = [manager.fetch_binding(g, country=country) for g in requested]
+            for expected, listener in zip(requested, bindings):
+                if listener.host != '127.0.0.1' or listener.group_id != expected:
+                    raise OwnerFetchError('group_changed')
+            bound = bindings[-1] if second else bindings[0]
             route = _route(origin, bound) if self._allow_feedback else None
-            if route in self._listener_pauses:
-                delay = self._listener_pauses[route] - time.monotonic()
+            if self._listener_pauses:
+                until = max(self._listener_pauses.get(_route(origin, b), 0) for b in bindings)
+                delay = until - time.monotonic()
                 if delay > 0:
                     raise OwnerFetchError('service_pause', retry_after=math.ceil(delay))
 
             def current():
-                return manager.verify_listener_binding(bound)
+                return all(manager.verify_listener_binding(b) for b in bindings)
 
             retry_after = None
 
@@ -544,7 +581,13 @@ class OwnerFetch:
             signer = web_bot_auth.Signer(web_bot_keys.load(key), agent=agent, origin=origin)
             capture = None
             if record_har:
-                capture = self._capture(target, group, country, agent, signer._id, preset_name, preset)
+                scope = (target, group, country, agent, signer._id, preset_name, preset)
+                if paired:
+                    if any(_route(origin, b) is None for b in bindings) or bindings[0].port == bindings[1].port:
+                        raise OwnerFetchError('group_changed')
+                    nonce = self._pair_nonce(body)
+                    scope += (other, bindings[0].route_binding, bindings[1].route_binding, nonce)
+                capture = self._capture(*scope, paired=paired)
                 # Compare the approved request before opening a tunnel. Never derive it from a HAR.
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
                     raise OwnerFetchError('scope_refused')
@@ -552,6 +595,9 @@ class OwnerFetch:
             if receipt and self._allow_exit_tag and route is not None:
                 tag_exit = partial(self._tag_exit, route)
 
+            # A second leg must be the next transfer. Consume before the first
+            # connection attempt, even if it fails or the listener changes.
+            self._pending_pair = None
             try:
                 result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
                                include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
@@ -571,7 +617,12 @@ class OwnerFetch:
             if receipt and retry_after is None:
                 token = self._receipt(target, group, route, result['status'], result.get('exit_tag'))
                 result = dict(result, receipt=token)
-            return (capture.document() if capture is not None else result), retry_after
+            if capture is not None:
+                result = capture.document()
+                if paired and not second and retry_after is None and 200 <= capture.status < 300:
+                    self._pending_pair = _PendingPair(time.monotonic() + 120, nonce,
+                                                      owner_fetch_har.recording_digest(result))
+            return result, retry_after
         except group_ports.GroupPortError:
             raise OwnerFetchError('group_unavailable') from None
         except (web_bot_auth.AuthError, web_bot_keys.KeyErrorWBA):

@@ -87,6 +87,49 @@ class BatchDesktop(unittest.TestCase):
         self.assertEqual((response.status_code, response.json()['code']), (409, 'job_unavailable'))
 
     @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'optional Chrome check')
+    def test_diagnosis_opens_original_row_beyond_page(self):
+        from playwright.sync_api import expect
+        from tests.test_inspection_browser import chrome
+
+        self.journal(26)
+        self.fill([saved._OK] * 25 + [saved._DOWN], offsets=list(reversed(range(26))))
+        self.direct(200, 35)
+        page = chrome(self, 'results')
+        page.locator('#open-local-failures').click()
+        dialog = page.locator('#local-failures-dialog')
+        dialog.locator('[data-reason="blocked"]').click()
+        compare = dialog.locator('#compare-local-job')
+        compare.click()
+        detail = dialog.locator('#local-attempt-detail')
+        cause = detail.locator('[data-diagnosis="path"]')
+        expect(cause).to_contain_text('Row in job 26')
+        cause.get_by_role('button', name='Check recovery').click()
+        expect(detail).to_contain_text('Row 26 · Saved checks on this path')
+        expect(detail).to_contain_text('Comparable')
+        detail.get_by_role('button', name='Close', exact=True).click()
+        expect(compare).to_be_focused()
+        # A second control for a job must invalidate the inference.
+        self.direct(503, 35)
+        compare.click()
+        expect(detail.locator('[data-diagnosis="unknown"]')).to_be_visible()
+        expect(detail.locator('[data-recovery]')).to_have_count(0)
+
+    @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'optional Chrome check')
+    def test_diagnosis_identifies_target_without_suggesting_a_failed_proxy(self):
+        from playwright.sync_api import expect
+        from tests.test_inspection_browser import chrome
+
+        self.journal()
+        self.fill([(503, 200, 200)] * 3)
+        self.direct(503)
+        page = chrome(self, 'results')
+        page.locator('#open-local-failures').click()
+        page.locator('#compare-local-job').click()
+        detail = page.locator('#local-attempt-detail')
+        expect(detail.locator('[data-diagnosis="target"]')).to_contain_text('Service 1 · HTTP 503')
+        expect(detail.locator('[data-recovery]')).to_have_count(0)
+
+    @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'optional Chrome check')
     def test_click_from_empty_filter_and_leave_detail(self):
         from playwright.sync_api import expect
         from tests.test_inspection_browser import chrome

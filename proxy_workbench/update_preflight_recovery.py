@@ -97,11 +97,13 @@ def _snapshot(path, expected_schema):
         return raw
 
 
-def _seal(files, pointer, password):
+def _seal(files, pointer, password, *, previous_gui=None):
     # The authenticated payload has a bounded JSON index and a fixed file
     # order. No archive member can supply a destination path.
-    index = json.dumps({'previous': check.PRODUCT_VERSION, 'pointer': pointer,
-                        'sizes': {k: len(v) for k, v in files.items()}}, separators=(',', ':')).encode()
+    fields = {'previous': check.PRODUCT_VERSION, 'pointer': pointer, 'sizes': {k: len(v) for k, v in files.items()}}
+    if previous_gui is not None:
+        fields['previous_gui_sha256'] = previous_gui
+    index = json.dumps(fields, separators=(',', ':')).encode()
     if len(index) > check.MAX_MANIFEST:
         raise Refusal('too_large')
     payload = b''.join([len(index).to_bytes(4, 'big'), index, *(files[k] for k in _LIMITS if k in files)])
@@ -110,7 +112,7 @@ def _seal(files, pointer, password):
     return header + nonce + file_vault._cipher(password, salt).encrypt(nonce, payload, header)
 
 
-def _open(raw, password, publisher_key, *, rehearse=False, expected_pointer=None):
+def _open(raw, password, publisher_key, *, rehearse=False, expected_pointer=None, running_gui=None):
     header = raw[:_HEADER]
     nonce = raw[_HEADER:_HEADER + file_vault.NONCE]
     if not header.startswith(_MAGIC) or len(nonce) != file_vault.NONCE:
@@ -124,12 +126,20 @@ def _open(raw, password, publisher_key, *, rehearse=False, expected_pointer=None
     if offset > 4 + check.MAX_MANIFEST or offset > len(payload):
         raise Refusal('invalid_recovery')
     index = records.strict_json_loads(payload[4:offset], limit=check.MAX_MANIFEST, error_code='invalid_recovery')
-    if (not isinstance(index, dict) or set(index) != {'previous', 'pointer', 'sizes'}
+    required = {'previous', 'pointer', 'sizes'}
+    if (not isinstance(index, dict) or set(index) not in (required, required | {'previous_gui_sha256'})
             or not isinstance(index['sizes'], dict) or not set(index['sizes']) <= _LIMITS.keys()
             or db.DB_FILENAME not in index['sizes']):
         raise Refusal('invalid_recovery')
     if expected_pointer is not None and index['pointer'] != expected_pointer:
         raise Refusal('invalid_recovery')
+    # A local receipt can be edited. Check the original GUI identity inside
+    # the encrypted point too. Legacy points and CLI restores have no GUI pin.
+    if 'previous_gui_sha256' in index:
+        previous_gui = index['previous_gui_sha256']
+        if (not isinstance(previous_gui, str) or not re.fullmatch('[0-9a-f]{64}', previous_gui)
+                or (running_gui is not None and previous_gui != running_gui)):
+            raise Refusal('invalid_recovery')
     previous = index['previous']
     if not rehearse and previous != check.PRODUCT_VERSION:
         raise Refusal('previous_version_required')

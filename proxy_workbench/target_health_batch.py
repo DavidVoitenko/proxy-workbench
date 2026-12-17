@@ -4,7 +4,7 @@ import re
 import time
 
 from . import db, http_outcomes, local_failures, target_health as health, target_health_history as history
-from . import target_health_connectivity as connectivity
+from . import target_health_connectivity as connectivity, target_health_diagnosis
 from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, snapshot_network
 
 
@@ -131,7 +131,9 @@ class _Window:
         if host is None:
             raise ValueError
         signals, paired = _signals(row, reports, pair, config['targets'])
-        if self.peers and not self.blocker and paired in ('device_network', 'passed'):
+        if not self.peers and not self.blocker and target_health_diagnosis.row_conflict(row, config['targets']):
+            self.blocker = 'summary_conflict'
+        if not self.blocker and paired in ('device_network', 'passed'):
             expected = 'passed' if paired == 'passed' else 'connection'
             if set(signals) == {expected}:
                 self.blocker = connectivity.blocker(row, pair['control'], paired == 'passed', config['targets'])
@@ -242,6 +244,7 @@ def review(conn, scope, config, now):
     hosts = {health._comparison_host(t['url']) for t in targets}
     windows = deque(maxlen=_MAX_WINDOWS)
     findings = Counter()
+    diagnosis = target_health_diagnosis.Diagnosis()
     origin = window = None
     total = unavailable = untimed = 0
 
@@ -250,6 +253,7 @@ def review(conn, scope, config, now):
         summary = window.result(origin, hosts, config['attempts'], untimed)
         unavailable += window.counts[0]['unavailable']
         findings[summary['finding']] += 1
+        diagnosis.batch(summary, window.blocker)
         windows.append(summary)
 
     for position, seq, at, start in _ordered(conn, scope['job_id'], now):
@@ -270,6 +274,7 @@ def review(conn, scope, config, now):
         finish()
     return dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
                 target_hosts=len(hosts - {None}), window_seconds=TARGET_OUTAGE_WINDOW_S,
+                diagnosis=diagnosis.result(untimed=untimed),
                 findings=findings, omitted_windows=sum(findings.values()) - len(windows), windows=list(windows))
 
 

@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** After an interrupted Windows setup, [verify the saved copy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation) of the previous app before launching it. When [system proxy recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md#if-the-session-was-interrupted) finds other changes, keep the journal and review those settings first.
+
 **Source checkout.** In [version notifications](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-platform-signature-before-saving-a-download), confirm a download and the operating system signature check together. Opening the installer still needs approval.
 
 **Source checkout.** To update [signed sources and checks together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#update-both-bundles-together), preview the pair and confirm its digest offline.
@@ -65,6 +67,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** Under **Results → Local check failures**, choose [Compare the whole job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#read-the-overall-diagnosis). If one path failed, open its recovery history directly. During a [Scrapoxy update](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list), review new records and selected password changes together.
 
 **Source checkout.** [Check IPv4 and IPv6 together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-both-families-in-desktop) for the same HTTPS name. For a VPN comparison, choose an [independent WebRTC file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#use-an-updating-webrtc-file). Missing measurements leave the report incomplete.
 
@@ -163,6 +167,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** For a compatible Android client, check the Clash invitation before [downloading the private YAML file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#schedule-exit-updates-in-mihomo). Revocation stops downloads. Remove the profile and cached exits on the device too. On Mac you can [test a client and server together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) with temporary local credentials.
+
 **Source checkout.** [Replace a personal port with a password-protected VPN port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-devices.md#open-a-password-protected-personal-port) after reviewing the connections that will close. A [Linux home gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#use-a-dedicated-home-gateway) requires an isolated wired segment, a local administrator console and a dedicated machine. Its guard can disconnect every user.
 
 **Source checkout.** [Windows can resume the same personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) on an approved network after wake. A reported sign-in portal requires manual confirmation. On Linux, [startup protection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#enable-the-guard-at-boot) can interrupt all network access. Enable it only with access to a local console.
@@ -252,6 +258,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** You can [compare one owned page through two groups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-two-approved-groups) or [prepare paused watches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#prepare-paused-watches) for up to five pages. Review each route, limit and monitoring interval before enabling scheduled requests.
+
 **Source checkout.** [Allow a private search over MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#let-an-agent-check-its-own-collection) only for the chosen collection, profile, countries and traffic limits. For [Crawlee](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#verify-live-desktop-accounting-on-loopback), assign levels to your own ports and check each device allowance.
 
 **Source checkout.** Install the [Python and JavaScript Crawlee adapters](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#install-the-local-packages). To [choose among free, owned and paid routes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md#use-a-native-crawlee-configuration), approve each listener and set a byte ceiling for paid access. To watch a page you control, use [Docker Compose](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-converters-with-docker-compose).
@@ -317,6 +325,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** Use a separate local Git repository to [share aggregate reports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#publish-reports-to-a-local-git-reader). To [install or update a community profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/profile-gallery.md#local-sync), obtain the approved commit from the moderator.
 
 **Source checkout.** To [serve an approved profile to one router](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#serve-one-router-over-https), use a private HTTPS address and name the router's IP. Keep the URL file private. The host needs current checks. Windows requires [owner-only TLS files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#windows-setup).
 

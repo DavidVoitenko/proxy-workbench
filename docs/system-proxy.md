@@ -84,9 +84,22 @@ contents. It can contain the previous manual proxy host and port.
 - On Windows, WinINet can briefly report a different manual proxy address
   or enable flag from the registry. Workbench allows up to three extra
   checks per read, reopening the registry transaction each time. It stops
-  the check if the account, proxy fields or safeguards change. A persistent
-  mismatch during recovery leaves the journal in place. No write is retried
-  while waiting for the two views to agree.
+  the check if the account, proxy fields or safeguards change. No write
+  is retried while waiting for the two views to agree.
+- A crash can occur between saving the proxy and making it active. On macOS
+  and Windows, recovery can finish that step only when one view matches
+  the original route and the other matches this session's local gateway.
+  The stored fields must match one complete set, including missing keys.
+  If only the gateway was saved, Workbench restores the original fields.
+  If the original fields were already saved but the gateway remains active,
+  Workbench asks the OS to apply or refresh them without writing them again.
+  It checks the service or account, safeguards and both views again before
+  proceeding. It retires the journal only after a normal read confirms the
+  original settings. Any other persistent mismatch needs review.
+- If an application changes the active route while Workbench prepares the
+  restore, the last check before commit can cancel it. The system can
+  still change the active route independently after that check. A failed
+  verification keeps recovery pending.
 - A different service, a conflicting user edit, unsupported settings or an
   unverified restore blocks automatic replacement. The journal remains
   available for review and prevents a new session. Check the current

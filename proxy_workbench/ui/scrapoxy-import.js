@@ -63,6 +63,20 @@
     zh: ['用文件中的密码替换所选密码', '需要重新检查所选账户。'],
     ja: ['選択したパスワードをファイルの内容で置換', '選択したアカウントの再確認が必要です。']
   };
+  const mergeLabels = {
+    en: 'Add new accounts and replace selected passwords',
+    ru: 'Добавить новые записи и заменить выбранные пароли',
+    uk: 'Додати нові записи й замінити вибрані паролі',
+    de: 'Neue Konten hinzufügen und ausgewählte Passwörter ersetzen',
+    es: 'Añadir cuentas nuevas y reemplazar las contraseñas seleccionadas',
+    fr: 'Ajouter les nouveaux comptes et remplacer les mots de passe sélectionnés',
+    pt: 'Adicionar novas contas e substituir as senhas selecionadas',
+    it: 'Aggiungi nuovi account e sostituisci le password selezionate',
+    pl: 'Dodaj nowe konta i zastąp wybrane hasła',
+    tr: 'Yeni hesapları ekle ve seçili parolaları değiştir',
+    zh: '添加新账户并替换所选密码',
+    ja: '新しいアカウントを追加して選択したパスワードを置換'
+  };
   function node(tag, name, ...children) {
     const item = document.createElement(tag);
     if (name) item.className = name;
@@ -185,18 +199,58 @@
         if (request !== current || !ticket || !approve.checked || !storage.value || save.disabled) return;
         if (!confirm(text('confirm') + '\n' + storage.selectedOptions[0].textContent + ' · ' +
             uiLabel('provider.new') + ' ' + review.new)) return;
+        await submit({action:'import', include_batch:true});
+      });
+      let selectedLines = () => [];
+      const mergeLabel = mergeLabels[lang] || mergeLabels.en;
+      const merge = button(mergeLabel, async () => {
+        if (request !== current || !ticket || !review || !approve.checked || merge.disabled) return;
+        const lines = selectedLines();
+        if (!lines.length) return;
+        const scope = {ticket, storage:storage.value, comparison:review.comparison, lines};
+        const version = revision;
+        // Freeze both import choices while verifying the exact set for confirmation.
+        merge.disabled = save.disabled = true;
+        conflicts.inert = true;
+        status.textContent = personal('working');
+        try {
+          const plan = await post({action:'review-merge', ...scope});
+          if (request !== current || version !== revision || !ticket || !review) return;
+          status.textContent = '';
+          if (!approve.checked || scope.storage !== storage.value || scope.comparison !== review.comparison ||
+              lines.join() !== selectedLines().join() || lines.join() !== plan.lines.join() ||
+              plan.new_lines.length !== review.new) return;
+          const [label, warning] = batchLabels[lang] || batchLabels.en;
+          if (!confirm([mergeLabel, storage.selectedOptions[0].textContent,
+              uiLabel('provider.new') + ' ' + review.new + ' · ' + personal('line') + ' ' + plan.new_lines.join(', '),
+              label + ' · ' + personal('line') + ' ' + lines.join(', '), warning, text('own')].join('\n'))) return;
+          await submit({action:'merge', ...plan});
+        } catch (error) {
+          if (request !== current || version !== revision || !ticket) return;
+          status.textContent = failure(error);
+          review = null;
+          approve.checked = false;
+          conflicts.replaceChildren();
+        } finally {
+          conflicts.inert = false;
+          if (request === current && ticket) update();
+        }
+      });
+      async function submit(action) {
         const receipt = ticket;
         ticket = null;
         clearTimeout(expiration);
         const destination = storage.value;
-        file.disabled = save.disabled = approve.disabled = storage.disabled = true;
+        file.disabled = merge.disabled = save.disabled = approve.disabled = storage.disabled = true;
+        conflicts.replaceChildren();
         status.textContent = personal('working');
         try {
-          const result = await post({action:'import', ticket:receipt, storage:destination,
-            comparison:review.comparison, confirm:true, include_batch:true});
-          document.dispatchEvent(new Event('pwb:personal-change'));
+          const result = await post({...action, ticket:receipt, storage:destination,
+            comparison:review.comparison, confirm:true});
+          document.dispatchEvent(new Event(result.changed ? 'pwb:provider-change' : 'pwb:personal-change'));
           if (request !== current) return;
           status.textContent = personal('added') + ' ' + result.added + ' ' + personal('skipped') + ' ' + result.skipped;
+          if (result.changed) status.textContent += ' · ' + personal('passwordsChanged') + ' ' + result.changed;
           summary.replaceChildren(hint(text('next')));
           if (result.added && result.batch) {
             summary.append(button(text('reviewBatch'), () => {
@@ -213,7 +267,7 @@
         } finally {
           if (request === current) file.disabled = false;
         }
-      });
+      }
       function failure(error) {
         const code = error?.code;
         if (code === 'ambiguous_access') return ambiguous;
@@ -227,7 +281,9 @@
       }
       function update() {
         approve.disabled = !review?.new || !review.comparison;
-        save.disabled = approve.disabled || !approve.checked;
+        save.disabled = approve.disabled || !approve.checked || conflicts.inert;
+        merge.hidden = !review?.new || !review.changed;
+        merge.disabled = merge.hidden || save.disabled || !selectedLines().length;
       }
       function showConflicts(lines, version) {
         const line = node('select');
@@ -291,7 +347,11 @@
         locate.disabled = replace.disabled = true;
         line.addEventListener('change', () => { locate.disabled = replace.disabled = !line.value; });
         conflicts.append(node('label','',node('span','',text('difference')),line), locate, replace);
-        if (lines.length < 2) return;
+        if (lines.length < 2) {
+          selectedLines = () => line.value ? [Number(line.value)] : [];
+          line.addEventListener('change', update);
+          return;
+        }
 
         const [label, notice] = batchLabels[lang] || batchLabels.en;
         const boxes = node('div', 'imp-counters'), selection = hint('');
@@ -306,6 +366,7 @@
         const all = checkbox(personal('all'));
         const choices = lines.map(n => checkbox(personal('line') + ' ' + n));
         const checked = () => lines.filter((_, i) => choices[i].checked);
+        selectedLines = checked;
         const batch = button(label, async () => {
           if (request !== current || version !== revision || !ticket || !review || batch.disabled) return;
           const numbers = checked();
@@ -344,6 +405,7 @@
           selection.textContent = t('results.selectedCount', {count:numbers.length}) +
             (numbers.length ? ' · ' + numbers.join(', ') : '');
           batch.disabled = !numbers.length;
+          update();
         });
         batch.disabled = true;
         conflicts.append(hint(notice), boxes, selection, batch);
@@ -387,7 +449,7 @@
         hint(personal('sessionEntriesAndPasswordsAreLost')));
       if (!plan.system_available) summary.append(hint(personal('systemPasswordStoreUnavailable')));
       if (!plan.file_unlocked) summary.append(hint(personal('toSaveInAnEncryptedFile')));
-      summary.append(node('label','check-label',approve,node('span','',text('own'))), save);
+      summary.append(node('label','check-label',approve,node('span','',text('own'))), save, merge);
     }
   }
 

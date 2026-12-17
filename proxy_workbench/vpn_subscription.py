@@ -68,6 +68,7 @@ REQUEST_TIMEOUT = 5.0
 UPDATE_INTERVAL_HOURS = 1
 REFRESH_KINDS = ('sing-box', 'clash', 'base64')
 
+_MIHOMO_HEADER = 'X-PWB-Mihomo-Profile'
 _PATH = re.compile(r'/sub/(pwg_[A-Za-z0-9_-]{43})')
 _TYPES = {'links': 'text/plain; charset=utf-8', 'sing-box': 'application/json',
           'clash':'application/yaml', 'base64':'text/plain; charset=us-ascii'}
@@ -94,6 +95,26 @@ def _entity_tag(token, kind, body):
     key = token.encode('ascii')
     payload = b'pwb-subscription-etag-v1\0' + kind.encode('ascii') + b'\0' + body
     return '"' + hmac.digest(key, payload, 'sha256').hex() + '"'
+
+
+def _mihomo_profile(body, origin, token, hours):
+    """Turn a validated personal Clash profile into a private, self-refreshing config."""
+    profile = json.loads(body)
+    group, = profile['proxy-groups']
+    del profile['proxies'], group['proxies']
+    group.update({'use': ['Approved'], 'empty-fallback': 'REJECT'})
+    # Without a provider-specific dialer Mihomo routes its first download
+    # through the empty group or the site's final REJECT. Never add a
+    # DIRECT exception to the device's rules. Keep caches separate by URL.
+    cache_id = hmac.digest(token.encode('ascii'), b'pwb-provider-file-v1', 'sha256').hex()
+    profile['proxy-providers'] = {'Approved': {
+        'type': 'http', 'url': origin + '/sub/' + token, 'proxy': 'DIRECT',
+        'path': f'./pwb-{cache_id}.yaml', 'interval': hours * 3600,
+        'health-check': {'enable': False},
+    }}
+    # The core can include the complete URL in a provider error message.
+    profile.update({'etag-support': True, 'log-level': 'silent', 'geo-auto-update': False})
+    return (json.dumps(profile, separators=(',', ':')) + '\n').encode('ascii')
 
 
 _TAG = re.compile(r'(?:W/)?"[\x21\x23-\x7e\x80-\xff]*"')
@@ -785,8 +806,11 @@ class Subscriptions:
         served.last_result = (event, stamp)
         if event in ('sent', 'not_modified'):
             served.last_checked_at = stamp
-            served.last_revision = served.refresh.revision
-            served.last_members = tuple(row['id'][-10:] for row in rows)
+            # A startup file contains the provider URL, not its membership.
+            # Only the provider GET can acknowledge a pending exit change.
+            if rows is not None:
+                served.last_revision = served.refresh.revision
+                served.last_members = tuple(row['id'][-10:] for row in rows)
         if event == 'sent':
             served.last_sent_at = stamp
         # Never try a second HTTP reply after committing the response.
@@ -827,6 +851,11 @@ class Subscriptions:
                     return handler._reply(429)
                 self._fail()
                 return handler._reply(404)
+            startup = handler.headers.get_all(_MIHOMO_HEADER)
+            if startup is not None and (startup != ['1'] or share is None or served.kind != 'clash'
+                                        or served.country_plan is not None):
+                self._fail()
+                return handler._reply(404)
             refresh, client = served.refresh, served.client
             report = self._refresh_reports.get(served.grant_id)
 
@@ -843,6 +872,8 @@ class Subscriptions:
 
         try:
             grant, body, rows, pending = self._profile(match.group(1), served, refresh, client)
+            if body is not None and startup:
+                body = _mihomo_profile(body, share.settings.origin, match.group(1), refresh.hours)
             tag = None if body is None else _entity_tag(match.group(1), served.kind, body)
             unchanged = tag is not None and _matches(handler.headers, tag)
             traffic = self._device_traffic(grant.grant_id)
@@ -877,7 +908,7 @@ class Subscriptions:
                                   exits=len(rows))
             event = 'not_modified' if unchanged else 'sent'
             observe((304 if unchanged else 200) if sent else None, event if sent else 'write_failed')
-            self._record(served, event if sent else 'write_failed', rows)
+            self._record(served, event if sent else 'write_failed', None if startup else rows)
             return sent
 
 
@@ -912,6 +943,7 @@ def _handler(owner):
                 if status in (429, 503):
                     self.send_header('Retry-After', str(int(FAIL_WINDOW)))
                 if content_type is not None:
+                    self.send_header('Vary', _MIHOMO_HEADER)
                     if status == 200:
                         self.send_header('Content-Type', content_type)
                     if tag is not None:

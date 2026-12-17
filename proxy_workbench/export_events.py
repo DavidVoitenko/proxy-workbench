@@ -687,6 +687,8 @@ def _parser():
     parser.add_argument('--collection', help='required collection ID for aggregate reports')
     parser.add_argument('--confirm-commit', action='store_true',
                         help='allow local Git commits of changed reports during this --archive run')
+    parser.add_argument('--publish-local', metavar='DIR',
+                        help='publish reports to a dedicated local bare Git repository (requires --confirm-commit)')
     parser.add_argument('--interval', type=int, metavar='SECONDS',
                         help='--archive refresh interval in seconds (1–86400, default 3600)')
     mode.add_argument('--inbox', action='store_true', help='read recent local summaries as JSON and exit')
@@ -702,6 +704,8 @@ def _parser():
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.publish_local is not None and (not args.publish_local.strip() or not args.confirm_commit):
+        parser.error('local report publication requires a destination and confirmed commits')
     if args.local_port or args.confirm_local is not None or args.watch_local or args.local_until is not None:
         if (not args.local_port or not (args.archive or '').strip() or args.once == args.watch_local
                 or args.collection is not None or args.confirm_commit):

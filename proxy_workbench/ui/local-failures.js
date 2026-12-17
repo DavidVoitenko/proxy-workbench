@@ -198,7 +198,7 @@
     if (key.startsWith('control_')) return batchLabel('unusable');
     return batchLabel(key);
   }
-  function batchSummary(report) {
+  function batchSummary(report, recovery) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
       return (match ? text(match) : batchSignal(key)) + ' × ' + fmt(n);
@@ -206,6 +206,33 @@
     const summary = node('div', '', node('p', 'hint', batchLabel('scope')),
       node('p', '', batchLabel('total', {total:fmt(report.total), missing:fmt(report.unavailable),
         untimed:fmt(report.untimed), hosts:fmt(report.target_hosts)})));
+    const overall = report.diagnosis;
+    if (overall) {
+      // Only a consistent whole-job result can lead directly to a saved path.
+      // Windows are ordered by time, failed_item is an original queue number.
+      const headline = node('p', '');
+      headline.dataset.diagnosis = overall.finding;
+      const fields = [];
+      if (overall.finding === 'path' && Number.isSafeInteger(overall.failed_item) &&
+          overall.failed_item > 0 && overall.failed_item <= report.total) {
+        fields.push(text('item') + ' ' + fmt(overall.failed_item), text('pairedConnection'));
+        headline.append(node('strong', '', fields.join(' · ')), ' ', recovery(overall.failed_item));
+      } else {
+        if (overall.finding === 'target') {
+          fields.push(t('targetHealth.service', {number:fmt(overall.target + 1)}),
+            'HTTP ' + overall.status, text('pairedTarget'));
+        } else if (overall.finding === 'possible_internet_connection') {
+          fields.push(batchLabel('shared_connection'), text('pairedDevice'));
+        } else if (overall.finding === 'passed') {
+          fields.push(text('pairedPass'));
+        } else {
+          fields.push(text(overall.finding === 'unstable' ? 'unstable' : 'pairedUnknown'));
+          if (overall.reason === 'control_missing') fields.push(text('pairedMissing'));
+        }
+        headline.append(node('strong', '', fields.join(' · ')));
+      }
+      summary.prepend(headline);
+    }
     if (!report.windows.length) {
       summary.append(node('p', '', text('unknown') + ' · ' + batchLabel('untimed_items')));
       return summary;
@@ -298,7 +325,8 @@
       const {current, content} = openDetail(compare, batchLabel('open'), revision, job_id);
       try {
         const report = await api(path, {job_id, batch:true}, {timeoutMs:60000});
-        if (current()) content.replaceChildren(batchSummary(report));
+        if (current()) content.replaceChildren(batchSummary(report,
+          item => historyButton({item}, revision, job_id, compare)));
       } catch (error) {
         if (current()) content.textContent = error?.code === 'batch_unavailable' ? batchLabel('profile') : text('failed');
       } finally {
@@ -313,11 +341,11 @@
       detail.hidden = true;
       detail.replaceChildren();
     }
-    function historyButton(row, ticket, job_id) {
+    function historyButton(row, ticket, job_id, returnFocus) {
       const label = (name, args) => uiLabel('failures.' + name, args);
       const show = button(text('history'), async () => {
         const title = label('historyTitle', {item:fmt(row.item)});
-        const {current, content} = openDetail(show, title, ticket, job_id);
+        const {current, content} = openDetail(returnFocus || show, title, ticket, job_id);
         async function refresh(direct) {
           try {
             const report = await api(path, {job_id, item:row.item, recovery:true});

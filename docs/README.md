@@ -10,6 +10,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Investigate failed checks | [Whole-job diagnosis](target-health.md#read-the-overall-diagnosis) · [Compare two authorized groups](owner-fetch.md#compare-two-approved-groups) · [Prepare paused watches](change-monitor.md#prepare-paused-watches) |
+| Recover after an interruption | [System proxy](system-proxy.md#if-the-session-was-interrupted) · [Previous Windows app](update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation) |
+| Import a private device profile | [Android invitation file](device-invite.md#mihomo) · [Mihomo provider cache and revocation](vpn-subscription.md#schedule-exit-updates-in-mihomo) |
+| Maintain a shared configuration | [Approved gallery revision](profile-gallery.md#local-sync) · [Local Git reports](export-events.md#publish-reports-to-a-local-git-reader) · [Mihomo refresh](vpn-subscription.md#schedule-exit-updates-in-mihomo) · [Local client and server](device-bundle.md#test-a-local-server-and-client-together) |
 | Check a personal exit | [Desktop IPv4 and IPv6](personal-history.md#check-both-families-in-desktop) · [WebRTC file](vpn-leaks.md#use-an-updating-webrtc-file) · [Network changes](trusted-networks.md#choose-a-private-exit-for-each-trusted-network) |
 | Route traffic on your own devices | [Protected VPN port](vpn-devices.md#open-a-password-protected-personal-port) · [Home gateway on Linux](vpn-linux-tun.md#use-a-dedicated-home-gateway) · [Router compatibility](router-profile.md#offline-import-tests) |
 | Set limits for a client | [MCP private search](mcp-status.md#let-an-agent-check-its-own-collection) · [Crawlee traffic accounting](crawlee.md#verify-live-desktop-accounting-on-loopback) |

@@ -4,6 +4,11 @@
 
 ## New in the development checkout
 
+Open **Results → Local check failures → Compare the whole job** for a
+[diagnosis across all intervals](target-health.md#read-the-overall-diagnosis).
+If one path failed, open its history from the summary. To maintain a private
+collection, [add new records and change selected passwords together](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list).
+
 [Check both IP families in Desktop](personal-history.md#check-both-families-in-desktop),
 [choose a port for a trusted network](trusted-networks.md#choose-a-private-exit-for-each-trusted-network)
 or [allow private searches over MCP](mcp-status.md#let-an-agent-check-its-own-collection).

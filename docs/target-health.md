@@ -128,8 +128,12 @@ successful rows, even when the current filter or page shows no failures.
 Read the totals first, then expand a time window to see the service
 results, gaps and evidence for a cause. Start with the newest window,
 which opens automatically. Service 1 corresponds to target 0 in JSON.
-For a single failed address, find its original queue number in **All issues**
-and choose **Check recovery**.
+The first line summarizes all intervals. When the evidence points to
+one path, choose **Check recovery** beside its original queue number.
+This works even if the current filter or page hides the row. When the
+matching direct check and every path return the same gateway error,
+the summary names the service and HTTP status. Conflicting intervals
+leave the cause unresolved.
 
 The authenticated Desktop request is `POST /api/results/local-failures`
 with only `{"job_id":"job-0123456789abcdef","batch":true}`. If the job
@@ -146,6 +150,38 @@ python -m proxy_workbench service-evidence --data ./data --batch --job-id job-01
 This mode reads the entire original queue in one SQLite snapshot. It uses
 only the job's saved direct check. Omit `--item`, `--recovery` and external
 control options. No requests are sent and no results or selections change.
+
+#### Read the overall diagnosis
+
+For a saved job, start with `diagnosis` in the `--batch` output. A
+[version 2 history file](#review-incidents-and-recovery) includes the same
+summary. Read `summary` and `recommendation` for the next step. Scripts can
+use `finding` and `reason`. These describe the saved checks only. The
+command never removes a proxy or changes a route.
+
+| `diagnosis.finding` | Interpretation and next step |
+| --- | --- |
+| `target` | Every path and the matching direct check received the same rejected 502, 503 or 504. Other services passed. Check the service and gateway logs for `status` and zero-based `target`. |
+| `path` | Only one proxy path failed across services. Other paths and the direct check passed. Inspect the original one-based `failed_item` with `--item N --recovery --peers` in place of `--batch`. A history file gives `failed_rows` from the last window instead. |
+| `possible_internet_connection` | All measured paths failed, as did DNS, TCP and the direct request. Check the device connection first. One job can record only one direct check, even when many rows match it. |
+| `internet_connection` | A history file meets the [stricter connectivity requirements](#check-for-a-shared-internet-connection-failure), including at least two distinct control times. Check the device and local network before reviewing individual proxies. |
+| `passed` | All measured paths and the direct check passed. |
+| `unstable` | The observations changed or disagree. Compare windows before attributing a cause. |
+| `unknown` | Check `reason` and individual windows for incomplete records, insufficient coverage, conflicting summaries or missing, stale or contradictory direct checks. |
+
+The diagnosis includes earlier windows even when their details were
+omitted. A change of gateway status, failing service or affected path
+prevents a single attribution. A successful last window cannot erase
+earlier failures. When the evidence is mixed or incomplete,
+`latest_finding` describes only the last timed window, when available.
+An untimed gap leaves the overall cause unknown. A control must fit each
+window it supports. The direct HTTP checks are GETs. In a history file,
+a matching profile with a different method or custom headers cannot
+establish a cause. `control_times`, when shown, counts distinct times
+in the last window. These checks cannot prove an IP ban, a filtering
+policy or an outage across the wider internet.
+
+#### Read the individual windows
 
 Read each window's `finding` as a comparison of the saved attempts.
 The separate `cause` requires corroboration. It stays `unknown` when the

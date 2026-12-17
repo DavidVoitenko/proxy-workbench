@@ -54,16 +54,22 @@ def _check(port):
         raise MonitorError('invalid_status') from None
 
 
-def _compose_settings(root, parent, target, ui_port):
+def _compose_settings(root, parent, target, ui_port, pages, proxy_payload):
     # Publish the launch settings last. A failed setup is never reused.
     with corporate_bundle._directory(root) as fd:
         if not os.path.samestat(parent, os.fstat(fd)):
             raise MonitorError('unsafe_output')
         os.mkdir('datastore', 0o700, dir_fd=fd)
+        data = os.stat('datastore', dir_fd=fd, follow_symlinks=False)
     settings = (f"COMPOSE_PROJECT_NAME=pwb-monitor-{os.urandom(8).hex()}\n"
                 f"MONITOR_DATA='{root}/datastore'\nMONITOR_PROXIES='{target}'\n"
                 f"MONITOR_UID={os.geteuid()}\nMONITOR_GID={os.getegid()}\n"
                 f"MONITOR_UI_PORT={ui_port}\n")
+    if pages:
+        seed = (json.dumps(pages) + '\n').encode('ascii')
+        corporate_bundle.publish_private_file(root / 'datastore' / 'workbench-pages.json', seed,
+                                              expected_parent=data)
+        settings += 'MONITOR_WATCH_SHA256=' + hashlib.sha256(proxy_payload + seed).hexdigest() + '\n'
     corporate_bundle.publish_private_file(root / 'monitor.env', settings.encode('utf-8'),
                                           expected_parent=parent)
 
@@ -99,8 +105,18 @@ class _Route:
 
 
 def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seconds=300, compose_dir=None,
-            desktop=None, owner=None):
+            desktop=None, owner=None, pages=(), marker=None):
     """Check readiness and optionally prepare a file or a local Compose project."""
+    if pages:
+        from .change_monitor_crawl4ai import checked_html, validate_pages
+        if desktop is None or compose_dir is None or not isinstance(pages, (tuple, list)) or len(pages) > 5:
+            raise MonitorError('invalid_arguments')
+        validate_pages(pages, owner, marker)
+        # add_watch treats these as a remote configuration import, even while paused.
+        if any(page.startswith('https://changedetection.io/share/') for page in pages):
+            raise MonitorError('owned_page_required')
+    elif marker is not None:
+        raise MonitorError('invalid_arguments')
     if desktop is None and owner is not None:
         raise MonitorError('invalid_arguments')
     if type(reuse_seconds) is not int or not 60 <= reuse_seconds <= 86400:
@@ -127,7 +143,11 @@ def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seco
             if os.path.lexists(target):
                 raise MonitorError('output_exists')
         route = _Route(port, confirmed, desktop, owner)
-        route.ready()
+        if pages:
+            for index, page in enumerate(pages):
+                checked_html(route, page, marker, delay=index > 0)
+        else:
+            route.ready()
         result = dict(ok=True, url=route.url, written=output is not None, identity_verified=desktop is not None)
         if compose_dir is not None:
             with socket.socket() as probe:
@@ -140,7 +160,10 @@ def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seco
             payload = (json.dumps(document, indent=2) + '\n').encode('ascii')
             corporate_bundle.publish_private_file(target, payload, expected_parent=parent)
         if compose_dir is not None:
-            _compose_settings(root, parent, target, ui_port)
+            if pages:
+                route.verify()
+                result['watches'] = len(pages)
+            _compose_settings(root, parent, target, ui_port, pages, payload)
         if output is not None:
             route.verify()
         return result
@@ -258,7 +281,7 @@ def _parser():
                         help='I approve using my selected dedicated personal gateway')
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument('--output', type=Path, help='New proxies.json. Omit all destinations to check only.')
-    destination.add_argument('--compose-dir', type=Path,
+    destination.add_argument('--compose-dir', type=Path, action=_Once,
                              help='Prepare the Linux Compose example in an empty private directory')
     destination.add_argument('--client-settings', action=_Once, choices=('crawl4ai', 'firecrawl'),
                              help='Return the confirmed loopback proxy setting for a local client. Requires Desktop')
@@ -266,10 +289,12 @@ def _parser():
                              help='Check one owned page with a local offline Crawl4AI worker on Linux')
     destination.add_argument('--firecrawl', action=_Once, metavar='HTTPS_URL',
                              help='Check one owned page with the offline Firecrawl Markdown converter on Linux')
+    parser.add_argument('--changedetection', action=_Once, metavar='HTTPS_URL',
+                        help='Prepare paused watches with --compose-dir, --desktop-stdin and --owner-meta')
     parser.add_argument('--compose-worker', action=_Once, metavar='IMAGE_ID',
                         help='Use local Docker Compose instead of Podman, with a reviewed sha256: image ID')
     parser.add_argument('--also-page', action='append', metavar='HTTPS_URL',
-                        help='Check another page on the same host in sequence (up to 4 more, requires --state-dir)')
+                        help='Check another page on the same host in sequence (up to 4 more, use --state-dir or --changedetection)')
     parser.add_argument('--confirm-owner', action=_Once, metavar='HOST', help='Repeat the hostname you operate')
     parser.add_argument('--owner-meta', action=_Once, help='Expected public proxy-workbench-owner meta value')
     comparison = parser.add_mutually_exclusive_group()
@@ -288,7 +313,15 @@ def main(argv=None):
         if args.desktop_stdin:
             from .change_monitor_desktop import DesktopSession
             desktop = DesktopSession.from_stdin()
-        if args.client_settings is not None:
+        if args.changedetection is not None:
+            if (args.compose_dir is None or desktop is None or args.state_dir is not None
+                    or args.baseline is not None or args.compose_worker is not None):
+                raise MonitorError('invalid_arguments')
+            result = prepare(confirmed=args.confirm_personal, compose_dir=args.compose_dir, desktop=desktop,
+                             owner=args.confirm_owner, marker=args.owner_meta,
+                             pages=(args.changedetection, *(args.also_page or ())),
+                             reuse_seconds=300 if args.reuse_seconds is None else args.reuse_seconds)
+        elif args.client_settings is not None:
             if (desktop is None or any(value is not None for value in (
                     args.reuse_seconds, args.owner_meta, args.also_page, args.compose_worker, args.baseline, args.state_dir))):
                 raise MonitorError('invalid_arguments')

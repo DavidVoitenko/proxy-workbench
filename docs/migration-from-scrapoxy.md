@@ -32,8 +32,8 @@
    предпросмотр личного списка заменяет предыдущий, в том числе в другой вкладке.
 5. Сверьте число добавленных и пропущенных записей. Существующий доступ
    с тем же адресом и логином в выбранном хранилище остаётся без изменений.
-   Замену пароля подтверждают отдельно до переноса новых записей
-   (см. [сверку](#сверка-и-повторный-перенос)). Новые записи
+   Для одновременной замены паролей и добавления записей используйте
+   [сверку](#сверка-и-повторный-перенос). Новые записи
    получают метку Scrapoxy и статус «Не проверено». Приложение не начинает
    проверку, не открывает шлюз и не добавляет записи в публичную коллекцию.
 
@@ -127,7 +127,17 @@
    заново и повторите сверку. При успешной замене сверка обновится
    автоматически. Заметки и лимиты сохранятся, результаты проверок
    сбросятся только у выбранных записей.
-4. **Перенести в «Мои прокси»** добавляет только новые записи и завершает
+4. Чтобы добавить все новые записи и одновременно заменить пароли,
+   выберите номер в списке, если отличается один пароль. При нескольких
+   отличиях отметьте нужные строки флажками. Подтвердите право использовать
+   доступы и нажмите **Добавить новые записи и заменить выбранные пароли**.
+   Сверьте хранилище и оба списка номеров, затем подтвердите один раз.
+   Отмена, ошибка записи, неоднозначное совпадение или устаревшая сверка
+   оставляют весь набор без изменений. После успеха предпросмотр закроется.
+   В число пропущенных входят только неизменённые уникальные записи файла.
+   Для последующей проверки доступны только добавленные строки. Записи
+   со сменёнными паролями выберите отдельно в «Моих прокси».
+5. **Перенести в «Мои прокси»** добавляет только новые записи и завершает
    предпросмотр. Если новых записей нет, кнопка недоступна. Отсутствующие
    в файле доступы и остальные пароли сохраняются.
 
@@ -255,8 +265,8 @@ https,edge.invalid,8443,demo-b,sample@two
    A preview expires after two minutes. Another private import preview
    replaces it, even in a different window.
 5. Review the added and skipped counts. Existing logins on the same
-   endpoint in that store keep their passwords. Confirm password changes
-   separately before importing new records (see the comparison below).
+   endpoint in that store keep their passwords. To replace passwords
+   and add new accounts together, see [Compare and reimport](#compare-and-reimport-a-fresh-list).
    New records are labeled Scrapoxy and start unchecked.
    Import starts no connection tests or gateways and changes no public pool.
 
@@ -347,7 +357,17 @@ one record, comparison stops. Review duplicates in **My proxies**.
    the entire set is rejected. Review the file again. After a successful
    replacement the comparison refreshes automatically. Notes and limits
    stay in place. Only the selected accounts lose their previous check results.
-4. **Import to My proxies** only adds new accounts and ends the preview.
+4. To add all new accounts and replace passwords together, select the
+   record number in the dropdown for a single difference. For several
+   differences, tick the rows you want. Confirm you may use these accounts
+   and choose **Add new accounts and replace selected passwords**. Review
+   the store and both lists of record numbers, then confirm once. Canceling,
+   a write failure, an ambiguous match or a stale comparison leaves the whole
+   set unchanged. Success closes the preview. The skipped count includes
+   only unique file records left unchanged. Only additions are selected for
+   optional checking. Select accounts with replaced passwords separately
+   in **My proxies**.
+5. **Import to My proxies** only adds new accounts and ends the preview.
    With no new accounts the button stays disabled. Missing accounts and
    all other passwords are kept.
 

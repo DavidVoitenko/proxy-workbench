@@ -50,6 +50,8 @@ def _parser():
                         help='with --server-data, specify the server minimum for each program (mihomo or sing-box)')
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
+    parser.add_argument('--confirm-loopback-check', action='store_true',
+                        help='with --server-data, run a synthetic local exchange per approved pair (macOS, even in preview)')
     parser.add_argument('--output', metavar='DIRECTORY', help='new private directory for export')
     parser.add_argument('--with-manifest', action='store_true',
                         help='include a manifest and server snapshot from --server-data or --server-requirements')
@@ -238,6 +240,8 @@ class _Server:
 
 
 def _server(args, targets, minimums):
+    if args.confirm_loopback_check and not args.server_data:
+        raise VpnError('server_probe_required')
     if not (args.server_requirements or args.server_data or args.server_minimum):
         return None
     if (len(args.server_requirements or []) > 1 or len(args.server_data or []) > 1
@@ -530,7 +534,8 @@ def _recheck(args):
     for target, data in candidates.items():
         kind, version = target
         report = device_bundle_check.check(kind, version, pins[target], data, previous=profiles[target][0],
-                                           approved=minimums[target], server=server.minimum(kind))
+                                           approved=minimums[target], server=server.minimum(kind),
+                                           loopback_server=server.pin if args.confirm_loopback_check else None)
         rows.append(dict(client=kind, version=version, client_check=report))
     outcomes = {row['client_check']['compatibility'] for row in rows}
     code = 'ok'
@@ -600,7 +605,8 @@ def _bundle(args):
         if (kind, version) in pins:
             check = device_bundle_check.check(kind, version, pins[kind, version], data,
                                               approved=minimums.get((kind, version)),
-                                              server=server.minimum(kind) if server else None)
+                                              server=server.minimum(kind) if server else None,
+                                              loopback_server=server.pin if args.confirm_loopback_check else None)
             row['client_check'] = check
             if data is not None and check['status'] != 'passed':
                 numbers = list(range(1, len(pool) + 1))
@@ -665,12 +671,14 @@ def _show(plan):
     if 'previous_server_version' in plan:
         print('Server version', plan['previous_server_version'], '->', plan['server_version'])
         print('Server source', plan['previous_server_source'], '->', plan['server_source'])
-        print('Client | Previous | Installed | Minimum | Status | Compatibility')
+        loopback = any('loopback_status' in row['client_check'] for row in plan['clients'])
+        print('Client | Previous | Installed | Minimum | Status | Compatibility' + (' | Loopback' if loopback else ''))
         for row in plan['clients']:
             check = row['client_check']
             label = row['client'] + ('@' + row['version'] if row['version'] else '')
             print(' | '.join([label, check['previous_version'], check['installed_version'] or 'unknown',
-                              check['minimum_version'], check['status'], check['compatibility']]))
+                              check['minimum_version'], check['status'], check['compatibility']]) +
+                  (' | ' + check['loopback_status'] if loopback else ''))
         if plan.get('reissue'):
             for row in plan['clients']:
                 print('Profile', row['filename'])
@@ -699,6 +707,8 @@ def _show(plan):
                 label += f" (server min {check['server_minimum_version']})"
             label += (f" ({check['program']} {check['installed_version'] or 'unknown'}, "
                       f"min {check['minimum_version']}, {check['status']}, {check['compatibility']})")
+            if 'loopback_status' in check:
+                label += f" (loopback {check['loopback_status']})"
         issues = ' / '.join(reason + ' ' + ','.join(map(str, numbers))
                             for reason, numbers in sorted(row['rejected'].items()))
         print(' | '.join([label, ', '.join(row['supported_input_types']) or '-',

@@ -4,6 +4,8 @@
 
 ## Новые возможности рабочей ветки
 
+- В результатах откройте [сравнение всего задания](target-health.md#read-the-overall-diagnosis). При отказе одного пути из сводки доступна история строки.
+- При повторном [переносе из Scrapoxy](migration-from-scrapoxy.md#сверка-и-повторный-перенос) можно сразу добавить новые записи и заменить выбранные пароли.
 - [Сравните оба семейства IP в Desktop](personal-history.md#check-both-families-in-desktop), [назначьте порт доверенной сети](trusted-networks.md#choose-a-private-exit-for-each-trusted-network) или [разрешите поиск в своей коллекции через MCP](mcp-status.md#let-an-agent-check-its-own-collection).
 - Перед установкой [домашнего шлюза Linux](vpn-linux-tun.md#use-a-dedicated-home-gateway) изучите восстановление с локальной консоли. Защита может заблокировать всю остальную пересылку на этом компьютере.
 - [Сравните IPv4 и IPv6 одной командой](personal-history.md#run-both-checks-now-from-the-cli),

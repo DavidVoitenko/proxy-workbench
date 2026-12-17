@@ -4,8 +4,9 @@
 It previews each requested client format and writes complete profiles for
 compatible targets after confirmation. By default it checks structure
 without running any client. You can also ask locally installed clients
-to validate the generated files offline. Neither mode starts a proxy
-service or a subscription.
+to validate the generated files offline. Only the optional
+[loopback check](#test-a-local-server-and-client-together) starts temporary
+listeners. No mode starts a subscription.
 
 Use only a file you exported from Workbench and reviewed yourself. The
 file cannot prove ownership, the current status of an account or whether
@@ -137,6 +138,48 @@ entire program-to-minimum mapping. A difference stops the export with
 to create a fresh snapshot. Workbench never replaces the previous bundle.
 This checks the local installation selected for the next run. It cannot
 identify a running process, query a remote host or verify connectivity.
+
+### Test a local server and client together
+
+On macOS, run as a regular user and add `--confirm-loopback-check` to
+the installed-core command. For example, to test the installed Mihomo
+server and a pinned sing-box client, run
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.yaml --input-format clash \
+  --server-data ./data --server-minimum sing-box 1.11.0 \
+  --client sing-box@1.14.0 --minimum-client sing-box@1.14.0 1.14.0 \
+  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-loopback-check \
+  --output ./tested-devices --confirm-owner
+```
+
+This also works for `clash` and for multiple clients. Keep the flag on
+the confirmed write. The preview, confirmed write and any `--recheck` or
+`--reissue` with this flag repeat the exchange. A snapshot alone cannot
+run a test and gives `server_probe_required`.
+
+After the version, minimum and offline profile checks pass, Workbench
+starts fresh verified copies of the selected programs with synthetic
+settings and one-time logins. A local socket opens an HTTP CONNECT tunnel
+through the client and server to a temporary listener on `127.0.0.1`.
+The macOS sandbox limits each program to its own listening port and the
+next local port. Workbench checks the socket owners, sends random bytes
+and requires a separate random reply through the same tunnel. It stops
+the temporary processes and removes their private directories. The
+running pair receives no profile data. This tests that local TCP exchange
+only. It cannot verify the user's endpoints, DNS, a remote deployment
+or other protocols.
+
+Read `clients[].client_check.loopback_status` or use `--table`.
+`passed` means the complete exchange succeeded. `not_run` means an earlier
+check blocked it. An unavailable platform or sandbox, a timeout, an
+unverified peer, a failed tunnel or incorrect bytes give
+`loopback_unavailable`, `loopback_timeout`, `loopback_unverified_peer`,
+`loopback_failed` or `loopback_mismatch`. The client remains `unverified`
+and its file is withheld. A single failure blocks a complete reissue.
+The usual offline checks remain available without this flag.
 
 ### Use a saved snapshot offline
 

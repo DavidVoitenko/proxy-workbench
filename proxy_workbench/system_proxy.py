@@ -104,6 +104,15 @@ class Snapshot:
     authenticated: bool
 
 
+def pending_peer(stored, before, target):
+    """The only possible other side of a commit interrupted before publication."""
+    if stored == target:
+        return before
+    if stored == before:
+        return target
+    raise ProxyError('settings_changed')
+
+
 class Operations(Protocol):
     def read(self) -> Snapshot: ...
 
@@ -168,8 +177,20 @@ class Switch:
         return exclusive_lock(self.lock)
 
     def _read(self):
+        state, _ = self._read_views()
+        return state
+
+    def _read_views(self, record=None):
+        # Only restoration may accept an interrupted commit. Start, monitoring
+        # and final verification always require matching native views.
         try:
-            state = self.operations.read()
+            read_restore = getattr(self.operations, 'read_for_restore', None)
+            if record is not None and read_restore is not None:
+                state, pending = read_restore(record['before'].copy(), record['port'])
+                if type(pending) is not bool:
+                    raise ValueError
+            else:
+                state, pending = self.operations.read(), False
         except Exception:
             raise ProxyError('read_failed') from None
         if (not isinstance(state, Snapshot) or type(state.scope) is not str or not state.scope
@@ -177,11 +198,12 @@ class Switch:
                        (state.managed, state.pac, state.auto_detect, state.authenticated))):
             raise ProxyError('unsupported_settings')
         self.adapter.validate(state.fields)
-        return replace(state, fields=state.fields.copy())
+        return replace(state, fields=state.fields.copy()), pending
 
-    def _exchange(self, expected, replacement):
+    def _exchange(self, expected, replacement, *, pending_port=None):
         try:
-            result = self.operations.compare_exchange(expected, replacement.copy())
+            options = {} if pending_port is None else {'pending_port': pending_port}
+            result = self.operations.compare_exchange(expected, replacement.copy(), **options)
         except Exception:
             raise ProxyError('write_failed') from None
         if type(result) is not bool:
@@ -250,21 +272,21 @@ class Switch:
         attempts = 10 if after_crash else 1
         for attempt in range(attempts):
             try:
-                state = self._read()
+                state, pending = self._read_views(record)
                 break
             except ProxyError as exc:
                 if str(exc) != 'read_failed' or attempt + 1 == attempts:
                     raise
                 time.sleep(0.1)
-        if after_crash and self._load() != record:
+        if self._load() != record:
             raise ProxyError('invalid_recovery_journal')
         if self._record(state, record['port'])['scope'] != record['scope']:
             raise ProxyError('scope_changed')
-        if state.fields != record['before']:
-            if state.fields != self.adapter.target(record['port']):
-                raise ProxyError('settings_changed')
+        if pending or state.fields != record['before']:
+            pending_peer(state.fields, record['before'], self.adapter.target(record['port']))
             try:
-                restored = self._exchange(state, record['before'])
+                restored = self._exchange(state, record['before'],
+                                          pending_port=record['port'] if pending else None)
             except ProxyError:
                 # The adapter may have committed before losing its reply.
                 # Never repeat a write to resolve this uncertainty.

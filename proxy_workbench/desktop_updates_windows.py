@@ -104,6 +104,39 @@ def recheck_running(pin):
     check._artifact_digest(host, original, digest)
 
 
+def preserve_gui(pin, destination, recheck):
+    """Keep the signed one-file GUI independent of the installer's target and the live data."""
+    from . import workspace_transfer as transfer
+
+    host, original, digest = pin
+    recheck()
+    recheck_running(pin)
+    content, info = transfer._read_regular_file(host, original[2])
+    if check._file_stamp(info) != original or hashlib.sha256(content).hexdigest() != digest:
+        raise check.Refusal('changed_during_check')
+    folder = transfer._local_path(destination.parent)
+    try:
+        folder.mkdir(mode=0o700)
+    except FileExistsError:
+        raise check.Refusal('output_exists') from None
+    directory = folder.lstat()
+    vpn_distribution._safe(directory, directory=True)
+    # A crash while writing leaves only an incomplete staging file, never a partial .exe.
+    transfer._publish_file(destination, content, directory, recheck)
+    del content
+
+    def verify():
+        recheck()
+        if (not os.path.samestat(directory, transfer._local_path(folder).lstat())
+                or list(folder.iterdir()) != [destination]):
+            raise check.Refusal('changed_during_check')
+        vpn_distribution._safe(destination.lstat())
+        check._artifact_digest(destination, check._stamp(destination), digest)
+        recheck()
+
+    return verify
+
+
 def _verify(recheck, package=None, candidate=None):
     host = Path(sys.executable)
     if not desktop.frozen() or not host.is_absolute() or host.name.lower() != 'proxy-workbench-gui.exe':

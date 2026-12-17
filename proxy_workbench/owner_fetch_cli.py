@@ -41,6 +41,8 @@ def _parser():
     source.add_argument('--before', help='compare with an earlier private HAR after the GET')
     source.add_argument('--repeat', metavar='HAR', action=_Selection,
                         help='require a matching private HAR scope before the GET')
+    parser.add_argument('--compare-group', metavar='ID', action=_Selection,
+                        help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
                         help='select one entry from a --repeat timeline, numbered from 1')
     parser.add_argument('--timeline', action='store_true',
@@ -65,6 +67,11 @@ def _request(args):
     except ValueError:
         raise _Error('check PROXY_WORKBENCH_FETCH_URL') from None
     body = dict(url=url, group=group, preset=args.preset, record_har=True, retries=0)
+    if args.compare_group is not None:
+        if (not owner_fetch._GROUP.fullmatch(args.compare_group) or args.compare_group == group
+                or args.before is not None or args.timeline or args.entry is not None):
+            raise _Error('use a distinct --compare-group with a single recording or --repeat')
+        body['compare_group'] = args.compare_group
     if args.country:
         body['country'] = args.country
     return body
@@ -118,7 +125,7 @@ def _post(port, token, body):
             if len(raw) + len(chunk) > owner_fetch_har.MAX_HAR_BYTES:
                 raise _Error('Desktop recording too large')
             raw.extend(chunk)
-        return raw
+        return raw, delay is not None
 
 
 def _sample(raw, *, timeline=False, entry=None):
@@ -137,6 +144,19 @@ def _sample(raw, *, timeline=False, entry=None):
         owner_fetch_har.check_layout(doc)
         sample = doc
     return doc, har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
+
+
+def _summary(item):
+    return dict(result=item['_result'], status=item['response']['status'],
+                received_bytes=item['response']['_receivedBytes'], time_ms=item['time'])
+
+
+def _group_comparison(first, second):
+    primary = dict(_summary(first), wait_ms=first['timings']['wait'])
+    comparison = dict(_summary(second), wait_ms=second['timings']['wait'])
+    return dict(primary=primary, comparison=comparison,
+                delta_ms=round(comparison['time_ms'] - primary['time_ms'], 3),
+                wait_delta_ms=round(comparison['wait_ms'] - primary['wait_ms'], 3))
 
 
 def _run(args):
@@ -162,6 +182,10 @@ def _run(args):
             prior, before = _sample(_read(source, limit), timeline=timeline, entry=args.entry)
             if args.repeat is not None:
                 body['repeat_scope'] = prior['log'][owner_fetch_har.SCOPE_FIELD]
+                if args.compare_group is not None:
+                    if prior['log']['entries'][0]['_result'] != 'success':
+                        raise _Error('first GET did not succeed, stop the comparison')
+                    body['repeat_digest'] = owner_fetch_har.recording_digest(prior)
             elif args.timeline:
                 history = prior['log']['entries']
                 if len(history) >= owner_fetch_har.MAX_TIMELINE_ENTRIES:
@@ -185,7 +209,7 @@ def _run(args):
             if started <= previous:
                 raise _Error('check the local clock, timeline starts must increase')
         try:
-            raw = _post(args.port, match[1].decode('ascii'), body)
+            raw, paused = _post(args.port, match[1].decode('ascii'), body)
         except (httpx.HTTPError, OSError, ValueError):
             raise _Error('Desktop connection failed, the GET may already have been sent') from None
         try:
@@ -193,9 +217,10 @@ def _run(args):
         except (ValueError, KeyError, TypeError, RecursionError):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None
         item = document['log']['entries'][0]
-        report = dict(result=item['_result'], status=item['response']['status'],
-                      received_bytes=item['response']['_receivedBytes'], time_ms=item['time'])
-        review = item['_result'] != 'success'
+        report = _summary(item)
+        review = item['_result'] != 'success' or paused
+        if args.compare_group is not None and before is None:
+            report['comparison_ready'] = not review
         if before is not None:
             try:
                 comparison = har_report_compare.compare_samples(before, after)
@@ -203,6 +228,9 @@ def _run(args):
                 raise _Error('incompatible recordings, check scope and preset. GET sent, no file saved') from None
             if args.entry is not None:
                 comparison['repeat_entry'] = args.entry
+            if args.compare_group is not None:
+                comparison['group_comparison'] = _group_comparison(prior['log']['entries'][0], item)
+                comparison['review_required'] |= review
             review = review or comparison['review_required']
             if args.timeline:
                 report['comparison_to_previous'] = comparison
