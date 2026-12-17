@@ -91,6 +91,25 @@ fresh consent. A committed attempt leaves the list. An interrupted request
 may reach the service again. A changed access or a newer measurement on a
 remaining entry requires a new selection.
 
+If the operating system reports a network loss, the check pauses immediately.
+There is also a precaution for a connection that goes silent. It applies
+after a successful check in this run, after a success for the same profile
+on a selected entry in the past day, or when continuing unfinished checks.
+If three different proxy hosts give no reply in a row within a minute,
+Workbench pauses new requests. Several ports or logins on one host count
+once. This pattern cannot identify the cause. Check your connection and
+continue manually when ready. Workbench sends no background test request.
+
+While looking for this pattern, Workbench holds up to 16 unanswered
+attempts in memory. A pause leaves those entries unfinished with their
+previous results and scores intact. An isolated timeout is recorded when
+the next answer arrives or the check ends normally. Definite connection
+refusals, authentication failures and HTTP responses stay separate.
+Successful replies already in flight still count. During a reference
+check, a proxy refusing the tunnel with HTTP 429 or 503 also pauses the
+check. The panel identifies the proxy as the source of that reply.
+Any delay requested by the site still applies.
+
 **Forget unfinished list** retains all recorded history. By default the pending
 list lives in memory until a new manual check, closing the app or locking a
 related encrypted file. Scheduled checks and provider comparisons keep

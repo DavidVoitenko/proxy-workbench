@@ -12,6 +12,7 @@
     unavailable: 'personal.unavailable', blocked: 'personal.blocked',
     expired: 'personal.expired', timeout: 'personal.timedOut',
     target_unavailable: 'personal.targetUnavailable', network_down: 'personal.networkDown',
+    network_uncertain: 'resumeOwn.uncertain',
     vault_locked: 'personal.passwordStoreLocked',
     delete_pending: 'personal.passwordDeletionPending',
     geo_unavailable: 'personal.localCountryDatabaseUnavailableExitCountry',
@@ -1089,11 +1090,14 @@
         if (progress.reference_matched) area.append(counter(uiLabel('personal.referenceMatched'), progress.reference_matched));
         if (progress.reference_changed) area.append(counter(uiLabel('personal.referenceChanged'), progress.reference_changed));
         if (progress.reference_skipped) area.append(counter(uiLabel('personal.referenceSkipped'), progress.reference_skipped));
-        if (progress.reference_skipped && progress.error === 'target_unavailable') area.append(hint(uiLabel('integrityNow.deferred')));
+        if (progress.reference_skipped && progress.error === 'target_unavailable' && !progress.proxy_pause)
+          area.append(hint(uiLabel('integrityNow.deferred')));
         if (progress.skipped) area.append(counter(uiLabel('personal.skipCount'), progress.skipped));
         if (progress.gateway_wait_skipped) area.append(counter(uiLabel('personal.skippedQuota'), progress.gateway_wait_skipped));
         if (progress.expired_skipped) area.append(counter(uiLabel('personal.skippedExpiry'), progress.expired_skipped));
-        if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
+        if (progress.proxy_pause && progress.error === 'target_unavailable')
+          area.append(hint(uiLabel('resumeOwn.proxyPause', {code:progress.proxy_pause})));
+        else if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
       }
       if (data.listener?.device_revoked) {
         area.append(hint(uiLabel('personal.grantStopped')),
