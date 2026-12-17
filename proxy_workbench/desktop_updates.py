@@ -1,4 +1,4 @@
-"""Opt-in desktop catalog with separate download and Mac signature checks."""
+"""Opt-in desktop catalog with separate download and platform signature checks."""
 from __future__ import annotations
 
 import os
@@ -6,13 +6,15 @@ import re
 import threading
 import time
 
-from . import db, desktop, desktop_updates_download, desktop_updates_macos, update_preflight as check, version_notice
+from . import db, desktop, desktop_updates_download, desktop_updates_macos, desktop_updates_windows
+from . import update_preflight as check, version_notice
 from .branding import PRODUCT_VERSION
 
 STATE_NAME = 'desktop-updates.json'
 PUBLIC_KEY = 'update-publisher.pub'
 DIRECTORY = 'updates'
 CATALOG = 'updates.json'
+_NATIVE_ACTIONS = {'catalog-verify-macos': '.dmg', 'catalog-verify-windows': '-windows-x64-setup.exe'}
 
 
 def _load(path):
@@ -41,7 +43,7 @@ def _read_key(path):
     raise check.Refusal('trusted_public_key_required')
 
 
-def _inspect(data, current, *, cached=None, expected=None, download=None, macos_active=None):
+def _inspect(data, current, *, cached=None, expected=None, download=None, native_active=None):
     """Authenticate all pointers before deriving a filename. Only explicit actions access package bytes."""
     key_path = data / PUBLIC_KEY
     key_stamp, key = _read_key(key_path)
@@ -65,7 +67,7 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, macos_
         check._require_unchanged(key_path, key_stamp)
 
     if expected is not None:
-        if not newer or expected != catalog:
+        if not newer or expected != (catalog, name):
             raise check.Refusal('changed_during_check')
         # The running GUI may have an active WAL. Do not open it or claim the
         # user's data was verified. The stopped-data CLI still gates that step.
@@ -80,30 +82,39 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, macos_
         else:
             original = check._verify_package(package, candidate)
             result.update(package_verified=True, code='package_verified')
-            if macos_active:
+            if native_active:
                 # The native tools reopen by path. Detect temporary swaps of the
                 # directory entry, even when the previous file is put back.
                 directory = folder.lstat()
 
                 def unchanged():
-                    macos_active()
+                    native_active()
                     recheck()
                     current_dir = folder.lstat()
                     if (not os.path.samestat(directory, current_dir)
-                            or current_dir.st_ctime_ns != directory.st_ctime_ns):
+                            or current_dir.st_ctime_ns != directory.st_ctime_ns
+                            or current_dir.st_mtime_ns != directory.st_mtime_ns):
                         raise check.Refusal('changed_during_check')
                     check._require_unchanged(package, original)
 
+                platform = 'windows' if package.suffix == '.exe' else 'macos'
                 try:
-                    team = desktop_updates_macos.verify_image(package, candidate, unchanged)
+                    if platform == 'windows':
+                        certificate = desktop_updates_windows.verify_setup(package, candidate, unchanged)
+                        # Windows ctime can reflect creation time even after a write.
+                        check._artifact_digest(package, original, candidate.sha256)
+                        result.update(windows_verified=True, certificate_sha256=certificate,
+                                      code='windows_signature_verified')
+                    else:
+                        team = desktop_updates_macos.verify_image(package, candidate, unchanged)
+                        # Opening the released DMG would mount an image, not run Installer.
+                        result.update(macos_verified=True, developer_team=team, code='macos_installer_required')
                 except check.Refusal as exc:
-                    if not str(exc).startswith('macos_'):
+                    if not str(exc).startswith(platform + '_'):
                         raise
-                    result.update(macos_verified=False, code=str(exc))
-                else:
-                    # The released DMG contains only an app and an Applications
-                    # link. Opening it would mount an image, not run Installer.
-                    result.update(macos_verified=True, developer_team=team, code='macos_installer_required')
+                    result[platform + '_verified'] = False
+                    result['code'] = str(exc)
+                unchanged()
             check._require_unchanged(package, original)
     recheck()
     return result, catalog
@@ -143,7 +154,7 @@ class _Catalog(version_notice.VersionNotice):
                     state.update(code='expired')
             return state
 
-    def _fetch(self, generation, *, cached=None, expected=None, downloading=False, macos=False):
+    def _fetch(self, generation, *, cached=None, expected=None, downloading=False, native=False):
         def active():
             with self._condition:
                 if self._closed or generation != self._generation:
@@ -161,7 +172,7 @@ class _Catalog(version_notice.VersionNotice):
         try:
             result, catalog = _inspect(self._path.parent, self._current, cached=cached, expected=expected,
                                        download=download if downloading else None,
-                                       macos_active=active if macos else None)
+                                       native_active=active if native else None)
         except check.Refusal as exc:
             result = dict(code=str(exc))
         except (ValueError, RecursionError, desktop.UpdateError):
@@ -203,27 +214,27 @@ class _Catalog(version_notice.VersionNotice):
                 return
             expected = None
             downloading = payload.get('action') == 'catalog-download'
-            macos = payload.get('action') == 'catalog-verify-macos'
-            if downloading or macos or payload.get('action') == 'catalog-preview':
+            native = _NATIVE_ACTIONS.get(payload.get('action'))
+            if downloading or native or payload.get('action') == 'catalog-preview':
                 fields = {'version', 'sha256'}
-                if downloading or macos:
+                if downloading or native:
                     fields.update(('artifact', 'size', 'key_id'))
                     if payload.get('confirm') is not True or type(payload.get('size')) is not int:
                         raise ValueError('confirmation required')
-                keys = fields | ({'action', 'confirm'} if downloading or macos else {'action'})
+                keys = fields | ({'action', 'confirm'} if downloading or native else {'action'})
                 status = self.status()
                 if (set(payload) != keys or not status['available']
-                        or (macos and (not status['package_verified'] or not status['artifact'].endswith('.dmg')))
+                        or (native and (not status['package_verified'] or not status['artifact'].endswith(native)))
                         or any(payload[key] != self._result[key] for key in fields)):
                     raise ValueError('invalid catalog selection')
-                expected = self._state['catalog']
+                expected = self._state['catalog'], status['artifact']
             elif payload != {'action': 'catalog-check'}:
                 raise ValueError('invalid catalog action')
             if not self._checking:
                 self._checking = True
                 self._downloading = downloading
                 threading.Thread(target=self._fetch, args=(self._generation,),
-                                 kwargs={'expected': expected, 'downloading': downloading, 'macos': macos},
+                                 kwargs={'expected': expected, 'downloading': downloading, 'native': bool(native)},
                                  name='desktop-catalog', daemon=True).start()
 
 
@@ -247,7 +258,7 @@ class DesktopUpdates(version_notice.VersionNotice):
 
     def action(self, payload):
         if isinstance(payload, dict) and payload.get('action') in (
-                'catalog-configure', 'catalog-check', 'catalog-preview', 'catalog-download', 'catalog-verify-macos'):
+                'catalog-configure', 'catalog-check', 'catalog-preview', 'catalog-download', *_NATIVE_ACTIONS):
             self.catalog.action(payload)
             return self.status()
         return super().action(payload)
