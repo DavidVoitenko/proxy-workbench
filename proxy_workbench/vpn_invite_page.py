@@ -14,7 +14,7 @@ def script() -> bytes:
     # As in telegram_profile, serve only the self-contained encoder from
     # the packaged UI. Never load the dashboard on the recipient origin.
     ui = files('proxy_workbench').joinpath('ui')
-    encoder = guide = ''
+    encoder = guide = delivery = ''
     try:
         app = ui.joinpath('app.js').read_text(encoding='utf-8')
         start = app.index('function makeQR(')
@@ -25,9 +25,11 @@ def script() -> bytes:
         desktop = ui.joinpath('device-invite.js').read_text(encoding='utf-8')
         start = desktop.index('function familyGuide(')
         guide = desktop[start:desktop.index('\n  }', start) + 4]
+        start = desktop.index('function inviteDelivery(')
+        delivery = desktop[start:desktop.index('\n  }', start) + 4]
     except (OSError, ValueError):
         pass  # Keep the built-in platform hints.
-    return ('\n'.join((encoder, guide, _SCRIPT))).encode('utf-8')
+    return ('\n'.join((encoder, guide, delivery, _SCRIPT))).encode('utf-8')
 
 
 def stylesheet() -> bytes:
@@ -98,6 +100,7 @@ _PAGE = """<!doctype html>
   <button id="review" type="button" data-text="review" aria-controls="reviewSteps" aria-expanded="false"></button>
   <div id="reviewSteps" hidden>
     <p id="profileResult"></p>
+    <p id="delivery" role="status"></p>
     <p data-text="reviewHelp"></p>
     <div class="actions">
       <button id="works" type="button" data-text="works"></button>
@@ -130,6 +133,24 @@ _SCRIPT = r"""(() => {
 
   const messages = {
     en: {
+      delivery: {
+        unavailable: "Status unavailable. Route use is unconfirmed.",
+        sent: "The server sent a profile outside the page check. Client receipt and import are unconfirmed.",
+        unchanged: "HTTP 304 returned no file. Client receipt and import are unconfirmed.",
+        waiting: "Client receipt is unconfirmed. Refresh the subscription in the app.",
+        active: "Link active until",
+        running: "Local port running.",
+        paused: "Local port paused.",
+        stopped: "Local port stopped.",
+        unknown: "Local port status unknown.",
+        exhausted: "Local port budget exhausted.",
+        restricted: "Metering policy blocks local port access.",
+        remaining: "Local port bytes remaining",
+        noBudget: "Local port allowance unknown.",
+        observed: "The local port for this link recorded traffic after activation.",
+        unconfirmed: "Route use is unconfirmed.",
+        scope: "The meter cannot identify a phone or verify its VPN. Direct connections bypass it.",
+      },
       title: 'Set up a subscription',
       installImage: 'Install the app', importImage: 'Import the profile', connectImage: 'Connect',
       review: 'Check connection', unchecked: 'Profile availability has not been checked here.',
@@ -166,6 +187,24 @@ _SCRIPT = r"""(() => {
       clear: 'Forget URL now', cleared: 'The URL was cleared from this page. Contact the owner if you need another link.'
     },
     ru: {
+      delivery: {
+        unavailable: "Статус недоступен. Использование маршрута не подтверждено.",
+        sent: "Сервер отправил профиль вне проверки на странице. Получение клиентом и импорт не подтверждены.",
+        unchanged: "При HTTP 304 файл не передавался. Получение клиентом и импорт не подтверждены.",
+        waiting: "Получение клиентом не подтверждено. Обновите подписку в приложении.",
+        active: "Ссылка действует до",
+        running: "Локальный порт работает.",
+        paused: "Локальный порт на паузе.",
+        stopped: "Локальный порт остановлен.",
+        unknown: "Состояние локального порта неизвестно.",
+        exhausted: "Лимит локального порта исчерпан.",
+        restricted: "Правила учёта запрещают доступ к локальному порту.",
+        remaining: "Остаток на локальном порту в байтах",
+        noBudget: "Остаток на локальном порту неизвестен.",
+        observed: "После активации локальный порт этой ссылки зафиксировал трафик.",
+        unconfirmed: "Использование маршрута не подтверждено.",
+        scope: "Счётчик не определяет телефон и не подтверждает работу VPN. Прямые подключения проходят мимо него.",
+      },
       title: 'Настройка подписки',
       installImage: 'Установка приложения', importImage: 'Импорт профиля', connectImage: 'Подключение',
       review: 'Проверить подключение', unchecked: 'Доступность профиля здесь ещё не проверяли.',
@@ -213,11 +252,18 @@ _SCRIPT = r"""(() => {
   ]);
   let url = '', kind = '', deadline = 0, timer, checked = false;
   let status = valid ? '' : 'invalid';
-  let profileResult = 'unchecked', verdict = '';
+  let profileResult = 'unchecked', verdict = '', delivery = null;
+  const request = (path, init) => fetch(path, {...options, ...init});
   function reviewStatus() {
     if (!id('connection')) return;
     const text = messages[id('language').value];
     id('profileResult').textContent = text[profileResult];
+    if (id('delivery')) {
+      id('delivery').textContent = delivery === 'checking' ? text.checking :
+        typeof inviteDelivery === 'function'
+          ? inviteDelivery(delivery, key => text.delivery[key], id('language').value)
+          : text.delivery.unavailable;
+    }
     id('verdict').textContent = verdict ? text[verdict] : '';
   }
   function showSources(platform, format) {
@@ -321,6 +367,7 @@ _SCRIPT = r"""(() => {
     id('open').disabled = true;
     clearTimeout(timer);
     controller.abort();
+    delivery = null;
     if (profileResult === 'checking') profileResult = 'unchecked';
     reviewStatus();
     id('actions').hidden = id('setup').hidden = true;
@@ -381,9 +428,22 @@ _SCRIPT = r"""(() => {
     id('claim').disabled = !ticket;
     id('claim').addEventListener('click', activate, {once:true});
     id('clear').addEventListener('click', clear);
-    id('review')?.addEventListener('click', () => {
-      id('reviewSteps').hidden = !id('reviewSteps').hidden;
-      id('review').setAttribute('aria-expanded', String(!id('reviewSteps').hidden));
+    id('review')?.addEventListener('click', async () => {
+      if (delivery === 'checking') return;
+      id('reviewSteps').hidden = false;
+      id('review').setAttribute('aria-expanded', 'true');
+      if (!active()) return reviewStatus();
+      delivery = 'checking';
+      reviewStatus();
+      try {
+        const reply = await request('/invite/status', {method:'POST', headers:{'Content-Type':'application/json'},
+          referrerPolicy:'same-origin', body:JSON.stringify({token:new URL(url).pathname.slice(5)})});
+        if (reply.status !== 200 || reply.redirected) throw new Error();
+        const result = await reply.json();
+        if (active()) delivery = result;
+      } catch {
+        delivery = null;
+      }
       reviewStatus();
     });
     for (const [button, result] of [['works', 'confirmed'], ['trouble', 'help']]) {
@@ -423,7 +483,8 @@ _SCRIPT = r"""(() => {
       update();
       show('checking');
       try {
-        const response = await fetch(url, {...options, method:'GET', referrerPolicy:'no-referrer'});
+        const response = await request(url, {method:'GET', headers:{'X-PWB-Invite-Check':'1'},
+                                             referrerPolicy:'no-referrer'});
         if (response.body) await response.body.cancel();
         if (!active()) return;
         checked = response.status === 200 && !response.redirected && response.url === url &&

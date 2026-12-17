@@ -237,6 +237,34 @@ the handler's identity or erase browser or system diagnostics. The page
 forgets the link after one minute, on leaving, or on **Forget URL now**.
 Existing clipboard and app copies remain.
 
+### Check the connection after activation
+
+Select the imported profile, connect and return to the invitation page.
+Within one minute of activation, tap **Check connection** each time you
+want a fresh report. The page posts the activated subscription token in
+a same-origin HTTPS request to `/invite/status`. It must come from the
+address used for activation. The server checks the token, active grant
+and deadline without requesting another profile or probing a destination.
+Leaving the page or choosing **Forget URL now** clears the report and link.
+Your answers about the app and page load stay on this page.
+
+The owner can select **Refresh** in **VPN setup** to see the same report
+under the device code while the grant is active.
+
+- **Profile delivery.** The last successful server response outside the
+  page check distinguishes a file sent from HTTP 304, which has no file.
+  A request can come from any holder of the URL. Confirm receipt and
+  import in the client.
+- **Access.** Check link expiry, local port state and remaining bytes
+  where available. A paused or exhausted port and an active download
+  link can coexist.
+- **Route use.** Only verified traffic on the local gateway bound to this
+  grant counts. The session must have started after activation. Starts in
+  the same second are ambiguous. Missing records, failed transfers alone
+  and unfinished requests cannot confirm use. The meter cannot identify
+  the phone or verify its VPN exit. Direct connections from downloaded
+  profiles bypass the local port.
+
 Refresh the owner panel to check activation or revoke the grant. After
 sleep, a vault lock or a network interruption, issue a fresh invitation.
 Revocation cannot erase a downloaded file or credentials copied from it.
