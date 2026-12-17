@@ -3,11 +3,16 @@
 ## Get a review bundle for a published release
 
 Open **Actions → Package manager manifests** and select the successful run for
-the desired stable tag. Download `package-managers-vX.Y.Z-attempt-N` from
-**Artifacts** within 30 days. It contains the files listed below,
-`package-managers.json` and a **bundle** checksum list named `SHA256SUMS`.
+the desired stable tag. Download both artifacts from the same successful
+attempt within 30 days.
+
+- `package-managers-vX.Y.Z-attempt-N` contains the review files listed below,
+  `package-managers.json` and a **bundle** checksum list named `SHA256SUMS`.
+- `package-catalogs-vX.Y.Z-attempt-N` contains the [catalog trees](#check-the-catalog-trees-from-actions)
+  with separate reports and checksums for the two offline tools.
+
 The workflow has read access to repository contents and attestations. It
-creates only a run artifact. It never edits the release, pushes branches,
+creates only run artifacts. It never edits the release, pushes branches,
 opens pull requests or publishes to a package catalog.
 
 The workflow listens for a published release and for successful completion of
@@ -31,6 +36,41 @@ in the ZIPs. If a build is explicitly unnotarized, the report records
 `skipped.homebrew`. An unsupported signature or ticket claim fails the run.
 Windows checks the portable binaries and setup with the Windows SDK available.
 An unsigned build stays marked unsigned.
+
+## Check the catalog trees from Actions
+
+Extract the review into `review` and the catalog artifact into `catalogs`.
+Use fresh directories. The Windows job prepares both kits before either
+upload. It checks the original review against the report digest computed
+in memory, rechecks the WinGet installer and release index, and uses the
+same reviewed Scoop and Homebrew files. It never reads a destination
+repository or checks whether these paths are already occupied.
+
+| Under `catalogs/` | Files to review for manual transfer |
+| --- | --- |
+| `winget/manifests/p/ProxyWorkbench/ProxyWorkbench/X.Y.Z/` | Three WinGet YAML files for Windows x64 |
+| `tap-and-bucket/scoop-bucket/bucket/` | `proxy-workbench.json` for the portable Windows ZIP |
+| `tap-and-bucket/homebrew-tap/Casks/` | `proxy-workbench.rb` only if both macOS builds passed signature and notarization checks |
+
+1. Follow the [checksum instructions](#review-and-hand-off) separately in
+   `review`, `catalogs/winget` and `catalogs/tap-and-bucket`. In the **prepare**
+   job log find **Verify Windows binaries and prepare the review bundle**.
+   Compare the SHA-256 of `review/package-managers.json` with
+   `Review report SHA-256` and that of `catalogs/tap-and-bucket/package-managers.json`
+   with `Tap and bucket report SHA-256`. Both kit reports must carry the
+   review digest in `review_sha256` and the same release tag, commit and
+   index hash. Check that the paths and hashes in each report's `files`
+   match the extracted files and the checksum list. Stop if evidence is
+   missing or differs.
+2. Run the [WinGet offline check](#stage-and-check-a-winget-catalog-offline)
+   with `--check catalogs/winget` and `--package-id ProxyWorkbench.ProxyWorkbench`.
+   This is a placeholder. For another identifier, generate and check a new
+   tree with the chosen ID. Run native validation before handoff.
+3. If the tap and bucket report lists `skipped.homebrew`, only Scoop is
+   available in that kit. Compare the selected files with the destination
+   before transfer. For a later update the retained `catalogs/tap-and-bucket`
+   directory works as [the local tool's previous kit](#stage-a-local-homebrew-tap-or-scoop-bucket-offline)
+   if you transferred those files unchanged.
 
 ## Review and hand off
 
@@ -242,7 +282,7 @@ such a release, ask for `--target winget --target scoop` only.
 
 ## Tests
 
-`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169`
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171`
 runs the two-stage workflow fixture, the local generator tests and offline
 catalog creation, reproducibility, upgrade and conflict checks.
 The fixture simulates GitHub and native signature tools, exercises tag and

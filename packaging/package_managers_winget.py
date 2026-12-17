@@ -8,27 +8,9 @@ import sys
 import tempfile
 
 import package_managers as pm
-from package_managers_catalog import REPORT, read_file, sha
+from package_managers_catalog import REPORT, read_file, sha, validate_tree
 from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as local
-
-
-def validate_tree(root, expected):
-    """Match the exact generated subset, including case, whitespace and directory contents."""
-    children = {}
-    for name in expected:
-        path = Path(name)
-        while path.name:
-            children.setdefault(path.parent, set()).add(path.name)
-            path = path.parent
-    for folder in sorted(children, key=lambda p: len(p.parts)):
-        directory = root / folder
-        local._require_release_dir(directory)
-        if {p.name for p in directory.iterdir()} != children[folder]:
-            raise pm.PackageManagerError(f'Unexpected file set in {directory}')
-    for name, digest in expected.items():
-        if sha(read_file(root, name)) != digest:
-            raise pm.PackageManagerError(f'File differs from the verified release: {name}')
 
 
 def verified_review(review, report_sha256, version, commit, arch):

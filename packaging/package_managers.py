@@ -472,16 +472,20 @@ def output_bytes(files, report):
     return data, summary
 
 
-def write_outputs(out, files, report):
+def write_bytes(out, data):
     """Write into a new or empty folder only; never over an earlier result."""
     out = Path(out)
     if out.is_symlink() or (out.exists() and (not out.is_dir() or any(out.iterdir()))):
         raise PackageManagerError(f'{out} must be a new or empty folder')
-    data, summary = output_bytes(files, report)
     for relative, raw in sorted(data.items()):
         path = out / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(raw)
+
+
+def write_outputs(out, files, report):
+    data, summary = output_bytes(files, report)
+    write_bytes(out, data)
     return summary
 
 

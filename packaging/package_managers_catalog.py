@@ -45,6 +45,34 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def validate_tree(root, expected):
+    """Match the exact generated subset, including case, whitespace and directory contents."""
+    children = {}
+    for name in expected:
+        path = Path(name)
+        while path.name:
+            children.setdefault(path.parent, set()).add(path.name)
+            path = path.parent
+    for folder in sorted(children, key=lambda p: len(p.parts)):
+        directory = root / folder
+        local._require_release_dir(directory)
+        if {p.name for p in directory.iterdir()} != children[folder]:
+            raise pm.PackageManagerError(f'Unexpected file set in {directory}')
+    for name, digest in expected.items():
+        if sha(read_file(root, name)) != digest:
+            raise pm.PackageManagerError(f'File differs from the verified release: {name}')
+
+
+def write_bundle(out, files, report):
+    """Keep the report pin independent of the files read back from disk."""
+    data, summary = pm.output_bytes(files, report)
+    checksums = {**summary['files'], REPORT: sha(data[REPORT])}
+    data[origin.INDEX] = origin.checksum_bytes(checksums)
+    pm.write_bytes(out, data)
+    validate_tree(out, {**checksums, origin.INDEX: sha(data[origin.INDEX])})
+    return summary, checksums[REPORT]
+
+
 def baseline(previous, version):
     """Verify a retained kit. Its hashes only identify the files being replaced."""
     if previous is None:
@@ -106,10 +134,7 @@ def prepare(dist, version, out, *, tap=None, bucket=None, previous=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         stage = Path(temp)
-        summary = pm.write_outputs(stage, staged, report)
-        checksums = {**summary['files'], REPORT: sha((stage / REPORT).read_bytes())}
-        pm.confirm_unchanged(stage, checksums)
-        (stage / origin.INDEX).write_bytes(origin.checksum_bytes(checksums))
+        summary, _ = write_bundle(stage, staged, report)
         stage.rename(out)
     return summary
 

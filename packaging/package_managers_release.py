@@ -1,4 +1,4 @@
-"""CI only. Verify a published release on native runners and prepare one review bundle."""
+"""CI only. Verify a published release on native runners and stage review and catalog files."""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,13 @@ import tempfile
 import tomllib
 
 import package_managers as pm
+import package_managers_catalog as catalog
+import package_managers_winget as winget
 from proxy_workbench import release_provenance as origin
+from proxy_workbench import update_preflight as local
+
+
+SKIP_CASK = 'Not all macOS builds were signed and notarized'
 
 
 def source_file(commit, name):
@@ -46,7 +52,7 @@ def download(directory, tag, commit, digests, platform):
             path = directory / name
             if path.stat().st_size > pm.MAX_MANIFEST_BYTES:
                 raise pm.PackageManagerError(f'Build manifest too large: {name}')
-            data = json.loads(path.read_bytes())
+            data = json.loads(path.read_bytes(), object_pairs_hook=local._unique)
             if not isinstance(data, dict) or data.get('channel') != 'stable':
                 raise pm.PackageManagerError(f'Expected a stable build manifest: {name}')
     return {name: digests[name] for name in names}
@@ -57,10 +63,45 @@ def macos(directory, tag, commit):
     inputs = download(directory, tag, commit, digests, 'macos')
     images = pm.macos_release(directory, tag[1:], skip_unnotarized=True)
     pm.confirm_unchanged(directory, inputs)
-    return dict(tag=tag, commit=commit, index_sha256=digests[origin.INDEX], images=images)
+    stage = dict(tag=tag, commit=commit, index_sha256=digests[origin.INDEX])
+    if images is None:
+        stage['skipped'] = dict(homebrew=SKIP_CASK)
+    else:
+        stage['images'] = images
+    return stage
 
 
-def windows(directory, stage, out):
+def stage_catalogs(out, directory, review, pin, files, report):
+    """Use only the current native checks. Never fetch or execute catalog contents."""
+    if out.parent.resolve() != review.parent.resolve() or out.exists() or out.is_symlink():
+        raise pm.PackageManagerError('Catalog output must be a new directory beside the review')
+    version = report['version']
+    release = report['release']
+    with tempfile.TemporaryDirectory(dir=out.parent) as temp:
+        stage = Path(temp)
+        # Recheck the whole review against its in-memory pin, including the installer and index.
+        winget.prepare(review, pin, directory, version, release['commit'], 'x64',
+                       pm.DEFAULT_PACKAGE_ID, out=stage / 'winget')
+        targets = {'scoop': report['targets']['scoop']}
+        if 'skipped' not in report:
+            targets['homebrew'] = report['targets']['homebrew']
+        staged = {}
+        for target in targets:
+            source, root, name = catalog.LAYOUT[target]
+            staged[f'{root}/{name}'] = files[source]
+        kit = dict(report, targets=targets, review_sha256=pin, previous_version=None, replaces={})
+        tap = stage / 'tap-and-bucket'
+        _, digest = catalog.write_bundle(tap, staged, kit)
+        stage.rename(out)
+    print('Tap and bucket report SHA-256:', digest, file=sys.stderr)
+
+
+def windows(directory, stage, out, catalogs=None):
+    required = {'tag', 'commit', 'index_sha256'}
+    if not isinstance(stage, dict) or set(stage) not in (required | {'images'}, required | {'skipped'}):
+        raise pm.PackageManagerError('Expected the complete macOS verification report')
+    pm._strict(stage['commit'], origin.COMMIT, 'verified release commit')
+    pm._strict(stage['tag'], origin.TAG, 'verified release tag')
     tag = stage['tag']
     version = tag[1:]
     commit, digests = published(tag, stage['commit'])
@@ -73,10 +114,10 @@ def windows(directory, stage, out):
         raise pm.PackageManagerError('The tag and project version disagree')
     files, report = pm.generate(directory, version, targets=('winget', 'scoop'),
                                 iss_path=directory / 'windows-installer.iss', project_dir=directory)
-    images = stage['images']
-    if images is None:
-        report['skipped'] = dict(homebrew='Not all macOS builds were signed and notarized')
+    if stage.get('skipped') == dict(homebrew=SKIP_CASK):
+        report['skipped'] = stage['skipped']
     else:
+        images = stage.get('images')
         expected = {}
         for arch in pm.MAC_ARCHES:
             name = f'{pm.PRODUCT}-{version}-macos-{arch}.dmg'
@@ -89,20 +130,21 @@ def windows(directory, stage, out):
     report['release'] = dict(repository=origin.REPOSITORY, workflow=origin.WORKFLOW,
                              tag=tag, commit=commit, index_sha256=digests[origin.INDEX])
     pm.confirm_unchanged(directory, inputs)
-    summary = pm.write_outputs(out, files, report)
-    checksums = dict(summary['files'])
-    checksums['package-managers.json'] = pm.desktop.sha256_file(out / 'package-managers.json')
-    pm.confirm_unchanged(out, checksums)
-    (out / 'SHA256SUMS').write_bytes(origin.checksum_bytes(checksums))
+    summary, pin = catalog.write_bundle(out, files, report)
+    if catalogs is not None:
+        stage_catalogs(catalogs, directory, out, pin, files, report)
     # Pin the report independently of the files in the downloadable bundle.
-    print('Review report SHA-256:', checksums['package-managers.json'], file=sys.stderr)
+    print('Review report SHA-256:', pin, file=sys.stderr)
     return summary
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, help='Windows only: new or empty output directory')
+    parser.add_argument('--catalogs', type=Path, help='Windows only: new directory beside --out for catalog kits')
     args = parser.parse_args()
+    if args.catalogs and not args.out:
+        parser.error('--catalogs requires --out')
     if os.environ['GITHUB_REPOSITORY'].casefold() != origin.REPOSITORY.casefold():
         parser.error('Only the project repository is supported')
     try:
@@ -110,7 +152,8 @@ def main():
             if args.out:
                 if sys.platform != 'win32':
                     parser.error('Final assembly requires Windows')
-                result = windows(Path(temporary), json.loads(os.environ['MACOS_REPORT']), args.out)
+                stage = json.loads(os.environ['MACOS_REPORT'], object_pairs_hook=local._unique)
+                result = windows(Path(temporary), stage, args.out, args.catalogs)
                 print(json.dumps(result, indent=2))
                 return 0
             if sys.platform != 'darwin':
@@ -134,7 +177,7 @@ def main():
     except origin.VerificationError as error:
         print(origin.MESSAGES[error.code], error.name or '', file=sys.stderr)
         return 1
-    except (pm.PackageManagerError, OSError, ValueError, KeyError) as error:
+    except (pm.PackageManagerError, local.Refusal, OSError, ValueError, KeyError) as error:
         print(f'Package manifests not prepared: {error}', file=sys.stderr)
         return 1
     return 0
