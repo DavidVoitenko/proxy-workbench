@@ -146,9 +146,77 @@ response. A non-boolean value returns 400. Requesting the address without
 the startup setting returns 403 before contacting the site. Unset the
 variable and restart the desktop to revoke this permission.
 
+## Record one private HAR
+
+Before starting the desktop, set `PROXY_WORKBENCH_FETCH_HAR=1` to allow
+a recording for the configured page and running group. This applies to
+authenticated desktop and scoped script clients. Each recording requires
+a new POST with `"record_har":true`. That POST sends **one signed GET**.
+The desktop returns a HAR 1.2 document directly and keeps no HAR history.
+It observes only its own transfer. There is no interception, additional
+TLS inspection, redirect following, replay or exit change.
+
+Use the same URL, group, optional country and local header file as above.
+Run this in a private directory with a new filename. The shell sets
+owner-only permissions and refuses to overwrite a regular file.
+
+~~~sh
+(
+  umask 077
+  set -C
+  curl -q --noproxy '*' --fail --silent --show-error \
+    --header "@$HOME/wba-private/fetch.header" \
+    --header 'Content-Type: application/json' \
+    --data '{"url":"https://owner.example.test/status","group":"0123456789abcdef","country":"DE","record_har":true}' \
+    http://127.0.0.1:8765/api/fetch > before.har
+)
+~~~
+
+Check that curl succeeded before opening the file. A failed command can
+leave an empty or partial file. A recording has one entry and at most
+4096 bytes. Omitting `record_har` or setting it to `false` keeps the
+usual response with the body. A non-boolean value, positive retries or
+`include_exit_ip: true` with recording returns 400. Recording without the
+startup permission returns 403. Unset the variable and restart to revoke it.
+
+- HTTP 200 from the desktop means it recorded the transfer. Read
+  `log.entries[0]._result` and `response.status` together. Results include
+  `success`, `redirect`, `http_error`, `other_status` and transfer errors
+  such as `timeout` or `too_large`. A 2xx response can still have an
+  incomplete body. Status 0 means no response headers arrived after the
+  GET was sent. A failure before sending the GET or a changed group
+  returns the usual error without a recording. Service pauses still apply.
+- Timings are in milliseconds. `connect` includes the connection to the
+  group, tunnel setup and TLS handshake. `ssl` measures that handshake
+  separately within `connect`. `send` measures the signed GET write,
+  `wait` ends at complete response headers or failure and `receive`
+  covers body processing until completion or stop. DNS and queue time
+  are unavailable. The readiness check and signing are outside the sample.
+- The request header size includes its request line. Response header size
+  is unavailable. Successful body sizes count payload bytes excluding
+  chunk framing. Unknown sizes use −1. `response._receivedBytes` counts
+  payload bytes read even for an interrupted transfer. Refusal bodies
+  are skipped.
+- The URL and start date are fixed placeholders. No original addresses,
+  paths, credentials, IDs, headers, cookies, signatures or bodies appear.
+  Keep files private because status, sizes and durations remain visible.
+
+To compare two separately authorized recordings of the same page, save
+the later one as `after.har` and run the [offline comparison](redirect-report.md#before-and-after-a-network-change).
+
+~~~sh
+proxy-workbench har-compare --domain owner.invalid --before before.har --after after.har
+~~~
+
+All recordings share the alias `https://owner.invalid/`. Check the page and
+group yourself before comparing. The report compares status and timings.
+Inspect sizes and `_result` in the HAR files. Redirect destinations are
+omitted, so a recorded redirect appears as `missing_location`. A timing
+change alone can produce exit 1.
+
 ## Read the response
 
-An HTTP 200 envelope reports the **site** status separately.
+With recording off, an HTTP 200 envelope reports the **site** status separately.
 
 ~~~json
 {"status":200,"headers":{"content-type":"text/plain"},"bytes":2,"body_base64":"T0s="}
