@@ -190,7 +190,7 @@ def recovery(conn, body):
         target_health._check_profile(config)
         selected, = history._records(conn, scope, position)
         now = time.time()
-        row, _ = target_health._saved_observation(selected, scope, config, {}, now)
+        row, _, _ = target_health._saved_observation(selected, scope, config, {}, now)
         if not row or not _attempts(row)[1]:
             raise ValueError
         records = history._history(conn, scope, keys, selected, include_later=True)
@@ -202,7 +202,10 @@ def recovery(conn, body):
         for target in report['targets']:
             series = target['observed']
             windows = [dict(selected=anchor in w['rows'], offset=w['start_offset_s'],
-                            finding=w['finding'], event=w['event']) for w in series['windows']]
+                            finding=w['finding'], event=w['event'], cause=paired['cause'],
+                            direct=paired['finding'], service_event=paired['event'],
+                            missing='control_missing' in paired['reasons'])
+                       for w, paired in zip(series['windows'], target['service']['windows'], strict=True)]
             targets.append(dict(target=target['target'] + 1, incidents=series['incidents'],
                                 recoveries=series['recoveries'], recurrences=series['recurrences'],
                                 windows=windows, episodes=series['episodes']))

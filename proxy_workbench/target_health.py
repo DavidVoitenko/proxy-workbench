@@ -1132,9 +1132,9 @@ def _local_path(path):
 
 
 def _saved_observation(record, scope, config, pair, now):
-    from . import db
+    from . import db, target_health_history
 
-    endpoint, at, canonical, _, _, raw = record
+    endpoint, at, canonical, _, _, raw, direct_at, payload = record
     if raw and _timestamp(at) and at <= now:
         try:
             row = _decode(raw)
@@ -1143,12 +1143,14 @@ def _saved_observation(record, scope, config, pair, now):
                     and db.endpoint_id(canonical) == endpoint and row.get('endpoint_id') == endpoint
                     and row.get('checked_at') == at and row.get('probe_targets')
                     and all(type(row.get(k)) is type(v) and row[k] == v for k, v in scope.items())):
-                at_control = pair.get('control_at')
-                return row, _review_row(row, config, max(at, at_control or at),
-                                        pair.get('control'), at_control, engine=True)
+                evidence = pair or target_health_history.saved_control(scope, config, row, direct_at, payload, now)
+                at_control = evidence.get('control_at')
+                reports = _review_row(row, config, max(at, at_control or at),
+                                      evidence.get('control'), at_control, engine=True)
+                return row, reports, evidence
         except (ValueError, TypeError, RecursionError, OverflowError):
             pass  # An unreadable observation cannot displace the next position.
-    return None, []
+    return None, [], pair
 
 
 def _local_signals(entry, profile, report):
@@ -1233,7 +1235,7 @@ def _recovery(records, scope, config, controls, now, *, include_later=False):
 
     key = scope['job_id']
     selected, = (record for record_key, record in records if record_key == key)
-    anchor, anchor_reports = _saved_observation(selected, scope, config, controls.get(key, {}), now)
+    anchor, anchor_reports, anchor_pair = _saved_observation(selected, scope, config, controls.get(key, {}), now)
     if not anchor or not isinstance(anchor.get('network_id'), str) or not anchor['network_id'].strip():
         raise ValueError
     history, measurements, intervals, times = [], [], [], []
@@ -1243,10 +1245,10 @@ def _recovery(records, scope, config, controls, now, *, include_later=False):
             continue
         pair = controls.pop(key, {})
         if key == scope['job_id']:
-            row, reports = anchor, anchor_reports
+            row, reports, pair = anchor, anchor_reports, anchor_pair
         elif record[3:5] == selected[3:5]:
             expected = dict(scope, job_id=key, network_id=anchor['network_id'])
-            row, reports = _saved_observation(record, expected, config, pair, now)
+            row, reports, pair = _saved_observation(record, expected, config, pair, now)
         else:
             row, reports = None, []
         if not row and pair:
@@ -1270,8 +1272,14 @@ def _recovery(records, scope, config, controls, now, *, include_later=False):
         observed = [local for local, _ in signals]
         service = [paired for _, paired in signals]
         _check_resumed_reads(i, observed, history, measurements, windows)
+        paired = _timeline(windows, service, times=offsets)
+        for window in paired['windows']:
+            finding = window['finding']
+            window['cause'] = ('target' if finding in _REFUSALS.values() else
+                               'path' if finding == 'connection' else
+                               'device_network' if finding == 'device_network' else 'unknown')
         targets.append(dict(target=i, observed=_timeline(windows, observed, times=offsets, observed=True),
-                            service=_timeline(windows, service, times=offsets)))
+                            service=paired))
     return dict(version=2, total=len(records), sampled=len(times),
                 unavailable=len(records) - len(times) + measurements.count([]),
                 window_seconds=TARGET_OUTAGE_WINDOW_S, measurements=measurements, targets=targets)
