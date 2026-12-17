@@ -54,7 +54,7 @@ import re
 import threading
 import time
 
-from . import route_policy, vpn_devices, vpn_grants
+from . import device_bundle_check, route_policy, vpn_devices, vpn_grants
 from .local_network import LocalHTTPServer
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool
@@ -141,6 +141,38 @@ class Refresh:
         return subset
 
 
+@dataclass(frozen=True, slots=True)
+class ClientVersion:
+    """An owner declaration for one activated device. Never infer it from HTTP."""
+    minimum: str
+    version: str | None
+
+    @classmethod
+    def parse(cls, kind, value):
+        if kind not in device_bundle_check.PROGRAMS:
+            raise VpnError('invalid_kind')
+        if value == 'off':
+            return None
+        if (type(value) is not dict or set(value) != {'program', 'minimum', 'version'}
+                or value['program'] != device_bundle_check.PROGRAMS[kind]):
+            raise VpnError('invalid_request')
+        device_bundle_check.approved_minimum(kind, value['minimum'])
+        if value['version'] is not None:
+            device_bundle_check.release(value['version'])
+        return cls(value['minimum'], value['version'])
+
+    def status(self, kind):
+        if self.version is None:
+            return 'unknown'
+        if device_bundle_check.release(self.version) < device_bundle_check.approved_minimum(kind, self.minimum):
+            return 'old'
+        try:
+            device_bundle_check.approved_minimum(kind, self.version)
+        except VpnError:  # Above the maximum verified sing-box release.
+            return 'unverified'
+        return 'compatible'
+
+
 def normalized_policy(kind, document):
     """Restrict portable profiles to the exact-host subset both clients implement."""
     if document is None:
@@ -189,7 +221,7 @@ def _profile_binding(token, served, exits, document):
 
 class _Served:
     __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
-                 'refresh', 'last_result', 'last_sent_at', 'last_checked_at', 'last_revision', 'last_members')
+                 'refresh', 'client', 'last_result', 'last_sent_at', 'last_checked_at', 'last_revision', 'last_members')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
         self.sealed = None
@@ -206,8 +238,19 @@ class _Served:
             self.identities[key] = available.identities[key]
         size = len(self.identities)
         self.refresh = Refresh(tuple(range(1, size + 1)), size)
+        # Keep this outside Refresh so phone country selection/restore cannot overwrite it.
+        self.client = None
         self.last_result = self.last_sent_at = self.last_checked_at = self.last_revision = None
         self.last_members = ()
+
+    def client_summary(self):
+        if self.kind not in device_bundle_check.PROGRAMS:
+            return None
+        limits = device_bundle_check.profile_limits(self.kind)
+        if self.client is None:
+            return dict(limits, status='off', minimum=limits['profile_minimum_version'], version=None)
+        return dict(limits, status=self.client.status(self.kind),
+                    minimum=self.client.minimum, version=self.client.version)
 
     def check_members(self, keys):
         if tuple(keys) != tuple((*key, proof) for key, proof in self.identities.items()):
@@ -491,6 +534,10 @@ class Subscriptions:
                 raise VpnError('denied')
             served.check_members(grant._keys)
             document = served.checked_policy(grant.destination_policy())
+            client = served.client
+            if client is not None and client.status(served.kind) != 'compatible':
+                # Still validate the grant. Skip credential resolution and even a sealed cache hit.
+                return grant, None, None
             try:
                 rows = refresh.select(self._pool, grant.rows())
             except VpnError as error:
@@ -500,12 +547,23 @@ class Subscriptions:
             try:
                 self._pool.approve(rows, confirm=True)
                 if served.country_plan is not None:
-                    return grant, served.country_plan.render(self._pool, served.kind, document,
-                                                             served.credentials, served.credentials), rows
-                exits = self._pool.resolve()
+                    body = served.country_plan.render(self._pool, served.kind, document,
+                                                      served.credentials, served.credentials)
+                else:
+                    exits = self._pool.resolve()
             finally:
                 self._pool.revoke()
-        return grant, self._refresh_profile(token, served, exits, document), rows
+        if served.country_plan is None:
+            body = self._refresh_profile(token, served, exits, document)
+            if client is not None and document is None:
+                ordered = vpn_devices._approved(exits)
+                expected = [vpn_devices._expected(served.kind, item, served.credentials) for item in ordered]
+                if vpn_devices._records(served.kind, body, ordered) != expected:
+                    raise VpnError('incompatible_target')
+        if client is not None and served.kind == 'sing-box':
+            if not vpn_devices._structure_ok(json.loads(body), client.version):
+                return grant, None, None
+        return grant, body, rows
 
     def _refresh_profile(self, token, served, exits, document):
         # No callable or closure belongs in the cache. A changed renderer
