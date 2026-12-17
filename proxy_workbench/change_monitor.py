@@ -68,12 +68,41 @@ def _compose_settings(root, parent, target, ui_port):
                                           expected_parent=parent)
 
 
-def prepare(port: int, *, confirmed=False, output=None, reuse_seconds=300, compose_dir=None):
+class _Route:
+    """Pin one approval across readiness, the HTTPS fetch and offline work."""
+
+    def __init__(self, port, confirmed, desktop, owner):
+        if confirmed is not True:
+            raise MonitorError('personal_confirmation_required')
+        self.desktop = desktop
+        self.owner = owner
+        if desktop is not None:
+            from .change_monitor_desktop import DesktopSession
+            if port is not None or not isinstance(desktop, DesktopSession):
+                raise MonitorError('invalid_arguments')
+            port, self.limits = desktop.approved_route(owner)
+            self.binding = ['desktop', desktop.access_id, port, self.limits]
+        else:
+            if type(port) is not int or not 1024 <= port <= 65535:
+                raise MonitorError('invalid_port')
+            self.binding = port
+        self.port = port
+        self.url = f'http://{_HOST}:{port}'
+
+    def verify(self):
+        if self.desktop is not None and self.desktop.approved_route(self.owner) != (self.port, self.limits):
+            raise MonitorError('personal_route_changed')
+
+    def ready(self):
+        _check(self.port)
+        self.verify()
+
+
+def prepare(port: int | None = None, *, confirmed=False, output=None, reuse_seconds=300, compose_dir=None,
+            desktop=None, owner=None):
     """Check readiness and optionally prepare a file or a local Compose project."""
-    if confirmed is not True:
-        raise MonitorError('personal_confirmation_required')
-    if type(port) is not int or not 1024 <= port <= 65535:
-        raise MonitorError('invalid_port')
+    if desktop is None and owner is not None:
+        raise MonitorError('invalid_arguments')
     if type(reuse_seconds) is not int or not 60 <= reuse_seconds <= 86400:
         raise MonitorError('invalid_interval')
     if compose_dir is not None and output is not None:
@@ -97,21 +126,23 @@ def prepare(port: int, *, confirmed=False, output=None, reuse_seconds=300, compo
                 raise MonitorError('empty_private_directory_required')
             if os.path.lexists(target):
                 raise MonitorError('output_exists')
-        _check(port)
-        url = f'http://{_HOST}:{port}'
-        result = dict(ok=True, url=url, written=output is not None, identity_verified=False)
+        route = _Route(port, confirmed, desktop, owner)
+        route.ready()
+        result = dict(ok=True, url=route.url, written=output is not None, identity_verified=desktop is not None)
         if compose_dir is not None:
             with socket.socket() as probe:
                 probe.bind((_HOST, 0))
                 ui_port = probe.getsockname()[1]
             result['monitor_url'] = f'http://{_HOST}:{ui_port}'
         if output is not None:
-            document = {'workbench-personal': {'label': 'Workbench personal', 'url': url,
+            document = {'workbench-personal': {'label': 'Workbench personal', 'url': route.url,
                                                 'reuse_time_minimum': reuse_seconds}}
             payload = (json.dumps(document, indent=2) + '\n').encode('ascii')
             corporate_bundle.publish_private_file(target, payload, expected_parent=parent)
         if compose_dir is not None:
             _compose_settings(root, parent, target, ui_port)
+        if output is not None:
+            route.verify()
         return result
     except MonitorError:
         raise
@@ -213,9 +244,12 @@ class _Once(argparse.Action):
 
 def _parser():
     parser = _Parser(prog='proxy-workbench change-monitor', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--personal-port', type=int, action=_Once, required=True, help='Current port from My proxies')
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--personal-port', type=int, action=_Once, help='Current port from My proxies')
+    source.add_argument('--desktop-stdin', action='store_true',
+                        help='Read trusted Desktop session JSON from a private pipe. Requires --confirm-owner')
     parser.add_argument('--confirm-personal', required=True, action='store_true',
-                        help='I verified this port belongs to my dedicated personal gateway')
+                        help='I approve using my selected dedicated personal gateway')
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument('--output', type=Path, help='New proxies.json. Omit all destinations to check only.')
     destination.add_argument('--compose-dir', type=Path,
@@ -238,6 +272,10 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
+        desktop = None
+        if args.desktop_stdin:
+            from .change_monitor_desktop import DesktopSession
+            desktop = DesktopSession.from_stdin()
         if args.crawl4ai is not None or args.firecrawl is not None:
             from .change_monitor_crawl4ai import monitor
             if args.reuse_seconds is not None:
@@ -245,13 +283,13 @@ def main(argv=None):
             engine, url = ('firecrawl', args.firecrawl) if args.firecrawl is not None else ('crawl4ai', args.crawl4ai)
             result = monitor(url, engine=engine, port=args.personal_port, confirmed=args.confirm_personal,
                              owner=args.confirm_owner, marker=args.owner_meta, baseline=args.baseline,
-                             state_dir=args.state_dir)
+                             state_dir=args.state_dir, desktop=desktop)
         else:
-            if any(value is not None for value in (args.confirm_owner, args.owner_meta, args.baseline, args.state_dir)):
+            if any(value is not None for value in (args.owner_meta, args.baseline, args.state_dir)):
                 raise MonitorError('invalid_arguments')
             result = prepare(args.personal_port, confirmed=args.confirm_personal, output=args.output,
                              reuse_seconds=300 if args.reuse_seconds is None else args.reuse_seconds,
-                             compose_dir=args.compose_dir)
+                             compose_dir=args.compose_dir, desktop=desktop, owner=args.confirm_owner)
     except MonitorError as exc:
         print(json.dumps(dict(ok=False, code=str(exc))), file=sys.stderr)
         return 1
