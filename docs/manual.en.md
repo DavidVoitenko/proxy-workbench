@@ -34,7 +34,11 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** In **How it works → Version notifications**, you can [check a local signed catalog](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#signed-catalog-notifications) once a day. After checking a local catalog, choose **Download and verify**. Confirm the version, size and filename. Origin checks require a configured GitHub CLI (`gh`). Workbench saves the installer in `updates/`. Installation is a separate step. In a signed Mac build, choose [Verify macOS signature](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-macos-disk-image) for a DMG. macOS may contact Apple.
 
+**Source checkout.** Alternatively, [check GitHub Releases daily](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#daily-github-checks) for a signed catalog. The two sources are mutually exclusive. Provide the trusted public key first. After an attempt, including a failed one, the next check waits 24 hours. An installer requires your separate approval.
+
 **Source checkout.** In an installed, signed Windows build, check [Authenticode](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#verify-a-windows-installer), then [prepare the update](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#open-setup-from-windows-desktop). Close other writers and keep your recovery passphrase. Desktop stops, checks the encrypted backup and asks separately before opening setup. Portable builds are excluded. [Downloading from a mirror](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-and-check-a-release) by CLI only saves files.
+
+**Source checkout.** For an offline Windows x64 computer, a maintainer can [prepare a ZIP with embedded Python](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/windows-embedded.md). For an antivirus warning, stop and [check the download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md). Keep your security software enabled.
 
 <a id="check"></a>
 
@@ -43,6 +47,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 **Source checkout.** Select a profile to [filter for IPv6 target evidence](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#ipv6-for-a-selected-target). This requires a successful HTTPS check with a literal IPv6 address. The exit IP family is shown separately.
 
 **Source checkout.** In **Sources and custom lists**, open [Signed data releases](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#review-a-local-release-in-desktop). Provide the trusted public key, version and manifest SHA-256. Reviewing the package does not import it.
+
+**Source checkout.** To [install one signed check profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-one-verified-profile-offline), review the catalog and the destination database in the CLI. Confirm the returned installation digest. The new profile stays inactive until you choose it.
 
 1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md).
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
@@ -73,7 +79,13 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 **Source checkout.** If several personal proxies stop responding in sequence, check your connection and [resume unfinished checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#continue-an-interrupted-manual-check). For persistent failures, [preview replacement candidates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#run-the-preview) without contacting the provider.
 
+**Source checkout.** If the HTTPS service returns the same 502 or 504 error through three distinct proxy hosts within one minute, the manual check pauses and keeps the remaining queue. Check the service and [resume manually](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#continue-an-interrupted-manual-check). The pattern alone cannot identify the cause.
+
 **Source checkout.** After an interruption, [resume Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-webshare-list) when the provider allows another request. In **My proxies**, [review replacement candidates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#review-in-desktop) and [follow up on a manual request](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#follow-up-on-submitted-requests). No request goes to the provider from this review. A [Scrapoxy comparison](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) can select a saved account for a manual password change.
+
+**Source checkout.** For a single Webshare authorization, [list your approved home addresses](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#maintain-approved-home-addresses) in a private snapshot. Preview the policy before enabling it. An unknown address stays unapproved. Local revocation cannot undo a request already sent.
+
+**Source checkout.** For one owned, static Webshare entry with confirmed TCP refusals, you can [request a replacement estimate](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#check-one-address-with-webshare). The command sends a dry run only. If you lose the response, check the provider account before any further action.
 
 **Source checkout.** You can select several [trusted networks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#pause-a-personal-gateway-when-the-network-changes) for a device port. Allow automatic return only on the networks you choose. Manual stops stay in force.
 
@@ -99,7 +111,13 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 **Source checkout.** To use a private WireGuard profile for one application on Linux or macOS, start a [dedicated port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#use-several-profiles-or-existing-group-ports) from the standalone CLI or Python package. Approve exact destinations and connect to 127.0.0.1 with the temporary password. To [switch profiles on one port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#switch-profiles-on-one-port), pair each file with one UTC start time. Reconnect long-lived clients after a change. System routes remain unchanged.
 
+**Source checkout.** For one service, open [Gateway → Private WireGuard port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#open-one-port-in-desktop) in Desktop. Review the file, address and lifetime before opening the port. The password appears only in this tab. Reloading hides it. Close the port explicitly when finished.
+
 **Source checkout.** For a single PAC-aware client, [preview each destination](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#export-client-routes-to-a-local-pac) and confirm every direct route, including [your local devices](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/route-policy.md#create-and-move-a-local-device-list). A block depends on client settings and an unused 127.0.0.1:9. Disconnect the PAC before stopping a group.
+
+**Source checkout.** To [assign a different personal exit to each trusted network](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#choose-a-private-exit-for-each-trusted-network), remember the approved exits and confirm automatic return for the chosen networks. A change drops existing connections and retains the port number. On an unknown network, the port remains paused.
+
+**Source checkout.** For a [regional DNS Lab selection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#run-a-regional-dns-selection), confirm the revision and the fingerprint of a previously checked local profile. The command leaves the operating system DNS settings unchanged.
 
 **Source checkout.** In [DNS Lab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#save-one-selection-for-the-gateway-and-mihomo), one comparison selects a DoT or DoH server for both Mihomo and a [personal port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resolve-the-personal-proxy-over-dot-or-doh). Approve the selection separately in each client.
 
@@ -130,6 +148,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **Source checkout.** To [page through filtered results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#page-through-a-filtered-result-list), keep the filters unchanged between pages. For a service you control, you can [record one redacted HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-one-private-har) with separate approval at startup and in the request.
 
+**Source checkout.** A [search of saved measurements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#получить-только-готовые-результаты) can return the requested number without another live check. If a job pauses with its request budget exhausted, [resume the same job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления) to settle the queue without raising the limit.
+
 **Source checkout.** To [share an MCP budget](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts) across processes for a single agent, create the file once with `--init-budget` and use the same path for `--budget-file` in each process. Restarting does not renew the byte allowance.
 
 **Source checkout.** To check the remaining allowance without starting the server, run `proxy-workbench mcp-status --budget-status FILE` with an absolute path.
@@ -137,6 +157,8 @@ To read fresh results without starting another check, use [the saved matches end
 **Source checkout.** For a fixed MCP job, add `--run-robots` to `--allow-run` and [save local rules](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules) for your service. Workbench reads them again on resume. This setting does not control an external browser.
 
 **Source checkout.** To [cancel the approved MCP run](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#cancel-the-approved-run), start the server with `--allow-run` and `--allow-cancel`. The client calls `cancel_run()` without a job ID. The same key needs permission to read and control that job.
+
+**Source checkout.** To [monitor one page you control with Crawl4AI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#crawl4ai), confirm the host and ownership marker. The private gateway retrieves the page. A local container processes the verified response without network access.
 
 <a id="export"></a>
 
@@ -157,6 +179,10 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Source checkout.** Use `export-events --collect` to [keep local summaries](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#collect-summaries-on-disk) across interruptions without duplicating recent events. Summaries omit addresses. To [resume a saved queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resume-a-saved-queue), pass its cursor with the same input file.
 
 **Source checkout.** To save summaries for one collection in a [dedicated local folder](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#archive-reports-for-one-collection), run `export-events --archive DIR --collection ID --once`.
+
+**Source checkout.** In VPN setup, choose HomeProxy and [save checks.json with the links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#choose-the-best-measured-nodes) before ranking nodes in the CLI. Keep the two files together without editing them. To [refresh from disk](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/router-profile.md#refresh-homeproxy-from-local-files), review the exact input and approve the new destination separately.
+
+**Source checkout.** For an [activated device subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#require-a-compatible-core-on-an-activated-device), the owner can set the minimum and installed version of the core. An incompatible or missing version blocks refresh, including a conditional request. For local applications, [export only your selected group ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#private-archive-of-local-group-ports) to a private folder.
 
 **Source checkout.** Use [telegram-profile --batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#choose-a-saved-address) for a local list of up to 32 of your checked SOCKS5 addresses without passwords. Keep the page private. Its freshness label cannot revoke copied links.
 

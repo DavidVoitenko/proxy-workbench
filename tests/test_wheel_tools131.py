@@ -82,7 +82,7 @@ class WheelResources(unittest.TestCase):
                        'change_monitor_crawl4ai', 'router_profile_home', 'desktop_updates_catalog',
                        'network_trust_routes', 'vpn_app_routes_macos',
                        'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
-                       'provider_replacement', 'provider_sync_pages', 'route_pac', 'owner_fetch_har',
+                       'provider_replacement', 'provider_replacement_webshare', 'provider_sync_pages', 'route_pac', 'owner_fetch_har',
                        'wireguard_port_guard', 'wireguard_port_panel', 'wireguard_schedule', 'desktop_linux_events', 'desktop_windows_events',
                        'desktop_updates_windows', 'desktop_updates_install', 'target_health_history',
                        'target_health_transfer',

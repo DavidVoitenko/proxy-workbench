@@ -22,7 +22,9 @@ private WireGuard panel shares the chosen path and destination with the
 local Desktop process. The temporary password is shown only in the opening
 tab and disappears on reload.
 
-Maintainers can opt into [release report lookups](download-warnings.md#review-existing-reports-before-a-release).
+An explicit Webshare replacement preview contacts the selected plan through the connected account. The provider receives the selected address and a dry-run request. No replacement is submitted. The ordinary local review stays offline.
+
+Maintainers can opt into release report lookups (`docs/download-warnings.md`).
 This sends package SHA-256 digests and an API key to `www.virustotal.com`.
 The site sees the caller's IP address. The offline mode reads local JSON
 only. Neither mode uploads binaries.

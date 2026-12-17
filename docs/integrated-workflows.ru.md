@@ -6,6 +6,13 @@
 
 ## Новые команды и действия
 
+- **Поиск и проверка.** [Первые результаты из базы](quick-find.md#получить-только-готовые-результаты) и [продолжение очереди](run-stream-recovery.md#поведение-после-возобновления) требуют меньше повторной обработки. При трёх одинаковых ответах HTTPS 502 или 504 за минуту через разные хосты [ручная проверка](personal.ru.md#как-продолжить-прерванную-проверку) сохраняет очередь и ждёт решения владельца.
+- **Провайдер.** Подтвердите [свой набор домашних адресов](provider-allowlist.md#maintain-approved-home-addresses) на ограниченный срок. Отдельно можно [получить предварительный расчёт замены](provider-replacement.md#check-one-address-with-webshare). Менять тариф и просить замену эта команда не может.
+- **Личный порт.** В [Desktop](wireguard-port.md#open-one-port-in-desktop) доступен отдельный порт WireGuard. Для ограниченного шлюза назначьте [выход на каждую доверенную сеть](trusted-networks.md#choose-a-private-exit-for-each-trusted-network). Для своего Python-клиента на Mac можно [привязать одно соединение](app-routes.md#отдельное-соединение-своего-клиента-на-mac).
+- **Устройства.** Сохраните [измерения HomeProxy](router-profile.md#choose-the-best-measured-nodes) вместе с файлом ссылок. Для подписки укажите [версию ядра](vpn-subscription.md#require-a-compatible-core-on-an-activated-device). В DNS Lab [региональная запись](dns-lab.md#run-a-regional-dns-selection) выбирает профиль из предварительно согласованных.
+- **Локальная работа.** Доступны [закрытый архив портов](export-events.md#private-archive-of-local-group-ports), [сверка своей страницы через Crawl4AI](change-monitor.md#crawl4ai), [установка одного профиля проверки](asset-catalog.md#install-one-verified-profile-offline) и [CLI помощника Rust](vpn-helper.md#keep-the-helper-running-while-a-local-owner-is-present) со встроенным примером.
+- **Обновление.** Включите [проверку каталога GitHub](update-preflight.md#daily-github-checks) вместо локальной. Для сопровождающего доступны [присоединение подписанного каталога](update-preflight.md#attach-a-reviewed-catalog-to-a-stable-release), [контроль Windows в PR](ci-checks.md), [автономная сборка ZIP](windows-embedded.md) и [сверка готовых отчётов об угрозах](download-warnings.md#сверка-готовых-отчётов-перед-выпуском).
+
 | Задача | Как выполнить |
 | --- | --- |
 | [Продолжить выборку](source-proposal.md#continue-or-reuse-a-saved-sample) | В форме откройте результат прежнего задания и подтвердите продолжение. В CLI передайте `source-sample --resume JOB --confirm` с прежними параметрами выборки. |

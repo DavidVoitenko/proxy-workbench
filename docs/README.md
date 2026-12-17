@@ -52,6 +52,13 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Search saved measurements](quick-find.md#получить-только-готовые-результаты), [resume a job within its budget](run-stream-recovery.md#поведение-после-возобновления) or [pause repeated service errors](personal.md#continue-an-interrupted-manual-check).
+- [Open a personal WireGuard port in Desktop](wireguard-port.md#open-one-port-in-desktop), [choose exits for trusted networks](trusted-networks.md#choose-a-private-exit-for-each-trusted-network) or [bind a local connection on macOS](app-routes.md#отдельное-соединение-своего-клиента-на-mac).
+- [Limit device refresh by core version](vpn-subscription.md#require-a-compatible-core-on-an-activated-device), [save measurements for HomeProxy](router-profile.md#choose-the-best-measured-nodes), [use a regional DNS selection](dns-lab.md#run-a-regional-dns-selection) or [export group ports privately](export-events.md#private-archive-of-local-group-ports).
+- [Keep approved Webshare addresses in sync](provider-allowlist.md#maintain-approved-home-addresses), [review one provider estimate](provider-replacement.md#check-one-address-with-webshare), [monitor a page with Crawl4AI](change-monitor.md#crawl4ai) or [install a signed check profile](asset-catalog.md#install-one-verified-profile-offline).
+- [Check signed updates daily](update-preflight.md#daily-github-checks), [prepare a Windows ZIP with embedded Python](windows-embedded.md) or [use the local Rust helper](vpn-helper.md#keep-the-helper-running-while-a-local-owner-is-present).
+- Maintainers can [review Windows PR checks](ci-checks.md#что-проверяется-после-сборки), [compare file reports](download-warnings.md#review-existing-reports-before-a-release) and [attach a reviewed update catalog](update-preflight.md#attach-a-reviewed-catalog-to-a-stable-release).
+
 - [Switch WireGuard profiles on one port](wireguard-port.md#switch-profiles-on-one-port) or [review client routes before exporting a PAC](route-policy.md#export-client-routes-to-a-local-pac).
 - [Resume Webshare](provider-adapters.md#resume-an-interrupted-webshare-list), [review replacements in Desktop](provider-replacement.md#review-in-desktop), [follow submitted requests](provider-replacement.md#follow-up-on-submitted-requests) and [resolve migration differences](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list).
 - [Read filtered pages](api.md#page-through-a-filtered-result-list), [review service recovery](target-health.md#follow-one-address-through-earlier-jobs), [record one private HAR](owner-fetch.md#record-one-private-har) or [cancel an approved MCP run](mcp-status.md#cancel-the-approved-run).

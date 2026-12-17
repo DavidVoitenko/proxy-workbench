@@ -6,6 +6,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Open a dedicated WireGuard port from Desktop, keep one personal gateway port when changing trusted networks and require a compatible core for individual device subscriptions.
+- Resume large budget-limited queues and search saved measurements faster. Keep pending personal checks after repeated service errors. Limit Webshare IP changes to an approved home set and preview an eligible replacement without submitting it.
+- Save HomeProxy measurements with a reviewed link file, refresh local router profiles, export a private list of local ports and resolve regional DNS choices against approved local fingerprints.
+- Install one signed check profile, compare a page with a local Crawl4AI worker and monitor a Rust helper through an inherited owner socket.
+- Check signed GitHub catalogs daily after opt-in. Add separate release report checks, a manual catalog attachment workflow, offline Windows packaging with embedded Python and PR checks of portable and installed Windows builds.
+
 - Schedule personal WireGuard profiles on a single port from the CLI, including standalone Mac and Linux builds. Export reviewed per-client routes to PAC.
 - Resume interrupted Webshare transfers, honor provider maintenance delays, review replacement requests in Desktop and follow up on them locally. Open the corresponding private account from a Scrapoxy import conflict.
 - Read filtered API results faster, trace repeated interruptions in saved history, record one redacted HAR on request and cancel an explicitly authorized MCP job.
