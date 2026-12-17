@@ -368,6 +368,39 @@ python3 "Proxy Workbench/packaging/linux_portable.py" home-metrics --data "Proxy
 
 The portable kit is a ZIP for Windows that needs no installer and no administrator rights. Unpack it to a USB stick or any writable folder. The program keeps its data, cache and logs in that folder.
 
+### Windows architecture and core selection
+
+The kit, Scoop ZIP and per-user installer all deliver the same x64 GUI and CLI.
+The installer uses [Inno Setup’s `x64compatible` check](https://jrsoftware.org/ishelp/topic_archidentifiers.htm).
+Windows 10 on Arm lacks [x64 emulation](https://learn.microsoft.com/en-us/windows/arm/apps-on-arm-x86-emulation).
+
+| Host | Desktop | Optional core target |
+| --- | --- | --- |
+| Windows x64 | Native x64 | `windows-amd64` |
+| Windows 11 Arm64 with x64 emulation | Emulated x64 | `windows-arm64` |
+
+There is no native Arm64 desktop package. The separate core follows the
+native host reported by [IsWow64Process2](https://learn.microsoft.com/en-us/windows/win32/api/wow64apiset/nf-wow64apiset-iswow64process2).
+The core manager reports `unsupported_platform` if this call is unavailable,
+fails or reports an unsupported machine. Selecting an archive does not enable
+drivers or establish VPN connectivity.
+
+From the extracted **kit** directory in PowerShell, check both paths and
+the `platform` field offline. The CLI writes redirected reports in UTF-8.
+
+```powershell
+.\proxy-workbench-cli.exe --print-paths
+.\proxy-workbench-cli.exe vpn --data ".\data" --status
+```
+
+For the installed application or unmarked ZIP, replace `.\data` with the
+quoted `layout.data` value from the first command. A fresh copy reports
+`not_installed` and exits with code 1 on the second command. If the profile
+came from a different architecture, run the same command with `--inventory`.
+A `platform_mismatch` means the previous selection cannot be used here.
+Keep the original copy intact and use a separate kit and a
+[matching core archive](vpn-distribution.md) for the new host.
+
 ### Contents
 
 ```text
@@ -396,7 +429,14 @@ return to the portable profile. Switching modes does not migrate settings.
 
 Use the output folder of a verified Windows build from the same revision.
 That build must have run `packaging/build_windows.py` without `--no-verify`.
-The kit accepts stable versions and numbered `a`, `b` and `rc` previews.
+Use x64 Python 3.13 or newer for both frozen executables. The build checks
+their x64 PE32+ headers before launch or signing. It also runs the CLI in a
+temporary marked folder with spaces and non-ASCII characters. The manifest’s
+`verified.detail.portable_cli` records the tested `desktop_mode`
+(`x64-native` or `x64-emulated`), `core_target` and `unicode_paths` for that
+build host alone. Test the same x64 binaries separately on Windows 11 Arm64
+before claiming an emulated launch. The kit accepts stable versions and
+numbered `a`, `b` and `rc` previews.
 
 ```sh
 python packaging/build_portable.py build --dist dist

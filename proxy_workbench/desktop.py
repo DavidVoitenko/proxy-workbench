@@ -91,6 +91,7 @@ PLATFORM_POLL_S = 5.0
 WAKE_GAP_S = 90.0
 AUTOSTART_ID = 'com.proxy-workbench.desktop'
 AUTOSTART_VALUE = 'ProxyWorkbench'
+WINDOWS_RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
 AUTOSTART_DESKTOP_NAME = 'proxy-workbench.desktop'
 #: Flags this host consumes; everything else is passed on to the interface.
 HOST_FLAGS = ('--background', '--no-tray')
@@ -1343,9 +1344,21 @@ def _load_json(path, fallback):
         return fallback
 
 
-def read_preferences(layout):
+def read_preferences(layout, *, strict=False):
     """Durable desktop decisions.  Absent file means "the user decided nothing"."""
-    payload = _load_json(preferences_path(layout), {})
+    if strict:
+        # A failed read must not turn a change of login settings into a
+        # replacement of unrelated desktop decisions with their defaults.
+        try:
+            payload = json.loads(preferences_path(layout).read_text(encoding='utf-8'))
+            if not isinstance(payload, dict):
+                raise ValueError
+        except FileNotFoundError:
+            payload = {}
+        except ValueError as exc:
+            raise DesktopError(tr('Не удалось прочитать настройки.', 'Could not read preferences.')) from exc
+    else:
+        payload = _load_json(preferences_path(layout), {})
     if not isinstance(payload, dict):
         payload = {}
     payload.setdefault('schema', 1)
@@ -1766,12 +1779,24 @@ def autostart_path(*, platform=None, environ=None):
     return config / AUTOSTART_DESKTOP_NAME
 
 
+def _windows_programs(executable):
+    """Prefer the windowed sibling in this installation, never a PATH lookup."""
+    program = Path(executable or sys.executable).absolute()
+    names = (('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe') if frozen()
+             else ('pythonw.exe', 'python.exe'))
+    if program.name.lower() not in names:
+        return (program,)
+    return tuple(program if name == program.name.lower() else program.with_name(name)
+                 for name in names if name == program.name.lower() or program.with_name(name).is_file())
+
+
 def autostart_command(*, platform=None, executable=None, layout=None):
     """The command a login item runs: no browser, the menu bar is the interface."""
     platform = sys.platform if platform is None else platform
     if platform in ('linux', 'win32') and layout is not None:
         # Keep a venv's interpreter path (resolving symlinks loses the venv).
-        program = str(Path(executable or sys.executable).absolute())
+        program = str(_windows_programs(executable)[0] if platform == 'win32'
+                      else Path(executable or sys.executable).absolute())
         args = () if frozen() else (str(Path(__file__).resolve()),)
         return (program, *args, '--background', '--data', str(layout.data.resolve()))
     program = str(Path(executable or sys.executable).resolve())
@@ -1780,23 +1805,34 @@ def autostart_command(*, platform=None, executable=None, layout=None):
     return (program, '-m', 'proxy_workbench.desktop', '--background')
 
 
-def _windows_run_value(*, command=None):
+def _windows_run_value(key=None):
+    """Keep the type. A REG_EXPAND_SZ with identical text is not our entry."""
+    import winreg
     try:
-        import winreg
-    except ImportError:
-        return False, None
-    try:
-        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                             r'Software\Microsoft\Windows\CurrentVersion\Run')
+        if key is not None:
+            return winreg.QueryValueEx(key, AUTOSTART_VALUE)
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_RUN_KEY, 0, winreg.KEY_QUERY_VALUE) as key:
+            return winreg.QueryValueEx(key, AUTOSTART_VALUE)
     except FileNotFoundError:
-        return False, None
-    try:
-        value, _ = winreg.QueryValueEx(key, AUTOSTART_VALUE)
-        return True, str(value)
-    except FileNotFoundError:
-        return False, None
-    finally:
-        key.Close()
+        return None
+
+
+def _windows_login_status(command, executable, value):
+    import winreg
+    if value is not None:
+        # Previous versions wrote the console path, and older installers
+        # omitted --data. Only accept exact commands from the same directory.
+        for program in _windows_programs(executable):
+            previous = autostart_command(platform='win32', executable=program)
+            for candidate in ((str(program), *command[1:]), previous):
+                if value == (subprocess.list2cmdline(candidate), winreg.REG_SZ):
+                    return AutostartStatus('win32', True, True, None, candidate,
+                                           tr('запуск при входе: ключ Run в профиле пользователя',
+                                              'start at login: the Run key of the current user'))
+        return AutostartStatus('win32', False, False, reason=tr(
+            'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
+    return AutostartStatus('win32', True, False, None, command,
+                           tr('запуск при входе выключен', 'start at login is off'))
 
 
 def autostart_status(layout=None, *, platform=None, environ=None, executable=None):
@@ -1813,20 +1849,10 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
     command = autostart_command(platform=platform, executable=executable, layout=layout)
     if platform == 'win32':
         try:
-            exists, value = _windows_run_value()
-        except OSError:
+            return _windows_login_status(command, executable, _windows_run_value())
+        except (ImportError, OSError):
             return AutostartStatus(platform, False, False, reason=tr(
                 'Не удалось прочитать автозапуск.', 'Could not read the login item.'))
-        previous = autostart_command(platform=platform, executable=executable)
-        matches = value in (subprocess.list2cmdline(command), subprocess.list2cmdline(previous))
-        if exists and not matches:
-            return AutostartStatus(platform, False, False, reason=tr(
-                'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
-        return AutostartStatus('win32', True, exists and matches, None, command,
-                               tr('запуск при входе: ключ Run в профиле пользователя',
-                                  'start at login: the Run key of the current user')
-                               if exists else tr('запуск при входе выключен',
-                                                 'start at login is off'))
     path = autostart_path(platform=platform, environ=environ)
     if platform != 'darwin' and platform.startswith('linux'):
         if layout is not None and path.is_file():
@@ -1900,29 +1926,101 @@ def _linux_exec(command):
     return ' '.join(map(quote, command))
 
 
+def _write_windows_run(key, value):
+    import winreg
+    if value is None:
+        winreg.DeleteValue(key, AUTOSTART_VALUE)
+    else:
+        winreg.SetValueEx(key, AUTOSTART_VALUE, 0, value[1], value[0])
+
+
+@contextlib.contextmanager
+def _windows_run_change(previous, target):
+    """Roll back a failed save only while our value still owns the slot."""
+    import winreg
+    changed = tr('Автозапуск изменился.', 'The login item changed.')
+    if target == previous:
+        # A change of gateway choice alone requires no registry write.
+        if _windows_run_value() != previous:
+            raise DesktopError(changed)
+        yield
+        return
+
+    open_key = winreg.CreateKeyEx if previous is None else winreg.OpenKey
+    with open_key(winreg.HKEY_CURRENT_USER, WINDOWS_RUN_KEY, 0,
+                  winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as key:
+        if _windows_run_value(key) != previous:
+            raise DesktopError(changed)
+        try:
+            _write_windows_run(key, target)
+            if _windows_run_value(key) != target:
+                raise DesktopError(changed)
+            yield
+        except BaseException:
+            try:
+                if _windows_run_value(key) == target:
+                    _write_windows_run(key, previous)
+                    if _windows_run_value(key) != previous:
+                        raise OSError
+            except OSError as exc:
+                raise DesktopError(tr('Не удалось восстановить автозапуск. Проверьте настройки.',
+                                      'Could not restore the login item. Check settings.')) from exc
+            raise
+
+
+def _set_windows_login(layout, enabled, executable, now, tray_enabled, gateway=False):
+    """Commit the Run entry and the choices made in one Apply together."""
+    if layout.portable:
+        raise DesktopError(tr('Для переносимой копии автозапуск отключён.',
+                              'Start at login is disabled for portable copies.'))
+    try:
+        import winreg
+    except ImportError as exc:
+        raise DesktopError(tr('На этой платформе нельзя записать автозапуск.',
+                              'This platform cannot write a start-at-login entry.')) from exc
+    command = autostart_command(platform='win32', executable=executable, layout=layout)
+    line = subprocess.list2cmdline(command)
+    if enabled and len(line.encode('utf-16-le')) > 260 * 2:
+        raise DesktopError(tr('Слишком длинный путь для автозапуска.', 'Login item path is too long.'))
+    target = (line, winreg.REG_SZ) if enabled else None
+    stamp = time.time() if now is None else now
+    with _preferences_lock:
+        previous = _windows_run_value()
+        current = _windows_login_status(command, executable, previous)
+        if not current.supported:
+            raise DesktopError(current.reason)
+        prefs = read_preferences(layout, strict=True)
+        prefs['autostart'] = dict(enabled=enabled, changed_at=stamp, platform='win32',
+                                  gateway=enabled and gateway is True, command=list(command) if enabled else [])
+        if tray_enabled is not None:
+            from .platform_tray import PREFERENCE_KEY
+            tray = prefs.get(PREFERENCE_KEY)
+            prefs[PREFERENCE_KEY] = dict(tray if isinstance(tray, dict) else {},
+                                         enabled=tray_enabled is True, changed_at=stamp)
+
+        with _windows_run_change(previous, target):
+            save_preferences(layout, prefs)
+    if tray_enabled is not None:
+        journal(layout, 'platform_tray.preference', enabled=tray_enabled is True)
+    if enabled:
+        journal(layout, 'autostart.enabled', platform='win32', command=list(command))
+    else:
+        journal(layout, 'autostart.disabled', platform='win32')
+    return autostart_status(layout, platform='win32', executable=executable)
+
+
 def enable_autostart(layout, *, platform=None, environ=None, executable=None, now=None,
-                     gateway=False):
+                     gateway=False, tray_enabled=None):
     """Write the login item.  Only ever called from an explicit user action."""
     platform = sys.platform if platform is None else platform
+    if platform == 'win32':
+        return _set_windows_login(layout, True, executable, now, tray_enabled, gateway)
     command = autostart_command(platform=platform, executable=executable, layout=layout)
-    if platform in ('win32', 'linux'):
+    if platform == 'linux':
         current = autostart_status(layout, platform=platform, environ=environ, executable=executable)
         if not current.supported:
             raise DesktopError(current.reason)
-    if platform == 'win32':
-        try:
-            import winreg
-        except ImportError as exc:
-            raise DesktopError(tr('На этой платформе нельзя записать автозапуск.',
-                                  'This platform cannot write a start-at-login entry.')) from exc
-        line = subprocess.list2cmdline(command)
-        if len(line) > 260:
-            raise DesktopError(tr('Слишком длинный путь для автозапуска.', 'Login item path is too long.'))
-        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,
-                                r'Software\Microsoft\Windows\CurrentVersion\Run',
-                                0, winreg.KEY_SET_VALUE) as key:
-            winreg.SetValueEx(key, AUTOSTART_VALUE, 0, winreg.REG_SZ, line)
-    elif platform.startswith('linux'):
+    if platform.startswith('linux'):
         path = autostart_path(platform=platform, environ=environ)
         path.parent.mkdir(parents=True, exist_ok=True)
         line = _linux_exec(command)
@@ -1944,35 +2042,26 @@ def enable_autostart(layout, *, platform=None, environ=None, executable=None, no
                               'Start at login is not supported on this platform.'))
     stamp = time.time() if now is None else now
     update_preferences(layout, autostart=dict(enabled=True, changed_at=stamp,
-                                              gateway=gateway is True and platform in ('linux', 'win32'),
+                                              gateway=gateway is True and platform == 'linux',
                                               platform=platform, command=list(command)))
     journal(layout, 'autostart.enabled', platform=platform, command=list(command))
     return autostart_status(layout, platform=platform, environ=environ, executable=executable)
 
 
-def disable_autostart(layout, *, platform=None, environ=None, now=None):
+def disable_autostart(layout, *, platform=None, environ=None, now=None, executable=None,
+                      tray_enabled=None):
     """Remove the login item.  The user may always take this back."""
     platform = sys.platform if platform is None else platform
-    if platform in ('win32', 'linux'):
+    if platform == 'win32':
+        return _set_windows_login(layout, False, executable, now, tray_enabled)
+    if platform == 'linux':
         current = autostart_status(layout, platform=platform, environ=environ)
         if not current.supported:
             raise DesktopError(current.reason)
-    if platform == 'win32':
-        try:
-            import winreg
-        except ImportError:
-            pass
-        else:
-            with contextlib.suppress(FileNotFoundError):
-                with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                                    r'Software\Microsoft\Windows\CurrentVersion\Run',
-                                    0, winreg.KEY_SET_VALUE) as key:
-                    winreg.DeleteValue(key, AUTOSTART_VALUE)
-    else:
-        path = autostart_path(platform=platform, environ=environ)
-        if path is not None:
-            with contextlib.suppress(FileNotFoundError):
-                path.unlink()
+    path = autostart_path(platform=platform, environ=environ)
+    if path is not None:
+        with contextlib.suppress(FileNotFoundError):
+            path.unlink()
     stamp = time.time() if now is None else now
     update_preferences(layout, autostart=dict(enabled=False, changed_at=stamp,
                                               platform=platform, command=[]))
@@ -3562,10 +3651,13 @@ class DesktopHost:
             return self.status()
         if action == 'autostart':
             with self.tray_lock:
-                wanted = request.get('enabled')
-                if wanted is None:
+                if 'enabled' not in request:
                     wanted = not autostart_status(self.layout, platform=self.platform).enabled
-                outcome = self.set_autostart(bool(wanted))
+                elif type(request['enabled']) is bool:
+                    wanted = request['enabled']
+                else:
+                    return dict(ok=False, error='invalid autostart setting')
+                outcome = self.set_autostart(wanted)
             return dict(self.status(), **outcome)
         if action == 'quit':
             self.quit(str(request.get('reason') or 'menu'))
@@ -4067,16 +4159,21 @@ def _host_command(argv):
         print(tr(f'Portable mode включён: {marker}', f'Portable mode enabled: {marker}'), flush=True)
         return 0
     if command == '--autostart-status':
-        print(json.dumps(autostart_status(layout).as_dict(), ensure_ascii=False, indent=2), flush=True)
+        print(json.dumps(autostart_status(layout).as_dict(), ensure_ascii=sys.platform == 'win32',
+                         indent=2), flush=True)
         return 0
     if command == '--autostart':
-        wanted = 'off' not in argv[1:] and 'false' not in argv[1:]
+        if len(argv) != 2 or argv[1] not in ('on', 'off', 'true', 'false'):
+            print(tr('Укажите --autostart on или --autostart off.',
+                     'Use --autostart on or --autostart off.'), file=sys.stderr, flush=True)
+            return 2
+        wanted = argv[1] in ('on', 'true')
         try:
             status = set_autostart(layout, wanted)
-        except DesktopError as exc:
+        except (DesktopError, OSError) as exc:
             print(str(exc), file=sys.stderr, flush=True)
             return 2
-        print(json.dumps(status.as_dict(), ensure_ascii=False, indent=2), flush=True)
+        print(json.dumps(status.as_dict(), ensure_ascii=sys.platform == 'win32', indent=2), flush=True)
         return 0
     if command == '--migrate-preview':
         sources = legacy_data_roots(layout)

@@ -198,10 +198,11 @@ def pe_info(head):
         return None
     offset = struct.unpack_from('<I', head, 0x3C)[0]
     rest = head[offset:offset + 0x100]
-    if len(rest) < 0x60 or rest[:4] != b'PE\0\0':
+    if offset < 0x40 or len(rest) < 0x60 or rest[:4] != b'PE\0\0':
         return None
     machine = struct.unpack_from('<H', rest, 4)[0]
-    if struct.unpack_from('<H', rest, 0x18)[0] not in (0x10B, 0x20B):
+    magic = struct.unpack_from('<H', rest, 0x18)[0]
+    if magic not in (0x10B, 0x20B) or (machine == PE_MACHINE_AMD64 and magic != 0x20B):
         return None
     return machine, PE_SUBSYSTEMS.get(struct.unpack_from('<H', rest, 0x18 + 68)[0])
 

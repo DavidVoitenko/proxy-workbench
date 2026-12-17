@@ -26,6 +26,8 @@ exe = EXE(
     analysis.scripts,
     analysis.binaries,
     analysis.datas,
+    # Redirected host reports and startup errors must preserve Unicode paths.
+    [('X utf8', None, 'OPTION')],
     name='proxy-workbench-cli',
     console=True,
     upx=False,

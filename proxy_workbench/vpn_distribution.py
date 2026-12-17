@@ -53,10 +53,34 @@ class _Pin:
         return f'mihomo-{self.target}-{self.version}' + ('.exe' if self.member else '')
 
 
+def _windows_machine():
+    """The core runs as its own process, so use the host even under x64 emulation."""
+    import ctypes
+
+    try:
+        kernel = ctypes.WinDLL('kernel32.dll')
+        current = kernel.GetCurrentProcess
+        current.argtypes = []
+        current.restype = ctypes.c_void_p
+        query = kernel.IsWow64Process2
+        query.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ushort), ctypes.POINTER(ctypes.c_ushort)]
+        query.restype = ctypes.c_int
+        process, native = ctypes.c_ushort(), ctypes.c_ushort()
+        if query(current(), ctypes.byref(process), ctypes.byref(native)):
+            return {0x8664: 'amd64', 0xAA64: 'arm64'}.get(native.value)
+    except (AttributeError, OSError):
+        pass
+    # An emulated CPU or an inherited PROCESSOR_* value cannot prove the host.
+    return None
+
+
 def _target():
     system = {'linux': 'linux', 'darwin': 'darwin', 'win32': 'windows'}.get(sys.platform)
-    arch = {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'amd64', 'amd64': 'amd64'}.get(
-        platform.machine().lower())
+    if system == 'windows':
+        arch = _windows_machine()
+    else:
+        arch = {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'amd64', 'amd64': 'amd64'}.get(
+            platform.machine().lower())
     if not system or not arch:
         raise VpnError('unsupported_platform')
     return f'{system}-{arch}'
