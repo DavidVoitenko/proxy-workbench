@@ -59,6 +59,29 @@ can check only the address. It cannot infer a service from a shared IP.
 A personal gateway remains subject to its own destination and device restrictions.
 Local extensions of a VPN policy apply to that policy only.
 
+### Compare the three trust classes
+
+Use the same policy with a URL or an explicit port. The optional `--transport` accepts `tcp` (default), `udp` or `quic`.
+
+```sh
+python -m proxy_workbench vpn-policy explain https://api.example.test --file ci.json
+python -m proxy_workbench vpn-policy explain api.example.test:53 --transport udp --file ci.json
+```
+
+Read `classes.own.reasons`, `classes.verified.reasons` and `classes.untrusted.reasons` separately. Every row reports `action: "block"`. The first reason for `own` is the top-level `reason`. An unsupported transport takes priority there. The rows retain any rule or blocklist denial as well.
+
+| Class | How to read the first example |
+| --- | --- |
+| `own` | Rule 2 matches. `resolution_required` and `verification_required` mean the application still needs the name's full answer set and current evidence for a listed, owner-approved exit. |
+| `verified` | `unapproved_exit` blocks use here. `node_admission_required` and `verified_tls_or_reality_required` identify missing independent admission and transport verification. A node operator can still see the destination. |
+| `untrusted` | `unapproved_exit` also applies here. The selected name and TCP port 443 alone cannot establish admission, application identity, a TLS handshake or trusted encrypted DNS. |
+
+For a protected name, both third-party classes show `sensitive_owner_only`. A permitted protected name still needs a matching owner profile and a DNS answer bound to its check. A literal IP leaves sensitivity unknown. An unmatched or blocked site cannot satisfy the untrusted class's site selection requirement.
+
+For the second example, all three rows include `unsupported_transport`. The untrusted row also reports `tcp_443_required` and `plaintext_dns_forbidden`. That class would require a selected application and site, recognized TLS over TCP 443 and a trusted DoH or DoT resolver. A bare host supplies no port. An HTTP URL remains cleartext even on 443. An HTTPS URL supplies a default port but leaves `tls_unconfirmed`.
+
+The CLI never measures or accepts claims of public exit admission. Such checks would require at least 24 hours of observation, 20 checks, 90% success over 24 hours, no history of tampering, elite anonymity, a hosting network and checks against Spamhaus XBL, SBL and FireHOL level1. Nodes would also need full certificate verification or a validated Reality key. This command runs no canary, tracks no session lifetime and grants no exception, direct route or downgrade.
+
 ### Extend the list locally
 
 Add the following optional top-level field to `ci.json`. Use domains reviewed by the owner or organization, including separate sign-in, recovery and payment services. These examples are synthetic. Adding a parent or child under another category preserves every built-in match. There is no exclusion, disable flag or replacement catalog in the policy.
