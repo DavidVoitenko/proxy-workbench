@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+from functools import lru_cache
 import hashlib
 import json
 import re
@@ -34,20 +35,26 @@ def _binding(call, token):
     return hashlib.sha256(_encoded([call.principal.key_id, token])).digest()
 
 
-def _members(wb, args, cap, deny, digest, deadline, *, geo=None):
+def _members(wb, args, cap, deny, digest, deadline, *, geo=None, by_address=False):
     """Keep only the approved prefix in memory, but account for every exclusion."""
     skipped = dict(origin=0, restricted_access=0, invalid=0, protocol=0,
                    unknown_country=0, country=0, denied=0, max_items=0)
     items, selected = [], {}
     total = 0
     restricted_sql = quick_find._restricted_member_sql(wb.conn)
+    source = ('endpoints e CROSS JOIN membership m' if by_address
+              else 'membership m LEFT JOIN endpoints e')
     rows = wb.conn.execute(f"""
         SELECT m.endpoint_id,e.canonical,m.origin,m.added_at,c.country,{restricted_sql}
-        FROM membership m LEFT JOIN endpoints e ON e.id=m.endpoint_id
+        FROM {source} ON e.id=m.endpoint_id
         LEFT JOIN candidate_meta c ON c.proxy=e.canonical
         WHERE m.collection_id=? ORDER BY e.canonical,m.endpoint_id""", (args.collection,))
-    # Preview and confirmation use the same process-local digest. Encode
-    # ordered blocks once, including exclusions beyond the approved prefix.
+    # Country metadata repeats across rows. GeoIP lookups remain address-specific.
+    country_code = lru_cache(maxsize=256)(quick_find._member_country)
+    countries = frozenset(args.countries)
+    protocol = args.protocol
+    denied = deny.match if deny is not None and deny.rules else None
+    # Bind ordered blocks including exclusions beyond the approved prefix.
     block = []
     for endpoint, address, origin, added, declared, restricted in rows:
         total += 1
@@ -64,16 +71,16 @@ def _members(wb, args, cap, deny, digest, deadline, *, geo=None):
         if restricted:
             skipped['restricted_access'] += 1
             continue
-        eligible, country = quick_find._eligible_member(endpoint, address, declared, 'all', (), geo)
-        if not eligible:
+        if not quick_find._valid_member(endpoint, address):
             skipped['invalid'] += 1
             continue
+        country = country_code(declared or (geo.country_of(address) if geo else None))
         member.append(country)
-        if not engine.matches_selection({'proxy': address}, args.protocol):
+        if protocol not in (None, 'all') and engine.proxy_protocol(address) != protocol:
             skipped['protocol'] += 1
-        elif args.countries and country not in args.countries:
+        elif countries and country not in countries:
             skipped['unknown_country' if not country else 'country'] += 1
-        elif deny and deny.match(address):
+        elif denied and denied(address):
             skipped['denied'] += 1
         elif len(items) >= cap:
             skipped['max_items'] += 1
@@ -139,8 +146,20 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
         items = [jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1)
                  for endpoint in members]
     else:
+        # Dense collections can stream the canonical index in queue order,
+        # avoiding a full temporary sort. Keep sparse reads collection-first.
+        size = wb.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
+                               (args.collection,)).fetchone()[0]
+        by_address = size > engine.CANDIDATE_PAGE and not wb.conn.execute(
+            'SELECT 1 FROM endpoints LIMIT 1 OFFSET ?', (2 * size,)).fetchone()
         member_digest = hashlib.sha256()
-        total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline, geo=geo)
+        total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline,
+                                                  geo=geo, by_address=by_address)
+        if by_address and total != size:
+            # A dangling membership has no index entry. Rebuild the digest
+            # with the original LEFT JOIN so it still counts as invalid.
+            member_digest = hashlib.sha256()
+            total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline, geo=geo)
         member_hash = member_digest.digest()
     digest.update(member_hash)
     # Bind the actual ordered queue independently of how the prefix was read.

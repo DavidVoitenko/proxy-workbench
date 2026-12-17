@@ -47,16 +47,22 @@ def _parser(*, resume=False):
     return parser
 
 
+def _valid_member(endpoint, address):
+    return (isinstance(address, str) and bool(address) and '@' not in address
+            and engine.normalize_custom(address) == address and db.endpoint_id(address) == endpoint)
+
+
+def _member_country(country):
+    country = country.strip().upper() if isinstance(country, str) else ''
+    return country if geoip.COUNTRY_CODE.fullmatch(country) and country != 'ZZ' else None
+
+
 def _eligible_member(endpoint, address, declared, protocol, countries, geo):
     """Use the same identity and geographic checks for a new plan and its saved rows."""
-    if (not isinstance(address, str) or not address or '@' in address
-            or not engine.matches_selection({'proxy': address}, protocol)
-            or engine.normalize_custom(address) != address or db.endpoint_id(address) != endpoint):
+    if (protocol != 'all' and not engine.matches_selection({'proxy': address}, protocol)
+            or not _valid_member(endpoint, address)):
         return False, None
-    country = declared or (geo.country_of(address) if geo else None)
-    country = country.strip().upper() if isinstance(country, str) else ''
-    if not geoip.COUNTRY_CODE.fullmatch(country) or country == 'ZZ':
-        country = None
+    country = _member_country(declared or (geo.country_of(address) if geo else None))
     return not countries or country in countries, country
 
 
