@@ -2020,7 +2020,8 @@ class PlatformObserver:
 
     On macOS the menu bar helper forwards the real ``NSWorkspace`` notifications
     and the real network path, because only the system knows when the lid
-    closed.  Underneath that - and on the platforms with no such helper - a poll
+    closed. Linux can receive logind and NetworkManager events over the system
+    bus independently of the tray. Underneath the native observers, a poll
     compares the wall clock with the monotonic clock: a machine that slept
     comes back with a wall clock that jumped forward and a monotonic clock that
     did not, and that difference is the slept time.  Windows counts sleep inside
@@ -2039,21 +2040,30 @@ class PlatformObserver:
         self._stop = threading.Event()
         self._thread = None
         self._clock_lock = threading.Lock()
+        self._native_lock = threading.Lock()
+        self._linux_events = None
+        self._native_sleeping = False
         self._origin_wall = time.time()
         self._origin_mono = time.monotonic()
         self._network = network_fingerprint() if initial_network is None else tuple(initial_network)
         self.clock_gaps_supported = self.platform != 'win32'
 
     def start(self):
-        if self._thread is None:
+        if self._thread is None and not self._stop.is_set():
+            if self.platform == 'linux':
+                from .desktop_linux_events import LinuxEvents
+                self._linux_events = LinuxEvents(self._linux_event)
+                self._linux_events.start()
             self._thread = threading.Thread(target=self._loop, name='desktop-platform', daemon=True)
             self._thread.start()
         return self
 
     def stop(self):
         self._stop.set()
+        if self._linux_events is not None:
+            self._linux_events.stop()
         thread, self._thread = self._thread, None
-        if thread is not None:
+        if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=self.poll_s + 1.0)
 
     def _loop(self):
@@ -2074,7 +2084,9 @@ class PlatformObserver:
             return max(0.0, drift)
 
     def _poll(self):
-        gap = self._clock_gap()
+        # Leave a pending logind sleep to its matching wake. The latter
+        # consumes the elapsed clock gap even when the timer runs first.
+        gap = None if self._native_sleeping else self._clock_gap()
         if gap is not None:
             self.on_wake(slept_s=gap, source='clock')
         current = network_fingerprint()
@@ -2082,8 +2094,20 @@ class PlatformObserver:
             previous, self._network = self._network, current
             self.on_network(previous=previous, current=current, source='address')
 
+    def _linux_event(self, name, body):
+        with self._native_lock:
+            if self._stop.is_set():
+                return
+            if name == 'sleep':
+                self._native_sleeping = True
+            try:
+                self.native_event(name, body)
+            finally:
+                if name == 'wake':
+                    self._native_sleeping = False
+
     def native_event(self, name, body=None):
-        """A report from the menu bar helper, which sees the real system events."""
+        """A report from the native observer or menu bar helper."""
         body = body or {}
         if name == 'wake':
             # Consume the clock gap here too. A later poll must not invalidate
@@ -3223,14 +3247,19 @@ class DesktopHost:
 
     def adopt(self, server):
         self.server = server
-        self.app = getattr(server, 'app', None)
-        # start_platform precedes GUI startup. The helper may already have
-        # supplied a baseline that won't be repeated until connectivity changes.
-        preview = getattr(self.app, 'vpn_preview', None)
-        if self.observer is not None and preview is not None:
-            preview.delivery.set_network_state(
-                route_available=bool(self.platform_state['network']),
-                network_state=self.platform_state['network_state'] or None)
+        # start_platform precedes GUI startup. Apply the baseline and any
+        # outstanding logind sleep before accepting a subsequent wake.
+        with self.observer._native_lock if self.observer is not None else contextlib.nullcontext():
+            self.app = getattr(server, 'app', None)
+            preview = getattr(self.app, 'vpn_preview', None)
+            if self.observer is not None and preview is not None:
+                preview.delivery.set_network_state(
+                    route_available=bool(self.platform_state['network']),
+                    network_state=self.platform_state['network_state'] or None)
+            if self.observer is not None and self.observer._native_sleeping:
+                from . import host_vpn_panel, vpn_wake
+                vpn_wake.interrupt(self.app, 'sleep')
+                host_vpn_panel.power(self.app, 'sleep')
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self._defer_gateway:
