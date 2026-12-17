@@ -119,11 +119,13 @@ def _snapshot():
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if args in (['--help'], ['-h']):
-        print('usage: proxy-workbench vpn-policy linux-status\n'
+        print('usage: proxy-workbench vpn-policy linux-status [--verify-firewall]\n'
               'Check local Linux units, interface and both route families as an ordinary user.\n'
-              'No firewall or connectivity verification.')
+              'By default the firewall is unchecked. --verify-firewall also requires a matching\n'
+              'administrator snapshot of the nftables guard at most 30 seconds old.\n'
+              'No live firewall guarantee or connectivity test.')
         return 0
-    if args:
+    if args and args != ['--verify-firewall']:
         error = 'invalid_arguments'
     elif sys.platform != 'linux':
         error = 'unsupported_platform'
@@ -131,8 +133,14 @@ def main(argv=None):
         error = 'ordinary_user_required'
     else:
         report = _snapshot()
+        if args:
+            from .vpn_linux_firewall import snapshot
+            result, age = snapshot()
+            report.update(firewall_source='admin_snapshot', firewall_result=result,
+                          firewall_age_ms=age, firewall_verified=result == 'matched',
+                          ready=report['ready'] and result == 'matched')
         print(json.dumps(report))
-        if 'unknown' in report.values():
+        if 'unknown' in report.values() or report.get('firewall_result') == 'stale':
             return 2
         return 0 if report['ready'] else 1
     print(json.dumps(dict(error=error)), file=sys.stderr)
