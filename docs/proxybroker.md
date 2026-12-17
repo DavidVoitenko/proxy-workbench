@@ -286,6 +286,10 @@ empty personal selection with a public collection.
 
 ## Start a personal port from the CLI
 
+In the Linux AppImage, keep the launcher running. The CLI monitors its
+wrapper and closes the personal port when the launcher disappears.
+Stop the client first and confirm shutdown before reusing the port.
+
 Use this mode with one of **your own recently checked accounts** in the
 encrypted file vault. Close Desktop first. The command holds the same
 data-folder lock for its whole lifetime. It cannot use session-only

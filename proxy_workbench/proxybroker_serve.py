@@ -97,6 +97,10 @@ def _upstream_dns(desk, args, item):
 
 
 def _serve(desk, args, stop):
+    # The outer AppImage runtime can exit without forwarding SIGTERM to
+    # the frozen Python process. Follow the same ownership chain as WireGuard.
+    from .wireguard_port_runtime import launcher_alive
+    alive = launcher_alive()
     request = dict(ids=[args.account], expected_accesses=[['file', args.revision]], confirm=True)
     with desk.lock:
         item, = desk._selected(request)
@@ -105,7 +109,7 @@ def _serve(desk, args, stop):
         vault = desk._file
         unlock = vault.unlock_id
         vault.require_current(unlock)
-        if stop.is_set():
+        if stop.is_set() or not alive():
             return
         upstream_dns = _upstream_dns(desk, args, item) if args.dns_profile else None
         udp = None
@@ -132,11 +136,11 @@ def _serve(desk, args, stop):
         deadline = time.monotonic() + args.seconds
         wall = time.time() + args.seconds
         announced = False
-        while not stop.is_set():
+        while not stop.is_set() and alive():
             vault.require_current(unlock)
             binding.probe(binding.port)
             remaining = min(deadline - time.monotonic(), wall - time.time())
-            if remaining <= 0 or stop.is_set():
+            if remaining <= 0 or stop.is_set() or not alive():
                 break
             if udp is not None:
                 try:

@@ -76,6 +76,20 @@ class Serve(unittest.TestCase):
         self.command(*self.select, '--port', str(self.upstream.getsockname()[1]), error='listener_unavailable')
         self.assertFalse((self.data / personal.PRIVATE_DB).exists())
 
+    def test_owner_lost_after_opening_closes_listener_before_announcement(self):
+        # The wrapper is present before bind and exits before the first status.
+        calls = iter((True, False))
+        with patch('proxy_workbench.wireguard_port_runtime.launcher_alive',
+                   return_value=lambda: next(calls, False)) as check:
+            with (patch.object(sys, 'stdin', StringIO(PASSWORD+'\n')),
+                  redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()) as errors):
+                result = __main__.main([*self.args, *self.select, '--port', str(self.port),
+                                        '--seconds', '20', '--json'])
+            self.assertEqual((result, output.getvalue(), errors.getvalue()), (0, '', ''))
+            check.assert_called_once_with()
+            with socket.socket() as test:
+                self.assertNotEqual(test.connect_ex(('127.0.0.1',self.port)),0)
+
     def test_subprocess_automatic_port_closes_at_expiry(self):
         done = subprocess.run([sys.executable, '-B', '-m', 'proxy_workbench', *self.args, *self.select,
                                '--json', '--seconds', '1'], input=PASSWORD+'\n', capture_output=True,
