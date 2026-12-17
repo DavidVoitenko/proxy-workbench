@@ -12,7 +12,7 @@ from .vpn_windows_connections import _Connection, _Status, _CONNECTED, _DWORD, _
 
 _PTR = c.c_void_p
 _STR = c.c_wchar_p
-_USER = 2  # REN_User
+_USER = 0  # REN_User in RASENTRYNAMEW.dwFlags. RASCONNW has different flags.
 _VPN = 2  # RASET_Vpn
 
 

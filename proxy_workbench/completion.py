@@ -253,6 +253,7 @@ def _grammar(names):
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
+    table['value/vpn-policy/explain/--transport'] = ['tcp', 'udp', 'quic']
     from . import filter_presets
     table['value/domain-blocklist/preset/--name'] = tuple(filter_presets.PRESETS)
     for sub in ('inspect', 'compile'):

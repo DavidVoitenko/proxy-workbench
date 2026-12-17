@@ -12,6 +12,8 @@ from .vpn_exits import VpnError
 
 _CONNECTED = 1  # RASCN_Connection
 _DISCONNECTED = 2  # RASCN_Disconnection
+_OWNER = 0x04 | 0x08  # RASCF_OwnerKnown | RASCF_OwnerMatch
+_ALL_USERS = 0x01  # RASCF_AllUsers
 _PREFIX = 'Local\\ProxyWorkbench.HostVpn.'
 
 
@@ -19,7 +21,7 @@ def _matches(api, profile, connection):
     return (connection.uuid == profile.uuid and connection.login == api.login
             and connection.name == profile.name and connection.book.casefold() == profile.book.casefold()
             and connection.state == 'activated' and any(connection.correlation)
-            and not connection.flags & 1)  # RASCF_AllUsers
+            and (connection.flags & (_OWNER | _ALL_USERS)) == _OWNER)
 
 
 def _channel(connection):

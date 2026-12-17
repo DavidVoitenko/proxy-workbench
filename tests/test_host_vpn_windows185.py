@@ -37,7 +37,9 @@ class FakeWin32:
         self.history = []
         self.elevated = self.cancel = self.replaced = self.active = self.shared = self.custom = False
         self.login, self.correlation, self.handle = 13, 57, 1234567
-        self.count, self.kind, self.flags = 1, 2, 2
+        # SDK literals independent of the adapter: RASET_Vpn and REN_User.
+        self.count, self.kind, self.flags = 1, 2, 0
+        self.owner_flags = 0x0C
         self.before_signal = lambda: None
 
     def GetTokenInformation(self, token, kind, value, size, written):
@@ -89,7 +91,7 @@ class FakeWin32:
             row = rows[0]
             row.handle, row.luid[0], row.correlation[0] = self.handle, self.login, self.correlation
             row.device_type, row.entry, row.phonebook = 'vpn', NAME, BOOK
-            row.flags = int(self.shared)
+            row.flags = self.owner_flags | int(self.shared)
             c.memmove(row.guid, UUID(GUID).bytes_le, 16)
         return 0
 
@@ -146,10 +148,11 @@ class WindowsTest(unittest.TestCase):
             dict(uuid=GUID, type='vpn', state='inactive', managed_by_workbench=False)])
         self.assertEqual(self.win.history, [(BOOK, NAME)])
         self.assertTrue(all(call.kwargs['winmode'] == 0x800 for call in self.dll.call_args_list))
-        self.win.flags = 1
-        self.assertEqual(self.cli('list')['profiles'], [])
+        for flags in (1, 2, 3):
+            self.win.flags = flags
+            self.assertEqual(self.cli('list')['profiles'], [])
         self.assertEqual(self.win.history, [(BOOK, NAME)])
-        self.win.flags, self.win.kind = 2, 1
+        self.win.flags, self.win.kind = 0, 1
         self.assertEqual(self.cli('list')['profiles'], [])
         self.win.kind, self.win.custom = 2, True
         self.assertEqual(self.cli('connect', *CHANGE)['code'], 'win_profile')
@@ -176,7 +179,7 @@ class WindowsTest(unittest.TestCase):
 
     def test_ambiguous_dial_never_hangs_up(self):
         for field, value in [('cancel', True), ('replaced', True), ('login', 12), ('shared', True),
-                             ('correlation', 0)]:
+                             ('owner_flags', 0), ('owner_flags', 4), ('owner_flags', 8), ('correlation', 0)]:
             with self.subTest(field=field), patch.object(self.win, field, value):
                 self.win.active = False
                 self.win.events.clear()

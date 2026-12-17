@@ -86,7 +86,15 @@ class ApplicationProfileBrowser(unittest.TestCase):
 
         self.page.on('dialog', prompt)
         self.page.on('download', lambda download: downloads.append(download))
-        self.page.on('request', lambda req: requests.append(req.post_data_json) if req.url.endswith(fixture.URL) else None)
+        def capture(req):
+            if req.url.endswith(fixture.URL):
+                body = req.post_data_json
+                # A periodic status poll can land while a consent dialog is open.
+                # Still reject any other request, including a poll with extra fields.
+                if body != {'action': 'wake-status'}:
+                    requests.append(body)
+
+        self.page.on('request', capture)
         for cancel_at in (1, 2, 3):
             dialogs.clear()
             trust.check()

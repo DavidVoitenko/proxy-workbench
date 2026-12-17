@@ -24,6 +24,13 @@ proxy-workbench host-vpn status --uuid PROFILE_UUID
 proxy-workbench host-vpn disconnect --uuid PROFILE_UUID --confirm
 ```
 
+Workbench reads only personal phone-book entries. It expects `REN_User` (0)
+in the entry flags. The active connection has a different set of flags.
+Workbench requires both owner-known and owner-match and rejects shared
+connections. See the [Windows SDK RAS definitions](https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/Ras.h).
+If Windows cannot confirm ownership, use **Settings → Network & internet → VPN**
+to review or stop the connection.
+
 The first process requires an empty RAS VPN baseline, a successful dialog, a [RAS connection event](https://learn.microsoft.com/en-us/windows/win32/api/ras/nf-ras-rasconnectionnotificationw) and one new matching session. It checks the personal phone book, entry name and UUID, login, handle and [connection correlation ID](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/aa376725%28v%3Dvs.85%29). A local Windows event lets the second command request a stop. Only the original process can send that stop, after rechecking the session. Workbench keeps no ownership file. Closing the first window loses this control and can leave the VPN connected.
 
 Windows dials by phone book and name. The dialog returns success without a connection handle, and RAS has no atomic comparison of the correlation ID with a stop. A concurrent change can affect what Windows connects. Workbench refuses to claim or stop an ambiguous session. If the dialog was cancelled, the connection changed, or ownership or status is uncertain, check **Settings → Network & internet → VPN** and manage the connection there. The active count covers visible RAS VPN connections only. Pending dials and other tunnels may be invisible. `other_tunnels` is null.
