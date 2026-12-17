@@ -34,9 +34,8 @@ def _binding(call, token):
     return hashlib.sha256(_encoded([call.principal.key_id, token])).digest()
 
 
-def _members(wb, args, cap, deny, digest, deadline):
+def _members(wb, args, cap, deny, digest, deadline, *, geo=None):
     """Keep only the approved prefix in memory, but account for every exclusion."""
-    geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if args.countries else None
     skipped = dict(origin=0, restricted_access=0, invalid=0, protocol=0,
                    unknown_country=0, country=0, denied=0, max_items=0)
     items, selected = [], {}
@@ -120,7 +119,7 @@ def _evidence(wb, args, config, minimum, deny, items, selected, digest, now, dea
     return counts, expires
 
 
-def _snapshot(wb, args, cap, body, call):
+def _snapshot(wb, args, cap, body, call, *, previous=None):
     now = wb.clock()
     deadline = time.monotonic() + (call.deadline_s or 15)
     created, raw, config, named, minimum = quick_find._search_profile(wb, args)
@@ -130,7 +129,23 @@ def _snapshot(wb, args, cap, body, call):
     db = wb.db_path.stat()
     digest = hashlib.sha256(_encoded([body, db.st_dev, db.st_ino, created, raw, config,
                                       deny.digest if deny is not None else None]))
-    total, excluded, items, selected = _members(wb, args, cap, deny, digest, deadline)
+    geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if args.countries else None
+    # GeoIP can change outside SQLite. The ordered prefix reader also does
+    # not apply a denylist, so use the full pass whenever rules are active.
+    simple = geo is None and not (deny and deny.rules)
+    if simple and previous is not None:
+        member_hash, total, excluded = previous
+        members, selected = quick_find._cached_candidates(wb.conn, args, args.countries, None, cap)
+        items = [jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1)
+                 for endpoint in members]
+    else:
+        member_digest = hashlib.sha256()
+        total, excluded, items, selected = _members(wb, args, cap, deny, member_digest, deadline, geo=geo)
+        member_hash = member_digest.digest()
+    digest.update(member_hash)
+    # Bind the actual ordered queue independently of how the prefix was read.
+    digest.update(_encoded([(item.endpoint_id, address, country)
+                            for item, (address, country) in zip(items, selected.items(), strict=True)]))
     evidence, expires = _evidence(wb, args, config, minimum, deny, items, selected, digest, now, deadline)
     limits = quick_find._search_limits(args, cap)
     if named is not None:
@@ -152,12 +167,16 @@ def _snapshot(wb, args, cap, body, call):
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
     if not now <= wb.clock() < expires:
         raise _conflict()
+    summary = (member_hash, total, excluded.copy()) if simple else None
     return digest.digest(), dict(report, as_of=now, expires_at=expires), (
-        raw, config, minimum, total, items, selected)
+        raw, config, minimum, total, items, selected), summary
 
 
 def preview(service, call, args, cap):
     """One read transaction. No schema initialization, queue, job or published data."""
+    # Sample before opening the snapshot. A concurrent commit, even while
+    # preview is running, must force a complete recount on confirmation.
+    version = service._progress_version.sample(service.db_path)
     conn = service.connection()
     if conn is None:
         raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
@@ -165,7 +184,7 @@ def preview(service, call, args, cap):
         with closing(conn):
             conn.execute('BEGIN')
             wb = engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
-            digest, report, _ = _snapshot(wb, args, cap, call.body, call)
+            digest, report, _, summary = _snapshot(wb, args, cap, call.body, call)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
@@ -180,7 +199,8 @@ def preview(service, call, args, cap):
         plans = service._private_find_plans
         if len(plans) >= 128:
             del plans[next(iter(plans))]
-        plans[_binding(call, token)] = (digest, report['as_of'], report['expires_at'], time.monotonic() + 60)
+        plans[_binding(call, token)] = (digest, report['as_of'], report['expires_at'], time.monotonic() + 60,
+                                        version, summary)
     return dict(report, plan_id=token)
 
 
@@ -193,11 +213,16 @@ def consume(service, wb, call, args, cap, body):
         saved = service._private_find_plans.pop(_binding(call, token), None)
     if saved is None:
         raise _conflict()
-    expected, issued, expiry, deadline = saved
+    expected, issued, expiry, deadline, version, summary = saved
     if not issued <= wb.clock() < expiry or time.monotonic() >= deadline:
         raise _conflict()
     try:
-        actual, _, prepared = _snapshot(wb, args, cap, body, call)
+        # Under BEGIN IMMEDIATE no other writer can invalidate this sample.
+        # Always reread evidence: future measurements can become current
+        # without a database write or the plan reaching its expiry.
+        if version is None or wb.conn.total_changes or service._progress_version.sample(wb.db_path) != version:
+            summary = None
+        actual, _, prepared, _ = _snapshot(wb, args, cap, body, call, previous=summary)
     except (Refusal, jobs.Validation, ValueError, engine.WorkbenchError):
         raise _conflict() from None
     if (not secrets.compare_digest(expected, actual) or not issued <= wb.clock() < expiry
