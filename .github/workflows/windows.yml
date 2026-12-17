@@ -19,6 +19,14 @@ name: Windows desktop artifact
 on:
   # CI calls this once for PRs, merge groups and pushes to main.
   workflow_call:
+    inputs:
+      check-delivery:
+        required: true
+        type: boolean
+    outputs:
+      launches:
+        description: Windows delivery launches completed in this CI run
+        value: ${{ jobs.windows-artifact.outputs.launches }}
   push:
     tags: ['v*']
   workflow_dispatch:
@@ -45,9 +53,13 @@ jobs:
     name: Windows x64 artifact
     runs-on: windows-2022
     timeout-minutes: 45
+    outputs:
+      launches: ${{ steps.delivery.outputs.launches }}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -119,6 +131,11 @@ jobs:
 
       - name: Verify the manifest against the files on disk
         run: python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName
+
+      - name: Launch Desktop from both ZIPs and an isolated Inno installation
+        if: inputs.check-delivery
+        id: delivery
+        run: python packaging/ci_windows.py dist
 
       - name: Upload the artifacts
         uses: actions/upload-artifact@v7
