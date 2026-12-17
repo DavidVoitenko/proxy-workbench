@@ -1,9 +1,10 @@
 # Signed data releases from public mirrors
 
-Use `asset-catalog` to distribute a numbered set of Workbench JSON files.
+Use `asset-catalog` to distribute a numbered set of data files.
 `create` and `verify` work offline. `fetch` downloads the exact release you
 request into a private directory. Importing one gallery profile requires explicit
 confirmation in Desktop or `verify --install-profile` in the CLI.
+Releases containing an offline GeoIP country database require the CLI.
 These commands never activate filters, add a trusted key, contact addresses
 declared inside data files, import source lists or run checks.
 
@@ -182,14 +183,99 @@ in use, including a similar spelling or archived name, returns
 `profile_conflict`. A release without `profile.json` returns
 `profile_unavailable`.
 
+## Install or update the offline country database
+
+Use a CLI release containing the `geoip` asset. Workbench looks up country
+codes for IP addresses in this file. The separate `geodata` JSON table
+maps country codes to locales and time zones. Neither determines the
+actual exit address of a connection.
+
+Set `DATA` to your existing Workbench data directory. Keep the release
+and key outside its `geoip` subdirectory. Use regular local files without
+links in a directory you own, with group and other writes disabled.
+On Windows use private storage and Python 3.13 or later. Close running
+checks and avoid concurrent updates via Desktop or `update-geoip`.
+Those direct downloads bypass signed release history.
+
+1. Obtain the publisher's public key, version and catalog digest independently.
+   Use `fetch` above or a local copy. For version 7, preview the exact change.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory ./assets/v7 --version 7 \
+     --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" \
+     --data "$DATA" --preview
+   ```
+
+2. Check `geoip_planned`, `applied: false`, the publisher, expiry, version,
+   `assets.geoip.sha256`, and the country, IPv4 and IPv6 counts in
+   `preview.geoip`. Save `previous_sha256` for recovery. A null value means
+   there was no previous database. Copy `install_sha256` to `INSTALL_SHA256`
+   only after checking the destination and current database.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory ./assets/v7 --version 7 \
+     --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" \
+     --data "$DATA" --install-geoip "$INSTALL_SHA256"
+   ```
+
+3. Check for `geoip_installed` and `applied: true`. New checks use
+   `$DATA/geoip/dbip-country-lite.csv.gz` by default. Restart clients that
+   have already loaded the old ranges. Status records `catalog-v7` as the
+   release version. It does not certify the age or accuracy of the source data.
+   Retain the report, including both digests, outside the data folder.
+
+Repeat with a higher release number and the same key for each update.
+The installer verifies the complete release again, checks the local plan,
+saves the signed manifest and any prior database, then replaces the live
+file in a single rename. Each version under `geoip/.signed-country` can
+use up to one additional compressed database's worth of space. Protect
+this history with the data folder. Removing or reverting local history
+can defeat rollback protection. An unexpected database change or a
+different publisher can prevent further signed updates.
+
+If interrupted, verify the live file's SHA-256 against the saved report.
+The database and its status metadata are replaced separately, so status
+can lag after interruption. If the old file remains, run the preview again.
+`resume: true` permits a fresh confirmation for that exact unfinished release.
+If the new digest is already active, use a newer release or recover the
+previous database. A stale plan requires a fresh preview.
+
+### Restore the previous country database
+
+Use the version and manifest digest of the **latest installed release**
+and the same trusted public key. The local backup remains usable after
+the catalog expires, even without the original download.
+
+```sh
+proxy-workbench asset-catalog restore-geoip --data "$DATA" --version 7 \
+  --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" --preview
+```
+
+Check `geoip_restore_planned`, the range counts and the current digest.
+Compare `previous_sha256` with your saved installation report. A backup
+from before your first signed installation has only local provenance.
+If the values match, copy `restore_sha256` to `RESTORE_SHA256`.
+
+```sh
+proxy-workbench asset-catalog restore-geoip --data "$DATA" --version 7 \
+  --public-key-file ./publisher.pub --confirm-sha256 "$CATALOG_SHA256" \
+  --restore-sha256 "$RESTORE_SHA256"
+```
+
+Expect `geoip_restored`. Recovery preserves the highest accepted release
+number. A new installation still needs a higher number. If there was
+no previous file, the command reports `geoip_backup_unavailable`.
+Stop on a digest mismatch and recover from an independent trusted backup.
+
 ## Prepare a release
 
 Choose a new positive decimal version of up to 15 digits, without leading
 zeros. Never reuse a number, including when renewing an expired release.
-Supply one to five UTF-8 JSON files, at most one of each kind.
+Supply one to six files, at most one of each kind. JSON files use UTF-8.
 
 | `--asset` kind | Accepted input | Published name | Maximum |
 | --- | --- | --- | --- |
+| `geoip` | DB-IP Country Lite gzip CSV for offline lookup (CLI only) | `dbip-country-lite.csv.gz` | 64 MiB compressed |
 | `geodata` | Country locale and time zone table following [exit-regions.json](../proxy_workbench/data/exit-regions.json) | `geodata.json` | 1 MiB |
 | `filter` | Nonempty compiled [domain blocklist](domain-blocklist.md) | `filter.json` | 64 MiB |
 | `profile` | One validated [profile gallery entry](profile-gallery.md) | `profile.json` | 64 KiB |
@@ -197,7 +283,16 @@ Supply one to five UTF-8 JSON files, at most one of each kind.
 | `check_bundle` | [Declarative HTTPS checks](check-bundle.md) | `check_bundle.json` | 256 KiB |
 
 Clients that do not recognize a kind reject the whole release. Check client
-support before including either bundle.
+support before including either bundle or a GeoIP file.
+
+Use `--asset geoip ./dbip-country-lite.csv.gz` with `create` to include
+country ranges. Supply a single gzip member containing up to 128 MiB
+and 2,000,000 unquoted ASCII rows of `first_ip,last_ip,CC` without a header.
+Use uppercase country codes, numeric addresses of the same family, and
+ascending nonoverlapping ranges within each family. `ZZ` rows are skipped
+in lookups. At least one usable range is required. The installer applies
+these checks to an existing database before saving a backup.
+IP geolocation by [DB-IP](https://db-ip.com), CC BY 4.0.
 
 Use a new output directory. In this example `publisher.seed` is an existing
 private file containing the 32-byte Ed25519 seed as 64 hexadecimal digits.
@@ -219,7 +314,7 @@ records the publisher fingerprint, release number, issue and expiry times
 (Unix seconds), byte counts and SHA-256 digests. `catalog.sig` is a detached
 64-byte Ed25519 signature over `proxy-workbench/asset-catalog/v1`, one zero
 byte and the exact manifest bytes. Both files and the original validated
-JSON bytes are included in the release. No key is included.
+data bytes are included in the release. No key is included.
 
 Publish only material cleared for public redistribution. Copy the contents
 of `release` unchanged into each bucket under `proxy-workbench/assets/v7/`.

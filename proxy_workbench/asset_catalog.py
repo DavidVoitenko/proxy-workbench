@@ -1,4 +1,4 @@
-"""Sign, verify or fetch data releases. Optionally import one confirmed profile offline."""
+"""Sign, verify or fetch data releases. Confirm a profile or country database installation offline."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -15,7 +15,7 @@ from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from . import check_bundle, delivery_signature, domain_blocklist, offline_delivery, offline_kit as kit
-from . import db, gallery_bundle, servicecatalog
+from . import db, gallery_bundle, geoip, servicecatalog
 from . import pipx_mirror, profile_gallery, source_bundle, vpn_distribution as dist
 from .pipx_update import _json, _require, _sha
 from .vpn_exits import VpnError
@@ -27,7 +27,11 @@ _SIGNATURE = 'catalog.sig'
 _MAX_CATALOG = 65536
 _LIMITS = {'geodata': 1024 * 1024, 'filter': domain_blocklist.MAX_DOCUMENT_BYTES,
            'profile': profile_gallery.MAX_FILE_BYTES, 'source_bundle': source_bundle.MAX_BYTES,
-           'check_bundle': check_bundle.MAX_BUNDLE_BYTES}
+           'check_bundle': check_bundle.MAX_BUNDLE_BYTES, 'geoip': geoip.MAX_DOWNLOAD_BYTES}
+
+
+def _asset_name(kind):
+    return geoip.DB_NAME if kind == 'geoip' else kind + '.json'
 
 
 def _version(value):
@@ -51,6 +55,8 @@ def _regions(doc):
 
 def _validate(kind, raw):
     try:
+        if kind == 'geoip':
+            return geoip.inspect_country_asset(raw)
         if kind == 'source_bundle':
             return source_bundle.parse_bundle(raw)
         if kind == 'check_bundle':
@@ -72,6 +78,8 @@ def _validate(kind, raw):
 
 def _preview(kind, data, args):
     """Summarize the validated in-memory object without reopening or activating it."""
+    if kind == 'geoip':
+        return data
     if kind == 'source_bundle':
         specs, duplicates = data
         return dict(unique=len(specs), duplicates=duplicates)
@@ -150,15 +158,17 @@ def _verify(root, public, args, expected=None):
     if args.preview:
         _require(args.target is None or 'filter' in doc['assets'], 'filter_unavailable')
         _require(args.country is None or 'geodata' in doc['assets'], 'geodata_unavailable')
-    names = {_CATALOG, _SIGNATURE, *(kind + '.json' for kind in doc['assets'])}
+    names = {_CATALOG, _SIGNATURE, *(_asset_name(kind) for kind in doc['assets'])}
     pipx_mirror._names(root, names)
     before = kit._inventory(root, names)
-    profile = None
+    profile = country = None
     for kind, pin in doc['assets'].items():
-        raw = offline_delivery._read_bounded(root / (kind + '.json'), pin['size'], 'asset_mismatch')
+        raw = offline_delivery._read_bounded(root / _asset_name(kind), pin['size'], 'asset_mismatch')
         data = _checked_asset(kind, pin, raw)
         if kind == 'profile':
             profile = raw
+        if kind == 'geoip':
+            country = raw
         if args.preview:
             preview[kind] = _preview(kind, data, args)
 
@@ -172,6 +182,12 @@ def _verify(root, public, args, expected=None):
     result = dict(ok=True, code=code, catalog_sha256=digest, **doc)
     if args.preview:
         result['preview'] = preview
+    if args.command == 'verify' and args.data is not None:
+        from . import asset_catalog_geoip
+        _require(country is not None, 'geoip_unavailable')
+        signature = offline_delivery._read_bounded(root / _SIGNATURE, 64, 'invalid_catalog_signature')
+        unchanged()
+        result.update(asset_catalog_geoip.install(args, public, doc, signature, country, unchanged))
     if args.command == 'verify' and args.db is not None:
         _require(profile is not None, 'profile_unavailable')
         try:
@@ -274,7 +290,7 @@ def _create(args):
             raw = offline_delivery._read_bounded(Path(path), _LIMITS[kind], 'asset_too_large')
             _validate(kind, raw)
             assets[kind] = dict(size=len(raw), sha256=_sha(raw))
-            kit._write_new(root / (kind + '.json'), raw, stage)
+            kit._write_new(root / _asset_name(kind), raw, stage)
         now = int(time.time())
         doc = dict(format='proxy-workbench-assets-v1', publisher=_sha(public), version=args.version,
                    issued_at=now, expires_at=now + 86400 * args.valid_days, assets=assets)
@@ -365,7 +381,7 @@ def _fetch(args):
             doc = _catalog(root, public, args.version)
             _confirm(doc, args.confirm_sha256)
             for kind, pin in doc['assets'].items():
-                name = kind + '.json'
+                name = _asset_name(kind)
                 raw = mirrors.get(name, pin['size'])
                 _require(len(raw) == pin['size'] and _sha(raw) == pin['sha256'], 'asset_mismatch')
                 kit._write_new(root / name, raw, stage)
@@ -378,7 +394,7 @@ def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
     parser.set_defaults(preview=False, confirm_sha256=None)
     commands = parser.add_subparsers(dest='command', required=True)
-    for action in ('create', 'verify', 'fetch'):
+    for action in ('create', 'verify', 'fetch', 'restore-geoip'):
         cmd = commands.add_parser(action, allow_abbrev=False)
         cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
         cmd.add_argument('--version', type=_version, required=True, help='exact positive release number')
@@ -387,20 +403,29 @@ def _parser():
         if action == 'create':
             cmd.add_argument('--output', type=Path, required=True, help='new release directory')
             cmd.add_argument('--asset', nargs=2, action='append', required=True, metavar=('KIND', 'FILE'),
-                             help='one JSON file per kind: ' + ', '.join(_LIMITS))
+                             help='one data file per kind: ' + ', '.join(_LIMITS))
             cmd.add_argument('--valid-days', type=int, default=30, help='1 to 90 days (default 30)')
             cmd.add_argument('--key-stdin', action='store_true', required=True,
                              help='read Ed25519 seed as 64 hex digits from redirected stdin')
         elif action == 'verify':
             cmd.add_argument('--directory', type=Path, required=True, help='local release directory')
-            cmd.add_argument('--db', type=Path, help='existing Workbench database for a pinned profile plan or import')
+            destination = cmd.add_mutually_exclusive_group()
+            destination.add_argument('--data', type=Path, help='existing Workbench data folder for GeoIP')
+            destination.add_argument('--db', type=Path, help='existing Workbench database for a pinned profile plan or import')
             action_group = cmd.add_mutually_exclusive_group()
             action_group.add_argument('--preview', action='store_true',
                                       help='offline review. With --db and --confirm-sha256, plan one profile import')
             action_group.add_argument('--install-profile', metavar='SHA256',
                                       help='use install_sha256 from --preview with --db and --confirm-sha256')
+            action_group.add_argument('--install-geoip', metavar='SHA256',
+                                      help='use install_sha256 from --preview with --data and --confirm-sha256')
             cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
             cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
+        elif action == 'restore-geoip':
+            cmd.add_argument('--data', type=Path, required=True, help='existing Workbench data folder')
+            choice = cmd.add_mutually_exclusive_group(required=True)
+            choice.add_argument('--preview', action='store_true', help='plan recovery from the last local backup')
+            choice.add_argument('--restore-sha256', help='use restore_sha256 from the recovery preview')
         else:
             cmd.add_argument('--cache', type=Path, required=True, help='private directory for all releases')
             cmd.add_argument('--mirror', action='append', required=True, help='gcs:BUCKET or s3:BUCKET, in order')
@@ -417,6 +442,12 @@ def main(argv=None):
             if args.install_profile is not None:
                 _require(args.db is not None, 'database_required')
                 _require(re.fullmatch('[a-f0-9]{64}', args.install_profile), 'invalid_digest')
+            if args.install_geoip is not None:
+                _require(args.data is not None, 'data_required')
+                _require(re.fullmatch('[a-f0-9]{64}', args.install_geoip), 'invalid_digest')
+            if args.data is not None:
+                _require(args.preview or args.install_geoip is not None, 'preview_required')
+                _require(args.confirm_sha256 is not None, 'catalog_pin_required')
             if args.db is not None:
                 _require(args.preview or args.install_profile is not None, 'preview_required')
                 _require(args.confirm_sha256 is not None, 'catalog_pin_required')
@@ -426,6 +457,12 @@ def main(argv=None):
         with kit._errors('file_unavailable'):
             if args.command == 'create':
                 result = _create(args)
+            elif args.command == 'restore-geoip':
+                from . import asset_catalog_geoip
+                _require(args.confirm_sha256 is not None, 'catalog_pin_required')
+                if args.restore_sha256 is not None:
+                    _require(re.fullmatch('[a-f0-9]{64}', args.restore_sha256), 'invalid_digest')
+                result = asset_catalog_geoip.restore(args)
             elif args.command == 'fetch':
                 result = _fetch(args)
             else:
