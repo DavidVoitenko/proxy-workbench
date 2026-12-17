@@ -189,7 +189,8 @@ class _MatchPoll:
         else:
             return False
         p = self.call.principal
-        self.key = apiv1.digest_of((self.call.operation, self.call.params, self.call.query, p.key_id, p.kind,
+        selection = {k: v for k, v in self.call.query.items() if k != 'wait_s'}
+        self.key = apiv1.digest_of((self.call.operation, self.call.params, selection, p.key_id, p.kind,
                                     p.collections, p.pools, sorted(p.permissions), p.expires_at,
                                     p.revoked_at, identity.network_id, policy.strict, minimum))
         self.stable = True
@@ -201,12 +202,14 @@ class _MatchPoll:
         if (version != self.version or key != self.key
                 or self.service._progress_version.sample(self.service.db_path) != version):
             return False
+        start = time.monotonic()
         now = self.service.clock()
+        self.recheck_at = start + (until - now - min_valid_seconds)
         return at <= now and now + min_valid_seconds < until
 
     def response(self, result, *, nested=False):
         if result is None:
-            return apiv1.MatchRead(None, self.call.offered)
+            return apiv1.MatchRead(None, self.call.offered, recheck_at=self.recheck_at)
         if not self.stable:
             return result
         # An expiry may promote an unselected item. Bind the validator to

@@ -26,7 +26,8 @@ _COLUMNS = ('ipv4', 'ipv6')
 
 def _parser():
     parser = reference_store._Parser(prog='proxy-workbench ipv6-pair', description=__doc__, allow_abbrev=False,
-                                     epilog='See ipv6-pair serve-echo --help for a peer-family endpoint or '
+                                     epilog='See ipv6-pair domain --help to choose one IPv6 address from local DNS, '
+                                            'ipv6-pair serve-echo --help for a peer-family endpoint or '
                                             'ipv6-pair export --help for offline selection from saved checks.')
     parser.add_argument('--data', required=True, help='Existing local data directory for denylist.txt')
     parser.add_argument('--input', required=True, help=f'Private proxy file, one access per line (1–{MAX_ROWS})')
@@ -53,13 +54,18 @@ def _configs(args):
 
 def configs_for(target, ipv4, ipv6, confirmation, *, target_echo=False):
     """Apply the same URL, pin, body and TLS requirements on both entry points."""
+    config = _base_config(target, target_echo)
+    rules = personal_check_ipv6.pair_rules(config['targets'][0], ipv4, ipv6, confirmation)
+    return [dict(config, targets=[rule]) for rule in rules]
+
+
+def _base_config(target, target_echo):
     if type(target) is not str or '?' in target:
         raise ValueError('invalid_target')
     config = personal_check.check_config(target, status=200)
     if target_echo and personal_check.content_reference(config):
         raise ValueError('invalid_target')
-    rules = personal_check_ipv6.pair_rules(config['targets'][0], ipv4, ipv6, confirmation)
-    return [dict(config, targets=[rule], max_bytes=BODY_BYTES, exit_lookup=target_echo) for rule in rules]
+    return dict(config, max_bytes=BODY_BYTES, exit_lookup=target_echo)
 
 
 class _PairRun(personal._PrivateCheckRun):
@@ -94,9 +100,9 @@ async def _check(row, key, store, endpoint, access, config, limiter, rules):
     row[key] = dict(family.outcome(status, time.time(), observed), ms=result[1], body_bytes=result[4])
 
 
-async def _measure(rows, store, jobs, configs, rules):
+async def _measure(rows, store, jobs, configs, rules, columns):
     limiter = _PairRun(configs, jobs)
-    echo = configs[0]['exit_lookup']
+    echo = len(columns) == 2 and configs[0]['exit_lookup']
     try:
         async with asyncio.timeout(DEADLINE):
             for row, (endpoint, access) in zip(rows, jobs):
@@ -107,7 +113,7 @@ async def _measure(rows, store, jobs, configs, rules):
                 with personal_check_ipv6.PairNetwork(None) if echo else nullcontext() as network:
                     try:
                         await asyncio.gather(*(_check(row, key, store, endpoint, access, config, limiter, rules)
-                                               for key, config in zip(_COLUMNS, configs)))
+                                               for key, config in zip(columns, configs)))
                     finally:
                         if echo:
                             tag = network.proof(sum(row[k]['result'] != 'missing' for k in _COLUMNS))
@@ -119,29 +125,45 @@ async def _measure(rows, store, jobs, configs, rules):
     return limiter.backoff.get('stop_reason')
 
 
-def _run(args):
-    configs = _configs(args)
+def _inputs(args):
     data = reference_pack._local(args.data)
     if not data.is_dir():
         raise ReferenceError('invalid_data')
     entries = integrity_pair._addresses(reference_pack._local(args.input))
     if len(entries) > MAX_ROWS:
         raise ReferenceError('too_many_accesses')
+    return data, entries, _denylist(data)
+
+
+def _denylist(data):
     rules = proxytool.load_local_denylist(data)
     if rules.error or rules.invalid:
         raise ReferenceError('invalid_denylist')
-    started = time.time()
-    rows = [dict(line=i, ipv4=dict(result='missing'), ipv6=dict(result='missing'))
-            for i in range(1, len(entries) + 1)]
+    return rules
+
+
+def _execute(entries, configs, rules, columns):
+    rows = [dict(line=i, **{key: dict(result='missing') for key in columns}) for i in range(1, len(entries) + 1)]
     with closing(personal._connect(':memory:')) as conn, closing(secrets.SessionVault()) as vault:
         store = secrets.AccessStore(conn, vault)
         ids, _ = personal._import_endpoints(store, entries)
         jobs = [(item.endpoint, store.create(ids[item.endpoint.canonical], item.endpoint.scheme,
                                              username=item.username, password=item.password)) for item in entries]
         try:
-            stop = asyncio.run(_measure(rows, store, jobs, configs, rules))
+            stop = asyncio.run(_measure(rows, store, jobs, configs, rules, columns))
         except KeyboardInterrupt:
             stop = 'interrupted'
+    limits = dict(requests=len(configs) * len(rows), starts_per_second=RATE, seconds=DEADLINE,
+                  body_bytes=BODY_BYTES, response_bytes=personal_check_ipv6.PAIR_RESPONSE_BYTES)
+    return dict(stop_reason=stop, rows=rows, limits=limits)
+
+
+def _run(args):
+    configs = _configs(args)
+    _, entries, rules = _inputs(args)
+    started = time.time()
+    report = _execute(entries, configs, rules, _COLUMNS)
+    rows = report['rows']
     now = time.time()
     if args.target_echo:
         current = personal_check_ipv6.route_tag(None)
@@ -151,9 +173,7 @@ def _run(args):
             tag = row.pop('_route', None)
             network = 'same' if tag == current else 'changed' if tag == b'' else 'unverified'
             family.compare(row, network, started, now)
-    report = dict(stop_reason=stop, counts=dict(Counter(row['verdict'] for row in rows)), rows=rows,
-                  limits=dict(requests=2 * len(rows), starts_per_second=RATE, seconds=DEADLINE,
-                              body_bytes=BODY_BYTES, response_bytes=personal_check_ipv6.PAIR_RESPONSE_BYTES))
+    report['counts'] = dict(Counter(row['verdict'] for row in rows))
     if args.target_echo:
         report['matching_lines'] = family.matching_rows(rows, 'line')
     return report
@@ -169,7 +189,12 @@ def main(argv=None):
         from . import ipv6_pair_export
         return ipv6_pair_export.main(argv[1:])
     try:
+        if argv and argv[0] == 'domain':
+            from . import ipv6_pair_domain
+            return ipv6_pair_domain.run(argv[1:])
         report = _run(_parser().parse_args(argv))
+    except KeyboardInterrupt:
+        return 130
     except (ValueError, OSError, sqlite3.Error, personal.PersonalError, secrets.SecretError,
             proxytool.WorkbenchError) as exc:
         code = str(exc) if isinstance(exc, ReferenceError) else 'unavailable'

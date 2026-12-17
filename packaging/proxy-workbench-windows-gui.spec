@@ -14,6 +14,7 @@
 # ``scan`` in front of it, so a build that could not route it could never
 # check a single proxy.
 from pathlib import Path
+import os
 
 root = Path(SPECPATH).parent
 package = root / 'proxy_workbench'
@@ -40,5 +41,6 @@ exe = EXE(
     [('X utf8', None, 'OPTION')],
     name='proxy-workbench-gui',
     console=False,
+    version=os.environ.get('PWB_WINDOWS_VERSION_FILE'),
     upx=False,
 )

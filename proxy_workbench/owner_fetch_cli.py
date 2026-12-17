@@ -58,10 +58,17 @@ def _parser():
                         help='compare verified test fields with an earlier private fixture and its approved pin')
     parser.add_argument('--fixture-after', nargs=2, metavar=('HAR', 'SHA256'), action=_Selection,
                         help='offline only, compare this pinned HAR with --fixture-before without a GET')
+    journal = parser.add_mutually_exclusive_group()
+    journal.add_argument('--fixture-log', action='store_true',
+                         help='start a private HAR of verified GETs with --fixture-sha256')
+    journal.add_argument('--append-fixture', metavar='HAR', action=_Selection,
+                         help='add one pinned GET to a fixture log in a new file')
+    journal.add_argument('--repeat-fixture', metavar='HAR', action=_Selection,
+                         help='repeat one fixture log entry with --entry and --fixture-sha256 in a new file')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
-                        help='select one entry from a --repeat timeline, numbered from 1')
+                        help='select one timeline or fixture log entry, numbered from 1')
     parser.add_argument('--timeline', action='store_true',
                         help='save local UTC start times and extend the timeline from --before in a new file')
     parser.add_argument('--confirm-get', action='store_true',
@@ -192,6 +199,28 @@ def _read_fixture(source):
         raise _Error('expected a new private 0600 fixture recording with its approved SHA-256') from None
 
 
+def _load_fixture_log(path, entry, body):
+    records = []
+    proofs = []
+    if path is not None:
+        try:
+            limit = owner_fetch_har.MAX_HAR_BYTES * owner_fetch_har.MAX_FIXTURE_ENTRIES
+            doc = json.loads(_read(path, limit).decode('utf-8'), object_pairs_hook=unique_fields)
+            records = owner_fetch_har.unpack_fixture_log(doc)
+            for sample, seal in records:
+                har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
+                proofs.append([sample['log'][owner_fetch_har.FIXTURE_SCOPE_FIELD],
+                               owner_fetch_har.recording_digest(sample), seal])
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            raise _Error('expected a private 0600 fixture log with room for another entry') from None
+    if entry is not None:
+        if not 1 <= entry <= len(records):
+            raise _Error('choose an existing fixture log entry, numbered from 1')
+        body['repeat_entry'] = entry
+    body['fixture_log'] = proofs
+    return records
+
+
 def _fixture_report(before, after):
     try:
         return owner_fetch_har.compare_fixtures(before, after)
@@ -300,8 +329,12 @@ def _run(args):
         raise _Error('--save-receipt requires --save-session or --report-unavailable')
     if args.repeat is not None and args.timeline:
         raise _Error('use --repeat without --timeline, choose --entry N for a saved timeline')
-    if args.entry is not None and args.repeat is None:
-        raise _Error('--entry requires --repeat')
+    journal = args.fixture_log or args.append_fixture is not None or args.repeat_fixture is not None
+    if journal and (args.fixture_sha256 is None or args.fixture_before is not None
+                    or (args.entry is None) != (args.repeat_fixture is None)):
+        raise _Error('use --fixture-sha256 and select --entry only and always with --repeat-fixture')
+    if args.entry is not None and args.repeat is None and args.repeat_fixture is None:
+        raise _Error('--entry requires --repeat or --repeat-fixture')
     local = args.session_file is not None and args.save_session is None
     if args.report_unavailable and not local:
         raise _Error('--report-unavailable requires --session-file without a recording')
@@ -327,6 +360,11 @@ def _run(args):
             receipt = _destination(stack, args.save_receipt) if args.save_receipt is not None else None
             return _local(args, match[1].decode('ascii'), pair, receipt)
     previous_fixture = _read_fixture(args.fixture_before) if args.fixture_before is not None else None
+    if journal:
+        path = args.repeat_fixture if args.repeat_fixture is not None else args.append_fixture
+        records = _load_fixture_log(path, args.entry, body)
+        if args.entry is not None:
+            previous_fixture = records[args.entry - 1][0]
     before = None
     history = []
     source = args.repeat if args.repeat is not None else args.before
@@ -377,6 +415,12 @@ def _run(args):
         try:
             if args.fixture_sha256 is not None and delay:
                 raise _Error('service paused, no fixture saved')
+            if journal:
+                envelope = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+                if (type(envelope) is not dict or set(envelope) != {'recording', 'fixture_seal'}
+                        or not re.fullmatch('[a-f0-9]{64}', envelope['fixture_seal'])):
+                    raise ValueError
+                raw = json.dumps(envelope['recording']).encode('ascii')
             session = None
             exit_comparison = 'unknown'
             if args.save_session is not None:
@@ -399,6 +443,8 @@ def _run(args):
                     session = dict(client_session=token, delivery_id=card['delivery_id'])
                     raw = json.dumps(envelope['recording']).encode('ascii')
             document, after = _sample(raw, fixture_sha256=args.fixture_sha256)
+            if journal and owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
+                raise ValueError
         except (ValueError, KeyError, TypeError, RecursionError):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None
         item = document['log']['entries'][0]
@@ -416,6 +462,12 @@ def _run(args):
         if previous_fixture is not None:
             report = _fixture_report(previous_fixture, document)
             review = report['review_required']
+        if journal:
+            records.append((document, envelope['fixture_seal']))
+            document = owner_fetch_har.fixture_log(records)
+            report['fixture_entries'] = len(records)
+            if args.entry is not None:
+                report['repeat_entry'] = args.entry
         if args.compare_group is not None and before is None:
             report['comparison_ready'] = not review
         if before is not None:

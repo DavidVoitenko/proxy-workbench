@@ -1,0 +1,62 @@
+name: Windows signing request
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        type: string
+        required: true
+      stage:
+        type: string
+        required: true
+    outputs:
+      response:
+        value: ${{ jobs.request.outputs.response }}
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  request:
+    if: >-
+      vars.PWB_WINDOWS_SIGNING == 'signpath' &&
+      github.workflow_ref == format('{0}/.github/workflows/release.yml@{1}', github.repository, github.ref) &&
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      (inputs.stage == 'apps' || inputs.stage == 'setup') && inputs.artifact != ''
+    runs-on: ubuntu-latest
+    environment: windows-signpath
+    outputs:
+      response: ${{ steps.store.outputs.artifact-id }}
+    steps:
+      - name: Require a GitHub-hosted runner and read the validated tag
+        id: tag
+        env:
+          HOST: ${{ runner.environment }}
+        run: |
+          test "$HOST" = github-hosted
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Submit this run's immutable artifact for approval
+        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092  # v3.0.0
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: windows-${{ inputs.stage }}
+          github-artifact-id: ${{ inputs.artifact }}
+          parameters: |
+            version: ${{ toJSON(steps.tag.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: response
+          skip-decompress: true
+      - name: Preserve the raw response for separate validation
+        id: store
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: signed-${{ inputs.stage }}
+          path: response/
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true

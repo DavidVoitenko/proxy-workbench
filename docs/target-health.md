@@ -155,6 +155,55 @@ Point `--data` at the directory containing `proxies.sqlite3`. Omit `--item`,
 and their own saved direct checks in one SQLite snapshot. It sends no
 requests and changes no results or selections.
 
+#### Compare a service with its controls and follow recovery
+
+For a service you operate, use a saved profile where that service was
+first and the other targets used different hostnames. Run
+`python -m proxy_workbench service-evidence --data ./data --batch`.
+Read `service_review.summary`, `recommendation` and `latest_window_fresh`.
+The same object appears in the Desktop batch API response. Include
+`"connectivity":true` there to compare earlier jobs. The existing
+`diagnosis` and `connectivity` fields keep their original meanings.
+
+Each entry in `service_review.windows` compares whole jobs. Read
+`start_offset_s` and `end_offset_s` for the first and last measurement
+starts. Each `controls` entry gives its job number, completion time
+(`offset_s`), `dns_passed`, `tcp_passed` and the direct `http_status`
+for **target 0**. A null status means no HTTP status was recorded.
+All times are seconds since the first included measurement. A job contributes
+at most one control. The count of distinct times is `control_times`.
+An empty list cannot establish successful device checks. Controls covering
+only part of a queue stay in the [separate interval report](#capture-a-control-during-a-long-check).
+The 60-second comparison includes control completion. Overlapping pairs
+that extend it beyond 60 seconds cannot support a finding.
+
+Use the [diagnosis table](#read-the-overall-diagnosis) for DNS, connection,
+path and gateway findings. If DNS succeeded while TCP failed, check the
+device connection logs. This partial failure leaves the cause unknown.
+For `interrupted_transfer`, every job must meet the
+[interrupted download criteria](#compare-interrupted-downloads) for
+target 0. The whole byte range across those jobs must agree within the
+same tolerance. All other targets must pass and every paired direct GET
+must return 200. Compare these byte counts with service and gateway logs.
+The direct control recorded no body length.
+
+For example, if reads stopped at 16,384–16,480 bytes and every later
+attempt completed with HTTP 200 and at least 16,481 bytes, the next
+clean window can show `event: recovery` and
+`recovered_from: interrupted_transfer`. The window gives
+`min_completed_bytes`. A single shorter response or one ending at
+16,480 leaves the event `unconfirmed`, even when the status checks passed.
+Transfer, single-path and indirect gateway recoveries require the same
+set of proxy endpoints throughout both windows, with no duplicates and
+at most 4,096 endpoints per queue. Queue order can change.
+
+Recovery compares adjacent windows only. An intervening unknown window
+breaks the comparison. `elapsed_s` measures time between window starts.
+It cannot measure continuous downtime. A saved recovery does not establish
+current availability. These observations cannot identify SNI filtering,
+an IP ban, a whitelist policy or DNS tampering. For DNS answer comparisons,
+use [saved replies and separate approvals](#compare-saved-dns-answers).
+
 #### Check whether connectivity returned
 
 Use the first command above or the comparison button in Desktop after

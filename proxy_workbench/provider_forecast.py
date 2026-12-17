@@ -137,7 +137,6 @@ def _report(desk, conn, storage, settings):
     listener = desk.listener if desk.listener and desk.listener.storage == storage else None
     reservation = listener.provider_budget if listener else None
     live_shared = getattr(reservation, 'shared', reservation)
-    live_login = getattr(reservation, 'login', None)
     today = date.today().isoformat()
     groups = []
     for key in sorted(logins):
@@ -149,6 +148,8 @@ def _report(desk, conn, storage, settings):
         accounts = []
         for item in logins[key]:
             account, entry = item['account_id'], item['entry']
+            active = personal.active_listener(listener, entry)
+            live_login = getattr(active.provider_budget, 'login', None) if active else None
             login_key = ledger.limit_key(account)
             usage = ledger._usage(sessions.get(account, []), storage, start, now)
             individual = _meter('individual', login_key, _balance(limits.get(login_key), live_login),
@@ -156,9 +157,9 @@ def _report(desk, conn, storage, settings):
             total = None
             if item['limit_mb']:
                 used, hold = lifetime.get(entry, 0), holds.get(entry)
-                if listener and listener.access_id == entry:
-                    used += max(0, listener.total_bytes() - listener.accounted_bytes)
-                    hold = listener.prior_hold
+                if active:
+                    used += max(0, active.total_bytes() - active.accounted_bytes)
+                    hold = active.prior_hold
                 limit = item['limit_mb'] * 1_000_000
                 if (type(used) is not int or not 0 <= used <= budget._MAX or limit > budget._MAX
                         or hold is not None and (type(hold) is not int or not 0 <= hold <= budget._MAX)):

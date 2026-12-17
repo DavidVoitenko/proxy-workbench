@@ -44,7 +44,7 @@ Rules:
 from __future__ import annotations
 
 from collections import deque
-from contextlib import nullcontext, suppress
+from contextlib import ExitStack, nullcontext, suppress
 from dataclasses import dataclass, replace
 import hashlib
 import hmac
@@ -335,10 +335,10 @@ class _RefreshReceipt:
 class _Served:
     __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
                  'refresh', '_client', 'binding', 'last_result', 'last_sent_at', 'last_checked_at',
-                 'last_revision', 'last_members', 'receipt')
+                 'last_revision', 'last_members', 'receipt', 'regional_dns')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
-        self.sealed = self.receipt = None
+        self.sealed = self.receipt = self.regional_dns = None
         self.country_plan = country_plan
         self.policy_digest = _policy_digest(policy)
         self.grant_id = grant['id']
@@ -382,6 +382,8 @@ class _Served:
         return options
 
     def describe_routes(self, grant):
+        if self.regional_dns is not None:
+            grant['dns_revision'] = self.regional_dns.revision
         if self.country_plan is not None:
             grant['country_routed'] = True
             if self.country_plan.approved_direct:
@@ -494,6 +496,42 @@ class Subscriptions:
             self._served[_digest(token)] = served
             served.describe_routes(grant)
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
+
+    def bind_regional_dns(self, grant_id, approval, *, confirm):
+        """Opt one local Mihomo grant into one already measured revision."""
+        from . import vpn_subscription_dns
+        key = vpn_grants._grant_id(grant_id)
+        with self._lock, self._desk.lock, ExitStack() as publication:
+            served = next((item for item in self._served.values() if item.grant_id == key), None)
+            if (self._closed or self._desk.closed or not self._permits_delivery()
+                    or served is None or key in self._https_only):
+                raise VpnError('not_active')
+            if served.kind != 'clash' or served.country_plan is not None or served.client is not None:
+                raise VpnError('invalid_kind')
+            measured = getattr(self._desk, '_dns_measured', None)
+            if (confirm is not True or measured is None or type(approval) is not dict
+                    or type(approval.get('revision')) is not int
+                    or approval != measured.approval() or tuple(served.identities) != (measured.account,)):
+                raise VpnError('confirmation_required')
+            old = served.regional_dns
+            if old and (old.public_key != measured.public_key or old.country != measured.country
+                        or old.revision >= measured.revision):
+                raise VpnError('plan_changed')
+            row = self._store._active_grant(key)
+            served.check_members(vpn_grants._keys(row['selection']))
+            document = served.checked_policy(vpn_grants._checked_policy(row))
+            if self._pool.candidates().identities.get(measured.account) != served.identities[measured.account]:
+                raise VpnError('selection_changed')
+            rows = self._store._public(row, self._clock())['selection']
+            exits, _ = self._resolve_profile(served, rows, document)
+            body = self._render(exits, served.kind, served.credentials, document)
+            vpn_subscription_dns.render(self._desk, measured, body, publication)
+            if not self._permits_delivery():
+                raise VpnError('preview_expired')
+            served.regional_dns = measured
+            served.refresh = replace(served.refresh, revision=served.refresh.revision + 1)
+            served.sealed = None
+            return dict(id=key, dns_revision=measured.revision, transport=measured.transport)
 
     def _profile_proof(self, rows, body):
         # Different accounts can have the same redacted wire representation.
@@ -1081,13 +1119,14 @@ class Subscriptions:
             grant, body, rows, pending = self._profile(match.group(1), served, refresh, client, receipt is not None)
             if body is not None and startup:
                 body = _mihomo_profile(body, share.settings.origin, match.group(1), refresh.hours)
-            tag = None if body is None else _entity_tag(match.group(1), served.kind, body)
+            # A local DNS binding is applied under the release lock at handoff.
+            tag = None if body is None or served.regional_dns else _entity_tag(match.group(1), served.kind, body)
             unchanged = tag is not None and _matches(handler.headers, tag)
             traffic = self._device_traffic(grant.grant_id)
         except Exception as error:
             return self._deny(handler, digest, served, error, observe)
 
-        with self._lock:
+        with self._lock, ExitStack() as publication:
             if self._served.get(digest) is not served:
                 observe(404, 'revoked')
                 return handler._reply(404)
@@ -1097,6 +1136,19 @@ class Subscriptions:
                         observe(404, 'access_conflict')
                         return handler._reply(404)
                     share.settings.context()
+                if body is not None and served.regional_dns is not None and refresh is served.refresh:
+                    from . import vpn_subscription_dns
+                    if share is not None:
+                        raise VpnError('denied')
+                    try:
+                        with self._desk.lock:
+                            body = vpn_subscription_dns.render(self._desk, served.regional_dns, body, publication)
+                    except VpnError:
+                        # Keep a live URL pending while a new pair is being reviewed.
+                        rows, pending = None, 'selection_conflict'
+                    else:
+                        tag = _entity_tag(match.group(1), served.kind, body)
+                        unchanged = _matches(handler.headers, tag)
                 metadata = self._validate_delivery(grant, served, refresh, rows)
             except Exception as error:
                 return self._deny(handler, digest, served, error, observe)

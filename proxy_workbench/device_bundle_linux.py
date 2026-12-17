@@ -18,6 +18,14 @@ def _user():
     return uid, gid
 
 
+def _no_new_privileges():
+    import ctypes
+
+    # PR_SET_NO_NEW_PRIVS, inherited across exec.
+    if ctypes.CDLL(None).prctl(38, 1, 0, 0, 0):
+        raise OSError
+
+
 def _isolate(*, loopback):
     # Same mapping as allowlist_from_usage_linux, without a new PID namespace:
     # the supervisor must be able to inspect both child PIDs in its own /proc.
@@ -36,9 +44,7 @@ def _isolate(*, loopback):
     Path('/proc/self/gid_map').write_text(f'{gid} {gid} 1\n')
     if _user() != (uid, gid) or socket.if_nameindex() != [(1, 'lo')]:
         raise OSError
-    # PR_SET_NO_NEW_PRIVS. For version/profile checks lo stays down.
-    if libc.prctl(38, 1, 0, 0, 0):
-        raise OSError
+    _no_new_privileges()
     if loopback:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             fcntl.ioctl(sock, 0x8914, struct.pack('16sH22x', b'lo', 1))
@@ -133,6 +139,14 @@ _ERRORS = {10: 'loopback_timeout', 11: 'loopback_mismatch', 12: 'loopback_unveri
 
 
 def _main():
+    if sys.argv[1] == '--running-client':
+        # The existing server and caller are already in the same isolated
+        # network. Never change it or bring up any interface here.
+        _user()
+        if socket.if_nameindex() != [(1, 'lo')]:
+            raise OSError
+        _no_new_privileges()
+        os.execv(sys.argv[2], sys.argv[2:])
     if sys.argv[1] == '--net':
         _isolate(loopback=False)
         os.execv(sys.argv[2], sys.argv[2:])

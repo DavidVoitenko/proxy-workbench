@@ -1,7 +1,8 @@
 """One owner-provisioned signed DNS revision for the loopback Desktop gateway."""
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -17,6 +18,28 @@ from .workspace_transfer import _stat_stamp
 
 
 _MEASUREMENT = dict(rounds=2, timeout=1, qps=20)
+
+
+@dataclass(frozen=True, repr=False)
+class Measured:
+    """A successful Desktop publication, scoped to this vault unlock."""
+    unlock: object
+    account: tuple
+    public_key: str
+    country: str
+    revision: int
+    release_sha256: str
+    binding_sha256: str
+    profile: str
+    transport: str
+    server: str
+    ca_sha256: str
+    stamp: tuple
+
+    def approval(self):
+        return dict(country=self.country, revision=self.revision, release_sha256=self.release_sha256,
+                    binding_sha256=self.binding_sha256,
+                    publisher_sha256=hashlib.sha256(bytes.fromhex(self.public_key)).hexdigest())
 
 
 def _read(path, limit):
@@ -162,6 +185,15 @@ def _action(desk, body, storage):
                         or _snapshot(data) != stamp or time.monotonic() >= review[2]):
                     raise personal.PersonalError('preview_expired')
                 yield
+                # This guard exits only after a successful publication. An
+                # optional subscription receipt must never mask a saved pair.
+                desk._dns_measured = None
+                with suppress(OSError, ValueError, NotImplementedError):
+                    desk._dns_measured = Measured(
+                        unlock, (current['id'], current['revision'], 'file'), args.region_key.lower(),
+                        details['country'], details['revision'], details['release_sha256'],
+                        details['binding_sha256'], details['profile'], details['transport'],
+                        details['server'], details['ca_sha256'], _snapshot(data))
 
         try:
             report = dns_lab_profile.run_profile(args, cases, publication_guard=guard, **_MEASUREMENT)

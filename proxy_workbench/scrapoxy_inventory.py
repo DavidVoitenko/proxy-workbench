@@ -114,7 +114,7 @@ def apply(desk, payload):
                 raise personal.PersonalError('preview_expired')
             row, choice = match
             item, = desk._selected(dict(ids=[row['id']], expected_accesses=[[storage, row['revision']]]))
-            if (desk.listener and desk.listener.access_id == row['id']) or 'reserved_bytes' in item:
+            if personal.active_listener(desk.listener, row['id']) or 'reserved_bytes' in item:
                 raise personal.PersonalError('disconnect_first')
             _change(conn, row, choice)
             if time.monotonic() >= desk.ticket[1]:

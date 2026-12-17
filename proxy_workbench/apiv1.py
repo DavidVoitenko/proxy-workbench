@@ -1034,8 +1034,9 @@ class _MatchCall(Call):
 class MatchRead(dict):
     """An authenticated private selection or the validated tag alone."""
 
-    def __init__(self, data, tag):
+    def __init__(self, data, tag, *, recheck_at=0):
         super().__init__(data or {})
+        self.recheck_at = recheck_at  # monotonic, only for an active private job's 304
         self.tag = tag
         self.not_modified = data is None
 
@@ -1268,7 +1269,8 @@ class Route:
                 'description': 'ETag from this progress or private matches request. On 304 keep the original matches.as_of.',
             })
             notes.append('With matches=true, validators depend on current permissions and measurement validity. '
-                         'Omit eta for conditional match reads.')
+                         'Omit eta for conditional match reads. With matches=true and progress=true, wait_s '
+                         'allows a conditional GET to wait for a change or an expiry on an active job.')
         if self.operation == 'collections.matches':
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request.')
@@ -1731,7 +1733,8 @@ ROUTES = (
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
-          query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool')), tags=('jobs',)),
+          query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
+                 Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/resume', 'jobs.resume', 'jobs.control',
@@ -2164,6 +2167,14 @@ class ControlHTTPServer(LocalHTTPServer):
         self._stop_waits.set()
         return super().server_close()
 
+    def finish_request(self, request, client_address):
+        try:
+            super().finish_request(request, client_address)
+        except (BrokenPipeError, ConnectionResetError):
+            # A watcher can close during the reply or the next keep-alive
+            # read. Do not log its address and a traceback on disconnect.
+            pass
+
     def wait_cancelled(self, connection, seconds):
         # A long poll has already consumed its request. Stop waiting on EOF
         # or unexpected input without reading bytes from a subsequent request.
@@ -2577,7 +2588,7 @@ class ApiV1:
             key_slot = self.key_quota.acquire(principal)
             if route.async_job:
                 self._check_queue()
-            if (route.operation == 'jobs.progress' and request.method == 'GET'
+            if (route.operation in ('jobs.progress', 'jobs.get') and request.method == 'GET'
                     and query.get('wait_s') and request.header('If-None-Match')):
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
@@ -2622,28 +2633,50 @@ class ApiV1:
         """One bounded conditional GET. Every snapshot owns a short read transaction."""
         deadline = time.monotonic() + min(call.query['wait_s'], self.config.request_timeout_s)
         stamp = getattr(self.service, 'progress_stamp', None)
-
-        def snapshot():
-            result = self.service.invoke(route.operation, call)
-            return self._response(route, request, result, call.principal, headers, call.query)
+        private = route.operation == 'jobs.get'
 
         def refresh():
             principal, _ = self._authenticate(request, route)
             require_permission(principal, route.permission, self.clock())
             if principal.key_id != call.principal.key_id:
                 raise ApiError('E_AUTH_INVALID', status=401)
+            if private:
+                for permission in ('read.results', 'read.results.detail'):
+                    require_permission(principal, permission, self.clock())
             return principal
+
+        def snapshot():
+            result = self.service.invoke(route.operation, call)
+            response = self._response(route, request, result, call.principal, headers, call.query)
+            if not private:
+                return response, time.monotonic() + 4
+            # A matching tag knows the first expiry even without a DB commit.
+            # An untagged answer or a terminal job must never hold a wait slot.
+            recheck = result.recheck_at if type(result) is MatchRead else 0
+            now = time.monotonic()
+            for limit in (call.principal.expires_at, call.principal.revoked_at):
+                if limit is not None:
+                    recheck = min(recheck, now + (limit - self.clock()))
+            return response, min(recheck, now + 1)
+
+        def checked(response):
+            # A read may outlive its grants. Discard these bytes if access
+            # changed mid-read, including on an initial private ETag miss.
+            latest = refresh()
+            if (latest.kind, latest.collections, latest.pools) != (
+                    call.principal.kind, call.principal.collections, call.principal.pools):
+                raise ApiError('E_AUTH_PERMISSION', status=403)
+            return response
 
         # Sample before reading to avoid sleeping through a commit made
         # between the first SELECT and the beginning of the wait.
         previous = stamp() if stamp else None
-        response = snapshot()
-        if response.status != 304 or self.config.max_concurrency < 2:
-            return response
+        response, recheck = snapshot()
+        if response.status != 304 or self.config.max_concurrency < 2 or not recheck:
+            return checked(response) if private else response
         self._progress_waits.acquire()
         try:
-            delay = .5
-            recheck = time.monotonic() + 4
+            delay = .25 if private else .5
             while True:
                 now = time.monotonic()
                 seconds = min(delay, max(0, min(recheck, deadline) - now))
@@ -2651,7 +2684,8 @@ class ApiV1:
                     time.sleep(seconds)
                 elif request.wait_cancelled(seconds):
                     raise ApiError('E_SERVICE_UNAVAILABLE', status=503)
-                delay = min(2, delay * 2)
+                if not private:
+                    delay = min(2, delay * 2)
                 current = stamp() if stamp else None
                 now = time.monotonic()
                 if current is not None and current == previous and now < min(recheck, deadline):
@@ -2659,18 +2693,11 @@ class ApiV1:
                 previous = current
                 # Never reuse the first caller's collection or pool grants.
                 call = replace(call, principal=refresh())
-                response = snapshot()
+                response, recheck = snapshot()
                 if response.status != 304:
-                    # A large queue can change ownership while SQLite counts
-                    # it. Discard these bytes if the scope changed mid-read.
-                    latest = refresh()
-                    if (latest.kind, latest.collections, latest.pools) != (
-                            call.principal.kind, call.principal.collections, call.principal.pools):
-                        raise ApiError('E_AUTH_PERMISSION', status=403)
-                    return response
-                if time.monotonic() >= deadline:
-                    return response
-                recheck = time.monotonic() + 4
+                    return checked(response)
+                if not recheck or time.monotonic() >= deadline:
+                    return checked(response) if private else response
         finally:
             self._progress_waits.release()
 
@@ -2764,16 +2791,19 @@ class ApiV1:
         return validate_object(route.body, data)
 
     def _parse_query(self, route, request):
-        if route.operation == 'jobs.progress':
-            values = parse_qs(request.query, keep_blank_values=True)
-            if len(values.get('ids', ())) != 1:
-                raise field_error('ids', 'supply exactly one ids parameter')
-            if len(values.get('wait_s', ())) > 1:
-                raise field_error('wait_s', 'supply at most one waiting interval')
-            progress_ids(values['ids'][0])
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
+        if route.operation == 'jobs.progress' or (route.operation == 'jobs.get' and 'wait_s' in query):
+            values = parse_qs(request.query, keep_blank_values=True)
+            if len(values.get('wait_s', ())) > 1:
+                raise field_error('wait_s', 'supply at most one waiting interval')
+            if route.operation == 'jobs.progress':
+                if len(values.get('ids', ())) != 1:
+                    raise field_error('ids', 'supply exactly one ids parameter')
+                progress_ids(values['ids'][0])
+            elif not query.get('matches') or not query.get('progress') or query.get('eta'):
+                raise field_error('wait_s', 'requires matches=true and progress=true without eta')
         if 'limit' in query and query['limit'] > self.config.max_limit:
             raise field_error('limit', f'<= {self.config.max_limit}')
         if query.get('cursor'):

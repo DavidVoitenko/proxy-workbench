@@ -34,7 +34,7 @@ def _decode(value):
 class Continuation:
     """Bind the whole series to the first review and the original full selection."""
 
-    def __init__(self, args, raw, source, nodes):
+    def __init__(self, args, raw, source, nodes=None):
         self.network = local_network.route_addresses()
         if not self.network:
             raise VpnError('network_unavailable')
@@ -43,7 +43,7 @@ class Continuation:
         self.scope = ['node-series-v1', branding.PRODUCT_VERSION, self.network, str(self.folder),
                       self.parent.st_dev, self.parent.st_ino, source]
         self.key = hashlib.sha256(raw).digest()
-        self.total = len(nodes)
+        self.results = []
         self.previous = []
         self.receipt = args.resume
         if self.receipt is not None:
@@ -51,11 +51,18 @@ class Continuation:
             if not match or not hmac.compare_digest(self._sign(self.receipt.rsplit('.', 1)[0]), match[4]):
                 raise VpnError('resume_changed')
             self.issued, self.nonce = int(match[1]), match[2]
-            results = match[3].split(',')
-            if not 0 < len(results) < self.total <= vpn_nodes.MAX_NODES:
-                raise VpnError('resume_changed')
-            self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value))
-                             for i, value in enumerate(results, 1)]
+            self.results = match[3].split(',')
+        if nodes is not None:
+            self.load_nodes(nodes)
+
+    def load_nodes(self, nodes):
+        # A subscription receipt is authenticated before GET. Only the exact
+        # pinned response can supply its protocols and total row count.
+        self.total = len(nodes)
+        if not len(self.results) < self.total <= vpn_nodes.MAX_NODES:
+            raise VpnError('resume_changed')
+        self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value))
+                         for i, value in enumerate(self.results, 1)]
 
     def _sign(self, payload):
         binding = json.dumps([self.scope, payload]).encode()
@@ -68,8 +75,7 @@ class Continuation:
         self.check()
         # Concurrent approvals of the same receipt share a single marker.
         # A new preview must never revive a refused or completed tail.
-        identifier = hashlib.sha256((self.receipt or approval).encode()).hexdigest()
-        self.marker = self.folder / ('.pwb-node-used-' + identifier)
+        self.marker = self._marker(self.receipt or approval)
         if os.path.lexists(self.marker):
             raise VpnError('confirmation_used')
 
@@ -79,9 +85,15 @@ class Continuation:
         if local_network.route_addresses() != self.network:
             raise VpnError('network_changed')
 
-    def claim(self):
+    def _marker(self, value):
+        return self.folder / ('.pwb-node-used-' + hashlib.sha256(value.encode()).hexdigest())
+
+    def claim(self, *, fetch_review=None):
+        # Reviewing the pinned list consumes only its GET approval. All
+        # competing approvals to execute a tail still share the receipt.
+        marker = self._marker(fetch_review) if fetch_review else self.marker
         try:
-            corporate_bundle.publish_private_file(self.marker, b'', expected_parent=self.parent)
+            corporate_bundle.publish_private_file(marker, b'', expected_parent=self.parent)
         except FileExistsError:
             raise VpnError('confirmation_used') from None
 

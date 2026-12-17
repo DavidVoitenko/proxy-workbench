@@ -26,18 +26,33 @@ def _validate(body, key):
             or 'reference_pair' in body or body.get('method', 'GET') != 'GET'
             or body.get('headers') or body.get('sha256') is not None):
         raise ValueError('invalid_target')
-    parsed, host, port = engine._parse_source_url(target)
-    address = ipaddress.ip_address(value['address'])
+    domain(target)
+    address = public_address(value['address'], 6 if key == 'ipv6_pin' else 4)
+    return dict(address=address, confirm_owned=dict(target=target, address=address))
+
+
+def public_address(raw, version):
+    if type(raw) is not str or '%' in raw:
+        raise ValueError('invalid_target')
+    address = ipaddress.ip_address(raw)
+    if address.version != version:
+        raise ValueError('invalid_target')
     if address.version == 6:
-        if (key != 'ipv6_pin' or address.ipv4_mapped or address.sixtofour or address.teredo
+        if (address.ipv4_mapped or address.sixtofour or address.teredo
                 or address not in ipaddress.IPv6Network('2000::/3')):
             raise ValueError('invalid_target')
-    elif key != '_ipv4_pin':
+    if engine._is_blocked_source_ip(address):
         raise ValueError('invalid_target')
+    return str(address)
+
+
+def domain(target):
+    """Check the exact HTTPS authority and path before any local lookup."""
+    parsed, host, port = engine._parse_source_url(target)
     if (parsed.scheme != 'https' or target != target.strip() or parsed.hostname != host
             or engine._source_ip_literal(host) or engine._is_blocked_source_hostname(host)
             or not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}', host)
-            or host.endswith('-') or engine._is_blocked_source_ip(address)):
+            or host.endswith('-')):
         raise ValueError('invalid_target')
     try:
         expected = httpx.URL(target)
@@ -46,7 +61,7 @@ def _validate(body, key):
     if (expected.raw_host != host.encode('ascii') or (expected.port or 443) != port
             or expected.raw_path != ((parsed.path or '/') + ('?' + parsed.query if parsed.query else '')).encode()):
         raise ValueError('invalid_target')
-    return dict(address=str(address), confirm_owned=dict(target=target, address=str(address)))
+    return host, port
 
 
 def pair_rules(rule, ipv4, ipv6, confirmation):

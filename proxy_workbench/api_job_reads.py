@@ -199,6 +199,8 @@ def _detail(service, call, version, poll):
             from . import private_find_api
             answer['matches'] = private_find_api.matches(service, store, job, poll=poll)
             if answer['matches'] is None:
+                if job.terminal:
+                    poll.recheck_at = 0
                 return None
         if call.query.get('eta') and job.kind != 'run':
             raise apiv1.field_error('eta', 'run only')

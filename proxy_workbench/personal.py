@@ -434,6 +434,14 @@ class _CheckQueue:
         self.active[key] -= 1
 
 
+def active_listener(listener, access_id):
+    """Return the meter for this particular account on a shared or dedicated port."""
+    members = getattr(listener, 'scrapoxy_members', None)
+    if members is not None:
+        return members.get(access_id)
+    return listener if listener and listener.access_id == access_id else None
+
+
 class PersonalDesk:
     def __init__(self, data, *, system_vault_factory=_system_vault, file_only=False):
         from .provider_sync import Sync
@@ -594,8 +602,9 @@ class PersonalDesk:
                     result = _public(row, storage)
                     result['history'] = history.get(row['id'])
                     used = usage.get(row['id'], 0)
-                    if self.listener and self.listener.access_id == row['id']:
-                        used += max(0, self.listener.total_bytes() - self.listener.accounted_bytes)
+                    meter = active_listener(self.listener, row['id'])
+                    if meter:
+                        used += max(0, meter.total_bytes() - meter.accounted_bytes)
                     elif row['id'] in held:
                         result['reserved_bytes'] = held[row['id']]
                     charged = max(used, result.get('reserved_bytes', 0))
@@ -959,6 +968,9 @@ class PersonalDesk:
 
     def start(self, items, body, *, launch_limits=None, manual=False, original=None, scheduled=None):
         from . import personal_profiles, personal_recovery
+        if getattr(self.listener, 'scrapoxy_members', None) and any(
+                active_listener(self.listener, row['id']) for row in items):
+            raise PersonalError('disconnect_first')
         keep = body.get('keep_remaining', False)
         if type(keep) is not bool or (keep and (not manual or original is not None)):
             raise PersonalError('invalid_request')
@@ -1471,6 +1483,13 @@ class PersonalDesk:
                 raise PersonalError('busy')
             self.listener = None
             return
+        if getattr(listener, 'scrapoxy_members', None):
+            listener.close()
+            if listener.thread.is_alive():
+                raise PersonalError('busy')
+            listener.settle(self)
+            self.listener = None
+            return
         udp = getattr(listener, '_udp_associate', None)
         if udp is not None:
             udp.stop()
@@ -1811,6 +1830,9 @@ class PersonalDesk:
             batch, items = scrapoxy_import.check_items(self, body)
         else:
             items = self._selected(body)
+        if (self.listener and action in ('rotate', 'update', 'delete', 'check', 'family-check')
+                and any(active_listener(self.listener, item['id']) for item in items)):
+            raise PersonalError('disconnect_first')
         if action in ('family-check', 'family-history'):
             from . import personal_family_check
             return personal_family_check.action(self, items, action, body)
@@ -1826,9 +1848,6 @@ class PersonalDesk:
                     or any(key.startswith(('udp_', 'dns_', 'pac_')) for key in body)):
                 raise PersonalError('invalid_request')
             return self._open_listener(items, body)
-        if (self.listener and action in ('rotate', 'update', 'delete', 'check')
-                and any(item['id'] == self.listener.access_id for item in items)):
-            raise PersonalError('disconnect_first')
         if action == 'rotate':
             return self.rotate(items, body)
         if action == 'delete':

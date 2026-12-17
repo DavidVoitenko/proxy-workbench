@@ -120,3 +120,24 @@ def verify_signed_set(manifest, directory, required_publisher, *, platform=None)
                              {name: entries[name]['sha256'] for name in (GUI_EXE, CLI_EXE)})
     except (PackageManagerError, ValueError, EOFError, zlib.error) as exc:
         raise SigningError(f'Cannot verify signed portable ZIP: {exc}') from None
+
+
+def numeric_version(version):
+    core = re.match(r'^(\d+)\.(\d+)\.(\d+)', version)
+    if not core or max(map(int, core.groups())) > 65535:
+        raise SigningError('Invalid Windows version.')
+    return (*map(int, core.groups()), 0)
+
+
+def version_info(filename):
+    """PyInstaller version file for the Foundation's product restrictions."""
+    from proxy_workbench.branding import PRODUCT_NAME, PRODUCT_VERSION
+
+    numbers = numeric_version(PRODUCT_VERSION)
+    strings = {'ProductName': PRODUCT_NAME, 'ProductVersion': PRODUCT_VERSION,
+               'FileVersion': PRODUCT_VERSION, 'OriginalFilename': filename,
+               'FileDescription': PRODUCT_NAME, 'CompanyName': PRODUCT_NAME + ' contributors'}
+    fields = ', '.join(f'StringStruct({key!r}, {value!r})' for key, value in strings.items())
+    return (f'VSVersionInfo(ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}), '
+            f'kids=[StringFileInfo([StringTable("040904b0", [{fields}])]), '
+            'VarFileInfo([VarStruct("Translation", [1033, 1200])])])')

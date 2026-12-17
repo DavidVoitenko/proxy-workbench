@@ -54,7 +54,7 @@ addresses to stdout.** Use a private terminal and keep the output out of
 shared logs.
 
 ```sh
-./run.sh watch-jobs --job "${job_id:?}" --matches --max-seconds 45 --max-requests 150
+./run.sh watch-jobs --job "${job_id:?}" --matches --wait-s 12 --max-seconds 45
 ```
 
 With exactly one `--job`, `--matches` adds a `matches` line in either
@@ -66,13 +66,14 @@ drops to zero. The line contains `job_id`, `as_of`, `found`, `missing`,
 Times are Unix seconds. Check `valid_until` again before use. A result can
 expire or leave the collection while the check is still running.
 
-This mode polls `GET /v1/jobs/{id}?progress=true&matches=true` with a
-half-second pause between rounds. The detail endpoint has no long poll.
-`--wait-s` applies to the ordinary batch progress request. The client
-sends the last weak ETag when available. A 304 prints nothing and makes
-no result request. An untagged response clears the validator. A changed
-sample time alone does not repeat the list. An error stops the read
-without replaying an old answer.
+The first `GET /v1/jobs/{id}?progress=true&matches=true` returns immediately.
+With a weak ETag the client [waits for changes](api.md#poll-the-results-of-a-private-job)
+using `If-None-Match` and `wait_s`. Set `--wait-s` to 1–15 seconds per
+request (default 12). A completed check or an expired match can wake the
+client early. An unchanged `304` prints nothing and makes no result request.
+An untagged response clears the validator and the client falls back to
+half-second polling. A changed sample time alone does not repeat the list.
+An error stops the read without replaying an old answer.
 
 `--resume` and `--max-events` still apply to measurements. Match snapshots
 use the same request, time and byte limits but never advance the cursor.

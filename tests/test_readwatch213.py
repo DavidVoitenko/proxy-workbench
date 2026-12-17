@@ -79,7 +79,8 @@ class PrivateWatch(unittest.TestCase):
         async def record(client, request, **kwargs):
             response = await send(client, request, **kwargs)
             if request.url.path == '/v1/jobs/' + self.job:
-                self.assertEqual(request.url.query, b'progress=true&matches=true')
+                wait = b'&wait_s=1' if request.headers.get('if-none-match') else b''
+                self.assertEqual(request.url.query, b'progress=true&matches=true' + wait)
                 self.polls.append((response.status_code, request.headers.get('if-none-match'),
                                    response.headers.get('etag')))
                 if after:
@@ -89,7 +90,7 @@ class PrivateWatch(unittest.TestCase):
         with (patch.dict(os.environ, PROXY_WORKBENCH_KEY=key), patch.object(httpx.AsyncClient, 'send', record),
               redirect_stdout(out), redirect_stderr(err)):
             result = __main__.main(['watch-jobs', '--api-port', str(self.server.server_port),
-                                    '--job', self.job, '--max-requests', '6', '--retries', '0', *args])
+                                    '--job', self.job, '--max-requests', '6', '--retries', '0', '--wait-s', '1', *args])
         output, error = out.getvalue(), err.getvalue()
         self.assertEqual(result, expected, error)
         for marker in (OWNER, 'private-note', 'service.invalid', 'find_request', 'W/"'):

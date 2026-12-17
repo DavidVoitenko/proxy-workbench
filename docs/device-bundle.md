@@ -4,8 +4,9 @@
 It previews each requested client format and writes complete profiles for
 compatible targets after confirmation. By default it checks structure
 without running any client. You can also ask locally installed clients
-to validate the generated files offline. Only the optional
-[loopback check](#test-a-local-server-and-client-together) starts temporary
+to validate the generated files offline. The optional
+[existing-server exchange](#send-a-test-through-the-running-server) and
+[loopback check](#test-a-local-server-and-client-together) start temporary
 listeners. No mode starts a subscription.
 
 Use only a file you exported from Workbench and reviewed yourself. The
@@ -31,7 +32,9 @@ record numbers with a reason and the proposed filename. Numbers start at
 one in the input member list or the decoded URI lines. The selector itself
 does not count as a member. One rejected record prevents that client's
 file from being written. Compatible clients still get the whole selection
-unless you require the [whole bundle to pass on loopback](#test-a-local-server-and-client-together).
+unless you require the whole bundle to pass an exchange through the
+[running server](#send-a-test-through-the-running-server) or a
+[temporary server](#test-a-local-server-and-client-together).
 
 Omit `--table` to receive JSON. The `clients` array contains
 `supported_input_types`, `rejected_records`, `rejected`, `ready` and
@@ -174,8 +177,9 @@ the live version to equal the installed release. It sends no profile,
 starts no server and changes no settings. A successful check reports
 `server_source` as `running_core`. It does not prove which full configuration
 the process loaded or establish reachability from a device. Client
-minima still come from your policy. You can also request the separate
-[synthetic exchange](#test-a-local-server-and-client-together).
+minima still come from your policy. You can also test the
+[existing process](#send-a-test-through-the-running-server) or a
+[temporary server](#test-a-local-server-and-client-together).
 
 A missing process, unreadable socket ownership or a different executable
 gives `running_server_unverified`. Check the private settings for
@@ -190,6 +194,54 @@ PID, path or secret. Each later `--recheck` or `--reissue` requires
 `--running-server` with the current process and `--server-data` again
 (`running_server_required` if the process check is omitted). The saved
 `server.json` alone remains an offline policy snapshot.
+
+### Send a test through the running server
+
+Use `--confirm-running-exchange` with `--running-server` in an isolated
+Linux guest or network namespace where **only lo exists**. Start with
+an existing test instance in `direct` mode, with `allow-lan` disabled.
+The mixed listener must accept local HTTP CONNECT without a proxy login.
+The controller still requires its secret. Keep the instance isolated and
+idle for the whole check. Leave your regular server's routing and
+authentication settings alone.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.yaml --input-format clash \
+  --server-data ./data --server-minimum mihomo 1.19.35 \
+  --running-server "$MIHOMO_PID" ./private/config.json --confirm-running-exchange \
+  --client clash --minimum-client clash 1.19.35 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --confirm-client-check --confirm-owner --with-manifest --output ./checked-exchange
+```
+
+Even in preview, Workbench reads the live mode, mixed port and LAN setting
+from the authenticated controller's `/configs`. After each offline profile
+check passes, a fresh verified copy of that client runs with a temporary
+one-member selector. It sends HTTP CONNECT to the **existing** mixed
+listener. The destination is a temporary socket on `127.0.0.1`. Workbench
+checks the socket owners on all three hops and requires independent random
+bytes in both directions. It rechecks the process and mode around the
+exchange. Only the temporary client is stopped. The running pair receives
+no saved profile, credentials or destination. The controller secret stays
+out of the client configuration.
+
+Look for `clients[].client_check.running_exchange` in JSON or
+`Running HTTP CONNECT` in the recheck table. Each client needs `passed`.
+A prior rejection gives `not_run`. An extra interface or unsafe live
+settings give `running_exchange_unsafe`. A login challenge, unverifiable
+peer or failed byte check can give `running_exchange_failed` or
+`running_exchange_timeout`. An incomplete preview withholds the entire
+bundle (`running_exchange_incomplete`, no confirmation). Workbench never
+changes routing, switches to a replacement server or retries on another
+network.
+
+Keep the flag for the confirmed write. With `--with-manifest`, the saved
+`running_exchange_required` also requires the flag on every `--recheck`
+and `--reissue` (`running_exchange_confirmation_required` if omitted).
+This tests one HTTP CONNECT per client regardless of profile protocols.
+For separate protocol tests with a temporary server, add the next option.
+Neither check establishes remote access or device import.
 
 ### Test a local server and client together
 
@@ -457,8 +509,9 @@ exact sing-box version requirement still applies when creating a bundle.
 | `client_incompatible` | At least one client is below a required minimum or rejected the configuration. Other rows may still be unverified. |
 | `client_unverified` | At least one client could not be checked and no client was found incompatible. This includes `version_unverified` when sing-box exceeds the verified ceiling. |
 
-This is an offline compatibility check. It cannot confirm device import,
-live access, DNS behavior or permission to continue using a profile.
+The default recheck is offline. Even the optional loopback exchanges
+cannot confirm device import, remote access, DNS behavior or permission
+to continue using a profile.
 
 ## Reissue a checked bundle
 

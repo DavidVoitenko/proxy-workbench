@@ -33,6 +33,9 @@ AppVerName={#AppName} {#ProductVersion}
 AppPublisher={#AppPublisher}
 ; Bind the exact GUI (already signed before ISCC) to this signed setup version.
 VersionInfoProductName={#AppName}
+#ifdef ProductNumericVersion
+VersionInfoVersion={#ProductNumericVersion}
+#endif
 VersionInfoProductTextVersion={#ProductVersion}
 VersionInfoDescription=Proxy Workbench GUI SHA256 {#GetSHA256OfFile(AddBackslash(SourceDir) + AppExeName)}
 RestartApplications=no

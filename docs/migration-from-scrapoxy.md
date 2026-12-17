@@ -107,8 +107,8 @@
    или метка, сверка всей группы остановится. Откройте свежую выгрузку
    и сохраните группу заново.
 3. Открытие даёт две минуты на запуск. Сетевых запросов при открытии нет.
-   Подтвердите повторную проверку или выберите для шлюза одну строку
-   со свежим подтверждением страны по правилам ниже. Когда срок сверки
+   Подтвердите повторную проверку или выберите для шлюза одну или
+   несколько строк со свежим подтверждением страны по правилам ниже. Когда срок сверки
    истечёт, откройте сохранённую группу ещё раз.
 4. Чтобы убрать выборку, остановите личный шлюз, дождитесь конца проверки,
    откройте сохранённую группу и нажмите **Забыть сохранённую группу**.
@@ -142,6 +142,30 @@
    запуске. Если срок сверки истёк, снова откройте файл и выберите то же
    хранилище. При закрытии панели шлюз продолжает работать, остановить
    его можно в **Моих прокси**.
+
+### Разные клиенты на одном защищённом порту
+
+1. Сохраните группу в зашифрованном файле и нажмите **Открыть сохранённую
+   группу Scrapoxy**. Нужны как минимум две строки с паролями и свежими
+   замерами страны по правилам выше. Если их меньше, повторите проверку.
+2. Включите **Назначить клиентам разные доступы**. Отметьте от 2 до 8
+   строк, укажите порт и нажмите **Запустить защищённый шлюз группы**.
+   Перед подтверждением сверьте номера строк, страны и порт. Если хотя бы
+   одна выбранная строка устарела, запуск всей группы отменяется.
+3. Для каждого своего клиента или сеанса HTTP или SOCKS5 задайте один
+   адрес `127.0.0.1` и тот же порт. В блоке нужной строки нажмите
+   **Показать временный пароль**. Используйте логин этой строки, например
+   `workbench-3` для строки 3, и её пароль. Пароль виден один раз
+   30 секунд. У другой строки свой пароль. При перезапуске все пароли меняются.
+4. Каждая пара закрепляет подключения за одним доступом. При отказе
+   приложение не перебирает остальные строки. Общий лимит провайдера
+   и очередь действуют на весь порт, расход по доступам учитывается отдельно.
+   Внешний IP может менять сам провайдер.
+5. Через 15 минут после замера строка перестаёт принимать новые подключения.
+   Открытые соединения продолжают работать в пределах лимитов. Чтобы обновить
+   замеры или изменить состав, остановите шлюз, откройте сохранённую группу
+   и повторите проверку. После закрытия панели остановить весь порт можно
+   в **Моих прокси**.
 
 ### Проверка новых записей
 
@@ -449,8 +473,8 @@ the protocol.
    group. A missing account, changed revision or different label blocks
    the whole group. Review a fresh export and save a new selection.
 3. Opening the group starts a two-minute review without network requests.
-   Confirm a fresh check or select one account with recent verified exit
-   country evidence for the gateway as described below. If the review
+   Confirm a fresh check or select one or more accounts with recent
+   verified exit country evidence for the gateway as described below. If the review
    expires, open the saved group again.
 4. To remove the selection, stop the private gateway, wait for any check
    to finish, open the saved group and choose **Forget saved group**.
@@ -483,6 +507,30 @@ the protocol.
    After the review expires, reopen the file and select the same store.
    Closing the panel leaves the gateway running. You can still stop it
    from **My proxies**.
+
+### Assign clients to different accounts on one protected port
+
+1. Save the group in the encrypted file and choose **Open saved Scrapoxy
+   group**. At least two password-protected accounts need recent country
+   checks as described above. Repeat the check if fewer qualify.
+2. Enable **Assign clients to different accounts**. Select 2–8 records,
+   enter the port and choose **Start protected group gateway**. Confirm
+   the record numbers, countries and port. One stale selection prevents
+   the entire group from starting.
+3. Use `127.0.0.1` and the same port for each HTTP or SOCKS5 client or
+   session you control. Choose **Show temporary password** under the
+   desired record. Enter its username, such as `workbench-3` for line 3,
+   and its password. Each password appears once for 30 seconds, belongs
+   to one record and changes on every start.
+4. Each pair pins connections to one account. A refusal never triggers
+   another choice. All accounts share the provider limit and queue.
+   Usage is metered separately per account. The provider can change the
+   external IP.
+5. Each account stops accepting new connections 15 minutes after its
+   measurement. Existing connections continue within their limits. To
+   refresh checks or change membership, stop the gateway, reopen the saved
+   group and repeat the check. If you close the panel, you can still stop
+   the entire port in **My proxies**.
 
 ### Check the newly added accounts
 

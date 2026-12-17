@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Let a private search wait for changed matches over HTTP and in watch-jobs. Compare service failures and recovery with timed controls. Choose an IPv6 destination from a reviewed domain lookup.
+- Bind separate personal accounts to clients on a shared protected port, export local HTTP ports as CSV and record a bounded diagnostic HAR for an approved test page.
+- Continue checks of a pinned subscription, verify an exchange through a running Linux core and apply a measured regional DNS revision to a local subscription.
+- Add an optional two-stage SignPath workflow for Windows release builds.
 - Start checks while approved sources are still loading in the full Desktop form. Repeat the same run to recover completed work. Print changing private matches with `watch-jobs --matches` and resume a personal TLS node check with a short-lived receipt.
 - Save a Scrapoxy group in the encrypted file, recover interrupted Decodo refreshes, check multiple SSH profiles and show signed UDP responses or explicit relay refusals in Desktop.
 - Install a signed catalog’s pinned Mihomo core from Desktop, request mutual Windows Kerberos authentication and recover one interrupted invitation download.

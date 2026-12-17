@@ -1,4 +1,4 @@
-"""One checked account from an exact, owner-reviewed Scrapoxy import."""
+"""Checked accounts from an exact, owner-reviewed Scrapoxy import."""
 from __future__ import annotations
 
 import hmac
@@ -45,10 +45,17 @@ def handle(desk, body):
         _close(desk)
         return dict(closed=True)
 
-    port, line, proof = body.get('port'), body.get('line'), body.get('proof')
-    if (body.keys() != {'action', 'confirm', 'port', 'batch', 'line', 'country', 'proof'}
+    port = body.get('port')
+    multi = 'profiles' in body
+    fields = {'line', 'country', 'proof'}
+    requested = body.get('profiles') if multi else [{k: body.get(k) for k in fields}]
+    if (body.keys() != {'action', 'confirm', 'port', 'batch'} | ({'profiles'} if multi else fields)
             or type(port) is not int or not 1024 <= port <= 65535
-            or type(line) is not int or type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)):
+            or type(requested) is not list or multi and not 2 <= len(requested) <= 8
+            or any(type(p) is not dict or p.keys() != fields or type(p['line']) is not int
+                   or type(p['proof']) is not str or not re.fullmatch('[a-f0-9]{64}', p['proof'])
+                   for p in requested)
+            or len({p['line'] for p in requested}) != len(requested)):
         raise personal.PersonalError('invalid_request')
     if desk.listener is not None:
         raise personal.PersonalError('disconnect_first')
@@ -59,12 +66,25 @@ def handle(desk, body):
         raise personal.PersonalError('scrapoxy_stale')
     group = batch.group
     rows = group.rows(desk, batch)
-    match = next((choice for choice in choices(group, rows) if choice['line'] == line), None)
-    if not match or match['country'] != body['country'] or not hmac.compare_digest(match['proof'], proof):
-        raise personal.PersonalError('scrapoxy_stale')
-    row = rows[list(group.matches).index(line)]
+    if multi:
+        from . import scrapoxy_saved
+        if not group.reopened or batch.storage != 'file' or scrapoxy_saved.read(desk)[0] != group.matches:
+            raise personal.PersonalError('scrapoxy_stale')
+    eligible = {entry['line']: entry for entry in choices(group, rows)}
+    indexed = dict(zip(group.matches, rows, strict=True))
+    selected = {}
+    for entry in requested:
+        match = eligible.get(entry['line'])
+        if (not match or match['country'] != entry['country']
+                or not hmac.compare_digest(match['proof'], entry['proof'])):
+            raise personal.PersonalError('scrapoxy_stale')
+        selected[entry['line']] = indexed[entry['line']]
     try:
-        desk._open_listener([row], dict(confirm=True, hard_limit=True), port=port, protected=True)
+        if multi:
+            from .scrapoxy_profiles import open_profiles
+            open_profiles(desk, selected, port)
+        else:
+            desk._open_listener(list(selected.values()), dict(confirm=True, hard_limit=True), port=port, protected=True)
     except OSError:
         raise personal.PersonalError('scrapoxy_port_busy') from None
     try:
@@ -72,7 +92,8 @@ def handle(desk, body):
         if (not listener.protected_binding or not listener.token or listener.token != listener.gateway.token
                 or listener.gateway.allow_local_without_auth or listener.lan or not listener.thread.is_alive()
                 or [s.getsockname() for s in listener.server.sockets] != [('127.0.0.1', port)]
-                or time.monotonic() >= batch.deadline or vpn_personal.observed_country(row) != match['country']):
+                or time.monotonic() >= batch.deadline
+                or any(vpn_personal.observed_country(row) != eligible[n]['country'] for n, row in selected.items())):
             raise personal.PersonalError('scrapoxy_stale')
         # Retire the raw export and the single-use review. Keep only the original
         # short-lived matching receipts, including their original deadline.
@@ -81,6 +102,10 @@ def handle(desk, body):
             desk.scrapoxy_batch = batch
         group.approval = None
         listener.scrapoxy_binding = secrets.token_hex(16)
+        if multi:
+            return dict(port=port, binding=listener.scrapoxy_binding, profiles=[
+                dict(line=p.line, username=p.username, password=p.route.token)
+                for p in listener.scrapoxy_members.values()])
         return dict(port=port, binding=listener.scrapoxy_binding, password=listener.token)
     except Exception:
         _close(desk)

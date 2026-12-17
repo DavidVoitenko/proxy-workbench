@@ -142,3 +142,36 @@ For a **local test only**, replace `--sign` with `--sign-local` and use the plai
 With the Windows signing option installed in `release.yml`, leave both repository variables unset for the ordinary unsigned build. Before opting in, restrict a dedicated, ephemeral self-hosted Windows runner labelled `pwb-windows-signing` to the reviewed release workflow and protected release tags. Enforce that restriction outside the workflow. A label alone cannot protect a signing key. Never expose this runner to pull requests or untrusted jobs.
 
 The opt-in uses public repository variables `PWB_WINDOWS_SIGNING=enabled` and `PROXY_WORKBENCH_SIGN_THUMBPRINT`. Only a release tag pushed by the repository owner qualifies, including the owner check on reruns. Manual dispatch, incomplete settings and failed verification block Windows attachment when signing is configured. Other release jobs run separately. No workflow provisions a certificate.
+
+### SignPath Foundation for Windows
+
+This optional route needs [Foundation approval](https://signpath.org/apply). No enrollment, published signing policy or signed release is implied by the workflow. Review the [eligibility and certificate terms](https://signpath.org/terms) before applying. Document the network testing features and bundled components for the Foundation to assess. A public build and a [privacy policy](privacy.md) alone do not guarantee eligibility. Confirm the open-source licenses, MFA, named authors, reviewers and approvers, and review of external changes. Publish the required **Code signing policy** link on the home and download pages with actual roles, the required provider attribution and privacy disclosures once accepted.
+
+1. Link the repository and project using the [GitHub trusted build integration](https://docs.signpath.io/trusted-build-systems/github). Restrict the release policy to this repository, its reviewed release workflow, protected release tags and GitHub-hosted runners. Require manual approval and timestamped Authenticode. Verify the publisher thumbprint independently with the provider.
+2. Configure two [artifact configurations](https://docs.signpath.io/artifact-configuration/examples) named `windows-apps` and `windows-setup`. Both accept the default GitHub artifact ZIP. Use the first definition below for the programs. For the second, replace the two `pe-file` elements with the single setup element below. Both use the product version from the checked tag without its leading `v`.
+3. Create a GitHub environment named `windows-signpath`, restrict deployments to protected release tags and require trusted review. Store a submitter-only token as the **environment secret** `SIGNPATH_API_TOKEN`. The two request jobs use the [pinned SignPath action](https://github.com/SignPath/github-action-submit-signing-request/blob/f6d04783b4569d051e0c80105fe66e82819d0092/action.yml) with read permissions. They do not check out the project. Build and publication jobs do not receive the token.
+4. Set repository variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`, `PROXY_WORKBENCH_SIGN_THUMBPRINT` and `PWB_WINDOWS_SIGNING=signpath`. Use a reviewed release tag pushed by the owner. Manual dispatch and reruns by another actor cannot sign. Keep the three SignPath variables unset for the certificate-store route. For unsigned builds also clear the mode and thumbprint.
+5. Check the commit, tag, artifact and policy in SignPath for each request. Approve the GUI and CLI first, then the installer built from those verified programs. Each request waits up to one hour. Rejection, timeout, invalid settings or failed checks stop the Windows release. No unsigned fallback is published.
+
+```xml
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters><parameter name="version" required="true" /></parameters>
+  <zip-file>
+    <pe-file path="proxy-workbench-gui.exe" product-name="Proxy Workbench" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="proxy-workbench-cli.exe" product-name="Proxy Workbench" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
+```
+
+```xml
+<pe-file path="proxy-workbench-${version}-windows-x64-setup.exe"
+         product-name="Proxy Workbench" product-version="${version}">
+  <authenticode-sign />
+</pe-file>
+```
+
+The workflow sends only the two project executables and then setup to SignPath through GitHub Actions artifacts. It retains intermediate workflow artifacts for one day. The builder reads each raw response ZIP by its expected member names, checks every EXE against the original from the same run and permits only the [PE signing changes](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#the-attribute-certificate-table-image-only) to the checksum, certificate directory, zero alignment and appended certificate. It rechecks the signatures, timestamp and pinned publisher. The final portable ZIP, manifest, checksums, optional common report review and attestations use the verified files. Use the strict download check above for the published result. Signing does not guarantee that SmartScreen will suppress warnings.

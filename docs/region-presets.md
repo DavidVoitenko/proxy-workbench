@@ -366,6 +366,15 @@ approvals and tests the new loopback selection before exchanging both
 profiles together. This requires macOS or Linux with atomic directory exchange.
 The local and mirror watchers have no permission to refresh these files.
 
+For a **local Mihomo subscription**, first use
+[Desktop measurement and publication](dns-lab.md#apply-a-signed-revision-in-desktop)
+with one checked file-vault account. In that unlocked session,
+[bind the measured revision to the link](vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-mihomo)
+through the owner API. Each newer revision needs fresh measurement and
+explicit confirmation per link. The existing URL pauses delivery while
+the installed release or saved pair differs from the approval. Keep the
+same country and publisher and refresh the link in Mihomo after approval.
+
 For a private sing-box selector, [export or refresh the regional profile](dns-lab.md#update-a-regional-sing-box-profile)
 with `dns-lab export-region-sing-box`. It reuses a saved local selection
 offline. Each new signed release requires a new preview and confirmation,

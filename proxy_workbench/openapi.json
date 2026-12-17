@@ -8426,6 +8426,11 @@
                 },
                 "matches": {
                   "type": "boolean"
+                },
+                "wait_s": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 15
                 }
               }
             },
@@ -8511,7 +8516,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads."
+        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job."
       }
     },
     "/v1/jobs/{id}/pause": {

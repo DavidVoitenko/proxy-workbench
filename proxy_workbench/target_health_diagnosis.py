@@ -184,7 +184,7 @@ def _selected(selected, window):
         return review.result()
     if window['finding'] in ('target', 'gateway_response'):
         return dict(selected, control_times=window['control_times'])
-    if window['event'] == 'recovery':
+    if window.get('event') == 'recovery':
         return dict(selected, event='recovery', reason='all_paths_recovered',
                     summary='All measured paths and the direct check passed after a shared connection loss.')
     if window['finding'] == 'unknown' and (
@@ -195,3 +195,106 @@ def _selected(selected, window):
             review.add(None, 'unstable' if reason == 'inconsistent_observations' else 'unknown', reason)
             return review.result()
     return selected
+
+
+def _read_range(jobs):
+    """Apply the same whole-range test across jobs as within a single queue."""
+    reads = [job['interruption'] for job in jobs]
+    low = min(r['min_bytes'] for r in reads)
+    high = max(r['max_bytes'] for r in reads)
+    if high - low <= min(1024, low // 100):
+        return dict(target=0, min_bytes=low, max_bytes=high, limit_bytes=reads[0]['limit_bytes'],
+                    attempts=sum(r['attempts'] for r in reads))
+
+
+def _transition(previous, current, jobs):
+    """Only adjacent, comparable windows can show a return to service."""
+    failure = previous['finding']
+    if current['finding'] != 'passed' or failure not in (
+            'dns_failure', 'internet_connection', 'target', 'gateway_response', 'path', 'interrupted_transfer'):
+        return
+    if failure in ('path', 'gateway_response', 'interrupted_transfer'):
+        # Service responses confirmed directly and device controls do not
+        # depend on which proxies happened to be present in a later queue.
+        cohorts = [jobs[i - 1].get('endpoints') for i in previous['rows'] + current['rows']]
+        if not cohorts[0] or any(c != cohorts[0] for c in cohorts):
+            current.update(event='unconfirmed', reasons=['paths_not_comparable'])
+            return
+    if failure == 'interrupted_transfer':
+        shortest = min(jobs[i - 1]['shortest'] or 0 for i in current['rows'])
+        if shortest <= previous['max_bytes']:
+            current.update(event='unconfirmed', reasons=['read_progress_unconfirmed'])
+            return
+        current['min_completed_bytes'] = shortest
+    current.update(event='recovery', recovered_from=failure,
+                   elapsed_s=current['start_offset_s'] - previous['start_offset_s'])
+
+
+def service_review(records, seconds, stopped):
+    """Use one independent control per whole queue. Keep source times relative."""
+    from . import target_health_connectivity
+
+    # A status-only control can time an interrupted read, but cannot vote
+    # for a service outage. Include its full span in this comparison only.
+    jobs = []
+    cutoff = records[-1].get('control_at', records[-1]['end'])
+    for record in records:
+        if record.get('control_at', record['end']) > cutoff:
+            jobs.clear()
+            stopped = 'later_observation'
+            continue
+        jobs.append(dict(record, direct=record.get('control_at')))
+    timeline = target_health_connectivity.from_jobs(jobs, seconds)
+    origin = min(r['start'] for r in jobs)
+    windows = []
+    for base in timeline['windows']:
+        group = [jobs[i - 1] for i in base['rows']]
+        window = dict(base)
+        # Re-evaluate recovery here. The connectivity timeline can span
+        # several intervening unknown windows before a first recorded pass.
+        if window['event'] in (None, 'recovery'):
+            del window['event']
+        window['end_offset_s'] = max(r['end'] for r in group) - origin
+        window['controls'] = [dict(r['control'], job=i, offset_s=r['direct'] - origin)
+                              for i, r in zip(base['rows'], group) if r['direct']]
+        if window['reasons'] == ['similar_interruptions']:
+            if all('interruption' in r for r in group):
+                bounds = _read_range(group)
+                if bounds:
+                    window.update(finding='interrupted_transfer', reasons=['direct_status_only'], **bounds)
+                else:
+                    window['reasons'] = ['different_lengths']
+            elif any(r['diagnosis']['reason'] != 'similar_interruptions' for r in group):
+                window['reasons'] = ['inconsistent_observations']
+        if windows:
+            _transition(windows[-1], window, jobs)
+        windows.append(window)
+
+    latest = windows[-1]
+    selected = jobs[-1]['diagnosis']
+    if latest['finding'] == 'passed':
+        result = dict(selected, control_times=latest['control_times'])
+    else:
+        result = _selected(selected, latest)
+    result = dict(result, latest_window_fresh=latest['latest_window_fresh'])
+    if latest['finding'] == 'interrupted_transfer':
+        result = dict(finding='interrupted_transfer', reason='direct_status_only',
+                      control_times=latest['control_times'], latest_window_fresh=latest['latest_window_fresh'],
+                      summary=f"Service 1 reads stopped after {latest['min_bytes']} to {latest['max_bytes']} bytes "
+                              "on every measured path. Other services passed. Direct HTTP 200 confirms headers only.",
+                      recommendation='Compare the byte range with saved service and gateway transfer logs. '
+                                     'The cause of the interruption is unknown.')
+    elif latest['finding'] == 'passed' and latest.get('event'):
+        if latest['event'] == 'unconfirmed':
+            result.update(event='unconfirmed', reason=latest['reasons'][0],
+                          summary='The latest checks passed. Recovery from the previous failure is unconfirmed.',
+                          recommendation=('Compare completed HTTP 200 body sizes with the earlier interruption.'
+                                          if latest['reasons'] == ['read_progress_unconfirmed'] else
+                                          'Compare saved checks covering the same proxy paths.'))
+        else:
+            result.update(event='recovery', recovered_from=latest['recovered_from'], elapsed_s=latest['elapsed_s'],
+                          reason='all_paths_recovered',
+                          summary='All measured paths and the direct check passed in the next window.')
+    if stopped:
+        result['stopped_at'] = stopped
+    return dict(result, windows=windows)

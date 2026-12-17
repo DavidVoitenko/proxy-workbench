@@ -636,6 +636,14 @@ reordering pages. The private `markdown.sha256` file holds one record per
 URL, updated together after the entire set succeeds. Reordering preserves
 the comparisons. Adding, removing or replacing a URL needs a new directory.
 
+### Two snapshots in one second
+
+The offline changedetection.io worker can process the same text twice in
+one second without adding a duplicate. For changed content in that same
+second, the worker waits until the next timestamp before writing. A
+backward or stalled clock still stops the write. This wait never repeats
+a page request and does not change the configured checking interval.
+
 ## Verification scope
 
 `python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183 tests.test_change_monitor193 tests.test_monitor196 tests.test_monitor199`

@@ -277,13 +277,19 @@ def reserve(desk, storage, key, total, *, access_id=None, revision=None):
         if row and row['limit_bytes'] is not None:
             shared = Reservation(desk, storage, digest, row, total)
     if access_id is not None:
-        from . import provider_ledger
-        account_id = provider_ledger.identity(conn, storage, access_id, revision, key)
-        digest = provider_ledger.limit_key(account_id)
-        row = _read_many(conn, (digest,), individual=True).get(digest)
-        if row and row['limit_bytes'] is not None:
-            login = Reservation(desk, storage, digest, row, None if shared else total, individual=True)
+        login = reserve_login(desk, storage, key, None if shared else total, access_id, revision)
     return LoginReservation(shared, login) if login else shared
+
+
+def reserve_login(desk, storage, key, total, access_id, revision):
+    """Allow multiple login meters to share one provider reservation."""
+    from . import provider_ledger
+    conn = desk._db[storage]
+    account_id = provider_ledger.identity(conn, storage, access_id, revision, key)
+    digest = provider_ledger.limit_key(account_id)
+    row = _read_many(conn, (digest,), individual=True).get(digest)
+    if row and row['limit_bytes'] is not None:
+        return Reservation(desk, storage, digest, row, total, individual=True)
 
 
 class Reservation:

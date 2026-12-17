@@ -468,10 +468,57 @@ The exit code is 0 for all pairs passed, 1 for a complete run with definite
 failures, 2 for invalid input or setup, 3 for incomplete or uncertain results,
 and 130 for Ctrl+C.
 
+### Check one IPv6 destination by domain
+
+Use `ipv6-pair domain` in a terminal when you operate an HTTPS site and
+want to choose from its current IPv6 addresses. An IPv6-only site works
+too. Use the same private file format and response limits as above.
+Replace the URL in both places with your own small HTTP 200 endpoint.
+
+```sh
+proxy-workbench ipv6-pair domain --data ./workbench-data --input ./private.txt \
+  --target https://status.example.org/health \
+  --confirm-owned https://status.example.org/health --trust-proxies
+```
+
+1. Repeating the URL authorizes one **local system resolver** lookup of
+   the absolute domain, even for SOCKS5h. This can disclose the name to
+   your DNS provider. Use the fixed-address command above to avoid this
+   lookup. Give the proxy and service different hostnames.
+2. Review the numbered IPv6 addresses on the terminal. Enter the number
+   of one address you control within 120 seconds, or press Enter to cancel.
+   The prompt requires terminal input and stderr. You can redirect stdout
+   to a JSON file. No proxy connection starts before your choice.
+3. Each input line gets at most one GET to the **same chosen address**.
+   The tunnel uses the literal IPv6 address. Host, TLS SNI and certificate
+   verification use the original domain. There is no second target lookup,
+   retry on another address or direct fallback. The choice lasts for this
+   run only and does not change saved profiles or history.
+
+The resolver has four seconds. The command checks every IPv4 and IPv6
+address returned, including those you will never select. A non-public,
+scoped, mapped or unsupported address, more than 32 distinct IPv6 choices,
+or a matching local IP, CIDR or exact HTTPS host or address and port rule
+stops the run. A change to the denylist rules during review also cancels
+the run. `no_aaaa` means the resolver returned only IPv4. A DNS failure
+gives `target_dns_error`. Neither result tests a proxy.
+
+Read `rows[].ipv6.target_family` and `matching_lines.target_ipv6` for
+successful checks to the chosen destination. An AAAA answer alone cannot
+establish reachability. Add `--target-echo` only for your own peer echo
+as described below. Then `exit_family` and `matching_lines.exit_ipv4` or
+`matching_lines.exit_ipv6` report the peer seen on that same GET. A null
+family means unknown. The JSON omits hostnames, addresses and logins.
+
+Exit code 0 means every check passed, including an IPv6 peer when requested.
+Code 1 indicates a site failure or an observed IPv4 peer. Code 3 takes
+precedence for incomplete checks, including a missing requested echo on a
+successful GET. Code 2 covers setup, DNS or selection errors. Ctrl+C gives 130.
+
 ### Compare exit and target families in one run
 
-Add `--target-echo` to the `ipv6-pair` command above **only if your own
-endpoint reports the TCP peer address or its family**. Use the same path
+Add `--target-echo` to the fixed-address `ipv6-pair` command **only if your
+own endpoint reports the TCP peer address or its family**. Use the same path
 on both addresses. The two existing HTTPS requests supply all evidence.
 Built-in static integrity files cannot serve as echoes.
 

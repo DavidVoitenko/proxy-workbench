@@ -49,6 +49,9 @@ def _parser():
     parser.add_argument('--running-server', nargs=2, action='append', metavar=('PID', 'CONFIG'),
                         help='with --server-data on Linux, also query the running Mihomo version on '
                              'loopback using its private JSON config, even in preview')
+    parser.add_argument('--confirm-running-exchange', action='store_true',
+                        help='with --running-server in loopback-only Linux, test every pinned client through '
+                             'the existing direct-mode HTTP mixed listener, even in preview')
     parser.add_argument('--server-minimum', nargs=2, action='append', metavar=('PROGRAM', 'VERSION'),
                         help='with --server-data, specify the server minimum for each program (mihomo or sing-box)')
     parser.add_argument('--confirm-client-check', action='store_true',
@@ -245,9 +248,22 @@ class _Server:
     def recheck_running(self):
         if self.running:
             result = device_bundle_running.probe(self.running.pid, self.running.config, self.pin,
-                                                 self.snapshot['serverVersion'])
+                                                 self.snapshot['serverVersion'],
+                                                 exchange=self.running.exchange_port is not None)
             if self.running != result:
                 raise VpnError('plan_changed')
+
+    def check_exchange(self, kind, pin, report):
+        if not self.running or self.running.exchange_port is None:
+            return
+        from . import device_bundle_loopback
+
+        report['running_exchange'] = 'not_run'
+        if report['status'] == 'passed':
+            status = device_bundle_loopback.running_exchange(kind, pin, report['installed_version'], self)
+            report['running_exchange'] = status
+            if status != 'passed':
+                report.update(status=status, compatibility='unverified')
 
     def recheck(self):
         if self.pin:
@@ -259,6 +275,8 @@ class _Server:
 
 
 def _server(args, targets, minimums):
+    if args.confirm_running_exchange and not args.running_server:
+        raise VpnError('running_server_required')
     if args.running_server:
         if len(args.running_server) != 1 or not re.fullmatch('[1-9][0-9]{0,6}', args.running_server[0][0]):
             raise VpnError('invalid_running_server')
@@ -302,7 +320,7 @@ def _server(args, targets, minimums):
     running = None
     if args.running_server:
         pid, config = args.running_server[0]
-        running = device_bundle_running.probe(int(pid), config, pin, version)
+        running = device_bundle_running.probe(int(pid), config, pin, version, exchange=args.confirm_running_exchange)
     return _Server(doc, path, raw, directory, pin, stamp, running)
 
 
@@ -457,6 +475,8 @@ def _manifest(plan, files):
         doc['server_source'] = plan['server_source']
     if plan.get('loopback_required'):
         doc['loopback_required'] = True
+    if plan.get('running_exchange_required'):
+        doc['running_exchange_required'] = True
     return vpn_core._encode(doc).to_bytes()
 
 
@@ -471,6 +491,9 @@ def _approved_profiles(raw, digest):
         loopback = type(doc) is dict and doc.get('loopback_required') is True
         if loopback and source != 'snapshot':
             del doc['loopback_required']
+        exchange = type(doc) is dict and doc.get('running_exchange_required') is True
+        if exchange and source == 'running_core':
+            del doc['running_exchange_required']
         if (set(doc) != {'schema', 'profiles', 'server_sha256'} or doc['schema'] != 'device-bundle-check/1'
                 or not re.fullmatch('[a-f0-9]{64}', doc['server_sha256'])
                 or type(doc['profiles']) is not dict or not 1 <= len(doc['profiles']) <= _MAX_CLIENTS):
@@ -484,7 +507,7 @@ def _approved_profiles(raw, digest):
                 raise ValueError
             previous = device_bundle_check.approved_minimum(kind, item['installed'])
             profiles[kind, version] = previous, item['sha256']
-        return profiles, doc['server_sha256'], source, loopback
+        return profiles, doc['server_sha256'], source, loopback, exchange
     except (ValueError, KeyError, TypeError, RecursionError):
         raise VpnError('invalid_manifest') from None
 
@@ -525,9 +548,12 @@ def _recheck(args):
         raw = _read(folder / 'bundle.json', 8192)
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
-    profiles, snapshot_hash, previous_source, required = _approved_profiles(raw, args.manifest_sha256[0].lower())
+    profiles, snapshot_hash, previous_source, required, exchange = _approved_profiles(
+        raw, args.manifest_sha256[0].lower())
     if previous_source == 'running_core' and not args.running_server:
         raise VpnError('running_server_required')
+    if exchange and not args.confirm_running_exchange:
+        raise VpnError('running_exchange_confirmation_required')
     if required and not args.confirm_loopback_check:
         raise VpnError('loopback_confirmation_required')
     pins, minimums = _client_pins(args, profiles)
@@ -576,6 +602,7 @@ def _recheck(args):
                                            approved=minimums[target], server=server.minimum(kind),
                                            protocols=protocols[target],
                                            loopback_server=server.pin if args.confirm_loopback_check else None)
+        server.check_exchange(kind, pins[target], report)
         rows.append(dict(client=kind, version=version, client_check=report))
     outcomes = {row['client_check']['compatibility'] for row in rows}
     code = 'ok'
@@ -588,6 +615,8 @@ def _recheck(args):
                 server_version=current_version, server_source=server.source, clients=rows, client_import='unknown')
     if args.confirm_loopback_check:
         plan['loopback_required'] = True
+    if args.confirm_running_exchange:
+        plan['running_exchange_required'] = True
     if not args.reissue or not plan['ok'] or args.confirm is None:
         server.recheck()
         check_source()
@@ -650,6 +679,8 @@ def _bundle(args):
                                               server=server.minimum(kind) if server else None,
                                               protocols=plan['input_types'],
                                               loopback_server=server.pin if args.confirm_loopback_check else None)
+            if server:
+                server.check_exchange(kind, pins[kind, version], check)
             row['client_check'] = check
             if data is not None and check['status'] != 'passed':
                 numbers = list(range(1, len(pool) + 1))
@@ -664,11 +695,15 @@ def _bundle(args):
         server.recheck_running()
     if args.confirm_loopback_check:
         plan['loopback_required'] = True
+    if args.confirm_running_exchange:
+        plan['running_exchange_required'] = True
+    if args.confirm_loopback_check or args.confirm_running_exchange:
         if any(not row['ready'] for row in plan['clients']):
             # Keep each row's own diagnosis, but never offer partial approval.
+            code = 'running_exchange_incomplete' if args.confirm_running_exchange else 'loopback_incomplete'
             if args.confirm is not None:
-                raise VpnError('loopback_incomplete')
-            return dict(plan, ok=True, written=False, confirmation=None, code='loopback_incomplete')
+                raise VpnError(code)
+            return dict(plan, ok=True, written=False, confirmation=None, code=code)
 
     def check_source():
         if _read(source) != original or _stamp(source) != source_stamp:
@@ -731,13 +766,16 @@ def _show(plan):
         print('Server version', plan['previous_server_version'], '->', plan['server_version'])
         print('Server source', plan['previous_server_source'], '->', plan['server_source'])
         loopback = any('loopback_status' in row['client_check'] for row in plan['clients'])
-        print('Client | Previous | Installed | Minimum | Status | Compatibility' + (' | Loopback' if loopback else ''))
+        exchange = plan.get('running_exchange_required')
+        print('Client | Previous | Installed | Minimum | Status | Compatibility' +
+              (' | Loopback' if loopback else '') + (' | Running HTTP CONNECT' if exchange else ''))
         for row in plan['clients']:
             check = row['client_check']
             label = row['client'] + ('@' + row['version'] if row['version'] else '')
             print(' | '.join([label, check['previous_version'], check['installed_version'] or 'unknown',
                               check['minimum_version'], check['status'], check['compatibility']]) +
-                  (' | ' + _loopback_label(check) if loopback else ''))
+                  (' | ' + _loopback_label(check) if loopback else '') +
+                  (' | ' + check['running_exchange'] if exchange else ''))
         if plan.get('reissue'):
             for row in plan['clients']:
                 print('Profile', row['filename'])
@@ -768,6 +806,8 @@ def _show(plan):
                       f"min {check['minimum_version']}, {check['status']}, {check['compatibility']})")
             if 'loopback_status' in check:
                 label += f" (loopback {_loopback_label(check)})"
+            if 'running_exchange' in check:
+                label += f" (running HTTP CONNECT {check['running_exchange']})"
         issues = ' / '.join(reason + ' ' + ','.join(map(str, numbers))
                             for reason, numbers in sorted(row['rejected'].items()))
         print(' | '.join([label, ', '.join(row['supported_input_types']) or '-',
@@ -780,6 +820,8 @@ def _show(plan):
         print('Bundle written')
     elif plan['confirmation']:
         print('Preview only. Repeat with --confirm', plan['confirmation'])
+    elif plan.get('code') == 'running_exchange_incomplete':
+        print('Bundle withheld. Every client must pass the running server check.')
     elif plan.get('code') == 'loopback_incomplete':
         print('Bundle withheld. Every client and protocol must pass.')
     else:

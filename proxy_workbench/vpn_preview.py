@@ -407,6 +407,15 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if action == 'subscription-dns':
+            if set(body) != {'action', 'id', 'approval', 'confirm', 'delivery_revision'}:
+                raise VpnError('invalid_request')
+            if not self.delivery.matches_revision(body['delivery_revision']):
+                raise VpnError('preview_expired')
+            result = self.subscriptions.bind_regional_dns(body['id'], body['approval'], confirm=body['confirm'])
+            # Restoration cannot reproduce this per-unlock DNS consent.
+            self.restore.forget_active(body['id'])
+            return result
         if action == 'invite-pictures':
             return self.share.pictures(body)
         if body == {'action':'inventory'}:

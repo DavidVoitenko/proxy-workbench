@@ -24,7 +24,7 @@ from .doctor_connectivity import _context
 from .vpn_exits import VpnError
 
 
-_REVIEW = re.compile(r'np1\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
+_REVIEW = re.compile(r'(?:np1|ng1)\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
 _LOCAL = '127.0.0.1'
 
 
@@ -33,7 +33,7 @@ def _parser():
     add = parser.add_argument
     once = wireguard_profile._Once
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
-    add('--conf', required=True, action=once, help='Private .conf containing up to eight personal TLS links')
+    add('--conf', required=True, action=once, help='Private .conf with up to eight personal TLS links or one approved HTTPS source URL')
     add('--target', required=True, action=once, help='One HTTPS hostname you operate, port 443')
     add('--resumable', action='store_true', help='Enable one-use continuation for an interrupted full check')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
@@ -44,11 +44,13 @@ def _parser():
     add('--output', action=once, help='New private directory for --tun or --fetch-sha256')
     add('--fetch-sha256', action=once, metavar='HEX',
         help='Fetch one owner-hosted TLS list, matching the independently approved SHA-256')
+    add('--subscription-host', action=once, metavar='HOST',
+        help='Review a pinned private list in memory for --resumable or --resume with --fetch-sha256')
     add('--confirm-route', action='store_true', help='Authorize the single-host route in the exported file')
-    add('--confirm-credentials', action='store_true', help='Allow a private profile containing the node credential')
+    add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
     add('--port', type=int, action=once, help='Local port for --serve, omitted for automatic allocation')
     add('--seconds', type=int, action=once, help='Lifetime of the checked local port, default 600')
-    add('--confirm-owner', action='store_true', help='I control these nodes and the target and authorize these checks')
+    add('--confirm-owner', action='store_true', help='I control these nodes, the target and any subscription host and authorize this operation')
     add('--confirm', action=once, help='Five-minute preview approval')
     add('--password-stdin', action='store_true', help='Read a new loopback password from a private pipe for --serve')
     return parser
@@ -61,9 +63,11 @@ def _private(path):
     return wireguard_nm._read(path)
 
 
-def _policy(data, selected, target, address):
+def _policy(data, selected, target, address, subscription=None):
     deny = proxytool.load_local_denylist(Path(data))
     peers = [(n.server, n.port) for _, n in selected] + [(n.sni, n.port) for _, n in selected] + [(target, 443)]
+    if subscription:
+        peers.append((subscription, 443))
     if address:
         peers.append((address, 443))
     if deny.error or deny.invalid or any(deny.match(f'https://{host}:{port}') for host, port in peers):
@@ -71,7 +75,13 @@ def _policy(data, selected, target, address):
     return deny.digest
 
 
-def _approval(args, raw, scope):
+def _token(raw, scope, issued, nonce, prefix='np1'):
+    binding = json.dumps([issued, nonce, scope]).encode()
+    mac = hmac.digest(hashlib.sha256(raw).digest(), binding, 'sha256')
+    return f'{prefix}.{issued}.{nonce}.{mac.hex()}'
+
+
+def _approval(args, raw, scope, prefix='np1'):
     now = int(time.time())
     if args.confirm is None:
         issued, nonce = now, secrets.token_hex(16)
@@ -80,9 +90,7 @@ def _approval(args, raw, scope):
         if not match or not 0 <= now - int(match[1]) < 300:
             raise VpnError('review_expired')
         issued, nonce = int(match[1]), match[2]
-    binding = json.dumps([issued, nonce, scope]).encode()
-    mac = hmac.digest(hashlib.sha256(raw).digest(), binding, 'sha256')
-    token = f'np1.{issued}.{nonce}.{mac.hex()}'
+    token = _token(raw, scope, issued, nonce, prefix)
     if args.confirm is not None and not hmac.compare_digest(token, args.confirm):
         raise VpnError('review_changed')
     return token
@@ -95,9 +103,29 @@ def _destination(args):
     return device_bundle._destination(args.output)
 
 
+def _resource(raw, target):
+    url = raw.decode('ascii').removesuffix('\n').removesuffix('\r')
+    base = 'https://' + target
+    resource = url.removeprefix(base)
+    if (not url.startswith(base) or len(resource) > 1024 or not re.fullmatch(r'(/[a-zA-Z0-9_.~-]+)+', resource)
+            or any(part in ('.','..') for part in resource.split('/'))):
+        raise VpnError('invalid_subscription')
+    return resource
+
+
+def _download(target, resource, expected):
+    from . import corporate_pac_fetch
+    try:
+        body = corporate_pac_fetch.download(target, resource, wireguard_profile.MAX_CONF_BYTES)
+    except corporate_pac_fetch.DownloadError:
+        raise VpnError('subscription_failed') from None
+    if not hmac.compare_digest(hashlib.sha256(body).hexdigest(), expected):
+        raise VpnError('subscription_changed')
+    return body
+
+
 def _fetch(args, emit):
     """Provision a new snapshot without authorizing or starting any of the downloaded nodes."""
-    from . import corporate_pac_fetch
 
     if (args.output is None or any(x is not None for x in (args.serve, args.tun, args.port, args.seconds,
                                                           args.route_ip, args.platform))
@@ -109,12 +137,7 @@ def _fetch(args, emit):
         raise VpnError('invalid_target') from None
     path = corporate_bundle.local_path(args.conf)
     raw, stamp = _private(path)
-    url = raw.decode('ascii').removesuffix('\n').removesuffix('\r')
-    base = 'https://' + target
-    resource = url.removeprefix(base)
-    if (not url.startswith(base) or len(resource) > 1024 or not re.fullmatch(r'(/[a-zA-Z0-9_.~-]+)+', resource)
-            or any(part in ('.','..') for part in resource.split('/'))):
-        raise VpnError('invalid_subscription')
+    resource = _resource(raw, target)
     output, parent = _destination(args)
     policy = _policy(args.data, [], target, None)
     token = _approval(args, raw, ['pwb-node-subscription-v1', str(path), stamp, args.fetch_sha256, target,
@@ -124,12 +147,7 @@ def _fetch(args, emit):
         return 0
     if not args.confirm_owner or not args.confirm_credentials:
         raise VpnError('confirmation_required')
-    try:
-        body = corporate_pac_fetch.download(target, resource, wireguard_profile.MAX_CONF_BYTES)
-    except corporate_pac_fetch.DownloadError:
-        raise VpnError('subscription_failed') from None
-    if not hmac.compare_digest(hashlib.sha256(body).hexdigest(), args.fetch_sha256):
-        raise VpnError('subscription_changed')
+    body = _download(target, resource, args.fetch_sha256)
     nodes = vpn_nodes.parse(body)
 
     def recheck():
@@ -139,6 +157,70 @@ def _fetch(args, emit):
     device_bundle._publish(output, parent, {'nodes.conf':body}, recheck)
     emit(ok=True, state='saved', count=len(nodes), connections_to_nodes=0)
     return 0
+
+
+def _subscription(args, emit, cancelled):
+    """Review a pinned in-memory list, then re-fetch it under separate node consent."""
+    from .node_port_resume import Continuation
+
+    if (args.output is not None or not re.fullmatch('[a-f0-9]{64}', args.fetch_sha256 or '')
+            or args.password_stdin or args.confirm_route
+            or any(x is not None for x in (args.port, args.seconds, args.route_ip, args.platform))):
+        raise VpnError('invalid_subscription')
+    try:
+        target = vpn_nodes.hostname(args.target)
+        host = vpn_nodes.hostname(args.subscription_host)
+    except ValueError:
+        raise VpnError('invalid_target') from None
+    path = corporate_bundle.local_path(args.conf)
+    raw, stamp = _private(path)
+    resource = _resource(raw, host)
+    pin = vpn_distribution.resolve_pinned(Path(args.data))
+    policy = _policy(args.data, [], target, None, host)
+    source = ['subscription-v1', str(pin[0]), pin[1], pin[2], str(path), stamp, host,
+              args.fetch_sha256, target, policy]
+    series = Continuation(args, raw, source)
+    scope = [series.scope, series.receipt]
+    review = args.confirm is None or args.confirm.startswith('ng1.')
+    token = (_approval(args, raw, ['fetch', scope], 'ng1') if review
+             else _approval(args, raw, ['check', scope]))
+    series.bind(token)
+    details = dict(core=pin[2], target=target, subscription_host=host, direct=True,
+                   credentials=True, expires_at=series.issued + 300)
+    if args.confirm is None:
+        emit(ok=True, state='subscription_preview', requests=1, connections_to_nodes=0,
+             confirm=token, **details)
+        return None
+    if not args.confirm_owner or not args.confirm_credentials:
+        raise VpnError('confirmation_required')
+
+    def current(selected):
+        if cancelled():
+            raise VpnError('interrupted')
+        series.check()
+        if (_private(path) != (raw, stamp)
+                or _policy(args.data, selected, target, None, host) != policy):
+            raise VpnError('profile_changed')
+
+    current([])
+    # Claim before direct traffic, including a failed or changed download.
+    series.claim(fetch_review=token if review else None)
+    current([])
+    nodes = vpn_nodes.parse(_download(host, resource, args.fetch_sha256))
+    series.load_nodes(nodes)
+    selected = list(enumerate(nodes, 1))
+    current(selected)
+    pending = selected[len(series.previous):]
+    if review:
+        # Keep the first preview's clock. A GET approval must never start a node.
+        _, issued, nonce, _ = token.split('.')
+        confirm = _token(raw, ['check', scope], int(issued), nonce)
+        emit(ok=True, state='preview', requests=len(pending), direct_gets=1,
+             completed=series.previous, rows=[dict(row=i, protocol=n.kind) for i, n in pending],
+             confirm=confirm, **details)
+        return None
+    args.series = series
+    return path, stamp, pin, pending, token, None, policy
 
 
 def _review(args):
@@ -260,7 +342,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
     else:
         raise VpnError('unsupported_platform')
     with platform:
-        if args.fetch_sha256 is not None:
+        if args.fetch_sha256 is not None and getattr(args, 'subscription_host', None) is None:
             return _fetch(args, emit)
         if cancelled is not None:
             if cancelled() or (args.serve and args.confirm and not password):
@@ -282,7 +364,15 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
 
 def _run(args, runtime, emit, cancelled, supplied, rows):
     from .wireguard_port_runtime import launcher_alive
-    path, stamp, pin, selected, token, export, policy = _review(args)
+    subscription = getattr(args, 'subscription_host', None)
+    if subscription is not None:
+        still_running = launcher_alive()
+        review = _subscription(args, emit, lambda: cancelled() or not still_running())
+    else:
+        review = _review(args)
+    if review is None:
+        return 0
+    path, stamp, pin, selected, token, export, policy = review
     series = getattr(args, 'series', None)
     seconds = (args.seconds or 600) if args.serve else 0
     if args.confirm is None:
@@ -303,14 +393,16 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     # Load trusted roots once per approved run, only after the first CONNECT.
     # Each row still gets a new connection and a verified TLS handshake.
     tls_context = cache(_context)
-    still_running = launcher_alive()
+    if subscription is None:
+        still_running = launcher_alive()
+
     def current():
         if cancelled() or not still_running():
             raise VpnError('interrupted')
         if series:
             series.check()
         if (_private(path)[1] != stamp
-                or _policy(args.data, selected, args.target, args.route_ip) != policy):
+                or _policy(args.data, selected, args.target, args.route_ip, subscription) != policy):
             raise VpnError('profile_changed')
 
     current()
@@ -321,7 +413,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
             with _listener(runtime, core, node, args.target, args.port, password, args.route_ip) as (child, port):
                 current()
                 if series and not rows:
-                    series.claim()
+                    if subscription is None:
+                        series.claim()
                     current()
                     rows.extend(series.previous)
                 measurement = _probe(args.target, port, password, tls_context, args.route_ip)
@@ -373,10 +466,13 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        if args.resumable or args.resume is not None:
-            if ((args.resumable and args.resume is not None) or args.serve is not None
-                    or args.tun is not None or args.fetch_sha256 is not None):
-                raise VpnError('full_check_required')
+        continuing = args.resumable or args.resume is not None
+        if args.subscription_host is not None and not continuing:
+            raise VpnError('full_check_required')
+        if continuing and ((args.resumable and args.resume is not None) or args.serve is not None
+                           or args.tun is not None
+                           or (args.fetch_sha256 is not None and args.subscription_host is None)):
+            raise VpnError('full_check_required')
         return _execute(args)
     except (VpnError, wireguard_profile.WireGuardProfileError) as exc:
         wireguard_port._output(ok=False, code=exc.code)

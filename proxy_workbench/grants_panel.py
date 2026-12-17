@@ -435,7 +435,11 @@ def handler(app, payload):
             revision = preview.delivery.state()['revision']
             _live(preview, revision)
             return _hours(preview, payload, revision)
-        if not owner._lock.acquire(blocking=False):
+        # The client can finish reading before the delivery worker records
+        # its receipt. Give an explicit update one short window to acquire
+        # that lock. Never replay a mutation or wait on a status poll.
+        grace = 0.1 if payload.get('action') in ('refresh-save', 'client-save') else 0
+        if not owner._lock.acquire(timeout=grace):
             raise VpnError('busy')
         try:
             revision = preview.delivery.state()['revision']

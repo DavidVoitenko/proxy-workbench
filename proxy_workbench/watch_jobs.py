@@ -351,7 +351,12 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
     last_selection = None
     while True:
         if matches:
-            raw, tag = await reader.get('jobs/' + ids[0], {'progress': 'true', 'matches': 'true'}, etag=tag)
+            query = {'progress': 'true', 'matches': 'true'}
+            if tag:
+                query['wait_s'] = wait_s
+            started = asyncio.get_running_loop().time()
+            raw, tag = await reader.get('jobs/' + ids[0], query, etag=tag)
+            unchanged = raw is None
         else:
             query = {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}
             raw, tag = await reader.get('jobs/progress', query, etag=tag)
@@ -417,8 +422,14 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
             if terminal:
                 return
             previous = progress
-        # A single-slot API can return an immediate 304.
-        await asyncio.sleep(.5)
+        # Untagged reads and immediate 304s on single-slot servers need a
+        # polling floor. Otherwise renew a private wait without an added gap.
+        if not matches or not tag:
+            await asyncio.sleep(.5)
+        elif unchanged:
+            delay = .5 - (asyncio.get_running_loop().time() - started)
+            if delay > 0:
+                await asyncio.sleep(delay)
 
 
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,

@@ -194,12 +194,12 @@ def _report(desk, conn, storage, label, days):
                 if _exists(conn, 'private_traffic') else {})
     holds = (dict(conn.execute('SELECT id,ceiling FROM private_holds'))
              if _exists(conn, 'private_holds') else {})
-    listener = desk.listener
     items = []
     for login in current:
         code = login['account_id']
         row = limits.get(limit_key(code))
-        active = bool(listener and listener.storage == storage and listener.access_id == login['entry'])
+        listener = personal.active_listener(desk.listener, login['entry'])
+        active = bool(listener and listener.storage == storage)
         measured = lifetime.get(login['entry'], 0)
         if active:
             measured += max(0, listener.total_bytes() - listener.accounted_bytes)
@@ -263,7 +263,7 @@ def _edit(desk, conn, body, key):
         if (not login or login['label'].casefold() != key or login['revision'] != body['revision']
                 or _version(login, row) != body['version']):
             raise PersonalError('invalid_selection')
-        if desk.listener and desk.listener.storage == storage and desk.listener.access_id == login['entry']:
+        if desk.listener and desk.listener.storage == storage and personal.active_listener(desk.listener, login['entry']):
             raise PersonalError('disconnect_first')
         if identity(conn, storage, login['entry'], login['revision'], key) != code:
             raise PersonalError('invalid_selection')

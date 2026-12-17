@@ -110,6 +110,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Локальные проверки 22 направлений](acceptance-22.ru.md) · [Перенос зашифрованного рабочего пространства](workspace-transfer.md#scope) · [Private Find в n8n](n8n.md#find-approved-endpoints-by-country).
 
+- [Пакетная проверка 31 направления](acceptance-31.ru.md) с результатами по каждому пункту и границами испытаний.
+- [Assign different personal accounts on one port](migration-from-scrapoxy.md#assign-clients-to-different-accounts-on-one-protected-port), [export local ports to CSV](group-csv.md) and [test a domain over IPv6](personal-history.md#check-one-ipv6-destination-by-domain).
+- [Review a service recovery](target-health.md#compare-a-service-with-its-controls-and-follow-recovery), [continue a pinned subscription check](personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory) and [record several approved checks in HAR](owner-fetch.md#keep-and-repeat-several-verified-checks-in-one-har).
 - [Check addresses as lists arrive in Desktop](run-stream-recovery.md#обычный-поиск-из-desktop), [follow one private search](watch-jobs.md#see-partial-results-of-one-private-search) and [continue a TLS node check](personal-nodes.md#continue-a-cli-check).
 - [Reopen a saved Scrapoxy group](migration-from-scrapoxy.md#reopen-a-group-after-restarting-desktop), [check several SSH services in Desktop](ssh-port.md#from-desktop), [resume Decodo sync](provider-adapters.md#recovering-a-decodo-refresh) or [install a verified core](asset-catalog.md#install-mihomo-in-desktop).
 - [Poll a private job without rereading an unchanged list](api.md#poll-the-results-of-a-private-job), [compare IPv4 and IPv6 paths](target-health.md#compare-ipv4-and-ipv6-proxy-paths) or [check several saved SSH profiles](ssh-port.md#check-several-saved-ssh-profiles).

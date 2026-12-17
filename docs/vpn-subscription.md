@@ -11,6 +11,65 @@ profile per device URL. It combines
 Invitations use only the separately configured HTTPS listener. The
 subscription server does not resolve names or change routes.
 
+## Deliver a measured regional DNS revision to local Mihomo
+
+Use one **local Clash subscription** on the same computer as Desktop and
+your loopback DoT or DoH server. Enable VPN preview in Desktop. The
+binding step uses the authenticated owner API. HTTPS invitations, country
+routes, multiple exits and other formats are excluded.
+
+1. [Apply the signed revision in Desktop](dns-lab.md#apply-a-signed-revision-in-desktop).
+   Use a credential-free Clash export of exactly one checked file-vault
+   account with the same site rules as the subscription. Confirm that
+   Mihomo already trusts the approved CA. Check the signed warning, key
+   fingerprint, loopback address, transport, CA and Desktop binding. Choose
+   **Measure and apply DNS**. Continue only after a successful measurement
+   and publication. Keep the approved inputs and all four output files intact.
+2. Use an existing local link for this account or issue one in VPN setup.
+   Keep the URL private. Before the first binding this is an ordinary link
+   without regional DNS. Wait to import it until step 3 succeeds.
+3. In the same unlocked session, POST JSON to `/api/personal/vpn-preview`
+   with the Desktop session's `X-Workbench-Token`. Send `{"action":"status"}`
+   first. Use the full `devices.served[].grant.id` and current
+   `delivery.revision` (use JSON `null` if returned). Confirm this specific
+   grant and substitute the five values from the reviewed `region` result
+   of `region-apply`. Use the **Desktop** binding, which may differ from
+   the source selection binding.
+
+```json
+{
+  "action": "subscription-dns",
+  "id": "<full grant ID>",
+  "delivery_revision": null,
+  "confirm": true,
+  "approval": {
+    "country": "DE",
+    "revision": 7,
+    "publisher_sha256": "<publisher fingerprint>",
+    "release_sha256": "<signed file digest>",
+    "binding_sha256": "<Desktop binding>"
+  }
+}
+```
+
+Check the returned `id`, `dns_revision` and `transport`. Refresh the same
+URL in Mihomo. The profile keeps the grant's existing credential decision
+and site rules. The DNS block uses only the measured local resolver.
+Workbench never starts Mihomo, changes system DNS or installs trust.
+Mihomo uses its own trust store. The CA digest protects the Workbench
+inputs and does not pin the live TLS peer inside Mihomo.
+
+For a newer signed revision from the same publisher and country, repeat
+the Desktop refresh and step 3 for each bound link. A catalog update alone
+grants no consent. Every GET, including a conditional GET, rechecks the
+current signed file and saved pair. During an update, on expiry or after a
+file change the server returns an empty `503` instead of sending a stale
+or DNS-free profile. Cached files already on the client remain there.
+Check the files and complete the new review before retrying. An interrupted
+link cannot be restored from the ordinary subscription journal. After
+locking the vault or restarting, measure a fresh revision and issue a new
+link. Revoke a bound link to end delivery.
+
 ## Refresh an activated device
 
 1. In **Sources → VPN setup**, choose your own checked HTTPS proxies.

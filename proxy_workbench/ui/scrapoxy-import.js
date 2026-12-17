@@ -369,12 +369,40 @@
               account.append(new Option(personal('line') + ' ' + exit.line + ' · ' + exit.country, exit.line));
             }
             if (exits.some(exit => exit.line === lastLine)) account.value = String(lastLine);
+            const multi = node('input'), checks = node('div'), single = node('div');
+            multi.type = 'checkbox';
+            multi.autocomplete = 'off';
+            single.append(hint(text('portHelp')), label(text('portAccount'),account));
+            const boxes = [];
+            const chosen = () => exits.filter((_, i) => boxes[i]?.checked);
+            if (opened && exits.length > 1) {
+              gateway.append(node('label','check-label',multi,node('span','',text('multi'))));
+              checks.append(hint(text('multiHelp')));
+              for (const option of account.options) {
+                const box = node('input');
+                box.type = 'checkbox';
+                box.autocomplete = 'off';
+                boxes.push(box);
+                checks.append(node('label','check-label',box,node('span','',option.text)));
+              }
+            }
+            function updateSelection() {
+              const count = chosen().length;
+              single.hidden = multi.checked;
+              checks.hidden = !multi.checked;
+              launch.disabled = multi.checked && (count < 2 || count > 8);
+              for (const box of boxes) box.disabled = count >= 8 && !box.checked;
+            }
+            multi.addEventListener('change', updateSelection);
+            checks.addEventListener('change', updateSelection);
             const launch = button(text('portStart'), async () => {
               if (!active() || !port.reportValidity()) return;
-              const selection = exits[account.selectedIndex], number = port.valueAsNumber;
-              const name = account.selectedOptions[0].text;
-              if (!confirm([text('portStart'), store, name, '127.0.0.1:' + number, text('portHelp'),
-                  text('own')].join('\n'))) return;
+              const selected = multi.checked ? chosen() : [exits[account.selectedIndex]];
+              const selection = multi.checked ? {profiles:selected} : selected[0];
+              const number = port.valueAsNumber;
+              const names = selected.map(e => personal('line') + ' ' + e.line + ' · ' + e.country);
+              if (!confirm([text('portStart'), store, ...names, '127.0.0.1:' + number,
+                  text(multi.checked ? 'multiHelp' : 'portHelp'), text('own')].join('\n'))) return;
               summary.inert = file.disabled = true;
               notice.textContent = personal('working');
               try {
@@ -388,23 +416,30 @@
                 notice.textContent = '';
                 lastLine = selection.line;
                 start.disabled = true;
-                showPort(name, info);
+                showPort(names, info);
               } catch (error) {
                 notice.textContent = problem(error);
               } finally {
                 summary.inert = file.disabled = false;
               }
             });
-            gateway.append(hint(text('portHelp')), label(text('portAccount'),account),
-              label(text('portNumber'),port), launch);
+            updateSelection();
+            gateway.append(single, checks, label(text('portNumber'),port), launch);
           }
-          function showPort(name, info) {
-            const value = node('code');
-            const reveal = button(uiLabel('privatePort.show'), () => {
-              value.textContent = info.password;
-              info.password = '';
-              reveal.remove();
-              setTimeout(() => { value.textContent = ''; }, 30000);
+          function showPort(names, info) {
+            gateway.replaceChildren(hint(store), node('code','','127.0.0.1:' + info.port));
+            if (info.profiles) gateway.append(hint(text('multiActive')));
+            (info.profiles || [info]).forEach((profile, i) => {
+              const value = node('code');
+              const reveal = button(uiLabel('privatePort.show'), () => {
+                value.textContent = profile.password;
+                profile.password = '';
+                reveal.remove();
+                setTimeout(() => { value.textContent = ''; }, 30000);
+              });
+              gateway.append(node('fieldset','', node('legend','',names[i]),
+                hint(text('portUser') + ' · ' + (profile.username || 'workbench')),
+                hint(text('portPassword')), reveal, value));
             });
             const close = button(personal('stopPrivateGateway'), async () => {
               if (!active() || !confirm(text('portStop'))) return;
@@ -422,9 +457,7 @@
                 close.disabled = false;
               }
             });
-            gateway.replaceChildren(hint(store + ' · ' + name), node('code','','127.0.0.1:' + info.port),
-              hint(text('portUser') + ' · workbench'), hint(text('portPassword')), reveal, value,
-              hint(text('portActive')), close);
+            gateway.append(hint(text('portActive')), close);
           }
           panel.append(label(personal('siteToCheck'),url), start, stop, report, gateway);
           ports(plan.exits);

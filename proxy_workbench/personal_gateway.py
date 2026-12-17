@@ -692,11 +692,14 @@ class PersonalListener(gateway.Background):
         self.slots.close()
         super().close()
 
+    def _make_gateway(self, data, bind, **options):
+        return _PrivateGateway(data, bind, **options)
+
     async def _listen(self, data, *, bind, token, network_handoff=None, **options):
         if self._udp_associate is None:
             if self.protected_binding is not None and not token:
                 raise ValueError('missing_local_password')
-            server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, client_token=token, **options)
+            server_gateway = await asyncio.to_thread(self._make_gateway, data, bind, client_token=token, **options)
             # Configure the new service before binding even a predictable
             # fixed port. No already-running listener is ever modified.
             server_gateway._prefer_connect = self._prefer_connect

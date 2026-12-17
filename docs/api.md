@@ -213,6 +213,28 @@ reuse the prior response, keeping its original `matches.as_of`. Check each
 `valid_until` before using it. A `200` replaces the full answer and its tag.
 If the response has no tag, discard the previous one.
 
+To wait for a change, add `wait_s` to this same request. For example, set
+`etag` to the complete header value from the first read, then run
+
+```sh
+workbench_api -i -H "If-None-Match: ${etag:?}" \
+  "$base/jobs/${job_id:?}?progress=true&matches=true&wait_s=12"
+```
+
+Only `matches=true&progress=true` without `eta=true` accepts this option.
+Supply one number from 0 to 15 seconds (default 0, fractions allowed).
+Changing the wait duration preserves the tag. A missing or mismatched
+tag, an untagged read or a terminal job gets an immediate response.
+An unchanged active job returns a bodyless `304` at timeout. A completed
+check, cancellation or expiry can return a new `200` before then. The
+server rechecks access during the wait and again before returning data.
+On access failure discard the selection.
+
+The wait shares the [batch progress limits](#wait-for-selected-jobs-to-change)
+and keeps no SQLite transaction open between reads. Closing the request
+ends the wait. Reading matches never schedules another network check.
+For a command-line client see [watch-jobs --matches](watch-jobs.md#see-partial-results-of-one-private-search).
+
 A reused tag saves a queue scan. The server still checks permissions,
 job scope, collection, profile, policy, a database change counter and the
 first expiry in the returned list. A newly committed check, restricted

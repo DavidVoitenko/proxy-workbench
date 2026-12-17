@@ -168,6 +168,8 @@ def _grammar(names):
     flags(integrity_batch._parser(), 'integrity-batch')
     flags(integrity_pair._parser(), 'integrity-pair')
     from . import ipv6_pair, ipv6_pair_export
+    from . import ipv6_pair_domain
+    flags(ipv6_pair_domain._parser(), 'ipv6-pair/domain')
     flags(ipv6_pair._parser(), 'ipv6-pair')
     flags(ipv6_pair_export._parser(), 'ipv6-pair/export')
     from . import provider_invoice

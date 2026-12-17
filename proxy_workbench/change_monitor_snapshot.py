@@ -1,6 +1,21 @@
 """Executed by Python inside the offline changedetection.io 0.71.3 image."""
 
 
+def _timestamp(previous, changed, clock):
+    # The datastore indexes snapshots by integral seconds. A repeat with
+    # identical content needs no new key. Only a distinct version can collide.
+    now = clock.time()
+    if previous is not None:
+        if int(now) < previous:
+            raise ValueError('Snapshot time moved backwards')
+        if changed and int(now) == previous:
+            clock.sleep(previous + 1 - now)
+            now = clock.time()
+            if int(now) <= previous:
+                raise ValueError('Snapshot clock did not advance')
+    return int(now)
+
+
 def main():
     import hashlib
     import json
@@ -50,9 +65,8 @@ def main():
     processor.fetcher.headers = {'content-type': 'text/html'}
     _, updates, text = processor.run_changedetection(watch=watch, force_reprocess=True)
     require(isinstance(text, str) and text.strip())
-    now = int(time.time())
-    require(not history or now > int(watch.newest_history_key))
     digest = hashlib.sha256(text.encode()).hexdigest()
+    now = _timestamp(int(watch.newest_history_key) if history else None, digest != previous, time)
     if digest != previous:
         watch.save_history_blob(contents=text, timestamp=now, snapshot_id=digest)
     watch.reset_watch_edited_flag()

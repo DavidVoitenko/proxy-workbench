@@ -414,7 +414,7 @@ class OwnerFetch:
         except (OSError, ValueError):
             raise OwnerFetchError('pause_unavailable') from None
 
-    def _capture(self, *scope, paired=False, fixture_sha256=None):
+    def _capture(self, *scope, paired=False, fixture_sha256=None, fixture_log=None, repeat_entry=None):
         try:
             key = self._memory_key if self._data is None else owner_fetch_pause.comparison_key(self._data)
         except (ValueError, OSError):
@@ -430,8 +430,24 @@ class OwnerFetch:
         if fixture_sha256 is not None:
             fixture_scope = tag((*scope, 'fixture-v1'))
             scope += ('fixture-v1', fixture_sha256)
-        return owner_fetch_har.Capture(tag(scope), paired=paired, fixture_sha256=fixture_sha256,
-                                       fixture_scope=fixture_scope)
+        capture = owner_fetch_har.Capture(tag(scope), paired=paired, fixture_sha256=fixture_sha256,
+                                          fixture_scope=fixture_scope)
+        if fixture_log is not None:
+            # One page, group, country selection, agent and signing key. Each
+            # row may have its own Desktop preset and approved response pin.
+            service = scope[:5]
+            previous = ''
+
+            def seal(preset_scope, digest):
+                return tag(('fixture-log-v1', service, previous, preset_scope, digest))
+
+            for index, (saved_scope, digest, supplied) in enumerate(fixture_log, 1):
+                if (not hmac.compare_digest(seal(saved_scope, digest), supplied)
+                        or index == repeat_entry and not hmac.compare_digest(saved_scope, fixture_scope)):
+                    raise OwnerFetchError('scope_refused')
+                previous = supplied
+            capture.seal_recording = partial(seal, fixture_scope)
+        return capture
 
     def _pair_nonce(self, body):
         if 'repeat_scope' not in body:
@@ -597,7 +613,7 @@ class OwnerFetch:
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
                 'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256',
-                'save_session', 'client_session', 'delivery_id', 'compare_exit'}
+                'save_session', 'client_session', 'delivery_id', 'compare_exit', 'fixture_log', 'repeat_entry'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -646,6 +662,17 @@ class OwnerFetch:
                 raise OwnerFetchError('invalid_request')
             if (fixture_sha256 != self._fixture_sha256 or preset is None or preset.accept != 'application/json'):
                 raise OwnerFetchError('scope_refused')
+        fixture_log = body.get('fixture_log')
+        repeat_entry = body.get('repeat_entry')
+        if 'fixture_log' in body or 'repeat_entry' in body:
+            if (fixture_sha256 is None or type(fixture_log) is not list
+                    or len(fixture_log) >= owner_fetch_har.MAX_FIXTURE_ENTRIES
+                    or any(type(row) is not list or len(row) != 3 or any(
+                        type(field) is not str or not re.fullmatch('[a-f0-9]{64}', field) for field in row)
+                           for row in fixture_log)
+                    or 'repeat_entry' in body and (
+                        type(repeat_entry) is not int or not 1 <= repeat_entry <= len(fixture_log))):
+                raise OwnerFetchError('invalid_request')
         if ((preset_name is not None and preset is None)
                 or (include_exit_ip and not self._allow_exit_ip) or (record_har and not self._allow_har)
                 or body.get('url') != self._url or body.get('group') != self._group or not _GROUP.fullmatch(self._group)
@@ -704,7 +731,8 @@ class OwnerFetch:
                         raise OwnerFetchError('group_changed')
                     nonce = self._pair_nonce(body)
                     scope += (other, bindings[0].route_binding, bindings[1].route_binding, nonce)
-                capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256)
+                capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256,
+                                        fixture_log=fixture_log, repeat_entry=repeat_entry)
                 # Compare the approved request before opening a tunnel. Never derive it from a HAR.
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
                     raise OwnerFetchError('scope_refused')
@@ -755,6 +783,9 @@ class OwnerFetch:
             if capture is not None:
                 tag = result.get('exit_tag')
                 result = capture.document()
+                if fixture_log is not None:
+                    digest = owner_fetch_har.recording_digest(result)
+                    result = dict(recording=result, fixture_seal=capture.seal_recording(digest))
                 if session and retry_after is None and 200 <= capture.status < 300:
                     delivery = _Delivery(os.urandom(16).hex(), capture.scope, capture.received, self._tag_until)
                     token = self._receipt(target, group, route, capture.status, tag,

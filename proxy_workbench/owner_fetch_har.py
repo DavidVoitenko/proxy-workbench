@@ -82,6 +82,7 @@ class Capture:
     """Record scalar measurements and, only with explicit consent, verified test data."""
 
     def __init__(self, scope, *, paired=False, fixture_sha256=None, fixture_scope=None):
+        self.seal_recording = None
         self.fixture_scope = fixture_scope
         self.fixture_sha256 = fixture_sha256
         self.fixture = None
@@ -265,3 +266,55 @@ def check_timeline(document):
             raise ValueError('invalid_start')
         check_layout(timeline_sample(log, entry))
         previous = stamp
+
+
+# Each row carries the two scopes of the original single recording, plus a
+# Desktop HMAC over that recording and all earlier rows in this file.
+MAX_FIXTURE_ENTRIES = 32
+_LOG_SEAL = '_workbenchFixtureSeal'
+_LOG_COMMENT = ('Signed test GETs in recording order. Only selected headers and verified test JSON '
+                'retained. URL and date are placeholders.')
+
+
+def fixture_log(records):
+    if not 1 <= len(records) <= MAX_FIXTURE_ENTRIES:
+        raise ValueError('invalid_fixture_log')
+    rows = []
+    for recording, seal in records:
+        log = recording['log']
+        if not re.fullmatch('[a-f0-9]{64}', seal):
+            raise ValueError('invalid_fixture_seal')
+        rows.append({**log['entries'][0], SCOPE_FIELD: log[SCOPE_FIELD],
+                     FIXTURE_SCOPE_FIELD: log[FIXTURE_SCOPE_FIELD], _LOG_SEAL: seal})
+    return {'log': {'version': log['version'], 'creator': log['creator'],
+                    'comment': _LOG_COMMENT, 'entries': rows}}
+
+
+def unpack_fixture_log(document):
+    """Recover single samples. Desktop must authenticate the chain before any use."""
+    log = document['log']
+    rows = log['entries']
+    if (set(document) != {'log'} or set(log) != {'version', 'creator', 'comment', 'entries'}
+            or log['comment'] != _LOG_COMMENT or type(rows) is not list
+            or not 1 <= len(rows) < MAX_FIXTURE_ENTRIES):
+        raise ValueError('invalid_fixture_log')
+    records = []
+    for row in rows:
+        if type(row) is not dict:
+            raise ValueError('invalid_fixture_entry')
+        item = row.copy()
+        scope, fixture, seal = item.pop(SCOPE_FIELD), item.pop(FIXTURE_SCOPE_FIELD), item.pop(_LOG_SEAL)
+        if not re.fullmatch('[a-f0-9]{64}', seal):
+            raise ValueError('invalid_fixture_seal')
+        sample = {'log': {'version': log['version'], 'creator': log['creator'],
+                          'comment': _FIXTURE_COMMENT, SCOPE_FIELD: scope,
+                          FIXTURE_SCOPE_FIELD: fixture, 'entries': [item]}}
+        # This checks the strict allowlist and layout only. The original pin
+        # and recording are authenticated by the Desktop seal, never this hash.
+        text = item['response']['content']['text']
+        if type(text) is not str:
+            raise ValueError('invalid_fixture_body')
+        digest = hashlib.sha256(text.encode('ascii')).hexdigest()
+        check_layout(sample, fixture_sha256=digest)
+        records.append((sample, seal))
+    return records

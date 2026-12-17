@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** For Windows release builds, the [SignPath route](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#signpath-foundation-for-windows) requires an approved project and separate signing approvals. It does not sign existing downloads.
+
 **Source checkout.** In Desktop, [review approved mirrors and install Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-mihomo-in-desktop) under **Signed data releases**. Review the signed version and hashes before confirming the separate installation. The core stays stopped.
 
 **Source checkout.** On a supported installed Mac or Windows x64 build, choose [Update to VERSION](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0 builds cannot complete this procedure.
@@ -89,6 +91,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** For your own domain, [review an IPv6 destination](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-one-ipv6-destination-by-domain) before checking a list. The system resolver sees the hostname. [Compare the service with its controls](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery) to see which paths recovered.
+
+**Source checkout.** For a [pinned HTTPS subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory), use `node-port --resumable`. Review the download and checks separately. After an interruption use the latest receipt within the original five minutes.
 
 **Source checkout.** In the full form, **Find and check** now [checks addresses while lists are loading](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database.
 
@@ -227,6 +233,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** After reopening your encrypted Scrapoxy group, [assign clients to different accounts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#assign-clients-to-different-accounts-on-one-protected-port). Keep one local port and give each client its own temporary credentials. A failure does not switch the account.
+
+**Source checkout.** You can [test a running Mihomo server in isolated Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#send-a-test-through-the-running-server) and [deliver measured regional DNS to local Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-mihomo). Remeasure and approve a changed DNS selection before refreshing the subscription.
+
 **Source checkout.** In [Windows Kerberos settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos-в-desktop), choose mutual authentication before reviewing the corporate proxy. A new [SOCKS5 UDP session](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#socks5-udp-for-one-service) still needs a fresh check even if the previous reply is visible.
 
 **Source checkout.** If the network drops during a confirmed profile transfer, the [invitation page](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#automatic-recovery-on-the-invitation-page) can retry that delivery once within 30 seconds. Keep the original tab open.
@@ -356,6 +366,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** For a private job, [watch-jobs --matches --wait-s 12](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) can wait on an unchanged result. Use [owner-har](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#keep-and-repeat-several-verified-checks-in-one-har) for a private log of explicitly approved requests to your own test page.
+
 **Source checkout.** To see addresses before a private search finishes, use [watch-jobs --job ID --matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#see-partial-results-of-one-private-search) in a private terminal. The cursor file records positions only. Keep the printed addresses out of shared logs.
 
 **Source checkout.** When [polling a private job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job) with `matches=true`, send the last `ETag` unchanged in `If-None-Match`. A `304` keeps the previous sample and its original time. Check expiry before using each result.
@@ -453,6 +465,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** In **Rotating Gateway → Group ports**, [export local HTTP ports as CSV](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/group-csv.md). Match the column order and delimiter to your client. The file contains no passwords.
 
 **Source checkout.** Before [refreshing a regional sing-box profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#update-a-regional-sing-box-profile), save the previous revision and digests. Review the new preview before replacing the local file.
 

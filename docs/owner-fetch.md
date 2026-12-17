@@ -721,6 +721,66 @@ from timelines, sessions, ordinary `--before`, `--compare-group` and
 `--repeat`. Omit `--fixture-sha256` for an ordinary redacted HAR. Unset the
 pin and restart Desktop to revoke this extra permission.
 
+### Keep and repeat several verified checks in one HAR
+
+To compare presets on your own test page, use the [verified test response](#record-a-verified-test-response)
+setup above. Start Desktop with two JSON presets and the approved pin for
+the example body. Start the group. In the client shell, use the same
+approved pin and a fresh output filename for each command.
+
+~~~sh
+# Desktop shell, before launch
+export PROXY_WORKBENCH_FETCH_PRESETS='{"health":{"language":"en","accept":"application/json"},"localized":{"language":"uk","accept":"application/json"}}'
+
+# Client shell
+pin=828d2cfe4381b6da3978da5d7fa07ce1468563861111afa05a4a70dec1327efc
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --country DE --preset health --confirm-get --fixture-sha256 "$pin" \
+  --fixture-log --output first.har
+~~~
+
+After checking the result, authorize a second GET with the Ukrainian
+preset. This command includes the first recording in the new file.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --country DE --preset localized --confirm-get --fixture-sha256 "$pin" \
+  --append-fixture first.har --output checks.har
+~~~
+
+Open `checks.har` locally. In `log.entries`, compare each request's
+`Accept-Language`, the verified `response.content.text` and timings.
+Entries follow command order. The URL and start dates remain placeholders.
+To check the first preset again, choose its row number starting at 1
+and explicitly select the original preset.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --country DE --preset health --confirm-get --fixture-sha256 "$pin" \
+  --repeat-fixture checks.har --entry 1 --output repeated.har
+~~~
+
+- Each command permits **one** new GET. Desktop signs it afresh using
+  the configured page and preset. The client never loads a target or
+  outgoing headers from the HAR. It sends compact proofs for earlier
+  entries to Desktop without their bodies. Desktop authenticates their
+  order and contents with its private HAR key before opening a tunnel.
+  Keep the same data folder, page, group, country selection, agent and
+  signing key. A repeat also requires the selected preset name and values.
+- To test a planned change to the response, approve the new known bytes
+  in both shells as in [Compare verified JSON fields](#compare-verified-json-fields)
+  and restart Desktop and the group. Each GET still requires the service's
+  explicit recording header. The new file includes all earlier test bodies.
+- Exit 0 saves a new private HAR. On repeat, `repeat_entry` identifies the
+  selected row and `changes` lists differences in the approved boolean
+  fields. Exit 1 saves the HAR with changes for review. `fixture_entries`
+  counts all rows, including the latest. Exit 2 saves no new log.
+  Honor any `Retry-After` in full. No requests run automatically.
+- Each log holds up to 32 entries. Start another with `--fixture-log`
+  when full. An earlier unedited file can start a separate continuation.
+  Use the private file rules above. Keep these files separate from
+  single fixtures, redacted timelines, sessions and group comparisons.
+
 ### Compare verified JSON fields
 
 Use two new, separately approved test responses to the **same** signed GET.

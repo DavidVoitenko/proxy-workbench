@@ -76,10 +76,11 @@ def _https(kind, server, client, password):
         tls['certificate'] = certificate
 
 
-def _client(kind, ports, destination, protocol):
+def _client(kind, ports, destination, protocol, *, upstream_auth=True):
     # Exercise the actual selector and outbound renderer, with one synthetic
     # member so a successful default route cannot mask another protocol.
-    upstream = parse_exit(f'{protocol}://workbench:{ports.secret}@{_HOST}:{ports.control_port}',
+    login = f'workbench:{ports.secret}@' if upstream_auth else ''
+    upstream = parse_exit(f'{protocol}://{login}{_HOST}:{ports.control_port}',
                           source=Source.OWNER_APPROVED)
     config = json.loads(vpn_devices.RENDERERS[kind]([upstream], include_credentials=True, confirm=True).to_bytes())
     if kind == 'clash':
@@ -92,17 +93,18 @@ def _client(kind, ports, destination, protocol):
 
 
 @contextmanager
-def _run(work, kind, inbound, outbound, config):
+def _run(work, kind, inbound, outbound, config, *, existing_network=False):
     directory = work.resolve()
     filename = 'config.json' if kind == 'sing-box' else 'config.yaml'
     with vpn_core._new_file(directory / filename) as stream:
         stream.write(vpn_core._encode(config).to_bytes())
     args = ['run', '-c', filename] if kind == 'sing-box' else ['-d', '.', '-f', filename]
-    # Linux runs the whole pair in one fresh network namespace.
     command = [directory / 'client', *args]
     if sys.platform == 'darwin':
         command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p',
                    mac._SANDBOX.format(inbound=inbound, exit_port=outbound), *command]
+    elif existing_network:
+        command = [sys.executable, '-I', '-S', '-B', os.path.abspath(linux.__file__), '--running-client', *command]
     owns = linux._owns if sys.platform == 'linux' else mac._owns
     env = {key: str(directory) for key in ('HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'TMPDIR')}
     with subprocess.Popen(command, env=env, cwd=directory, stdin=subprocess.DEVNULL,
@@ -142,7 +144,7 @@ def _expect(stream, payload):
         payload = payload[len(block):]
 
 
-def _exchange(client, server, ports, listener, sock):
+def _exchange(client, server_pid, ports, listener, sock):
     destination = listener.getsockname()[1]
     if sys.platform == 'linux':
         linux.connect(client, sock, ports.mixed_port)
@@ -155,16 +157,16 @@ def _exchange(client, server, ports, listener, sock):
         tunnel.sendall(request)
         with listener.accept()[0] as origin:
             host, source = origin.getpeername()
-            if host != _HOST or not owns(server.pid, source, destination):
+            if host != _HOST or not owns(server_pid, source, destination):
                 raise VpnError('loopback_unverified_peer')
-            if sys.platform == 'linux' and not linux.linked(client.pid, server.pid, ports.control_port):
+            if sys.platform == 'linux' and not linux.linked(client.pid, server_pid, ports.control_port):
                 raise VpnError('loopback_unverified_peer')
             _expect(origin, request)
             # A CONNECT success, reflected request or fixed reply cannot pass.
             response = secrets.token_bytes(32)
             origin.sendall(response)
             _expect(tunnel, response)
-            if client.poll() is not None or server.poll() is not None:
+            if client.poll() is not None:
                 raise VpnError('loopback_unavailable')
 
 
@@ -198,7 +200,42 @@ def _pair(kind, protocol, server_dir, client_dir):
                 _https(kind, server_config, client_config, ports.secret)
         with (_run(server_dir, 'clash', ports.control_port, destination, server_config) as server,
               _run(client_dir, kind, ports.mixed_port, ports.control_port, client_config) as client):
-            _exchange(client, server, ports, listener, sock)
+            _exchange(client, server.pid, ports, listener, sock)
+            if server.poll() is not None:
+                raise VpnError('loopback_unavailable')
+
+
+def running_exchange(kind, pin, version, server):
+    """One HTTP CONNECT through the verified mixed listener, with no server login."""
+    try:
+        if sys.platform != 'linux' or socket.if_nameindex() != [(1, 'lo')]:
+            raise VpnError('running_exchange_unsafe')
+        linux._user()
+        upstream = server.running.exchange_port
+        with (device_bundle_check._versioned_binary(kind, pin) as (work, _, release),
+              socket.socket() as listener, socket.socket() as sock):
+            if release != device_bundle_check.release(version):
+                raise VpnError('plan_changed')
+            for stream in (listener, sock):
+                stream.settimeout(_TIMEOUT)
+                stream.bind((_HOST, 0))
+            listener.listen(1)
+            with vpn_core.reserve_ports() as free:
+                ports = vpn_core.Bindings(free.mixed_port, upstream)
+                config = _client(kind, ports, listener.getsockname()[1], 'http', upstream_auth=False)
+            with _run(work, kind, ports.mixed_port, upstream, config, existing_network=True) as client:
+                server.recheck_running()
+                _exchange(client, server.running.pid, ports, listener, sock)
+                server.recheck_running()
+    except VpnError as exc:
+        if exc.code in ('loopback_unverified_peer', 'loopback_mismatch', 'tunnel_failed', 'loopback_unavailable'):
+            return 'running_exchange_failed'
+        raise
+    except (TimeoutError, subprocess.TimeoutExpired):
+        return 'running_exchange_timeout'
+    except (OSError, ValueError, subprocess.SubprocessError, NotImplementedError):
+        return 'running_exchange_failed'
+    return 'passed'
 
 
 def check(kind, client_pin, server_pin, protocol='http'):

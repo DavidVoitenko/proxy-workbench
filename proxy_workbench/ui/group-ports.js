@@ -4,7 +4,7 @@
   if (!root) return;
   const path = '/api/group-ports';
   let data, timer, busy = false, editor, notice, emptyGroups, table, revision = 0;
-  let addGroup, openerKey, exportButton, lab, routerStatus;
+  let addGroup, openerKey, exportButton, csvButton, lab, routerStatus;
   let labOpen = false, labSeen = false, labPending = false, labVersion = 0;
   const rowButtons = new Map();
 
@@ -34,7 +34,8 @@
   function closeEditor(restore = true) {
     editor.hidden = true;
     editor.replaceChildren();
-    if (restore) (openerKey === 'export' ? exportButton : rowButtons.get(openerKey) || addGroup).focus();
+    if (restore) (openerKey === 'export' ? exportButton : openerKey === 'csv' ? csvButton :
+      rowButtons.get(openerKey) || addGroup).focus();
     openerKey = null;
   }
   const options = (values, value) => {
@@ -549,33 +550,94 @@
     return panel;
   }
 
-  async function exportGroups() {
+  function csvSettings() {
+    const names = ['host', 'port', 'scheme', 'name', 'country'];
+    const choices = [['', uiLabel('group.csvOmit')], ...names.map(name => [name, name])];
+    const columns = names.map((name, i) => options(choices, i < 3 ? name : ''));
+    const delimiters = new Map([[',', ','], [';', ';'], ['|', '|'], ['\t', uiLabel('group.csvTab')]]);
+    const delimiter = options(delimiters, ',');
+    const header = node('input');
+    header.type = 'checkbox';
+    header.checked = true;
+    const preview = node('pre');
+    const panel = node('div', '', node('div', 'field-grid two',
+      ...columns.map((select, i) => field(uiLabel('group.csvColumn', {n:i + 1}), select)),
+      field(uiLabel('group.csvDelimiter'), delimiter)),
+      node('label', 'check-label', header, uiLabel('group.csvHeader')), preview);
+    for (const control of [...columns, delimiter, header]) control.autocomplete = 'off';
+
+    function prepare(picked, result) {
+      preview.textContent = '';
+      const order = columns.map(select => select.value);
+      const fields = order.filter(Boolean);
+      const separator = delimiter.value;
+      const headings = header.checked;
+      if (!delimiters.has(separator) || !fields.includes('host') || !fields.includes('port') ||
+          new Set(fields).size !== fields.length || fields.some((key, i) => key !== order[i] || !names.includes(key))) {
+        result.textContent = uiLabel('group.csvInvalid');
+        return null;
+      }
+      if (fields.includes('country')) {
+        const missing = picked.filter(item => !item.country);
+        if (missing.length) {
+          result.textContent = uiLabel('group.csvNoCountry', {ports:missing.map(item => item.selection.port).join(', ')});
+          return null;
+        }
+      }
+      result.textContent = uiLabel('group.csvCount', {n:picked.length});
+      if (!picked.length || picked.length > 200) return null;
+      // Only fixed ASCII tokens, numeric ports, generic aliases and two-letter
+      // country codes can reach this writer. No free text or CSV metacharacters.
+      const render = rows => {
+        const lines = headings ? [fields.join(separator)] : [];
+        for (const {port, country} of rows) {
+          const values = {port, country, host:'127.0.0.1', scheme:'http', name:'Local ' + port};
+          lines.push(fields.map(key => values[key]).join(separator));
+        }
+        return lines.join('\r\n') + '\r\n';
+      };
+      preview.textContent = render([{port:picked[0].selection.port, country:picked[0].country}]);
+      return rows => {
+        if (rows.some((row, i) => row.country !== picked[i].country) ||
+            new Set(rows.map(row => row.port)).size !== rows.length) throw Error();
+        return new Blob([render(rows)], {type:'text/csv;charset=utf-8'});
+      };
+    }
+    return {panel, prepare};
+  }
+
+  async function exportGroups(csvMode = false) {
     const endpoint = '/api/browser-groups';
-    const title = uiLabel('group.browserExport');
+    const title = csvMode ? uiLabel('group.csvExport') : uiLabel('group.browserExport');
     const close = button(uiLabel('personal.close'), () => closeEditor());
     const result = node('p', 'hint', t('common.busy'));
     result.setAttribute('role', 'status');
     const view = node('section', '', node('h3', '', title), result, close);
     const current = () => currentTab === 'gateway' && editor.firstElementChild === view;
-    showEditor(view, title, 'export');
+    showEditor(view, title, csvMode ? 'csv' : 'export');
     close.focus();
     try {
       const {groups} = await api(endpoint, {action:'list'});
       if (!current()) return;
-      const list = node('div', 'field-grid two');
+      const checks = node('div', 'field-grid two');
+      const list = csvMode ? node('div', '', checks) : checks;
       const items = [];
       const includeExit = node('input');
       includeExit.type = 'checkbox';
       includeExit.name = 'include_exit';
       includeExit.autocomplete = 'off';
-      const selected = () => items.filter(item => item.check.checked).map(item => item.selection);
-      const save = button(uiLabel('group.browserSave'), async () => {
-        const selection = selected();
-        if (!current() || !selection.length || save.disabled) return;
+      const csv = csvMode ? csvSettings() : null;
+      const selected = () => items.filter(item => item.check.checked);
+      const save = button(csv ? uiLabel('group.csvSave') : uiLabel('group.browserSave'), async () => {
+        const picked = selected();
+        if (!current() || !picked.length || save.disabled) return;
+        const toCsv = csv?.prepare(picked, result);
+        if (csv && !toCsv) return;
+        const selection = picked.map(item => item.selection);
         save.disabled = list.inert = true;
         result.textContent = t('common.busy');
         try {
-          const disclose = includeExit.checked;
+          const disclose = !csv && includeExit.checked;
           const payload = {action:'export', selection};
           if (disclose) payload.include_exit = true;
           const doc = await api(endpoint, payload);
@@ -600,8 +662,12 @@
             }
             return {id, name, country, host, port, scheme, exit_ip};
           });
-          await saveAsFallback(new Blob([JSON.stringify({schema:doc.schema, groups}, null, 2) + '\n'],
-            {type:'application/json'}), 'workbench-browser-groups.json');
+          if (csv) {
+            await saveAsFallback(toCsv(groups), 'workbench-group-ports.csv');
+          } else {
+            await saveAsFallback(new Blob([JSON.stringify({schema:doc.schema, groups}, null, 2) + '\n'],
+              {type:'application/json'}), 'workbench-browser-groups.json');
+          }
           if (current()) closeEditor();
         } catch {
           if (current()) result.textContent = stale();
@@ -613,12 +679,21 @@
         if (!group || group.name !== label || !localPort(port) || !/^[a-f0-9]{64}$/.test(revision)) throw Error();
         const check = node('input');
         check.type = 'checkbox';
-        check.addEventListener('change', () => { save.disabled = !selected().length; });
-        list.append(node('label', 'check-label', check, group.name + ' · 127.0.0.1:' + port));
-        items.push({check, selection:{id, port, revision}});
+        if (csv && (typeof group.country !== 'string' || !/^(?:[A-Z]{2})?$/.test(group.country))) throw Error();
+        checks.append(node('label', 'check-label', check, group.name + ' · 127.0.0.1:' + port));
+        items.push({check, country:group.country, selection:{id, port, revision}});
       }
-      if (items.length) list.append(node('label', 'check-label', includeExit, uiLabel('group.browserExit')));
       result.textContent = items.length ? uiLabel('group.browserHint') : uiLabel('group.browserNone');
+      if (items.length && csv) {
+        list.prepend(node('p', 'hint', uiLabel('group.csvHint')));
+        list.append(csv.panel);
+        csv.prepare([], result);
+      } else if (items.length) {
+        list.append(node('label', 'check-label', includeExit, uiLabel('group.browserExit')));
+      }
+      list.addEventListener('change', () => {
+        save.disabled = csv ? !csv.prepare(selected(), result) : !selected().length;
+      });
       const waiting = document.activeElement === close;
       view.replaceChildren(node('h3', '', title), result, list, node('div', 'button-row', save, close));
       if (waiting) (items[0]?.check || close).focus();
@@ -900,7 +975,7 @@
 
   function draw() {
     drawRouter();
-    addGroup.disabled = exportButton.disabled = false;
+    addGroup.disabled = exportButton.disabled = csvButton.disabled = false;
     lab.refresh();
     const focused = table.contains(document.activeElement) && document.activeElement.dataset.groupAction;
     rowButtons.clear();
@@ -1022,7 +1097,10 @@
     addGroup = button(uiLabel('group.addGroup'), () => { if (data) edit(); });
     addGroup.disabled = !data;
     addGroup.setAttribute('aria-haspopup', 'dialog');
-    exportButton = button(uiLabel('group.browserExport'), exportGroups);
+    exportButton = button(uiLabel('group.browserExport'), () => exportGroups());
+    csvButton = button(uiLabel('group.csvExport'), () => exportGroups(true));
+    csvButton.disabled = !data;
+    csvButton.setAttribute('aria-haspopup', 'dialog');
     exportButton.disabled = !data;
     exportButton.setAttribute('aria-haspopup', 'dialog');
     openerKey = null;
@@ -1035,10 +1113,12 @@
         notice.textContent = '';
         const view = editor.firstElementChild;
         await request();
-        if (openerKey === 'export' && editor.firstElementChild === view && currentTab === 'gateway') exportGroups();
+        if (['export', 'csv'].includes(openerKey) && editor.firstElementChild === view && currentTab === 'gateway') {
+          exportGroups(openerKey === 'csv');
+        }
       })),
       node('p', 'hint', uiLabel('group.onlyFreshExportedProxiesAreEligibleAny')),
-      routerStatus, editor, notice, emptyGroups, node('div', 'button-row', exportButton, lab.toggle),
+      routerStatus, editor, notice, emptyGroups, node('div', 'button-row', exportButton, csvButton, lab.toggle),
       lab.info, lab.controls, table);
     if (data) draw();
     if (currentTab === 'gateway') request();
@@ -1050,7 +1130,7 @@
     else {
       ++labVersion;
       clearTargetSummaries();
-      if (openerKey === 'export') closeEditor(false);
+      if (['export', 'csv'].includes(openerKey)) closeEditor(false);
     }
   });
   render();

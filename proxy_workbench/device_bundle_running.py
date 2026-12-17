@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import sys
 import time
 
@@ -19,6 +20,7 @@ class Running:
     pid: int
     config: Path
     fingerprint: bytes
+    exchange_port: int | None = None
 
 
 def _bindings(path):
@@ -61,11 +63,22 @@ def _identity(pid, pin):
     return pid, start, info.st_ino, vpn_controller._revision(executable)
 
 
-def probe(pid, config, pin, version):
+def _require_direct(transport, port):
+    # The running mode can differ from the private file after a reload.
+    # Never submit a destination to a rule, selector or global proxy.
+    doc = vpn_controller._json(transport._call('GET', '/configs', expect=200))
+    if (type(doc) is not dict or doc.get('mode') != 'direct'
+            or doc.get('mixed-port') != port or doc.get('allow-lan') is not False):
+        raise VpnError('running_exchange_unsafe')
+
+
+def probe(pid, config, pin, version, *, exchange=False):
     """Only send credentials after proving socket ownership on each connection."""
     if sys.platform != 'linux':
         raise VpnError('running_server_unavailable')
     try:
+        if exchange and socket.if_nameindex() != [(1, 'lo')]:
+            raise VpnError('running_exchange_unsafe')
         path = corporate_bundle.local_path(config)
         bindings, digest, stamp = _bindings(path)
         identity = _identity(pid, pin)
@@ -93,13 +106,16 @@ def probe(pid, config, pin, version):
             return _identity(pid, pin) == identity
 
         listening()
-        vpn_controller._ControllerTransport(bindings, owned, version, 3).verify()
+        transport = vpn_controller._ControllerTransport(bindings, owned, version, 3)
+        transport.verify()
+        if exchange:
+            _require_direct(transport, bindings.mixed_port)
         listening()
         if vpn_controller._revision(path.lstat()) != stamp:
             raise VpnError('plan_changed')
         boot = Path('/proc/sys/kernel/random/boot_id').read_bytes()
         fingerprint = hashlib.sha256(boot + repr((identity, str(path), stamp)).encode() + digest).digest()
-        return Running(pid, path, fingerprint)
+        return Running(pid, path, fingerprint, bindings.mixed_port if exchange else None)
     except vpn_controller.ControllerError as exc:
         if exc.code == 'wrong_version':
             raise VpnError('server_version_mismatch') from None

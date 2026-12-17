@@ -152,7 +152,7 @@ Each receipt is single-use. After another interruption, use only the latest
 receipt. The final report and exit code include earlier attempts. A timeout
 or unconfirmed path counts as a completed attempt. Any refusal ends the
 series, including HTTP 429 during shutdown. A hard kill cannot issue a
-receipt. There is no continuation for serving, downloads or TUN exports.
+receipt. There is no continuation for serving, snapshot downloads or TUN exports.
 
 The whole series expires five minutes after the first preview
 (`expires_at`, Unix seconds). Keep the original file, data directory,
@@ -188,6 +188,53 @@ Use a new folder name under a private local directory. Only a complete
 matching supported file is saved as `new-list/nodes.conf`. No connections
 to nodes occur during download. Inspect the new list before selecting it
 for checks. A later update needs a fresh review and its own output folder.
+
+### Check and resume a pinned subscription in memory
+
+Use this CLI mode only for a subscription, nodes and HTTPS test service
+you operate. Prepare the private URL file and independent SHA-256 as
+above. Supply the publisher name separately with `--subscription-host`.
+Here `--target` is the service the nodes should reach. Omit `--output`.
+The same eight-node limit, TLS rules and public destination checks apply.
+
+1. Preview the two hostnames and the direct download. This step sends no
+   requests. Save the `subscription_preview` response’s `confirm` privately
+   as `GET_APPROVAL`.
+
+   ```sh
+   set -- node-port --data ./data --conf ./source.conf --subscription-host profiles.example.test \
+     --fetch-sha256 "${EXPECTED_SHA256:?}" --target status.example.test
+   proxy-workbench "$@" --resumable
+   ```
+
+2. Approve one direct GET. Workbench checks the exact response bytes,
+   validates the whole list and shows the remaining rows without starting
+   a node. Review the protocols and row numbers. Save this preview’s new
+   `confirm` as `CHECK_APPROVAL`.
+
+   ```sh
+   proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
+   ```
+
+3. Approve a second direct GET and the reviewed checks. The list stays
+   in memory. A changed response, even an extra newline, stops the check
+   before any node connection.
+
+   ```sh
+   proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${CHECK_APPROVAL:?}"
+   ```
+
+If interrupted with a `resume` receipt, keep the same selection and repeat
+all three commands with `--resume "${RECEIPT:?}"` in place of `--resumable`.
+Obtain both approvals again. Check `completed` and the remaining `rows`
+after the first GET. Only the unfinished rows run after the second GET.
+
+The five-minute deadline starts at the first offline preview. Keep the
+same private source file, SHA-256, network, target, data directory, core
+and local policy. Each approved GET consumes its approval before traffic
+and leaves one empty replay marker. The second GET also consumes the
+receipt, even if the download fails. If that happens, start a new series.
+This workflow cannot serve a port or export a tunnel.
 
 ## Export a split tunnel
 
@@ -260,6 +307,10 @@ after a response, a refusal during shutdown and a CLI interruption.
 [CLI continuation tests](../tests/test_resumeprofile213.py) exercise
 Ctrl+C, local CONNECT and verified TLS with a simulated core, changed
 inputs, expiry and replay after refusal.
+[Subscription continuation tests](../tests/test_subscriptionhost214.py)
+use a loopback HTTPS publisher with a test CA, simulated DNS, core and
+node responses. They cover separate approvals, changed response bytes,
+interruption, replay and refusal.
 [Desktop download tests](../tests/test_desktopnode209.py) cover the
 one-time approval, input changes during recheck and a Chrome download
 with simulated node traffic. Native Windows and macOS tunnel operation

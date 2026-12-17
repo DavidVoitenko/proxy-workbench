@@ -181,6 +181,9 @@ class _Window:
         self.families = None if peers else _Families()
         self.blocker = None
         self.direct_at = None
+        self.control = None
+        self.endpoints = set()
+        self.shortest = None
         self.dns_only = False
         self.fresh = True
         self.start = self.end = start
@@ -237,8 +240,21 @@ class _Window:
         if self.families and (self.blocker or host in self.hosts or self.capped
                               or not self.families.add(host, row, signals, paired)):
             self.families = None
+        if not self.peers and len(self.endpoints) < _MAX_HOSTS:
+            self.endpoints.add(record[0])
         if pair:
             self.direct_at = pair['control_at']
+            dns, tcp, http = pair['control']['probes']
+            self.control = dict(dns_passed=dns['ok'], tcp_passed=tcp['ok'], http_status=http.get('status'))
+            if not self.peers and paired == 'passed' and signals[0] == 'passed':
+                # A successful but shorter body does not demonstrate progress.
+                cap = config.get('max_bytes')
+                limit = config['targets'][0].get('max_body_bytes', cap)
+                bodies = [s for s in row['samples'] if s['target'] == 0]
+                size = min(s['bytes'] for s in bodies) if (
+                    type(cap) is int and type(limit) is int and http.get('status') == 200
+                    and all(s['status'] == 200 and s['bytes'] <= min(cap, limit) for s in bodies)) else 0
+                self.shortest = min(self.shortest, size) if self.shortest is not None else size
         self.pairs[paired or ('unusable' if record[6] is not None else 'missing')] += 1
         for counts, signal, report, reads in zip(self.counts, signals, reports, self.reads):
             counts[signal] += 1
@@ -404,6 +420,18 @@ def _job(conn, scope, config, now):
         evidence = dict(start=origin, end=window.end, direct=direct, diagnosis=report['diagnosis'],
                         observed_until=max(window.end, anchor or 0),
                         dns_only=window.dns_only and window.rows == total)
+        summary = windows[-1]
+        if (window.rows == total and window.direct_at and not window.blocker
+                and len(hosts) >= 2 and summary.get('failed_targets') == [0]
+                and summary['finding'] == 'similar_interruptions' and window.pairs == {'http_200': total}):
+            evidence['interruption'] = summary['targets'][0]['interruption']
+        # Keep the paired device checks visible even when only TCP failed,
+        # or when the direct status disagreed with a partial HTTP 200.
+        if direct or (window.rows == total and window.direct_at and not window.dns_only
+                      and any(window.pairs[k] == total for k in ('device_network', 'http_200', 'http_429',
+                                                                  'http_502', 'http_503', 'http_504'))):
+            evidence.update(control=window.control, control_at=window.direct_at, shortest=window.shortest,
+                            endpoints=window.endpoints if len(window.endpoints) == total else None)
         if (window.families and window.rows == total == len(window.hosts)
                 and len(hosts) == len(targets) >= 2 and None not in hosts
                 and config['attempts'] >= 2 and window.direct_at):
@@ -432,6 +460,7 @@ def review(conn, scope, config, now, *, keys=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     report, selected = _job(conn, scope, config, now)
     if not selected:
+        report['service_review'] = dict(report['diagnosis'], windows=[])
         return report
     # A family split needs only this queue. Recovery needs the preceding one.
     records = [selected]
@@ -452,8 +481,9 @@ def review(conn, scope, config, now, *, keys=None):
     families = _family_report(records)
     if families:
         report['endpoint_families'] = families
+    records.reverse()
+    report['service_review'] = target_health_diagnosis.service_review(records, TARGET_OUTAGE_WINDOW_S, stopped)
     if len(records) > 1 or stopped:
-        records.reverse()
         result = connectivity.from_jobs(records, TARGET_OUTAGE_WINDOW_S)
         if stopped:
             result['stopped_at'] = stopped

@@ -15,8 +15,9 @@ has to reach the first, and the folder the executable sits in must come back
 unchanged.  A windowless machine cannot run any of that - it is a Windows
 build, and it says so instead of pretending.
 
-Signing uses a certificate that is already in the Windows certificate store and
-is named by thumbprint.  No password is ever passed on the command line, and
+Local signing uses a certificate already in the Windows certificate store.
+SignPath mode verifies the returned artifacts against the submitted programs.
+Both require a signer thumbprint.  No password is ever passed on the command line, and
 this script never creates or imports a certificate.
 """
 from __future__ import annotations
@@ -39,6 +40,7 @@ from proxy_workbench import desktop, vpn_distribution
 from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 import windows_signing
+import signpath_windows
 from verify_delivery import (CheckError, child_environment, stop as stop_process,
                              verify_service_catalog, wait_for_gui_page)
 
@@ -106,9 +108,12 @@ def build_executable(root, dist, spec, name, pyinstaller=None):
     A shared work path lets the second analysis read the first one's cached
     state, which is how two builds end up sharing one collected tree.
     """
-    run([*pyinstaller_command(pyinstaller), '--noconfirm', '--clean',
-         '--distpath', str(dist), '--workpath', str(root / 'build' / 'pyinstaller' / Path(spec).stem),
-         str(root / 'packaging' / spec)], cwd=root)
+    with tempfile.TemporaryDirectory() as temp:
+        resource = Path(temp) / 'version.txt'
+        resource.write_text(windows_signing.version_info(name), encoding='utf-8')
+        run([*pyinstaller_command(pyinstaller), '--noconfirm', '--clean',
+             '--distpath', str(dist), '--workpath', str(root / 'build' / 'pyinstaller' / Path(spec).stem),
+             str(root / 'packaging' / spec)], cwd=root, env=dict(os.environ, PWB_WINDOWS_VERSION_FILE=str(resource)))
     built = Path(dist) / name
     if not built.is_file():
         raise BuildError(f'PyInstaller reported success but {built} is missing.')
@@ -136,10 +141,14 @@ def sign(thumbprint, target, *, timestamp=True):
     stamp = ['/tr', TIMESTAMP_URL, '/td', 'SHA256'] if timestamp else []
     run([tool, 'sign', '/sha1', thumbprint, '/fd', 'SHA256', *stamp, str(target.absolute())],
         cwd=str(system), timeout=180)
+    return inspect_signature(target, thumbprint, timestamp=timestamp)
+
+
+def inspect_signature(target, thumbprint, *, timestamp=True):
     info = desktop.signature_of(target, platform='win32', runner=windows_signing.sdk_runner,
                                 finder=windows_signing.find_sdk)
     if not info.signed or info.kind != 'authenticode':
-        raise BuildError(f'signtool did not produce a verifiable signature: {info.reason}')
+        raise BuildError(f'cannot verify Authenticode signature: {info.reason}')
     digest = desktop.sha256_file(target)
     windows_signing.check_publisher(target, thumbprint, digest, timestamp=timestamp)
     return dict(info.as_dict(), sha256=digest)
@@ -188,7 +197,9 @@ def build_installer(root, dist, version, *, compiler=None):
         return None, ('Inno Setup (iscc) was not found on PATH; the per-user installer was not built. '
                       'Install Inno Setup 6 and run this script again.')
     root, dist = Path(root).resolve(), Path(dist).resolve()
-    run([compiler, f'/DProductVersion={version}', f'/DOutDir={dist}', f'/DSourceDir={dist}',
+    numeric = '.'.join(map(str, windows_signing.numeric_version(version)))
+    run([compiler, f'/DProductNumericVersion={numeric}', f'/DProductVersion={version}',
+         f'/DOutDir={dist}', f'/DSourceDir={dist}',
          str(root / 'packaging' / 'windows-installer.iss')])
     setup = Path(dist) / f'proxy-workbench-{version}-windows-x64-setup.exe'
     if not setup.is_file():
@@ -311,6 +322,10 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--sign', action='store_true', help='sign with the configured certificate and timestamp')
     mode.add_argument('--sign-local', action='store_true', help='local testing only, omit the timestamp service')
+    mode.add_argument('--signpath-setup', type=Path, metavar='INPUTS',
+                      help='verify the signed programs and build the unsigned SignPath setup input')
+    mode.add_argument('--signpath-release', type=Path, metavar='INPUTS',
+                      help='verify both SignPath responses and package the final release')
     parser.add_argument('--channel', default=None)
     parser.add_argument('--notes-url', default=None)
     parser.add_argument('--pyinstaller', default=None, help='path to the pyinstaller entry point')
@@ -318,10 +333,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.sign_local and args.channel not in (None, 'local'):
         parser.error('--sign-local is restricted to the local channel')
+    remote = args.signpath_setup or args.signpath_release
+    if remote and (not args.installer or args.no_verify or args.channel or args.pyinstaller):
+        parser.error('SignPath requires --installer and standard release verification')
     dist = Path(args.dist).resolve()
 
     from proxy_workbench.branding import PRODUCT_VERSION
-    signed_build = args.sign or args.sign_local
+    signed_build = args.sign or args.sign_local or bool(remote)
+    timestamp = not args.sign_local
     sdk = dict(finder=windows_signing.find_sdk, runner=windows_signing.sdk_runner) if signed_build else {}
     signing = desktop.signing_status(platform='win32', **sdk)
     thumbprint = os.environ.get(THUMBPRINT_ENV, '')
@@ -338,26 +357,43 @@ def main(argv=None):
 
     try:
         require_windows()
-        gui = build_executable(root, dist, 'proxy-workbench-windows-gui.spec', GUI_EXE, args.pyinstaller)
-        cli = build_executable(root, dist, 'proxy-workbench-windows-cli.spec', CLI_EXE, args.pyinstaller)
+        signatures = {}
+        if remote:
+            windows_signing.thumbprint(thumbprint)
+            dist.mkdir(parents=True, exist_ok=False)
+
+            def verify(target):
+                return inspect_signature(target, thumbprint)
+
+            signatures.update(signpath_windows.accept(remote, 'apps', [GUI_EXE, CLI_EXE], dist, verify))
+            gui, cli = dist / GUI_EXE, dist / CLI_EXE
+        else:
+            gui = build_executable(root, dist, 'proxy-workbench-windows-gui.spec', GUI_EXE, args.pyinstaller)
+            cli = build_executable(root, dist, 'proxy-workbench-windows-cli.spec', CLI_EXE, args.pyinstaller)
         subsystems = check_subsystems(gui, cli)
         launch = None
         if not args.no_verify:
             launch = verify_launch(gui)
             launch['portable_cli'] = verify_portable_cli(cli)
-        signatures = {}
-        if signed_build:
+        if remote and any(desktop.sha256_file(p) != signatures[p.name]['sha256'] for p in (gui, cli)):
+            raise BuildError('The signed programs changed during launch verification.')
+        if signed_build and not remote:
             for target in (gui, cli):
-                signatures[Path(target).name] = sign(thumbprint, target, timestamp=args.sign)
+                signatures[Path(target).name] = sign(thumbprint, target, timestamp=timestamp)
         write_portable_readme(dist)
-        portable = make_portable_zip(dist, PRODUCT_VERSION, executables=[gui, cli])
         installer, skipped = (None, None)
-        if args.installer:
+        if args.signpath_release:
+            installer = dist / f'proxy-workbench-{PRODUCT_VERSION}-windows-x64-setup.exe'
+            signatures.update(signpath_windows.accept(remote, 'setup', [installer.name], dist, verify))
+        elif args.installer:
             installer, skipped = build_installer(root, dist, PRODUCT_VERSION)
             if signed_build:
                 if not installer:
                     raise BuildError(f'Cannot sign the requested installer: {skipped}')
-                signatures[installer.name] = sign(thumbprint, installer, timestamp=args.sign)
+                if args.signpath_setup:
+                    return 0  # Only this setup goes to the second signing request.
+                signatures[installer.name] = sign(thumbprint, installer, timestamp=timestamp)
+        portable = make_portable_zip(dist, PRODUCT_VERSION, executables=[gui, cli])
         artifacts = [gui, cli, portable]
         if installer:
             artifacts.append(installer)
@@ -371,11 +407,12 @@ def main(argv=None):
                                      note=skipped or 'Inno Setup per-user installer')
         if signed_build:
             manifest['signing'] = dict(per_executable=signatures, thumbprint_configured=True,
-                                       thumbprint=windows_signing.thumbprint(thumbprint), timestamped=args.sign)
-            expected = thumbprint if args.sign and args.installer else None
+                                       thumbprint=windows_signing.thumbprint(thumbprint), timestamped=timestamp)
+            expected = thumbprint if timestamp and args.installer else None
             windows_signing.verify_signed_set(manifest, dist, expected, platform='win32')
         path = write_manifest(dist / f'proxy-workbench-{PRODUCT_VERSION}-windows-x64.manifest.json', manifest)
-    except (BuildError, ProvenanceError, windows_signing.SigningError, OSError, subprocess.SubprocessError) as exc:
+    except (BuildError, ProvenanceError, windows_signing.SigningError, zipfile.BadZipFile,
+            OSError, subprocess.SubprocessError) as exc:
         print(f'build failed: {exc}', file=sys.stderr)
         return 2
 
