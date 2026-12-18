@@ -178,6 +178,12 @@ proxy-workbench vpn-policy macos-status installed "$ACTION" \
    Acceptance does not establish completion. Check again with a fresh
    `status` preview and the [ordinary route and DNS check](vpn-macos-status.md).
    Direct traffic may resume after stopping.
+5. On a signed Mac Desktop, use **Sources → VPN setup → Installed macOS
+   tunnel** and select **Check after administrator start** or **Check
+   after administrator stop**. Confirm [the local observations](vpn-macos-status.md#follow-an-administrator-command-in-desktop)
+   and keep the panel open. It waits up to 30 seconds for two matching
+   readings. Desktop never receives or runs the administrator command.
+   If a check fails or times out, inspect status before any further action.
 
 Start requires a readable, empty dedicated PF anchor with no outstanding
 `pf.expected` receipt, even if PF was reloaded. This check does not enable PF.

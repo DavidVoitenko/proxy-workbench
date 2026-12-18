@@ -708,6 +708,9 @@ class Handler(
                     content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
                 if getattr(self.app, 'system_proxy', None) is not None:
                     content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
+                if self._macos_tun_enabled():
+                    content = content.replace('<section class="card" id="personal-providers">',
+                                              '<section class="card" id="personal-providers" data-macos-tun="1">')
                 if self._windows_tun_enabled():
                     content = content.replace('<section class="card" id="personal-providers">',
                                               '<section class="card" id="personal-providers" data-windows-tun="1">')

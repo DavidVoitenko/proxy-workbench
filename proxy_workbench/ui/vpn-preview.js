@@ -931,9 +931,12 @@
     }
   }
 
-  let generation = 0;
+  let generation = 0, cancelMac;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelMac?.(); });
   let wakeTimer, wakeSoon;
   function stopWake() {
+    cancelMac?.();
+    cancelMac = null;
     clearTimeout(wakeTimer);
     wakeSoon = null;
   }
@@ -966,6 +969,113 @@
     cancelRouterReview();
     generation++;
     root.replaceChildren(button(title('open'), load));
+  }
+  function macosTunPanel(current) {
+    const label = key => uiLabel('macStatus.' + key);
+    const service = key => uiLabel('windowsTun.' + key);
+    const route = key => uiLabel('windowsRoutes.' + key);
+    const names = {once:service('status'), after_start:label('after_start'), after_stop:label('after_stop')};
+    const message = hint('');
+    message.setAttribute('role', 'status');
+    const choices = Object.keys(names).map(mode => button(names[mode], () => run(mode)));
+    const cancel = button(uiLabel('pacPort.cancel'), () => stop(uiLabel('sshPort.batchCancelled')));
+    cancel.hidden = true;
+    const panel = node('details', 'advanced-accordion', node('summary', '', label('title')),
+      hint(label('scope')), node('div', 'button-row', ...choices, cancel), message);
+    panel.id = 'vpn-macos-tun';
+    const visible = () => current === generation && panel.open && panel.isConnected &&
+      !document.hidden && panel.getClientRects().length > 0;
+    const request = (body, timeoutMs) => api('/api/macos-tun', body, {timeoutMs});
+    const revoke = token => request({action:'cancel', token}, 2000).catch(() => {});
+    let active;
+    function stop(text) {
+      const job = active;
+      active = null;
+      if (job?.token) revoke(job.token);
+      cancel.hidden = true;
+      for (const control of choices) control.disabled = false;
+      message.textContent = text;
+    }
+    function describe(state, mode) {
+      const routes = {utun:'utun', other:route('other'), no_route:route('no_route'),
+        unknown:route('unknown'), blocked:uiLabel('personal.blocked')};
+      const jobs = {running:service('running'), stopped:uiLabel('traffic.stopped'), missing:route('missing'),
+        transition:service('transition'), changed:route('changed'), unknown:route('unknown'), unexpected:label('changed')};
+      const cores = {matched:label('matched'), not_checked:route('not_checked'), changed:route('changed'),
+        unexpected:label('changed'), unknown:route('unknown')};
+      const dns = {same_utun:label('shared'), other:route('other'), scoped:label('scoped'),
+        unscoped:label('unscoped'), no_server:route('no_server'), unknown:route('unknown')};
+      const lines = [label('signed'), 'launchd · ' + jobs[state.service], 'Mihomo · ' + cores[state.core],
+        'IPv4 · ' + routes[state.ipv4], 'IPv6 · ' + routes[state.ipv6], 'DNS · ' + dns[state.dns]];
+      if (state.signatures_verified !== true || state.protection_verified !== false ||
+          state.ownership_verified !== false || state.installed_profile_verified !== false ||
+          [state.done,state.matched_twice,state.shared_utun,state.desktop_approval_present,
+           state.local_checks_match].some(value => typeof value !== 'boolean') ||
+          !Object.hasOwn(jobs, state.service) || !Object.hasOwn(cores, state.core) ||
+          !Object.hasOwn(routes, state.ipv4) || !Object.hasOwn(routes, state.ipv6) || !Object.hasOwn(dns, state.dns))
+        throw new Error();
+      const both = state.ipv4 === 'utun' && state.ipv6 === 'utun';
+      const running = state.service === 'running' && state.core === 'matched' && state.shared_utun;
+      const stopped = state.service === 'stopped' && state.core === 'not_checked' &&
+        [state.ipv4,state.ipv6].every(value => ['other','no_route'].includes(value));
+      if ((state.shared_utun && !both) || state.local_checks_match !== running ||
+          (state.matched_twice && (!state.done || mode === 'once' ||
+            !(mode === 'after_start' ? running : stopped)))) throw new Error();
+      if (!state.desktop_approval_present) lines.push(label('standalone'));
+      if (both) lines.push(label(state.shared_utun ? 'shared' : 'different'));
+      if (state.hint === 'check_local_tools') lines.push(label('access'));
+      else if (state.service === 'missing') lines.push(label('installation'));
+      else if (state.service === 'running' && !state.shared_utun) lines.push(route('review_both_routes'));
+      if (state.matched_twice) lines.push(label('stable'));
+      return lines.join(' · ');
+    }
+    async function run(mode) {
+      if (active || !visible() || !confirm([names[mode], label('ask'), label('scope')].join('\n\n'))) return;
+      const job = active = {};
+      const live = () => active === job && visible();
+      const start = performance.now(), until = Date.now() + 30000;
+      const left = () => Math.ceil(Math.min(until - Date.now(), 30000 - (performance.now() - start)));
+      for (const control of choices) control.disabled = true;
+      cancel.hidden = false;
+      let last = '';
+      message.textContent = uiLabel('personal.working');
+      try {
+        const {token} = await request({action:'begin', mode, confirm:true}, 30000);
+        if (typeof token !== 'string' || !/^[0-9a-f]{32}$/.test(token)) throw new Error();
+        job.token = token;
+        if (!live()) {
+          job.token = null;
+          return revoke(token);
+        }
+        while (live() && left() > 0) {
+          const state = await request({action:'read', token}, Math.max(1, left()));
+          if (!live()) return;
+          if (left() <= 0) break;
+          last = describe(state, mode);
+          if (state.done) {
+            job.token = null;
+            return stop(last);
+          }
+          message.textContent = last + ' ' + service('watching');
+          await new Promise(resolve => setTimeout(resolve, Math.min(1000, left())));
+        }
+        if (live()) stop(last + ' ' + service('timedOut'));
+      } catch (error) {
+        if (!live()) return;
+        if (error.status) job.token = null;
+        if (left() <= 0 || error.code === 'timed_out') stop(last + ' ' + service('timedOut'));
+        else if (['ordinary_user_required','access_denied'].includes(error.code)) stop(label('access'));
+        else if (['changed_file','unsafe_path','unsafe_installation'].includes(error.code)) stop(label('changed'));
+        else if (['signature_unverified','desktop_signature_unverified','missing_installation'].includes(error.code))
+          stop(label('installation'));
+        else stop(service('unknown'));
+      } finally {
+        if (active === job) stop('');
+      }
+    }
+    cancelMac = () => stop('');
+    panel.addEventListener('toggle', () => { if (!panel.open) stop(''); });
+    return panel;
   }
   function windowsTunPanel(current) {
     const label = key => uiLabel('windowsTun.' + key);
@@ -1184,10 +1294,11 @@
     message.setAttribute('role', 'status');
     const details = node('div');
     const linux = anchor.dataset?.linuxTun === '1';
+    const macos = anchor.dataset?.macosTun === '1';
     const off = hint('');
     root.replaceChildren(node('div', 'card-title', node('h2', '', title('title')),
       node('div', 'button-row', button(uiLabel('traffic.refresh'), load),
-        button(uiLabel('personal.close'), reset))), ...(linux ? [] : [off]), hint(title('use')), details, message);
+        button(uiLabel('personal.close'), reset))), ...(linux || macos ? [] : [off]), hint(title('use')), details, message);
     const active = () => current === generation && root.isConnected;
     let status;
     try {
@@ -1245,6 +1356,7 @@
     });
     details.append(review, inventory, localRoutesPanel(current, windows));
     if (anchor.dataset?.windowsTun === '1') details.append(windowsTunPanel(current));
+    if (macos) details.append(macosTunPanel(current));
     if (linux) details.append(linuxTunPanel(current));
     const devices = node('div'), secretLink = node('div'), restores = node('div');
     let removing = false;

@@ -45,6 +45,11 @@ The browser reads one file at a time, up to 512 MiB each and 64 per selection. I
 
 A match only confirms the original names and recorded SHA-256 values. This check does not verify a publisher signature, attest the build origin or scan for malware.
 
+In an offline Desktop session on Apple Silicon, Chrome compared the saved
+attachments with the bundled lists. All 12 names and hashes from 3.2.0
+and all 20 from 3.1.0 matched. No files ran or left the device. This
+covers the local file comparison only.
+
 ## Release 3.2.0
 
 The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) has no GitHub build attestation for the complete release. The attached `SHA256SUMS` covers 11 files. The [separate checksum list](checksums-v3.2.0.txt) also covers `SHA256SUMS` itself. All 12 file sizes and SHA-256 digests matched the [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.2.0) saved on 18 December 2026.
