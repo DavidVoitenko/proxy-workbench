@@ -57,7 +57,9 @@ final class UsbSession<N> {
     void tick() {
         if (proxy.closed) return;
         try {
-            if (!started && clock.getAsLong() >= deadline) {
+            if (proxy.budget.millisLeft() == 0) {
+                proxy.close();
+            } else if (!started && clock.getAsLong() >= deadline) {
                 fail(Failure.TIMEOUT);
             } else if (!current.getAsBoolean()) {
                 fail(Failure.NETWORK);

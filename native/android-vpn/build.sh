@@ -22,7 +22,7 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
     -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
 )
-javac -d "$out/jvm" src/Pool.java src/PoolFile.java src/Recovery.java src/VpnRequest.java src/UsbProtocol.java src/UsbProxy.java src/UsbSession.java \
+javac -d "$out/jvm" src/Pool.java src/PoolFile.java src/Recovery.java src/VpnRequest.java src/UsbProtocol.java src/UsbBudget.java src/UsbProxy.java src/UsbSession.java \
     tests/PoolTest.java tests/PoolFileTest.java tests/RecoveryTest.java tests/VpnRequestTest.java tests/UsbProxyTest.java
 java -cp "$out/jvm" org.proxyworkbench.vpn.PoolTest
 java -cp "$out/jvm" org.proxyworkbench.vpn.RecoveryTest

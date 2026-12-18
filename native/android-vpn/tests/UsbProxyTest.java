@@ -26,6 +26,10 @@ public class UsbProxyTest {
     private static final UsbProtocol TARGET = new UsbProtocol(HOST, "8.8.8.8");
     private static final String REQUEST = "CONNECT owned.example:443 HTTP/1.1\r\nHost: owned.example:443\r\n";
 
+    private static UsbProxy proxy(UsbProxy.Connector connector, int seconds, int bytes) {
+        return new UsbProxy(new UsbBudget(TARGET, seconds, bytes, () -> System.nanoTime() / 1_000_000), connector);
+    }
+
     private static void check(boolean ok) {
         if (!ok) throw new AssertionError();
     }
@@ -83,7 +87,7 @@ public class UsbProxyTest {
     }
 
     private static void rejectReflectedProof() throws Exception {
-        try (UsbProxy proxy = new UsbProxy(TARGET, (socket, target) -> {
+        try (UsbProxy proxy = proxy((socket, target) -> {
             throw new AssertionError("No connection before client authentication");
         }, 10, 65536)) {
             proxy.start();
@@ -114,7 +118,7 @@ public class UsbProxyTest {
 
     private static void waitForMobile() {
         for (String event : new String[]{"blocked", "changed", "lost", "timeout", "stop", "error"}) {
-            try (UsbProxy proxy = new UsbProxy(TARGET, (socket, pin) -> {
+            try (UsbProxy proxy = proxy((socket, pin) -> {
                 throw new AssertionError("Unexpected connection");
             }, 15, 65536)) {
                 AtomicInteger clock = new AtomicInteger(100);
@@ -147,7 +151,7 @@ public class UsbProxyTest {
     private static void mobileLoss(byte[] hello) throws Exception {
         for (String event : new String[]{"blocked", "changed", "lost", "suspended", "missed", "stop"}) {
             try (ServerSocket service = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
-                 UsbProxy proxy = new UsbProxy(TARGET, (socket, pin) ->
+                 UsbProxy proxy = proxy((socket, pin) ->
                      socket.connect(service.getLocalSocketAddress(), 2000), 15, 65536)) {
                 service.setSoTimeout(3000);
                 AtomicBoolean current = new AtomicBoolean(true);
@@ -193,39 +197,70 @@ public class UsbProxyTest {
         }
     }
 
+    private static void limits() {
+        AtomicInteger clock = new AtomicInteger(100);
+        for (String bad : new String[]{"0", "-1", "+1", "01", " 1", "1.5", "1\n", "8193", "4294967297"}) {
+            try {
+                UsbBudget.parse(TARGET, bad, "", clock::get);
+                throw new AssertionError();
+            } catch (IllegalArgumentException expected) { }
+        }
+        try {
+            UsbBudget.parse(TARGET, "", "301", clock::get);
+            throw new AssertionError();
+        } catch (IllegalArgumentException expected) { }
+        for (String[] values : new String[][]{{"", ""}, {"8192", "300"}, {"1", ""}, {"", "1"}}) {
+            UsbBudget budget = UsbBudget.parse(TARGET, values[0], values[1], clock::get);
+            boolean strict = "1".equals(values[0]) || "1".equals(values[1]);
+            check(budget.restricted() == strict);
+            check(budget.bytes == ("1".equals(values[0]) ? 1024 : 8388608));
+            check(budget.seconds == ("1".equals(values[1]) ? 1 : 300));
+            budget.approve();
+            check(budget.charge(true, 13));
+            check(budget.charge(false, 17));
+            check(!budget.charge(false, budget.bytes - 29));
+            clock.addAndGet(603);
+            UsbBudget next = budget.forReview();
+            next.approve();
+            check(next.target == TARGET);
+            check(next.remaining() == budget.bytes - (strict ? 30 : 0));
+            check(next.millisLeft() == budget.seconds * 1000 - (strict ? 603 : 0));
+        }
+
+        // Expiry while Android approval is pending or during another manual review.
+        UsbBudget small = UsbBudget.parse(TARGET, "1", "1", clock::get);
+        UsbProxy.Connector never = (socket, pin) -> { throw new AssertionError(); };
+        try (UsbProxy first = new UsbProxy(small, never)) {
+            UsbSession<Integer> wait = new UsbSession<>(first, 1, () -> true, clock::get);
+            clock.addAndGet(1000);
+            wait.capabilities(1, true);
+            wait.blocked(1, false);
+            wait.tick();
+            check(first.closed && first.port == 0);
+        }
+        try (UsbProxy expired = new UsbProxy(small.forReview(), never)) {
+            expired.start();
+            check(expired.closed && expired.port == 0);
+        }
+    }
+
     private static void freshSession(byte[] hello) throws Exception {
-        int budget = hello.length + 2;
+        int bytes = 2 * hello.length + 4;
+        AtomicInteger clock = new AtomicInteger(777);
+        UsbBudget budget = new UsbBudget(TARGET, 15, bytes, clock::get);
         try (ServerSocket service = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             service.setSoTimeout(3000);
-            UsbProxy.Connector fixture = (socket, pin) -> socket.connect(service.getLocalSocketAddress(), 2000);
-            try (UsbProxy first = new UsbProxy(TARGET, fixture, 15, budget);
-                 UsbProxy next = new UsbProxy(TARGET, fixture, 15, budget)) {
-                UsbSession<Integer> old = new UsbSession<>(first, 1, () -> true, () -> 0);
+            UsbProxy.Connector fixture = (socket, pin) -> {
+                check(pin.equals(TARGET.destination()));
+                socket.connect(service.getLocalSocketAddress(), 2000);
+            };
+            try (UsbProxy first = new UsbProxy(budget, fixture)) {
+                UsbSession<Integer> old = new UsbSession<>(first, 1, () -> true, clock::get);
                 old.capabilities(1, true);
                 old.blocked(1, false);
                 old.tick();
-                try (Socket pending = open(first)) {
-                    request(pending, valid(first), 200);
-                    old.lost(1);
-                    ended(pending);
-                }
-                check(first.closed && !first.password.equals(next.password));
-                UsbSession<Integer> fresh = new UsbSession<>(next, 2, () -> true, () -> 0);
-                fresh.capabilities(2, true);
-                old.blocked(1, false);
-                old.tick();
-                fresh.tick();
-                check(!fresh.starting() && next.port == 0);
-                fresh.blocked(2, false);
-                fresh.tick();
-                old.lost(1);
-                try (Socket stale = open(next)) {
-                    request(stale, valid(first), 407);
-                    ended(stale);
-                }
-                check(next.remaining == budget);
-                try (Socket client = open(next)) {
-                    request(client, valid(next), 200);
+                try (Socket client = open(first)) {
+                    request(client, valid(first), 200);
                     client.getOutputStream().write(hello);
                     try (Socket peer = service.accept()) {
                         peer.setSoTimeout(3000);
@@ -234,9 +269,48 @@ public class UsbProxyTest {
                         receive(peer, ascii("a"));
                         peer.getOutputStream().write('b');
                         receive(client, ascii("b"));
-                        ended(client);
-                        ended(peer);
-                        check(next.closed && next.trafficLimit && next.remaining == 0);
+                    }
+                    ended(client);
+                }
+                try (Socket pending = open(first)) {
+                    request(pending, valid(first), 200);
+                    old.lost(1);
+                    ended(pending);
+                }
+                check(first.closed);
+                clock.addAndGet(4567);
+                try (UsbProxy next = new UsbProxy(budget.forReview(), fixture)) {
+                    check(!first.password.equals(next.password));
+                    UsbSession<Integer> fresh = new UsbSession<>(next, 2, () -> true, clock::get);
+                    fresh.capabilities(2, true);
+                    old.blocked(1, false);
+                    old.tick();
+                    fresh.tick();
+                    check(!fresh.starting() && next.port == 0);
+                    fresh.blocked(2, false);
+                    fresh.tick();
+                    old.lost(1);
+                    try (Socket stale = open(next)) {
+                        request(stale, valid(first), 407);
+                        ended(stale);
+                    }
+                    check(next.budget.millisLeft() == 10433);
+                    check(next.budget.remaining() == hello.length + 2);
+                    check(next.budget.usage().contains("Отправлено " + (hello.length + 1) + " байт\nПолучено 1 байт"));
+                    try (Socket client = open(next)) {
+                        request(client, valid(next), 200);
+                        client.getOutputStream().write(hello);
+                        try (Socket peer = service.accept()) {
+                            peer.setSoTimeout(3000);
+                            receive(peer, hello);
+                            client.getOutputStream().write('a');
+                            receive(peer, ascii("a"));
+                            peer.getOutputStream().write('b');
+                            receive(client, ascii("b"));
+                            ended(client);
+                            ended(peer);
+                            check(next.closed && next.trafficLimit && budget.remaining() == 0);
+                        }
                     }
                 }
             }
@@ -244,6 +318,7 @@ public class UsbProxyTest {
     }
 
     public static void main(String[] args) throws Exception {
+        limits();
         waitForMobile();
         mobileLoss(hello(HOST));
         freshSession(hello(HOST));
@@ -265,7 +340,7 @@ public class UsbProxyTest {
                 socket.connect(service.getLocalSocketAddress(), 2000);
             };
             String password;
-            try (UsbProxy proxy = new UsbProxy(TARGET, connector, 15, 65536)) {
+            try (UsbProxy proxy = proxy(connector, 15, 65536)) {
                 proxy.start();
                 password = proxy.password;
                 check(password.matches("[A-Za-z0-9_-]{43}"));
@@ -306,14 +381,14 @@ public class UsbProxyTest {
                         receive(peer, up);
                         peer.getOutputStream().write(down);
                         receive(client, down);
-                        check(proxy.remaining == 65536 - good.length - up.length - down.length);
+                        check(proxy.budget.remaining() == 65536 - good.length - up.length - down.length);
                         proxy.close();
                         ended(peer);
                         ended(client);
                     }
                 }
             }
-            try (UsbProxy proxy = new UsbProxy(TARGET, connector, 15, good.length + 1)) {
+            try (UsbProxy proxy = proxy(connector, 15, good.length + 1)) {
                 check(!proxy.password.equals(password));
                 proxy.start();
                 try (Socket client = open(proxy)) {
@@ -328,14 +403,14 @@ public class UsbProxyTest {
                     }
                 }
             }
-            try (UsbProxy proxy = new UsbProxy(TARGET, connector, 1, 8192)) {
+            try (UsbProxy proxy = proxy(connector, 1, 8192)) {
                 proxy.start();
                 try (Socket client = open(proxy)) {
                     ended(client);
                     check(proxy.closed);
                 }
             }
-            try (UsbProxy proxy = new UsbProxy(TARGET, (socket, pin) -> {
+            try (UsbProxy proxy = proxy((socket, pin) -> {
                 throw new IOException("No mobile network");
             }, 10, 8192)) {
                 proxy.start();
