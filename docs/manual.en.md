@@ -155,6 +155,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
 
+**After 3.2.0, from source.** Before updating a closed profile, [preview database changes](doctor.md#plan-an-upgrade-of-a-stopped-database) with `doctor --migration-plan --data ./work`. Add `--rehearse-in ./private` to try the upgrade on a temporary unencrypted copy. Use an existing private directory outside the profile.
+
 **After 3.2.0, from source.** After updating the source, [check the launcher](guide.md#start-from-source-after-an-update) with `./Start.command --version` on Mac, `./run.sh --version` on Linux or `Start.bat --version` on Windows. The launcher checks imports and versions locally before deciding whether pip is needed. A normal first start may [upgrade the database](storage.md#workbench-database-backups). Keep a backup.
 
 **After 3.2.0, from source.** To [stop Desktop](guide.md#stop-a-running-desktop-on-macos-and-linux) on macOS or Linux, use `./run.sh --quit` with the same data folder. A normal `SIGTERM` also requests cleanup during an active session. Wait for the process to exit before reopening that profile.

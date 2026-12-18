@@ -574,6 +574,9 @@ def parser(*, lookup=False):
                                 'Ничего не удаляет.',
                                 'Count leftovers of interrupted writes or restores in the --data folder. '
                                 'Removes nothing.'))
+    parser.add_argument('--migration-plan', action='store_true', default=argparse.SUPPRESS,
+                        help=tr('Отдельно проверить закрытую базу --data. Для пробы на копии добавьте --rehearse-in ПАПКА.',
+                                'Inspect a stopped --data profile only. Add --rehearse-in FOLDER to upgrade a copy.'))
     parser.add_argument('--explain', metavar='CODE', action='append', default=argparse.SUPPRESS,
                         help=tr('Объяснить один код ошибки без запуска проверок.',
                                 'Explain one error code without running checks.'))
@@ -593,7 +596,13 @@ def main(argv=None):
             return _explain(None, '--json' in argv)
         codes = getattr(args, 'explain', ())
         return _explain(codes[0] if not extra and len(codes) == 1 else None, args.as_json)
+    if '--migration-plan' in argv:
+        # Do not run installation checks, the disk write probe or socket probes.
+        from . import migration_plan
+        return migration_plan.run(argv)
     args = command.parse_args(argv)
+    if getattr(args, 'migration_plan', False):
+        command.error(tr('Укажите --migration-plan полностью.', 'Spell out --migration-plan in full.'))
     # Keep old abbreviations such as --api-p without letting a new prefix
     # silently authorize the only outbound operation.
     if args.check_internet and '--check-internet' not in argv:

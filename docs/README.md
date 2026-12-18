@@ -24,6 +24,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |
 | Check an exported profile against current rules | [Review the saved file in Desktop](vpn-policy.md#recheck-an-existing-personal-profile) |
+| Before upgrading a database | [Review schema changes](doctor.md#plan-an-upgrade-of-a-stopped-database) · [Try the migration on a disposable copy](doctor.md#try-the-migration-on-a-disposable-copy) |
 | After an update | [Start from source](guide.md#start-from-source-after-an-update) · [Check a transferred vault](workspace-transfer.md#check-the-restored-personal-vault) · [Identify the client release](device-bundle.md#compare-selected-bundles-in-desktop) |
 | Review a saved search or outage | [Per-queue results](target-health.md#explain-a-saved-https-queue) · [Time to read a group](api-results-performance.md#polling-recovery-for-several-jobs) · [Replay a HAR series offline](owner-fetch.md#replay-a-whole-series-offline) |
 | Keep one mobile data limit | [Choose USB time and traffic limits](personal-vpn-android.md#mobile-proxy-over-usb) |

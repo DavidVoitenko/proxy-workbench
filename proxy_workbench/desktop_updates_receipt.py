@@ -11,24 +11,13 @@ import secrets
 from . import desktop, desktop_updates_macos, desktop_updates_windows
 from . import update_preflight as check, vpn_distribution, workspace_records as records
 from .branding import PRODUCT_VERSION
+from . import desktop_artifacts
 
-DIRECTORY = '.desktop-install'
+DIRECTORY = desktop_artifacts.INSTALL_DIRECTORY
+PENDING = desktop_artifacts.FIRST_LAUNCH
+pending = desktop_artifacts.first_launch_pending
 FILE = 'last.json'
-PENDING = 'first-launch'
 _DIGEST = re.compile('[0-9a-f]{64}')
-
-
-def pending(data):
-    """Old receipts remain advisory. A failed lookup is not evidence of absence."""
-    try:
-        folder = data / DIRECTORY
-        vpn_distribution._safe(folder.lstat(), directory=True, private=False)
-        (folder / PENDING).lstat()
-    except FileNotFoundError:
-        return False
-    except (OSError, ValueError):
-        return True
-    return True
 
 
 def prepare(data):

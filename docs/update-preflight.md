@@ -417,6 +417,12 @@ Desktop requires the signed package description inside the encrypted point to ma
 
 Tests stopped a local recovery process during database writing and after the final rename. They used simulated platform signatures and installer handoffs. No installer ran and no image was mounted.
 
+Before first opening an existing local database with a different version
+of the application, you can separately [review the schema changes and try
+the upgrade on a copy](doctor.md#plan-an-upgrade-of-a-stopped-database).
+This command requires a stopped workspace. Complete any pending installer
+handoff first.
+
 ## Preview a local candidate
 
 Use `proxy-workbench update-preflight` or the equivalent module command below.

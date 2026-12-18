@@ -11,6 +11,73 @@ python -m proxy_workbench doctor --data ./data
 
 The Windows console build accepts `proxy-workbench-cli.exe doctor`. The command does not start the desktop app. It runs locally by default and reports each problem with a short action. Exit code 0 means all requested checks passed, 1 means at least one check failed, and 2 means invalid command syntax.
 
+## Plan an upgrade of a stopped database
+
+**After 3.2.0, from source.** Before running the new application on your
+usual data folder, close Desktop, API servers and background writers.
+Use a trusted copy of the new code and name the existing local profile
+explicitly. A source checkout normally uses its own `data/`, even if
+you change `HOME`. A portable copy accepts only its own data directory.
+
+```sh
+python -m proxy_workbench doctor --migration-plan --data ./work --json
+```
+
+The command reads the closed database in immutable mode. It takes the
+existing workspace locks for the duration of the check. It creates no
+locks, directories, database journals or port listeners. It does not run
+the other Doctor checks. Omit `--json` for a short text report.
+
+| Result | Next step |
+| --- | --- |
+| `current` | There are no migration steps for this build. No trial copy is made, even when requested. |
+| `upgrade` | Review `schema`, `expected`, `steps` and `space`. Expect a fresh backup on the first real upgrade. The boundary step repeats the existing version. A rebuild may need space for a second database. |
+| `newer_database` | Use a compatible build. If you need older data, [recover a verified backup](storage.md#recover-the-last-good-database-backup) into another directory. |
+| `instance_running`, `pending_wal_changes`, `pending_changes` or `source_changed` | Finish open work and close the writers. Preserve all journals. Check the original profile again once it is stopped. |
+| `pending_update` | Follow [the interrupted installation procedure](update-preflight.md#first-launch-after-an-interrupted-installation). |
+| `database_missing` or `folder_missing` | Check the profile path. This command never initializes a new profile. |
+| `backup_refused` | Resolve the [sensitive data warning](storage.md#workbench-database-backups) before trying to copy the profile. |
+| `insufficient_space` or `scratch_full` | Review `space` or `trial_space` and free space on the affected volume. Estimates use the initial SQLite space checks. Other writers, temporary files and storage quotas can change the outcome. |
+
+`last_good` describes the first local backup that passed verification in
+newest-first order. A null result means no usable backup was found.
+`skipped_backups` counts rejected candidates seen during selection.
+The report omits file names, paths, account details and row contents.
+Run [backup verification](storage.md#verify-every-local-database-backup)
+separately for a complete inventory.
+
+### Try the migration on a disposable copy
+
+Choose an existing private local directory outside the data folder.
+On macOS and Linux use a directory owned by your account with mode 0700.
+On Windows use a private directory on a fixed drive with an owner-only
+or equivalent protected ACL. Keep the directory out of cloud sync.
+
+```sh
+python -m proxy_workbench doctor --migration-plan --data ./work --rehearse-in ./private --json
+```
+
+This option writes a temporary **unencrypted** copy of the scan database
+and its pre-migration backup inside that directory. Workbench checks the
+copy, runs the same migration code as startup, checks its backup, final
+schema, SQLite integrity and foreign keys, then removes the trial files.
+If the process is killed, keep any remaining `.pwb-migration-*` directory
+private. It can contain addresses, schedules and measurements.
+
+For a transition from schemas 18, 19 or 20 to 21, `trial.content_tables`
+counts tables where all original fields and rows matched. The migration
+journal is excluded because it records new steps. Earlier upgrades can
+change the layout or consolidate rows. For those, `trial.identity_tables`
+lists the tables checked for preservation of the original keys.
+The trial excludes the separate personal vault, OS keyring, device settings
+and installation of the program itself. Keep your own backups.
+
+Exit 0 means the requested check passed, 1 means it was blocked and 2
+means invalid arguments. Require a non-null `trial` with
+`backup_verified: true` to confirm that a migration was rehearsed. A plan
+by itself is a preview. Neither mode approves installation or changes the
+source profile.
+
 ## Optional direct internet check
 
 Only run this command if you want to contact Google directly. Spell out

@@ -28,6 +28,8 @@ UPDATE_MANIFEST_ENV = 'PROXY_WORKBENCH_UPDATE_MANIFEST'
 # tests/test_desktop_signing.py fails when the two disagree.
 FALLBACK_SCHEMA_VERSION = 21
 UPDATE_STATE_NAME = 'update-state.json'
+INSTALL_DIRECTORY = '.desktop-install'
+FIRST_LAUNCH = 'first-launch'
 
 
 class UpdateError(DesktopError):
@@ -46,6 +48,21 @@ def _update_fields(items):
     if len(fields) != len(items):
         raise UpdateError('Duplicate key in update metadata.')
     return fields
+
+
+def first_launch_pending(data):
+    """Old receipts remain advisory. A failed lookup is not evidence of absence."""
+    try:
+        folder = data / INSTALL_DIRECTORY
+        from .corporate_bundle import _real_directory
+        if not _real_directory(folder.lstat()):
+            return True
+        (folder / FIRST_LAUNCH).lstat()
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        return True
+    return True
 
 
 def compare_versions(left, right):

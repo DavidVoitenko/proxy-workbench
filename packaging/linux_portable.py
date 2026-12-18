@@ -440,7 +440,14 @@ def main(argv):
             if verify:
                 print(json.dumps(dict(result, dependencies='metadata checked')))
                 return 0
-        env = portable_environment(root)
+        if argv[:1] == ['doctor'] and '--migration-plan' in argv:
+            # portable_arguments already pinned the required --data argument.
+            # The normal environment builder creates and probes the profile.
+            env = dict(os.environ, PYTHONPATH=str(root), PYTHONNOUSERSITE='1',
+                       PYTHONSAFEPATH='1', PYTHONDONTWRITEBYTECODE='1',
+                       PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring')
+        else:
+            env = portable_environment(root)
         os.execve(sys.executable, [sys.executable, '-m', 'proxy_workbench', *argv], env)
     except (OSError, ValueError, RecursionError) as exc:
         print(f'Linux portable launch refused: {exc}', file=sys.stderr)

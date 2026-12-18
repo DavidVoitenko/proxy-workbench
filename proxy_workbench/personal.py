@@ -22,6 +22,7 @@ import threading
 import time
 import unicodedata
 
+from . import paths as storage_paths
 from . import db, file_vault, personal_history, proxytool as engine, secrets as vaults
 
 
@@ -31,7 +32,7 @@ CHECK_RATE = 10
 CHECK_SLOT_TIMEOUT = 15
 MAX_INPUT = 2 * 1024 * 1024
 PREVIEW_SECONDS = 120
-PRIVATE_DB = 'personal.sqlite3'
+PRIVATE_DB = storage_paths.PRIVATE_DB
 APP_ID = 0x50575052
 _FOUR_FIELDS = re.compile(r'(\[[^\]]+\]|[^:@/\s]+):([0-9]{1,5}):([^:@]+):(.+)')
 
