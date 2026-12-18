@@ -29,16 +29,23 @@ class ClientMatrixTests(unittest.TestCase):
         self.assertIn(f'https://github.com/MetaCubeX/mihomo/releases/download/{core.version}/{core.archive}', fetch)
         self.assertIn(f'https://github.com/SagerNet/sing-box/releases/download/v{ci.SING_VERSION}/'
                       f'sing-box-{ci.SING_VERSION}-darwin-arm64.tar.gz', fetch)
-        self.assertIn('always() && steps.clients.outcome != \'success\'', run)
+        self.assertIn("always() && (steps.clients.outcome != 'success' || steps.client_exchange.outcome != 'success')", run)
         for required in ('env -i ', '/usr/bin/sandbox-exec', '(deny network*)', '-IB packaging/ci_clients.py',
                          '--mihomo-archive', '--sing-box-archive', 'run: exit 1'):
             self.assertIn(required, run)
         self.assertNotIn('curl ', run)
+        offline, exchange = run.split('        id: client_exchange\n')
+        self.assertIn('(deny network*)', offline)
+        self.assertNotIn('--confirm-loopback', offline)
+        self.assertIn('--confirm-loopback-only', exchange)
+        self.assertIn("steps.client_exchange.outcome != 'success'", exchange)
+        for flag in ('--sing-box-archive', '--mihomo-archive', 'env -i '):
+            self.assertIn(flag, exchange)
 
     def test_the_selected_methods_exist(self):
         self.assertEqual([name.split('.')[1] for name in ci.REQUIRED], ['test_proof227', 'test_kit239', 'test_kit240'])
         loader = unittest.TestLoader()
-        for name in ci.REQUIRED:
+        for name in ci.REQUIRED + ci.LOOPBACK_REQUIRED:
             test, = loader.loadTestsFromName(name)
             self.assertEqual(test.id(), name)
         self.assertFalse(loader.errors)

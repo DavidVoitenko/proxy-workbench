@@ -162,8 +162,17 @@ jobs:
             "$(command -v python)" -IB packaging/ci_clients.py \
             --mihomo-archive "$RUNNER_TEMP/mihomo.gz" --sing-box-archive "$RUNNER_TEMP/sing-box.tar.gz"
 
-      - name: Require a successful CLI run
-        if: ${{ always() && steps.clients.outcome != 'success' }}
+      - name: Exchange test data on loopback before and after changing a bundle
+        id: client_exchange
+        shell: bash
+        run: |
+          umask 077
+          env -i PATH=/usr/bin:/bin TMPDIR="$RUNNER_TEMP" \
+            "$(command -v python)" -IB packaging/ci_clients.py --confirm-loopback-only \
+            --mihomo-archive "$RUNNER_TEMP/mihomo.gz" --sing-box-archive "$RUNNER_TEMP/sing-box.tar.gz"
+
+      - name: Require successful CLI checks and local exchanges
+        if: ${{ always() && (steps.clients.outcome != 'success' || steps.client_exchange.outcome != 'success') }}
         run: exit 1
 
   accessibility:

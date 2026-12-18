@@ -84,8 +84,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--mihomo-archive', type=Path, required=True)
     parser.add_argument('--sing-box-archive', type=Path, required=True)
-    parser.add_argument('--confirm-loopback-check', action='store_true',
-                        help='also start isolated local pairs and require exchanges before and after a batch update')
+    local = parser.add_mutually_exclusive_group()
+    local.add_argument('--confirm-loopback-check', action='store_true',
+                       help='also start isolated local pairs and require exchanges before and after a batch update')
+    local.add_argument('--confirm-loopback-only', action='store_true',
+                       help='run the local exchanges separately after the sandboxed offline checks')
     args = parser.parse_args()
     target = dist._target()
     if target not in SING:
@@ -107,9 +110,12 @@ def main():
         # The decorators read the pins at import time. CLI children start in the checkout.
         with patch.dict(os.environ, env, clear=True), patch.object(tempfile, 'tempdir', str(home)):
             os.chdir(ROOT)
-            required = REQUIRED + LOOPBACK_REQUIRED if args.confirm_loopback_check else REQUIRED
+            required = LOOPBACK_REQUIRED if args.confirm_loopback_only else REQUIRED
+            if args.confirm_loopback_check:
+                required += LOOPBACK_REQUIRED
             require_checks(unittest.defaultTestLoader.loadTestsFromNames(required), required)
-    suffix = ' (offline and loopback)' if args.confirm_loopback_check else ''
+    suffix = ' (offline and loopback)' if args.confirm_loopback_check else (
+        ' (loopback only)' if args.confirm_loopback_only else '')
     print(f'Passed on {target}: Mihomo {mihomo.version} server × '
           f'Mihomo {mihomo.version} and sing-box {SING_VERSION}{suffix}')
 
