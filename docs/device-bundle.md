@@ -667,6 +667,58 @@ their SHA-256 values, the original client releases and the digest of
 An older folder alone cannot establish what you originally approved.
 Never derive a trusted digest from the folder you are about to check.
 
+### Compare selected bundles in Desktop
+
+Before sharing a private copy, open **Advanced mode → Mobile & Clients →
+Check device bundles before or after copying**. Repeat the check on the
+receiving computer with the same trusted manifest digests, the current server
+policy and the intended client's own executable. You can leave VPN setup off.
+
+1. Select the **current** server requirements JSON from the server owner.
+   Enter its SHA-256 obtained separately. This fingerprint covers the exact
+   policy bytes, including line endings. Desktop cannot verify the running
+   server or the freshness of this policy.
+2. Select `sing-box`, `mihomo` (Clash) or `hiddify-core`. Enter the exact
+   `X.Y.Z` release and SHA-256 for the same trusted, unpacked client binary,
+   select that executable and enter the owner's approved minimum. The
+   browser hashes the binary locally without running it. The release is
+   your declaration. If you lack an independent fingerprint or release,
+   use [file verification](#verify-the-files-before-handoff) alone.
+3. In **Bundle 1**, select `bundle.json`, the original `server.json` and
+   every profile in one file picker. Enter the manifest SHA-256 saved
+   separately at export. Use **Add bundle** for each additional set.
+   Select up to 16 bundles and 16 profiles in total, up to 20 MiB combined.
+   Limits per file are 32 KiB for a manifest, 4 KiB for server requirements,
+   8 MiB for a profile and 256 MiB for the separately selected executable.
+4. Confirm permission. Allow checks of profiles with credentials separately
+   if applicable. Choose **Verify and preview**. Changing the selection
+   clears the result and requires fresh consent. Use **Close and clear**
+   to discard inputs.
+
+Read each numbered result. A missing, extra, malformed or changed file
+blocks the entire affected set. Recover the original files from trusted
+storage. Other sets keep their own results. **SHA-256 ≠** beside the
+server versions means the verified saved and current policy bytes differ.
+Review the change even when both server releases show the same number.
+A server downgrade blocks the version comparison.
+
+**Profiles within version limits** counts only profiles of the chosen core
+in intact selections. The effective minimum is the highest of the saved
+release, the profile format floor, today's server minimum and the owner's
+minimum. A missing server minimum or a release above a verified ceiling
+leaves the version unverified. For example, with a server minimum of
+`1.13.5`, sing-box `1.13.5` can meet a saved `1.13.5` profile's limits
+while falling short of another profile saved for `1.14.0`.
+
+The browser sends the selected bundle and policy bytes to the local
+Desktop session for in-memory checks. No paths or client binaries are
+sent. Desktop rereads the selection before showing the result. It cannot
+inspect unselected files, directory permissions, links or subsequent edits.
+Use the CLI below to verify the whole private directory. A version match
+does not prove actual client acceptance, device import, connectivity or
+permission to use a profile. For a required matrix, server probe, exchange
+or reissue, run the [full recheck](#recheck-with-the-installed-server-core).
+
 ### Verify the files before handoff
 
 If you have the private folder and its separately saved digest, add

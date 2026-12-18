@@ -800,6 +800,10 @@ def _saved_manifest(folder, digest, remaining):
         raw = _read(folder / 'bundle.json', _MAX_MANIFEST)
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
+    return _manifest_bytes(raw, digest, remaining)
+
+
+def _manifest_bytes(raw, digest, remaining):
     manifest = _Manifest(raw, *_approved_profiles(raw, digest.lower()))
     if len(manifest.profiles) > remaining:
         raise VpnError('too_many_profiles')
@@ -808,6 +812,10 @@ def _saved_manifest(folder, digest, remaining):
 
 def _saved_snapshot(folder, snapshot_hash):
     _, saved, snapshot, _ = _server_requirements(folder / 'server.json')
+    return _verified_snapshot(saved, snapshot, snapshot_hash)
+
+
+def _verified_snapshot(saved, snapshot, snapshot_hash):
     if hashlib.sha256(saved).hexdigest() != snapshot_hash:
         raise VpnError('snapshot_mismatch')
     return snapshot
@@ -818,6 +826,11 @@ def _selection_order(selection, allowed):
 
 
 def _saved_profile(folder, target, approval, snapshot, confirm_credentials, selection, seen):
+    return _verified_profile(lambda name: _read(folder / name), target, approval, snapshot, confirm_credentials,
+                             selection, seen)
+
+
+def _verified_profile(read, target, approval, snapshot, confirm_credentials, selection, seen):
     kind, version = target
     previous, expected = approval
     if snapshot is not None:
@@ -825,7 +838,7 @@ def _saved_profile(folder, target, approval, snapshot, confirm_credentials, sele
         old_limit = snapshot['minClientVer'].get(program)
         if not old_limit or previous < device_bundle_check.release(old_limit):
             raise VpnError('invalid_manifest')
-    data = _read(folder / _filename(*target))
+    data = read(_filename(*target))
     if hashlib.sha256(data).hexdigest() != expected:
         raise VpnError('profile_mismatch')
     pool, _, policy = _profile(data, 'links' if kind == 'hiddify' else kind)
@@ -893,11 +906,17 @@ def _file_rows(row, folder, manifest, before, confirm_credentials):
     _, files, unexpected = before
     if 'bundle.json' not in files or _read(folder / 'bundle.json', _MAX_MANIFEST) != manifest.raw:
         raise VpnError('changed_file')
+    _inspect_files(row, files, unexpected, manifest, confirm_credentials,
+                   lambda digest: _saved_snapshot(folder, digest), lambda *args: _saved_profile(folder, *args))
+
+
+def _inspect_files(row, files, unexpected, manifest, confirm_credentials, load_snapshot, load_profile):
+    """Share the offline file verdicts with Desktop's in-memory selection."""
     snapshot = None
     try:
         if 'server.json' not in files:
             raise VpnError('missing_file')
-        snapshot = _saved_snapshot(folder, manifest.snapshot_hash)
+        snapshot = load_snapshot(manifest.snapshot_hash)
         row['snapshot'] = 'ok'
     except _BUNDLE_ERRORS as exc:
         row['snapshot'] = exc.code if isinstance(exc, VpnError) else 'invalid_server_requirements'
@@ -912,13 +931,14 @@ def _file_rows(row, folder, manifest, before, confirm_credentials):
         try:
             if _filename(*target) not in files:
                 raise VpnError('missing_file')
-            _saved_profile(folder, target, approval, snapshot, confirm_credentials, manifest.selection, seen)
+            load_profile(target, approval, snapshot, confirm_credentials, manifest.selection, seen)
         except _BUNDLE_ERRORS as exc:
             status = exc.code if isinstance(exc, VpnError) else 'invalid_profile'
             if code == 'ok':
                 code = status
         row['clients'].append(dict(client=kind, version=version, code=status))
     row.update(ok=code == 'ok', code=code)
+    return snapshot
 
 
 def _verify_files(args):
