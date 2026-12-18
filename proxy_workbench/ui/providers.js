@@ -18,7 +18,8 @@
     preview_expired: 'provider.theListChangedOrThePreview',
   };
   const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller', decodo:'Decodo',
-    iproyal:'IPRoyal Datacenter', iproyalresi:'IPRoyal Residential', oxylabs:'Oxylabs'};
+    iproyal:'IPRoyal Datacenter', iproyalresi:'IPRoyal Residential', oxylabs:'Oxylabs',
+    websharededicated:'Webshare Dedicated'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
   const validDeadline = at => Number.isFinite(at) && at > 0 && at <= 253402300799;
   function errorText(code, source, retryAt) {
@@ -29,7 +30,7 @@
     }
     if (source === 'oxylabs' && code === 'provider_key') return uiLabel('provider.oxyKey');
     if (source === 'iproyalresi' && code === 'provider_empty') return uiLabel('provider.iproyalResiEmpty');
-    if (code === 'provider_reduced' && ['proxyseller','decodo','iproyalresi','oxylabs'].includes(source)) {
+    if (code === 'provider_reduced' && ['proxyseller','decodo','iproyalresi','oxylabs','websharededicated'].includes(source)) {
       return uiLabel('provider.reviewChanges');
     }
     if (code === 'provider_rate' && validDeadline(retryAt)) {
@@ -1688,7 +1689,8 @@
     const residential = source === 'iproyalresi';
     const local = source === 'iproyal';
     const oxy = source === 'oxylabs';
-    const guard = uiLabel(local ? 'provider.iproyalGuard' : oxy ? 'provider.oxyGuard' :
+    const dedicated = source === 'websharededicated';
+    const guard = uiLabel(dedicated ? 'provider.dedicatedGuard' : local ? 'provider.iproyalGuard' : oxy ? 'provider.oxyGuard' :
       'provider.syncReplacesOrRemovesProviderManaged');
     const exportFile = protocol => 'private-imports/iproyal-' + protocol + '.txt';
     function counts(plan) {
@@ -1863,9 +1865,19 @@
       const secret = (source === 'proxycheap' || login) ? input.cloneNode() : null;
       const notice = {proxycheap:'provider.cheapHint', proxyseller:'provider.sellerHint',
         decodo:'provider.decodoHint', iproyal:'provider.iproyalHint', iproyalresi:'provider.iproyalResiHint',
-        oxylabs:'provider.oxyHint', webshare:'provider.readTheDirectProxyListFrom'};
+        oxylabs:'provider.oxyHint', websharededicated:'provider.dedicatedHint', webshare:'provider.readTheDirectProxyListFrom'};
       area.append(hint(uiLabel(notice[source])), title);
       const extraInputs = {};
+      if (dedicated) {
+        input.maxLength = 1025;
+        const field = input.cloneNode();
+        field.inputMode = 'numeric';
+        field.pattern = '[1-9][0-9]{0,18}';
+        field.maxLength = 20;
+        field.addEventListener('input', invalidate);
+        extraInputs.plan_id = field;
+        area.append(label(uiLabel('provider.dedicatedPlan'), field));
+      }
       if (oxy) {
         // Leave room for overflow so a long paste cannot silently become a
         // different valid UUID, login or password before server validation.
@@ -1909,7 +1921,7 @@
       area.append(button(uiLabel('provider.previewList'), () => {
           if (!input.reportValidity() || (protocol && !protocol.reportValidity()) || (login && !login.reportValidity()) ||
               (secret && !secret.reportValidity()) || Object.values(extraInputs).some(field => !field.reportValidity())) return;
-          const fields = local ? {protocol:input.value} : oxy ? {api_username:input.value} : {key:input.value.trim()};
+          const fields = local ? {protocol:input.value} : oxy ? {api_username:input.value} : {key:dedicated ? input.value : input.value.trim()};
           for (const [key, field] of Object.entries(extraInputs)) {
             fields[key] = field.value;
             field.value = '';
