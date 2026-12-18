@@ -33,20 +33,21 @@ at the same time.
    checks the exact bundle identifier, signing team, entitlement and
    Gatekeeper decision before requesting launch. Opening the window does
    not start a VPN connection.
-4. Enter the full DNS name and your EAP username. The remote identifier
-   is the same DNS name. Select **Save VPN** and verify the replacement
-   details if an earlier profile exists. Review the system permission
-   request. macOS stores the server and username. The app manages only
-   its own configuration. VPN On Demand stays off.
+4. Choose **New connection**. Enter a name, the full DNS name of the
+   server and your EAP username. The remote identifier is the same DNS
+   name. Choose **Save to list**, then **Apply to macOS**. Check the
+   server and username before approving the system permission request.
+   macOS stores one configuration for this app. VPN On Demand stays off.
+   See [switching connections](#switching-connections) for an existing VPN.
 5. Select **Connect**, check the displayed server and enter the EAP
    password in the secure field. Leave the [optional retry](#retry-once-after-sleep-or-network-loss)
    unchecked for a single manual attempt. The app passes the password to
    NetworkExtension. It never writes the password to a file, command line,
    log or Workbench database. Only the system status **Connected** indicates
    an established session. A pending request does not prove connectivity.
-6. Use **Refresh** to reload the saved values. Choose **Disconnect** to
-   stop the VPN. Ordinary routing can resume. To forget the profile, wait
-   for disconnection and select **Remove**. Quitting the window leaves
+6. Use **Refresh** to reload the list and display the installed VPN.
+   Choose **Disconnect** to stop the VPN. Ordinary routing can resume.
+   Quitting the window leaves
    the system connection alone. Use System Settings → VPN if the app is
    unavailable or the system configuration changed outside the app.
 
@@ -55,6 +56,35 @@ enabled and does not request a local network exception. Actual routes,
 DNS handling and operating system exceptions need to be tested on the
 target computer. A change to the saved account or connection state
 invalidates a pending approval. Refresh before trying again.
+
+## Switching connections
+
+Wait for **Disconnected**. If the app is waiting to retry, choose
+**Cancel retry** first. With an older installation, select **Installed
+VPN**, give the existing account a name and choose **Save to list** before
+applying another account. You can still connect to the installed VPN
+without adding it to the list.
+
+Select a saved name to inspect its server and username. The **System VPN**
+section shows what macOS currently has installed. **Apply to macOS**
+asks you to confirm the replacement and clears any previous retry permission.
+After the switch, use **Connect** and enter a fresh password. Selecting
+or applying a connection never starts it.
+
+- **Forget** removes the selected local entry and leaves the system VPN
+  in place. To change an entry, forget it and add the corrected details.
+- **Remove from macOS** removes the installed configuration and leaves
+  the local list in place. To remove both copies, use both commands.
+- Use up to 64 distinct server and username pairs. Give each a unique
+  name regardless of case, using 1–48 letters, digits, single interior
+  spaces or the punctuation marks <code>.-_()</code>. Include a letter or digit.
+
+The app saves names, servers and usernames in a local, unencrypted file
+at `~/Library/Application Support/org.proxyworkbench.app.PersonalVPN/profiles-v1.plist`.
+Keep passwords out of all three fields. The app checks the file before
+writing or switching. If the list is unreadable, restore a known good
+copy or move the file aside while the app is closed. Opening the app
+again with an empty list preserves the installed system VPN.
 
 ## Retry once after sleep or network loss
 
@@ -129,7 +159,9 @@ unverified, rejected or incomplete build private.
 The local build ran the ARM64 preflight and checked both ARM64 and x86_64
 slices with lipo. [Offline Swift tests](../native/personal-vpn/OfflineTests.swift)
 created real IKEv2 protocol objects and exercised an in-memory implementation
-of the preferences and connection operations. Simulated sleep, wake, path
+of the preferences and connection operations. A temporary local list covered
+saving and forgetting entries, duplicate and malformed data, preservation
+of an older account and switching with an outstanding retry. Simulated sleep, wake, path
 changes and disconnect errors covered the one-retry limit, cancellation
 during a preference read and refusal after profile changes. The live path
 monitor and system notifications still need a provisioned Mac test.

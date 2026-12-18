@@ -25,6 +25,41 @@ Each selected access gets a GET request. The checker allows eight concurrent che
 
 When checking several providers manually, the desk alternates between them if one provider could occupy every slot. As long as another provider can start, it gets a turn before the first fills the last slot. Checks keep their selection order within each provider. Results appear in their original rows as they finish. [Provider limits](provider-limits.md) still apply.
 
+### Check through a personal HTTPS proxy
+
+Use **Sources → My proxies → Check through a personal HTTPS proxy**
+to test one authorized HTTP proxy without a login through your private
+HTTPS proxy. A free endpoint still needs its operator's permission.
+Use this option only for your own HTTPS service. The two operators
+can see the next destination. The service sees the exit's address.
+
+1. Import both entries into the same store. The first needs HTTPS
+   and a login. The second needs HTTP, a separate public IPv4 address
+   and no login, provider management or traffic cap. It can be unchecked.
+2. Check **only the first entry** against your service, for example
+   `https://status.example.org/ready`. Its latest result must be a
+   successful check of that HTTPS origin less than 15 minutes ago.
+3. Choose the first entry under **Connect through**. Select the second
+   entry and verify your hostname. The check sends one HEAD request
+   to `/` on port 443. It requires valid HTTPS and a 2xx response.
+   Redirects are not followed. The route result stays separate from
+   each proxy's saved status.
+4. To use the same route from an application, select **After a successful
+   check, keep a password-protected local port open for this service**
+   before confirming. Use the displayed loopback address, username
+   `workbench` and the one-time display of the local password. Use HTTP
+   CONNECT or SOCKS5 with remote DNS for the exact service name. Stop
+   the route in My proxies when finished. Reopen it for a new password.
+
+Only the first proxy receives its upstream credentials. A failed first
+connection stops the attempt without a direct connection to the second
+proxy or service. Unfinished checks do not mark the second proxy dead.
+Access and provider traffic accounting apply to the first entry. Stop
+the port before editing or checking either entry separately. This choice
+is local to this panel. It does not change other checks or schedules.
+Do not include the second entry in independent checks if it must never
+see your direct address.
+
 ### When one IP family is unreachable
 
 For a personal check or a connection through the personal port, Workbench can use the first IPv4 and IPv6 addresses from one lookup of your proxy host. If the first family is unavailable or has no route **before TCP connects**, the other can be tried once within the same time limit. A blocked first address stops the attempt. A blocked alternative is never used. A timeout, connection refusal, TLS error or failed login does not switch families. Explicitly pinned addresses keep their original selection.

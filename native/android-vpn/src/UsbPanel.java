@@ -35,6 +35,8 @@ final class UsbPanel {
         networks = activity.getSystemService(ConnectivityManager.class);
     }
 
+    boolean isOpen() { return dialog != null; }
+
     void stop() {
         main.removeCallbacksAndMessages(null);
         if (proxy != null) proxy.close();

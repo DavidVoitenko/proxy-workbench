@@ -1,4 +1,4 @@
-"""Select and pin a standalone Workbench backup without opening the live database."""
+"""Check and pin standalone Workbench backups without opening the live database."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -68,7 +68,8 @@ def _pair(artifact):
     companion = db.manifest_path(artifact)
     for path in (artifact, companion):
         info = path.lstat()
-        if stat.S_ISLNK(info.st_mode) or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1):
+        if (stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1)):
             raise _Rejected('linked_file')
         if not stat.S_ISREG(info.st_mode):
             raise _Rejected('missing_file')
@@ -100,13 +101,15 @@ def _pair(artifact):
     return manifest, hashlib.sha256(raw).hexdigest()
 
 
-def select(directory, *, before=None):
-    """Inspect local pairs in manifest time order, with deterministic ties."""
-    directory = Path(directory)
-    if directory.is_symlink() or directory.resolve() != directory:
-        raise ValueError('linked backup directory')
-    if not directory.exists():
-        return None, []
+def inspect_pairs(directory, *, before=None, first_only=False):
+    """Check local pairs newest first, breaking timestamp ties by filename."""
+    try:
+        directory = corporate_bundle.local_path(directory)
+        info = directory.lstat()
+    except FileNotFoundError:
+        return [], []
+    if not corporate_bundle._real_directory(info):
+        raise ValueError('invalid backup directory')
     # An unreadable manifest has no trustworthy timestamp. Account for such
     # entries separately, including orphaned standard .bak files.
     names = set()
@@ -115,7 +118,7 @@ def select(directory, *, before=None):
             names.add(item.name[:-len(db.MANIFEST_SUFFIX)])
         elif item.name.endswith('.bak'):
             names.add(item.name)
-    candidates, skipped = [], []
+    candidates, skipped, verified = [], [], []
     for name in sorted(names):
         if (name in ('', '.', '..') or not name.isprintable() or contains_credential(name)):
             skipped.append(dict(name=None, reason='unsafe_name'))
@@ -146,9 +149,18 @@ def select(directory, *, before=None):
         except (sqlite3.Error, ValueError, RecursionError, OverflowError):
             reason = 'invalid_database'
         if reason is None:
-            return candidate, skipped
-        skipped.append(dict(name=Path(candidate.path).name, reason=reason))
-    return None, skipped
+            verified.append(candidate)
+            if first_only:
+                break
+        else:
+            skipped.append(dict(name=Path(candidate.path).name, reason=reason))
+    return verified, skipped
+
+
+def select(directory, *, before=None):
+    """Stop deep verification at the first usable backup during recovery."""
+    verified, skipped = inspect_pairs(directory, before=before, first_only=True)
+    return (verified[0] if verified else None), skipped
 
 
 def destination_parent(target):

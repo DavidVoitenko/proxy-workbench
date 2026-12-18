@@ -102,7 +102,7 @@
       /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(row.proxy);
   }
 
-  function showFollow(results, report, address, openMatch, checkJob, recoverSingle) {
+  function showFollow(results, report, address, openMatch, checkJob, recoverSingle, selectJob) {
     const sync = report.last_sync == null ? '—' : utc(report.last_sync);
     results.append(node('p', '', label('followBudget', {...report, sync})),
       node('p', '', label('followCounts', report.counts)), hint('followNote'));
@@ -122,6 +122,7 @@
       }
       if (!address) {
         const actions = node('td');
+        selectJob?.(actions, row);
         if (row.webshare_state && row.webshare_state !== 'completed') {
           jobActions(actions, row.webshare_state, row.code, checkJob);
           if (row.webshare_state === 'unknown' && row.single_plan_id) recoverSingle(actions, row);
@@ -234,6 +235,67 @@
     }
   }
 
+  function batchMessage(error) {
+    switch (error) {
+      case 'provider_rate': return 'pause';
+      case 'sync_required': return 'matchSync';
+      case 'account_changed': case 'account_unavailable': case 'missing_context':
+      case 'incomplete_inventory': case 'ambiguous_address': return 'reason.' + error;
+      case 'provider_denied': case 'vault_unavailable': return 'account';
+      case 'submission_unknown': return 'queueUnknown';
+      case 'submission_failed': return 'queueFailed';
+      case 'submission_pending': case 'preview_timeout': case 'provider_unavailable': return 'batchPending';
+      default: return error ? 'batchConflict' : 'batchLost';
+    }
+  }
+
+  function batchControls(results, report, run, read, render, batch) {
+    if (report.source !== 'webshare') return;
+    const picks = new Map();
+    for (const row of report.rows) {
+      if (!row.webshare_state || ['unknown', 'failed'].includes(row.webshare_state) ||
+          ['account_changed', 'account_unavailable', 'missing_context'].includes(row.reason)) continue;
+      const pick = input('checkbox');
+      picks.set(row.code, pick);
+      pick.addEventListener('change', update);
+    }
+    if (!picks.size && !batch) return;
+    const summary = node('p');
+    summary.setAttribute('role', 'status');
+    if (batch) summary.textContent = label('batchSummary', {matched:batch.matched, total:batch.rows.length});
+    results.append(summary);
+    const selected = () => [...picks.keys()].filter(code => picks.get(code).checked);
+    const check = button('batchCheck', () => {
+      const codes = selected();
+      if (!results.contains(check) || !codes.length || codes.length > 10 ||
+          !confirm(label('batchConfirm', {codes:codes.join(', ')}))) return;
+      run(async () => {
+        try {
+          const result = await queueRequest({action:'webshare-status-batch', codes, confirm:true});
+          return {result, current:await read()};
+        } catch (error) {
+          return {failure:batchMessage(error?.code)};
+        }
+      }, ({result, current, failure}) => {
+        if (failure) return results.replaceChildren(hint(failure));
+        render(current, null, result);
+      });
+    });
+    function update() {
+      const count = selected().length;
+      check.disabled = count < 1 || count > 10;
+      for (const pick of picks.values()) pick.disabled = !pick.checked && count >= 10;
+    }
+    update();
+    if (picks.size) results.append(hint('batchHint'), check);
+    return (actions, row) => {
+      const result = batch?.rows.find(item => item.code === row.code);
+      if (result) actions.append(hint(result.synced_entry ? 'batchMatched' : batchMessage(result.error)));
+      const pick = picks.get(row.code);
+      if (pick) actions.append(node('label', 'check-label', pick, node('span', '', label('batchPick', row))));
+    };
+  }
+
   function archivePanel(area, status, run) {
     area.append(node('h3', '', label('archive')), hint('archiveHint'));
     run(() => api('/api/personal/provider-replacement', {action:'list-periods'}), ({periods}) => {
@@ -248,10 +310,11 @@
         const {source, period_start, period_end} = periods[select.selectedIndex];
         const archive = {action:'archive', source, period_start, period_end};
         const read = () => api('/api/personal/provider-replacement', archive);
-        function render(report, recovered) {
+        function render(report, recovered, batch) {
           const match = node('div');
           results.replaceChildren();
           if (recovered) results.append(node('p', 'hint', label('recoverSaved', {code:recovered})));
+          const selectJob = batchControls(results, report, run, read, render, batch);
           showFollow(results, report, null, (code, locate) => matchPanel(match, run, archive, code, render, locate),
             request => run(async () => {
               await queueRequest(request);
@@ -260,7 +323,7 @@
               actions.append(node('p', 'mono', label('plan') + ' · ' + row.single_plan_id));
               recover(actions, run, {action:'webshare-recover-single', code:row.code, plan_id:row.single_plan_id},
                 read, render);
-            });
+            }, selectJob);
           results.append(match);
         }
         run(read, render);

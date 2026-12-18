@@ -31,6 +31,9 @@
     input.autocomplete = 'off';
     input.spellcheck = false;
   }
+  const available = node('datalist');
+  available.id = 'region-options-available';
+  country.setAttribute('list', available.id);
   country.placeholder = 'DE';
   country.maxLength = 3;
   key.maxLength = 65; // Never silently truncate a longer pasted value to a valid key.
@@ -47,7 +50,7 @@
   const preview = node('div'), message = node('p', 'hint');
   preview.id = 'region-options-preview';
   message.setAttribute('role', 'status');
-  panel.append(title, node('div', 'accordion-content', hint, form, preview,
+  panel.append(title, node('div', 'accordion-content', hint, form, available, preview,
     node('label', '', fileLabel, file), node('div', 'button-row', clear, show, install, apply, undo), message));
   anchor.after(panel);
 
@@ -56,9 +59,29 @@
     if (value === '') return '—';
     return settingsImportValue(field, 'value', field === 'request_profile' ? value : Number(value));
   }
+  function changes(release) {
+    const revision = release.previous_revision ?? '—';
+    preview.append(node('p', '', local('versions', {revision, next:release.revision})));
+    for (const group of ['added', 'removed', 'changed']) {
+      preview.append(node('p', 'hint', local(group), ' ', release[group].join(', ') || '—'));
+    }
+    const details = node('details', '', node('summary', '', local('differences')));
+    for (const [code, change] of Object.entries(release.changes)) {
+      const list = node('ul');
+      for (const field of fields) {
+        const from = change.before?.[field] ?? '', to = change.after?.[field] ?? '';
+        if (from !== to) list.append(node('li', '', settingsImportField(field), ' · ',
+          display(field, from), ' → ', display(field, to)));
+      }
+      if (change.warning_changed) list.append(node('li', '', local('warningChanged')));
+      if (change.dns_lab_changed) list.append(node('li', '', local('dnsChanged')));
+      details.append(node('strong', '', code), list);
+    }
+    if (Object.keys(release.changes).length) preview.append(details);
+  }
   function render() {
     title.textContent = label('title');
-    hint.textContent = label('hint');
+    hint.textContent = local('trust');
     countryLabel.textContent = label('country');
     keyLabel.textContent = label('key');
     fileLabel.textContent = local('file');
@@ -88,9 +111,10 @@
     const header = node('tr', '', node('th'), node('th', '', label('current')), node('th', '', label('proposed')));
     // Signed messages are still text. Never interpret markup or follow a link.
     preview.append(node('h3', '', heading),
-      node('p', 'hint', release.publisher ? local('publisher') : local('publicKey'),
-        ' ', node('code', '', (release.publisher || review.key).match(/.{1,8}/g).join(' '))));
-    if (release.countries) preview.append(node('p', 'hint', local('countries'), ' ', release.countries.join(', ')));
+      node('p', 'hint', local('publisher'), ' ', node('code', '', release.publisher.match(/.{1,8}/g).join(' '))),
+      node('p', 'hint', local('digest'), ' ', node('code', '', release.digest.match(/.{1,8}/g).join(' '))),
+      node('p', 'hint', local('countries'), ' ', release.countries.join(', ')));
+    if (review.encoded) changes(release);
     preview.append(node('p', 'text-muted-warn', release.warning[lang === 'ru' ? 'ru' : 'en']),
       node('div', 'table-wrap', node('table', '', node('thead', '', header), body)));
   }
@@ -119,7 +143,7 @@
     if (busy) return;
     const selected = country.value.trim().toUpperCase();
     const publicKey = key.value.trim();
-    if (!/^[A-Z]{2}$/.test(selected) || !/^[a-fA-F0-9]{64}$/.test(publicKey)) return invalidate('invalid');
+    if (!/^[A-Z]{2}$/.test(selected) || (publicKey && !/^[a-fA-F0-9]{64}$/.test(publicKey))) return invalidate('invalid');
     const payload = {action, country:selected, public_key:publicKey};
     const before = read();
     const installing = action === 'install';
@@ -128,13 +152,13 @@
       if (!approved || !same(before, approved.before) || approved.release.country !== selected ||
           approved.key !== publicKey || installing !== !!approved.encoded) return invalidate('changed');
       if (installing) {
-        if (!window.confirm(local('confirm', approved.release))) return;
-        payload.package = approved.encoded;
-        payload.digest = approved.release.digest;
+        if (!window.confirm(local('confirm', approved.release) + '\nSHA-256 ' + approved.release.digest)) return;
+        payload.preview_sha256 = approved.release.preview_sha256;
       } else {
         if (!window.confirm(label('confirm', approved.release))) return;
-        payload.revision = approved.release.revision;
       }
+      payload.revision = approved.release.revision;
+      payload.digest = approved.release.digest;
       payload.confirm = true;
     }
     const ticket = ++sequence;
@@ -143,7 +167,7 @@
     if (!approved) review = null;
     render();
     try {
-      if (action === 'preview') {
+      if (action === 'preview' || installing) {
         const source = file.files[0];
         if (!source || !source.size || source.size > 262144) return invalidate('presetLocal.size');
         const bytes = new Uint8Array(await source.arrayBuffer());
@@ -153,6 +177,7 @@
           binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
         }
         payload.package = btoa(binary);
+        if (installing && payload.package !== approved.encoded) return invalidate('changed');
       }
       const release = await api('/api/region-options', payload);
       if (ticket !== sequence) return;
@@ -160,25 +185,32 @@
           publicKey !== key.value.trim()) return invalidate('changed');
       const options = release?.options;
       if (!options || release.country !== selected || !Number.isSafeInteger(release.revision) ||
+          !/^[0-9a-f]{64}$/.test(release.publisher) || !/^[0-9a-f]{64}$/.test(release.digest) ||
+          !Array.isArray(release.countries) || !release.countries.includes(selected) ||
+          (action === 'preview' && !/^[0-9a-f]{64}$/.test(release.preview_sha256)) ||
           release.revision < 1 || !Number.isSafeInteger(release.expires_at) ||
           typeof release.warning?.en !== 'string' || typeof release.warning?.ru !== 'string' ||
           !fields.slice(0, 4).every(field => Number.isSafeInteger(options[field])) ||
           ![...inputs[4].options].some(option => option.value === options.request_profile)) {
         return invalidate('invalid');
       }
+      if (action === 'show' || installing) {
+        available.replaceChildren(...release.countries.map(code => new Option(code, code)));
+      }
       if (!approved) {
         review = {release, before, key:publicKey, encoded:payload.package};
         return;
       }
       const shown = approved.release;
-      if (release.revision !== shown.revision || release.expires_at !== shown.expires_at ||
+      if (release.digest !== shown.digest || release.publisher !== shown.publisher ||
+          release.revision !== shown.revision || release.expires_at !== shown.expires_at ||
           release.warning.en !== shown.warning.en || release.warning.ru !== shown.warning.ru ||
           fields.some(field => options[field] !== shown.options[field])) return invalidate('changed');
       if (installing) {
-        if (release.digest !== shown.digest) return invalidate('changed');
+        if (release.status !== 'installed') return invalidate('changed');
         file.value = '';
         review = {release, before, key:publicKey};
-        notice = 'presetLocal.installed';
+        notice = release.storage_warning ? 'presetLocal.durability' : 'presetLocal.installed';
         return;
       }
       const applied = fields.map(field => String(options[field]));
@@ -192,8 +224,11 @@
       review = null;
       notice = error?.code === 'revision_not_newer' ? 'presetLocal.older' :
         error?.code === 'country_unavailable' ? 'presetLocal.country' :
-        error?.code === 'revision_changed' ? 'changed' :
-        ['not_installed', 'country_unavailable', 'expired', 'not_yet_valid'].includes(error?.code) ? 'missing' : 'invalid';
+        ['publisher_required', 'invalid_publisher'].includes(error?.code) ? 'presetLocal.keyError' :
+        ['revision_changed', 'plan_changed', 'release_digest_mismatch'].includes(error?.code) ? 'changed' :
+        ['expired', 'not_yet_valid'].includes(error?.code) ? 'presetLocal.validity' :
+        ['unsafe_storage', 'storage_error', 'invalid_store'].includes(error?.code) ? 'presetLocal.storage' :
+        error?.code === 'not_installed' ? 'missing' : 'invalid';
     } finally {
       if (ticket === sequence) {
         busy = false;
@@ -214,7 +249,8 @@
     write(before);
     invalidate('undone');
   });
-  for (const input of [country, key]) input.addEventListener('input', () => invalidate());
+  country.addEventListener('input', () => invalidate());
+  key.addEventListener('input', () => { available.replaceChildren(); invalidate(); });
   for (const input of inputs) {
     const edited = () => {
       if (writing || (!review && !busy && !previous)) return;
@@ -225,6 +261,7 @@
     input.addEventListener('change', edited);
   }
   function closePreview() {
+    available.replaceChildren();
     file.value = '';
     key.value = '';
     invalidate();

@@ -189,6 +189,29 @@ recorded requests** in the review form to match requests to addresses.
 Enter the original entries, profiles, dates, limit and external usage. Use
 **Request history** if the form shows a dash because a revision is gone.
 
+### Check selected Webshare jobs in Desktop
+
+1. Refresh the original Webshare connection in **Sources → Providers** and
+   finish any pending list review. Within 15 minutes, open [Request history](#follow-up-in-desktop),
+   choose the Webshare period and click **Check saved list**.
+2. Select 1–10 requests by local code. Manual records have no Webshare job.
+   For an unknown job ID, use [lost reply recovery](#recover-a-standalone-request-in-desktop)
+   separately. Choose **Check selected Webshare jobs** and review the codes.
+   Cancel to stay offline. Confirmation permits only GETs for the selected
+   jobs and their replacement details. Completed jobs use the local log.
+3. Read the match count and the result beside each selected code. The
+   [same checks as the CLI](#check-several-recorded-webshare-jobs) apply.
+   A partial result preserves successful matches. After a pause or lost
+   reply, reopen the history and select unresolved jobs again. A saved
+   `verifying` job needs only the replacement details. Workbench never
+   resumes polling on its own. If the connection changed, verify the
+   original account with Webshare. Never resubmit a request.
+4. For each exact match choose **Find synced entry**. Even if several
+   entries changed together, a provider-confirmed IP and port can identify
+   the new entry. [Check the affected profiles and save the local match](#find-a-single-webshare-change)
+   separately for each request. The batch spends no slots, accepts no
+   entries and makes no changes to plans, proxy lists or routes.
+
 ### Recover a standalone request in Desktop
 
 1. If a [single CLI submission](#submit-one-included-webshare-replacement)
@@ -241,7 +264,7 @@ Enter the original entries, profiles, dates, limit and external usage. Use
    in the last 15 minutes, strictly after both acceptance and the latest sync.
    Use **Select in My proxies** to check it again, then reopen the result.
 
-The suggestion requires one applied, fully downloaded change from the original
+A suggestion without Webshare confirmation requires one applied, fully downloaded change from the original
 inventory. The original access must leave in the same update that brings in
 the new unique IP. A new provider row ID must be unused in the original list.
 A partial list, skipped or invalid rows, conflicting IDs, multiple changes

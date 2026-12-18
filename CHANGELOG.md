@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Check an authorized HTTP proxy through a private HTTPS proxy for a single service, with an optional authenticated local port and no direct fallback.
+- Speed up latency ranking with late ties, reuse saved ProxyBroker JSON reports as filters, verify all local backups and check a subset of downloaded packages offline.
+- Add individual client selections, mixed Android exports from Desktop, editing the saved Android pool and named IKEv2 connections on Mac.
+- Review a signed country update and follow several recorded Webshare requests in Desktop.
 - Speed up private job ranking, merging distinct matches and restoring a partially filled check queue. Show missing checks by service in Desktop and in the batch report.
 - Export a checked mix of private files and pinned subscriptions to Android and check each imported server before starting the VPN.
 - Select a verified backup strictly before a UTC time, preview regional settings by country and optionally download Desktop and signed assets in parallel.

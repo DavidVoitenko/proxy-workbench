@@ -37,7 +37,7 @@ or require the whole bundle to pass an exchange through the
 [running server](#send-a-test-through-the-running-server) or a
 [temporary server](#test-a-local-server-and-client-together). For a mixed
 URI list, the strict matrix can [omit individually approved records](#approve-individual-uri-omissions)
-from every profile.
+from every profile or [keep a different selection for each client](#keep-a-different-selection-for-each-client).
 
 Omit `--table` to receive JSON. The `clients` array contains
 `supported_input_types`, `rejected_records`, `rejected`, `ready` and
@@ -532,6 +532,62 @@ successful preview. Workbench repeats the checks before publishing the
 whole bundle. Keep the JSON report with your review if you need the
 omission history. The saved manifest covers the resulting files. Rechecking
 or reissuing those files does not accept omission arguments.
+
+### Keep a different selection for each client
+
+Suppose a reviewed URI list contains HTTP on line 1, SOCKS5 on line 2
+and SOCKS5H on line 3. The recipient using Clash accepts only HTTP and
+HTTPS. The recipient using sing-box can also use SOCKS5. To keep line 2
+in the sing-box profile, run the strict matrix with a limit for Clash.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.txt --input-format links --output ./devices \
+  --server-requirements ./server.json --with-manifest \
+  --client clash --minimum-client clash 1.19.35 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --client sing-box@1.14.9 --minimum-client sing-box@1.14.9 1.11.0 \
+  --check-client sing-box@1.14.9 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --require-client-matrix --per-client-subsets --client-protocols clash http,https \
+  --confirm-client-check --confirm-owner --table
+```
+
+Use `links` or `base64` input. Each target defaults to `http,https,socks5`.
+You can narrow this list once per target using `--client-protocols TARGET LIST`.
+This is a recipient restriction you supply. Workbench still checks the
+exact resulting profile with the pinned client. The remote DNS marker
+on `socks5h` cannot be preserved by any checked target. Workbench never
+converts it to `socks5`.
+
+The example exits 2 with `omission_approval_required`. Review the proposed
+selection and each `omissions[]` item. Line 2 has reason
+`excluded_by_client_protocols` for Clash. Line 3 has reason
+`remote_dns_marker_not_representable` for both targets. To accept these
+three omissions, append the three arguments printed by the table to the
+same command, using each pair's own `approval_sha256`.
+
+```sh
+--approve-client-omission clash 2 "$CLASH_2" \
+--approve-client-omission clash 3 "$CLASH_3" \
+--approve-client-omission sing-box@1.14.9 3 "$SING_3"
+```
+
+Missing approvals block every client check. Stale, extra and duplicate
+approvals fail with `invalid_omission_approval`. Keep the target labels
+exactly as printed. The shared `--approve-omission` option cannot be mixed
+with this mode. A target with no records left gives `empty_client_subset`.
+If removing logins would make two retained records identical,
+`duplicate_exit` blocks the export.
+Other rendering or validation failures cannot be approved as omissions.
+
+Review each client's `included_records` in source order and `output_records`
+in file order. Both use one-based positions in the original decoded list.
+The example keeps line 1 for Clash and lines 1 and 2 for sing-box.
+Repeat the successful preview with all the same arguments and one
+`--confirm "$CONFIRMATION"`. Every client must pass again before the
+whole folder appears. Give each recipient only their file. Keep the JSON
+report privately for the mapping and omission history. The usual manifest
+and recheck commands cover the exact saved files.
 
 ## Write the reviewed bundle
 

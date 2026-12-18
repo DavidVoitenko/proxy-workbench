@@ -64,7 +64,7 @@ def file_digest(path, stamp):
         return files._digest(stream, stamp[2])
 
 
-def check_directory(folder, names, expected, *, exact, checksums=None):
+def check_directory(folder, names, expected, *, exact, checksums=None, subset_checks=None):
     """Compare every expected local asset before passing any paths to gh."""
     entries = {path.name for path in folder.iterdir()}
     if checksums is not None:
@@ -88,11 +88,23 @@ def check_directory(folder, names, expected, *, exact, checksums=None):
         if digest != expected[name]:
             mismatched.append(name)
         stamps[path] = stamp
+    if subset_checks is not None:
+        for name in sorted(names):
+            status = 'not_checked' if name in missing or name in unsafe else (
+                'failed' if name in mismatched else 'passed')
+            subset_checks[name] = dict(sha256=status, origin='not_checked')
+    error = None
     if missing or extra or mismatched or unsafe:
-        raise DirectoryError(missing, extra, mismatched, unsafe)
+        error = DirectoryError(missing, extra, mismatched, unsafe)
+        # Only the opt-in subset mode can continue on a bad payload hash.
+        # Structural errors and a bad shared index always block the whole run.
+        if subset_checks is None or error.code != 'mismatch' or origin.INDEX in mismatched:
+            raise error
+    if subset_checks is not None and len(names) == 1:
+        raise origin.VerificationError('local_files')
     if exact and inventory(folder, names) != stamps:
         raise origin.VerificationError('changed')
-    return stamps
+    return stamps, error
 
 
 def check_index(digests):
@@ -146,6 +158,11 @@ def download_bundle(path, digest, scratch):
 
 def verify(args, *, report=None):
     saving = args.action == 'save'
+    subset = getattr(args, 'subset', False)
+    if subset and (saving or args.file or args.platform):
+        raise origin.VerificationError('local_files')
+    rows = {} if subset else None
+    failure = None
     checks = dict(release='failed', sha256='not_checked', origin='not_checked')
     if not saving and report is not None:
         report['checks'] = checks
@@ -191,8 +208,15 @@ def verify(args, *, report=None):
     else:
         proof, proof_stamp = read_proof(args.proof, args.proof_sha256, proof, assets | {origin.INDEX})
         checks.update(release='passed', sha256='failed')
-        stamps = check_directory(folder, names, proof['digests'], exact=not args.file, checksums=checksums)
-        checks.update(sha256='passed', origin='failed')
+        if subset:
+            # Discover through the trusted allowlist. The exact scan below also
+            # rejects unknown names, case variants and additions during hashing.
+            names = (assets & {p.name for p in folder.iterdir()}) | {origin.INDEX}
+            if report is not None:
+                report['file_checks'] = rows
+        stamps, failure = check_directory(folder, names, proof['digests'], exact=not args.file,
+                                          checksums=checksums, subset_checks=rows)
+        checks.update(sha256='failed' if failure else 'passed', origin='failed')
 
     with TemporaryDirectory() as temp:
         scratch = Path(temp).absolute()
@@ -200,6 +224,8 @@ def verify(args, *, report=None):
         root.write_bytes(proof['root'].encode('utf-8'))
         bundle = scratch / 'attestation.jsonl'
         for path, stamp in stamps.items():
+            if subset and rows[path.name]['sha256'] != 'passed':
+                continue
             try:
                 files._require_unchanged(path, stamp)
             except files.Refusal:
@@ -210,8 +236,18 @@ def verify(args, *, report=None):
                 if sum(map(len, proof['bundles'].values())) > MAX_PROOF:
                     raise InvalidProof(tr('Файл доказательства слишком велик.', 'Proof too large.'))
             bundle.write_bytes(proof['bundles'][path.name].encode('utf-8'))
-            origin.verify_tagged_bundle(path, bundle, root, repository=origin.REPOSITORY,
-                                        workflow=origin.WORKFLOW, commit=args.commit, tag=args.tag)
+            if subset:
+                rows[path.name]['origin'] = 'failed'
+            try:
+                origin.verify_tagged_bundle(path, bundle, root, repository=origin.REPOSITORY,
+                                            workflow=origin.WORKFLOW, commit=args.commit, tag=args.tag)
+            except origin.VerificationError as error:
+                if not subset or path.name == origin.INDEX or error.code != 'attestation':
+                    raise
+                failure = failure or error
+            else:
+                if subset:
+                    rows[path.name]['origin'] = 'passed'
 
     if saving:
         # Metadata, including the uploader and tag mapping, may have changed.
@@ -241,9 +277,15 @@ def verify(args, *, report=None):
         with args.proof.open('xb') as stream:
             stream.write(raw)
         return hashlib.sha256(raw).hexdigest(), sorted(digests)
+    if failure:
+        checks.update(release='passed', sha256='failed' if isinstance(failure, DirectoryError) else 'passed',
+                      origin='failed')
+        raise failure
     checks.update(dict.fromkeys(checks, 'passed'))
     if report is not None:
         report['digests'] = {name: proof['digests'][name] for name in sorted(names)}
+        if subset:
+            report['complete_release'] = names == proof['digests'].keys()
     return args.proof_sha256, sorted(names)
 
 
@@ -273,6 +315,9 @@ def main(argv=None, *, prog=None):
             'все аттестованные файлы с SHA256SUMS, без updates.json и посторонних файлов',
             'all attested files including SHA256SUMS, excluding updates.json and other extras'))
         if action == 'check':
+            command.add_argument('--subset', action='store_true', help=tr(
+                'проверить все загрузки в DIR по отдельности, нужен SHA256SUMS и хотя бы один файл выпуска',
+                'check each download in DIR, requiring SHA256SUMS and at least one release asset'))
             command.add_argument('--platform', action='append', choices=origin.PLATFORMS, help=tr(
                 'для DIR требовать только указанные комплекты платформ и SHA256SUMS, можно повторять',
                 'for DIR require exactly the selected platform sets and SHA256SUMS, repeat to combine sets'))
@@ -283,7 +328,7 @@ def main(argv=None, *, prog=None):
                 'для --file указать путь к SHA256SUMS (по умолчанию рядом с загрузкой)',
                 'with --file use this path to SHA256SUMS (default: beside the download)'))
         else:
-            command.set_defaults(file=None, platform=None)
+            command.set_defaults(file=None, platform=None, subset=False)
         command.add_argument('--commit', required=True, action=_Once, type=str.lower, help=tr(
             'независимо проверенный коммит (40 шестнадцатеричных цифр)',
             'independently reviewed commit (40 hex digits)'))
@@ -299,6 +344,9 @@ def main(argv=None, *, prog=None):
     if args.action == 'check' and args.checksums and (not args.file or args.checksums.name != origin.INDEX):
         parser.error(tr('Для --checksums укажите путь к SHA256SUMS и используйте --file.',
                         'Use --checksums with --file and a path named SHA256SUMS.'))
+    if args.subset and (args.file or args.platform):
+        parser.error(tr('Для --subset укажите папку без --file или --platform.',
+                        'Use --subset with a directory and without --file or --platform.'))
     if args.platform and (args.file or len(set(args.platform)) != len(args.platform)):
         parser.error(tr('Для --platform укажите папку и разные платформы.',
                         'Use --platform with a directory and distinct platforms.'))
@@ -313,6 +361,8 @@ def main(argv=None, *, prog=None):
                   ok=False, verified_files=[])
     if args.platform:
         report.update(scope='platforms', platforms=sorted(args.platform))
+    if args.subset:
+        report.update(scope='subset', complete_release=False)
     try:
         pin, verified = verify(args, report=report)
         report.update(ok=True, code='verified', tag=args.tag, commit=args.commit, proof_sha256=pin,
@@ -328,6 +378,9 @@ def main(argv=None, *, prog=None):
         elif error.code == 'local_files' and args.file:
             message = tr('Проверьте исходные имена файлов в одной папке и путь к SHA256SUMS.',
                          'Check original filenames in one folder and the path to SHA256SUMS.')
+        elif error.code == 'local_files' and args.subset:
+            message = tr('Нужны SHA256SUMS и хотя бы один файл выпуска, без ссылок и посторонних файлов.',
+                         'Include SHA256SUMS and at least one release asset, with no links or extra files.')
         elif error.code == 'local_files' and args.platform:
             message = tr('Нужны только обычные файлы выбранных платформ и SHA256SUMS, без ссылок.',
                          'Use only regular files for the selected platforms and SHA256SUMS, without links.')
@@ -344,6 +397,10 @@ def main(argv=None, *, prog=None):
         report.update(code='local_files', message=tr(
             'Файл недоступен, повреждён или изменился во время проверки.',
             'File unavailable, malformed or changed during verification.'))
+    if args.subset and ('invalidated' in report['checks'].values() or report['code'] == 'changed'):
+        report['checks'].update(dict.fromkeys(report['checks'], 'invalidated'))
+        for row in report.get('file_checks', {}).values():
+            row.update(sha256='invalidated', origin='invalidated')
     if not args.json and report['offline']:
         labels = dict(release=tr('Данные выпуска', 'Release record'), sha256='SHA-256',
                       origin=tr('Источник GitHub Actions', 'GitHub Actions origin'))
@@ -353,6 +410,14 @@ def main(argv=None, *, prog=None):
         print(origin.REPOSITORY, file=sys.stdout if report['ok'] else sys.stderr)
         for key, status in report['checks'].items():
             print(labels[key], statuses[status], sep=' — ', file=sys.stdout if report['ok'] else sys.stderr)
+        if args.subset:
+            output = sys.stdout if report['ok'] else sys.stderr
+            for name, row in report.get('file_checks', {}).items():
+                print(name, 'SHA-256', statuses[row['sha256']], labels['origin'], statuses[row['origin']],
+                      sep=' | ', file=output)
+            if report['ok'] and not report['complete_release']:
+                print(tr('Проверены только файлы в папке. Выпуск неполный.',
+                         'Only files present in the folder were verified. The release is incomplete.'), file=output)
     if args.json:
         print(json.dumps(report, ensure_ascii='extra_files' in report))
     elif report['ok']:

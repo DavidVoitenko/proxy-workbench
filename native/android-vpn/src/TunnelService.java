@@ -5,6 +5,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -33,6 +34,17 @@ public final class TunnelService extends VpnService {
     static String status = IDLE;
     static int active = -1;
     static boolean usesBackup, usesCellularOnly;
+    // Cover the gap between the permission result and onStartCommand, including recreation.
+    private static String queued;
+    static boolean starting() { return queued != null; }
+
+    static void enqueue(Context context, Intent command) {
+        if (starting()) throw new IllegalStateException();
+        String ticket = java.util.UUID.randomUUID().toString();
+        if (context.startForegroundService(command.putExtra("ticket", ticket)) == null)
+            throw new IllegalStateException();
+        queued = ticket;
+    }
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
@@ -60,10 +72,16 @@ public final class TunnelService extends VpnService {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || !CONNECT.equals(intent.getAction())) {
+            queued = null;
             closeTunnel();
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (queued == null || !queued.equals(intent.getStringExtra("ticket"))) {
+            if (connection == null) stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+        queued = null;
         try {
             if (prepare(this) != null) throw new IllegalStateException();
             getSystemService(NotificationManager.class).createNotificationChannel(
@@ -121,6 +139,7 @@ public final class TunnelService extends VpnService {
 
     @Override public void onRevoke() {
         main.post(() -> {
+            queued = null;
             stopped = "Android отозвал разрешение VPN";
             closeTunnel();
             stopSelf();

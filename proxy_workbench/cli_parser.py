@@ -411,6 +411,9 @@ def parser(*, defaults=True):
     p.add_argument('--to-data', type=Path, default=None,
                    help=tr('backup: папка назначения для восстановления или отката',
                            'backup: target folder for a restore or a rollback'))
+    p.add_argument('--all', dest='verify_all', action='count', default=0,
+                   help=tr('backup verify: проверить все локальные копии без открытия рабочей базы',
+                           'backup verify: check every local backup without opening the live database'))
     p.add_argument('--last-good', action='store_true',
                    help=tr('backup list/verify/preview/restore: найти последнюю исправную местную копию',
                            'backup list/verify/preview/restore: find the newest usable local backup'))
@@ -593,6 +596,15 @@ def _check_arguments(p, argv):
     # is distinguishable from the absence of an override.
     fields = ('timeout', 'workers', 'max_bytes', 'rate', 'request_profile')
     args = p.parse_intermixed_args(argv, argparse.Namespace(**dict.fromkeys(fields)))
+    if args.verify_all:
+        if (args.verify_all != 1 or args.command != 'backup' or args.items != ['verify']
+                or args.last_good or args.before is not None or args.apply or args.to_data is not None
+                or args.confirm_restore is not None or args.protect_history or args.vacuum
+                or args.keep_lock or args.mapping is not None):
+            p.reject(tr('Используйте backup verify --all без параметров восстановления или очистки.',
+                        'Use backup verify --all without restore or cleanup options.'))
+        # Use the standalone recovery path before CLI workspace initialization.
+        args.last_good = True
     if args.before is not None:
         from datetime import datetime, UTC
 

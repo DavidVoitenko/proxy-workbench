@@ -19,9 +19,14 @@ private func statusText(_ status: NEVPNStatus) -> String {
 }
 
 @MainActor final class PersonalApp: NSObject, NSApplicationDelegate {
-    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 460),
+    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 610),
                                   styleMask: [.titled, .closable, .miniaturizable],
                                   backing: .buffered, defer: false)
+    private var list: ProfileList?
+    private let picker = NSPopUpButton()
+    private let name = NSTextField(string: "")
+    private let applyProfile = NSButton()
+    private let forget = NSButton()
     private let host = NSTextField(string: "")
     private let login = NSTextField(string: "")
     private let status = NSTextField(wrappingLabelWithString: "")
@@ -64,7 +69,11 @@ private func statusText(_ status: NEVPNStatus) -> String {
             "Нужен ваш сервер IKEv2 с доверенным сертификатом и входом EAP. Имя сервера должно соответствовать сертификату. Адреса HTTP и SOCKS сюда не подходят."))
         host.placeholderString = "vpn.example.org"
         login.placeholderString = text("Account name", "Имя пользователя")
-        for field in [host, login] {
+        name.placeholderString = text("Home or work", "Дом или работа")
+        picker.autoenablesItems = false
+        picker.target = self
+        picker.action = #selector(choose)
+        for field in [name, host, login] {
             field.isAutomaticTextCompletionEnabled = false
             field.maximumNumberOfLines = 1
         }
@@ -72,7 +81,13 @@ private func statusText(_ status: NEVPNStatus) -> String {
         let loginLabel = text("EAP username", "Имя пользователя EAP")
         host.setAccessibilityLabel(hostLabel)
         login.setAccessibilityLabel(loginLabel)
-        let settings = NSGridView(views: [[NSTextField(labelWithString: hostLabel), host],
+        let listLabel = text("Connection", "Подключение")
+        let nameLabel = text("Name", "Название")
+        picker.setAccessibilityLabel(listLabel)
+        name.setAccessibilityLabel(nameLabel)
+        let settings = NSGridView(views: [[NSTextField(labelWithString: listLabel), picker],
+                                          [NSTextField(labelWithString: nameLabel), name],
+                                          [NSTextField(labelWithString: hostLabel), host],
                                           [NSTextField(labelWithString: loginLabel), login]])
         settings.column(at: 0).xPlacement = .trailing
         settings.column(at: 1).xPlacement = .fill
@@ -80,31 +95,32 @@ private func statusText(_ status: NEVPNStatus) -> String {
         let buttons = NSStackView()
         buttons.orientation = .horizontal
         buttons.spacing = 8
-        func button(_ control: NSButton, _ title: String, _ selector: Selector) {
+        let system = NSStackView()
+        let connection = NSStackView()
+        for row in [system, connection] {
+            row.orientation = .horizontal
+            row.spacing = 8
+        }
+        func button(_ row: NSStackView, _ control: NSButton, _ title: String, _ selector: Selector) {
             control.title = title
             control.bezelStyle = .rounded
             control.action = selector
             control.target = self
-            buttons.addArrangedSubview(control)
+            row.addArrangedSubview(control)
         }
-        button(save, text("Save", "Сохранить"), #selector(saveProfile))
-        button(reload, text("Refresh", "Обновить"), #selector(refresh))
-        button(remove, text("Remove", "Удалить"), #selector(removeProfile))
-        let connection = NSStackView()
-        connection.orientation = .horizontal
-        connection.spacing = 8
-        for (control, title, action) in [(start, text("Connect", "Подключить"), #selector(connect)),
-                                         (stop, text("Disconnect", "Отключить"), #selector(disconnect)),
-                                         (cancelRetry, text("Cancel retry", "Отменить повтор"), #selector(disarm))] {
-            control.title = title
-            control.bezelStyle = .rounded
-            control.target = self
-            control.action = action
-            connection.addArrangedSubview(control)
-        }
+        button(buttons, save, text("Save to list", "Сохранить в список"), #selector(saveProfile))
+        button(buttons, forget, text("Forget", "Забыть"), #selector(forgetProfile))
+        button(buttons, applyProfile, text("Apply to macOS", "Применить в macOS"), #selector(installProfile))
+        button(system, reload, text("Refresh", "Обновить"), #selector(refresh))
+        button(system, remove, text("Remove from macOS", "Удалить из macOS"), #selector(removeProfile))
+        button(connection, start, text("Connect", "Подключить"), #selector(connect))
+        button(connection, stop, text("Disconnect", "Отключить"), #selector(disconnect))
+        button(connection, cancelRetry, text("Cancel retry", "Отменить повтор"), #selector(disarm))
         status.isSelectable = true
         status.maximumNumberOfLines = 4
-        let content = NSStackView(views: [title, info, settings, buttons, status, connection])
+        let installed = NSTextField(labelWithString: text("System VPN", "Системный VPN"))
+        installed.font = .boldSystemFont(ofSize: 14)
+        let content = NSStackView(views: [title, info, settings, buttons, installed, status, connection, system])
         content.orientation = .vertical
         content.alignment = .leading
         content.spacing = 15
@@ -139,7 +155,45 @@ private func statusText(_ status: NEVPNStatus) -> String {
         refresh()
     }
 
-    private func show(_ snapshot: Snapshot?, message: String? = nil, populate: Bool = false) {
+    private var selected: Profile? {
+        let index = picker.indexOfSelectedItem - 2
+        guard let list, list.entries.indices.contains(index) else { return nil }
+        return list.entries[index]
+    }
+
+    private func populateList(_ snapshot: Snapshot, selecting: Profile?) {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        list = folder.flatMap { try? ProfileList(directory: $0.appendingPathComponent(identifier)) }
+        picker.removeAllItems()
+        picker.addItem(withTitle: text("New connection", "Новое подключение"))
+        picker.addItem(withTitle: text("Installed VPN", "Установленный VPN"))
+        picker.item(at: 1)?.isEnabled = snapshot.account != nil
+        let entries = list?.entries ?? []
+        for entry in entries { picker.addItem(withTitle: "• " + entry.name) }
+        if let index = entries.firstIndex(where: { $0.account == (selecting?.account ?? snapshot.account) }) {
+            picker.selectItem(at: index + 2)
+        } else {
+            picker.selectItem(at: snapshot.account == nil ? 0 : 1)
+        }
+        fillFields()
+    }
+
+    private func fillFields() {
+        let account = picker.indexOfSelectedItem == 1 ? current?.account : selected?.account
+        name.stringValue = selected?.name ?? ""
+        host.stringValue = account?.host ?? ""
+        login.stringValue = account?.user ?? ""
+    }
+
+    @objc private func choose() {
+        guard !busy, current?.idle == true else { return }
+        session?.cancelRetry()
+        fillFields()
+        show(current)
+    }
+
+    private func show(_ snapshot: Snapshot?, message: String? = nil, populate: Bool = false,
+                      selecting: Profile? = nil) {
         current = snapshot
         if let message {
             status.stringValue = message
@@ -151,19 +205,27 @@ private func statusText(_ status: NEVPNStatus) -> String {
             status.stringValue = "\(statusText(snapshot.status))\(enabled)\n\(account.host) · \(account.user)"
                 + (session?.retryEnabled == true ? "\n" + retry : "")
         } else {
-            status.stringValue = text("No profile saved by this app.", "У приложения нет сохранённого профиля.")
+            status.stringValue = text("No VPN installed by this app.", "Приложение ещё не установило VPN в macOS.")
         }
-        if populate {
-            host.stringValue = snapshot?.account?.host ?? ""
-            login.stringValue = snapshot?.account?.user ?? ""
+        if populate, let snapshot { populateList(snapshot, selecting: selecting) }
+        if list == nil && snapshot != nil && message == nil {
+            status.stringValue += "\n" + text("Cannot read the local list. Check the file and refresh.",
+                                               "Список недоступен. Проверьте файл и обновите данные.")
         }
         cancelRetry.isHidden = session?.retryEnabled != true
         let idle = snapshot?.idle == true && !busy && session?.waiting != true
-        host.isEnabled = idle
-        login.isEnabled = idle
-        save.isEnabled = idle
+        let editable = idle && list != nil && selected == nil
+        picker.isEnabled = idle && list != nil
+        name.isEnabled = editable
+        host.isEnabled = editable && picker.indexOfSelectedItem == 0
+        login.isEnabled = host.isEnabled
+        save.isEnabled = editable
+        forget.isEnabled = idle && selected != nil
+        applyProfile.isEnabled = idle && selected != nil
+            && (selected?.account != snapshot?.account || snapshot?.enabled != true)
         remove.isEnabled = idle && snapshot?.account != nil
-        start.isEnabled = idle && snapshot?.enabled == true && snapshot?.account != nil && snapshot?.status == .disconnected
+        start.isEnabled = idle && picker.indexOfSelectedItem != 0
+            && (selected == nil || selected?.account == snapshot?.account) && snapshot?.enabled == true && snapshot?.account != nil && snapshot?.status == .disconnected
         stop.isEnabled = !busy && snapshot?.canStop == true
         reload.isEnabled = !busy && session != nil
         if !busy { scheduleRetry() }
@@ -248,7 +310,11 @@ private func statusText(_ status: NEVPNStatus) -> String {
                     snapshot = try await session.refresh(retryTicket: ticket)
                 }
                 busy = false
-                show(snapshot, populate: populate)
+                if case .keep(let profile, _) = action {
+                    show(snapshot, populate: true, selecting: profile)
+                } else {
+                    show(snapshot, populate: populate || snapshot.account != reviewed?.account)
+                }
             } catch {
                 busy = false
                 show(nil, message: text(
@@ -285,16 +351,42 @@ private func statusText(_ status: NEVPNStatus) -> String {
     }
 
     @objc private func saveProfile() {
-        guard let account = try? Account(host: host.stringValue, user: login.stringValue) else {
-            status.stringValue = text("Enter a full DNS name and an ASCII username without spaces.",
-                                      "Укажите полное доменное имя и логин латиницей без пробелов.")
+        guard let list, let account = try? Account(host: host.stringValue, user: login.stringValue),
+              let profile = try? Profile(name: name.stringValue, account: account) else {
+            status.stringValue = text("Enter a name (1–48 letters, digits, spaces or .-_()), a full DNS name and an ASCII username without spaces.",
+                                      "Укажите название (1–48 букв, цифр, пробелов или .-_()), полное доменное имя и логин ASCII без пробелов.")
+            return
+        }
+        guard list.canAdd(profile) else {
+            status.stringValue = text("Use a unique name and account. The list holds up to 64 connections.",
+                                      "Название и учётная запись должны быть уникальными. В списке до 64 подключений.")
+            return
+        }
+        let details = "\(profile.name)\n\(account.host) · \(account.user)\n\n" + text(
+            "Save these details locally without a password. Apply separately to change the system VPN.",
+            "Сведения сохранятся на этом Mac без пароля. Примените запись отдельно для изменения системного VPN.")
+        if ask(text("Save to list", "Сохранить в список"), details) { perform(.keep(profile, list)) }
+    }
+
+    @objc private func forgetProfile() {
+        guard let list, let entry = selected else { return }
+        let details = "\(entry.name)\n\(entry.account.host) · \(entry.account.user)\n\n" + text(
+            "The installed VPN will stay in macOS.", "Установленный VPN останется в macOS.")
+        if ask(text("Forget", "Забыть"), details) { perform(.forget(entry, list), populate: true) }
+    }
+
+    @objc private func installProfile() {
+        guard let list, let entry = selected else { return }
+        if let previous = current?.account, !list.entries.contains(where: { $0.account == previous }) {
+            status.stringValue = text("First select Installed VPN, give it a name and save it to the list.",
+                                      "Сначала выберите «Установленный VPN», дайте ему название и сохраните в список.")
             return
         }
         let previous = current?.account.map { "\($0.host) · \($0.user)\n→ " } ?? ""
-        let details = previous + "\(account.host) · \(account.user)\n\n" + text(
+        let details = previous + "\(entry.name)\n\(entry.account.host) · \(entry.account.user)\n\n" + text(
             "macOS will store the server and username. Choose Connect separately to enter the password.",
             "macOS сохранит сервер и логин. Чтобы ввести пароль, отдельно выберите «Подключить».")
-        if ask(text("Save VPN", "Сохранить VPN"), details) { perform(.save(account), populate: true) }
+        if ask(text("Apply to macOS", "Применить в macOS"), details) { perform(.install(entry, list), populate: true) }
     }
 
     @objc private func connect() {
@@ -330,7 +422,9 @@ private func statusText(_ status: NEVPNStatus) -> String {
 
     @objc private func removeProfile() {
         guard let account = current?.account else { return }
-        if ask(text("Remove saved VPN", "Удалить сохранённый VPN"), "\(account.host) · \(account.user)") {
+        let details = "\(account.host) · \(account.user)\n\n" + text(
+            "Saved list entries will stay on this Mac.", "Записи в списке останутся на этом Mac.")
+        if ask(text("Remove from macOS", "Удалить из macOS"), details) {
             perform(.remove, populate: true)
         }
     }

@@ -122,11 +122,13 @@ class Panel:
         extra = {}
         if args.direct_gets:
             extra.update(subscription=True, fetch_only=result['state'] == 'subscription_preview',
-                         direct_gets=args.direct_gets, check_only=args.serve is None,
+                         direct_gets=args.direct_gets, check_only=args.serve is None and args.android_pool is None,
                          expires_at=result['expires_at'])
             if args.mixed:
                 extra.update(mixed=True)
-            if args.from_check:
+            if args.android_pool is not None:
+                extra.update(pool_rows=result['pool_rows'])
+            elif args.from_check:
                 extra.update(selection='checked_row', selected_check=result['selected_check'])
             if args.resume:
                 extra.update(completed=result.get('completed', []))
@@ -307,7 +309,7 @@ class Panel:
             tun = action == 'tun_preview'
             android = action == 'android_preview'
             mixed = 'sources' in body
-            subscription = action == 'subscription_preview' or (
+            subscription = action == 'subscription_preview' or (android and mixed) or (
                 action in ('resume', 'from_row') and (mixed or 'subscription_host' in body))
             add_subscription = ()
             if mixed:
@@ -386,28 +388,28 @@ class Panel:
                     if (not batch or batch.subscription != subscription or batch.mixed != mixed
                             or body['batch'] != batch.id or not batch.valid(app)):
                         raise VpnError('stale_review')
+                    if android:
+                        passed = {item['row'] for item in batch.rows
+                                  if item['protocol'] == 'trojan' and item['result'] == 'passed'}
+                        if not passed.issuperset(numbers):
+                            raise VpnError('invalid_android_selection' if mixed else 'stale_review')
                     if subscription:
                         if not batch.receipt:
                             raise VpnError('stale_review')
                         if action == 'resume' and row == 0 and batch.interrupted:
                             args.resume = batch.receipt
                             args.resume_after = len(batch.rows)
-                        elif action == 'from_row' and type(row) is int and row:
+                        elif android or (action == 'from_row' and type(row) is int and row):
                             args.from_check = batch.receipt
                         else:
                             raise VpnError('invalid_row')
                     elif batch.add_conf != add_conf:
                         raise VpnError('stale_review')
-                    elif android:
-                        passed = {item['row'] for item in batch.rows
-                                  if item['protocol'] == 'trojan' and item['result'] == 'passed'}
-                        if not passed.issuperset(numbers):
-                            raise VpnError('stale_review')
                     elif action == 'resume':
                         if row or not batch.view(app)['resume']:
                             raise VpnError('stale_review')
                         args.resume_after = len(batch.rows)
-                    elif not any(r['row'] == row and r['result'] == 'passed' for r in batch.rows):
+                    elif not android and not any(r['row'] == row and r['result'] == 'passed' for r in batch.rows):
                         raise VpnError('stale_review')
                     args.panel_source = batch.source
                 result = {}
@@ -431,11 +433,19 @@ class Panel:
                     or generation != review[3] or time.monotonic() >= review[4]):
                 raise VpnError('stale_review')
             args = review[1]
-            if (subscription != bool(args.direct_gets)
-                    or fetching != args.confirm.startswith('ng1.') or getattr(args, 'pending', None)
-                    or subscription and not fetching and (action == 'subscription_check') != (args.serve is None)):
+            if getattr(args, 'pending', None):
                 raise VpnError('invalid_request')
-            if android != (args.android_pool is not None) or (action == 'tun_download') != (args.tun is not None):
+            if args.confirm.startswith('ng1.'):
+                expected = 'subscription_fetch'
+            elif args.android_pool is not None:
+                expected = 'android_download'
+            elif args.tun is not None:
+                expected = 'tun_download'
+            elif args.direct_gets:
+                expected = 'subscription_open' if args.serve else 'subscription_check'
+            else:
+                expected = 'apply'
+            if action != expected:
                 raise VpnError('invalid_request')
             args.confirm_owner = True
             args.confirm_credentials = subscription
@@ -458,8 +468,17 @@ class Panel:
         def cancelled():
             return self._cancelled(app, binding)
 
+        def observe(**event):
+            # Only a new probe spends the mixed check. A cancelled download
+            # before this point can still be reviewed with fresh approvals.
+            if event['state'] == 'claimed':
+                with self.lock:
+                    if self.batch:
+                        self.batch.receipt = None
+                        self.batch.stale = True
+
         try:
-            profile = node_port._execute(args, emit=lambda **event: None, cancelled=cancelled)
+            profile = node_port._execute(args, emit=observe, cancelled=cancelled)
             with self.lock:
                 if cancelled():
                     raise VpnError('stale_review')

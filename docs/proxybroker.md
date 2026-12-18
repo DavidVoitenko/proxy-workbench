@@ -76,7 +76,8 @@ python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner --le
 - With `-f json`, the unpaged array follows the 0.3.2 queue writer. It puts
   each record on its own line with commas between records, leaves a blank
   line in an empty array and stops immediately after `]`. A page still uses
-  the Workbench `items` and `next_cursor` object.
+  the Workbench `items` and `next_cursor` object. You can
+  [reuse the unpaged array as an address filter](#reuse-a-saved-json-report).
 - Omit the option for Workbench JSON including the scheme and timestamps.
   The two formats use the same freshness, owner and filter checks.
 
@@ -105,7 +106,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -119,6 +120,9 @@ and run its unchanged `handle` with Workbench's `outformat`. To also compare
 `--data -` with the original parser and queue loader, place the unmodified
 0.3.2 source distribution at `release.tar.gz` in the test directory. The
 pipe and text report tests verify its SHA-256 before reading those functions.
+The JSON input test checks the digests of `proxybroker/proxy.py` and
+`proxybroker/cli.py`, then reads an array written by the release's
+`Proxy.as_json`, `handle` and `outformat` functions.
 
 ## Keep a shared command prefix
 
@@ -499,11 +503,44 @@ or `<Proxy -- 0.00s [] 192.0.2.2:8080>`. The brackets may contain
 and a space. Levels, log prefixes, login details and trailing text
 reject the entire list. The same address list limits apply.
 
+### Reuse a saved JSON report
+
+Pass a complete ProxyBroker 0.3.2 JSON array or the unpaged output of
+`--legacy-output -f json` as the address list for `find` or `grab`.
+Keep your current Fresh file or private collection as the source.
+
+```sh
+python -m proxy_workbench proxybroker grab --file today.json --legacy-output -f json -o saved.json
+python -m proxy_workbench proxybroker find --file later.json --data saved.json --types HTTPS
+python -m proxy_workbench proxybroker grab --file later.json -i - < saved.json
+```
+
+In collection mode use `-i saved.json`. The same filter works on `run -i`
+and in the script's `find --data`. Both Python imports accept the array
+as a list of dictionaries, inline JSON text or an open stream.
+
+```python
+import json
+from pathlib import Path
+
+records = json.loads(Path("saved.json").read_text(encoding="ascii"))
+await broker.find(data=records, countries=["DE"])
+```
+
+Only the exact host and port select results, across all saved schemes.
+Old location, timing, error rate, protocol and HTTP level fields supply
+no evidence and never enter the new report. An empty array selects nothing.
+Use the original six fields per record (`host`, integer `port`, `geo`,
+`types`, `avg_resp_time`, `error_rate`). Extra fields, malformed records,
+login details or duplicate JSON keys in the input text reject the whole
+report. The same 1,000-entry and 2 MiB text limits apply. For a page,
+pass its decoded `items` list to Python or save a new unpaged array.
+
 ### Select from several local provider lists
 
 Use `--provider` or `--providers` with one or more local `.txt` or
 `.list` paths. You can repeat either option before or after `find` or `grab`.
-These files follow the address rules above. Supply up to 16 regular files,
+Use one text entry per line in these files. Supply up to 16 regular files,
 with at most 2 MiB and 1,000 entries **combined**. One invalid file rejects
 the request. Empty files contribute no addresses.
 

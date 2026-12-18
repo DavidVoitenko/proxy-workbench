@@ -281,28 +281,45 @@ Workbench provides no hosted buckets and uploads nothing.
 
 ## Apply a preset to the scan form
 
-1. Open **Signed regional presets** under the scan parameters in Desktop.
-2. Enter the two-letter country code and the operator's independently
-   obtained Ed25519 public key. Keep the signing key offline.
+### Import a signed regional update in Desktop
+
+Use a local JSON file and obtain the operator's Ed25519 public key separately.
+Keep the signing key offline. No CLI, mirror connection or system update is
+needed. Desktop never starts a check during import.
+
+1. Open **Signed regional presets** under the scan parameters. Enter the
+   two-letter country code you want to keep. If the new release omits it,
+   installation stops. Review a different country explicitly to switch.
+2. Enter the verified public key, or leave the key field empty if
+   `region-publisher.pub` is already in the Desktop data folder.
+   This optional file contains the 64 hexadecimal characters of the regional
+   public key, with an optional final newline. Use a regular local file.
+   When present, it must be valid and any manually entered key must match.
+   Desktop checks it again at confirmation. The regional key is independent
+   of the application update key.
 3. Select the local signed JSON file (up to 256 KiB) and choose **Review
-   signed file**. Desktop passes the file contents to the local app for
-   verification. Compare the displayed SHA-256 fingerprint of the raw
-   32-byte public key with the publisher's independently supplied fingerprint.
-   The key identifies the publisher. Schema 1 has no publisher name.
-   To use an already installed package, leave the file selection empty
-   and choose **Preview preset**. This view displays the public key itself.
-4. Read the operator's warning and expiry date.
-   Compare the current and proposed timeout, request rate, worker count,
-   response byte limit and request profile. The warning appears in Russian
-   for the Russian interface and in English for other interface languages.
-5. For a new file, check the list of countries and choose **Install package**.
-   Confirm only if the entire release should replace the previous one.
-   Desktop verifies the signature, validity period and reviewed file digest
-   again before installation. Only countries in the new release remain
-   available. Installation leaves the form unchanged.
+   signed file**. Only the contents go to the local app. Verify the publisher
+   fingerprint (SHA-256 of the raw 32-byte key) and the file SHA-256 against
+   the operator's announcement. To review the installed release instead,
+   leave the file selection empty and choose **Preview preset**.
+4. Check the installed and incoming revisions, expiry, and the added,
+   removed and changed countries. Open **Compare settings by country**
+   for differences from the installed catalog. Changes to warnings and
+   DNS Lab references are flagged. DNS approval remains separate.
+   Read the selected country's warning and compare the proposed timeout,
+   request rate, worker count, response byte limit and request profile with
+   the current form. The warning appears in Russian for the Russian
+   interface and in English for other interface languages.
+5. Choose **Install package** and confirm the exact revision and digest only
+   if you approve replacing the entire catalog. Cancel to keep the previous
+   release. Desktop rechecks the file, signature, dates, selected country
+   and installed catalog. A changed file or intervening installation needs
+   a new review. The revision must be strictly newer, even after expiry.
+   The selected country stays in the panel and the country suggestions now
+   reflect the installed package. No country preference is written to disk.
 6. Choose **Apply to form** and confirm the country and revision. The app
-   reopens the signed release and checks the reviewed values again. If the
-   release or any of the five fields changed, preview again.
+   reopens the signed release and checks its digest and reviewed values.
+   If the release or any of the five fields changed, preview again.
 
 The change affects only the current form. The target list, country filter,
 connection timeout and system network settings stay unchanged. Save the

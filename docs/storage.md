@@ -41,6 +41,36 @@ credentials can still be copied. These files can contain private addresses
 and notes. Review them before sharing. The check cannot recognize every
 secret in free text or arbitrary binary data.
 
+### Verify every local database backup
+
+**Source checkout.** Close Workbench and point `--data` at the workspace
+that contains `backups`. You can use a read-only copy of the workspace
+even if the live database is missing or damaged.
+
+```sh
+python -m proxy_workbench backup verify --all --data ./work --json
+```
+
+Omit `--json` for a readable list. The command applies the recovery checks
+below to every local pair, including older copies. It checks each
+`*.manifest.json` against its adjacent file and reports orphaned `.bak`
+files too. It never opens the live database or creates a workspace, lock,
+SQLite journal or restore target. Use a direct local path without links.
+
+- `checked` counts all entries, including incomplete pairs.
+- `verified` lists usable copies by descending manifest time, with ties
+  resolved by filename. Identical copies are verified independently.
+  `duplicate_of` names the first verified file with the same SHA-256.
+- `skipped` gives a reason for each rejected pair. Unsafe names are hidden.
+- `selected` identifies the newest usable copy or is `null` if none passed.
+
+Exit status **0** means at least one copy was found and all passed. Status
+**2** means a pair failed, the directory was unavailable or no backups
+were found. A failed audit can still identify a usable copy. Review the
+reasons before starting a separate recovery preview. Use `--all` on its
+own with `backup verify`. For a time limit, use `--last-good --before`
+as described below.
+
 ### Recover the last good database backup
 
 **Source checkout.** If the newest technical backup is damaged, close other

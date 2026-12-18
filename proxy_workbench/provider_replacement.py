@@ -677,6 +677,7 @@ def _reconcile(data, request, revision, *, suggested=False, entries=None):
         now = time.time()
         decision, context = _submission(conn, source, code)
         review = decision['review']
+        job = _webshare_job(conn, review)
         change = receipt = None
         position = {}
         if suggested:
@@ -688,8 +689,19 @@ def _reconcile(data, request, revision, *, suggested=False, entries=None):
                 change = conn.execute('SELECT * FROM provider_replacement_change WHERE review=?', (review,)).fetchone()
                 if receipt and change and receipt['entry_key'] != change['entry_key']:
                     change = None  # The operator independently matched another entry.
-            _require(change or receipt, 'no_suggestion')
-            key = (receipt or change)['entry_key']
+            if change or receipt:
+                key = (receipt or change)['entry_key']
+            else:
+                # A multi-row refresh cannot produce a single-change suggestion.
+                # Only an exact provider-confirmed pair can identify its entry.
+                _require(job and job['state'] == 'completed', 'no_suggestion')
+                from . import provider_replacement_webshare
+                endpoints, _ = provider_replacement_webshare._batch_entries(conn)
+                endpoint = job['new_endpoint']
+                _require(endpoint in endpoints, 'no_suggestion')
+                _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE review<>? AND new_endpoint=?',
+                                          (review, endpoint)).fetchone(), 'ambiguous_address')
+                key = _digest(endpoints[endpoint])
             if entries is not None:
                 # The private list stays in Desktop. Return only a one-based
                 # position, never a provider, access or profile identifier.
@@ -702,7 +714,6 @@ def _reconcile(data, request, revision, *, suggested=False, entries=None):
         entry = request['replacement']
         new, summary, inventory = _candidate(conn, source, entry, decision, context, now,
                                              change=change, matched=bool(receipt))
-        job = _webshare_job(conn, review)
         if job:
             _require(job['state'] == 'completed', 'submission_unconfirmed')
             endpoint = next(personal._records(conn, access_ids=[entry['id']]))['proxy']
@@ -793,7 +804,7 @@ def desktop(data: Path, payload):
         _require(type(payload) is dict, 'invalid_request')
         action = payload.get('action')
         if action in ('queue-save', 'queue-open', 'queue-estimate', 'queue-prepare', 'queue-submit',
-                      'webshare-status', 'webshare-recover', 'webshare-recover-single'):
+                      'webshare-status', 'webshare-status-batch', 'webshare-recover', 'webshare-recover-single'):
             from . import provider_replacement_webshare
             return provider_replacement_webshare.desktop_queue(data, payload)
         if action == 'list-periods':

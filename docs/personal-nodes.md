@@ -699,16 +699,17 @@ own nodes, subscriptions and one HTTPS service you operate.
    in Gateway** beside that row in Gateway or Results. Approve both steps
    again. **Fetch again and open checked port** rechecks only that row.
    Follow the [application setup steps](#check-nodes-in-desktop) to use
-   the temporary loopback port.
+   the temporary loopback port. For passed Trojan rows you can also
+   [download an Android pool](#export-a-checked-mix-of-files-and-subscriptions-in-desktop).
 
 Keep the same files, order, digests, target, core, network and local
 policy. Re-enter the inputs after a reload. Each approval lasts up to
 one minute within the original five-minute window. If a download is
 cancelled before the next probe, review again with fresh approvals.
 Completed rows remain available. The first new probe consumes the shared
-opportunity to continue or open a port. A live port monitors every
-input file, even one contributing only duplicates. Desktop does no
-background refresh and offers no profile export for this mode.
+opportunity to continue, open a port or export the Android pool. A live
+port monitors every input file, even one contributing only duplicates.
+Desktop does no background refresh. Split TUN export requires local node files.
 
 After opening the selected row, verify the HTTPS response of your
 approved service through the port. An HTTP CONNECT acknowledgement can
@@ -1001,6 +1002,31 @@ files, target and a new private output folder. Follow the
 The file contains plaintext credentials for a device VPN. It carries
 no per-service restrictions. Reordering the rows requires a new preview.
 
+### Export a checked mix of files and subscriptions in Desktop
+
+1. Run the [mixed check](#mix-files-and-subscriptions-in-desktop) in
+   **Gateway → Personal nodes**. Keep the same sources, pins and target.
+   Choose **Android pool** and enter the combined numbers of passed
+   Trojan rows in import order, for example `2,1`. You can also choose
+   passed rows from an interrupted check.
+2. Choose **Review Android pool**. Verify the order, numbered files,
+   subscription hosts, SHA-256 values, service and direct GET count.
+   Approve **Fetch lists for review** (**Fetch list for review** for
+   one subscription). Each publisher sees your IP. This step checks
+   the response digests and compatibility without contacting nodes.
+3. Verify the selected rows, source locations and duplicates. Approve
+   another direct GET per subscription and the displayed HTTPS checks.
+   Separately confirm that Android can route other destinations and
+   that `pool.txt` will contain readable passwords. Choose **Recheck
+   and download pool.txt**. Desktop reads every source again and checks
+   the selected nodes in order. All must pass before the requesting
+   tab receives the file.
+
+The first new node probe consumes the original check even if the export
+fails. Both approvals and the download must fit within the original
+five-minute window. Keep the file private, [import it on your device](personal-vpn-android.md)
+and delete the transfer copy.
+
 ### Export a checked mix of files and subscriptions from the CLI
 
 Complete the [mixed CLI check](#mix-files-and-subscriptions-in-the-cli)
@@ -1139,6 +1165,11 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [mixed Android export tests](../tests/test_pool239.py) use loopback
+Chrome with simulated downloads from publishers, core and node probes.
+They verify the downloaded file, approval boundaries, tampering, replay
+and refusal. They do not run an Android device.
 
 The [mixed Desktop tests](../tests/test_mixpanel236.py) cover both source
 orders, separate approvals, changes between downloads, interrupted

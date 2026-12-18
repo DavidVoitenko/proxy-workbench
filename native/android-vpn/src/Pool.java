@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -17,10 +18,37 @@ final class Pool {
         "trojan://([A-Za-z0-9_-]{12,128})@([0-9.]{7,15}):([1-9][0-9]{0,4})\\?([a-z0-9.=&-]{5,300})");
     private static final Pattern DOMAIN = Pattern.compile(
         "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}");
-    final List<Node> nodes = new ArrayList<>();
+    final List<Node> nodes;
     final String text;
 
     enum Check { PASSED, FAILED, ERROR }
+
+    enum Edit { REMOVE, MOVE_FIRST }
+
+    /** Keep the preview and the exact replacement together. Never rebuild links from labels. */
+    final class Change {
+        final Pool result;
+        final String preview;
+
+        Change(int index, Edit action) {
+            require(action != null && index >= 0 && index < nodes.size() && nodes.size() > 1);
+            require(action != Edit.MOVE_FIRST || index != 0);
+            String[] links = text.split("\n");
+            List<String> kept = new ArrayList<>();
+            if (action == Edit.MOVE_FIRST) kept.add(links[index]);
+            for (int i = 0; i < links.length; i++) if (i != index) kept.add(links[i]);
+            result = new Pool(String.join("\n", kept) + (text.endsWith("\n") ? "\n" : ""));
+
+            StringBuilder summary = new StringBuilder(action == Edit.REMOVE
+                ? "Исключить из пула на телефоне вместе с паролем"
+                : "Сделать первым при выборе сервера");
+            summary.append("\n№").append(index + 1).append("  ").append(nodes.get(index).label());
+            summary.append("\n\nНовый порядок");
+            for (int i = 0; i < result.nodes.size(); i++)
+                summary.append("\n").append(i + 1).append(". ").append(result.nodes.get(i).label());
+            preview = summary.toString();
+        }
+    }
 
     /** One ordered, foreground-only pass. Results never grant backup or connection consent. */
     static final class Checks {
@@ -153,6 +181,7 @@ final class Pool {
         String body = text.endsWith("\n") ? text.substring(0, text.length() - 1) : text;
         String[] lines = body.split("\n", -1);
         require(lines.length <= 8);
+        List<Node> parsed = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (String line : lines) {
             Matcher m = LINK.matcher(line);
@@ -170,7 +199,8 @@ final class Pool {
             require(validDomain(sni));
             Node node = new Node(m, sni);
             require(seen.add(node.ip + ":" + node.port));
-            nodes.add(node);
+            parsed.add(node);
         }
+        nodes = Collections.unmodifiableList(parsed);
     }
 }

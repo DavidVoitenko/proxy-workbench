@@ -158,10 +158,93 @@ import NetworkExtension
         }
     }
 
+    @MainActor static func profiles(_ a: Account, _ b: Account, directory: URL) async throws -> ProfileList {
+        let home = try Profile(name: "Дом 1", account: a)
+        let work = try Profile(name: "Work", account: b)
+        for invalid in ["", " ", "--", "x\n", " x", "a  b", "x\u{202e}y", "x\u{034f}", "x/y", String(repeating: "a", count: 49)] {
+            precondition((try? Profile(name: invalid, account: a)) == nil)
+        }
+        let store = MemoryVPN()
+        let session = PersonalSession(store)
+        let legacy = Snapshot(account: a, enabled: true, status: .disconnected)
+        store.state = legacy
+        let empty = try ProfileList(directory: directory)
+        _ = try await session.apply(.keep(work, empty), reviewed: legacy)
+        let one = try ProfileList(directory: directory)
+        precondition(one.entries == [work] && store.calls.isEmpty)
+        do {
+            _ = try await session.apply(.install(work, one), reviewed: legacy)
+            fatalError("overwrote a legacy account")
+        } catch VPNProblem.changed {}
+        do {
+            try one.update(Profile(name: "work", account: a), remove: false)
+            fatalError("duplicate name")
+        } catch VPNProblem.invalidInput {}
+        do {
+            try one.update(Profile(name: "Other", account: b), remove: false)
+            fatalError("duplicate account")
+        } catch VPNProblem.invalidInput {}
+        _ = try await session.apply(.keep(home, one), reviewed: legacy)
+        let both = try ProfileList(directory: directory)
+        precondition(both.entries == [work, home])
+        do {
+            _ = try await session.apply(.forget(work, one), reviewed: legacy)
+            fatalError("stale list")
+        } catch VPNProblem.changed {}
+        for status in [NEVPNStatus.connected, .connecting, .disconnecting, .reasserting, .invalid] {
+            store.state = Snapshot(account: a, enabled: true, status: status)
+            for operation in [Operation.install(work, both), .forget(home, both), .remove] {
+                do {
+                    _ = try await session.apply(operation, reviewed: store.state)
+                    fatalError("unsafe state")
+                } catch VPNProblem.busy {}
+            }
+        }
+        do {
+            _ = try await session.apply(.install(work, both), reviewed: legacy)
+            fatalError("stale system profile")
+        } catch VPNProblem.changed {}
+        precondition(store.calls.isEmpty)
+        store.state = legacy
+        _ = try await session.apply(.connect, reviewed: legacy, password: "offline-only", retryOnce: true)
+        store.state = Snapshot(account: a, enabled: true, status: .connected)
+        _ = try await session.refresh()
+        store.state = legacy
+        store.reason = NSError(domain: NEVPNConnectionErrorDomain, code: NEVPNConnectionError.overslept.rawValue)
+        session.pathChanged(available: true)
+        _ = try await session.refresh()
+        let ticket = session.retryTicket!
+        let installed = try await session.apply(.install(work, both), reviewed: legacy)
+        _ = try await session.refresh(retryTicket: ticket)
+        precondition(installed.account == b && !session.retryEnabled && store.calls == ["connect", "install"])
+        _ = try await session.apply(.forget(work, both), reviewed: installed)
+        let final = try ProfileList(directory: directory)
+        precondition(final.entries == [home] && store.state == installed && store.calls == ["connect", "install"])
+        let file = directory.appendingPathComponent("profiles-v1.plist")
+        let raw = try Data(contentsOf: file)
+        let rows = try PropertyListSerialization.propertyList(from: raw, format: nil) as? [[String: String]]
+        precondition(rows == [["name": home.name, "host": a.host, "user": a.user]])
+        for bad in [[["name": "Bad", "host": a.host, "user": a.user, "password": "offline-only"]],
+                    [["name": "Bad", "host": "invalid", "user": a.user]], rows! + rows!] {
+            let bytes = try PropertyListSerialization.data(fromPropertyList: bad, format: .binary, options: 0)
+            try bytes.write(to: file)
+            precondition((try? ProfileList(directory: directory)) == nil)
+            precondition((try? final.update(work, remove: false)) == nil)
+            let unchanged = try Data(contentsOf: file)
+            precondition(unchanged == bytes)
+        }
+        try raw.write(to: file)
+        return final
+    }
+
     @MainActor static func main() async throws {
         let a = try Account(host: "First.Example.test", user: "fixture")
         let b = try Account(host: "other.example.test", user: "second")
         try await retries(a, other: b)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let list = try await profiles(a, b, directory: directory)
+        let install = Operation.install(list.entries[0], list)
         do {
             _ = try Account.read(nil, name: "Other", automatic: false)
             fatalError("foreign name accepted as empty")
@@ -199,7 +282,7 @@ import NetworkExtension
             _ = try await session.apply(.connect, reviewed: empty, password: "offline-only")
             fatalError("unconfigured connect")
         } catch VPNProblem.inactive {}
-        let installed = try await session.apply(.save(a), reviewed: empty)
+        let installed = try await session.apply(install, reviewed: empty)
         precondition(installed.account == a)
         do {
             _ = try await session.apply(.connect, reviewed: installed)
@@ -214,7 +297,7 @@ import NetworkExtension
         store.state = installed
         let connecting = try await session.apply(.connect, reviewed: installed, password: "offline-only")
         precondition(connecting.status == .connecting)
-        for operation in [Operation.save(b), Operation.remove] {
+        for operation in [install, Operation.remove] {
             do {
                 _ = try await session.apply(operation, reviewed: connecting)
                 fatalError("changed active connection")
@@ -225,7 +308,7 @@ import NetworkExtension
         precondition(removed.account == nil && store.calls == ["install", "connect", "stop", "remove"])
         store.substitute = b
         do {
-            _ = try await session.apply(.save(a), reviewed: removed)
+            _ = try await session.apply(install, reviewed: removed)
             fatalError("lost commit")
         } catch VPNProblem.changed {}
         print("PERSONAL_VPN_OFFLINE_OK")

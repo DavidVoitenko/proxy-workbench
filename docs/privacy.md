@@ -16,6 +16,13 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
+When you [check a route through a personal HTTPS proxy](personal.md),
+the first proxy sees your address and the second proxy's IP. The second
+sees the first proxy's address and the destination. Independent checks
+and schedules keep their own routes. A local gateway password is shown
+once. [Saved Mac VPN connections](personal-vpn-macos.md) include names,
+server addresses and login names on this Mac. Passwords are excluded.
+
 A [recorded exchange](owner-fetch.md) contains the approved test response,
 selected headers and a tunnel identifier. Keep the file private even after
 redaction. [Signed invitation guides](device-invite.md) are read locally.

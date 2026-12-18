@@ -30,6 +30,7 @@ from .vpn_conflicts import read_export
 
 _FIELDS = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'}
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
+_REPORT_TYPES = frozenset((*_TYPES, 'SOCKS4', 'CONNECT:80', 'CONNECT:25'))
 _STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
 _COUNTRY = re.compile('[A-Z]{2}')
 _REPORT_LINE = re.compile(
@@ -617,6 +618,43 @@ class _VerifiedAddresses(NamedTuple):
     hints: dict[str, list[set[str]]]
 
 
+def _report_pair(row):
+    """Validate a 0.3.2 Proxy.as_json() record, retaining no old evidence."""
+    if type(row) is not dict or row.keys() != {'host', 'port', 'geo', 'types', 'avg_resp_time', 'error_rate'}:
+        raise BrokerError('invalid_filter')
+    latency, rate = row['avg_resp_time'], row['error_rate']
+    if (type(row['port']) is not int or latency is not None and not _number(latency)
+            or rate is not None and (not _number(rate) or rate > 1)):
+        raise BrokerError('invalid_filter')
+
+    location = row['geo']
+    if type(location) is not dict or location.keys() != {'country', 'region', 'city'}:
+        raise BrokerError('invalid_filter')
+    country, region = location['country'], location['region']
+    if any(type(part) is not dict or part.keys() != {'code', 'name'} for part in (country, region)):
+        raise BrokerError('invalid_filter')
+    for value in (country['code'], country['name'], region['code'], region['name'], location['city']):
+        if value is not None and (type(value) is not str or not 1 <= len(value) <= 256
+                                  or not value.isprintable() or '@' in value or contains_credential(value)):
+            raise BrokerError('invalid_filter')
+    if country['code'] not in (None, '--') and not _COUNTRY.fullmatch(country['code']):
+        raise BrokerError('invalid_filter')
+
+    types = row['types']
+    if type(types) is not list or len(types) > len(_REPORT_TYPES):
+        raise BrokerError('invalid_filter')
+    seen = set()
+    for item in types:
+        if type(item) is not dict or item.keys() != {'type', 'level'}:
+            raise BrokerError('invalid_filter')
+        name, level = item['type'], item['level']
+        if (type(name) is not str or name not in _REPORT_TYPES or name in seen or type(level) is not str
+                or level and (name != 'HTTP' or level not in ('Transparent', 'Anonymous', 'High'))):
+            raise BrokerError('invalid_filter')
+        seen.add(name)
+    return row['host'], row['port']
+
+
 def _addresses(data, *, required=None, verified=False, launch=False):
     """Legacy data only narrows a saved selection. Never treat it as a source."""
     if data is None:
@@ -626,14 +664,27 @@ def _addresses(data, *, required=None, verified=False, launch=False):
     if type(data) is str:
         if len(data) > personal.MAX_INPUT:
             raise BrokerError('invalid_filter')
-        # A scalar is inline text, never a path or a URL to fetch.
-        if data and ':' not in data:
-            raise BrokerError('unsupported_mode')
-        data = data.replace('\r\n', '\n').removesuffix('\n').split('\n', personal.MAX_ROWS) if data else []
+        # A leading bracket can also be a bare IPv6 address.
+        if data.lstrip().startswith('[') and not re.match(r'\[[0-9A-Fa-f:.]+\]:', data):
+            try:
+                if not data.isascii():
+                    raise ValueError
+                data = json.loads(data, object_pairs_hook=unique_fields)
+                if type(data) is not list or data and type(data[0]) is not dict:
+                    raise ValueError
+            except (ValueError, RecursionError):
+                raise BrokerError('invalid_filter') from None
+        else:
+            # A scalar is inline text, never a path or a URL to fetch.
+            if data and ':' not in data:
+                raise BrokerError('unsupported_mode')
+            data = data.replace('\r\n', '\n').removesuffix('\n').split('\n', personal.MAX_ROWS) if data else []
     if type(data) not in (list, tuple, set, frozenset):
         raise BrokerError('unsupported_mode')
     if len(data) > personal.MAX_ROWS:
         raise BrokerError('invalid_filter')
+    if type(data) is list and data and type(data[0]) is dict:
+        data = [_report_pair(row) for row in data]
     addresses = set()
     hints_by_address = {}
     for item in data:
@@ -1050,7 +1101,7 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
     raw, rows = _read_source(file, source, evidence=evidence, require_judge=judges is not None, dnsbl=dnsbl)
     if providers is not None:
         rows = [row for row in rows if _selected(row, providers)]
-    # CLI address lists are plain text. Keep the original set for the cursor.
+    # CLI filters carry no protocol hints. Keep the original set for the cursor.
     selection = (_VerifiedAddresses(addresses, {}) if verified_types and addresses is not None and not typed_addresses
                  else addresses)
     if page_size is None:
@@ -2031,7 +2082,7 @@ def _source_options(command, *, launch=False):
     mode.add_argument('--data', action='store' if launch else 'append',
                       help='Local Workbench directory' + ('' if launch else ' or, with --file, one address list'))
     command.add_argument('-i', '--input-file', action='append', metavar='FILE',
-                         help='Restrict saved results to one local address list, or - for redirected stdin')
+                         help='Filter by a local address list or ProxyBroker JSON report, or - for redirected stdin')
     command.add_argument('--collection', help='Private collection ID from proxybroker scopes')
     command.add_argument('--collection-revision', type=int, help='Approved collection revision')
     command.add_argument('--profile', help='Saved profile ID without revision suffix')

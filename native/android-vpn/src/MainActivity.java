@@ -27,7 +27,8 @@ public final class MainActivity extends Activity {
     private static final int PICK = 1, PREPARE = 2;
     private LinearLayout page;
     private TextView status;
-    private Button connect, stop, replace, forget, usb, check;
+    private Button connect, stop, replace, forget, usb, check, promote, remove;
+    private AlertDialog preview;
     private CheckPanel checks;
     private UsbPanel mobile;
     private RadioGroup options;
@@ -80,6 +81,7 @@ public final class MainActivity extends Activity {
         label("Через выбранный сервер пойдёт IPv4 и IPv6 трафик других приложений. "
             + "Если остановить службу, Android вернётся к обычной сети.", 15);
         options = new RadioGroup(this);
+        options.setSaveFromParentEnabled(false);
         options.setOnCheckedChangeListener((group, id) -> refresh());
         page.addView(options);
         backup = new CheckBox(this);
@@ -96,7 +98,7 @@ public final class MainActivity extends Activity {
         page.addView(cellularOnly);
         checks = new CheckPanel(this);
         check = button("Проверить пул без VPN", () -> {
-            if (vault != null && pending < 0 && TunnelService.active < 0)
+            if (vault != null && idle() && preview == null)
                 checks.open(vault, cellularOnly.isChecked(), index -> options.check(index + 1));
         });
         connect = button("Подключить", this::request);
@@ -104,6 +106,8 @@ public final class MainActivity extends Activity {
             new Intent(this, TunnelService.class).setAction(TunnelService.STOP)));
         label("Только свои серверы Trojan TLS. Импортируйте локальный TXT с 1–8 строками. "
             + "Чтобы изменить пул, режим сети или резервирование, отключите VPN.", 15);
+        promote = button("Сделать первым", () -> edit(Pool.Edit.MOVE_FIRST));
+        remove = button("Исключить сервер", () -> edit(Pool.Edit.REMOVE));
         replace = button("Открыть файл", () -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true);
@@ -114,7 +118,7 @@ public final class MainActivity extends Activity {
             .setMessage("Удалить серверы и ключ шифрования на устройстве?")
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Удалить", (dialog, id) -> {
-                if (TunnelService.active >= 0) return;
+                if (!idle() || preview != null) return;
                 try { Vault.clear(this); }
                 catch (Exception ex) { notice("Не удалось удалить локальные данные"); }
                 load();
@@ -123,7 +127,9 @@ public final class MainActivity extends Activity {
             + "По умолчанию переключение вручную. После отказа всего пула повтор через 15 минут. "
             + "При восстановлении сети VPN проверит сервер раньше. До проверки трафик заблокирован.", 14);
         mobile = new UsbPanel(this);
-        usb = button("Мобильный прокси по USB", mobile::open);
+        usb = button("Мобильный прокси по USB", () -> {
+            if (idle() && preview == null) mobile.open();
+        });
         label("Для одного своего HTTPS-сервиса. Отключите VPN и используйте мобильную сеть.", 14);
         label("Workbench VPN 0.1 · GPL-3.0 · Mihomo 1.19.35", 13);
         load();
@@ -136,6 +142,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        dismissPreview();
         checks.stop();
         mobile.stop();
         super.onPause();
@@ -147,6 +154,7 @@ public final class MainActivity extends Activity {
     }
 
     private void load() {
+        dismissPreview();
         checks.stop();
         vault = null;
         backup.setChecked(false);
@@ -168,18 +176,60 @@ public final class MainActivity extends Activity {
         refresh();
     }
 
+    private boolean idle() {
+        return TunnelService.active < 0 && pending < 0 && !TunnelService.starting()
+            && !checks.isOpen() && !mobile.isOpen();
+    }
+
+    private void dismissPreview() {
+        if (preview != null) preview.dismiss();
+        preview = null;
+    }
+
+    private void edit(Pool.Edit action) {
+        if (!idle() || vault == null || preview != null) return;
+        int index = options.getCheckedRadioButtonId() - 1;
+        Vault original = vault;
+        Pool.Change change;
+        try { change = original.pool.new Change(index, action); }
+        catch (IllegalArgumentException invalid) { return; }
+        AlertDialog window = new AlertDialog.Builder(this).setTitle("Изменение пула")
+            .setMessage(change.preview + "\nDNS  " + original.dns
+                + "\n\nVPN останется выключен. Резерв и режим мобильной сети нужно будет выбрать заново.")
+            .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
+        preview = window;
+        window.setOnDismissListener(d -> { if (preview == window) preview = null; });
+        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        window.show();
+        Button approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
+        approve.setFilterTouchesWhenObscured(true);
+        approve.setOnClickListener(v -> {
+            if (preview != window || !window.isShowing() || vault != original || !idle()) return;
+            dismissPreview();
+            try {
+                Vault.save(this, original, change.result, original.dns);
+                notice("Пул сохранён. Выбран первый сервер");
+            } catch (Exception failed) {
+                notice("Сохранение не подтверждено. Проверьте список серверов");
+            }
+            load();
+        });
+    }
+
     private void refresh() {
         boolean up = TunnelService.active >= 0;
+        boolean busy = pending >= 0 || TunnelService.starting();
+        if (up || busy) dismissPreview();
         check.setVisibility(!up && vault != null ? View.VISIBLE : View.GONE);
-        check.setEnabled(pending < 0);
-        if (up || pending >= 0) checks.stop();
-        usb.setEnabled(!up && pending < 0);
+        check.setEnabled(!busy);
+        if (up || busy) checks.stop();
+        usb.setEnabled(!up && !busy);
         if (!usb.isEnabled()) mobile.stop();
         backup.setVisibility(vault != null && vault.pool.nodes.size() > 1 ? View.VISIBLE : View.GONE);
-        backup.setEnabled(!up && pending < 0);
+        backup.setEnabled(!up && !busy);
         if (up) backup.setChecked(TunnelService.usesBackup);
         cellularOnly.setVisibility(vault != null ? View.VISIBLE : View.GONE);
-        cellularOnly.setEnabled(!up && pending < 0);
+        cellularOnly.setEnabled(!up && !busy);
         if (up) cellularOnly.setChecked(TunnelService.usesCellularOnly);
         if (lastActive != TunnelService.active) {
             lastActive = TunnelService.active;
@@ -193,15 +243,20 @@ public final class MainActivity extends Activity {
         status.setText(TunnelService.status + (vault == null ? "" : "\nDNS  " + vault.dns));
         connect.setText(!up ? "Подключить" :
             choice == TunnelService.active ? "Переподключить и проверить" : "Переключить сервер");
-        connect.setEnabled(choice >= 0 && vault != null && pending < 0);
+        connect.setEnabled(choice >= 0 && vault != null && !busy);
         stop.setVisibility(up ? View.VISIBLE : View.GONE);
-        replace.setEnabled(!up && pending < 0);
+        boolean multiple = vault != null && vault.pool.nodes.size() > 1;
+        promote.setVisibility(multiple ? View.VISIBLE : View.GONE);
+        remove.setVisibility(multiple ? View.VISIBLE : View.GONE);
+        promote.setEnabled(!up && !busy && choice > 0);
+        remove.setEnabled(!up && !busy && choice >= 0);
+        replace.setEnabled(!up && !busy);
         replace.setText(vault == null ? "Открыть файл" : "Заменить пул");
-        forget.setEnabled(!up && pending < 0);
+        forget.setEnabled(!up && !busy);
     }
 
     private void request() {
-        if (vault == null || pending >= 0) return;
+        if (vault == null || pending >= 0 || TunnelService.starting() || preview != null) return;
         pending = options.getCheckedRadioButtonId() - 1;
         reviewed = vault.identity();
         pendingBackup = backup.isChecked() && vault.pool.nodes.size() > 1;
@@ -221,7 +276,7 @@ public final class MainActivity extends Activity {
     private void begin() {
         if (pending < 0) return;
         try {
-            startForegroundService(new Intent(this, TunnelService.class)
+            TunnelService.enqueue(this, new Intent(this, TunnelService.class)
                 .setAction(TunnelService.CONNECT).putExtra(TunnelService.INDEX, pending)
                 .putExtra(TunnelService.IDENTITY, reviewed).putExtra(TunnelService.BACKUP, pendingBackup)
                 .putExtra(TunnelService.CELLULAR_ONLY, pendingCellular));
@@ -246,10 +301,11 @@ public final class MainActivity extends Activity {
         if (request != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (!"content".equals(uri.getScheme())) return;
+        Vault original = vault;
         new Thread(() -> {
             try (InputStream input = getContentResolver().openInputStream(uri)) {
                 Pool pool = Pool.read(input);
-                runOnUiThread(() -> review(pool));
+                runOnUiThread(() -> { if (vault == original) review(pool); });
             } catch (Exception ex) {
                 runOnUiThread(() -> notice("Файл не принят. Проверьте формат, размер и дубли серверов"));
             }
@@ -257,8 +313,8 @@ public final class MainActivity extends Activity {
     }
 
     private void review(Pool pool) {
-        if (isFinishing() || isDestroyed() || TunnelService.active >= 0) return;
-        checks.stop();
+        if (isFinishing() || isDestroyed() || !idle() || preview != null) return;
+        Vault original = vault;
         StringBuilder text = new StringBuilder("Подтверждаю право использовать эти серверы и DNS. "
             + "Сохранённый пул будет заменён.\n");
         for (Pool.Node n : pool.nodes) text.append("\n").append(n.label());
@@ -273,14 +329,18 @@ public final class MainActivity extends Activity {
         Button approve = confirm.getButton(AlertDialog.BUTTON_POSITIVE);
         approve.setFilterTouchesWhenObscured(true);
         approve.setOnClickListener(v -> {
-            if (TunnelService.active >= 0 || pending >= 0) return;
+            if (vault != original || !idle() || preview != null || !confirm.isShowing()) return;
             try {
-                Vault.save(this, new Vault(pool, dns.getText().toString()));
+                Vault.save(this, original, pool, dns.getText().toString());
                 confirm.dismiss();
                 load();
             } catch (IllegalArgumentException ex) {
                 dns.setError("Нужен публичный IPv4 без порта");
-            } catch (Exception ex) { notice("Не удалось зашифровать и сохранить пул"); }
+            } catch (Exception ex) {
+                confirm.dismiss();
+                notice("Не удалось подтвердить сохранение пула");
+                load();
+            }
         });
     }
 }

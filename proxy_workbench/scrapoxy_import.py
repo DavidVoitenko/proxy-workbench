@@ -429,7 +429,7 @@ def _rotation_plan(desk, payload, matches=None):
     ids = [differences[n]['id'] for n in lines]
     expected = [[payload['storage'], differences[n]['revision']] for n in lines]
     selected = desk._selected(dict(ids=ids, expected_accesses=expected))
-    if any(personal.active_listener(desk.listener, key) for key in ids):
+    if any(personal.in_use(desk.listener, key) for key in ids):
         raise personal.PersonalError('disconnect_first')
     if any(row.get('managed') for row in selected):
         raise personal.PersonalError('provider_conflict')

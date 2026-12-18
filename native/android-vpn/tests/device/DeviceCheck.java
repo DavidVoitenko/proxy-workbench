@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -162,6 +163,14 @@ public final class DeviceCheck extends Instrumentation {
         return keys;
     }
 
+    private static void verifySaved(File file, Key key, String expected) throws Exception {
+        byte[] sealed = Files.readAllBytes(file.toPath());
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, sealed, 0, 12));
+        check(Arrays.equals(cipher.doFinal(sealed, 12, sealed.length - 12),
+            (DNS + "\n" + expected).getBytes(StandardCharsets.US_ASCII)));
+    }
+
     private void exercise() throws Exception {
         Context app = getTargetContext();
         check(APP.equals(app.getPackageName()));
@@ -186,10 +195,7 @@ public final class DeviceCheck extends Instrumentation {
         check(key != null && "AES".equals(key.getAlgorithm()) && key.getEncoded() == null);
         byte[] sealed = Files.readAllBytes(file.toPath());
         check(!new String(sealed, StandardCharsets.US_ASCII).contains(secret));
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, sealed, 0, 12));
-        check(Arrays.equals(cipher.doFinal(sealed, 12, sealed.length - 12),
-            (DNS + "\n" + pool).getBytes(StandardCharsets.US_ASCII)));
+        verifySaved(file, key, pool);
         runOnMainSync(initial::recreate);
         onMain(() -> initial.isDestroyed() && find(NODE) != null);
 
@@ -197,6 +203,31 @@ public final class DeviceCheck extends Instrumentation {
         importFile(link + "\n" + link, false);
         onMain(() -> find("Подтверждаю") == null && find(NODE) != null);
         check(Arrays.equals(sealed, Files.readAllBytes(file.toPath())));
+
+        stage = "edit-cancel";
+        click("2. server.example  ·  8.8.8.8:8443");
+        click("Исключить сервер");
+        click("Отмена");
+        onMain(() -> find("Сохранить") == null && find(NODE) != null);
+        check(Arrays.equals(sealed, Files.readAllBytes(file.toPath())));
+
+        stage = "edit-first";
+        String backup = "Если проверка DNS не пройдёт, разрешаю пробовать другие серверы этого пула по порядку";
+        click(backup);
+        click("Сделать первым");
+        click("Сохранить");
+        String first = "1. server.example  ·  8.8.8.8:8443";
+        String second = "2. server.example  ·  8.8.8.8:443";
+        onMain(() -> find("Сохранить") == null && find(first) != null && find(second) != null
+            && ((CompoundButton) find(first)).isChecked() && !((CompoundButton) find(backup)).isChecked());
+        verifySaved(file, key, link.replace(":443", ":8443") + "\n" + link + "\n");
+
+        stage = "edit-remove";
+        click("Исключить сервер");
+        click("Сохранить");
+        onMain(() -> find("Сохранить") == null && find(NODE) != null && find(first) == null
+            && find("Исключить сервер") == null && find(backup) == null);
+        verifySaved(file, key, link + "\n");
 
         stage = "vpn-consent";
         Intent consent = VpnService.prepare(app);

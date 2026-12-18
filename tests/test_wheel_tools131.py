@@ -106,7 +106,7 @@ class WheelResources(unittest.TestCase):
                        'network_trust_routes', 'vpn_app_routes_macos',
                        'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
                        'system_proxy_gnome', 'personal_udp', 'owner_fetch_pause', 'personal_schedule_recovery', 'local_failures',
-                       'provider_allowlist_desktop', 'personal_udp_desktop', 'corporate_pac_fetch',
+                       'provider_allowlist_desktop', 'personal_udp_desktop', 'personal_via', 'corporate_pac_fetch',
                        'route_listener', 'dns_lab_sing_box',
                        'ssh_port', 'ssh_port_panel', 'desktop_updates_receipt', 'dns_gateway_desktop', 'personal_history_family',
                        'owner_fetch_cli', 'corporate_pac_desktop', 'target_health_batch',

@@ -219,7 +219,7 @@ def install(data, path, public_key, *, confirmed=False, now=None):
     return _publish(data, raw, payload, public_key, now)
 
 
-def desktop_package(data, encoded, country, public_key, *, install_digest=None):
+def desktop_package(data, encoded, country, public_key, *, install_digest=None, revision=None, preview_sha256=None):
     """Review a local upload or install exactly the previously reviewed bytes."""
     if type(encoded) is not str or not 0 < len(encoded) <= 4 * ((_MAX_FILE + 2) // 3):
         raise PresetError('invalid_file')
@@ -235,13 +235,22 @@ def desktop_package(data, encoded, country, public_key, *, install_digest=None):
     payload = _current(_verified(raw, public_key), _clock(None))
     if code not in payload['countries']:
         raise PresetError('country_unavailable')
-    digest = hashlib.sha256(raw).hexdigest()
-    if install_digest is not None:
-        if digest != install_digest:
-            raise PresetError('revision_changed')
-        _publish(data, raw, payload, public_key, None)
-    return dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
-                digest=digest, countries=sorted(payload['countries']), **payload['countries'][code])
+    review, baseline = _preview_update(data, raw, payload, public_key, [code], None, strict=True)
+    digest = review.pop('release_sha256')
+    # Consent covers the exact installed file as well as the new bytes and country.
+    plan = json.dumps(['desktop-region-v1', str(data), baseline, public_key.lower(), code, digest]).encode()
+    approval = hashlib.sha256(plan).hexdigest()
+    result = dict(country=code, digest=digest, **payload['countries'][code])
+    if install_digest is None:
+        return dict(result, preview_sha256=approval, **review)
+    if digest != install_digest or type(revision) is not int or payload['revision'] != revision:
+        raise PresetError('revision_changed')
+    if preview_sha256 != approval:
+        raise PresetError('plan_changed')
+    published = _publish(data, raw, payload, public_key, None, updating=True, expected_previous=baseline)
+    if 'warning' in published:
+        result['storage_warning'] = published.pop('warning')
+    return dict(result, **published)
 
 
 def _install_lock(folder, *, blocking):
@@ -392,13 +401,13 @@ def _country_changes(before, after):
                 changed=sorted(code for code in before.keys() & after.keys() if before[code] != after[code]))
 
 
-def _preview_update(data, raw, payload, public_key, required, now):
+def _preview_update(data, raw, payload, public_key, required, now, *, strict=False):
     """Read the revision floor without creating a directory or taking a writable lock."""
     try:
         current = _installed_path(data)
         previous = _stored(current, public_key) if current else None
         if previous:
-            _check_revision(payload, previous, updating=True)
+            _check_revision(payload, previous, updating=not strict)
         if current != _installed_path(data):
             raise PresetError('revision_changed')
     except PresetError:
@@ -415,9 +424,10 @@ def _preview_update(data, raw, payload, public_key, required, now):
         details[code] = dict(before=old.get('options'), after=new.get('options'),
                              warning_changed=old.get('warning') != new.get('warning'),
                              dns_lab_changed=old.get('dns_lab') != new.get('dns_lab'))
-    return dict(status='preview', previous_revision=previous and previous['revision'],
-                required_countries=sorted(required), release_sha256=hashlib.sha256(raw).hexdigest(),
-                changes=details, **changes, **_summary(_current(payload, _clock(now))))
+    review = dict(status='preview', previous_revision=previous and previous['revision'],
+                  required_countries=sorted(required), release_sha256=hashlib.sha256(raw).hexdigest(),
+                  changes=details, **changes, **_summary(_current(payload, _clock(now))))
+    return review, current.name if current else ''
 
 
 def update(data, source, public_key, *, country=None, confirmed=False, now=None,
@@ -449,7 +459,7 @@ def update(data, source, public_key, *, country=None, confirmed=False, now=None,
             raise PresetError('download_confirmation_required')
         raw, payload, rejected = _remote(mirrors, public_key, required, now)
     if preview is True:
-        result = _preview_update(data, raw, payload, public_key, required, now)
+        result, _ = _preview_update(data, raw, payload, public_key, required, now)
     else:
         if release_sha256 is not None and hashlib.sha256(raw).hexdigest() != release_sha256.lower():
             raise PresetError('release_digest_mismatch')
@@ -492,12 +502,9 @@ def _watch(args):
     return 0
 
 
-def show(data, country, public_key, *, language='en', now=None, release_sha256=None):
-    """Review all check settings and one localized warning without applying them."""
+def _installed_country(data, country, public_key, now, release_sha256):
     if type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country):
         raise PresetError('invalid_country')
-    if language not in _LANGUAGES:
-        raise PresetError('invalid_language')
     code = country.upper()
     try:
         folder = _directory(data)
@@ -516,6 +523,22 @@ def show(data, country, public_key, *, language='en', now=None, release_sha256=N
         raise PresetError('storage_error') from None
     if code not in payload['countries']:
         raise PresetError('country_unavailable')
+    return code, payload, path.stem.split('-')[1]
+
+
+def desktop_selection(data, country, public_key, *, revision=None, digest=None):
+    """Read both translations, the available countries and the exact same signed profile once."""
+    code, payload, actual = _installed_country(data, country, public_key, None, digest)
+    if revision is not None and revision != payload['revision']:
+        raise PresetError('revision_changed')
+    return dict(country=code, digest=actual, **_summary(payload), **payload['countries'][code])
+
+
+def show(data, country, public_key, *, language='en', now=None, release_sha256=None):
+    """Review all check settings and one localized warning without applying them."""
+    if language not in _LANGUAGES:
+        raise PresetError('invalid_language')
+    code, payload, _ = _installed_country(data, country, public_key, now, release_sha256)
     item = payload['countries'][code]
     result = dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
                   warning=item['warning'][language], options=item['options'])

@@ -30,6 +30,8 @@ final class CheckPanel {
         networks = activity.getSystemService(ConnectivityManager.class);
     }
 
+    boolean isOpen() { return dialog != null; }
+
     void stop() {
         main.removeCallbacksAndMessages(null);
         if (checks != null) checks.stop();

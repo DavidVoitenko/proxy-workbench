@@ -902,6 +902,13 @@ def _desktop_selection(selection):
 
 def desktop_queue(data, payload):
     action = payload['action']
+    if action == 'webshare-status-batch':
+        codes = payload.get('codes')
+        _require(set(payload) == {'action', 'codes', 'confirm'} and payload['confirm'] is True
+                 and isinstance(codes, list) and 1 <= len(codes) <= 10
+                 and all(isinstance(code, str) and re.fullmatch('[a-f0-9]{12}', code) for code in codes),
+                 'invalid_request')
+        return status_batch(data, ','.join(codes))
     if action in ('webshare-status', 'webshare-recover', 'webshare-recover-single'):
         fields = {'action', 'code', 'confirm'}
         if action != 'webshare-status':

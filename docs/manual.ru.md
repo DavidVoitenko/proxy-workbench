@@ -15,6 +15,8 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
+**Рабочая ветка.** [Проверить все копии базы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#verify-every-local-database-backup) можно командой `backup verify --all --data ./work --json`. Для [проверки части файлов выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) укажите `--subset`, доверенное подтверждение происхождения и полный исходный `SHA256SUMS`.
+
 **Рабочая ветка.** Если база не открывается, [проверьте план восстановления](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup) и свободное место на целевом диске. Подойдёт копия рабочей папки только для чтения. Для [дозагрузки установщика](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#resume-an-interrupted-fetch) используйте прежний план. Чтобы [вернуться к копии до ошибочной правки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup), добавьте `--before YYYY-MM-DDTHH:MM:SSZ` при просмотре и восстановлении. Для [одновременной загрузки Desktop и подписанных файлов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run) укажите `--parallel` при просмотре и подтверждении плана.
 
 **Рабочая ветка.** Команда [`asset-catalog prepare`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run) за одно подтверждение загружает в кеш подписанные данные, ядро Mihomo и установщик Desktop. Если свежая копия базы повреждена, [найдите последнюю исправную](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup) и сверьте план восстановления в новую папку.
@@ -133,6 +135,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В «Моих прокси» можно [проверить разрешённый HTTP-прокси через личный HTTPS-прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.ru.md#проверить-через-личный-https-прокси) для одного сервиса. Выбор действует только в этой панели. В Desktop также доступны [сравнение подписанных настроек стран](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/region-presets.md#import-a-signed-regional-update-in-desktop) и [сверка нескольких заявок Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#check-selected-webshare-jobs-in-desktop).
 
 **Рабочая ветка.** Для своей тестовой страницы [запишите один согласованный GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-and-review-one-exchange) и откройте его без сети. Файл содержит согласованное тело ответа. Если изменился сертификат или содержимое, перед повторной проверкой [посмотрите срок карантина](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#read-the-quarantine-deadline). При сравнении задания целиком [посмотрите, какие проверки требуют разбора](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#decide-which-checks-need-attention). Команда `region-presets update --preview` показывает [изменения региональных настроек](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/region-presets.md#preview-a-regional-update) до установки.
 
@@ -329,6 +333,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**Рабочая ветка.** На Android после отключения можно [сделать сервер первым или исключить его](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#edit-the-saved-pool). На Mac [сохраните подключения IKEv2 под разными именами](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#switching-connections) и примените выбранное в macOS перед подключением.
+
 **Рабочая ветка.** В Android перед подключением можно выбрать [«Только на мобильной сети»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#pause-on-wi-fi). На **любом** Wi-Fi трафик защищаемых приложений блокируется. Для приглашённого устройства [сравните две проверки тех же портов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#check-up-to-three-ports-on-the-same-server), чтобы увидеть изменения связи. В Android нажмите [«Проверить пул без VPN»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#check-the-pool-before-connecting), затем «Проверить все». Можно выбрать первый сервер с подтверждённым ответом DNS. Для запуска VPN нажмите «Подключить» отдельно.
 
 **Рабочая ветка.** В разделе «Шлюз → Личные узлы» [проверьте файлы и подписки вместе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#mix-files-and-subscriptions-in-desktop). В «Источниках» откройте настройку VPN и [сравните версии клиентов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#in-desktop) с `server.json`. В Linux можно [вместе запустить проверенные порты USB-модемов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#start-reviewed-ports-together).
@@ -509,6 +515,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**Рабочая ветка.** В `find` и `grab` можно отбирать локальные результаты по [JSON-отчёту ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#reuse-a-saved-json-report). Отчёт задаёт адреса и порты, актуальные замеры берутся из Workbench.
+
 **Рабочая ветка.** Для [общего списка по нескольким заданиям](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-distinct-addresses-across-jobs) используйте `watch-jobs --snapshot-matches --until-unique N`. Команда обычно запрашивает только N разных адресов. Добавьте [`--min-per-job M`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#require-a-minimum-contribution-from-each-job), чтобы получить хотя бы M адресов от каждого задания. С `--sort latency` приоритет получают меньшие задержки с учётом этих минимумов.
 
 Для двух заданий добавьте `matches=true&until_unique=5&min_per_job=2` к [запросу прогресса API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-one-set-of-distinct-private-addresses). Берите результаты только при `union.ready=true`. Для [сортировки по задержке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) добавьте `sort=latency`. При [продолжении поиска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления) программа сохраняет все прежние позиции очереди, включая незавершённые, и заполняет только свободные места.
@@ -645,6 +653,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**Рабочая ветка.** В Desktop можно [выгрузить пул Android из файлов и подписок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop). Храните `pool.txt` в закрытой папке. Для [разных наборов по клиентам](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#keep-a-different-selection-for-each-client) используйте `device-bundle --require-client-matrix --per-client-subsets` и подтвердите каждый пропуск отдельно.
 
 **Рабочая ветка.** Для страницы приглашения можно подключить [подписанные инструкции по установке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#signed-install-guides). При выдаче ссылок [подтверждайте пропуск каждой несовместимой строки `socks5h`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#approve-individual-uri-omissions) отдельно. Оставшиеся записи должны пройти проверку всеми выбранными клиентами. Для Android можно [собрать один пул из проверенных записей Trojan в файлах и подписках](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli). Храните `pool.txt` в закрытой папке. Файл содержит пароли без ограничений по адресам назначения.
 

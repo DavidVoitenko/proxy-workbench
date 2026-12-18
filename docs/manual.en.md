@@ -15,6 +15,8 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
+**Source checkout.** [Verify all local backups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#verify-every-local-database-backup) with `backup verify --all --data ./work --json`. To [verify a partial downloads folder](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline), pass `--subset` with a trusted proof and the original `SHA256SUMS`.
+
 **Source checkout.** If the app cannot open the database, [preview recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup) from a read-only workspace and check the free space on the destination volume. [Resume a Desktop download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#resume-an-interrupted-fetch) with the same reviewed plan. To [recover from before a mistake](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup), include `--before YYYY-MM-DDTHH:MM:SSZ` in both commands. To [fetch Desktop alongside signed assets](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run), use `--parallel` when creating and confirming the plan.
 
 **Source checkout.** Use [`asset-catalog prepare`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run) to cache signed data, Mihomo and the Desktop installer with one reviewed download. If the newest database copy is damaged, [preview the last good backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup) before restoring to a new folder.
@@ -133,6 +135,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** In **My proxies**, [test an authorized HTTP proxy through a personal HTTPS proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal.md#check-through-a-personal-https-proxy) for one service. The setting applies only to that route. In Desktop you can also [compare a signed regional file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/region-presets.md#import-a-signed-regional-update-in-desktop) or [check selected Webshare jobs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#check-selected-webshare-jobs-in-desktop).
 
 **Source checkout.** For your own test page, [record one approved GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-and-review-one-exchange) and review it offline. The file includes the approved response. After a certificate or content mismatch, [check the quarantine deadline](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#read-the-quarantine-deadline) before collecting new observations. In **Compare the whole job**, [review incomplete checks by service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#decide-which-checks-need-attention). You can also [compare signed regional settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/region-presets.md#preview-a-regional-update) with `region-presets update --preview` before installation.
 
@@ -329,6 +333,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** On Android, [move a server to the front or remove it](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#edit-the-saved-pool) while disconnected. On Mac, [save named IKEv2 connections](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#switching-connections), then apply the chosen one to macOS before connecting.
+
 **Source checkout.** Before connecting on Android you can select [cellular data only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#pause-on-wi-fi). Traffic from covered apps stops on **all** Wi-Fi networks. For an invited device, [compare two checks of the same ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#check-up-to-three-ports-on-the-same-server) to see which results changed. [Check the Android pool](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#check-the-pool-before-connecting) before connecting. The app can select the first server that returned a valid DNS reply. Starting the VPN requires a separate tap.
 
 **Source checkout.** In **Gateway → Personal nodes**, [review files and subscriptions together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#mix-files-and-subscriptions-in-desktop). In **Sources → VPN setup**, [compare client versions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#in-desktop) directly with `server.json`. On Linux you can [start several reviewed USB ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#start-reviewed-ports-together) together.
@@ -511,6 +517,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 ## Read the local API
 
+**Source checkout.** [ProxyBroker JSON reports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#reuse-a-saved-json-report) can filter local results in `find` and `grab`. Only the addresses and ports are reused. Current measurements come from Workbench.
+
 **Source checkout.** For [one list across several jobs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-distinct-addresses-across-jobs), use `watch-jobs --snapshot-matches --until-unique N`. The client normally requests just N distinct addresses. Add [`--min-per-job M`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#require-a-minimum-contribution-from-each-job) to require at least M from each job. With `--sort latency` the client prefers lower delays while satisfying the quotas.
 
 For two jobs, include `matches=true&until_unique=5&min_per_job=2` in the [API progress request](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-one-set-of-distinct-private-addresses). Use the results only when `union.ready` is true. For [latency ranking](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) add `sort=latency`. A [resumed search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления) keeps queued positions, including unfinished ones, and only fills the remaining slots.
@@ -647,6 +655,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** [Download an Android pool from combined files and subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) in Desktop. Keep `pool.txt` private. For a [different selection per client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#keep-a-different-selection-for-each-client), use `device-bundle --require-client-matrix --per-client-subsets` and approve omissions separately.
 
 **Source checkout.** Use [signed installation instructions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#signed-install-guides) on the invitation page. For URI lists, [approve each unsupported `socks5h` row](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks. You can [export checked Trojan rows from files and subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli) to one Android pool. Keep `pool.txt` private. It contains credentials and carries no destination rules.
 

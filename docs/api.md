@@ -302,10 +302,11 @@ each deadline again at use. The worker's goal and raw events stay unchanged.
 
 For `sort=latency` on a large queue the server can rank measurement
 times first and fetch the addresses of the leading candidates later.
-If ties cross the reserved set, it compares the full ordering keys.
-It still checks membership, access, observation identity and expiry
-before returning any address. Many equal latencies can require an extra
-pass. This only affects reading saved measurements.
+If a tie at the requested limit grows beyond the reserved set, the
+server stops that scan early and starts again with the reuse status
+and address included. It still checks membership, access, observation
+identity and expiry before returning any address. This only affects
+reading saved measurements.
 
 #### Concurrent reads of a running job
 

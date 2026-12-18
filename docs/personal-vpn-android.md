@@ -57,7 +57,8 @@ rejects the entire export. You can also prepare this local file yourself.
    enter the public IPv4 of a DNS resolver you approve, and tap **Подтверждаю**.
    The resolver must accept TCP and UDP port 53 from your servers. The
    encrypted pool replaces any previous entries. Remove plaintext copies.
-2. Choose a server manually or [check the pool first](#check-the-pool-before-connecting).
+2. You can [edit the saved pool](#edit-the-saved-pool) before connecting.
+   Choose a server manually or [check the pool first](#check-the-pool-before-connecting).
    To allow trying the rest of the approved list after
    a failed DNS check, select **Если проверка DNS не пройдёт…** before
    connecting. For a [pause on every Wi-Fi network](#pause-on-wi-fi),
@@ -87,6 +88,25 @@ excludes its own UID for the encrypted transport. Ordinary DNS can be
 visible between your server and resolver. There is no always-on mode.
 Revocation or termination of the app can restore ordinary networking.
 
+### Edit the saved pool
+
+Disconnect the VPN and close any check or USB session. Select a server
+in the list. For pools with at least two entries, choose one action.
+
+* **Сделать первым** moves the selected server to the top. The other
+  entries keep their order. The first row is selected by default.
+* **Исключить сервер** removes that entry and its password from the saved
+  pool on this phone, including future checks and backup attempts. This
+  leaves the source file and server account unchanged. Restoring an entry
+  requires a new import. To remove the last entry use **Удалить пул**.
+
+Review the affected server, new order and unchanged DNS address. Tap
+**Сохранить** to replace the encrypted pool. **Отмена** or leaving the
+app discards the preview. Each save selects the first row and clears
+both the backup and mobile-only choices. Recheck those options as needed
+and tap **Подключить** separately. Editing sends no requests and starts
+no VPN. Android may remember an earlier system VPN permission.
+
 ### Check the pool before connecting
 
 While disconnected, select **Только на мобильной сети…** first if the
@@ -98,7 +118,7 @@ network and stops if that network changes, becomes blocked or loses
 eligibility. Mobile-only checks require validated cellular data as the
 default and never wait for Wi-Fi to disconnect.
 
-The report uses the server numbers in the import list. **DNS работает**
+The report uses the current saved server numbers. **DNS работает**
 means the server returned a matching answer. **DNS не подтверждён**
 means the path check failed. **Ошибка проверки** means the app could
 not complete the measurement. After the pass, **Выбрать №…** selects
@@ -288,7 +308,8 @@ an invalid test credential produced no successful result. With a TUN,
 each server then carried HTTPS 204. The guest used a Linux socket binding
 in place of Android's network callback and binding API.
 
-The JVM pool test covered ordered results for one to eight servers,
+The JVM pool test covered removal, promotion, rejected edits, credential
+redaction in previews, backup order and ordered results for one to eight servers,
 cancellation, expiration and the first successful selection. Local Go
 tests exercised the descriptor-free request, configuration without TUN
 and encrypted DNS on loopback. The panel and Android network binding

@@ -7,9 +7,11 @@ import android.security.keystore.KeyProperties;
 import android.util.AtomicFile;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.MessageDigest;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -19,19 +21,16 @@ final class Vault {
     private static final String ALIAS = "owned-pool-v1";
     final Pool pool;
     final String dns;
+    private final byte[] revision;
 
-    Vault(Pool pool, String dns) {
+    private Vault(Pool pool, String dns, byte[] revision) {
         this.pool = pool;
         this.dns = Pool.address(dns);
+        this.revision = revision;
     }
 
     byte[] identity() {
-        try {
-            return java.security.MessageDigest.getInstance("SHA-256").digest(
-                (dns + "\n" + pool.text).getBytes(StandardCharsets.US_ASCII));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return revision.clone();
     }
 
     private static AtomicFile file(Context c) {
@@ -46,19 +45,33 @@ final class Vault {
 
     synchronized static Vault load(Context c) throws Exception {
         AtomicFile f = file(c);
-        if (!f.getBaseFile().exists()) return null;
-        byte[] data = f.readFully();
+        byte[] data;
+        try {
+            // Let AtomicFile restore a backup left by an interrupted write on API 29.
+            data = f.readFully();
+        } catch (FileNotFoundException absent) {
+            if (f.getBaseFile().exists() || new File(f.getBaseFile() + ".bak").exists()) throw absent;
+            return null;
+        }
         if (data.length < 28 || data.length > 4200) throw new IllegalStateException();
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, store().getKey(ALIAS, null), new GCMParameterSpec(128, data, 0, 12));
         String text = new String(cipher.doFinal(data, 12, data.length - 12), StandardCharsets.US_ASCII);
         int line = text.indexOf('\n');
-        return new Vault(new Pool(text.substring(line + 1)), text.substring(0, line));
+        // A fresh GCM IV distinguishes even two saves of the same ordered list.
+        return new Vault(new Pool(text.substring(line + 1)), text.substring(0, line),
+            MessageDigest.getInstance("SHA-256").digest(data));
     }
 
-    synchronized static void save(Context c, Vault value) throws Exception {
+    synchronized static void save(Context c, Vault reviewed, Pool pool, String dns) throws Exception {
+        Pool.address(dns);
+        Vault current = load(c);
+        if (reviewed == null ? current != null :
+                current == null || !MessageDigest.isEqual(reviewed.revision, current.revision))
+            throw new IllegalStateException();
         SecretKey key = (SecretKey) store().getKey(ALIAS, null);
         if (key == null) {
+            if (current != null) throw new IllegalStateException();
             KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
             generator.init(new KeyGenParameterSpec.Builder(ALIAS,
                     KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
@@ -69,19 +82,21 @@ final class Vault {
         }
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key);
-        byte[] sealed = cipher.doFinal((value.dns + "\n" + value.pool.text).getBytes(StandardCharsets.US_ASCII));
+        byte[] sealed = cipher.doFinal((dns + "\n" + pool.text).getBytes(StandardCharsets.US_ASCII));
         AtomicFile f = file(c);
         FileOutputStream stream = f.startWrite();
         try {
             stream.write(cipher.getIV());
             stream.write(sealed);
+            stream.getFD().sync();
             f.finishWrite(stream);
         } catch (Exception ex) {
             f.failWrite(stream);
             throw ex;
         }
         Vault check = load(c);
-        if (check == null || !value.pool.text.equals(check.pool.text) || !value.dns.equals(check.dns))
+        if (check == null || !pool.text.equals(check.pool.text) || !dns.equals(check.dns)
+                || current != null && MessageDigest.isEqual(current.revision, check.revision))
             throw new IllegalStateException();
     }
 

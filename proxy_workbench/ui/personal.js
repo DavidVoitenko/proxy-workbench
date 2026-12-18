@@ -26,6 +26,7 @@
     too_long: 'personal.lineTooLong',
   };
   const errors = {
+    via_invalid: 'viaPersonal.invalid',
     provider_format: 'provider.theProviderSentAnIncompleteOr',
     provider_empty: 'provider.noValidEntriesThePreviousList',
     provider_limit: 'provider.theListExceedsTheTimeSize',
@@ -1041,7 +1042,7 @@
       const ids = items.map(item => item.id);
       const visibleIds = new Set(ids);
       const activeId = data.listener?.id;
-      const checkable = items.filter(item => item.id !== activeId && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
+      const checkable = items.filter(item => item.id !== activeId && item.id !== data.listener?.via_exit_id && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
       if (failed?.length) {
         selected.clear();
         for (const id of failed) selected.add(id);
@@ -2652,6 +2653,56 @@
         label(uiLabel('media.save'), saver), media, review, listInfo,
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect, udpPanel);
+      if (!running && !data.listener && items.length > 1) {
+        const via = (name, values) => uiLabel('viaPersonal.' + name, values);
+        const entry = node('select'), exit = node('select'), service = input('text'), keep = input('checkbox');
+        service.autocomplete = 'off';
+        service.spellcheck = false;
+        service.placeholder = 'service.example.org';
+        service.maxLength = 253;
+        const choices = items.filter(row => row.auth && row.proxy.startsWith('https://') && row.status === 'passed');
+        const exits = items.filter(row => !row.auth && !row.managed && !row.limit_mb &&
+          /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+$/.test(row.proxy));
+        const option = row => new Option(row.proxy + ' · ' + row.id.slice(-6), row.id);
+        function selectEntry() {
+          const first = byId.get(entry.value);
+          exit.replaceChildren(...exits.filter(row => row.storage === first.storage).map(option));
+          const site = latestObservation(first);
+          service.value = site?.origin?.startsWith('https://') ? site.origin.slice(8) : '';
+          start.disabled = !exit.value;
+        }
+        const start = button(via('run'), () => {
+          const host = service.value.trim().toLowerCase();
+          if (!host || !exit.value) { status.textContent = via('invalid'); return; }
+          if (!confirm(via('consent', {host}) + '\n' + entry.selectedOptions[0].textContent + ' → ' +
+              exit.selectedOptions[0].textContent + '\n' + via(keep.checked ? 'keep' : 'checkOnly'))) return;
+          const ids = [entry.value, exit.value];
+          const expected_accesses = ids.map(id => [byId.get(id).storage, byId.get(id).revision]);
+          run(() => post('check-via', {ids, expected_accesses, confirm:true, confirm_owned:true,
+            host, keep_open:keep.checked}), result => {
+            if (!result.passed) {
+              status.textContent = via(result.stage === 'entry' ? 'entryFailed' :
+                result.stage === 'exit' ? 'exitFailed' : 'serviceFailed');
+              return;
+            }
+            status.textContent = via('success', {code:result.http_status});
+            if (!result.password) return;
+            const stop = button(via('cancel'), () => run(() => post('disconnect', {}), render), 'danger');
+            area.replaceChildren(node('code', '', 'http://127.0.0.1:' + result.port),
+              hint(via('port', {host})), node('code', '', result.password), stop);
+          });
+        }, 'primary');
+        if (choices.length && exits.length) {
+          entry.append(...choices.map(option));
+          entry.onchange = selectEntry;
+          selectEntry();
+          const panel = node('details', 'advanced-accordion', node('summary', '', via('title')),
+            hint(via('scope')), label(via('entry'), entry), label(via('exit'), exit),
+            label(via('service'), service), label(via('keep'), keep), start);
+          panel.id = 'personal-check-via';
+          area.append(panel);
+        }
+      }
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
         node('div', 'button-row', change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),

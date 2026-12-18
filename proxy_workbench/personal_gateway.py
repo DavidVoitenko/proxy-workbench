@@ -223,7 +223,7 @@ class _PrivateGateway(gateway.Gateway):
     _client = ContextVar('personal_gateway_client')
 
     def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None, media_filter=None,
-                 domain_blocklist=None, asset_cache=None, grant_guard=None, upstream_dns=None, client_token=None):
+                 domain_blocklist=None, asset_cache=None, grant_guard=None, upstream_dns=None, client_token=None, via=None):
         cache_options = {'asset_cache': asset_cache} if asset_cache is not None else {}
         super().__init__(_PrivatePool(data, endpoint, access, asset_cache), bind=bind, attempts=1, max_clients=24,
                          private=True, token=client_token, token_origin='generated' if client_token else None,
@@ -231,6 +231,7 @@ class _PrivateGateway(gateway.Gateway):
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
         self.slots = slots
+        self.via = via
         self._upstream_dns = upstream_dns
         self._media_filter = media_filter
         self._domain_blocklist = domain_blocklist
@@ -562,6 +563,8 @@ class _PrivateGateway(gateway.Gateway):
         rules = await asyncio.to_thread(engine.load_local_denylist, self.pool.data)
         if rules.error or rules.match(proxy):
             raise gateway.UpstreamError('NO_PROXIES')
+        if self.via is not None and not self.via.allowed(host, port, forward, rules):
+            raise gateway.DestinationDenied('NO_PROXIES')
         if self._grant_guard is not None:
             from .corporate_pac_gateway import PACGrant, direct_address
             guard = self._grant_guard
@@ -616,6 +619,8 @@ class _PrivateGateway(gateway.Gateway):
                 address.dial_limit = tries
             elif tries > 1:
                 address = personal_dial.Route(personal_dial.Pair(address, address), recheck, dial_limit=tries)
+        if self.via is not None:
+            return await self.via.connect(proxy, address, auth)
         stream = await gateway.open_tunnel(proxy, host, port, forward, credentials=auth, connect_address=address)
         return stream, auth
 
@@ -647,7 +652,12 @@ class PersonalListener(gateway.Background):
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
                  device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None,
                  protected=False, client_timeout=None, client_limit=None, backlog=100, prefer_connect=False,
-                 broker_limits=None):
+                 broker_limits=None, via=None):
+        if via is not None and (not protected or endpoint.scheme != 'https' or port != 0
+                                or any(option is not None for option in (grant_guard, upstream_dns, udp_associate,
+                                       network_handoff, asset_cache, media_filter, domain_blocklist))):
+            raise ValueError('incompatible_private_port')
+        self.via = via
         if (type(backlog) is not int or not 1 <= backlog <= 100 or type(prefer_connect) is not bool
                 or prefer_connect and endpoint.scheme not in ('http', 'https')
                 or (backlog != 100 or prefer_connect or broker_limits is not None) and (protected or network_handoff is not None
@@ -714,7 +724,7 @@ class PersonalListener(gateway.Background):
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
                          slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist,
                          asset_cache=asset_cache, grant_guard=grant_guard, upstream_dns=upstream_dns,
-                         network_handoff=network_handoff)
+                         network_handoff=network_handoff, **({'via': via} if via is not None else {}))
 
     def close(self):
         self.slots.close()
@@ -833,6 +843,8 @@ class PersonalListener(gateway.Background):
             result['broker_quality'] = self.gateway._broker_quality.snapshot()
             if result['broker_quality']['stopped']:
                 result['url'] = None
+        if getattr(self, 'via', None) is not None:
+            result['via_exit_id'] = self.via.exit_id
         if getattr(self, 'protected_binding', None):
             result['password_required'] = True
         cache = getattr(self.gateway, 'asset_cache', None)

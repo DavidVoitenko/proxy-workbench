@@ -54,9 +54,9 @@
   const captions = fields.map(() => el('span', 'hint'));
   let tun = null, android = null;
   const ordered = () => !tun && !android && mode.value === 'ordered';
-  const mixed = () => !tun && !android && mode.value === 'mixed_check';
+  const mixed = () => !tun && mode.value === 'mixed_check';
   const checkingLists = () => mixed() || mode.value === 'subscription_check';
-  const subscription = () => !tun && !android && (checkingLists() || mode.value === 'subscription');
+  const subscription = () => mixed() || (!tun && !android && (mode.value === 'subscription_check' || mode.value === 'subscription'));
   const remoteLists = [], mixedLists = [], listFields = el('div'), listHint = el('p', 'hint');
   const lists = () => mixed() ? mixedLists : remoteLists;
   const listCount = () => Number(!mixed() || firstRemote.checked) + lists().filter(item => item.remote).length;
@@ -93,7 +93,9 @@
     const extraLists = lists().map(list => list.inputs.map(f => f.value));
     if (mixed()) {
       const first = firstRemote.checked ? [path.value, publisher.value, pin.value] : [path.value];
-      return {sources:[first, ...extraLists], target:target.value, serve:mixedRow || 0, seconds:Number(seconds.value)};
+      const source = {sources:[first, ...extraLists], target:target.value};
+      if (android) return {...source, ...android, rows:androidRows.value};
+      return {...source, serve:mixedRow || 0, seconds:Number(seconds.value)};
     }
     const source = {path:path.value, target:target.value,
       ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional())};
@@ -139,7 +141,7 @@
   const tunFields = el('div', '', tunTitle, scopeHint, el('div', 'button-row',
     el('label', '', addressLabel, address), el('label', '', platformLabel, platform), previewTun, closeTun));
   const androidOpen = button(() => {
-    if (busy || running() || !latest || latest.stale || !canExport()) return;
+    if (busy || running() || !latest || latest.stale || !canAndroid()) return;
     const available = latest.rows.filter(r => r.result === 'passed' && r.protocol === 'trojan');
     if (!available.length) return;
     android = {batch:latest.batch};
@@ -153,10 +155,14 @@
   const androidClose = button(() => { android = null; androidRows.value = ''; reset(); });
   const androidFields = el('div', '', androidHint, el('div', 'button-row',
     el('label', '', androidLabel, androidRows), androidReview, androidClose));
-  const approved = () => consent.checked && (!(tun || android) || (routeConsent.checked && keyConsent.checked));
-  const run = button(() => request(current.subscription
-    ? (current.fetch_only ? 'subscription_fetch' : current.check_only ? 'subscription_check' : 'subscription_open')
-    : android ? 'android_download' : tun ? 'tun_download' : 'apply'), true);
+  const exportConsent = () => (tun || android) && !current.fetch_only;
+  const approved = () => consent.checked && (!exportConsent() || (routeConsent.checked && keyConsent.checked));
+  const run = button(() => {
+    if (current.fetch_only) return request('subscription_fetch');
+    if (android) return request('android_download');
+    if (current.subscription) return request(current.check_only ? 'subscription_check' : 'subscription_open');
+    return request(tun ? 'tun_download' : 'apply');
+  }, true);
   const cancel = button(reset);
   const orderSummary = el('p'), fileSummary = el('ol', 'mono');
   const subscriptionSummary = el('p', 'mono');
@@ -198,6 +204,7 @@
   }
   let latest = null;
   const canExport = () => !latest?.subscription && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
+  const canAndroid = () => latest?.mixed ? mixed() && latest.can_select : !subscription() && canExport();
   include.addEventListener('change', () => {
     renderResultsRows();
     if (include.checked && !busy) request('status');
@@ -384,7 +391,7 @@
     filesHint.textContent = text(conflict ? 'singleFile' : 'filesHint');
     if (!token) fileSummary.replaceChildren();
     fileSummary.hidden = !fileSummary.childElementCount;
-    androidOpen.hidden = exporting || subscription() || !!token || running() || !latest || latest.stale || !canExport() ||
+    androidOpen.hidden = exporting || !!token || running() || !latest || latest.stale || !canAndroid() ||
       !latest.rows.some(r => r.result === 'passed' && r.protocol === 'trojan');
     androidOpen.textContent = text('androidOpen');
     androidOpen.disabled = busy;
@@ -409,10 +416,11 @@
     closeTun.textContent = t('common.cancel');
     closeTun.hidden = previewTun.hidden = !!token;
     address.disabled = platform.disabled = previewTun.disabled = closeTun.disabled = busy || running();
-    if (!canExport()) androidReview.disabled = previewTun.disabled = true;
+    if (!canExport()) previewTun.disabled = true;
+    if (!canAndroid()) androidReview.disabled = true;
     routeText.textContent = text(android ? 'androidScope' : multiple() ? 'groupRoute' : 'tunRoute');
-    keyText.textContent = text('tunCredentials');
-    extra.hidden = !exporting;
+    keyText.textContent = text(android && mixed() ? 'poolCredentials' : 'tunCredentials');
+    extra.hidden = !exportConsent();
     review.hidden = refresh.hidden = exporting;
     if (mode.value === '0') seconds.value = '600';
     review.textContent = text(mixed() ? 'reviewSources' : subscription() ? 'subscriptionReview' : 'review');
@@ -435,7 +443,8 @@
     if (!subscriptionSummary.hidden) {
       const scope = [text('listGets', {count:current.direct_gets,
         time:new Date(current.expires_at * 1000).toLocaleTimeString(lang)})];
-      if (current.check_only) scope.push(text('checksOnly'));
+      if (current.pool_rows) scope.push(text('poolOrder', {order:current.pool_rows.join(' → ')}));
+      else if (current.check_only) scope.push(text('checksOnly'));
       else scope.push(text(!current.mixed && current.direct_gets === 1 ? 'subscriptionScope' : 'listPort', {
         host:publisher.value, pin:pin.value, order:current.mixed ? current.selected_check.row : orderRows.value.split(',').join(' → '),
         seconds:seconds.value
@@ -452,6 +461,9 @@
     if (current.subscription && current.fetch_only) {
       agreement.textContent = text(several ? 'listsConsent' : 'subscriptionConsent');
       run.textContent = text(several ? 'listsFetch' : 'subscriptionFetch');
+    } else if (current.subscription && android) {
+      agreement.textContent = text('listsCheckConsent');
+      run.textContent = text('androidDownload');
     } else if (current.subscription) {
       agreement.textContent = text(current.check_only ? 'listsCheckConsent' : several ? 'listsPortConsent' : 'subscriptionPortConsent');
       run.textContent = text(current.check_only ? 'listsCheck' : 'subscriptionOpen');
@@ -495,11 +507,13 @@
   async function request(action) {
     if (busy) return;
     if (moreFiles.value && subscription() && !mixed() && ['subscription_preview','from_row','resume'].includes(action)) return;
-    if ((action === 'android_preview' || action === 'tun_preview') && !canExport()) return;
+    if (action === 'tun_preview' && !canExport()) return;
     const selected = selection();
     const body = {action};
     if (action === 'android_preview') {
-      if (!android || running() || ![path, target, androidRows].every(f => f.reportValidity())) return;
+      if (!android || !canAndroid() || running() || ![path, target, androidRows].every(f => f.reportValidity())
+          || mixed() && (![publisher, pin].every(f => f.reportValidity())
+            || !lists().every(list => list.inputs.every(f => f.reportValidity())))) return;
       Object.assign(body, selected);
     } else if (action === 'tun_preview') {
       if (!tun || running() || ![path, target, address].every(f => f.reportValidity())) return;
@@ -520,7 +534,7 @@
       Object.assign(body, {confirmation:token, confirm:true});
     } else if (action === 'status' && claim) body.claim = claim;
     else if (action === 'stop') body.session = current.session;
-    if (action === 'status') { discard(); tun = android = null; }
+    if (action === 'status' && current.state !== 'fetching') { discard(); tun = android = null; }
     busy = true;
     clearTimeout(poll);
     clearTimeout(expired);
@@ -547,9 +561,11 @@
         latest = null;
         include.checked = false;
       }
-      if (action === 'status' || action === 'apply' || action === 'subscription_open' || action === 'subscription_check' || result.state === 'checked') {
+      if (action === 'status' || action === 'apply' || action === 'subscription_open' || action === 'subscription_check'
+          || (action === 'android_download' && selected.sources) || result.state === 'checked') {
         const snapshot = await api('/api/node-port', {action:'results'});
         latest = snapshot.results || null;
+        if (action === 'android_download' && latest?.stale) android = null;
       }
       if (result.state === 'preview') {
         if (result.subscription && (JSON.stringify(selected) !== JSON.stringify(selection())

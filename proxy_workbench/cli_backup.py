@@ -25,6 +25,8 @@ def _cmd_backup(workbench, args, action):
     if getattr(args, 'protect_history', False) and action != 'retention':
         raise WorkbenchError(tr('Для --protect-history выберите backup retention.',
                                 'Use --protect-history with backup retention.'), 'E_VALIDATION_FIELD')
+    if getattr(args, 'verify_all', False):
+        return _verify_all(workbench, args)
     if getattr(args, 'last_good', False) or getattr(args, 'confirm_restore', None) is not None:
         return _last_good(workbench, args, action)
     backup_dir = workbench.backup_dir
@@ -170,6 +172,75 @@ def _cmd_backup_rebind(workbench, args):
     return emit(args, body, tr('Секреты перепривязаны.', 'secrets rebound.'))
 
 
+def _summary(item):
+    from pathlib import Path
+
+    return dict(name=Path(item.path).name, created_at=item.created_at, bytes=item.bytes,
+                schema_version=item.schema_version, sha256=item.sha256)
+
+
+def _skipped_lines(skipped):
+    from .proxytool import tr
+
+    reasons = {
+        'at_or_after_cutoff': tr('создана в указанное время или позже', 'created at or after the cutoff'),
+        'unsafe_name': tr('небезопасное имя', 'unsafe name'),
+        'linked_file': tr('файл или манифест по ссылке', 'linked file or manifest'),
+        'missing_file': tr('нет файла или манифеста', 'missing file or manifest'),
+        'unreadable_file': tr('не удалось прочитать файл или манифест', 'unreadable file or manifest'),
+        'pending_changes': tr('есть журнал SQLite', 'pending SQLite journal'),
+        'invalid_manifest': tr('повреждён или недоступен манифест', 'invalid or unreadable manifest'),
+        'size_mismatch': tr('не совпадает размер файла', 'file size mismatch'),
+        'checksum_mismatch': tr('не совпадает SHA-256', 'SHA-256 mismatch'),
+        'invalid_database': tr('ошибка проверки SQLite', 'SQLite verification failed'),
+        'incompatible_database': tr('несовместимая база', 'incompatible database'),
+        'credentials_detected': tr('открытые учётные данные', 'plaintext credentials'),
+    }
+    return [tr('Пропуск', 'Skipped') + f" {row['name'] or '—'} — {reasons[row['reason']]}"
+             for row in skipped]
+
+
+def _verify_all(workbench, args):
+    from . import backup_recovery as recovery, db
+    from .proxytool import emit, tr
+
+    try:
+        verified, skipped = recovery.inspect_pairs(workbench.data / db.BACKUP_DIRNAME)
+    except (OSError, ValueError, RuntimeError):
+        emit(args, dict(ok=False, applied=False, selected=None, reason='unavailable_directory'),
+             tr('Не удалось прочитать каталог копий. Проверьте путь, ссылки и права доступа.',
+                'Cannot read the backup folder. Check the path, links and permissions.'))
+        return 2
+
+    lines = _skipped_lines(skipped)
+    copies, rows = {}, []
+    for item in verified:
+        row = _summary(item)
+        name = row['name']
+        line = tr('Проверена', 'Verified') + f' {name} (SHA-256 {item.sha256})'
+        if item.sha256 in copies:
+            row['duplicate_of'] = copies[item.sha256]
+            line += tr(' — копия файла ', ' — duplicate of ') + row['duplicate_of']
+        else:
+            copies[item.sha256] = name
+        rows.append(row)
+        lines.append(line)
+
+    count = len(rows) + len(skipped)
+    selected = rows[0] if rows else None
+    body = dict(ok=bool(rows) and not skipped, checked=count, verified=rows,
+                skipped=skipped, selected=selected, applied=False)
+    lines.append(tr(f'Исправных копий {len(rows)} из {count}.',
+                    f'Usable backups {len(rows)} of {count}.'))
+    if selected:
+        lines.append(tr('Последняя исправная копия', 'Newest usable backup') + ' — ' + selected['name'])
+    else:
+        body['reason'] = 'no_usable_backup' if count else 'no_backups'
+        lines.append(tr('Нет исправной локальной копии.', 'No usable local backup.'))
+    emit(args, body, '\n'.join(lines))
+    return 0 if body['ok'] else 2
+
+
 def _last_good(workbench, args, action):
     import errno
     import sqlite3
@@ -202,22 +273,7 @@ def _last_good(workbench, args, action):
         before = int(args.before.timestamp()) if args.before is not None else None
         selected, skipped = recovery.select(data / db.BACKUP_DIRNAME, before=before)
         body = dict(ok=selected is not None, selected=None, skipped=skipped, applied=False)
-        reasons = {
-            'at_or_after_cutoff': tr('создана в указанное время или позже', 'created at or after the cutoff'),
-            'unsafe_name': tr('небезопасное имя', 'unsafe name'),
-            'linked_file': tr('файл или манифест по ссылке', 'linked file or manifest'),
-            'missing_file': tr('нет файла или манифеста', 'missing file or manifest'),
-            'unreadable_file': tr('не удалось прочитать файл или манифест', 'unreadable file or manifest'),
-            'pending_changes': tr('есть журнал SQLite', 'pending SQLite journal'),
-            'invalid_manifest': tr('повреждён или недоступен манифест', 'invalid or unreadable manifest'),
-            'size_mismatch': tr('не совпадает размер файла', 'file size mismatch'),
-            'checksum_mismatch': tr('не совпадает SHA-256', 'SHA-256 mismatch'),
-            'invalid_database': tr('ошибка проверки SQLite', 'SQLite verification failed'),
-            'incompatible_database': tr('несовместимая база', 'incompatible database'),
-            'credentials_detected': tr('открытые учётные данные', 'plaintext credentials'),
-        }
-        lines = [tr('Пропуск', 'Skipped') + f" {row['name'] or '—'} — {reasons[row['reason']]}"
-                 for row in skipped]
+        lines = _skipped_lines(skipped)
         before_option = ''
         if before is not None:
             stamp = args.before.isoformat().replace('+00:00', 'Z')
@@ -229,8 +285,7 @@ def _last_good(workbench, args, action):
             emit(args, body, '\n'.join(lines))
             return 2
         name = Path(selected.path).name
-        body['selected'] = dict(name=name, created_at=selected.created_at, bytes=selected.bytes,
-                                schema_version=selected.schema_version, sha256=selected.sha256)
+        body['selected'] = _summary(selected)
         lines.append(tr('Проверена', 'Verified') + f' {name} (SHA-256 {selected.sha256})')
         if target is not None:
             required, available = recovery.recovery_space(selected, parent)

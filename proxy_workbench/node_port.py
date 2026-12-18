@@ -368,13 +368,16 @@ def _subscription(args, sources, emit, cancelled):
         for row in order[1:]:
             if row > len(series.results) or _decode(series.results[row - 1])['result'] != 'passed':
                 raise VpnError('row_not_passed')
-        export = _destination(args)
+        if not hasattr(args, 'panel_source'):
+            export = _destination(args)
     else:
         series = Continuation(args, raw, source)
     scope = [series.scope, series.receipt]
     if export:
         output, parent = export
         scope.extend(['android-device-pool-v1', android, str(output), parent.st_dev, parent.st_ino])
+    elif android is not None:
+        scope.extend(['android-device-pool-v1', android, 'desktop'])
     elif selecting:
         # The receipt covers the original full check. Both new approvals
         # must additionally cover the exact port action.
@@ -661,7 +664,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
             try:
                 return _run(args, runtime, emit, cancelled, password, rows, sources)
             except VpnError as exc:
-                if (rows and not args.serve and has_lists
+                if (rows and not args.serve and has_lists and getattr(args, 'android_pool', None) is None
                         and exc.code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
                     emit(state='interrupted', **args.series.report(rows))
                 raise

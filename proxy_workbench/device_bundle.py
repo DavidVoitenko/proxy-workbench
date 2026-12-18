@@ -22,6 +22,8 @@ from .vpn_exits import Source, VpnError, from_personal
 _STRUCTURED = ('clash', 'sing-box')
 _URI = ('links', 'base64')
 _REMOTE_DNS = 'remote_dns_marker_not_representable'
+_PROTOCOL_LIMIT = 'excluded_by_client_protocols'
+_CHECKED_PROTOCOLS = ('http', 'https', 'socks5')
 _MAX_CLIENTS = 16
 _MAX_BYTES = device_policy_review._MAX_BYTES
 _MAX_REQUIREMENTS = 4096
@@ -66,6 +68,13 @@ def _parser():
     parser.add_argument('--approve-omission', nargs=2, action='append', metavar=('RECORD', 'SHA256'),
                         help='with --require-client-matrix, repeat for each incompatible URI record '
                              'and its approval digest from the refused preview')
+    parser.add_argument('--per-client-subsets', action='store_true',
+                        help='with --require-client-matrix and URI input, review omissions per client')
+    parser.add_argument('--client-protocols', nargs=2, action='append', metavar=('TARGET', 'PROTOCOLS'),
+                        help='with --per-client-subsets, restrict one target to a comma-separated '
+                             'subset of http,https,socks5')
+    parser.add_argument('--approve-client-omission', nargs=3, action='append', metavar=('TARGET', 'RECORD', 'SHA256'),
+                        help='with --per-client-subsets, approve one target and source record from preview')
     parser.add_argument('--confirm-loopback-check', action='store_true',
                         help='with --server-data, require every client and protocol to pass a synthetic '
                              'exchange (HTTP, HTTPS and SOCKS5 over TCP, macOS or Linux, even in preview)')
@@ -1055,20 +1064,29 @@ def _recheck(args):
                    manifest=True, confirm=args.confirm)
 
 
-def _export_clients(args, plan, targets, pins, minimums, server, pool, tags, policy):
+def _check_candidate(args, target, pins, minimums, server, pool, data):
+    kind, version = target
+    check = device_bundle_check.check(kind, version, pins[target], data,
+                                      approved=minimums.get(target),
+                                      server=server.minimum(kind) if server else None,
+                                      protocols=_protocols(pool),
+                                      loopback_server=server.pin if args.confirm_loopback_check else None)
+    if server:
+        server.check_exchange(kind, pins[target], check)
+    return check
+
+
+def _export_clients(args, plan, targets, pins, minimums, server, source_pool, tags, policy):
     files = {}
-    protocols = _protocols(pool)
-    included = plan.get('included_records')
-    for kind, version in targets:
-        row, data = _client(kind, version, pool, tags, policy, args.include_credentials)
-        if (kind, version) in pins:
-            check = device_bundle_check.check(kind, version, pins[kind, version], data,
-                                              approved=minimums.get((kind, version)),
-                                              server=server.minimum(kind) if server else None,
-                                              protocols=protocols,
-                                              loopback_server=server.pin if args.confirm_loopback_check else None)
-            if server:
-                server.check_exchange(kind, pins[kind, version], check)
+    reviews = plan['clients']
+    plan['clients'] = []
+    for index, target in enumerate(targets):
+        review = reviews[index] if reviews else None
+        included = (review or plan).get('included_records')
+        pool = tuple(source_pool[i - 1] for i in included) if included is not None else source_pool
+        row, data = _client(*target, pool, tags, policy, args.include_credentials)
+        if target in pins:
+            check = _check_candidate(args, target, pins, minimums, server, pool, data)
             row['client_check'] = check
             if data is not None and check['status'] != 'passed':
                 numbers = list(range(1, len(pool) + 1))
@@ -1081,10 +1099,87 @@ def _export_clients(args, plan, targets, pins, minimums, server, pool, tags, pol
             row['rejected_records'] = [included[i - 1] for i in row['rejected_records']]
             row['rejected'] = {reason: [included[i - 1] for i in positions]
                                for reason, positions in row['rejected'].items()}
+        if review:
+            row.update(included_records=included, client_protocols=review['client_protocols'])
+            if data is not None:
+                # URI renderers and selectors both sort by the original exit identity.
+                row['output_records'] = sorted(included, key=lambda i: source_pool[i - 1].id)
         plan['clients'].append(row)
         if data is not None:
             files[row['filename']] = data
     return files
+
+
+def _protocol_limits(args, targets):
+    limits = {}
+    for label, value in args.client_protocols or ():
+        target = _target(label)
+        names = value.split(',')
+        if (target not in targets or target in limits or len(set(names)) != len(names)
+                or not set(names).issubset(_CHECKED_PROTOCOLS)):
+            raise VpnError('invalid_client_protocols')
+        limits[target] = sorted(names)
+    return limits
+
+
+def _review_subsets(args, plan, targets, pins, minimums, server, pool, limits):
+    # Check the full source structurally before offering any narrower selection.
+    # No client receives a candidate until every omission has been approved.
+    omissions = []
+    blocked = False
+    for target in targets:
+        row, _ = _client(*target, pool, None, None, args.include_credentials)
+        rejected = row['rejected']
+        if set(rejected) - {_REMOTE_DNS}:
+            blocked = True
+        allowed = limits.get(target, list(_CHECKED_PROTOCOLS))
+        included = []
+        for i, item in enumerate(pool, 1):
+            protocol = item.entry.endpoint.scheme
+            if protocol == 'socks5h':
+                reason = _REMOTE_DNS
+            elif protocol not in allowed:
+                reason = _PROTOCOL_LIMIT
+                rejected.setdefault(reason, []).append(i)
+            else:
+                included.append(i)
+                continue
+            omissions.append(dict(target=_client_label(row), record=i, protocol=protocol, reason=reason))
+        if not included:
+            blocked = True
+        # Dropping distinct logins can collapse multiple accesses into one.
+        # Such a file could not pass the saved-profile identity check.
+        if (not args.include_credentials
+                and len({pool[i - 1].entry.endpoint.canonical for i in included}) != len(included)):
+            raise VpnError('duplicate_exit')
+        denied = {i for numbers in rejected.values() for i in numbers}
+        row.update(ready=False, filename=None, included_records=included, client_protocols=allowed,
+                   rejected_records=sorted(denied),
+                   supported_input_types=sorted(set(row['supported_input_types']).intersection(allowed)),
+                   client_check=_check_candidate(args, target, pins, minimums, server, pool, None))
+        row.pop('bytes', None)
+        plan['clients'].append(row)
+    if blocked:
+        if args.approve_client_omission:
+            raise VpnError('invalid_omission_approval')
+        return None
+    return omissions
+
+
+def _client_approvals(omissions, fingerprint, approvals):
+    pending = {}
+    for item in omissions:
+        key = item['target'], str(item['record'])
+        material = f'client-omission:{fingerprint}:{key[0]}:{key[1]}'
+        item.update(approved=False, approval_sha256=hashlib.sha256(material.encode('ascii')).hexdigest())
+        pending[key] = item
+    for label, number, token in approvals or ():
+        item = pending.pop((label, number), None)
+        if (item is None or not re.fullmatch('[0-9a-f]{64}', token)
+                or not hmac.compare_digest(token, item['approval_sha256'])):
+            raise VpnError('invalid_omission_approval')
+        item['approved'] = True
+    return not pending
 
 
 def _omission_report(numbers, fingerprint, approvals):
@@ -1109,8 +1204,13 @@ def _bundle(args):
         args.confirm = args.confirm[0]
     if args.reissue_batch and (not args.recheck_bundle or len(args.reissue_batch) != 1):
         raise VpnError('invalid_arguments')
-    if args.approve_omission and (not args.require_client_matrix or args.input_format not in _URI
-                                  or args.verify_files or args.recheck or args.recheck_bundle):
+    if (args.client_protocols or args.approve_client_omission) and not args.per_client_subsets:
+        raise VpnError('invalid_arguments')
+    if args.per_client_subsets and args.approve_omission:
+        raise VpnError('invalid_arguments')
+    if (args.approve_omission or args.per_client_subsets) and (
+            not args.require_client_matrix or args.input_format not in _URI
+            or args.verify_files or args.recheck or args.recheck_bundle):
         raise VpnError('invalid_arguments')
     if args.verify_files:
         return _verify_files(args)
@@ -1126,6 +1226,7 @@ def _bundle(args):
     targets = [_target(value) for value in args.client]
     if len(set(targets)) != len(targets):
         raise VpnError('duplicate_client')
+    limits = _protocol_limits(args, targets)
     pins, minimums = _client_pins(args, targets)
     source = corporate_bundle.local_path(args.input)
     output, parent = _destination(args.output)
@@ -1137,7 +1238,8 @@ def _bundle(args):
                 credentials_present=sum(item.entry.username is not None for item in pool),
                 include_credentials=args.include_credentials, destination_restricted=policy is not None,
                 client_import='unknown', clients=[])
-    remote = _remote_dns_rows(pool) if args.require_client_matrix and args.input_format in _URI else []
+    common = args.require_client_matrix and args.input_format in _URI and not args.per_client_subsets
+    remote = _remote_dns_rows(pool) if common else []
     if args.approve_omission and (not remote or len(remote) == len(pool)):
         raise VpnError('invalid_omission_approval')
     server = _server(args, targets, minimums)
@@ -1148,11 +1250,26 @@ def _bundle(args):
         plan['loopback_required'] = True
     if args.confirm_running_exchange:
         plan['running_exchange_required'] = True
+    if args.require_client_matrix:
+        plan['client_matrix_required'] = True
+    if args.per_client_subsets:
+        plan['per_client_subsets'] = True
+        omissions = _review_subsets(args, plan, targets, pins, minimums, server, pool, limits)
+        if omissions is None:
+            server.recheck_running()
+            empty = any(not row['included_records'] for row in plan['clients'])
+            return dict(plan, ok=False, written=False, confirmation=None,
+                        code='empty_client_subset' if empty else 'client_unverified')
+        plan['omissions'] = omissions
+        refused = _fingerprint(dict(plan, with_manifest=args.with_manifest), {},
+                               source, original, output, server, pins)
+        if not _client_approvals(omissions, refused, args.approve_client_omission):
+            server.recheck_running()
+            return dict(plan, ok=False, written=False, confirmation=None, code='omission_approval_required')
     files = _export_clients(args, plan, targets, pins, minimums, server, pool, tags, policy)
     if server and args.confirm is None and not args.require_client_matrix:
         server.recheck_running()
     if args.require_client_matrix:
-        plan['client_matrix_required'] = True
         # Only this precise structural refusal is recoverable. Never trim a
         # selector, a policy, a malformed file or a failed client check.
         if (remote and len(remote) < len(pool)
@@ -1166,8 +1283,7 @@ def _bundle(args):
             omitted = set(remote)
             included = [i for i in range(1, len(pool) + 1) if i not in omitted]
             plan.update(included_records=included, clients=[])
-            subset = tuple(pool[i - 1] for i in included)
-            files = _export_clients(args, plan, targets, pins, minimums, server, subset, None, None)
+            files = _export_clients(args, plan, targets, pins, minimums, server, pool, None, None)
         elif args.approve_omission:
             raise VpnError('invalid_omission_approval')
         code = _client_outcome(plan['clients'], True)
@@ -1327,10 +1443,16 @@ def _show(plan):
                             for reason, numbers in sorted(row['rejected'].items()))
         print(' | '.join([label, ', '.join(row['supported_input_types']) or '-',
                           issues or '-', row['filename'] or 'refused']))
+        if 'included_records' in row:
+            print('  Client protocols', ','.join(row['client_protocols']),
+                  '| Included records', ','.join(map(str, row['included_records'])) or '-')
+            if 'output_records' in row:
+                print('  Records in file order', ','.join(map(str, row['output_records'])))
     for item in plan.get('omissions', ()):
+        option = ['--approve-client-omission', item['target']] if 'target' in item else ['--approve-omission']
         print('Record', item['record'], item['protocol'], item['reason'],
               'approved' if item['approved'] else 'pending',
-              '--approve-omission', item['record'], item['approval_sha256'])
+              *option, item['record'], item['approval_sha256'])
     if 'included_records' in plan:
         print('Included records', ','.join(map(str, plan['included_records'])))
     print('Credentials present', plan['credentials_present'])

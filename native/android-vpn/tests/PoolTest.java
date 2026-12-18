@@ -13,6 +13,52 @@ public class PoolTest {
         } catch (IllegalArgumentException expected) { }
     }
 
+    private static void rejectChange(Pool pool, int index, Pool.Edit action) {
+        try {
+            pool.new Change(index, action);
+            throw new AssertionError("Invalid edit accepted");
+        } catch (IllegalArgumentException expected) { }
+    }
+
+    private static void edits() {
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        for (int size = 1; size <= 8; size++) {
+            rows.add(LINK.replace("Key-123", "Key-123-" + size).replace(":443", ":44" + size)
+                + (size % 2 == 0 ? "&security=tls&type=tcp" : ""));
+            String end = size % 2 == 0 ? "\n" : "";
+            String original = String.join("\n", rows) + end;
+            Pool pool = new Pool(original.replace("\n", "\r\n"));
+            rejectChange(pool, -1, Pool.Edit.REMOVE);
+            rejectChange(pool, size, Pool.Edit.MOVE_FIRST);
+            rejectChange(pool, 0, null);
+            rejectChange(pool, 0, Pool.Edit.MOVE_FIRST);
+            if (size == 1) rejectChange(pool, 0, Pool.Edit.REMOVE);
+            for (int index = 0; size > 1 && index < size; index++) {
+                for (Pool.Edit action : Pool.Edit.values()) {
+                    if (action == Pool.Edit.MOVE_FIRST && index == 0) continue;
+                    Pool.Change change = pool.new Change(index, action);
+                    java.util.List<String> expected = new java.util.ArrayList<>(rows);
+                    String selected = expected.remove(index);
+                    if (action == Pool.Edit.MOVE_FIRST) expected.add(0, selected);
+                    if (!pool.text.equals(original) || pool.nodes.size() != size
+                            || !change.result.text.equals(String.join("\n", expected) + end)
+                            || change.preview.contains("Example_Key") || change.preview.contains("trojan://")
+                            || !change.preview.contains(pool.nodes.get(index).label()))
+                        throw new AssertionError("Edit changed source, exposed credentials or lost data");
+                    Pool.Selection choice = new Pool.Selection(0, expected.size(), true);
+                    for (int step = 0; step < 2 * expected.size(); step++) {
+                        Pool.Node server = change.result.nodes.get(choice.index);
+                        if (!change.preview.contains("\n" + (choice.index + 1) + ". " + server.label())
+                                || action == Pool.Edit.REMOVE && server.port == pool.nodes.get(index).port)
+                            throw new AssertionError("Unexpected preview or backup target");
+                        choice = choice.afterFailure(true, false);
+                    }
+                }
+            }
+        }
+        System.out.println("Pool edits OK");
+    }
+
     private static void checks() {
         for (int size = 1; size <= 8; size++) {
             for (int mask = 0; mask < (1 << size); mask++) {
@@ -47,6 +93,7 @@ public class PoolTest {
     }
 
     public static void main(String[] args) throws Exception {
+        edits();
         checks();
         // A failure probes each consented exit once. A local process
         // failure must not move traffic to another endpoint.

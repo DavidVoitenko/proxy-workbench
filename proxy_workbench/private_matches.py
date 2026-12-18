@@ -4,7 +4,7 @@ from __future__ import annotations
 import heapq
 import math
 import sqlite3
-from itertools import chain, islice
+from itertools import islice
 from os.path import commonprefix
 
 from . import core, db, proxytool as engine, quick_find
@@ -267,16 +267,16 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
           {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}"""
     values = (queue.id, *bindings, identity.profile_id, identity.profile_revision,
               engine.PUBLIC_ACCESS_ID, valid_after - 1)
-    rows = conn.execute(f"""
-        SELECT {address_fields},{fields},
-               CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(j.job_id) END,
-               CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END
-        {source}""", (identity.network_id, *values))
-    rows.row_factory = None
+    network = "CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END"
     if dense:
-        sample = rows.fetchmany(32)
+        # Network agreement only guides the choice of reader. Check it on
+        # the sample, leaving the remaining payloads to the admission step.
+        sample = conn.execute(f"SELECT {fields},{network} {source} LIMIT 32",
+                              (identity.network_id, *values)).fetchall()
+        if len(sample) == 32 and not any(row[-1] for row in sample):
+            return None
         latencies = [quick_find._latency_hint(timing)
-                     for _, _, _, token, timing, _, _, same in sample if token and same]
+                     for _, token, timing, _, same in sample if token and same]
         if len(set(latencies)) >= 16 or (maximum is not None and sum(
                 value is not None and value > maximum for value in latencies) >= 16):
             # Distinct timings or a selective ceiling usually leave few ties.
@@ -284,19 +284,22 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
             # admission. Every equal latency must then be read before output.
             timings = conn.execute(f"SELECT '',NULL,{quick_find._latency_fields(poll_at)},0,1 {source}", values)
             timings.row_factory = None
-            hints = _rank_hints(timings, dense, valid_after, poll_at, maximum, limit)
-            if hints is None:
-                return None
-            _, ranked, cutoff = hints
-            if cutoff is None or ranked[limit - 1][0] < cutoff[0]:
+            hints = _rank_hints(timings, dense, valid_after, poll_at, maximum, limit, deferred=True)
+            timings.close()
+            if hints is not None:
                 return hints
-            # An unexpectedly large tie crosses the reserve. Rank using
-            # actual job IDs and addresses before resorting to a full read.
-        rows = chain(sample, rows)
+        network = '1'
+    else:
+        values = (identity.network_id, *values)
+    rows = conn.execute(f"""
+        SELECT {address_fields},{fields},
+               CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(?) END,
+               {network} {source}""", (queue.id, *values))
+    rows.row_factory = None
     return _rank_hints(rows, dense, valid_after, poll_at, maximum, limit)
 
 
-def _rank_hints(rows, dense, valid_after, poll_at, maximum, limit):
+def _rank_hints(rows, dense, valid_after, poll_at, maximum, limit, *, deferred=False):
     members = {}
     ranked = []
     useful = False
@@ -330,6 +333,11 @@ def _rank_hints(rows, dense, valid_after, poll_at, maximum, limit):
             # duplicate of a discarded endpoint cannot re-enter the prefix.
             ranked.sort()
             cutoff = ranked[reserve]
+            # A timing-only prefix cannot settle a tie at the requested
+            # boundary. Stop immediately, before scanning the remaining
+            # measurements without the ordering keys they may need.
+            if deferred and ranked[limit - 1][0] == cutoff[0]:
+                return None
             del ranked[reserve:]
             members = {row[-1]: members[row[-1]] for row in ranked}
         # A whole page of ambiguous payloads or a changed network

@@ -75,12 +75,96 @@ struct Account: Equatable {
     }
 }
 
+struct Profile: Equatable {
+    let name: String
+    let account: Account
+
+    init(name: String, account: Account) throws {
+        let label = name.precomposedStringWithCanonicalMapping
+        guard (1...48).contains(label.unicodeScalars.count),
+              label.first != " ", label.last != " ", !label.contains("  "),
+              label.unicodeScalars.contains(where: CharacterSet.alphanumerics.contains),
+              label.unicodeScalars.allSatisfy({
+                  !$0.properties.isDefaultIgnorableCodePoint &&
+                      (CharacterSet.alphanumerics.contains($0) || " .-_()".unicodeScalars.contains($0))
+              }) else { throw VPNProblem.invalidInput }
+        self.name = label
+        self.account = account
+    }
+}
+
+// The list and the one system configuration have independent lifetimes.
+// Never encode a session, password or protocol object into this file.
+struct ProfileList: Equatable {
+    private let directory: URL
+    private(set) var entries: [Profile] = []
+    private var file: URL { directory.appendingPathComponent("profiles-v1.plist") }
+
+    init(directory: URL) throws {
+        self.directory = directory
+        let fs = FileManager.default
+        try fs.createDirectory(at: directory, withIntermediateDirectories: true,
+                               attributes: [.posixPermissions: 0o700])
+        let attributes = try fs.attributesOfItem(atPath: directory.path)
+        guard attributes[.type] as? FileAttributeType == .typeDirectory,
+              (attributes[.ownerAccountID] as? NSNumber)?.uint32Value == getuid(),
+              let mode = attributes[.posixPermissions] as? NSNumber, mode.intValue & 0o077 == 0
+        else { throw VPNProblem.invalidInput }
+        let info: [FileAttributeKey: Any]
+        do { info = try fs.attributesOfItem(atPath: file.path) }
+        catch CocoaError.fileReadNoSuchFile { return }
+        guard info[.type] as? FileAttributeType == .typeRegular,
+              let bytes = info[.size] as? NSNumber, (1...65536).contains(bytes.intValue)
+        else { throw VPNProblem.invalidInput }
+        let raw = try Data(contentsOf: file)
+        guard raw.count <= 65536,
+              let rows = try PropertyListSerialization.propertyList(from: raw, format: nil)
+                as? [[String: String]] else { throw VPNProblem.invalidInput }
+        for row in rows {
+            guard row.count == 3, let name = row["name"], let host = row["host"], let user = row["user"]
+            else { throw VPNProblem.invalidInput }
+            try append(Profile(name: name, account: Account(host: host, user: user)))
+        }
+    }
+
+    func canAdd(_ profile: Profile) -> Bool {
+        entries.count < 64 && !entries.contains {
+            $0.name.caseInsensitiveCompare(profile.name) == .orderedSame || $0.account == profile.account
+        }
+    }
+
+    private mutating func append(_ profile: Profile) throws {
+        guard canAdd(profile) else { throw VPNProblem.invalidInput }
+        entries.append(profile)
+    }
+
+    func check() throws {
+        guard try ProfileList(directory: directory) == self else { throw VPNProblem.changed }
+    }
+
+    func update(_ profile: Profile, remove: Bool) throws {
+        var next = self
+        if remove {
+            guard let index = entries.firstIndex(of: profile) else { throw VPNProblem.changed }
+            next.entries.remove(at: index)
+        } else {
+            try next.append(profile)
+        }
+        let rows = next.entries.map { ["name": $0.name, "host": $0.account.host, "user": $0.account.user] }
+        let raw = try PropertyListSerialization.data(fromPropertyList: rows, format: .binary, options: 0)
+        guard raw.count <= 65536 else { throw VPNProblem.invalidInput }
+        try check()
+        try raw.write(to: file, options: .atomic)
+        try next.check()
+    }
+}
+
 struct Snapshot: Equatable {
     let account: Account?
     let enabled: Bool
     let status: NEVPNStatus
 
-    var idle: Bool { status == .disconnected || status == .invalid }
+    var idle: Bool { status == .disconnected || (account == nil && status == .invalid) }
     var canStop: Bool {
         account != nil && (status == .connected || status == .connecting || status == .reasserting)
     }
@@ -139,7 +223,10 @@ struct Snapshot: Equatable {
     }
 }
 
-enum Operation { case save(Account), connect, disconnect, remove }
+enum Operation {
+    case keep(Profile, ProfileList), forget(Profile, ProfileList), install(Profile, ProfileList)
+    case connect, disconnect, remove
+}
 
 @MainActor final class PersonalSession {
     private let store: PersonalStore
@@ -252,11 +339,24 @@ enum Operation { case save(Account), connect, disconnect, remove }
         let current = try await store.load()
         guard current == reviewed else { throw VPNProblem.changed }
         switch action {
-        case .save(let account):
-            guard current.idle else { throw VPNProblem.busy }
-            try await store.install(account)
+        case .keep(let profile, let list):
+            guard current.idle, consent == revision else { throw VPNProblem.busy }
+            try list.update(profile, remove: false)
+            return current
+        case .forget(let profile, let list):
+            guard current.idle, consent == revision else { throw VPNProblem.busy }
+            try list.update(profile, remove: true)
+            return current
+        case .install(let profile, let list):
+            guard current.idle, !asleep, consent == revision else { throw VPNProblem.busy }
+            try list.check()
+            guard list.entries.contains(profile),
+                  current.account == nil || list.entries.contains(where: { $0.account == current.account })
+            else { throw VPNProblem.changed }
+            try await store.install(profile.account)
             let after = try await store.load()
-            guard after.account == account, after.enabled else { throw VPNProblem.changed }
+            guard after.account == profile.account, after.enabled, after.status == .disconnected
+            else { throw VPNProblem.changed }
             return after
         case .connect:
             guard let account = current.account, current.enabled, current.status == .disconnected,

@@ -103,6 +103,16 @@ proxy-workbench verify-release check vVERSION \
 
 Select manifests and platform checksum files explicitly if you want them checked. The common `SHA256SUMS` is included automatically. Neither it nor `updates.json` is accepted as a `--file` argument. The verifier reconstructs the full list from the pinned proof and checks all selected hashes and the local list before invoking `gh`. It verifies each selected file and the common list once against their saved attestations. Any failure invalidates the entire selection. Unselected downloads can be absent and are ignored. The bot uploader check dates from `save`.
 
+**All downloads in a partial folder.** Put the original, complete `SHA256SUMS` and at least one release asset in a dedicated folder. For example, you can check a Windows installer, a Mac disk image and a wheel together without typing their names.
+
+```sh
+proxy-workbench verify-release check vVERSION ./downloads --subset --commit COMMIT --proof ./proof.json --proof-sha256 HASH --json
+```
+
+Use `--subset` alone with the directory. It cannot be combined with `--platform`, `--file` or `--checksums`. The verifier checks every entry. It rejects unexpected names, including renamed copies, and requires the exact original list even for a single download. Keep the proof outside the folder. The check cannot tell if an intended download is absent. Use the platform or complete release checks below when a missing download must fail.
+
+With `scope: "subset"`, the report shows `file_checks` by filename after validating the proof. Each row separates `sha256` and `origin`. Omit `--json` to read the rows in the terminal. If one package has the wrong hash, its origin stays `not_checked`. Other matching packages still get their own attestation checks. An unsafe entry, unexpected name, missing or invalid common list, or failed list attestation blocks all package attestations. Any failure rejects the batch. The rows help identify which files to replace. Rerun the entire check before using any of them. On success, `complete_release` is true only if the folder included every required release file.
+
 **Complete platform sets.** To catch missing packages, put the files for one or more platforms in a dedicated local directory. Include one copy of the full release's original `SHA256SUMS`. Keep the proof outside the directory. Run the command from a trusted location with a trusted `gh` on PATH. For example, to check both Windows and Linux downloads together, run
 
 ```sh
@@ -120,7 +130,7 @@ Use one `--platform` per set. Each row lists the files required in addition to t
 
 The Linux set uses the cross-platform Python downloads. Any host can check any set. The command checks every required file against one pinned, complete proof and uses `gh` to verify each required attestation offline. It does not unpack, run or upload downloads. To check just a few individual files instead, use `--file` without `--platform`.
 
-**Complete release.** Transfer the entire original downloads directory and omit both `--platform` and `--file`.
+**Complete release.** Transfer the entire original downloads directory and omit `--subset`, `--platform` and `--file`.
 
 ```sh
 proxy-workbench verify-release check vVERSION ./downloads --commit COMMIT --proof ./proof.json --proof-sha256 HASH
@@ -128,11 +138,11 @@ proxy-workbench verify-release check vVERSION ./downloads --commit COMMIT --proo
 
 The directory check rehashes the complete inventory and reruns `gh attestation verify` for every file using only the pinned proof's bundles and trust roots.
 
-For either directory check, keep the original names and exclude every extra entry, including hidden files, subdirectories and `updates.json`. Use regular, nonempty files with no hard links. Avoid symbolic links and junctions in the download and proof paths. With a valid proof, the initial directory comparison reports missing names (`missing_files`), unexpected entries (`extra_files`), SHA-256 differences (`mismatched_files`) and required files that cannot be read safely (`unsafe_files`) together. Resolve every difference and repeat the check before opening anything. Treat the listed extra names as untrusted text.
+For all directory checks, keep the original names and exclude every extra entry, including hidden files, subdirectories and `updates.json`. Use regular, nonempty files with no hard links. Avoid symbolic links and junctions in the download and proof paths. With a valid proof, the initial directory comparison reports missing names (`missing_files`), unexpected entries (`extra_files`), SHA-256 differences (`mismatched_files`) and required files that cannot be read safely (`unsafe_files`) together. Resolve every difference and repeat the check before opening anything. Treat the listed extra names as untrusted text.
 
 Exit 0 means the requested checks passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
 
-Add `--json` for a structured report. On success it includes `proof_sha256`, `commit`, `verified_files` and `offline`. The `scope` is `file` for a single `--file`, `files` for multiple selections, `platforms` for one or more platform sets and `release` for a complete directory. A platform check also lists the selected names in `platforms`. On success `verified_files` lists the checked names in sorted order, including `SHA256SUMS` once. A failed check returns an empty list and no proof hash. Only `check` reports `offline: true`. From a trusted checkout, `python3 packaging/verify_release_offline.py` accepts the same `save` and `check` arguments and proof files.
+Add `--json` for a structured report. On success it includes `proof_sha256`, `commit`, `verified_files` and `offline`. The `scope` is `file` for a single `--file`, `files` for multiple selections, `subset` for automatic folder selection, `platforms` for one or more platform sets and `release` for a complete directory. A platform check also lists the selected names in `platforms`. On success `verified_files` lists the checked names in sorted order, including `SHA256SUMS` once. A failed check returns an empty list and no proof hash. Only `check` reports `offline: true`. From a trusted checkout, `python3 packaging/verify_release_offline.py` accepts the same `save` and `check` arguments and proof files.
 
 The offline report separates three checks. Rely on the result only with exit 0 and `ok: true`.
 
@@ -142,7 +152,7 @@ The offline report separates three checks. Rely on the result only with exit 0 a
 | `checks.sha256` | The selected files and local list match the digests in that proof. |
 | `checks.origin` | Offline `gh` verified the selected files and list against the saved attestations for the project repository, release workflow, tag and commit. |
 
-`failed` means the step could not be confirmed. Later steps show `not_checked`. If inputs change during verification, the result can be `invalidated`. A matching hash alone cannot establish origin.
+`failed` means the step could not be confirmed. Steps that could not start show `not_checked`. In subset mode, a package hash failure can still allow the origin check to run for other files. If inputs change during verification, the result can be `invalidated`. A matching hash alone cannot establish origin.
 
 On success `digests` maps only the verified filenames to SHA-256 values. For a [reviewed package catalog](package-managers.md#update-local-checkouts-from-a-validated-artifact), compare `digests.SHA256SUMS` and `proof_sha256` with the report's `release.index_sha256` and `release.proof_sha256` for the same tag and commit. Catalog transfer still requires the entire release directory. Its own catalog checksum list cannot replace the release list.
 

@@ -35,7 +35,7 @@ key or debug keystore in this project.
   Their URLs and SHA-256 values are in `build.sh`. No Android Studio, SDK
   manager, Gradle daemon or NDK is needed.
 
-The script runs the input validator and network recovery tests on the JVM.
+The script runs the input validator, pool edit and network recovery tests on the JVM.
 A simulated clock, network and worker exercise loss and return, changes
 during cooldown, repeated callbacks, stale results, mobile-only pauses
 and explicit stop. A loopback test checks that Mihomo hands off an
@@ -116,9 +116,12 @@ the following checks inside the test app's process.
    file with GCM, compare the contents and recreate the activity.
 3. Try replacing the pool with a duplicate entry. Require Android's rejection
    message and verify the encrypted file is unchanged.
-4. Open the real Android VPN consent screen and press Back. Require consent
+4. Cancel an exclusion and compare the encrypted bytes. Promote the second
+   row, verify that backup consent cleared, then remove the promoted row.
+   Decrypt each saved pool to check the order, retained credentials and DNS.
+5. Open the real Android VPN consent screen and press Back. Require consent
    to remain pending and the VPN service to be stopped. Never grant consent.
-5. Confirm **Удалить пул** and verify that both the file and key are gone.
+6. Confirm **Удалить пул** and verify that both the file and key are gone.
 
 The runner deletes its documents and the host uninstalls only packages it
 successfully installed. After a disconnect or interruption, check for these
@@ -146,7 +149,11 @@ The separate network checks below still require controlled endpoints.
    resolver you're authorized to use, reachable from your servers over both
    UDP and TCP port 53. Tap **Подтверждаю**. This replaces the whole pool.
    Remove the source file and other plaintext copies once import succeeds.
-3. Choose a server or use [**Проверить пул без VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting).
+3. While disconnected, select a row and use **Сделать первым** or
+   **Исключить сервер** to [edit the encrypted list](../../docs/personal-vpn-android.md#edit-the-saved-pool).
+   Confirm the new order with **Сохранить**. Saving clears session choices
+   and selects the first row without starting any traffic.
+   Choose a server or use [**Проверить пул без VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting).
    Set the mobile-only option first if required. **Проверить все** runs
    one foreground DNS pass. **Выбрать №…** picks the first passing row.
    To allow backup servers for this session, check

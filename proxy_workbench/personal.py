@@ -456,6 +456,12 @@ def active_listener(listener, access_id):
     return listener if listener and listener.access_id == access_id else None
 
 
+def in_use(listener, access_id):
+    # Only the first access has an account meter. Both belong to the open route.
+    return (active_listener(listener, access_id) is not None
+            or getattr(getattr(listener, 'via', None), 'exit_id', None) == access_id)
+
+
 class PersonalDesk:
     def __init__(self, data, *, system_vault_factory=_system_vault, file_only=False):
         from .provider_sync import Sync
@@ -986,8 +992,8 @@ class PersonalDesk:
 
     def start(self, items, body, *, launch_limits=None, manual=False, original=None, scheduled=None):
         from . import personal_profiles, personal_recovery
-        if getattr(self.listener, 'scrapoxy_members', None) and any(
-                active_listener(self.listener, row['id']) for row in items):
+        if (getattr(self.listener, 'scrapoxy_members', None) or getattr(self.listener, 'via', None)) and any(
+                in_use(self.listener, row['id']) for row in items):
             raise PersonalError('disconnect_first')
         keep = body.get('keep_remaining', False)
         if type(keep) is not bool or (keep and (not manual or original is not None)):
@@ -1363,7 +1369,7 @@ class PersonalDesk:
                 record(network.release())
 
     def _open_listener(self, items, body, *, port=0, upstream_dns=None, network_handoff=None,
-                       udp_associate=None, pac_guard=None, protected=False, client_timeout=None, client_limit=None):
+                       udp_associate=None, pac_guard=None, protected=False, client_timeout=None, client_limit=None, via=None):
         from . import personal_blocklist, personal_usage, provider_budget
         from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
@@ -1388,6 +1394,10 @@ class PersonalDesk:
         if not item['auth'] or item['status'] != 'passed' or (item.get('history') or {}).get('quarantined'):
             raise PersonalError('check_first')
         listener_options = {}
+        if via is not None:
+            if not protected or set(body) != {'confirm'}:
+                raise PersonalError('invalid_request')
+            listener_options['via'] = via
         if 'backlog' in body or 'prefer_connect' in body or 'broker_limits' in body:
             backlog = body.get('backlog', 100)
             prefer_connect = body.get('prefer_connect', False)
@@ -1634,6 +1644,9 @@ class PersonalDesk:
                apply_saved_reference=True, scheduled=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
+        if action == 'check-via':
+            from . import personal_via
+            return personal_via.check(self, body)
         if action in ('connect-udp', 'extend-udp'):
             from . import personal_udp_desktop
             if action == 'extend-udp':
@@ -1864,7 +1877,7 @@ class PersonalDesk:
         else:
             items = self._selected(body, manual_check=manual)
         if (self.listener and action in ('rotate', 'update', 'delete', 'check', 'family-check')
-                and any(active_listener(self.listener, item['id']) for item in items)):
+                and any(in_use(self.listener, item['id']) for item in items)):
             raise PersonalError('disconnect_first')
         if action == 'family-export':
             from . import ipv6_pair_export
