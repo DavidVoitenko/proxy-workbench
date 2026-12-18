@@ -195,6 +195,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
 
+**After 3.2.0, from source.** For [signed search limits in Desktop](quick-find.md#подписанные-ограничения-в-desktop), save the approved public key as `region-publisher.pub` in your data folder. In **Find in my collection**, preview the limits and approve the revision before starting or resuming.
+
 **After 3.2.0, from source.** To [limit a protected private search](region-presets.md#limit-a-protected-private-search), confirm the same signed regional preset and revision at creation and on every `quick-find --resume`. An expired or changed revision stops further requests. A preset can only tighten your limits.
 
 **After 3.2.0, from source.** To [preserve an interrupted private search](target-health.md#continue-a-private-search), enable the pause option in **Results → Retry after a service interruption** before starting. Use an HTTPS profile and up to 500 entries. Once eligible, resume the same job. It retains the original queue, goal and remaining allowance.

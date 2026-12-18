@@ -836,6 +836,9 @@ class JobRunner:
             # checkpoint excludes costs recorded in the CLI run journal.
             paused = store.pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
             return {'job_id': job.id, 'state': paused.state, 'reason': 'cli_run'}
+        if 'region' in filters and filters.get('desktop_find') is True:
+            from .collection_find import dispatch_regional
+            return dispatch_regional(self, workbench, job)
         if job.kind == 'recheck' and filters.get('interactive_recheck'):
             # Signed GUI selections run synchronously under the writer lock.
             # A recovered or retried job has no live proof of that selection.

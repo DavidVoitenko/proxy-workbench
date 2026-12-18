@@ -190,11 +190,14 @@ def _search_profile(wb, args):
     return collection[0], raw, config, named, minimum
 
 
-def _search_limits(args, max_items):
+def _search_limits(args, max_items, *, region=None):
     limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
                   max_requests=args.max_requests, max_bytes=args.max_bytes, max_seconds=args.deadline)
     if max_items is not None:
         limits['max_items'] = max_items
+    if region is not None:
+        for name in ('workers', 'rate'):
+            limits[name] = min(limits[name], region['options'][name])
     return limits
 
 
@@ -203,7 +206,11 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
            require_robots=False, region=None):
     if max_items is None:
         max_items = getattr(args, 'max_items', None)
-    protect = planned and getattr(args, 'pause_on_interruption', False)
+    protect = (planned and getattr(args, 'pause_on_interruption', False)) or (desktop and region is not None)
+    if region is not None and not protect:
+        raise Refusal('region_protected_plan_required')
+    if desktop and region is not None and (not max_items or max_items > jobs.PROTECTED_QUEUE_LIMIT):
+        raise Refusal('protected_queue_size')
     store = wb.jobs()
     with store._write() as conn:
         if not api_request and store.jobs(state='running', limit=1):
@@ -221,7 +228,7 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
             # Recomputed and verified under the caller's BEGIN IMMEDIATE.
             raw, config, minimum, size, items, selected = prepared
         # Bound speculative work by the goal and never lift per-host limits.
-        limits = _search_limits(args, max_items)
+        limits = _search_limits(args, max_items, region=region)
         filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
         if require_robots:
@@ -240,12 +247,8 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
             if max_items is not None:
                 filters['desktop_queue'] = True
         if region is not None:
-            if not protect:
-                raise Refusal('region_protected_plan_required')
             filters['region'] = region
-            for name in ('workers', 'rate'):
-                limits[name] = min(limits[name], region['options'][name])
-        if protect:
+        if planned and protect:
             filters.update(quick_find_plan=2, cli_run='quick-find-v2', pause_on_interruption=True)
         elif planned:
             filters.update(quick_find_plan=1, cli_run='quick-find-v1')
