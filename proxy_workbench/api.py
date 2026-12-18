@@ -3117,9 +3117,12 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
         pools = _scope_values(call.principal, 'pools')
 
         def read():
-            with self._job_reader() as store:
-                return {} if store is None else store.progress_many(
-                    ids, collection_ids=collections, pool_ids=pools)
+            with self._job_reader(stream=True) as store:
+                if store is None:
+                    return {}
+                visible = store.progress_many(ids, collection_ids=collections, pool_ids=pools)
+                store.staged_progress(visible)
+                return visible
 
         visible = self._progress_version.queues(version, ids, collections, pools, read)
         return api_job_reads.progress_summary(ids, visible)
@@ -3561,7 +3564,10 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
             digest = profile_id
             if kind == 'run' and 'local_input_ids' in body:
                 from . import run_inputs
-                filters['local_inputs'] = run_inputs.selection(workbench, call, collection)
+                filters['local_inputs'], counts = run_inputs.selection(workbench, call, collection)
+                # Preserve the digest of requests staged before row counts.
+                if any(counts):
+                    filters['staged_candidates'] = counts
                 filters['input_owner'] = run_inputs.owner(call)
                 if profile_id != body['profile_id']:
                     raise apiv1.field_error('profile_id', 'select the exact saved profile ID')

@@ -75,6 +75,16 @@ class ProgressVersion:
         key = ('progress', version, frozenset(ids),
                None if collections is None else frozenset(collections),
                None if pools is None else frozenset(pools))
+        # A smaller selection can also use an active count covering it.
+        # Filter before summarizing so peer-only jobs never affect totals.
+        with self._lock:
+            peer = next((future for candidate, future in self._pending_reads.items()
+                         if candidate[:2] == key[:2] and candidate[3:] == key[3:]
+                         and key[2] < candidate[2]), None)
+        if peer is not None:
+            visible = peer.result()
+            if visible is not None:
+                return {job: visible[job] for job in ids if job in visible}
         return self._shared_read(key, read)
 
     def result_window(self, path, version, store, job, after, size):
@@ -462,6 +472,12 @@ def _detail(service, call, version, poll, previous=None):
                 answer['no_sources'] = True
             answer['phase'] = 'check' if saved.get('queue_ready') or answer.get('no_sources') else 'collect'
             answer['collect'] = jobrunner.collection_summary(saved)
+            if progress is not None and job.scope.filters.get('local_inputs'):
+                from . import run_inputs
+                counters = run_inputs.progress(job.scope.filters['local_inputs'],
+                                               job.scope.filters.get('staged_candidates'), saved)
+                if counters:
+                    answer['staged'] = counters
             service._reused_sources(answer, saved)
             if job.scope.filters.get('check_as_collected'):
                 answer['check_as_collected'] = True

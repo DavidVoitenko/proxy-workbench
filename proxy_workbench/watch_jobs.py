@@ -280,7 +280,39 @@ def _counts(item):
              and isinstance(by_state, dict) and all(map(_number, by_state.values()))
              and sum(by_state.values()) == counts['total']
              and sum(by_state.get(k, 0) for k in jobs.TERMINAL_ITEM_STATES) == counts['finished'])
+    if 'staged' in item:
+        _require(item['kind'] == 'run')
+        counts['staged'] = _staged_counts(item['staged'])
     return dict(state=state, measured=by_state.get('done', 0) + by_state.get('unreachable', 0), **counts)
+
+
+def _staged_counts(staged):
+    """Project only numeric progress. Do not copy untrusted metadata to the output."""
+    def counters(source):
+        _require(isinstance(source, dict))
+        data = {field: source.get(field) for field in ('bytes_saved', 'bytes_total', 'bytes_remaining')}
+        data.update((field, source[field]) for field in
+                    ('candidates_saved', 'candidates_total', 'candidates_remaining') if field in source)
+        _require(all(map(_number, data.values())) and data['bytes_total'] > 0
+                 and data['bytes_saved'] + data['bytes_remaining'] == data['bytes_total'])
+        if 'candidates_total' in data and 'candidates_saved' in data:
+            _require(data.get('candidates_remaining') == data['candidates_total'] - data['candidates_saved'])
+        else:
+            _require('candidates_remaining' not in data)
+        return data
+
+    data = counters(staged)
+    done, total = staged.get('inputs_done'), staged.get('inputs_total')
+    _require(_number(done) and _number(total) and done <= total and 1 <= total <= 128)
+    data.update(inputs_done=done, inputs_total=total)
+    if 'current' in staged:
+        current = counters(staged['current'])
+        index = staged['current'].get('index')
+        _require(_number(index) and 1 <= index <= total and done < total
+                 and 0 < current['bytes_saved'] <= data['bytes_saved']
+                 and 0 < current['bytes_remaining'] <= data['bytes_remaining'])
+        data['current'] = dict(index=index, **current)
+    return data
 
 
 def _timestamp(value):
@@ -779,6 +811,7 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
     last_selection = None
     expires = float('inf')
     while True:
+        started = asyncio.get_running_loop().time()
         if matches:
             query = {'progress': 'true', 'matches': 'true', **filters}
             # Let the server replace short-lived winners before it truncates
@@ -794,12 +827,11 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                     tag = None
             if tag and reader.active <= _BATCH_PARALLEL:
                 query['wait_s'] = wait
-            started = asyncio.get_running_loop().time()
             raw, tag = await reader.get('jobs/' + ids[0], query, etag=tag)
-            unchanged = raw is None
         else:
             query = {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}
             raw, tag = await reader.get('jobs/progress', query, etag=tag)
+        unchanged = raw is None
         if raw is not None and until_matches is not None:
             result = _deliver_matches(raw, ids[0], positions[ids[0]], output,
                                       until_matches, min_valid_seconds, deadline, reader.checkpoint, **filters)
@@ -871,8 +903,8 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                 return
             previous = progress
         # Untagged reads and immediate 304s on single-slot servers need a
-        # polling floor. Otherwise renew a private wait without an added gap.
-        if not matches or not tag:
+        # polling floor. Otherwise renew a conditional wait without an added gap.
+        if not tag:
             await asyncio.sleep(.5)
         elif unchanged:
             delay = .5 - (asyncio.get_running_loop().time() - started)
