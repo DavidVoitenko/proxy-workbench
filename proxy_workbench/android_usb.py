@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import ssl
+import threading
 import time
 import warnings
 from contextlib import suppress
@@ -55,11 +56,15 @@ def _secret(stream, piped):
             with warnings.catch_warnings():
                 warnings.simplefilter('error', getpass.GetPassWarning)
                 value = getpass.getpass('Android USB session password: ')
-        if not re.fullmatch('[A-Za-z0-9_-]{43}', value):
-            raise ValueError
-        return value.encode('ascii')
+        return _password(value)
     except (ValueError, TypeError, EOFError, OSError, getpass.GetPassWarning):
         raise VpnError('usb_password_required') from None
+
+
+def _password(value):
+    if type(value) is not str or not re.fullmatch('[A-Za-z0-9_-]{43}', value):
+        raise VpnError('usb_password_required')
+    return value.encode('ascii')
 
 
 def _proof(key, role, host, address, challenge, nonce):
@@ -119,11 +124,22 @@ async def _exchange(host, address, port, key, context):
         raise VpnError(stage) from None
 
 
-def check(args, stream):
+def _service(host, address, port):
     from .browser_check import BrowserCheckError, normalize_domain
     from .browser_origin import public_ipv4
     from .proxytool import SOURCE_METADATA_HOSTS
 
+    try:
+        if type(port) is not int or not 1024 <= port <= 65535 or normalize_domain(host) != host:
+            raise ValueError
+        if public_ipv4(address) in SOURCE_METADATA_HOSTS:
+            raise ValueError
+    except (BrowserCheckError, ValueError):
+        raise VpnError('invalid_mobile_service') from None
+    return host, address, port
+
+
+def check(args, stream):
     if not args.confirm_owned_service:
         raise VpnError('confirmation_required')
     if args.phone_port is not None:
@@ -134,18 +150,80 @@ def check(args, stream):
         if args.adb is not None or args.serial is not None or args.confirm_forward:
             raise VpnError('invalid_arguments')
         port = args.port
+    _service(args.host, args.address, port)
     try:
-        if not 1024 <= port <= 65535 or normalize_domain(args.host) != args.host:
-            raise ValueError
-        address = public_ipv4(args.address)
-        if address in SOURCE_METADATA_HOSTS:
-            raise ValueError
         context = ssl.create_default_context()
-    except (BrowserCheckError, ValueError, OSError):
+    except (ValueError, OSError):
         raise VpnError('invalid_mobile_service') from None
     key = _secret(stream, args.password_stdin)
     if args.phone_port is None:
-        return asyncio.run(_exchange(args.host, address, port, key, context))
+        return asyncio.run(_exchange(args.host, args.address, port, key, context))
     with android_usb_forward.temporary(args) as local:
-        result = asyncio.run(_exchange(args.host, address, local, key, context))
+        result = asyncio.run(_exchange(args.host, args.address, local, key, context))
     return dict(result, temporary_forward='removed')
+
+
+class DesktopCheck:
+    """One review and at most one exchange per owner session, independent of the watcher."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.review = self.active = None
+        self.closed = False
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            self.review = None
+            self._cancel()
+
+    def _cancel(self):
+        if self.active:
+            _, task = self.active
+            task.get_loop().call_soon_threadsafe(task.cancel)
+
+    def action(self, payload):
+        action = payload['action']
+        if action == 'usb-review':
+            if set(payload) != {'action', 'host', 'address', 'port'}:
+                raise VpnError('invalid_request')
+            service = _service(payload['host'], payload['address'], payload['port'])
+            if service[2] == 5037:  # Never address the local ADB server.
+                raise VpnError('invalid_mobile_service')
+            with self.lock:
+                if self.closed or self.active:
+                    raise VpnError('unavailable')
+                token = secrets.token_hex(16)
+                self.review = token, time.monotonic(), service
+                return dict(revision=token)
+        token = payload.get('revision')
+        if type(token) is not str:
+            raise VpnError('invalid_request')
+        if action == 'usb-cancel' and set(payload) == {'action', 'revision'}:
+            with self.lock:
+                if self.review and self.review[0] == token:
+                    self.review = None
+                if self.active and self.active[0] == token:
+                    self._cancel()
+            return dict(outcome='cancelled')
+        if (action != 'usb-check' or set(payload) != {'action', 'revision', 'password', 'confirm'}
+                or payload['confirm'] is not True):
+            raise VpnError('invalid_request')
+        return asyncio.run(self._run(token, _password(payload['password'])))
+
+    async def _run(self, token, key):
+        with self.lock:
+            if self.closed or not self.review or self.review[0] != token:
+                raise VpnError('stale_review')
+            _, created, service = self.review
+            self.review = None
+            if not 0 <= time.monotonic() - created < 300:
+                raise VpnError('stale_review')
+            self.active = token, asyncio.current_task()
+        try:
+            return await _exchange(*service, key, ssl.create_default_context())
+        except asyncio.CancelledError:
+            return dict(outcome='cancelled')
+        finally:
+            with self.lock:
+                self.active = None

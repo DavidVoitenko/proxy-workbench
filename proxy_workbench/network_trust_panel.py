@@ -11,6 +11,7 @@ import threading
 import time
 
 from . import trusted_networks as tn
+from .android_usb import DesktopCheck
 from .vpn_exits import VpnError
 
 
@@ -361,6 +362,7 @@ class _PortLimit(_NetworkLimit):
 class _Panel:
     def __init__(self, app, *, preview=None):
         self.app = app
+        self.usb = DesktopCheck()
         self.preview = app.vpn_preview if preview is None else preview
         self.guard = self.preview.delivery
         self.desk = getattr(app, 'personal', None)
@@ -1276,6 +1278,7 @@ def close(app):
     panel = getattr(app, '_network_trust', None)
     if panel is not None:
         panel.stop.set()
+        panel.usb.close()
         panel.refresh.set()
         with panel.guard._lock:
             limit = panel._port_limit()
@@ -1307,6 +1310,10 @@ def action(app, payload):
               'forget': {'confirm', 'revision', 'index'}}
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
+    if payload['action'] in ('usb-review', 'usb-check', 'usb-cancel'):
+        if panel.stop.is_set() or panel.preview.closed:
+            raise VpnError('unavailable')
+        return panel.usb.action(payload)
     keys = fields.get(payload['action'])
     if payload['action'] == 'inspect-mobile' and (type(payload.get('slot')) is not int
                                                    or not 1 <= payload['slot'] <= 64):

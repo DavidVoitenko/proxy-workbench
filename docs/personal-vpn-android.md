@@ -296,8 +296,9 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
 
    ADB prints the **computer's** port. Substitute it for `PC_PORT` below
    and use your approved domain in place of `owned.example`. For a single
-   check use [the Workbench CLI](#verify-a-forward-from-the-computer)
-   with the exact address you approved on the phone. If you need a
+   check use [Desktop](#verify-a-manual-forward-in-desktop) or
+   [the Workbench CLI](#verify-a-forward-from-the-computer) with the exact
+   address you approved on the phone. If you need a
    standard HTTP proxy client, the example below sends Basic credentials
    to the local port. Verify the forward first. Enter the displayed
    password at the prompt and keep certificate checks enabled.
@@ -427,6 +428,46 @@ tapping **Остановить** and pressing Home each closed an active transfe
 Cancelling the new session kept the proxy off. The traffic cap cut short
 a 10 MiB transfer. These checks used test certificates and no external network.
 Physical USB, SIM service and carrier behavior remain untested.
+
+### Verify a manual forward in Desktop
+
+1. Complete steps 1–3 of [Mobile proxy over USB](#mobile-proxy-over-usb)
+   through the manual forward. Wait for the phone to display its password.
+   Only Android checks that the default network is validated cellular data.
+   If no password appears, check the phone's network and session limits.
+2. In **Sources**, choose **Show VPN setup for this session** if needed.
+   Confirm the reload and open **Check Android over USB**. Enter the
+   **computer's** port printed by ADB, the same lowercase HTTPS hostname
+   and public IPv4 approved on the phone, and its 43-character session
+   password. Never use another local service's port. Desktop cannot
+   inspect ADB mappings.
+3. Choose **Check once**. Compare the displayed loopback port, destination
+   name and address. Confirm only your own forward and service within
+   five minutes. Declining clears the password without contacting the
+   forward. Approval sends the password to the local Desktop process
+   for one attempt. Desktop clears the field and does not save it.
+4. Desktop connects to the selected port on `127.0.0.1` using the same
+   pairing and certificate checks as the [CLI](#verify-a-forward-from-the-computer).
+   It sends one HTTPS `HEAD /` with a 20-second network deadline. No
+   redirects or retries. **HTTPS available** means a 2xx response. Other
+   HTTP codes show that the service replied. Both include elapsed time.
+5. **Cancel** asks Desktop to close the connection. A request may already
+   have reached your service. **Always complete step 4 of the USB setup**
+   to stop the phone session and remove your manual forward, including
+   after cancellation, closing Desktop or an error.
+
+If the local port is unavailable, verify the USB forward. A pairing
+failure means Desktop could not authenticate the phone session. Check
+the port, name, address and current password. If TLS fails after pairing,
+check the mobile connection, limits and service. For a certificate error,
+verify the hostname and certificate chain. If HTTP fails after TLS, check
+that your service answers `HEAD /` with a valid HTTP/1.x response.
+[After an interruption](#after-a-mobile-interruption), approve a fresh
+session and create a new forward before checking again.
+
+The [Desktop test](../tests/test_android_usb_desktop169.py) used Chrome,
+a loopback phone fixture and a temporary certificate. It did not use a
+physical phone, ADB or a carrier network.
 
 ### Verify a forward from the computer
 

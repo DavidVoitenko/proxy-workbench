@@ -654,6 +654,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **After 3.2.0, from source.** For a temporary server you control, add `--sing-box` to both the preview and confirmation of `ssh-port host`. [Read the QR in sing-box for Android](ssh-port.md#import-a-temporary-profile-in-sing-box-for-android), turn off automatic updates and confirm the import. The profile only covers the approved service. After shutdown, delete the local copy on the phone.
 
+**After 3.2.0, from source.** After manually forwarding the phone port, choose [Check Android over USB](personal-vpn-android.md#verify-a-manual-forward-in-desktop) under **Sources → VPN setup**. Match the service with the phone screen and confirm one check. Desktop leaves the forward in place. Remove it when finished.
+
 **After 3.2.0, from source.** In [Mobile proxy over USB](personal-vpn-android.md#mobile-proxy-over-usb), lower **Лимит, КиБ** or **Время, с** to keep one allowance across interruptions. A new approval changes the session password. The original deadline and unused bytes carry over. The counter covers forwarded TLS data in both directions.
 
 **After 3.2.0, from source.** After [mobile data returns on Android](personal-vpn-android.md#after-a-mobile-interruption), remove the old USB forward. Confirm a fresh session on the phone and use the new port and password. On macOS an administrator can [pair a signed helper with a signed Desktop](vpn-macos-service.md#pair-the-helper-with-signed-desktop) before installation.
