@@ -4,7 +4,7 @@
 
 [Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md) · [English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
 
-The guides cover the current checkout. The downloadable 3.1.0 builds predate private accounts, the encrypted file, version notices and live progress. Read the unreleased section of the changelog before comparing a local build with a downloaded installer.
+The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) includes the source tree for [122 accepted requirements](confirmed-3.2.0.ru.md). Some guides cover separately built native clients, optional dependencies and platform-specific services.
 
 | Task | Guide |
 | --- | --- |
@@ -57,7 +57,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Connect IPRoyal | [Residential API](iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to the 3.2.0b7 preview | [Install the preview](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 3.2.0 | [Install 3.2.0](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Configure trusted downloads | [Pin publisher keys](update-mirrors.md#build-with-separate-asset-and-desktop-keys) · [Select mirrors by country](region-presets.md#choose-asset-mirrors-by-country) |
 | Check a private route | [Through a personal HTTPS proxy](personal.md#check-through-a-personal-https-proxy) · [Выходить через личный прокси](personal.ru.md#проверить-через-личный-https-прокси) · [Saved ProxyBroker JSON](proxybroker.md#reuse-a-saved-json-report) |
@@ -345,7 +345,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 - [Trust a corporate CA for a specific service](personal-ca.md), [import multiple references](integrity.md#update-several-desktop-defaults-from-local-files) or [resume Webshare updates](provider-adapters.md#resume-an-interrupted-webshare-list).
 - [Use a saved system profile](host-vpn.md), [choose an owned Tailscale exit](tailnet-exit.md), [observe changes through your own service](vpn-leaks.md) or [grant a phone pause control](phone-control.md#pause-one-limited-personal-port).
 
-The [3.2.0b7 preview](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7) includes the Python package and portable source archive. Platform installers still need acceptance testing.
+See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) for the Python wheel, source archive, Windows and macOS packages, and checksums.
 
 - [Recover a private search](quick-find.md), [continue a manual check](personal.md#continue-an-interrupted-manual-check) or [retry an interrupted service](outage-retry.md).
 - [Track progress for up to 50 jobs](api.md), [manage runs from n8n](n8n.md), [monitor a private pool in Home Assistant](home-assistant.md) or [give MCP a collection summary](mcp-status.md).

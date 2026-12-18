@@ -2,7 +2,7 @@
 
 ## Connect IPRoyal Residential by API
 
-**Source checkout after 3.2.0b7.** Use this option for your own IPRoyal
+**Version 3.2.0.** Use this option for your own IPRoyal
 Residential sub-users. For Datacenter orders, follow the [local export
 instructions](#connect-a-local-export) below. Both connections can coexist.
 

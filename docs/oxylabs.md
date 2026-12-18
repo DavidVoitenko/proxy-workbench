@@ -1,6 +1,6 @@
 # Oxylabs Dedicated Datacenter Enterprise
 
-**Source checkout after 3.2.0b7.** Connect one list from your own
+**Version 3.2.0.** Connect one list from your own
 Enterprise account per storage mode. You need its UUID from the
 [Oxylabs list API](https://developers.oxylabs.io/products/proxies/dedicated-datacenter-proxies/enterprise/proxy-lists),
 an API username and password, and separate credentials for the proxies.

@@ -7,7 +7,7 @@ a process or change a system setting.
 
 ## Review a subscription’s original exits
 
-**Source checkout after 3.2.0b7.** Open **Sources → VPN setup** and
+**Version 3.2.0.** Open **Sources → VPN setup** and
 choose **Refresh**. Under each active subscription, look at the expiry
 time of its oldest eligible check or the number of unavailable exits.
 The device can request a smaller list, but every original entry must

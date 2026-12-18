@@ -85,7 +85,7 @@ Workbench wheel append `--include-preview`.
 
 ```powershell
 $runtime = 'C:\Build\inputs\python-3.14.10-embed-amd64.zip'
-$wheel = 'C:\Build\inputs\proxy_workbench-3.2.0b7-py3-none-any.whl'
+$wheel = 'C:\Build\inputs\proxy_workbench-3.2.0-py3-none-any.whl'
 $runtimeHash = '<trusted CPython ZIP SHA-256>'
 $wheelHash = '<trusted Workbench wheel SHA-256>'
 $lockHash = '<trusted lock_sha256>'
@@ -118,7 +118,7 @@ before opening the ZIP. Stop if it differs or if Windows blocks the package.
 Use a trusted, approved build and keep system protections enabled.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\proxy-workbench-3.2.0b7-windows-x64-embedded.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\proxy-workbench-3.2.0-windows-x64-embedded.zip
 ```
 
 Extract the entire archive into a fresh, writable, private NTFS directory

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
+from proxy_workbench.branding import PRODUCT_VERSION
 from tests.offline_guard import offline_network
 
 
@@ -31,7 +32,7 @@ class DownloadGuidance(unittest.TestCase):
         # Include linked release badges, even when they precede the download button.
         before, link, _ = text.partition('/proxy-workbench/releases')
         self.assertTrue(link)
-        for marker in ('3.1.0', 'SHA-256', '64', WINDOWS, MAC, 'download-warnings.md'):
+        for marker in (PRODUCT_VERSION, 'SHA-256', '64', WINDOWS, MAC, 'download-warnings.md'):
             self.assertIn(marker, before)
         for lang in languages:
             for marker in GUIDANCE[lang]:
