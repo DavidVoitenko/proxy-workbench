@@ -691,11 +691,15 @@ def _local_path(file):
         raise BrokerError('invalid_file') from None
 
 
+def _valid_metadata(country, checked, until, latency):
+    return ((country is None or type(country) is str and _COUNTRY.fullmatch(country))
+            and _number(checked) and _number(until) and 0 < checked < until < 253402300800
+            and (latency is None or _number(latency)))
+
+
 def _proxy(uri, country, checked, until, latency=None, evidence=_Evidence()):
     if (type(uri) is not str or not uri.isascii() or '@' in uri or '%' in uri or contains_credential(uri)
-            or country is not None and (type(country) is not str or not _COUNTRY.fullmatch(country))
-            or not _number(checked) or not _number(until) or not 0 < checked < until < 253402300800
-            or latency is not None and not _number(latency)):
+            or not _valid_metadata(country, checked, until, latency)):
         raise ValueError
     entry = personal.parse_entry(uri)
     endpoint = entry.endpoint
@@ -866,7 +870,28 @@ def _report_pair(row):
     return row['host'], row['port']
 
 
-def _addresses(data, *, required=None, verified=False, launch=False):
+def _report_uri(row):
+    """Keep the Workbench queue's exact endpoint, never its past measurements."""
+    fields = {'host', 'port', 'scheme', 'country', 'avg_resp_time', 'checked_at', 'valid_until'}
+    if type(row) is not dict or row.keys() - {'types'} != fields:
+        raise BrokerError('invalid_filter')
+    host, port, scheme = row['host'], row['port'], row['scheme']
+    if (type(host) is not str or len(host) > 4096 or type(port) is not int or not 1 <= port <= 65535
+            or type(scheme) is not str or scheme not in ('http', 'https', 'socks5', 'socks5h')
+            or not _valid_metadata(row['country'], row['checked_at'], row['valid_until'], row['avg_resp_time'])):
+        raise BrokerError('invalid_filter')
+    if 'types' in row:
+        types = row['types']
+        if (type(types) is not dict or not types or not types.keys() <= _STRICT_TYPES
+                or any(level is not None and (name != 'HTTP' or type(level) is not str
+                                              or level not in _HTTP_LEVELS.values()) for name, level in types.items())):
+            raise BrokerError('invalid_filter')
+    # The common address validator below checks spelling and credentials.
+    address = f'[{host}]' if ':' in host else host
+    return f'{scheme}://{address}:{port}'
+
+
+def _addresses(data, *, required=None, verified=False, launch=False, personal_port=False):
     """Legacy data only narrows a saved selection. Never treat it as a source."""
     if data is None:
         return None
@@ -876,12 +901,12 @@ def _addresses(data, *, required=None, verified=False, launch=False):
         if len(data) > personal.MAX_INPUT:
             raise BrokerError('invalid_filter')
         # A leading bracket can also be a bare IPv6 address.
-        if data.lstrip().startswith('[') and not re.match(r'\[[0-9A-Fa-f:.]+\]:', data):
+        if data.lstrip().startswith(('[', '{')) and not re.match(r'\[[0-9A-Fa-f:.]+\]:', data):
             try:
                 if not data.isascii():
                     raise ValueError
                 data = json.loads(data, object_pairs_hook=unique_fields)
-                if type(data) is not list or data and type(data[0]) is not dict:
+                if type(data) not in (dict, list) or type(data) is list and data and type(data[0]) is not dict:
                     raise ValueError
             except (ValueError, RecursionError):
                 raise BrokerError('invalid_filter') from None
@@ -890,12 +915,23 @@ def _addresses(data, *, required=None, verified=False, launch=False):
             if data and ':' not in data and not re.search(r'[ \t,;]', data):
                 raise BrokerError('unsupported_mode')
             data = data.replace('\r\n', '\n').removesuffix('\n').split('\n', personal.MAX_ROWS) if data else []
+    if type(data) is dict:
+        # A saved page is a filter for just the rows shown. Never follow its cursor.
+        items, cursor = data.get('items'), data.get('next_cursor')
+        if (personal_port or data.keys() != {'items', 'next_cursor'}
+                or type(items) is not list or len(items) > _MAX_PAGE or items and type(items[0]) is not dict
+                or cursor is not None and (not items or type(cursor) is not str or not _CURSOR.fullmatch(cursor))):
+            raise BrokerError('invalid_filter')
+        data = items
     if type(data) not in (list, tuple, set, frozenset):
         raise BrokerError('unsupported_mode')
     if len(data) > personal.MAX_ROWS:
         raise BrokerError('invalid_filter')
     if type(data) is list and data and type(data[0]) is dict:
-        data = [_report_pair(row) for row in data]
+        # Select one schema for the whole report. A legacy pair inside a
+        # scheme-specific report could otherwise admit a different endpoint.
+        parse = _report_uri if not personal_port and 'scheme' in data[0] else _report_pair
+        data = [parse(row) for row in data]
     addresses = set()
     hints_by_address = {}
     for item in data:
@@ -1882,7 +1918,7 @@ class Broker(_QueueProducer):
                     # worker. Recheck that same listener after reading.
                     addresses = None
                     if data is not None and lease.active:
-                        addresses = await asyncio.to_thread(_addresses, await _async_input(data))
+                        addresses = await asyncio.to_thread(_addresses, await _async_input(data), personal_port=True)
                         if not addresses:
                             raise BrokerError('unsupported_mode')
                         await lease._refresh()
@@ -2390,7 +2426,7 @@ def _source_options(command, *, launch=False):
         _workbench_directory(command)
     command.add_argument('-i', '--input-file', action='append', metavar='FILE',
                          help='Filter by a local list (host:port or IPv4 and port columns), '
-                              'ProxyBroker report or - for redirected stdin')
+                              'ProxyBroker report, saved JSON page or - for redirected stdin')
     command.add_argument('--collection', help='Private collection ID from proxybroker scopes')
     command.add_argument('--collection-revision', type=int, help='Approved collection revision')
     command.add_argument('--profile', help='Saved profile ID without revision suffix')
@@ -2817,7 +2853,7 @@ def main(argv=None, *, app=None):
             args.matches = _serve_filter(args.types, args.countries, 100 if args.limit is None else args.limit,
                                          args.max_resp_time[0] if args.max_resp_time else None,
                                          prefer_connect=args.prefer_connect, strict=args.strict,
-                                         addresses=_addresses(_input_data(args)),
+                                         addresses=_addresses(_input_data(args), personal_port=True),
                                          providers=_provider_lists(providers or None, cli=True))
             try:
                 return run(args)

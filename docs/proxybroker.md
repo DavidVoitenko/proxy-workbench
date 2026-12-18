@@ -83,7 +83,7 @@ python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner --le
   each record on its own line with commas between records, leaves a blank
   line in an empty array and stops immediately after `]`. A page still uses
   the Workbench `items` and `next_cursor` object. You can
-  [reuse the unpaged array as an address filter](#reuse-a-saved-json-report).
+  [reuse the array or one page as an address filter](#reuse-a-saved-json-report).
 - Omit the option for Workbench JSON including the scheme and timestamps.
   The two formats use the same freshness, owner and filter checks.
 
@@ -622,19 +622,29 @@ text reject the entire list. The same address list limits apply.
 
 ### Reuse a saved JSON report
 
-Pass a complete ProxyBroker 0.3.2 JSON array or the unpaged output of
-`--legacy-output -f json` as the address list for `find` or `grab`.
-Keep your current Fresh file or private collection as the source.
+Use a saved `find` or `grab` JSON array or a single page as an address
+filter. Keep your current Fresh file or private collection as the source.
+
+| Saved format | What must match in the current results |
+| --- | --- |
+| Workbench queue from `-f json` or `--json` | Scheme, host and port. An HTTP endpoint stays HTTP even if it previously passed an HTTPS tunnel check. |
+| ProxyBroker 0.3.2 JSON or `--legacy-output -f json` | Host and port across all saved schemes. |
+
+A [page](#resume-a-saved-queue) selects only the entries in `items`.
+The reader checks the format of `next_cursor` and never follows it. To
+resume the original selection, use `--cursor` with its original filters.
 
 ```sh
+python -m proxy_workbench proxybroker find --file today.json --page-size 10 -o first.json
+python -m proxy_workbench proxybroker grab --file later.json -i first.json
 python -m proxy_workbench proxybroker grab --file today.json --legacy-output -f json -o saved.json
 python -m proxy_workbench proxybroker find --file later.json --data saved.json --types HTTPS
 python -m proxy_workbench proxybroker grab --file later.json -i - < saved.json
 ```
 
 In collection mode use `-i saved.json`. The same filter works on `run -i`
-and in the script's `find --data`. Both Python imports accept the array
-as a list of dictionaries, inline JSON text or an open stream.
+and in the script's `find --data`. Both Python imports accept a decoded
+array or page, inline JSON text or an open stream.
 
 ```python
 import json
@@ -644,14 +654,16 @@ records = json.loads(Path("saved.json").read_text(encoding="ascii"))
 await broker.find(data=records, countries=["DE"])
 ```
 
-Only the exact host and port select results, across all saved schemes.
-Old location, timing, error rate, protocol and HTTP level fields supply
-no evidence and never enter the new report. An empty array selects nothing.
-Use the original six fields per record (`host`, integer `port`, `geo`,
-`types`, `avg_resp_time`, `error_rate`). Extra fields, malformed records,
-login details or duplicate JSON keys in the input text reject the whole
-report. The same 1,000-entry and 2 MiB text limits apply. For a page,
-pass its decoded `items` list to Python or save a new unpaged array.
+The current source supplies freshness, country, latency and all protocol
+evidence. A saved report can be older than the current results. An empty
+array or empty page selects nothing.
+
+Keep a single record format throughout each report. Both formats include
+`host`, integer `port` and `avg_resp_time`. Workbench adds `scheme`, `country`,
+`checked_at`, `valid_until` and optionally a `types` object. The legacy format
+adds `geo`, a `types` array and `error_rate`. Extra fields, malformed records,
+login details and duplicate JSON keys in the input text reject the whole
+report. The limits are 1,000 entries per array, 100 per page and 2 MiB of text.
 
 ### Select from several local provider lists
 
@@ -1296,9 +1308,9 @@ The flag alone selects `default`. The file extension has no effect.
 | `txt` | One `host:port` per line, with brackets around IPv6 addresses. Different schemes at the same address can produce identical lines. |
 | `json` or the flag `--json` | An array of `proxy.as_json()` records, or one [page](#resume-a-saved-queue) including its cursor. |
 
-URI and `host:port` files can feed [`-i` address filters](#filter-by-an-existing-address-list).
-Use URI lines to keep the scheme restriction. JSON output uses the queue
-schema and cannot replace a Fresh download for `--file`. Empty selections
+Use these files with [`-i` address filters](#filter-by-an-existing-address-list).
+URI lines and [Workbench queue JSON](#reuse-a-saved-json-report) keep the
+scheme restriction. Queue JSON cannot replace a Fresh download for `--file`. Empty selections
 produce a zero-byte text file, an empty JSON array or an empty page.
 
 Both Python imports accept `outfile=` on `find` and `grab`. Use a file path
