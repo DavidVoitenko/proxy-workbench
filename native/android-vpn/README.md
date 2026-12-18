@@ -272,6 +272,19 @@ the current default before and after Android's `Network.bindSocket`.
 The core waits for acknowledgment before connecting. A failed bind closes
 the channel. This also covers new dials while a change callback is queued.
 
+### Selecting the network below the tunnel
+
+On Android 13 a default network callback can report the newly established
+VPN even though its own app is excluded. Binding the next socket to that
+interface would be incorrect. Workbench listens separately for internet
+networks with `NET_CAPABILITY_NOT_VPN`. It tracks capabilities and blocked
+status for each network and waits for both before starting a check.
+Default network events prompt a lookup of the excluded UID's active
+network on the main queue after the callback. A secondary connection
+does not become eligible just because it is available. Losing the selected
+link or receiving a block pauses the session. The service checks the UID's
+network again around each socket bind.
+
 ## Mobile proxy over USB
 
 Follow the [phone and ADB steps](../../docs/personal-vpn-android.md#mobile-proxy-over-usb)

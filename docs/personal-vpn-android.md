@@ -382,16 +382,26 @@ and encrypted DNS on loopback. The Android connection is assessed separately fro
 
 JVM tests covered app selection, both routing modes, stale approval,
 partial setup failures, removal during recovery and retention through a
-network change and server switch. Android package visibility, package
-broadcast delivery and per-app routing still require device testing.
+network change and server switch. Package broadcast delivery still
+requires testing when an app is removed or replaced on a phone.
+
+On the same isolated Android 13 system, two test apps with separate UIDs
+sent TCP and UDP over IPv4 and IPv6 and made DNS requests. The probes
+reached the first approved server, stayed on it after a cancelled switch,
+then reached the second after confirmation. A failed TLS identity check
+blocked traffic and DNS until a manual return to the first server. With
+only one app selected, the other app used the test network directly.
+A mobile-only session on Ethernet also blocked the selected app while
+the other continued to work. These checks used a private network without
+internet access. They do not cover a carrier network or a physical phone.
 
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results,
 Wi-Fi pauses, loss of cellular validation and a stop with a retry pending.
 It also exercised manual changes, stale confirmations, cancellation,
 failure without retries and backup permission after a successful switch.
-Uninterrupted Android routing and closure of old connections during a
-manual switch still require a device test.
+The Android test checked new flows after switching. Existing open
+connections and behavior on physical devices require separate checks.
 A loopback test checked that the core waits for socket approval and refuses
 a closed control channel. Cellular socket binding and Wi-Fi transitions on
 Android remain untested. The unsigned arm64 APK and the separate

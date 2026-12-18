@@ -12,6 +12,7 @@ import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.VpnService;
 import android.os.Handler;
 import android.os.Looper;
@@ -195,15 +196,40 @@ public final class TunnelService extends VpnService {
         };
         private CoreSession session;
         private final ConnectivityManager networks = getSystemService(ConnectivityManager.class);
-        private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
-            @Override public void onAvailable(Network network) { available(network); }
-            @Override public void onLost(Network network) { lost(network); }
+        // A default notification is a wakeup, not an instruction to
+        // bind the core to that network. Resolve the UID's actual default
+        // outside the callback after Android's ordered events have run.
+        private final Runnable reconcile = () -> {
+            if (live != Connection.this || revoked) return;
+            Network active;
+            try { active = networks.getActiveNetwork(); }
+            catch (RuntimeException unavailable) { active = null; }
+            selectLink(active);
+        };
+
+        private void reconsider() {
+            main.removeCallbacks(reconcile);
+            main.post(reconcile);
+        }
+
+        private final ConnectivityManager.NetworkCallback defaults = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) { reconsider(); }
+            @Override public void onLost(Network network) { reconsider(); }
+            @Override public void onBlockedStatusChanged(Network network, boolean value) { reconsider(); }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { reconsider(); }
+        };
+
+        private final ConnectivityManager.NetworkCallback links = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) { foundLink(network); reconsider(); }
+            @Override public void onLost(Network network) { removedLink(network); reconsider(); }
             @Override public void onBlockedStatusChanged(Network network, boolean value) {
-                blocked(network, value);
+                blockLink(network, value);
+                reconsider();
             }
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
-                capabilities(network, usable(caps),
+                changedLink(network, usable(caps),
                     caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED), cellularOnly && cellular(caps));
+                reconsider();
             }
         };
 
@@ -224,8 +250,11 @@ public final class TunnelService extends VpnService {
                 registerReceiver(changedApp, filter);
                 watchingApps = true;
             }
-            // Our UID is excluded, so follow its actual default transport.
-            networks.registerDefaultNetworkCallback(callback, main);
+            NetworkRequest physical = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
+            networks.registerNetworkCallback(physical, links, main);
+            networks.registerDefaultNetworkCallback(defaults, main);
         }
 
         @Override void checkApps() throws Exception { request.checkApps(apps); }
@@ -237,7 +266,10 @@ public final class TunnelService extends VpnService {
                 try { unregisterReceiver(changedApp); }
                 catch (RuntimeException ignored) { }
             }
-            try { networks.unregisterNetworkCallback(callback); }
+            main.removeCallbacks(reconcile);
+            try { networks.unregisterNetworkCallback(links); }
+            catch (RuntimeException ignored) { }
+            try { networks.unregisterNetworkCallback(defaults); }
             catch (RuntimeException ignored) { }
         }
 

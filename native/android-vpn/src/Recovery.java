@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /** One approved tunnel. Android callbacks, timers and worker results are serialized on main. */
 abstract class Recovery<N> {
     static final long RETRY_MS = 15 * 60_000L;
@@ -102,6 +105,54 @@ abstract class Recovery<N> {
         status(choice.index, reason + ". Трафик заблокирован. Повторите вручную или отключите VPN");
     }
 
+    // A default callback may describe this app's own VPN even when its
+    // sockets are excluded. Only consume capability and block events from
+    // the NOT_VPN listener. The active UID network chooses among them.
+    private static final class Link {
+        boolean usable, validated, cellular, blocked = true;
+    }
+    private final Map<N, Link> links = new HashMap<>();
+
+    final void foundLink(N link) {
+        if (!stopped) links.put(link, new Link());
+    }
+
+    final void changedLink(N link, boolean usable, boolean validated, boolean cellular) {
+        Link state = links.get(link);
+        if (state == null) return;
+        state.usable = usable;
+        state.validated = validated;
+        state.cellular = cellular;
+        // Act on a loss immediately. Only an active-network check may resume.
+        if (!usable || (cellularOnly && (!cellular || !validated)))
+            capabilities(link, usable, validated, cellular);
+    }
+
+    final void blockLink(N link, boolean value) {
+        Link state = links.get(link);
+        if (state == null) return;
+        state.blocked = value;
+        if (value) blocked(link, true);
+    }
+
+    final void removedLink(N link) {
+        links.remove(link);
+        lost(link);
+    }
+
+    final void selectLink(N active) {
+        if (stopped) return;
+        Link state = links.get(active);
+        if (state == null) {
+            if (network != null) lost(network);
+            return;
+        }
+        available(active);
+        if (state.blocked) blocked(active, true);
+        capabilities(active, state.usable, state.validated, state.cellular);
+        if (!state.blocked) blocked(active, false);
+    }
+
     final void available(N current) {
         if (stopped || current.equals(network)) return;
         boolean wasOnline = online();
@@ -189,6 +240,7 @@ abstract class Recovery<N> {
 
     final void stop() {
         stopped = true;
+        links.clear();
         manual = Manual.NONE;
         cancel();
     }

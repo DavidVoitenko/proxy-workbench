@@ -470,6 +470,78 @@ public final class RecoveryTest extends Recovery<String> {
         removed.order(1);
     }
 
+    private static void physicalNetworks() {
+        RecoveryTest app = new RecoveryTest(0, true);
+        // Default callbacks first announce the physical link, then the VPN
+        // itself. getActiveNetwork() for the excluded UID still selects eth.
+        app.selectLink("eth");
+        app.foundLink("eth");
+        app.changedLink("eth", true, false, false);
+        app.selectLink("eth");
+        app.order();
+        app.blockLink("eth", false);
+        app.selectLink("eth");
+        Pool.Selection old = app.worker;
+        app.checked(old);
+        for (int i = 0; i < 3; i++) app.selectLink("eth");
+        expect(app.worker == old && app.timer == null);
+        app.order(0);
+
+        app.foundLink("cell");
+        app.changedLink("cell", true, true, true);
+        app.blockLink("cell", false);
+        app.selectLink("eth");
+        expect(app.worker == old);
+        app.selectLink("cell");
+        expect(app.worker == null && app.timer != null);
+        app.removedLink("eth");
+        app.changedLink("eth", true, true, false);
+        app.blockLink("eth", false);
+        app.checked(old);
+        app.advance(SETTLE_MS);
+        app.order(0, 0);
+        expect("cell".equals(app.lastNetwork));
+        app.blockLink("cell", true);
+        expect(app.worker == null && app.timer == null);
+        app.blockLink("cell", false);
+        app.selectLink("vpn");
+        app.selectLink(null);
+        app.advance(RESUME_LIMIT_MS);
+        app.order(0, 0);
+        app.selectLink("cell");
+        app.advance(SETTLE_MS);
+        app.order(0, 0, 0);
+        app.removedLink("cell");
+        expect(app.worker == null);
+        app.stop();
+        app.foundLink("cell");
+        app.changedLink("cell", true, true, true);
+        app.blockLink("cell", false);
+        app.selectLink("cell");
+        app.advance(RETRY_MS);
+        app.order(0, 0, 0);
+
+        RecoveryTest mobile = new RecoveryTest(1, false, true);
+        mobile.foundLink("wifi");
+        mobile.changedLink("wifi", true, true, false);
+        mobile.blockLink("wifi", false);
+        mobile.foundLink("cell");
+        mobile.changedLink("cell", true, false, true);
+        mobile.blockLink("cell", false);
+        mobile.selectLink("cell");
+        mobile.advance(SETTLE_MS);
+        mobile.order();
+        mobile.changedLink("cell", true, true, true);
+        mobile.selectLink("wifi");
+        mobile.advance(SETTLE_MS);
+        mobile.order();
+        mobile.selectLink("cell");
+        mobile.advance(SETTLE_MS);
+        mobile.order(1);
+        mobile.changedLink("cell", true, false, true);
+        expect(mobile.worker == null && mobile.timer == null);
+    }
+
     public static void main(String[] args) throws Exception {
         sameNetwork();
         findBackupAfterOutage();
@@ -484,6 +556,7 @@ public final class RecoveryTest extends Recovery<String> {
         switchDuringNetworkChange();
         reviewDuringRetry();
         selectedApps();
+        physicalNetworks();
         System.out.println("VPN app selection through recovery OK");
         System.out.println("Manual VPN server changes OK");
         System.out.println("VPN network recovery OK");
