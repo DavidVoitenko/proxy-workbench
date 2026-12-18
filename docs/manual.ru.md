@@ -15,7 +15,7 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
-**После 3.2.0b7 в исходниках.** В «Подписанных пакетах данных» можно [вместе подготовить Desktop, ядро и данные](asset-catalog.md#prepare-updates-in-desktop). Предпросмотр не начинает загрузку. Перед сменой зеркал [сравните списки для своей страны](region-presets.md#compare-and-replace-mirrors-in-desktop).
+**После 3.2.0b7 в исходниках.** В «Подписанных пакетах данных» можно [вместе подготовить Desktop, ядро и данные](asset-catalog.md#prepare-updates-in-desktop). Предпросмотр не начинает загрузку. Перед сменой зеркал [сравните списки для своей страны](region-presets.md#compare-and-replace-mirrors-in-desktop). После перезапуска сверяйте список проверенных файлов и подтвердите загрузку недостающих.
 
 **Предварительная версия 3.2.0b7.** Скачайте wheel и `SHA256SUMS` со [страницы предрелиза](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7). Сверьте контрольную сумму wheel и активируйте отдельное виртуальное окружение Python 3.11+. Используйте новую папку данных. Сохраните независимую копию обычной рабочей папки.
 
@@ -348,7 +348,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
-**После 3.2.0b7 в исходниках.** При [продолжении проверки узла](personal-nodes.md#resume-at-the-next-service) работа начинается с первого неподтверждённого сервиса. Можно [проверять до восьми своих сервисов по файлам и подпискам вместе](personal-nodes.md#mix-files-and-subscriptions-in-desktop). Перед открытием порта все цели проверяются заново. Чтобы использовать [один профиль из проверенной группы SSH](ssh-port.md#open-one-port-from-a-finished-group), просмотрите параметры и подтвердите подключение. В отдельном Android-клиенте можно [выбрать приложения на один сеанс](personal-vpn-android.md#choose-apps-for-one-session). Остальные приложения используют обычную сеть. Если Android сообщает, что сетью по умолчанию стал сам VPN, Workbench [проверяет доступную сеть](personal-vpn-android.md#on-the-phone) перед подключением.
+**После 3.2.0b7 в исходниках.** При [продолжении проверки узла](personal-nodes.md#resume-at-the-next-service) работа начинается с первого неподтверждённого сервиса. Можно [проверять до восьми своих сервисов по файлам и подпискам вместе](personal-nodes.md#mix-files-and-subscriptions-in-desktop). Перед открытием порта все цели проверяются заново. Чтобы использовать [один профиль из проверенной группы SSH](ssh-port.md#open-one-port-from-a-finished-group), просмотрите параметры и подтвердите подключение. В отдельном Android-клиенте можно [выбрать приложения на один сеанс](personal-vpn-android.md#choose-apps-for-one-session). Остальные приложения используют обычную сеть. Если Android сообщает, что сетью по умолчанию стал сам VPN, Workbench [проверяет доступную сеть](personal-vpn-android.md#on-the-phone) перед подключением. В терминале [сохраните ход работы](personal-nodes.md#resume-a-named-cli-check) через `--checkpoint morning` и продолжите через `--resume morning` в пределах исходных пяти минут.
 
 **3.2.0b7.** В «Личных узлах» доступен импорт [списка выходов sing-box](personal-nodes.md#import-a-sing-box-json-list). На [Android](personal-vpn-android.md#switch-servers-without-disconnecting) выберите сервер и подтвердите переход. При неудачной проверке трафик блокируется до ручного повтора или отключения.
 
@@ -534,7 +534,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
-**После 3.2.0b7 в исходниках.** Для получения общих результатов нескольких поисков из Python используйте [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python). Если [сбор и проверка](run-stream-recovery.md) прервались при закрытии полностью сохранённого списка, повторная загрузка ему не нужна. В ProxyBroker добавлен [фильтр сохранённых HTTP-измерений](proxybroker.md#filter-by-saved-http-level). Уровень относится к предыдущей проверке на вашем эхо-сервисе.
+**После 3.2.0b7 в исходниках.** Для получения общих результатов нескольких поисков из Python используйте [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python). Если [сбор и проверка](run-stream-recovery.md) прервались при закрытии полностью сохранённого списка, повторная загрузка ему не нужна. В ProxyBroker добавлен [фильтр сохранённых HTTP-измерений](proxybroker.md#filter-by-saved-http-level). Уровень относится к предыдущей проверке на вашем эхо-сервисе. Чтобы отслеживать выдачу до выполнения квот или завершения заданий, используйте [`watch_match_union`](watch-jobs.md#watch-a-typed-union-in-python). Из [отчёта ProxyBroker](proxybroker.md#reuse-a-saved-text-report) можно взять адреса без старых оценок.
 
 **3.2.0b7.** Команда `region-presets asset-mirrors` показывает [зеркала для выбранной страны](region-presets.md#choose-asset-mirrors-by-country). Применение подписанной рекомендации нужно подтвердить отдельно. Затем сверьте новый план загрузки.
 
@@ -677,7 +677,7 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 ## Выгрузить результаты
 
-**После 3.2.0b7 в исходниках.** Есть [автономный повтор проверенного обмена HAR](owner-fetch.md#replay-one-exchange-offline) с записью в новый файл. В истории парных проверок можно [выбрать доступы с двумя подтверждениями IPv6](personal-history.md#download-rows-confirmed-in-the-last-two-runs). Нужны сопоставимые результаты текущего сеанса.
+**После 3.2.0b7 в исходниках.** Есть [автономный повтор проверенного обмена HAR](owner-fetch.md#replay-one-exchange-offline) с записью в новый файл. В истории парных проверок можно [выбрать доступы с двумя подтверждениями IPv6](personal-history.md#download-rows-confirmed-in-the-last-two-runs). Нужны сопоставимые результаты текущего сеанса. Для одного сайта можно [выгрузить адреса с двумя успешными проверками по IPv4 и IPv6](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). В Desktop [скачайте проверенный ответ HAR](owner-fetch.md#replay-and-download-in-desktop) в закрытую папку. Перед выдачей комплектов можно [сверить отдельную версию клиента у каждого получателя](device-bundle.md#check-different-upgrades-of-the-same-client).
 
 **3.2.0b7.** Добавьте [проверенные записи MTProto на страницу SOCKS5](telegram-profile.md#add-mtproto-to-the-desktop-page). В загруженном HTML есть открытые пароли. При [переиздании комплектов](device-bundle.md#reissue-different-selections-after-an-update) подтверждайте новые пропуски отдельно для каждого получателя.
 

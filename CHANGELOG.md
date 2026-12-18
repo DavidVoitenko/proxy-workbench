@@ -13,6 +13,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Compare stored DNS and HTTPS results in Desktop and replay an approved HAR response offline in the CLI.
 - Recheck signed instructions before printing an invitation. Repeat the IPv4 check on one phone link and save the results locally.
 - Fix Android VPN startup when the default network callback reports Workbench's own tunnel. The service follows the physical network selected for the excluded app and keeps traffic paused without an eligible link.
+- Reuse checked collection entries during streaming intake. Speed up rare-country searches and repeated pages of historical results.
+- Save progress across CLI restarts for private node checks. Watch combined matches asynchronously and read annotated ProxyBroker reports.
+- Reuse verified assets after interrupted downloads. Check different client upgrades for individual recipients.
+- Download an approved HAR response from Desktop and filter private proxies using two completed IPv4 and IPv6 checks of the same site.
 
 ## [3.2.0b7] Preview
 

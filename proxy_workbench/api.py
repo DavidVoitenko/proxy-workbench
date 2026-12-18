@@ -277,6 +277,9 @@ _MAX_COUNTRY_UNION_ROWS = 131_072
 # One matching partition of a mixed fresh order, up to 1 MiB of row pointers.
 _MAX_SCOPE_ROWS = 131_072
 
+# At most one mixed-freshness order, up to 1 MiB of row references.
+_MAX_HISTORY_ROWS = 131_072
+
 # Two double columns for just the last combined selection, up to 2 MiB.
 _MAX_MEASUREMENT_ROWS = 131_072
 
@@ -309,6 +312,7 @@ class _ExportView:
         self.until = until
         self._lock = threading.Lock()
         self._orders = {}
+        self._history_order = None
         self._countries = None
         self._country_union = None
         self._subset_sorts = {}
@@ -367,6 +371,32 @@ class _ExportView:
             if sort not in self._orders:
                 self._orders[sort] = tuple(sort_rows(self.fresh, sort))
             return self._orders[sort]
+
+    def history_order(self, views, sort, protocol):
+        """Reuse one mixed-freshness order within this window only.
+
+        Expiry can replace a row even when it remains visible. Never carry
+        these references across windows or cache the caller's scope or age.
+        """
+        key = (frozenset(views), sort if sort in _SORT_KEYS else None, protocol)
+        with self._lock:
+            cached = self._history_order
+        if cached is not None and cached[0] == key:
+            return cached[1]
+
+        rows = self.rows
+        if views != {'fresh', 'expired', 'unknown'}:
+            rows = [row for row in rows if row['freshness'] in views]
+        # Preserve sort-before-filter even with malformed legacy sort keys.
+        if sort in _SORT_KEYS:
+            rows = sort_rows(rows, sort)
+        if protocol:
+            rows = [row for row in rows if row.get('protocol') == protocol]
+        if rows is not self.rows and len(rows) <= _MAX_HISTORY_ROWS:
+            rows = tuple(rows)
+            with self._lock:
+                self._history_order = key, rows
+        return rows
 
     def by_protocol(self, sort, protocol):
         """Fresh rows of one supported protocol, in exactly ``ordered(sort)`` order.
@@ -2049,6 +2079,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                                            'read the published generation'))
         views = self._freshness_view(query)
         protocol = query.get('protocol')
+        indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
         allowed = _scope_values(call.principal, 'collections')
         # Every row of this generation inside the key's scope: the per-row
         # collection check could not remove anything.
@@ -2059,7 +2090,6 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         if views == {'fresh'} and (not countries or status.get('reader_state') == 'ok'):
             # Same rows and order as filtering ``ordered(sort)`` by protocol,
             # without one pass over the whole generation per page.
-            indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
             country = countries[0] if len(countries) == 1 else None
             if len(countries) > 1:
                 rows = view.country_union(query.get('sort'), indexed, countries)
@@ -2130,7 +2160,9 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         elif views == {'fresh'}:
             rows = view.ordered(query.get('sort'))
         else:
-            rows = sort_rows((row for row in view.rows if row['freshness'] in views), query.get('sort'))
+            rows = view.history_order(views, query.get('sort'), indexed)
+            if indexed:
+                query = dict(query, protocol=None)
         if countries:
             rows = view.by_country(rows, countries)
         if query.get('country'):

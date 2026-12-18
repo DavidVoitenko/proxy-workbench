@@ -1993,7 +1993,8 @@
         });
         function filter() {
           const require = {exit_ipv6:'exit', target_ipv6:'site', both_ipv6:'both',
-            two_exit_ipv6:'two_exit', two_target_ipv6:'two_site', two_both_ipv6:'two_both'}[picker.value];
+            two_exit_ipv6:'two_exit', two_target_ipv6:'two_site', two_both_ipv6:'two_both',
+            two_dual:'two_dual'}[picker.value];
           const eligible = [];
           for (const choice of choices) {
             const {box, row} = choice;
@@ -2002,12 +2003,12 @@
             if (!box.hidden) eligible.push(choice);
           }
           if (!require) {
-            panel.replaceChildren(hint(uiLabel('family.exportHelp')));
+            panel.replaceChildren(...(report.site_echo ? [hint(uiLabel('family.exportHelp'))] : []));
             return;
           }
           const all = input('checkbox'), count = hint('');
           count.setAttribute('role', 'status');
-          const download = button(uiLabel('family.exportDownload'), () => {
+          const download = button(uiLabel(report.site_echo ? 'family.exportDownload' : 'family.dualDownload'), () => {
             const chosen = eligible.filter(c => c.box.checked);
             if (!chosen.length) return;
             const credentials = chosen.some(c => c.item.auth);
@@ -2132,7 +2133,7 @@
         for (const title of [uiLabel('family.rows'), ...columns, uiLabel('personal.status')])
           head.append(node('th', '', title));
         if (!separate) output.append(totals, ...controls);
-        if (report.matching_positions) {
+        if (report.matching_positions || report.repeated_positions) {
           const picker = node('select');
           picker.append(new Option(uiLabel('family.rows') + ' · ' + fmt(report.rows.length), ''));
           const cells = new Map();
@@ -2145,37 +2146,37 @@
           if (separate) {
             for (const key of ['exit_ipv6', 'target_ipv6', 'both_ipv6', 'exit_ipv4'])
               optionFor(key, uiLabel('family.site_' + key), report.matching_positions[key]);
-            if (report.repeated_positions) {
-              for (const key of ['exit_ipv6', 'target_ipv6', 'both_ipv6'])
-                optionFor('two_' + key, uiLabel('family.site_two_' + key), report.repeated_positions[key]);
-              const previous = [];
-              for (const row of report.rows) {
-                if (!row.previous_started) continue;
-                const note = hint(uiLabel('family.previousRun',
-                  {time:new Date(row.previous_started * 1000).toLocaleString(lang)}));
-                note.hidden = true;
-                byPosition.get(row.position).cells[3].append(note);
-                previous.push(note);
-              }
-              picker.addEventListener('change', () => {
-                for (const note of previous) note.hidden = !picker.value.startsWith('two_');
-              });
-              output.append(hint(uiLabel('family.twoHelp')));
+          } else if (report.matching_positions) {
+            for (const target of [4, 6]) for (const exit of [4, 6]) {
+              const name = uiLabel('personal.targetFamily', {version:target}) + ' · ' +
+                uiLabel('personal.profileExitFamily', {version:exit});
+              optionFor(target + '-' + exit, name, report.matching_positions['target_ipv' + target]['exit_ipv' + exit]);
             }
-          } else for (const target of [4, 6]) for (const exit of [4, 6]) {
-            const name = uiLabel('personal.targetFamily', {version:target}) + ' · ' +
-              uiLabel('personal.profileExitFamily', {version:exit});
-            optionFor(target + '-' + exit, name, report.matching_positions['target_ipv' + target]['exit_ipv' + exit]);
+          }
+          if (report.repeated_positions) {
+            for (const key of separate ? ['exit_ipv6', 'target_ipv6', 'both_ipv6'] : ['dual'])
+              optionFor('two_' + key, uiLabel('family.site_two_' + key), report.repeated_positions[key]);
+            const previous = [];
+            for (const row of report.rows) {
+              if (!row.previous_started) continue;
+              const note = hint(uiLabel('family.previousRun',
+                {time:new Date(row.previous_started * 1000).toLocaleString(lang)}));
+              note.hidden = true;
+              byPosition.get(row.position).cells[3].append(note);
+              previous.push(note);
+            }
+            picker.addEventListener('change', () => {
+              for (const note of previous) note.hidden = !picker.value.startsWith('two_');
+            });
+            output.append(hint(uiLabel(separate ? 'family.twoHelp' : 'family.dualHelp')));
           }
           picker.addEventListener('change', () => {
             const allowed = cells.get(picker.value);
             for (const [position, tr] of byPosition) tr.hidden = Boolean(allowed && !allowed.has(position));
           });
           output.append(label(uiLabel(separate ? 'family.siteFilter' : 'family.compare'), picker));
-          if (separate) {
-            familyExport(output, report, selection, picker, byPosition);
-            familyRecheck(output, report, selection, picker, byPosition);
-          }
+          if (separate || report.repeated_positions) familyExport(output, report, selection, picker, byPosition);
+          if (separate) familyRecheck(output, report, selection, picker, byPosition);
         }
         output.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
       }

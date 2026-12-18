@@ -1,6 +1,7 @@
 """One-use receipts for continuing a private check or selecting one passed row."""
 from __future__ import annotations
 
+from contextlib import suppress
 import hashlib
 import hmac
 import json
@@ -12,6 +13,8 @@ import time
 from . import branding, corporate_bundle, local_network, vpn_nodes
 from .vpn_exits import VpnError
 
+
+CHECKPOINT_NAME = re.compile(r'[a-z][a-z0-9_-]{0,31}')
 
 # Only the consecutive prefix of non-refused measurements can be represented.
 _RESULT = r'(?:t|u|2[0-9]{2}-[0-9]{1,10})'
@@ -50,6 +53,67 @@ def _decode(value, services=1):
     return dict(result='passed', http_status=int(status), elapsed_ms=int(elapsed))
 
 
+class _Checkpoint:
+    """One named, owner-only receipt. Only the holder of its one-use claim can advance it."""
+
+    def __init__(self, folder, parent, name, *, fresh):
+        self.name = name
+        self.path = folder / f'.pwb-node-check-{name}.conf'
+        self.parent = parent
+        self.saved = None
+        if fresh:
+            if os.path.lexists(self.path):
+                raise VpnError('checkpoint_exists')
+        else:
+            self.saved = self._read()
+
+    def _read(self):
+        from .node_port import _private
+        try:
+            if not os.path.samestat(self.parent, corporate_bundle.local_path(self.path).parent.lstat()):
+                raise ValueError
+            raw, stamp = _private(self.path)
+            return raw.decode('ascii'), stamp
+        except FileNotFoundError:
+            raise VpnError('checkpoint_missing') from None
+        except (ValueError, OSError):
+            raise VpnError('checkpoint_changed') from None
+
+    def check(self):
+        if self.saved is not None and self._read() != self.saved:
+            raise VpnError('checkpoint_changed')
+
+    def reserve(self):
+        try:
+            corporate_bundle.publish_private_file(self.path, b'pending', expected_parent=self.parent)
+        except FileExistsError:
+            raise VpnError('checkpoint_exists') from None
+        self.saved = self._read()
+        if self.saved[0] != 'pending':
+            raise VpnError('checkpoint_changed')
+
+    def save(self, receipt):
+        with corporate_bundle._directory(self.path.parent) as fd:
+            if fd is not None and not os.path.samestat(self.parent, os.fstat(fd)):
+                raise VpnError('checkpoint_changed')
+            stage = self.path.with_name('.pwb-write-' + os.urandom(16).hex())
+            temp = stage.name if fd is not None else stage
+            created = {}
+            try:
+                corporate_bundle._write(fd, temp, receipt.encode('ascii'), created)
+                self.check()
+                if not os.path.samestat(created[temp], stage.lstat()):
+                    raise VpnError('checkpoint_changed')
+                os.replace(temp, self.path.name if fd is not None else self.path, src_dir_fd=fd, dst_dir_fd=fd)
+            finally:
+                with suppress(OSError):
+                    if temp in created and os.path.samestat(created[temp], os.stat(temp, dir_fd=fd, follow_symlinks=False)):
+                        os.unlink(temp, dir_fd=fd)
+        self.saved = self._read()
+        if self.saved[0] != receipt:
+            raise VpnError('checkpoint_changed')
+
+
 class Continuation:
     """Bind the whole series to the first review and the original full selection."""
 
@@ -73,6 +137,14 @@ class Continuation:
         self.selected_check = None
         selection = getattr(args, 'from_check', None)
         self.receipt = selection if selection is not None else args.resume
+        self.checkpoint = None
+        if self.epoch is None:
+            name = getattr(args, 'checkpoint', None) or self.receipt
+            if name and CHECKPOINT_NAME.fullmatch(name):
+                self.scope.extend(['checkpoint-v1', name])
+                self.checkpoint = _Checkpoint(self.folder, self.parent, name, fresh=self.receipt is None)
+                if self.receipt is not None:
+                    self.receipt = self.checkpoint.saved[0]
         if self.receipt is not None:
             match = _RECEIPT.fullmatch(self.receipt)
             if (not match or selection is None and self.receipt.startswith('nc1.')
@@ -145,6 +217,8 @@ class Continuation:
         if not 0 <= int(time.time()) - self.issued < 300:
             raise VpnError('review_expired')
         self.check_network()
+        if self.checkpoint:
+            self.checkpoint.check()
 
     def _network(self):
         return ['desktop', self.epoch] if self.epoch is not None else local_network.route_addresses()
@@ -156,16 +230,36 @@ class Continuation:
     def _marker(self, value):
         return self.folder / ('.pwb-node-used-' + hashlib.sha256(value.encode()).hexdigest())
 
-    def claim(self, *, fetch_review=None):
+    def claim(self, *, value=None):
         if self.epoch is not None:
             return
         # Reviewing the pinned list consumes only its GET approval. All
         # competing approvals to execute a tail still share the receipt.
-        marker = self._marker(fetch_review) if fetch_review else self.marker
+        marker = self._marker(value) if value else self.marker
         try:
             corporate_bundle.publish_private_file(marker, b'', expected_parent=self.parent)
         except FileExistsError:
             raise VpnError('confirmation_used') from None
+
+    def before_probe(self):
+        # The first probe already owns the reviewed approval or receipt.
+        # Retire each later prefix *before* sending the next HEAD, so a crash
+        # with an unknown outcome cannot replay it or hide a refusal.
+        if self.checkpoint.saved is None:
+            self.checkpoint.reserve()
+        elif self.checkpoint.saved[0] != self.receipt:
+            self.claim(value=self.checkpoint.saved[0])
+
+    def save_progress(self, rows):
+        self.checkpoint.save(self._receipt(rows))
+
+    def _receipt(self, rows):
+        values = list(map(_encode, rows))
+        if self.partial:
+            values.append(_encode(self.partial))
+        prefix = 'nr2' if self.partial else 'nr1' if len(rows) < self.total else 'nc1'
+        payload = f"{prefix}.{self.issued}.{self.nonce}.{','.join(values)}"
+        return payload + '.' + self._sign(payload)
 
     def report(self, rows):
         partial = self.partial
@@ -175,13 +269,13 @@ class Continuation:
                 or not 0 <= int(time.time()) - self.issued < 300
                 or self._network() != self.network):
             return {}
-        values = list(map(_encode, rows))
         unfinished = len(rows) < self.total
-        if partial:
-            values.append(_encode(partial))
-        prefix = 'nr2' if partial else 'nr1' if unfinished else 'nc1'
-        payload = f"{prefix}.{self.issued}.{self.nonce}.{','.join(values)}"
-        receipt = payload + '.' + self._sign(payload)
+        receipt = self._receipt(rows)
+        if self.checkpoint:
+            self.checkpoint.check()
+            if self.checkpoint.saved[0] != receipt or os.path.lexists(self._marker(receipt)):
+                return {}
+            receipt = self.checkpoint.name
         # Either action consumes the same marker, including across competing
         # approvals. A refusal on a resumed check retires the old selection.
         report = dict(resume=receipt) if unfinished else {}

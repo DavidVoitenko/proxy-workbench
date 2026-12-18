@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from collections.abc import AsyncIterator
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 import hashlib
@@ -66,6 +67,12 @@ class MatchUnion:
     reused: int
     items: tuple[MatchItem, ...] = field(repr=False)
     etag: str | None = field(repr=False)
+    all_terminal: bool = False
+
+    @property
+    def final(self) -> bool:
+        """A watch ends on success or when no job is still running or queued."""
+        return self.ready or self.all_terminal
 
 
 @dataclass(frozen=True, slots=True)
@@ -1155,7 +1162,60 @@ async def read_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique
     now = time.time()
     _require(now >= union['as_of'], 'clock_rollback')
     _require(all(item.valid_until > now + min_valid_seconds for item in items), 'matches_expired')
-    return MatchUnion(union['ready'], union['as_of'], union['found'], union['missing'], union['reused'], items, tag)
+    terminal = all(entry['progress']['state'] in jobs.TERMINAL_JOB_STATES for entry in batch)
+    return MatchUnion(union['ready'], union['as_of'], union['found'], union['missing'], union['reused'], items, tag,
+                      all_terminal=terminal)
+
+
+async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique: int,
+                            min_per_job: int | None = None, match_limit: int | None = None,
+                            min_valid_seconds: int = 0, max_latency_ms: float | None = None,
+                            sort: Literal['latency'] | None = None, wait_s: float = 12,
+                            max_seconds: float = 300, max_requests: int = 120,
+                            api_port: int = 8765) -> AsyncIterator[MatchUnion]:
+    """Yield the first snapshot, changes in distinct count and one final snapshot.
+
+    Check final and ready to distinguish a completed shortfall from success.
+    Cancellation propagates to the active read. No task or request runs between yields.
+    """
+    ids = _job_ids(job_ids)
+    _require(type(max_seconds) in (int, float) and 0 < max_seconds <= 3600, 'invalid_limit')
+    _require(type(max_requests) is int and 1 <= max_requests <= 1000, 'invalid_limit')
+    key = _api_key()
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + max_seconds
+    next_read = 0
+    tag = found = None
+    for _ in range(max_requests):
+        # Never leave a timeout armed in the caller while it handles a yield.
+        try:
+            async with asyncio.timeout_at(deadline):
+                if next_read > loop.time():
+                    await asyncio.sleep(next_read - loop.time())
+                start = loop.time()
+                _require(start < deadline, 'time_limit')
+                _require(_api_key() == key, 'access_denied')
+                result = await read_match_union(
+                    ids, until_unique=until_unique, min_per_job=min_per_job, match_limit=match_limit,
+                    min_valid_seconds=min_valid_seconds, max_latency_ms=max_latency_ms, sort=sort,
+                    etag=tag, wait_s=wait_s, api_port=api_port)
+                _require(loop.time() < deadline, 'time_limit')
+        except TimeoutError:
+            raise WatchError('time_limit') from None
+        tag = result.etag
+        # Pace short 304s and untagged or progress-only 200s like the CLI.
+        next_read = start + .5
+        if isinstance(result, NotModified):
+            continue
+        if result.final:
+            yield result
+            return
+        if found != result.found:
+            found = result.found
+            if tag:
+                next_read = 0
+            yield result
+    raise WatchError('request_limit')
 
 
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,

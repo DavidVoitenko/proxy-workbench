@@ -10,6 +10,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Continue a private search | [Named node checkpoint](personal-nodes.md#resume-a-named-cli-check) · [Stream combined matches](watch-jobs.md#watch-a-typed-union-in-python) · [Reuse an annotated report](proxybroker.md#reuse-a-saved-text-report) |
+| Confirm and export | [IPv4 and IPv6 on two runs](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families) · [Verified HAR download](owner-fetch.md#replay-and-download-in-desktop) · [Individual client versions](device-bundle.md#check-different-upgrades-of-the-same-client) |
 | Plan and resume a check | [Schedule preview](schedule-cli.md) · [Resume a feed](run-stream-recovery.md) · [Read combined matches in Python](watch-jobs.md#read-a-typed-union-in-python) |
 | Investigate a failed check | [Compare saved DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) · [Replay a saved exchange offline](owner-fetch.md#replay-one-exchange-offline) |
 | Connect after checking | [Mixed node sources](personal-nodes.md#mix-files-and-subscriptions-in-desktop) · [Open one SSH profile](ssh-port.md#open-one-port-from-a-finished-group) |

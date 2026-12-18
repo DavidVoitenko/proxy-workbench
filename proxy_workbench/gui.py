@@ -7982,6 +7982,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/owner-archive':
             from . import owner_fetch_har_series
             try:
+                if type(payload) is dict and payload.get('mode') == 'replay':
+                    response = owner_fetch_har_series.desktop_replay(payload)
+                    media = response.headers['content-type']
+                    name = {'application/json': 'response.json', 'text/plain': 'response.txt'}[media]
+                    return self.respond(response.status_code, response.content, media, attachment=name, result_count=1)
                 report = owner_fetch_har_series.desktop(payload)
             except Exception:
                 # Decoding and validation errors can contain parts of a private recording.

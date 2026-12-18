@@ -9,7 +9,6 @@ import json
 import os
 import re
 import sys
-from threading import Lock
 
 import httpx
 
@@ -18,7 +17,7 @@ from . import owner_fetch_har_series as series
 from .route_policy import unique_fields
 
 
-REPLAY_URL = 'https://replay.invalid/'
+REPLAY_URL = series.REPLAY_URL
 
 
 class _Error(Exception):
@@ -527,33 +526,7 @@ def replay_transport(path, har_sha256, *, fixture_sha256=None, text_sha256=None,
     if confirm_replay is not True:
         raise ValueError('confirm one offline replay')
     report = _verified_exchange(path, har_sha256, fixture_sha256, text_sha256)
-    content = report['response']['content']
-    body = content['text'].encode('ascii')
-    media = content['mimeType']
-    status = report['status']
-    language = report['request']['headers'][1]['value']
-    lock = Lock()
-    used = False
-
-    def respond(request):
-        nonlocal used
-        with lock:
-            if used:
-                raise ValueError('offline replay already used')
-            used = True
-        headers = request.headers
-        allowed = {'host', 'accept', 'accept-language', 'accept-encoding', 'connection', 'user-agent'}
-        if (request.method != 'GET' or str(request.url) != REPLAY_URL or request.content
-                or set(headers) - allowed or headers.get_list('host') != ['replay.invalid']
-                or headers.get_list('accept') not in ([], ['*/*'], [media])
-                or headers.get_list('accept-language') not in ([], [language])):
-            raise ValueError('expected one credential-free GET to the offline replay URL')
-        # Construct a fresh response without carrying the original request,
-        # recording permission or route metadata into the application.
-        return httpx.Response(status, headers={'Content-Type': media, 'Content-Length': str(len(body)),
-                                               'Cache-Control': 'no-store'}, stream=httpx.ByteStream(body))
-
-    return httpx.MockTransport(respond)
+    return series._replay_transport(report)
 
 
 def _replay_exchange(args):
@@ -562,8 +535,7 @@ def _replay_exchange(args):
     try:
         transport = replay_transport(*args.replay_exchange, fixture_sha256=args.fixture_sha256,
                                      text_sha256=args.text_sha256, confirm_replay=args.confirm_replay)
-        with httpx.Client(transport=transport, trust_env=False) as client:
-            response = client.get(REPLAY_URL)
+        response = series.replay_once(transport)
         with ExitStack() as stack:
             web_bot_keys._publish(*_destination(stack, args.output), response.content)
     except (OSError, ValueError, NotImplementedError, httpx.HTTPError):

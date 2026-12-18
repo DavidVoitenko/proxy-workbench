@@ -159,8 +159,12 @@ def _download(args, archive, pin, unchanged):
                 if args.resume and raw is not None:
                     _require(len(raw) <= 2048 and 0 < info.st_size < pin.archive_size, 'archive_mismatch')
                     prefix.restore(raw, output, archive.stem, info.st_size)
+                elif args.resume and info.st_size == pin.archive_size:
+                    # A hard stop can leave the entire file before publication. The
+                    # signed archive and unpacked binary still pass _check below.
+                    output.seek(0, os.SEEK_END)
                 else:
-                    # An orphaned file has no trustworthy prefix length or validator.
+                    # An incomplete orphan has no trustworthy prefix length or validator.
                     output.truncate(0)
                 offset = output.tell()
                 try:

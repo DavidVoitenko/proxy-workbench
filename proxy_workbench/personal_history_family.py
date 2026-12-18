@@ -284,6 +284,71 @@ def _link_previous(conn, item, run, started, targets, socket_path):
                      (item['id'], run, proof))
 
 
+def start_dual(connections, items, run, started, fingerprint, echo):
+    """Remember selection before dispatch. A stopped queue can skip an entire access."""
+    for storage in {item['storage'] for item in items}:
+        conn = connections[storage]
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute("""CREATE TABLE IF NOT EXISTS private_dual_starts(
+                id TEXT NOT NULL REFERENCES personal(id) ON DELETE CASCADE, revision INTEGER NOT NULL,
+                run TEXT NOT NULL, started REAL NOT NULL, fingerprint BLOB NOT NULL, echo INTEGER NOT NULL,
+                PRIMARY KEY(id,run))""")
+            for item in items:
+                if item['storage'] != storage:
+                    continue
+                conn.execute('INSERT INTO private_dual_starts VALUES(?,?,?,?,?,?)',
+                             (item['id'], item['revision'], run, started, fingerprint, echo))
+                # Keep one extra start to detect a tie for the second slot.
+                conn.execute("""DELETE FROM private_dual_starts WHERE id=? AND
+                                (revision!=? OR started<? OR run IN
+                                 (SELECT run FROM private_dual_starts WHERE id=?
+                                  ORDER BY started DESC,run LIMIT -1 OFFSET 3))""",
+                             (item['id'], item['revision'], started - history.WEEK, item['id']))
+
+
+def consecutive_dual(connections, items, runs):
+    """Qualify the last two starts per revision, including skipped and partial pairs."""
+    by_id = {run['run']: run for run in runs if not run.get('site_echo')}
+    if len(by_id) < 2:
+        return
+    now = time.time()
+    for index, item in enumerate(items):
+        conn = connections[item['storage']]
+        if conn.execute("""SELECT count(*) FROM sqlite_master WHERE type='table'
+                           AND name IN ('private_dual_starts','private_family_checks')""").fetchone()[0] != 2:
+            continue
+        # Include measurements made by older clients too. A short display code
+        # cannot establish that two runs used exactly the same HTTPS service.
+        recent = conn.execute("""WITH all_starts AS (
+            SELECT run,started FROM private_dual_starts WHERE id=?1 AND revision=?2
+            UNION SELECT run,started FROM private_family_checks WHERE id=?1 AND revision=?2 AND version=4)
+            SELECT a.run,a.started,d.fingerprint,d.echo FROM all_starts a
+            LEFT JOIN private_dual_starts d ON d.id=?1 AND d.revision=?2 AND d.run=a.run AND d.started=a.started
+            ORDER BY a.started DESC LIMIT 3""", (item['id'], item['revision'])).fetchall()
+        if len(recent) < 2 or len(recent) == 3 and recent[1][1] == recent[2][1]:
+            continue
+        current, previous = (by_id.get(row[0]) for row in recent[:2])
+        _, started, fingerprint, echo = recent[0]
+        if (not current or not previous or started <= recent[1][1] or started > now
+                or recent[1][1] < now - _MAX_GAP or type(fingerprint) is not bytes or len(fingerprint) != 32
+                or echo not in (0, 1) or recent[1][2:] != (fingerprint, echo)):
+            continue
+        for entry, record in zip((current, previous), recent[:2], strict=True):
+            row = entry['rows'][index]
+            if (entry['started'] != record[1] or entry['code'] != fingerprint.hex()[:12]
+                    or bool(entry.get('target_echo')) != echo or row['verdict'] != 'both_passed'
+                    or not record[1] <= row['ipv4']['checked_at'] <= row['ipv6']['checked_at'] <= now
+                    or entry is previous and row['ipv6']['checked_at'] >= started):
+                break
+            if echo:
+                matrix = row['comparison']['matrix']
+                if not (matrix['target_ipv4']['exit_ipv4'] and matrix['target_ipv6']['exit_ipv6']):
+                    break
+        else:
+            yield index, current, previous, fingerprint.hex()
+
+
 def consecutive(connections, items, runs):
     """Yield only the latest two site + echo runs per access, even in a subset view."""
     by_id = {run['run']: run for run in runs if run.get('site_echo')}

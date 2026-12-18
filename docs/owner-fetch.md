@@ -1411,12 +1411,36 @@ authorization.
 5. Click **Clear** to discard selections, digests and results. Changing
    languages, leaving Results or leaving the page also clears the panel.
 
-The browser checks the original file digest before submitting the contents
+The browser checks both SHA-256 values before submitting the contents
 and both digests to the authenticated local Desktop handler. Desktop
 rechecks each file in memory using the same checks as `--review-exchange`.
 If either file fails, neither report appears. No filename or path is sent,
 no copy is saved and no GET is repeated. This works with signed GET disabled
 and requires no running group, fetch token or signing key.
+
+### Replay and download in Desktop
+
+1. [Verify and inspect one exchange](#inspect-saved-exchanges-in-desktop)
+   with the two independently saved SHA-256 values. Review the body and
+   make sure your browser will save downloads in a private folder.
+2. Choose **Replay offline and download**. Check the content type and byte
+   count in the confirmation prompt. Cancel to leave the report open
+   without running a replay. Each replay requires fresh confirmation.
+3. After confirmation, check the status and your browser downloads.
+   Save **response.json** or **response.txt** as a new file. The download
+   contains only the verified test body, including any final newline.
+   The browser controls file permissions and name conflicts. For enforced
+   POSIX 0600 permissions and refusal to replace an existing file, use
+   [the CLI](#replay-one-exchange-offline).
+
+Desktop receives the same checked snapshot again over the authenticated
+local connection and revalidates both digests and the full HAR. It runs
+one GET in memory through the same HTTPX mock as the CLI. No request
+goes to the original site, a proxy or a signing service. The browser
+checks the returned type, size and SHA-256 before starting a download.
+Changing a selection or pin, switching to comparison or clearing the
+panel discards the replay option and any pending result. Verify a single
+exchange again to restore it.
 
 ## Record a verified test response
 

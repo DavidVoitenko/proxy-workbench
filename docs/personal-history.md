@@ -414,6 +414,46 @@ order, and `trust_proxies: true`. Use the usual `check-progress` and
 `stop` actions. `POST /api/personal/family-history` takes only `ids` and
 `expected_accesses` and reads the selected revisions without network I/O.
 
+#### Download proxies that reached the same site twice over both families
+
+1. In **My proxies**, mark the rows to review. Open **Check both families**
+   and choose **Paired check history**. Choose the latest run for those
+   rows by time and target code.
+2. Under **Compare IPv4 and IPv6**, choose **Last two runs · Site passed
+   over IPv4 and IPv6**. Review the previous start time beside each match.
+3. Mark the rows to include or choose **Select all eligible rows**. Choose
+   **Download selected IPv4 and IPv6 matches (.txt)**. Confirm if the file
+   will include logins and passwords. Protect the file as a secret. It
+   contains one plaintext proxy URL per line.
+
+Desktop checks the two latest **Check both families** starts for each
+access revision. Both must have started within the past hour using the
+same HTTPS URL, IPv4 address, IPv6 address and echo setting. All four
+requests must have passed. A failed, interrupted or skipped row in a newer
+run blocks the match, even when the queue stopped before reaching that row.
+Checks of separate saved profiles and separate site and echo runs cannot
+supply either result. The filter makes no requests and leaves the stability
+score unchanged. Two successful runs cannot establish continuous uptime.
+
+In the default mode, a match confirms the two destinations. It says
+nothing about the exit address. Persistent stores retain these results
+across restarts until the older run reaches the one-hour limit. With echo
+enabled, each reply must also confirm the matching exit family on the
+verified network in the current Desktop session.
+
+Desktop stores a SHA-256 fingerprint of the target and pins, the echo
+setting and up to three recent start markers per access to detect skipped
+rows and timestamp ties. Older records with only a short code remain
+visible for review. They cannot confirm the full target identity.
+
+In the local `family-history` response, `repeated_positions.dual` lists
+matches. Eligible rows contain `export_tokens.two_dual`. For
+`family-export`, repeat the reviewed `ids`, `expected_accesses` and
+`run`, set `require` to `two_dual`, and pass the tokens in `select`.
+Set `confirm_credentials` to `true` for authenticated rows. Desktop
+checks the runs, time limit, access status, traffic limits and local
+denylist again before releasing the file.
+
 ### Run both checks now from the CLI
 
 Use `ipv6-pair` for one HTTPS endpoint you operate. Choose a small page

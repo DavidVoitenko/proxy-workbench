@@ -1663,8 +1663,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # within the current write transaction, without accepting any rows.
         if len(pending) + len(rows) - index <= max_items - collection_budget['items']:
             return
-        known_members.clear()
-        batch = rows[index:index + LOCAL_ITEM_WINDOW]
+        # Keep earlier windows until commit. The join proves both rows
+        # exist in this transaction, including on migrated databases.
+        batch = rows[index:index + min(LOCAL_ITEM_WINDOW, COLLECT_WRITE_BATCH - pending_writes)]
         ids = [row[0] if replay else schema.endpoint_id(row) for row in batch]
         if not db.in_transaction:
             db.execute('BEGIN')
@@ -1673,7 +1674,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             chunk = ids[start:start + size]
             marks = ','.join('?' * len(chunk))
             known_members.update(row[0] for row in db.execute(
-                f'SELECT endpoint_id FROM membership WHERE collection_id=? AND endpoint_id IN ({marks})',
+                'SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+                f'WHERE m.collection_id=? AND m.endpoint_id IN ({marks})',
                 (collection_id, *chunk)))
 
     def queue_candidate(proxy, country=None, source=None, seen=None):
@@ -1754,14 +1756,18 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             return
         rows, pending = pending, []
         ids = list(dict.fromkeys(row[1] for row in rows))
+        # The budget lookup already verified a matching endpoint and
+        # membership for an overlapping list. Still publish every source
+        # link, country claim and legacy candidate, even for manual members.
+        unchecked = [key for key in ids if key not in known_members] if known_members else ids
         existing = set()
         size = 500 if max_items is None else min(500, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
-        for start in range(0, len(ids), size):
-            chunk = ids[start:start + size]
+        for start in range(0, len(unchecked), size):
+            chunk = unchecked[start:start + size]
             existing.update(row[0] for row in db.execute(
                 f'SELECT id FROM endpoints WHERE id IN ({",".join("?" * len(chunk))})', chunk))
         for _proxy, endpoint, _country, source, seen in rows:
-            if endpoint not in existing:
+            if endpoint not in known_members and endpoint not in existing:
                 existing.add(endpoint)
                 if seen is not None:
                     seen['new'] = seen.get('new', 0) + 1
@@ -1778,8 +1784,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # One endpoint entity per canonical address; the collection membership
         # is the scope, and the legacy ``candidates`` row keeps the old readers
         # working.
+        unverified = [row for row in rows if row[1] not in known_members] if known_members else rows
         db.executemany('INSERT OR IGNORE INTO endpoints(id, canonical) VALUES (?,?)',
-                       [(endpoint, proxy) for proxy, endpoint, *_ in rows])
+                       [(endpoint, proxy) for proxy, endpoint, *_ in unverified])
         if country_columns:
             # A publisher's country claim is written when there is one; a list
             # without countries leaves what an earlier source or import said.
@@ -1794,7 +1801,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # ``db.add_member``, set-based.
         db.executemany('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)'
                        ' VALUES (?,?,?,?)', [(collection_id, endpoint, stamps.get(endpoint, stamp), origin)
-                                             for _proxy, endpoint, *_ in rows])
+                                             for _proxy, endpoint, *_ in unverified])
         collection_budget['items'] += db.total_changes - before_membership
         sourced = [row for row in rows if row[3]]
         if sourced:
@@ -2122,8 +2129,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     return
                 index = 0
                 try:
+                    # Restart lookahead at each commit, even when a write
+                    # batch does not contain a whole number of windows.
                     for index, proxy in enumerate(staged):
-                        if max_items is not None and index % LOCAL_ITEM_WINDOW == 0:
+                        if max_items is not None and pending_writes % LOCAL_ITEM_WINDOW == 0:
                             prefetch_members(staged, index)
                         queue_candidate(proxy, seen['staged_country'].get(proxy), key, seen)
                 except SourceFetchError:

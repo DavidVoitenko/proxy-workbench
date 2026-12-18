@@ -108,7 +108,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -122,6 +122,9 @@ and run its unchanged `handle` with Workbench's `outformat`. To also compare
 `--data -` with the original parser and queue loader, place the unmodified
 0.3.2 source distribution at `release.tar.gz` in the test directory. The
 pipe and text report tests verify its SHA-256 before reading those functions.
+The text report tests also compare the address selection for a line
+with an HTTP level and CONNECT labels, then run the unchanged `basic.py`
+with that line as its address filter.
 The JSON input test checks the digests of `proxybroker/proxy.py` and
 `proxybroker/cli.py`, then reads an array written by the release's
 `Proxy.as_json`, `handle` and `outformat` functions.
@@ -284,10 +287,18 @@ uses a tunnel and cannot establish this plain HTTP level.
 
 For example, `proxy.types` can be `{"HTTP": "High", "HTTPS": None}`.
 Legacy text displays `[HTTP: High, HTTPS]` and legacy JSON sets the HTTP
-entry's `level` to `"High"`. To reuse these addresses, save
-[legacy JSON](#reuse-a-saved-json-report) or `-f text`. Display lines
-containing levels are rejected as input. A saved report never supplies
-the level. Keep the same levels and judge choices when resuming a page.
+entry's `level` to `"High"`. You can reuse either the
+[display lines](#reuse-a-saved-text-report) or
+[legacy JSON](#reuse-a-saved-json-report) as an address filter.
+To require the same level again, repeat the judge and level options.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" --judge "$JUDGE_URL" -p HTTP --lvl High --legacy-output -o high.txt
+python -m proxy_workbench proxybroker find "$@" --judge "$JUDGE_URL" -p HTTP --lvl High -i high.txt
+```
+
+Only the current saved echo can establish the level.
+Keep the same levels and judge choices when resuming a page.
 Fresh files and personal ports lack this evidence. The CLI accepts
 `--lvl` only on `find`.
 
@@ -548,11 +559,15 @@ country, latency, freshness and protocol evidence. Pass `-c DE` again to
 require Germany in the new results. To keep the exact URI scheme when
 reusing a selection, save it with `-f text` instead.
 
-Use whole lines such as `<Proxy DE 0.10s [HTTP, HTTPS] 192.0.2.1:8080>`
+Use whole lines such as `<Proxy DE 0.10s [HTTP: High, HTTPS] 192.0.2.1:8080>`
 or `<Proxy -- 0.00s [] 192.0.2.2:8080>`. The brackets may contain
-`HTTP`, `HTTPS`, `SOCKS5` or `SOCKS5H` once each, separated by a comma
-and a space. Levels, log prefixes, login details and trailing text
-reject the entire list. The same address list limits apply.
+`HTTP`, `HTTPS`, `SOCKS4`, `SOCKS5`, `SOCKS5H`, `CONNECT:80` or `CONNECT:25`
+once each, separated by a comma and a space. HTTP can appear as
+`HTTP: High`, `HTTP: Anonymous` or `HTTP: Transparent`. These labels
+describe the old report only. They add no protocols to `--types` and
+cannot satisfy [a level filter](#filter-by-saved-http-level).
+Unknown or repeated labels, log prefixes, login details and trailing
+text reject the entire list. The same address list limits apply.
 
 ### Reuse a saved JSON report
 

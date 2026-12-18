@@ -198,8 +198,10 @@ or two jobs could supply three and two.
 In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
 until_unique=5, sort="latency", max_latency_ms=150, min_valid_seconds=120,
 max_seconds=45)`. Both formats print one private `matches.union` JSON line
-and the Python call returns `None`. For an in-memory result, use
-[`read_match_union`](#read-a-typed-union-in-python). The line contains the common `as_of`,
+and the Python call returns `None`. For in-memory results, use
+[`read_match_union`](#read-a-typed-union-in-python) for one read or
+[`watch_match_union`](#watch-a-typed-union-in-python) for updates.
+The line contains the common `as_of`,
 `found` equal to N, `missing` equal to zero, a `reused` count and exactly N
 `items`. Each item includes the source `job_id` alongside its match fields.
 
@@ -271,6 +273,8 @@ tuple of exactly `until_unique` distinct `MatchItem` values. Each has
 optional `latency_ms`. Keep these values private and recheck the remaining
 lifetime before use. On a shortfall, `ready` is false and `items` is empty.
 Check `ready` even if `missing` is zero. A job may lack its required share.
+`all_terminal` means every selected job has ended. The `final` property
+is true when the selection is ready or all jobs have ended.
 
 Pass the returned `etag` unchanged for the same workspace, key, ordered
 IDs and options. A conditional GET may wait 0–15 seconds (`wait_s`, default
@@ -284,6 +288,47 @@ Failures raise `WatchError`. Examples include `access_denied` for a revoked
 permission, `job_unavailable` for a hidden or missing job, `invalid_response`
 for inconsistent results and `matches_expired` when an address loses its
 required lifetime in transit. Discard prior results on error.
+
+### Watch a typed union in Python
+
+Use `async for` to receive the first `MatchUnion`, changes in the number
+of distinct candidates and a final snapshot. The first snapshot may
+already be final. The iterator writes nothing to stdout.
+
+```python
+from proxy_workbench.watch_jobs import watch_match_union
+
+async def wait_for_pair(first_id, second_id, on_progress, api_port=8765):
+    async for result in watch_match_union(
+        [first_id, second_id], api_port=api_port, until_unique=2,
+        min_per_job=1, sort="latency", min_valid_seconds=60, max_seconds=45,
+    ):
+        on_progress(result.found, result.missing)
+        if result.final:
+            return result.items if result.ready else ()
+```
+
+Success ends the watch immediately, even if jobs are still running.
+If all jobs end before the selection qualifies, the last snapshot has
+`final=True`, `ready=False` and empty `items`. A quota conflict can leave
+`missing=0` throughout the wait. The final snapshot is delivered even
+when the count stays the same. Counts can fall as measurements expire.
+Each update comes from a single compact read. Addresses never accumulate
+across reads.
+
+The iterator handles ETags and skips HTTP 304 and progress-only changes.
+Keep the same API key for the entire watch. Each conditional request can
+wait up to `wait_s` seconds (0–15, default 12). The watch allows up to
+`max_requests` GETs (1–1000, default 120), including 304s.
+`max_seconds` (over 0 through 3600, default 300) covers the whole watch,
+including time spent handling updates. A limit raises `WatchError` with
+`request_limit` or `time_limit`. If the deadline passes while handling an
+update, the next read raises the error. Other read errors also propagate.
+
+Break the loop to stop between updates. No request runs in the background.
+To interrupt an active read, cancel the consuming task with `task.cancel()`
+and await it. Cancellation closes the request and propagates
+`asyncio.CancelledError`. Stopping the watch leaves the jobs running.
 
 ### Require a minimum contribution from each job
 

@@ -50,8 +50,11 @@ def _parser():
         help='Append a private local .conf for checks, --serve or exports. Repeat for up to eight input rows total')
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
-    add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished services and rows of an interrupted check')
-    add('--from-check', action=once, metavar='RECEIPT',
+    add('--checkpoint', action=once, metavar='NAME',
+        help='Save signed progress under --data after each service for --resume NAME')
+    add('--resume', action=once, metavar='RECEIPT_OR_NAME',
+        help='Review only unfinished services and rows of an interrupted check')
+    add('--from-check', action=once, metavar='RECEIPT_OR_NAME',
         help='Use a fresh checked_receipt with --serve N or a mixed-source --android-pool')
     add('--serve', metavar='ROWS', action=once,
         help='Serve one checked row, or for one host try TCP nodes in order (2,1) before a single HTTPS check')
@@ -442,7 +445,7 @@ def _subscription(args, sources, emit, cancelled):
     current([])
     # Spend each GET approval before traffic. On a mixed continuation the
     # receipt itself stays usable until the first new probe can actually run.
-    series.claim(fetch_review=token if review or (mixed and series.receipt) else None)
+    series.claim(value=token if review or (mixed and series.receipt) else None)
     if extra_files:
         nodes, args.origins = vpn_nodes.combine(responses())
     else:
@@ -741,9 +744,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
     if not publishers:
         still_running = launcher_alive()
 
-    def current(*, listening=False):
-        if cancelled() or not still_running():
-            raise VpnError('interrupted')
+    def verify_inputs(*, listening=False):
         if series:
             # The five-minute approval window bounds opening the port. The
             # approved port lifetime and network binding govern it once open.
@@ -755,6 +756,15 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
         if (current_stamp != stamp
                 or _policy(args.data, selected, args.target, args.route_ip, publishers) != policy):
             raise VpnError('profile_changed')
+
+    def current(*, listening=False):
+        if cancelled() or not still_running():
+            raise VpnError('interrupted')
+        verify_inputs(listening=listening)
+
+    # A graceful stop may arrive while HEAD is in flight. Verify the result
+    # against the same inputs before saving, even if cancellation is pending.
+    saving = series and series.checkpoint and not secret and android is None
 
     def hold(child, port):
         wall = time.time() + seconds
@@ -804,11 +814,17 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                         current()
                         if child.poll() is not None:
                             raise VpnError('core_stopped')
+                    if saving:
+                        series.before_probe()
+                        current()
                     checks.append(_probe(name, port, password, tls_context, address))
                     if checks[-1]['result'] != 'passed':
                         break
                     if series and not secret and android is None and len(checks) < len(names):
                         series.save_prefix(index, checks)
+                        if saving:
+                            verify_inputs()
+                            series.save_progress(rows)
                 if series:
                     series.partial = None
                 if len(names) == 1:
@@ -819,6 +835,9 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 # Record the completed attempt before testing liveness. A core
                 # exit after HEAD must never turn a refusal into a retry.
                 rows.append(dict(row=index, protocol=node.kind, **measurement))
+                if saving and measurement['result'] != 'target_refused':
+                    verify_inputs()
+                    series.save_progress(rows)
                 if hasattr(args, 'panel_source'):
                     emit(state='progress', measurement=rows[-1])
                 if child.poll() is not None:
@@ -901,6 +920,11 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         if args.serve is not None:
             args.serve = _serve_rows(args.serve)
+        if args.checkpoint is not None:
+            from .node_port_resume import CHECKPOINT_NAME
+            if args.resumable or not CHECKPOINT_NAME.fullmatch(args.checkpoint):
+                raise VpnError('invalid_arguments')
+            args.resumable = True
         continuing = args.resumable or args.resume is not None
         if args.from_check is not None and args.android_pool is None and (continuing or type(args.serve) is not int
                                             or args.tun is not None or args.output is not None):

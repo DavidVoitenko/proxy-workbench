@@ -16,7 +16,7 @@ from .reference_store import ReferenceError
 
 
 _MATCHES = {'both': 'both_ipv6', 'exit': 'exit_ipv6', 'site': 'target_ipv6'}
-_TWO_RUNS = {'two_' + mode for mode in _MATCHES}
+_TWO_RUNS = {'two_' + mode for mode in _MATCHES} | {'two_dual'}
 
 
 def _parser():
@@ -201,9 +201,7 @@ def _export_site(args, path, transfer, output):
 
 def desktop_tokens(desk, items, runs):
     """Attach mode-specific choices to the existing private history, without resolving credentials."""
-    from .personal_history_family import consecutive
-    if not any(run.get('site_echo') for run in runs):
-        return
+    from .personal_history_family import consecutive, consecutive_dual
     try:
         rules = _rules(desk.path.parent)
     except (OSError, ValueError):
@@ -213,17 +211,19 @@ def desktop_tokens(desk, items, runs):
     scope = reference_store._digest(json.dumps([bindings, rules.digest]))
     revisions = {}
     for run in runs:
-        if not run.get('site_echo'):
-            continue
+        separate = run.get('site_echo')
         # A selective recheck can replace a side in this same run. Re-review
         # the visible snapshot before exporting, even for an untouched row.
-        snapshot = [(row['echo'], row['ipv6']) for row in run['rows']]
+        snapshot = [(row['echo' if separate else 'ipv4'], row['ipv6']) for row in run['rows']]
         revision = reference_store._digest(json.dumps([scope, run['run'], run['code'], run['started'], snapshot]))
         revisions[run['run']] = revision
-        run['repeated_positions'] = {key: [] for key in _MATCHES.values()}
+        run['repeated_positions'] = {key: [] for key in _MATCHES.values()} if separate else {'dual': []}
         for item, row in zip(items, run['rows'], strict=True):
             if (item['status'] in ('expired', 'delete_pending', 'unavailable') or item['over_limit']
                     or rules.match(item['proxy'])):
+                continue
+            if not separate:
+                row['export_tokens'] = {}
                 continue
             # A short destination code alone cannot identify a run or an access.
             proof = [revision, row['position']]
@@ -245,9 +245,17 @@ def desktop_tokens(desk, items, runs):
                     proof = [revisions[latest['run']], revisions[prior['run']], position, 'two_' + mode]
                     row['export_tokens']['two_' + mode] = reference_store._digest(json.dumps(proof))[:32]
 
+    for index, latest, prior, fingerprint in consecutive_dual(desk._db, items, runs):
+        row = latest['rows'][index]
+        latest['repeated_positions']['dual'].append(row['position'])
+        row['previous_started'] = prior['started']
+        if 'export_tokens' in row:
+            proof = [revisions[latest['run']], revisions[prior['run']], row['position'], 'two_dual', fingerprint]
+            row['export_tokens']['two_dual'] = reference_store._digest(json.dumps(proof))[:32]
+
 
 def desktop_export(desk, items, body):
-    """Release exactly the reviewed rows from one site + echo run, under the desk lock."""
+    """Release exactly the reviewed rows from one paired run, under the desk lock."""
     from . import personal_history_family
     mode, tokens = body.get('require'), body.get('select')
     confirm = body.get('confirm_credentials', False)
@@ -260,7 +268,8 @@ def desktop_export(desk, items, body):
 
     def selected(current):
         runs = personal_history_family.paired_runs(desk._db, current)['runs']
-        run = next((r for r in runs if r['run'] == body['run'] and r.get('site_echo')), None)
+        separate = mode != 'two_dual'
+        run = next((r for r in runs if r['run'] == body['run'] and bool(r.get('site_echo')) == separate), None)
         if not run:
             raise personal.PersonalError('family_export_changed')
         desktop_tokens(desk, current, runs if mode in _TWO_RUNS else [run])
@@ -290,7 +299,7 @@ def desktop_export(desk, items, body):
         raise personal.PersonalError('family_export_changed')
     # Unlocking the keychain can take time. Re-read the selection, route, policy and evidence.
     selected(desk._selected(body))
-    result['filename'] = f'my-proxies-ipv6-{mode}.txt'
+    result['filename'] = 'my-proxies-ipv4-ipv6.txt' if mode == 'two_dual' else f'my-proxies-ipv6-{mode}.txt'
     return result
 
 

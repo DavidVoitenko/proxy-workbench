@@ -369,6 +369,7 @@ may finish while cancellation is in progress.
   count. Confirm ownership again. Desktop keeps progress in memory
   until you clear the results, replace the batch or quit.
 - In the CLI, start the full check with [`--resumable`](#continue-a-cli-check).
+  For automatic local saving use a [named check](#resume-a-named-cli-check).
   The interrupted report can have an empty `rows` array. Look for
   `partial.row`, `partial.checks` and `partial.next_service` (numbered
   from 1). Review the latest `resume` receipt with `--resume` and use
@@ -609,8 +610,10 @@ proxy-workbench "$@" --resume "${RECEIPT:?}" --confirm-owner --confirm "${APPROV
 Each receipt is single-use. After another interruption, use only the latest
 receipt. The final report and exit code include earlier attempts. A timeout
 or unconfirmed path counts as a completed attempt. Any refusal ends the
-series, including HTTP 429 during shutdown. A hard kill cannot issue a
-receipt. There is no continuation for serving, snapshot downloads or TUN exports.
+series, including HTTP 429 during shutdown. A hard kill cannot print a
+receipt. To keep progress across CLI restarts, start a
+[named check](#resume-a-named-cli-check) instead. There is no continuation
+for serving, snapshot downloads or TUN exports.
 
 The whole series expires five minutes after the first preview
 (`expires_at`, Unix seconds). Keep the original file, data directory,
@@ -624,6 +627,54 @@ passwords or addresses. Each approved run that reaches its first probe
 creates one empty `.pwb-node-used-*` file under `--data` to prevent replay.
 Keep that directory private and writable. Leave markers in place until
 their series expires.
+
+### Resume a named CLI check
+
+Use `--checkpoint morning` in place of `--resumable` to save progress under
+`--data` after each service. Choose a fresh public label of 1–32 lowercase
+ASCII letters, digits, underscores or hyphens, beginning with a letter.
+Keep credentials out of the label. For example, preview a two-file check
+and use its `confirm` value as `APPROVAL`.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf --add-conf ./more.conf \
+  --target status.example.test,assets.example.test
+proxy-workbench "$@" --checkpoint morning
+proxy-workbench "$@" --checkpoint morning --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+After Ctrl+C or a restart, repeat the same `set --` command and preview
+`--resume morning`. Check `completed`, `partial.next_service` if present,
+and the remaining `requests`. Use the new `confirm` as `RESUME_APPROVAL`.
+The original five-minute deadline still applies.
+
+```sh
+proxy-workbench "$@" --resume morning
+proxy-workbench "$@" --resume morning --confirm-owner --confirm "${RESUME_APPROVAL:?}"
+```
+
+For [subscriptions](#combine-private-https-subscriptions-in-the-cli) or
+[mixed sources](#mix-files-and-subscriptions-in-the-cli), make the same
+substitution in **all three commands**. Approve both downloads again
+on resume. Keep every original file, URL, publisher, SHA-256, service
+and their order. Each response must match its pin before checks continue.
+
+The `resume` and `checked_receipt` fields, when present, contain the label.
+To [open a passed row](#open-one-passed-row-from-a-fresh-cli-check), use
+`--from-check morning --serve 2` with your chosen number from `available_rows`.
+This consumes the same progress as continuing. Review and approve the
+port separately. The selected row must pass **all** services again.
+
+Workbench writes a private `.pwb-node-check-morning.conf` containing a
+signed receipt with ordered results, timing and a random identifier.
+It omits paths, addresses, names, URLs, subscriptions and passwords.
+A new check never overwrites an existing label. Leave the checkpoint
+and empty `.pwb-node-used-*` markers in place until expiry. Each new
+probe consumes the previous receipt before sending a request. If a
+process exits between probes, you can recover the last saved result
+even without the terminal output. If it exits with an unknown result,
+a service refuses a request or the file cannot be verified, start a
+new check with a fresh label.
 
 ### Open one passed row from a fresh CLI check
 
@@ -1272,6 +1323,12 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [named CLI tests](../tests/test_node243.py) restart a synthetic check
+after a process exits without printing its receipt. They cover a changed
+file, target order, subscription response, expiry, replay, storage failure
+and an unknown probe outcome. On macOS the mixed loopback test resumes a
+named check and rechecks both services before opening a local port.
 
 The [mixed multi-service tests](../tests/test_nodes242.py) use a local
 HTTPS publisher, Mihomo 1.19.35 and sing-box 1.14.9 on macOS. The CLI

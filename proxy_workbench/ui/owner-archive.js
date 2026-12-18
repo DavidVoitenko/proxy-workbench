@@ -515,17 +515,58 @@
       return control;
     }
 
+    async function sha256(bytes) {
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      return Array.from(hash, n => n.toString(16).padStart(2, '0')).join('');
+    }
+
     async function selection({file, digest, pin, format}) {
       const bytes = await file.arrayBuffer();
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-      if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== digest.value) throw new Error();
+      if (await sha256(bytes) !== digest.value) throw new Error();
       const har = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
       // A mistaken file selection must not send arbitrary local content to Desktop.
       // Preserve the original bytes for the strict server-side check, including duplicate keys.
       const entries = JSON.parse(har).log.entries;
       if (!Array.isArray(entries) || entries.length !== 1 || !entries[0]._workbenchRoute ||
           !entries[0]._workbenchRedaction || entries[0].request.url !== 'https://owner.invalid/') throw new Error();
+      const {text, mimeType} = entries[0].response.content;
+      const media = format.value === 'fixture_sha256' ? 'application/json' : 'text/plain';
+      if (mimeType !== media || typeof text !== 'string' ||
+          await sha256(new TextEncoder().encode(text)) !== pin.value) throw new Error();
       return {har, har_sha256: digest.value, [format.value]: pin.value};
+    }
+
+    function offerReplay(before, report) {
+      const replay = node('button', 'button', exchange('replay'));
+      replay.type = 'button';
+      const plain = 'text_sha256' in before;
+      const media = plain ? 'text/plain' : 'application/json';
+      const pin = plain ? before.text_sha256 : before.fixture_sha256;
+      const size = report.received_bytes;
+      replay.addEventListener('click', async () => {
+        if (!replay.isConnected || !window.confirm(exchange('replayConfirm', {media, size}))) return;
+        const ticket = ++revision;
+        submit.disabled = replay.disabled = true;
+        status.textContent = label('busy');
+        try {
+          const response = await api('/api/owner-archive', {
+            mode: 'replay', before, confirm_replay: true
+          }, {download: true});
+          if (!current(ticket)) return;
+          if (response.status !== 200 || response.headers.get('Content-Type') !== media ||
+              response.headers.get('Content-Length') !== String(size)) throw new Error();
+          const bytes = await response.arrayBuffer();
+          if (bytes.byteLength !== size || await sha256(bytes) !== pin) throw new Error();
+          if (!current(ticket)) return;
+          await saveAsFallback(new Blob([bytes], {type: media}), plain ? 'response.txt' : 'response.json');
+          if (current(ticket)) status.textContent = exchange('replayDone', {media, size});
+        } catch {
+          if (current(ticket)) update(exchange('replayFailed'));
+        } finally {
+          if (current(ticket)) submit.disabled = replay.disabled = false;
+        }
+      });
+      output.append(node('p', 'hint', exchange('replayHint')), node('div', 'button-row', replay));
     }
 
     const first = side('before');
@@ -555,7 +596,9 @@
         const [before, after] = await Promise.all((compare.checked ? [first, second] : [first]).map(selection));
         if (!current(ticket)) return;
         const report = await api('/api/owner-archive', {mode: 'exchange', before, after});
-        if (current(ticket)) showExchange(report, output, status);
+        if (!current(ticket)) return;
+        if (!after) offerReplay(before, report.before);
+        showExchange(report, output, status);
       } catch {
         if (current(ticket)) update(exchange('invalid'));
       } finally {

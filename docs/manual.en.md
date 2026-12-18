@@ -15,7 +15,7 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
-**Source changes after 3.2.0b7.** Review [Desktop, core and data downloads](asset-catalog.md#prepare-updates-in-desktop) together in **Signed data releases**. The review does not start a download. [Compare regional mirror lists](region-presets.md#compare-and-replace-mirrors-in-desktop) before approving a new order.
+**Source changes after 3.2.0b7.** Review [Desktop, core and data downloads](asset-catalog.md#prepare-updates-in-desktop) together in **Signed data releases**. The review does not start a download. [Compare regional mirror lists](region-presets.md#compare-and-replace-mirrors-in-desktop) before approving a new order. After a restart, review the files that passed verification and approve retrieval of the missing ones.
 
 **3.2.0b7 preview.** Download the wheel and `SHA256SUMS` from the [preview release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7). Check the wheel digest and activate a separate Python 3.11+ virtual environment. Use a new data folder. Keep an independent backup of your regular workspace.
 
@@ -348,7 +348,7 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 ## Connect an application
 
-**Source changes after 3.2.0b7.** [Continue a node check](personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. You can [check up to eight services with files and subscriptions together](personal-nodes.md#mix-files-and-subscriptions-in-desktop). The port still needs a fresh check. To use [one profile from a finished SSH group](ssh-port.md#open-one-port-from-a-finished-group), review it again and approve the connection. In the separate Android app, [choose the apps covered for this session](personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking. If Android reports the VPN itself as the default, Workbench now checks the [underlying network](personal-vpn-android.md#on-the-phone) before connecting.
+**Source changes after 3.2.0b7.** [Continue a node check](personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. You can [check up to eight services with files and subscriptions together](personal-nodes.md#mix-files-and-subscriptions-in-desktop). The port still needs a fresh check. To use [one profile from a finished SSH group](ssh-port.md#open-one-port-from-a-finished-group), review it again and approve the connection. In the separate Android app, [choose the apps covered for this session](personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking. If Android reports the VPN itself as the default, Workbench now checks the [underlying network](personal-vpn-android.md#on-the-phone) before connecting. In the CLI, [save progress with `--checkpoint morning`](personal-nodes.md#resume-a-named-cli-check) and continue with `--resume morning` within the original five minutes.
 
 **3.2.0b7.** Import [a sing-box outbound list](personal-nodes.md#import-a-sing-box-json-list) in Personal nodes. On [Android](personal-vpn-android.md#switch-servers-without-disconnecting), select a server and confirm the switch. If its check fails, traffic stays blocked until manual recovery or disconnection.
 
@@ -536,7 +536,7 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 ## Read the local API
 
-**Source changes after 3.2.0b7.** [Filter saved HTTP judge measurements](proxybroker.md#filter-by-saved-http-level) in ProxyBroker. The level describes a previous check of your own echo endpoint. Use [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python) to read combined matches from Python. If a [streaming check is interrupted](run-stream-recovery.md) while closing a fully saved feed, resume skips that feed.
+**Source changes after 3.2.0b7.** [Filter saved HTTP judge measurements](proxybroker.md#filter-by-saved-http-level) in ProxyBroker. The level describes a previous check of your own echo endpoint. Use [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python) to read combined matches from Python. If a [streaming check is interrupted](run-stream-recovery.md) while closing a fully saved feed, resume skips that feed. Use [`watch_match_union`](watch-jobs.md#watch-a-typed-union-in-python) for updates until the quota is met or the jobs finish. [Import saved ProxyBroker text](proxybroker.md#reuse-a-saved-text-report) to select addresses independently of old verdicts.
 
 **3.2.0b7.** To [review a country's asset mirrors](region-presets.md#choose-asset-mirrors-by-country), use `region-presets asset-mirrors`. The signed recommendation needs a separate confirmation. Review the new download plan afterwards.
 
@@ -679,7 +679,7 @@ To read fresh results without starting another check, use [the saved matches end
 
 ## Export results
 
-**Source changes after 3.2.0b7.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session. You can also [replay a verified HAR exchange offline](owner-fetch.md#replay-one-exchange-offline) into a new file.
+**Source changes after 3.2.0b7.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session. You can also [replay a verified HAR exchange offline](owner-fetch.md#replay-one-exchange-offline) into a new file. For a single site, [export matches confirmed twice over both IP families](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). [Download a verified response in Desktop](owner-fetch.md#replay-and-download-in-desktop) to a private folder. For a group of recipients, [check a separate client version for each](device-bundle.md#check-different-upgrades-of-the-same-client).
 
 **3.2.0b7.** Add [your checked MTProto entries to a SOCKS5 page](telegram-profile.md#add-mtproto-to-the-desktop-page). Protect the downloaded HTML like a password file. When [reissuing device bundles](device-bundle.md#reissue-different-selections-after-an-update), approve new omissions separately for each recipient.
 

@@ -72,6 +72,18 @@
   за время паузы выбран новый список или изменились правила, исчерпанный бюджет
   по-прежнему даёт `partial` / `E_LIMIT_BUDGET`.
 
+Если списки пересекаются и остаток `collect_budget.max_items` мал,
+служба сверяет адреса с выбранной коллекцией порциями. До конца транзакции
+она пропускает повторную вставку уже подтверждённых адресов, сохраняя связь
+с каждым списком. Адрес из другой коллекции расходует место при добавлении
+в выбранную. После паузы служба сверяет состав коллекции заново.
+
+В [локальном тесте](../tests/test_source243.py) после паузы оставалось одно
+место. Второй список содержал 4096 адресов из первого, ещё один повтор и
+один новый адрес. Число попыток вставки после продолжения сократилось
+с 4097 до одной в каждой из таблиц `membership` и `endpoints`.
+Оба подходящих под фильтр HTTP-адреса прошли проверку по одному разу.
+
 Если пауза или ошибка `httpx.CloseError` пришлась на закрытие уже прочитанного
 ответа, служба проверяет страницу по обычным правилам и сохраняет результат.
 После возобновления полностью сохранённый список не требует нового GET.
@@ -327,7 +339,7 @@ CLI сверяет оставшиеся адреса со следующими �
 ## Проверка
 
 ```sh
-python -m unittest tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
+python -m unittest tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
 python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136

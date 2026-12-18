@@ -46,9 +46,11 @@ def _parser():
     parser.add_argument('--client', action='append', metavar='TARGET',
                         help='repeat for sing-box@VERSION, clash, hiddify, links or base64')
     parser.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
-                        help='pin a checker for each sing-box@VERSION, clash (Mihomo) and hiddify target')
+                        help='pin a checker for each sing-box@VERSION, clash (Mihomo) and hiddify target '
+                             '(use bundle-01/TARGET for separate batch checks)')
     parser.add_argument('--minimum-client', nargs=2, action='append', metavar=('TARGET', 'VERSION'),
-                        help='require an approved X.Y.Z minimum for each pinned target')
+                        help='require an approved X.Y.Z minimum for each pinned target '
+                             '(use bundle-01/TARGET for separate batch minima)')
     parser.add_argument('--server-requirements', action='append', metavar='FILE',
                         help='check a local minClientVer policy against each approved client')
     parser.add_argument('--server-data', action='append', metavar='DIRECTORY',
@@ -241,6 +243,31 @@ def _client_pins(args, targets):
     return pins, minimums
 
 
+def _batch_checks(args, saved):
+    # Each option must cover a saved profile exactly once. A shared option
+    # expands before duplicate detection, so a typo cannot silently override it.
+    options = [argparse.Namespace(**(vars(args) | dict(check_client=[], minimum_client=[]))) for _ in saved]
+    for field, error in [('check_client', 'invalid_client_pin'), ('minimum_client', 'invalid_client_minimum')]:
+        for value, *rest in getattr(args, field) or ():
+            prefix, _, label = value.rpartition('/')
+            target = _target(label)
+            if '/' in value:
+                kind, version = target
+                canonical = _client_label(dict(client=kind, version=version))
+                if label != canonical or not re.fullmatch(r'bundle-[0-9]{2}', prefix):
+                    raise VpnError(error)
+            matched = False
+            for index, (item, opts) in enumerate(zip(saved, options, strict=True), 1):
+                if target in item.profiles and (not prefix or prefix == f'bundle-{index:02d}'):
+                    getattr(opts, field).append([label, *rest])
+                    matched = True
+            if not matched:
+                raise VpnError(error)
+    if any(not opts.check_client for opts in options):
+        raise VpnError('missing_client_pin')
+    return [_client_pins(opts, item.profiles) for opts, item in zip(options, saved, strict=True)]
+
+
 def _stamp(path):
     from .workspace_transfer import _stat_stamp
 
@@ -326,7 +353,7 @@ class _Server:
             raise VpnError('plan_changed')
 
 
-def _server(args, targets, minimums):
+def _server(args, targets, has_minimums):
     if args.confirm_running_exchange and not args.running_server:
         raise VpnError('running_server_required')
     if args.running_server:
@@ -342,7 +369,7 @@ def _server(args, targets, minimums):
             or bool(args.server_data) != bool(args.server_minimum)
             or any(kind in _URI for kind, _ in targets)):
         raise VpnError('invalid_server_requirements')
-    if not minimums:
+    if not has_minimums:
         raise VpnError('missing_client_minimum')
     programs = device_bundle_check.BUNDLE_PROGRAMS
     required = {programs[kind] for kind, _ in targets}
@@ -678,9 +705,10 @@ def _client_outcome(rows, matrix):
     return 'ok'
 
 
-def _verify_plan(rows, pins, server, check_source):
+def _verify_plan(groups, server, check_source):
     checked = [(row['client'], pins[row['client'], row['version']], row['client_check']['installed_version'])
-               for row in rows if 'client_check' in row and row['client_check']['status'] == 'passed']
+               for rows, pins in groups for row in rows
+               if 'client_check' in row and row['client_check']['status'] == 'passed']
     # Multiple bundles can share the exact same pin and observed release.
     with device_bundle_check.verified_versions(list(dict.fromkeys(checked))):
         if server:
@@ -969,7 +997,7 @@ def _prepare_selections(args, saved):
     return prepared
 
 
-def _pending_selections(args, saved, pins, minimums, server, output):
+def _pending_selections(args, saved, checks, server, output):
     omissions = [entry for item in saved for entry in item.omissions]
     if not omissions:
         if args.approve_client_omission:
@@ -979,7 +1007,7 @@ def _pending_selections(args, saved, pins, minimums, server, output):
     # bundles and pins. No candidate reaches a checker until all are approved.
     digest = hashlib.sha256(b'device-bundle-subset-reissue/1')
     plans = []
-    for index, item in enumerate(saved, 1):
+    for index, (item, (pins, minimums)) in enumerate(zip(saved, checks, strict=True), 1):
         plan = _check_saved(args, item, pins, minimums, server, preview_only=True)
         plan.update(credentials_confirmed=args.confirm_credentials, code='omission_approval_required')
         if args.recheck_bundle:
@@ -1009,6 +1037,15 @@ def _check_saved(args, saved, pins, minimums, server, *, preview_only=False):
                                            approved=minimums[target], server=server.minimum(kind),
                                            protocols=saved.protocols[target],
                                            loopback_server=server.pin if args.confirm_loopback_check else None)
+        report['previous_server_minimum_version'] = snapshot['minClientVer'][report['program']]
+        if report['status'] == 'version_too_old':
+            installed = device_bundle_check.release(report['installed_version'])
+            report['unmet_minimums'] = [
+                name for name, value in [('profile', report['profile_minimum_version']),
+                                         ('approved', report['approved_minimum_version']),
+                                         ('server', report['server_minimum_version']),
+                                         ('previous', report['previous_version'])]
+                if installed < device_bundle_check.release(value)]
         try:
             server.check_exchange(kind, pins[target], report)
         except VpnError as exc:
@@ -1082,8 +1119,8 @@ def _batch(args, pairs):
 
     saved = _prepare_selections(args, saved)
     try:
-        pins, minimums = _client_pins(args, targets)
-        server = _server(args, targets, minimums)
+        checks = _batch_checks(args, saved)
+        server = _server(args, targets, all(minimums for _, minimums in checks))
     except _BUNDLE_ERRORS as exc:
         result['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
         return result
@@ -1091,10 +1128,10 @@ def _batch(args, pairs):
     if args.confirm_running_exchange:
         result['running_exchange_required'] = True
     if args.reissue_batch:
-        pending = _pending_selections(args, saved, pins, minimums, server, output)
+        pending = _pending_selections(args, saved, checks, server, output)
         if pending:
             return dict(result, code='omission_approval_required', bundles=pending, confirmation=None)
-    for row, item in zip(bundles, saved, strict=True):
+    for row, item, (pins, minimums) in zip(bundles, saved, checks, strict=True):
         try:
             row.update(_check_saved(args, item, pins, minimums, server))
         except _BUNDLE_ERRORS as exc:
@@ -1109,9 +1146,9 @@ def _batch(args, pairs):
             except _BUNDLE_ERRORS as exc:
                 row.update(ok=False, code=exc.code if isinstance(exc, VpnError) else 'changed_file')
 
-    rows = [client for row in bundles for client in row['clients']]
+    groups = [(row['clients'], pins) for row, (pins, _) in zip(bundles, checks, strict=True)]
     try:
-        _verify_plan(rows, pins, server, check_sources)
+        _verify_plan(groups, server, check_sources)
     except _BUNDLE_ERRORS as exc:
         result['code'] = exc.code if isinstance(exc, VpnError) else 'plan_changed'
         for row in bundles:
@@ -1128,7 +1165,7 @@ def _batch(args, pairs):
     # client labels in different directories must retain separate candidates.
     digest = hashlib.sha256(b'device-bundle-reissue-batch/1')
     directories = {}
-    for row, item in zip(bundles, saved, strict=True):
+    for row, item, (pins, _) in zip(bundles, saved, checks, strict=True):
         name = f"bundle-{row['index']:02d}"
         row['directory'] = name
         files = _reissue_files(row, item, args.confirm_credentials)
@@ -1148,7 +1185,7 @@ def _batch(args, pairs):
         for item in saved:
             item.check_source()
 
-    _publish(output, parent, {}, lambda: _verify_plan(rows, pins, server, final_check), bundles=directories)
+    _publish(output, parent, {}, lambda: _verify_plan(groups, server, final_check), bundles=directories)
     for row in bundles:
         row['written'] = True
     result['written'] = True
@@ -1179,16 +1216,16 @@ def _recheck(args):
             raise VpnError('invalid_arguments')
     saved, = _prepare_selections(args, [_load_saved(args, folder, digest)])
     pins, minimums = _client_pins(args, saved.profiles)
-    server = _server(args, saved.profiles, minimums)
+    server = _server(args, saved.profiles, bool(minimums))
     if args.reissue:
-        pending = _pending_selections(args, [saved], pins, minimums, server, output)
+        pending = _pending_selections(args, [saved], [(pins, minimums)], server, output)
         if pending:
             return dict(pending[0], confirmation=None)
     plan = _check_saved(args, saved, pins, minimums, server)
     rows = plan['clients']
     if not args.reissue or not plan['ok']:
         if saved.matrix and plan['ok']:
-            _verify_plan(rows, pins, server, saved.check_source)
+            _verify_plan([(rows, pins)], server, saved.check_source)
         else:
             server.recheck()
             saved.check_source()
@@ -1385,7 +1422,7 @@ def _bundle(args):
     remote = _remote_dns_rows(pool) if common else []
     if args.approve_omission and (not remote or len(remote) == len(pool)):
         raise VpnError('invalid_omission_approval')
-    server = _server(args, targets, minimums)
+    server = _server(args, targets, bool(minimums))
     if server:
         plan['server_version'] = server.snapshot['serverVersion']
         plan['server_source'] = server.source
@@ -1482,7 +1519,7 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
     fingerprint = _fingerprint(plan, files, source, original, output, server, pins)
     if confirm is None:
         if plan.get('client_matrix_required'):
-            _verify_plan(plan['clients'], pins, server, check_source)
+            _verify_plan([(plan['clients'], pins)], server, check_source)
         return dict(plan, ok=True, written=False, confirmation=fingerprint if files else None)
     if not files:
         if all(row.get('client_check', {}).get('compatibility') == 'unverified' for row in plan['clients']):
@@ -1492,7 +1529,7 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
         raise VpnError('plan_changed')
 
     def recheck():
-        _verify_plan(plan['clients'], pins, server, check_source)
+        _verify_plan([(plan['clients'], pins)], server, check_source)
 
     _publish(output, parent, files, recheck)
     return dict(plan, ok=True, written=True)
@@ -1556,6 +1593,11 @@ def _show(plan):
                               check['minimum_version'], check['status'], check['compatibility']]) +
                   (' | ' + _loopback_label(check) if loopback else '') +
                   (' | ' + check['running_exchange'] if exchange else ''))
+            if check['previous_server_minimum_version'] != check['server_minimum_version'] or 'unmet_minimums' in check:
+                print('  Server minimum', check['previous_server_minimum_version'], '->', check['server_minimum_version'],
+                      '| Approved minimum', check['approved_minimum_version'])
+            if 'unmet_minimums' in check:
+                print('  Unmet minimums', ','.join(check['unmet_minimums']))
             if 'included_records' in row:
                 print('  Client protocols', ','.join(row['previous_client_protocols']), '->',
                       ','.join(row['client_protocols']), '| Included records',

@@ -779,9 +779,10 @@ python -m proxy_workbench device-bundle \
   --confirm-client-check --confirm-owner
 ```
 
-Supply one checker and one approved minimum per original target across
-the batch, even if several bundles share that target. If any profile
-contains logins, add `--confirm-credentials` after reviewing all of them.
+By default, one checker and one approved minimum apply to every bundle
+with that original target. For different installations, use
+[separate checks per device](#check-different-upgrades-of-the-same-client).
+If any profile contains logins, add `--confirm-credentials` after reviewing all of them.
 To verify a local installation, replace the snapshot option above with
 `--server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.11.0`.
 An optional snapshot alongside these flags must match the installation.
@@ -804,6 +805,51 @@ Batch mode leaves the original bundles unchanged. To create new copies,
 [reissue the batch](#reissue-several-bundles-together). Use the single
 `--recheck` command with `--manifest-sha256` for a version-only check of a
 running process or a temporary server test (`--confirm-loopback-check`).
+
+### Check different upgrades of the same client
+
+Suppose the laptop and phone both received `sing-box@1.14.0`. The laptop
+still uses that release and the phone now uses 1.14.9. To check each
+profile with the intended program, prefix its **saved** label with the
+bundle number in command order. This example checks a local Mihomo
+installation and a server policy requiring sing-box 1.14.5.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck-bundle ./laptop "$LAPTOP_MANIFEST_SHA256" \
+  --recheck-bundle ./phone "$PHONE_MANIFEST_SHA256" \
+  --server-data ./data --server-minimum sing-box 1.14.5 \
+  --check-client bundle-01/sing-box@1.14.0 /opt/clients/sing-box-1.14.0 "$LAPTOP_SHA256" \
+  --check-client bundle-02/sing-box@1.14.0 /opt/clients/sing-box-1.14.9 "$PHONE_SHA256" \
+  --minimum-client sing-box@1.14.0 1.14.0 \
+  --confirm-client-check --confirm-owner --table
+```
+
+With the stated versions the laptop fails with `version_too_old` and
+the phone can still pass. Exit 2 blocks the whole reissue. In JSON,
+`clients[].client_check` in each bundle shows the saved
+`previous_server_minimum_version` and today's `server_minimum_version`.
+For `version_too_old`, `unmet_minimums` lists only the limits the program
+falls below. These can be `server`, `approved` (owner), `previous` (saved
+release) or `profile` (Workbench format). The example gives only
+`server` for the laptop. A higher minimum that the program meets is
+safe for this check. A wrong digest leaves compatibility unverified.
+
+You can also split the owner minimum by replacing the shared
+`--minimum-client` above with these two options.
+
+```sh
+--minimum-client bundle-01/sing-box@1.14.0 1.14.0 \
+--minimum-client bundle-02/sing-box@1.14.0 1.14.9
+```
+
+For each option, cover every saved profile exactly once. A shared checker
+and separate minima work too. Overlapping, missing or unknown assignments
+stop the batch before any program starts. Keep one server policy for the
+whole batch. After updating the laptop, use the new path and digest with
+its saved label and add [`--reissue-batch`](#reissue-several-bundles-together).
+Review the new filenames and each recipient's selection. Changing any
+assignment requires a fresh preview and fresh omission approvals.
 
 ### Recheck several bundles through one running server
 

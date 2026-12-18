@@ -32,11 +32,12 @@ _FIELDS = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_t
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
 _REPORT_TYPES = frozenset((*_TYPES, 'SOCKS4', 'CONNECT:80', 'CONNECT:25'))
 _HTTP_LEVELS = {'transparent': 'Transparent', 'anonymous': 'Anonymous', 'elite': 'High'}
+_REPORT_HTTP_LABELS = frozenset(f'HTTP: {level}' for level in _HTTP_LEVELS.values())
 _STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
 _COUNTRY = re.compile('[A-Z]{2}')
 _REPORT_LINE = re.compile(
     r'<Proxy (?:[A-Z]{2}|--|\?) (?:[0-9]+\.[0-9]{2}s|\?) '
-    r'\[(?P<types>[A-Z0-9, ]*)\] (?P<address>[^<>\s/]+)>'
+    r'\[(?P<types>[A-Za-z0-9:, ]*)\] (?P<address>[^<>\s/]+)>'
 )
 _FORMATS = ('default', 'text', 'txt', 'json')
 _LOG_LEVELS = ('NOTSET', 'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL')
@@ -771,8 +772,9 @@ def _addresses(data, *, required=None, verified=False, launch=False):
             report = _REPORT_LINE.fullmatch(item)
             if not report:
                 raise BrokerError('invalid_filter')
-            names = report['types'].split(', ') if report['types'] else []
-            if len(set(names)) != len(names) or any(name not in _TYPES for name in names):
+            labels = report['types'].split(', ') if report['types'] else []
+            names = ['HTTP' if label in _REPORT_HTTP_LABELS else label for label in labels]
+            if len(set(names)) != len(names) or any(name not in _REPORT_TYPES for name in names):
                 raise BrokerError('invalid_filter')
             item = report['address']
         uri = item if '://' in item else 'http://' + item

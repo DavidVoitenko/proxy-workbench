@@ -126,6 +126,11 @@
     if (assets) {
       release(assets, 'asset-mirrors.json', 'catalog.json', assets.publisher);
       if (!verified) line(text('prepareAllFiles'));
+      if (data.asset_progress) {
+        const {saved, remaining} = data.asset_progress;
+        line(text('prepareSaved', {files:saved.join(' · ') || text('setNone')}));
+        line(text('prepareRemaining', {files:remaining.join(' · ') || text('setNone')}));
+      }
       if (items) {
         line(items.join(' · '));
         if (verified) for (const kind of items) {

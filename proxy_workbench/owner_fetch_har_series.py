@@ -8,6 +8,9 @@ import hmac
 import json
 import re
 from statistics import median
+from threading import Lock
+
+import httpx
 
 from . import har_report_compare, owner_fetch_har as har
 from .route_policy import unique_fields
@@ -262,6 +265,56 @@ def _exchange_selection(item):
     plain = 'text_sha256' in item
     return review_exchange(_uploaded(item['har'], har.MAX_HAR_BYTES), item['har_sha256'],
                            item['text_sha256' if plain else 'fixture_sha256'], plain=plain)
+
+
+REPLAY_URL = 'https://replay.invalid/'
+
+
+def _replay_transport(report):
+    """One-use mock shared by CLI and Desktop after strict exchange validation."""
+    content = report['response']['content']
+    body = content['text'].encode('ascii')
+    media = content['mimeType']
+    status = report['status']
+    language = report['request']['headers'][1]['value']
+    lock = Lock()
+    used = False
+
+    def respond(request):
+        nonlocal used
+        with lock:
+            if used:
+                raise ValueError('offline replay already used')
+            used = True
+        headers = request.headers
+        allowed = {'host', 'accept', 'accept-language', 'accept-encoding', 'connection', 'user-agent'}
+        if (request.method != 'GET' or str(request.url) != REPLAY_URL or request.content
+                or set(headers) - allowed or headers.get_list('host') != ['replay.invalid']
+                or headers.get_list('accept') not in ([], ['*/*'], [media])
+                or headers.get_list('accept-language') not in ([], [language])):
+            raise ValueError('expected one credential-free GET to the offline replay URL')
+        # Construct a fresh response without carrying the original request,
+        # recording permission or route metadata into the application.
+        return httpx.Response(status, headers={'Content-Type': media, 'Content-Length': str(len(body)),
+                                               'Cache-Control': 'no-store'}, stream=httpx.ByteStream(body))
+
+    return httpx.MockTransport(respond)
+
+
+def replay_once(transport: httpx.MockTransport):
+    if type(transport) is not httpx.MockTransport:
+        raise ValueError('offline transport required')
+    with httpx.Client(transport=transport, trust_env=False) as client:
+        return client.get(REPLAY_URL)
+
+
+def desktop_replay(payload):
+    """Accept content only. A replay never opens a file or contacts the recorded endpoint."""
+    if (type(payload) is not dict or set(payload) != {'mode', 'before', 'confirm_replay'}
+            or payload['mode'] != 'replay' or payload['confirm_replay'] is not True):
+        raise ValueError
+    _, report = _exchange_selection(payload['before'])
+    return replay_once(_replay_transport(report))
 
 
 def _desktop_exchange(payload):
