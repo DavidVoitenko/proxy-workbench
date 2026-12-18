@@ -131,7 +131,7 @@ def _read_regular_file(path: Path, limit: int) -> tuple[bytes, os.stat_result]:
         raise WorkspaceTransferError('io_error') from None
 
 
-def _try_lock_existing(path: Path, stack: ExitStack) -> None:
+def _try_lock_existing(path: Path, stack: ExitStack, *, read_only: bool = False) -> None:
     try:
         before = path.lstat()
     except FileNotFoundError:
@@ -148,7 +148,7 @@ def _try_lock_existing(path: Path, stack: ExitStack) -> None:
     if os.name == 'nt':
         import msvcrt
         try:
-            handle = open(path, 'r+b')
+            handle = open(path, 'rb' if read_only else 'r+b')
         except OSError:
             raise WorkspaceTransferError('instance_running') from None
         stack.enter_context(handle)
@@ -230,7 +230,7 @@ def _snapshot_directory_state(source_dir: Path) -> tuple[os.stat_result, dict[st
 
 
 @contextmanager
-def _stopped_source_guard(source_dir: Path):
+def _stopped_source_guard(source_dir: Path, *, read_only: bool = False):
     """Ensure the source workspace is stopped, free of pending WAL/temp writes, and stable."""
     if not os.path.lexists(source_dir):
         raise WorkspaceTransferError('source_missing')
@@ -239,10 +239,13 @@ def _stopped_source_guard(source_dir: Path):
         raise WorkspaceTransferError('unsafe_path')
 
     with ExitStack() as stack:
+        # For verification, include lock acquisition in the guarded interval.
+        # A newly created lock must not become an unchecked part of the baseline.
+        baseline = _snapshot_directory_state(source_dir) if read_only else None
         for name in _LOCK_FILES:
-            _try_lock_existing(source_dir / name, stack)
+            _try_lock_existing(source_dir / name, stack, read_only=read_only)
         _check_wal_and_sidecars(source_dir)
-        before_dir, before_stamps, before_entries = _snapshot_directory_state(source_dir)
+        before_dir, before_stamps, before_entries = baseline or _snapshot_directory_state(source_dir)
 
         def recheck():
             _check_wal_and_sidecars(source_dir)
@@ -250,6 +253,8 @@ def _stopped_source_guard(source_dir: Path):
             if (_stat_stamp(before_dir) != _stat_stamp(after_dir)
                     or before_entries != after_entries or before_stamps != after_stamps):
                 raise WorkspaceTransferError('source_changed')
+        if read_only:
+            recheck()
         yield before_entries, recheck
 
 
@@ -685,6 +690,127 @@ def restore(
     }
 
 
+def _compare_rows(differences: list[dict], component: str, expected: list[dict], actual: list[dict]) -> None:
+    """Count changes by stable identity without exposing IDs or values."""
+    def indexed(rows):
+        if component == 'memberships':
+            return {(r['collection_id'], r['endpoint_id']): r for r in rows}
+        if component == 'views':
+            # Preserve JSON types, including the distinction between false and 0.
+            return {r['id']: json.dumps(r, sort_keys=True) for r in rows}
+        return {r['id']: r for r in rows}
+
+    before, after = indexed(expected), indexed(actual)
+    missing = sum(key not in after for key in before)
+    extra = sum(key not in before for key in after)
+    changed = sum(row != after[key] for key, row in before.items() if key in after)
+    reordered = component == 'views' and (
+        [key for key in before if key in after] != [key for key in after if key in before]
+    )
+    if missing or extra or changed or reordered:
+        differences.append({
+            'component': component, 'reason': 'changed',
+            'missing': missing, 'extra': extra, 'changed': changed,
+            **({'reordered': reordered} if component == 'views' else {}),
+        })
+
+
+def _compare_workspace(target: Path, manifest: dict, vault: bytes) -> list[dict]:
+    differences = []
+
+    def present(component: str, filename: str, expected: bool, limit: int) -> bool:
+        path = target / filename
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            if expected:
+                differences.append({'component': component, 'reason': 'missing'})
+            return False
+        if not regular_file(info):
+            raise WorkspaceTransferError('unsafe_path')
+        if info.st_nlink != 1:
+            raise WorkspaceTransferError('hardlink_refused')
+        if info.st_size > limit:
+            raise WorkspaceTransferError('too_large')
+        if not expected:
+            differences.append({'component': component, 'reason': 'extra'})
+        return expected
+
+    # Compare restored JSON directly. Re-exporting would silently reset watch
+    # and merge two different deny lists, hiding edits in the destination.
+    settings = manifest['settings']
+    if present('settings', 'gui-settings.json', settings is not None, records.MAX_SETTINGS_BYTES):
+        raw, _ = _read_regular_file(target / 'gui-settings.json', records.MAX_SETTINGS_BYTES)
+        try:
+            actual = records.strict_json_loads(raw, limit=records.MAX_SETTINGS_BYTES)
+            if json.dumps(actual, sort_keys=True) != json.dumps(settings, sort_keys=True):
+                differences.append({'component': 'settings', 'reason': 'changed'})
+        except (WorkspaceTransferError, RecursionError):
+            differences.append({'component': 'settings', 'reason': 'invalid'})
+
+    if present('denylist', 'denylist.txt', manifest['has_denylist_file'], records.MAX_DENYLIST_BYTES):
+        raw, _ = _read_regular_file(target / 'denylist.txt', records.MAX_DENYLIST_BYTES)
+        if raw != settings['denylist'].encode('utf-8'):
+            differences.append({'component': 'denylist', 'reason': 'changed'})
+
+    views = manifest['views']
+    if present('views', gui.VIEWS_FILE, views is not None, records.MAX_VIEWS_BYTES):
+        raw, _ = _read_regular_file(target / gui.VIEWS_FILE, records.MAX_VIEWS_BYTES)
+        try:
+            doc = records.strict_json_loads(raw, limit=records.MAX_VIEWS_BYTES)
+            if not isinstance(doc, dict) or set(doc) != {'views'}:
+                raise WorkspaceTransferError('invalid_views')
+            records.validate_views_payload({'kind': gui.VIEWS_KIND, 'version': 1, 'views': doc['views']})
+            _compare_rows(differences, 'views', views['views'], doc['views'])
+        except (WorkspaceTransferError, ValueError, OverflowError, RecursionError):
+            differences.append({'component': 'views', 'reason': 'invalid'})
+
+    database = manifest['database']
+    if present('database', db.DB_FILENAME, database is not None, records.MAX_DB_BYTES):
+        projection, *_ = records.extract_database_records(target / db.DB_FILENAME, restored=True)
+        for component in ('collections', 'memberships'):
+            _compare_rows(differences, component, database[component], projection[component])
+
+    has_vault = manifest['personal_vault'] is not None
+    if present('personal_vault', file_vault.FILENAME, has_vault, records.MAX_VAULT_BYTES):
+        raw, _ = _read_regular_file(target / file_vault.FILENAME, records.MAX_VAULT_BYTES)
+        if raw != vault:
+            differences.append({'component': 'personal_vault', 'reason': 'changed'})
+    return differences
+
+
+def _verify(bundle_path, target_dir, get_password, expected_sha256):
+    if expected_sha256 is None:
+        raise WorkspaceTransferError('pin_mismatch')
+    _require_crypto()
+    archive = _local_path(bundle_path)
+    stamp = _stat_stamp(archive.lstat())
+    raw, digest = _read_and_check_pin(archive, expected_sha256)
+    target = _local_path(target_dir, missing_code='target_missing')
+    if not os.path.lexists(target):
+        raise WorkspaceTransferError('target_missing')
+
+    with _stopped_source_guard(target, read_only=True) as (_, recheck):
+        manifest, vault = _decrypt_container(raw, get_password())
+        del raw
+        recheck()
+        differences = _compare_workspace(target, manifest, vault)
+        if stamp != _stat_stamp(_local_path(archive).lstat()):
+            raise WorkspaceTransferError('source_changed')
+        _local_path(target)
+        recheck()
+    return {
+        'ok': not differences, 'action': 'verify', 'artifact_sha256': digest,
+        'match': not differences, 'differences': differences,
+        **({'code': 'workspace_mismatch'} if differences else {}),
+    }
+
+
+def verify(bundle_path: Path, target_dir: Path, password: str, *, expected_sha256: str) -> dict:
+    """Compare an existing stopped restoration with the pinned encrypted archive."""
+    return _verify(bundle_path, target_dir, lambda: password, expected_sha256)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         self.exit(2, json.dumps({
@@ -731,6 +857,16 @@ def _parser() -> argparse.ArgumentParser:
     restore_cmd.add_argument('--confirm-sha256', default=None, help='required SHA-256 digest of the verified archive')
     restore_cmd.add_argument('--passphrase-stdin', action='store_true', help='read transfer passphrase from non-tty stdin')
 
+    verify_cmd = commands.add_parser(
+        'verify',
+        help='compare an existing stopped destination with a verified archive without writing',
+        allow_abbrev=False,
+    )
+    verify_cmd.add_argument('--bundle', required=True, type=Path, help='encrypted workspace archive file')
+    verify_cmd.add_argument('--target', required=True, type=Path, help='existing stopped destination directory')
+    verify_cmd.add_argument('--expected-sha256', required=True, help='SHA-256 digest from pack')
+    verify_cmd.add_argument('--passphrase-stdin', action='store_true', help='read transfer passphrase from non-tty stdin')
+
     return parser
 
 
@@ -754,6 +890,9 @@ def main(argv=None) -> int:
             _read_and_check_pin(args.bundle, args.expected_sha256)
             password = _read_passphrase(confirm=False, use_stdin=args.passphrase_stdin)
             result = preview(args.bundle, password, expected_sha256=args.expected_sha256)
+        elif args.command == 'verify':
+            result = _verify(args.bundle, args.target, lambda: _read_passphrase(
+                confirm=False, use_stdin=args.passphrase_stdin), args.expected_sha256)
         else:
             if args.confirm_sha256 is None:
                 raise WorkspaceTransferError('confirmation_required')
@@ -780,7 +919,7 @@ def main(argv=None) -> int:
         }, sort_keys=True))
         return 1
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
-    return 0
+    return 0 if result['ok'] else 1
 
 
 if __name__ == '__main__':

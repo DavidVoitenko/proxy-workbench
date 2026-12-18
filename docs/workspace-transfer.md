@@ -14,6 +14,8 @@ encrypted archive file, without cloud services or background listeners.
    computer. Run `preview`, then confirm that same digest for `restore`.
    Use a new directory name in a private local folder. Even an empty
    existing directory is refused.
+4. **Source checkout.** Before first launch, run `verify` with the original
+   archive and digest. Leave the destination closed until the check finishes.
 
 ```sh
 python -m proxy_workbench.workspace_transfer pack --source ./stopped-data --output ./move.pwbws --confirm
@@ -25,12 +27,47 @@ Set `DIGEST` to the 64 hexadecimal characters printed on the source
 computer. CLI reports contain counts and known omission codes. Private
 names, addresses, arbitrary filenames and notes stay out of these reports.
 A warning about a missing or archived collection means the link needs review
-before use. Open the new workspace and check the collection and view lists.
-Recheck proxies on the destination network before using them.
+before use. After verification, open the workspace, unlock the vault if
+present and recheck proxies on the destination network before using them.
 
 Use a separate transfer passphrase of 12 to 1,024 characters. The prompt hides
 it. Automation can supply one line through a protected noninteractive pipe
 with `--passphrase-stdin`. Never pass a password as a command argument.
+
+## Verify a restored workspace
+
+**Source checkout.** If the terminal closed or `restore` lost its response
+after the final rename, the destination may already be complete. Keep the
+original and the archive. Stop all instances and run the same check as for
+a normal restore, using the transfer passphrase and the digest from `pack`.
+
+```sh
+python -m proxy_workbench.workspace_transfer verify --bundle ./move.pwbws --target ./new-data --expected-sha256 "$DIGEST"
+```
+
+- Exit 0 with `"match": true` and an empty `differences` list confirms the
+  portable contents at the time of the check. It cannot establish when the
+  folder was created or whether a disk flush survived a power loss.
+- Exit 1 with `workspace_mismatch` lists differences by component. A portable
+  file can be `missing`, `extra`, `changed` or `invalid`. For collections, links
+  (`memberships`) and saved views, the report counts missing, extra and
+  changed records by stable ID. A moved link counts as one missing and one
+  extra link. Views also report changes in relative order. No private names,
+  IDs, addresses, settings values or vault contents appear.
+- Other refusals give no confirmation. Check the original digest and
+  passphrase, close active writers and keep both paths stable. The database
+  must have the current restored schema, even for an archive made on
+  schema 20. A missing target gives `target_missing`. For a fresh restore,
+  choose an unused directory and keep the existing one for comparison.
+
+Verification reads the existing directory without writing or starting
+services. It checks JSON values independently of whitespace and object key
+order, including the reset `watch` value. It checks the denylist file and
+sealed vault byte for byte. It compares collection records and links,
+including their endpoints, independently of SQLite page layout. It ignores
+excluded data such as logs and measurement history. The same lock, sidecar
+and unfinished-write checks as for export apply. A match does not test the
+vault password, network reachability or the safety of unrelated files.
 
 ## Scope
 

@@ -149,6 +149,8 @@ ERROR_MESSAGES = {
     'pin_mismatch': 'Archive SHA-256 confirmation does not match the file.',
     'output_exists': 'Output archive already exists. Choose a new path.',
     'reserved_output': 'Output archive cannot use a reserved workspace filename or live inside the source directory.',
+    'target_missing': 'Restored workspace directory does not exist.',
+    'target_schema_mismatch': 'The restored database does not have the current Workbench schema.',
     'target_exists': 'Target directory already exists. Restore requires a new empty destination path.',
     'credentials_detected': 'Refusing transfer: plaintext credentials or secret tokens were detected.',
     'invalid_settings': 'Settings contain unsupported fields or invalid values.',
@@ -522,8 +524,27 @@ def _validate_collection_record(item: dict) -> dict:
     }
 
 
+def _check_restored_schema(conn: sqlite3.Connection, version: int) -> None:
+    """A transfer creates the current schema, even when the archive came from v20."""
+    if version != db.SCHEMA_VERSION:
+        raise WorkspaceTransferError('target_schema_mismatch')
+    # A version stamp alone can hide a missing table, key or column. Build
+    # only a local schema reference, never run migrations on the target.
+    query = ("SELECT type, name, sql FROM sqlite_master "
+             "WHERE name NOT GLOB 'sqlite_*' ORDER BY type, name")
+    with closing(sqlite3.connect(':memory:', isolation_level=None)) as reference:
+        reference.row_factory = sqlite3.Row
+        reference.execute('PRAGMA temp_store=MEMORY')
+        context = db._MigrationContext(now=0, app_version=PRODUCT_VERSION)
+        for migration in db.MIGRATIONS:
+            migration.apply(reference, context)
+        expected = reference.execute(query).fetchall()
+    if conn.execute(query).fetchmany(len(expected) + 1) != expected:
+        raise WorkspaceTransferError('target_schema_mismatch')
+
+
 def extract_database_records(
-    db_path: Path,
+    db_path: Path, *, restored: bool = False,
 ) -> tuple[dict, list[dict], list[dict], list[dict]]:
     """Read collections and credential-free memberships from a stopped SQLite DB."""
     if not db_path.is_file():
@@ -547,6 +568,8 @@ def extract_database_records(
             raise WorkspaceTransferError('foreign_database')
         if user_version > db.SCHEMA_VERSION:
             raise WorkspaceTransferError('db_version_ahead')
+        if restored:
+            _check_restored_schema(conn, user_version)
         if user_version < 2:
             raise WorkspaceTransferError('invalid_database')
         try:
@@ -619,8 +642,9 @@ def extract_database_records(
 
         memberships: list[dict] = []
         unique_endpoints: set[str] = set()
+        parts = ', e.scheme, e.host, e.port, e.ip_version' if restored else ''
         cursor = conn.execute(
-            'SELECT m.collection_id, m.endpoint_id, e.canonical, m.origin, m.added_at '
+            f'SELECT m.collection_id, m.endpoint_id, e.canonical, m.origin, m.added_at{parts} '
             'FROM membership m JOIN endpoints e ON e.id = m.endpoint_id '
             'ORDER BY m.collection_id, e.canonical'
         )
@@ -630,6 +654,8 @@ def extract_database_records(
             cid = row['collection_id']
             eid = row['endpoint_id']
             canonical = _validate_canonical_endpoint(row['canonical'], eid)
+            if restored and row[5:] != _endpoint_parts(canonical):
+                raise WorkspaceTransferError('invalid_database')
             origin = row['origin']
             if origin not in db.COLLECTION_ORIGINS:
                 raise WorkspaceTransferError('invalid_database')
@@ -646,6 +672,16 @@ def extract_database_records(
                 'origin': origin,
                 'added_at': float(added_at) if added_at is not None else None,
             })
+
+        projection = {
+            'schema_version': db.SCHEMA_VERSION,
+            'collections': collections,
+            'memberships': memberships,
+        }
+        if restored:
+            # Excluded data is irrelevant to the comparison. Do not query
+            # private records or count the contents of other tables.
+            return projection, [], [], warnings
 
         excluded_tables: list[dict] = []
         for table in db.tables(conn):
@@ -692,16 +728,7 @@ def extract_database_records(
                     'detail': 'Measured GeoIP, ASN, provider, and seen timestamps are excluded.',
                 })
 
-        return (
-            {
-                'schema_version': db.SCHEMA_VERSION,
-                'collections': collections,
-                'memberships': memberships,
-            },
-            excluded_tables,
-            omitted_fields,
-            warnings,
-        )
+        return projection, excluded_tables, omitted_fields, warnings
     finally:
         conn.close()
 
