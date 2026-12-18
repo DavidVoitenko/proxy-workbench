@@ -17,13 +17,14 @@ import httpx
 from . import db, personal, provider_decodo, provider_iproyal, provider_lists, provider_sync_pages, providers
 from . import provider_iproyal_residential as royal
 from . import provider_oxylabs as oxy
+from . import provider_webshare_dedicated as dedicated
 from . import secrets as vaults
 
 
 SOURCE = 'webshare'
 LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller',
           'decodo': 'Decodo', 'iproyal': 'IPRoyal Datacenter', royal.SOURCE: 'IPRoyal Residential',
-          oxy.SOURCE: 'Oxylabs'}
+          oxy.SOURCE: 'Oxylabs', dedicated.SOURCE: 'Webshare Dedicated'}
 INTERVAL = 3600
 DEFAULT_MINUTES = INTERVAL // 60
 MIN_MINUTES = 15
@@ -37,6 +38,11 @@ _FETCH_CODES = frozenset({
     'provider_unavailable', 'provider_conflict', 'invalid_credentials', 'vault_unavailable',
     'preview_expired', 'disconnect_first', 'busy', 'unavailable', 'provider_reduced',
 })
+
+
+def _provider(source):
+    # Different list selectors can use the same Webshare API key and quota.
+    return SOURCE if source == dedicated.SOURCE else source
 
 
 def _failure(exc):
@@ -583,8 +589,8 @@ class Sync:
             due = {}
             for at, mode, name, account in sorted(self._scheduled(now)):
                 if at <= now:
-                    due.setdefault(name, (mode, account))
-            queue = [(mode, name, account) for name, (mode, account) in due.items()]
+                    due.setdefault(_provider(name), (mode, name, account))
+            queue = list(due.values())
             group = self._begin_parallel(queue)
 
         def refresh(mode, name, account):
@@ -614,7 +620,7 @@ class Sync:
         # Called under the desk lock. Keep same-provider accounts serial
         # even across storage modes, since they can share a provider hold.
         if (len(queue) < 2 or self.desk.running or self.desk.closed
-                or len({source for _, source, _ in queue}) != len(queue)):
+                or len({_provider(source) for _, source, _ in queue}) != len(queue)):
             return None
         stores = {self.desk._db[mode] for mode, _, _ in queue if mode in self.desk._db}
         group = _ScheduledReads(time.monotonic() + 30, {conn: _stamp(conn) for conn in stores})
@@ -818,7 +824,7 @@ class Sync:
                 self._show_progress(items[-1], ref)
         # Never publish a key identifier, even for an unsaved preview. A
         # rejected retry does not add a row or move the original deadline.
-        for (source, _), (until, storage) in self._pauses.items():
+        for until, storage, source in self._pauses.values():
             if storage is None or until <= now or storage not in connections:
                 continue
             items.append(dict(source=source, storage=storage, connected=False, automatic=False,
@@ -1079,14 +1085,15 @@ class Sync:
                             raise personal.PersonalError('provider_conflict')
                         list_proof, resuming_list, list_prefix = provider_sync_pages.begin_list(store, account, payload)
                 # Share the hold across proxy logins using the same API key.
-                api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo', royal.SOURCE, oxy.SOURCE) else key
-                pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
+                composite = source in ('proxycheap', 'decodo', royal.SOURCE, oxy.SOURCE, dedicated.SOURCE)
+                api_key = key.partition('\n')[0] if composite else key
+                pause_key = _provider(source), hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
                 now = time.time()
                 self._pauses = {k: pause for k, pause in self._pauses.items() if pause[0] > now}
                 if pause_key in self._pauses:
-                    pause_until, preview_storage = self._pauses[pause_key]
+                    pause_until, preview_storage, _ = self._pauses[pause_key]
                     if not account and preview_storage is None:
-                        self._pauses[pause_key] = (pause_until, storage)
+                        self._pauses[pause_key] = (pause_until, storage, source)
                     raise personal.PersonalError('provider_rate')
                 if group and not batch and (_account(conn, source) != expected or self._due(account, storage, now) > now):
                     return
@@ -1130,7 +1137,8 @@ class Sync:
                 return False
 
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
-                           provider_decodo.decodo, provider_iproyal.iproyal, royal.residential, oxy.oxylabs):
+                           provider_decodo.decodo, provider_iproyal.iproyal, royal.residential, oxy.oxylabs,
+                           dedicated.dedicated):
                 options['cancelled'] = stop_reading
             if decodo_retry or (list_proof is not None and adapter in (
                     provider_lists.proxycheap, provider_lists.proxyseller, oxy.oxylabs)):
@@ -1237,7 +1245,8 @@ class Sync:
                     review = True
                 # Oxylabs proxy logins are supplied locally. Even an addition
                 # would send one to a new address the owner has not approved.
-                if account and source == oxy.SOURCE and (plan.create or plan.remove or plan.countries):
+                # Dedicated plans also require approval for every change.
+                if account and source in (oxy.SOURCE, dedicated.SOURCE) and (plan.create or plan.remove or plan.countries):
                     review = True
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
@@ -1319,7 +1328,7 @@ class Sync:
                         if exc.status_code == 429:
                             next_sync = max(failed_at + INTERVAL, next_sync or 0)
                         pause_until = next_sync
-                        self._pauses[pause_key] = (next_sync, None if account else storage)
+                        self._pauses[pause_key] = (next_sync, None if account else storage, source)
                     if account:
                         # Another desk can write a newer schedule while the
                         # controller lock is released for the request. A stale
@@ -1362,7 +1371,7 @@ class Sync:
                             until = _rate_deadline(current, time.time())
                             if until and current['ref'] == account['ref']:
                                 pause_until = until
-                                self._pauses[pause_key] = (until, None)
+                                self._pauses[pause_key] = (until, None, source)
             if code == 'provider_rate' and pause_until is not None:
                 raise _rate_error(pause_until) from None
             raise personal.PersonalError(code) from None
@@ -1428,6 +1437,12 @@ class Sync:
                 if set(body) != {'storage', 'source', 'protocol'}:
                     raise personal.PersonalError('invalid_request')
                 return self._fetch(storage, provider_iproyal.binding(body['protocol']), source=source)
+            if source == dedicated.SOURCE:
+                if set(body) != {'storage', 'source', 'key', 'plan_id'}:
+                    raise personal.PersonalError('invalid_request')
+                return self._fetch(storage, dedicated.credentials(body['key'], body['plan_id']), source=source)
+            if 'plan_id' in body:
+                raise personal.PersonalError('invalid_request')
             if source == oxy.SOURCE:
                 if set(body) != {'storage', 'source', *oxy.FIELDS}:
                     raise personal.PersonalError('invalid_request')
@@ -1451,8 +1466,8 @@ class Sync:
             elif 'secret' in body:
                 raise personal.PersonalError('invalid_request')
             return self._fetch(storage, key, source=source)
-        if ('key' in body or 'secret' in body or 'username' in body or 'protocol' in body
-                or (source in ('iproyal', royal.SOURCE, oxy.SOURCE) and set(body) - {
+        if ('key' in body or 'secret' in body or 'username' in body or 'protocol' in body or 'plan_id' in body
+                or (source in ('iproyal', royal.SOURCE, oxy.SOURCE, dedicated.SOURCE) and set(body) - {
                     'source', 'storage', 'confirm', 'ticket', 'automatic', 'interval_minutes'})):
             # Confirmation consumes exactly the key bound to its ticket.
             if action in ('provider-connect', 'provider-apply'):

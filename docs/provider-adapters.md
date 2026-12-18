@@ -1,6 +1,6 @@
 # Provider adapter contract
 
-Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap, Proxy-Seller, Decodo Residential, IPRoyal Residential and Oxylabs Dedicated Datacenter Enterprise. Manual imports and refreshes run one at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
+Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Webshare Dedicated (source checkout), Proxy-Cheap, Proxy-Seller, Decodo Residential, IPRoyal Residential and Oxylabs Dedicated Datacenter Enterprise. Manual imports and refreshes run one at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
 
 The [IPRoyal Datacenter adapter](iproyal.md#connect-a-local-export) reads a
 private file you maintain. It has its own schedule and confirmation. It
@@ -9,6 +9,7 @@ does not send an API key, contact the dashboard or count as a remote sync.
 | Provider | How to connect | Supported input |
 | --- | --- | --- |
 | [Webshare](https://apidocs.webshare.io/proxy-list/list) | API key | Direct list on the default plan. Every page must arrive with a consistent count. |
+| [Webshare Dedicated](webshare-dedicated.md) | API key and numeric plan ID | Source checkout. One active dedicated plan of subtype `default` with Auto-Refresh and Auto-Replace off. Every change needs approval. |
 | [Proxy-Cheap](https://docs.proxy-cheap.com/) | API key and API secret | Active list with username and password. Supported types are HTTP, HTTPS and SOCKS5 with a matching port and connect address. |
 | [IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) | API token and protocol | Residential sub-users with traffic remaining. Choose HTTP or SOCKS5 for this connection. |
 | [Oxylabs Dedicated Datacenter Enterprise](oxylabs.md) | API username and password, one list UUID and separate proxy credentials | A complete list of public IPs for HTTP proxies on port 60000. Every change needs approval. |
@@ -17,22 +18,22 @@ does not send an API key, contact the dashboard or count as a remote sync.
 
 **Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Workbench rejects unsolicited ranges, including a `Content-Range` header on HTTP 200. HTTP 206 can complete a requested download for [Proxy-Cheap or Proxy-Seller](#resume-an-interrupted-proxy-cheap-or-proxy-seller-list), [Decodo](#resume-an-interrupted-decodo-user-list) or, in a source checkout, [Oxylabs](oxylabs.md#resume-an-interrupted-oxylabs-list). Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
-All six remote providers can ask Workbench to pause manual and automatic refreshes.
+All remote providers can ask Workbench to pause manual and automatic refreshes.
 
 - HTTP 429 imposes a minimum wait of one hour. A longer `Retry-After` extends the wait.
 - HTTP 503 with a future `Retry-After` pauses manual refresh until that deadline. Automatic refresh also waits for the configured interval. Without a valid future deadline, a 503 leaves manual retry available.
 
 Workbench accepts seconds or an HTTP date in UTC, including the older format without a time zone. If multiple delays arrive, the latest valid deadline applies, including when a server combines values on one line. A broken response body or an invalid value cannot cancel a valid delay. The deadline survives a restart for saved accounts, even when automatic refresh is turned off and on.
 
-During the same app session, the pause also covers repeated previews with the same provider and API key across storage modes. A different key has its own deadline. Oxylabs groups these pauses by API username. A blocked attempt never extends the pause. Before connection, the app keeps this retry information only in memory and saves no credentials.
+During the same app session, the pause also covers repeated previews with the same provider and API key across storage modes. The default and Dedicated Webshare connections share this pause for the same key. A different key has its own deadline. Oxylabs groups these pauses by API username. A blocked attempt never extends the pause. Before connection, the app keeps this retry information only in memory and saves no credentials.
 
 While a connected account is paused, the authenticated `provider-status` response includes `rate_limited_until` in Unix seconds (UTC). This remains available with automatic refresh disabled, when `next_sync` is null. Checking the status sends no request to the provider. At the deadline the pause disappears from the status. For an unconnected preview, the deadline is specific to the submitted key. The preview error reports that deadline, and the calendar shows the pause without identifying the key.
 
 Webshare shows **Earliest retry** in local time. If a refresh error omits the deadline, the panel can recover it from the local calendar for the connected Webshare account in the selected storage mode. An earlier calendar value cannot shorten the delay reported by the refresh. If neither source provides a deadline, the panel shows the minimum wait without guessing a date from the automatic schedule or another account. Reading progress does not retry the download.
 
-A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. For Webshare, only a single-page refresh outside a batch can replace missing IDs without prompting, and only if the list has at least as many entries and no earlier review is pending. Oxylabs requires approval even for additions or country-only changes. Disconnect removes the selected connection and its API credentials, leaving its imported proxies as manual entries.
+A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. For the default Webshare plan, only a single-page refresh outside a batch can replace missing IDs without prompting, and only if the list has at least as many entries and no earlier review is pending. Oxylabs and Webshare Dedicated require approval even for additions or country-only changes. Disconnect removes the selected connection and its API credentials, leaving its imported proxies as manual entries.
 
-For all six remote providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
+For all remote providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
 
 Changing a provider password for the same provider ID invalidates old results, keeps the note and limit and carries forward measured gateway usage and unconfirmed reservations. The current gateway must be stopped before replacing its login. Prices, provider-side IP allowlists and usage shown on the provider's bill are not synchronized.
 
@@ -113,6 +114,9 @@ With `review: true`, the local `provider-refresh` response includes
 `unchanged` counts unchanged access, including country-only edits.
 
 ## Resume an interrupted Webshare list
+
+Page recovery applies to the default Webshare connection. [Webshare Dedicated](webshare-dedicated.md)
+starts each read by checking the selected plan again.
 
 Open the connected Webshare account or the provider refresh calendar to see
 the current page, the number of recorded pages and the number of rows out
@@ -260,7 +264,8 @@ provider is still responding. Manual changes stay unavailable until the
 scheduled reads finish.
 
 Workbench starts at most one read per provider across all storage modes.
-Additional accounts with the same provider wait for a later timer check,
+Both Webshare connections count as one provider. Additional accounts
+with the same provider wait for a later timer check,
 so a pause for a shared API key applies before another request goes out.
 Each account keeps its interval, review requirements and provider delays.
 An open review defers reads in that store. The encrypted file must be unlocked.
@@ -491,4 +496,4 @@ list and check the added, changed and removed counts before confirming.
 3. Register the adapter in `ADAPTERS`. Also register the stable source ID and display label in [provider_sync.py](../proxy_workbench/provider_sync.py) and the desktop picker. Link keys include the source prefix. Existing unprefixed keys belong only to Webshare. Keep the provider hostname fixed in code. The storage and one-time preview must refer to the same account. Do not repurpose the Webshare key.
 4. Exercise the new adapter with `httpx.MockTransport`. Cover a failed second page, invalid credentials, quota limits, changed passwords, manual collisions, a locked vault and an active gateway. Include the provider's host and opt-out controls in both privacy guides.
 
-Run `python -m unittest tests.test_provider_sync tests.test_provider_sync_recovery tests.test_provider_lists tests.test_sync240 tests.test_sync245 tests.test_sync321 tests.test_file_vault` for the shared behavior. These tests use synthetic credentials and temporary indexes.
+Run `python -m unittest tests.test_provider_sync tests.test_provider_sync_recovery tests.test_provider_lists tests.test_sync240 tests.test_sync245 tests.test_sync321 tests.test_file_vault tests.test_webshare_dedicated160` for the shared behavior. These tests use synthetic credentials and temporary indexes.

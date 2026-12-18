@@ -15,6 +15,7 @@ import time
 import httpx
 
 from . import personal, provider_decodo, provider_iproyal_residential, provider_lists, provider_oxylabs
+from . import provider_webshare_dedicated as dedicated
 
 
 @dataclass(frozen=True)
@@ -305,4 +306,4 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
 
 ADAPTERS = {'webshare': webshare, 'proxycheap': provider_lists.proxycheap, 'proxyseller': provider_lists.proxyseller,
             'decodo': provider_decodo.decodo, provider_iproyal_residential.SOURCE: provider_iproyal_residential.residential,
-            provider_oxylabs.SOURCE: provider_oxylabs.oxylabs}
+            provider_oxylabs.SOURCE: provider_oxylabs.oxylabs, dedicated.SOURCE: dedicated.dedicated}
