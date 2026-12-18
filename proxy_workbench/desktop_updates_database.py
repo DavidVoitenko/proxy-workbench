@@ -61,34 +61,104 @@ def _fingerprint(prefix, row):
     return hashlib.sha256(prefix + raw.encode()).digest()
 
 
-def _members(conn, identifier, key):
-    # The membership primary key supplies stable endpoint order. Scope even
-    # repeated addresses to one collection in one randomized recovery point.
-    prefix = bytes.fromhex(key) + b'member:'
+def _member_rows(conn, identifier):
     for row in conn.execute("""
             SELECT m.endpoint_id, e.canonical, m.origin, m.added_at
             FROM membership m LEFT JOIN endpoints e ON e.id=m.endpoint_id
             WHERE m.collection_id=? ORDER BY m.endpoint_id COLLATE BINARY""", (identifier,)):
         if not isinstance(row[1], str) or not row[1]:
             raise check.Refusal('database_not_verified')
+        yield row
+
+
+def _members(conn, identifier, key):
+    # The membership primary key supplies stable endpoint order. Scope even
+    # repeated addresses to one collection in one randomized recovery point.
+    prefix = bytes.fromhex(key) + b'member:'
+    for row in _member_rows(conn, identifier):
         yield _fingerprint(prefix, row)
 
 
-def _contents(conn, digest):
-    salt = bytes.fromhex(digest)
+def _profile_rows(conn):
     for row in conn.execute("""
             SELECT id, revision, config, name, parent_id, digest, created_at, archived_at, is_default
             FROM profiles ORDER BY id"""):
         if type(row[1]) is not int or row[1] < 1:
             raise check.Refusal('database_not_verified')
-        yield _fingerprint(salt + b'profile:', row).hex(), None
+        yield row
+
+
+def _collection_rows(conn):
     # Migration 20 adds collections.revision and legitimate appends can
     # increment it. Compare the saved metadata independently of that counter.
-    for row in conn.execute("""
+    return conn.execute("""
             SELECT id, name, created_at, archived_at FROM collections
-            WHERE kind='private' ORDER BY id"""):
+            WHERE kind='private' ORDER BY id""")
+
+
+def _contents(conn, digest):
+    salt = bytes.fromhex(digest)
+    for row in _profile_rows(conn):
+        yield _fingerprint(salt + b'profile:', row).hex(), None
+    for row in _collection_rows(conn):
         key = _fingerprint(salt + b'collection:', row).hex()
         yield key, _members(conn, row[0], key)
+
+
+def _comparison_rows(conn, rows):
+    # Keep the original identity separate from the contents. A rename changes
+    # one collection, not every entry it contains. Nothing is persisted here.
+    previous = None
+    for key, row in rows(conn):
+        fingerprint = _fingerprint(b'', row)
+        if previous is not None and key <= previous:
+            raise check.Refusal('database_not_verified')
+        previous = key
+        yield key, fingerprint
+
+
+def _entry_rows(conn):
+    for collection in _collection_rows(conn):
+        for member in _member_rows(conn, collection[0]):
+            yield (collection[0], member[0]), member
+
+
+def _changes(saved, live):
+    """Merge two ordered streams without retaining a list of IDs or addresses."""
+    counts = dict(unchanged=0, changed=0, missing=0, added=0)
+    current = next(live, None)
+    for key, fingerprint in saved:
+        while current is not None and current[0] < key:
+            counts['added'] += 1
+            current = next(live, None)
+        if current is None or current[0] != key:
+            counts['missing'] += 1
+        else:
+            counts['unchanged' if current[1] == fingerprint else 'changed'] += 1
+            current = next(live, None)
+    if current is not None:
+        counts['added'] += 1 + sum(1 for _ in live)
+    return counts
+
+
+def compare_user_data(original, live):
+    """Aggregate only the profile and private collection fields checked at restart."""
+    def profiles(conn):
+        return ((row[0], row) for row in _profile_rows(conn))
+
+    def collections(conn):
+        return ((row[0], row) for row in _collection_rows(conn))
+
+    counts = {}
+    for name, rows in (('profiles', profiles), ('private_collections', collections),
+                       ('private_entries', _entry_rows)):
+        counts[name] = _changes(_comparison_rows(original, rows), _comparison_rows(live, rows))
+    status = 'unchanged'
+    if any(c['missing'] or c['changed'] for c in counts.values()):
+        status = 'originals_changed'
+    elif any(c['added'] for c in counts.values()):
+        status = 'additions_only'
+    return dict(status=status, **counts)
 
 
 def _pack(members, budget):

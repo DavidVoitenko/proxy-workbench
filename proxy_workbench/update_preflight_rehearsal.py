@@ -42,12 +42,16 @@ def _check_current(conn):
             or conn.execute('PRAGMA integrity_check(1)').fetchone()[0] != 'ok'
             or conn.execute('PRAGMA foreign_key_check').fetchone() is not None):
         raise Refusal('database_not_verified')
+    _check_contract(conn, db.SCHEMA_VERSION)
+
+
+def _check_contract(conn, version):
     # A user_version stamp alone can hide a missing table or column. Derive
-    # the current contract from local code, allowing optional application columns.
+    # the contract in a new empty database, allowing optional application columns.
     with closing(sqlite3.connect(':memory:', isolation_level=None)) as reference:
         reference.row_factory = sqlite3.Row
         context = db._MigrationContext(now=0)
-        for migration in db.MIGRATIONS:
+        for migration in db.MIGRATIONS[:version + 1]:
             migration.apply(reference, context)
         for table in db.tables(reference):
             if (not set(db.columns(reference, table)) <= set(db.columns(conn, table))

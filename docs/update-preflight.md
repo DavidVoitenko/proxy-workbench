@@ -306,13 +306,40 @@ copies in place. No setup file, app launch, restore or migration is needed.
   finished or whether excluded files such as vaults changed.
 * **`workspace_changed`** (exit 1) lists the affected files in `changed_files`.
   Compare the stopped database's `workspace_schema` with the backup's
-  `data_schema`. A different schema stops comparison at the database header.
+  `data_schema`. Different schema numbers always count as a database change.
   Keep later changes separate. To return to the previous version,
   [restore to a fresh folder](#check-the-saved-point-and-rehearse-a-restore).
   Never open a newer database with the old app.
 * **Other errors** leave the comparison unconfirmed. Keep the apps closed,
   preserve any journal files and [check the recovery errors](#resume-an-interrupted-restore).
   You can repeat the comparison after resolving the error.
+
+#### Check what happened to private data
+
+Read `user_data.status` separately from the result above. The three groups
+`private_collections`, `private_entries` and `profiles` give counts only.
+Each group reports how many originals are `unchanged`, `changed` or
+`missing`, plus how many records were `added`. No record IDs, names,
+addresses, configurations or individual fingerprints appear in the report.
+
+| Status | Meaning |
+| --- | --- |
+| `unchanged` | All three groups match. Other data, settings or the schema can still differ. |
+| `additions_only` | Every original remains unchanged and at least one group has additions. Preserve those additions before restoring. |
+| `originals_changed` | At least one original is missing or changed. Review edits, renames, archiving and deletions before deciding what to recover. |
+| `unknown` | The comparison could not be verified. Counts are omitted. Keep both copies. |
+
+The check uses the [same fields as Desktop](#check-the-running-app-after-an-update),
+including archived private lists. It matches profiles and collections by ID
+and entries by collection and endpoint ID. Renaming a collection changes its
+metadata once. Moving an entry between private lists counts as one missing
+and one added entry, even when the total stays the same.
+
+For different schemas this CLI can check those fields across supported
+forward migrations from schema 15 through 21. It stops at the database
+header for an unsupported transition. This extra check never changes
+`changed_files`, the exit code or the recommended recovery action. Keep the
+original data separate even if every private record matches.
 
 ### Check the running app after an update
 

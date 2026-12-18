@@ -369,7 +369,8 @@ def _publish(target, files, recheck, digest, *, resume):
 
 def _compare_database(path, saved, schema):
     """Compare logical data. The recovery database was rebuilt by VACUUM."""
-    from .update_preflight_rehearsal import require_passive_schema
+    from . import desktop_updates_database as inventory
+    from .update_preflight_rehearsal import _check_contract, require_passive_schema
 
     try:
         info = path.lstat()
@@ -385,16 +386,39 @@ def _compare_database(path, saved, schema):
         current, identity = db.read_header(live)
         if identity != db.APPLICATION_ID or current < 1:
             raise Refusal('database_not_verified')
-        # A newer schema must never be scanned with the old program.
-        if current != schema:
-            return current, False
-        require_passive_schema(live)
-        _check_database(live)
+        # Only the reviewed, additive transitions after the last results
+        # rebuild preserve these projections. Never scan an unknown version.
+        same = current == schema
+        if not same and (not schema < current <= db.SCHEMA_VERSION
+                         or any(schema < v <= current for v in db.DESTRUCTIVE_MIGRATIONS)):
+            return current, False, {'status': 'unknown'}
+
         with closing(sqlite3.connect(':memory:')) as original:
             original.deserialize(saved)
             original.execute('PRAGMA temp_store=MEMORY')
-            require_passive_schema(original)
-            return current, db._matching_snapshot(live, original)
+            matches = False
+            try:
+                require_passive_schema(live)
+                _check_database(live)
+                require_passive_schema(original)
+                if same:
+                    matches = db._matching_snapshot(live, original)
+            except (Refusal, sqlite3.Error, db.DbError, ValueError):
+                if same:
+                    raise
+                return current, False, {'status': 'unknown'}
+
+            # Extra diagnostics cannot promote a partial comparison to an
+            # exact match or replace an existing workspace_changed result.
+            try:
+                for conn, version in ((original, schema), (live, current)):
+                    _check_contract(conn, version)
+                    if conn.execute('PRAGMA foreign_key_check').fetchone() is not None:
+                        raise Refusal('database_not_verified')
+                details = inventory.compare_user_data(original, live)
+            except (Refusal, sqlite3.Error, db.DbError, ValueError):
+                details = {'status': 'unknown'}
+            return current, matches, details
 
 
 def _compare(data, files, schema):
@@ -404,12 +428,12 @@ def _compare(data, files, schema):
             raise Refusal('pending_update')
         settings = _read_settings(source)
         changed = [name for name in _LIMITS if name != db.DB_FILENAME and settings.get(name) != files.get(name)]
-        current, matches = _compare_database(source / db.DB_FILENAME, files[db.DB_FILENAME], schema)
+        current, matches, details = _compare_database(source / db.DB_FILENAME, files[db.DB_FILENAME], schema)
         if not matches:
             changed.append(db.DB_FILENAME)
         unchanged()
     return dict(ok=not changed, code='workspace_changed' if changed else 'workspace_matches_recovery',
-                workspace_schema=current, changed_files=sorted(changed),
+                workspace_schema=current, changed_files=sorted(changed), user_data=details,
                 next_action='preserve_data_and_restore_separately' if changed else 'verify_installed_version_and_publisher')
 
 
