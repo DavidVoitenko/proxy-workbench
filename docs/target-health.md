@@ -45,6 +45,40 @@ If the remaining queue is too small to confirm a pattern and nobody
 succeeds on the next run, unresolved timeouts or temporary refusals can
 leave it paused with **Insufficient or conflicting measurements**.
 
+### Follow one service across continuations
+
+Under **HTTPS by service, proxy paths only**, follow the same service number
+from the oldest retained run to the newest. The newest run opens first.
+The summary counts incidents, recoveries and recurrences for each service.
+An interval can contain more than one HTTP refusal, even when its heading
+names only the service that stopped the check.
+
+- **Failure observed** starts an incident if every recorded attempt for
+  that service in a run timed out without a reply, or every attempt
+  returned the same rejected HTTP 502, 503 or 504. Further such failures
+  before a success stay in that incident. Check the code in each run.
+- **Successful check after a failure** requires a later run with at least
+  one attempt for that service and every observed attempt passing its
+  original rules. A new failure after that counts as a recurrence.
+- **Conflicting results** include different refusal codes and a mixture of
+  passes and failures. A service with no attempt while the queue is pending
+  has no verdict. Neither case opens or closes an incident. Older runs
+  without separate refusal counts show **Insufficient evidence**.
+- A rate limit remains separate. HTTP 429 blocks continuation even if a
+  longer delay from another service appears in the heading.
+
+For example, both services refused requests in the first run. After
+continuation, service 1 passed and service 2 still returned HTTP 504.
+Only service 1 has a recovery. If a budget ends before service 2 is
+checked again, its recovery remains unconfirmed.
+
+These observations apply only to the requests through proxies in each
+run. The set of tested addresses can change as the queue advances.
+The panel cannot confirm direct access, recovery on every earlier path,
+continuous downtime or the cause of the interruption. It offers the
+single-entry comparison only for a full, uninterrupted run. Opening or
+refreshing this history makes no new checks.
+
 ### Continue the same queue
 
 Once connectivity and service availability are restored, refresh and choose
