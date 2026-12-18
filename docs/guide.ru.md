@@ -2,7 +2,7 @@
 
 [На главную](../README.ru.md) · [English](guide.md) · [Все инструкции](README.md)
 
-## Новые возможности 3.2.0
+## Новые возможности предрелиза 3.2.0
 
 - В **Шлюзе** [проверьте свой IP или измеренный выход](connection-review.md#check-my-ip-or-a-measured-exit). Для передачи адреса внешнему сервису требуется отдельное согласие.
 - В **Результатах** [уточните номер сервиса с ошибкой шлюза](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service). В Linux можно [поставить новый AppImage рядом с прежним](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy).
@@ -246,10 +246,10 @@
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **macOS, Apple Silicon** | Скачайте `proxy-workbench-3.2.0-macos-arm64.dmg` и перетащите приложение в «Программы». | Python не нужен |
-| **macOS, Intel** | Скачайте `proxy-workbench-3.2.0-macos-x86_64.dmg` и перетащите приложение в «Программы». | Python не нужен |
+| **macOS, Apple Silicon** | Распакуйте `proxy-workbench-3.2.0-macos-arm64.zip` в отдельную папку. | Python не нужен |
+| **macOS, Intel** | Сборка для Intel не прошла проверку запуска и не включена в предрелиз. | Используйте 3.1.0 |
 | **Windows x64** | Запустите `proxy-workbench-3.2.0-windows-x64-setup.exe`. Есть portable ZIP и отдельный CLI `.exe`. | Python не нужен |
-| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
+| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте разные `PROXY_WORKBENCH_API_TOKEN` и `PROXY_WORKBENCH_GATEWAY_TOKEN` и выполните `docker compose up -d --build` с готовым [`compose.yml`](../compose.yml). | Docker; CLI/API/шлюз без GUI |
 
@@ -747,7 +747,7 @@ docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:889
   -v "$PWD/data:/app/data" proxy-workbench gateway --host 0.0.0.0 --lan
 ```
 
-Готовый образ из [GitHub Container Registry](https://github.com/DavidVoitenko/proxy-workbench/pkgs/container/proxy-workbench) доступен как `ghcr.io/davidvoitenko/proxy-workbench:3.2.0` и `ghcr.io/davidvoitenko/proxy-workbench:latest`.
+Готовый образ из [GitHub Container Registry](https://github.com/DavidVoitenko/proxy-workbench/pkgs/container/proxy-workbench) доступен как `ghcr.io/davidvoitenko/proxy-workbench:3.1.0` и `ghcr.io/davidvoitenko/proxy-workbench:latest`.
 
 ## Очистка локальных данных
 

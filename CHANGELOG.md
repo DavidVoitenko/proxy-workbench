@@ -4,18 +4,20 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-## [3.2.0] — 2026-12-18
+## [3.2.0] Preview — 2026-12-18
 
 ### Proxy Workbench 3.2.0
 
+Предварительный выпуск. Не все проверки Windows и Linux прошли. Включены сборки Windows x64 и macOS Apple Silicon. Сборка Intel Mac не запустилась. Для этого выпуска доступна сверка SHA-256 без подтверждения издателя.
+
 - Результаты поступают во время сбора. После паузы можно продолжить проверку личного списка, а API отбирает стабильные адреса по сохранённой истории.
 - Добавлены импорт и обновление личных списков провайдеров, группы, бюджеты и диагностика отказов с сопоставлением DNS и HTTPS.
-- В [реестре выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/confirmed-3.2.0.ru.md) перечислены все 122 подтверждённых требования. Для каждого указаны условия проверки. Отдельный VPN-клиент Android собирается из `native/android-vpn` в архиве исходников.
-- Установщики для Windows и macOS без подписи издателя. Сверьте SHA-256 перед запуском. [Руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/manual.ru.md) · [Проверка загрузки](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/download-warnings.md).
+- В [реестре выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/confirmed-3.2.0.ru.md) перечислены все 122 подтверждённых требования. Для каждого указаны условия проверки. Отдельный VPN-клиент Android собирается из `native/android-vpn` в архиве исходников.
+- Установщики для Windows и macOS без подписи издателя. Сверьте SHA-256 перед запуском. [Руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/manual.ru.md) · [Проверка загрузки](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/download-warnings.md).
 
 ### Release highlights
 
-The [release inventory](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/confirmed-3.2.0.ru.md) lists all 122 accepted items across the three project roadmaps. Native VPN applications require separate builds from the source archive. Windows and macOS installers have no publisher signature. Check SHA-256 before opening a file. [User guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/manual.en.md) · [Build verification](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/signing.md).
+This prerelease omits Intel Mac builds. Windows and Linux checks have not all passed. The [release inventory](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/confirmed-3.2.0.ru.md) lists all 122 accepted items across the three project roadmaps. Native VPN applications require separate builds from the source archive. Windows and macOS installers have no publisher signature. Check SHA-256 before opening a file. [User guide](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/manual.en.md) · [Build verification](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/signing.md).
 
 - Read IPRoyal Residential sub-users by API token, including pagination, traffic eligibility and separate approval for changed access. Datacenter file import remains available.
 - Resume a private node check at the next unconfirmed service. Compare saved DNS and HTTPS evidence and export IPv6 results confirmed across two runs.

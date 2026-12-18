@@ -17,11 +17,11 @@ description: Установка, первая проверка личного с
 
 **3.2.0.** В «Подписанных пакетах данных» можно [вместе подготовить Desktop, ядро и данные](asset-catalog.md#prepare-updates-in-desktop). Предпросмотр не начинает загрузку. Перед сменой зеркал [сравните списки для своей страны](region-presets.md#compare-and-replace-mirrors-in-desktop). После перезапуска сверяйте список проверенных файлов и подтвердите загрузку недостающих. Если загрузка установщика прервалась, [повторите исходный запрос](update-preflight.md#continue-after-an-interrupted-mirror-download). Программа проверит подписанный каталог и использует полностью полученный файл.
 
-**Установка wheel.** Скачайте wheel и `SHA256SUMS` со [страницы выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). Сверьте хеш, активируйте отдельное окружение с Python 3.11 или новее и сохраните резервную копию рабочих данных.
+**Установка wheel.** Скачайте wheel и `SHA256SUMS` со [страницы выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0). Сверьте хеш, активируйте отдельное окружение с Python 3.11 или новее и сохраните резервную копию рабочих данных.
 
 ```sh
 python -m pip install ./proxy_workbench-3.2.0-py3-none-any.whl
-proxy-workbench --data ./workbench-data
+proxy-workbench --data ./preview-data
 ```
 
 Нативные клиенты VPN собираются отдельно. [Сборка с закреплёнными ключами](update-mirrors.md#build-with-separate-asset-and-desktop-keys) предназначена для распространителей с независимо проверенными открытыми ключами.
@@ -48,14 +48,14 @@ proxy-workbench --data ./workbench-data
 
 **Рабочая ветка.** Для [возврата предыдущего подписанного набора](asset-catalog.md#restore-the-previous-complete-set) остановите другие процессы чтения, вызовите `asset-catalog restore-set` с `--preview` и подтвердите новый хеш. Нужны оба выпуска. Workbench не загружает базу стран, пока восстановление не завершено.
 
-Откройте [страницу выпуска 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). В Windows выберите установщик x64 или распакуйте весь переносной ZIP. На Mac откройте «Об этом Mac» и выберите DMG для Apple Silicon или Intel.
+На [странице предрелиза](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0) выберите установщик или переносимый ZIP для Windows x64 либо архив ZIP для Mac с Apple Silicon. Перед запуском сохраните копию данных. Проверки Windows и Linux пройдены не полностью. Сборка для Intel Mac не включена.
 
 > Установщики не подписаны издателем. Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md)
 
 В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0
 proxy-workbench
 ```
 

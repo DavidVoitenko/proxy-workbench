@@ -11,25 +11,25 @@
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`
 
-[Контрольные суммы 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS) · [Проверка происхождения файлов](docs/signing.md#verify-the-build-origin) · [Архив 3.1.0](docs/checksums-v3.1.0.txt)
+[Контрольные суммы 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/download/preview-3.2.0/SHA256SUMS) · [Стабильный выпуск 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) · [Суммы 3.1.0](docs/checksums-v3.1.0.txt)
 
-[Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-x86_64.dmg) · [Linux и Python](docs/manual.ru.md#install)
+[Windows x64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/preview-3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/preview-3.2.0/proxy-workbench-3.2.0-macos-arm64.zip) · [Linux и Python](docs/manual.ru.md#install)
 
-В доверенной установке с авторизованным GitHub CLI запустите [`proxy-workbench verify-release v3.2.0 FILE`](docs/download-warnings.md#проверка-выпуска-через-github). Для выпуска 3.1.0 доступна отдельная сверка по контрольным суммам.
+**3.2.0 — предварительный выпуск.** Не все проверки Windows и Linux прошли. Сборка для Mac с Intel не запустилась и не включена. Перед установкой сохраните резервную копию. Подробности и файлы есть [на странице выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0).
 
-Для полной сборки по тегу [сохраните доказательства онлайн и проверьте их офлайн](docs/signing.md#repeat-the-check-offline) командами `proxy-workbench verify-release save` и `proxy-workbench verify-release check`. Храните SHA-256 доказательства и проверенный коммит отдельно. Для одного файла из полного набора доказательств примените `verify-release check vVERSION --file FILE` с прежними доказательствами, хешем и коммитом. Положите рядом `SHA256SUMS`. Результат относится только к этим двум файлам. Чтобы проверить несколько файлов вместе, повторите `--file`.
+Для предрелиза доступна проверка SHA-256. [Проверка происхождения](docs/signing.md#verify-the-build-origin) предназначена для выпусков с аттестациями.
 
 ## 🚀 Быстрый старт
 
 С Python 3.11+, Git и pipx установите стабильную версию и запустите её.
-
+Чтобы установить предрелиз, используйте Python 3.11 или новее, Git и pipx.
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
-proxy-workbench
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0
+proxy-workbench --data ./preview-data
 ```
 
 Выберите свой сайт, запустите проверку, откройте **Результаты → Свежие**. Используйте только разрешённые адреса и доверенные выходы.
 
 [Первый запуск и вопросы](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Docker](docs/docker.md) · [Что изменилось](CHANGELOG.md) · [Приватность](docs/privacy.ru.md) · [MIT](LICENSE)
 
-**[Версия 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0)** ускоряет выдачу первых результатов и возобновляет прерванные проверки. [122 подтверждённых требования](docs/confirmed-3.2.0.ru.md) перечислены с условиями приёмки. Для нативных приложений VPN, включая [Android](native/android-vpn/README.md), нужна отдельная сборка из исходников.
+**[Версия 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0)** ускоряет выдачу первых результатов и возобновляет прерванные проверки. [122 подтверждённых требования](docs/confirmed-3.2.0.ru.md) перечислены с условиями приёмки. Для нативных приложений VPN, включая [Android](native/android-vpn/README.md), нужна отдельная сборка из исходников.

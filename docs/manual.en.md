@@ -9,7 +9,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-This guide covers **3.2.0**. Use the source tree from this tag for checkout-only steps. Native VPN clients require separate builds. [Release history](../CHANGELOG.md) · [122 accepted requirements](confirmed-3.2.0.ru.md).
+This guide covers the **3.2.0 prerelease**. Use the source tree from this tag for checkout-only steps. Native VPN clients require separate builds. [Release history](../CHANGELOG.md) · [122 accepted requirements](confirmed-3.2.0.ru.md).
 
 <a id="install"></a>
 
@@ -17,11 +17,11 @@ This guide covers **3.2.0**. Use the source tree from this tag for checkout-only
 
 **3.2.0.** Review [Desktop, core and data downloads](asset-catalog.md#prepare-updates-in-desktop) together in **Signed data releases**. The review does not start a download. [Compare regional mirror lists](region-presets.md#compare-and-replace-mirrors-in-desktop) before approving a new order. After a restart, review the files that passed verification and approve retrieval of the missing ones. After an interrupted installer download, [repeat the original request](update-preflight.md#continue-after-an-interrupted-mirror-download) to check the signed catalog and reuse the complete file.
 
-**Install the wheel.** Download the wheel and `SHA256SUMS` from the [release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). Check the wheel digest, activate a Python 3.11+ virtual environment and keep a backup of your workspace.
+**Install the wheel.** Download the wheel and `SHA256SUMS` from the [release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0). Check the wheel digest, activate a Python 3.11+ virtual environment and keep a backup of your workspace.
 
 ```sh
 python -m pip install ./proxy_workbench-3.2.0-py3-none-any.whl
-proxy-workbench --data ./workbench-data
+proxy-workbench --data ./preview-data
 ```
 
 Build native VPN clients separately. The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-desktop-keys) is for distributors with independently verified public keys.
@@ -48,14 +48,14 @@ Build native VPN clients separately. The [publisher-pinned build](update-mirrors
 
 **Source checkout.** To [restore the previous signed set](asset-catalog.md#restore-the-previous-complete-set), stop other readers, run `asset-catalog restore-set` with `--preview` and confirm the fresh digest. Keep both releases available. Workbench refuses to load a half-restored country database.
 
-Choose your platform on the [3.2.0 release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). On Windows choose the x64 installer or extract the entire portable ZIP. On Mac choose the DMG for Apple Silicon or Intel according to **About This Mac**.
+On the [prerelease page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0), choose the Windows x64 installer or portable ZIP, or the ZIP for Mac with Apple Silicon. Back up your data first. Windows and Linux checks have not all passed. The Intel Mac app is unavailable.
 
 > These installers are unsigned. Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download)
 
 On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0
 proxy-workbench
 ```
 
