@@ -90,10 +90,7 @@ def _https(host, path, deadline, offset, *, if_range=None):
         raw.connect((address, 443))
         raw.settimeout(min(20, dist._remaining(deadline)))
         connection.auto_open = False
-        try:
-            connection.sock = sock = context.wrap_socket(raw, server_hostname=host)
-        except ssl.SSLCertVerificationError:
-            raise VpnError('download_refused') from None
+        connection.sock = sock = context.wrap_socket(raw, server_hostname=host)
 
         def expire():
             try:
@@ -118,12 +115,20 @@ def _https(host, path, deadline, offset, *, if_range=None):
             watchdog.cancel()
 
 
+@contextmanager
 def response(source, resource, deadline, *, offset=0, if_range=None):
     options = dict(if_range=if_range) if offset and if_range is not None else {}
     if source.startswith(('https://', 'jsdelivr:')):
         host, prefix = _tree_root(source) if source.startswith('jsdelivr:') else _owner_root(source)
-        return _https(host, prefix + resource, deadline, offset, **options)
-    provider, _, bucket = source.partition(':')
-    if offset:
-        options['offset'] = offset
-    return dist._response(dist._BUCKET_HOSTS[provider], '/' + bucket + resource, deadline, **options)
+        request = _https(host, prefix + resource, deadline, offset, **options)
+    else:
+        provider, _, bucket = source.partition(':')
+        if offset:
+            options['offset'] = offset
+        request = dist._response(dist._BUCKET_HOSTS[provider], '/' + bucket + resource, deadline, **options)
+    try:
+        with request as result:
+            yield result
+    except ssl.SSLError:
+        # Certificate failures on any mirror must not look like retryable socket errors.
+        raise VpnError('download_refused') from None

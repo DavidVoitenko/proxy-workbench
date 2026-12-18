@@ -163,6 +163,14 @@ or repeat the same fetch command. Keep the same target, cache, publisher, versio
 catalog digest. Each attempt downloads and authenticates the catalog again.
 The previous release stays available throughout.
 
+If you cancel [combined preparation](asset-catalog.md#prepare-updates-in-desktop)
+before switching mirrors, Workbench can keep both partially downloaded
+files in their separate caches. To use another server, edit the relevant
+mirror plan, review the new order and confirm again. The installer cache
+still requires the exact Desktop catalog, host package and publisher. A
+different mirror receives no ETag from the previous server. The combined
+download confirmation grants no permission to stage or open an installer.
+
 Workbench keeps interrupted installer bytes in a private `.pwb-*.part`
 file at the cache root. Only the matching catalog, target and signed package
 digest can select that file. A different catalog starts a fresh transfer.

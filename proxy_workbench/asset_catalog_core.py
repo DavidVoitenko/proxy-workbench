@@ -172,19 +172,32 @@ def _download(args, archive, pin, unchanged):
                 except (VpnError, KeyboardInterrupt) as exc:
                     if (args.resume and 0 < output.tell() < pin.archive_size
                             and (isinstance(exc, KeyboardInterrupt)
-                                 or exc.code in ('download_failed', 'download_timeout'))):
+                                 or exc.code in ('download_failed', 'download_timeout', 'download_cancelled'))):
                         output.flush()
                         os.fsync(output.fileno())
                         raw = prefix.checkpoint(output, archive.stem)
-                        unchanged()
-                        _require(os.path.samestat(opened, partial.lstat()), 'changed_file')
+                        # Cancellation stops requests and publication. A private
+                        # prefix remains untrusted until the next approved attempt.
+                        try:
+                            unchanged()
+                        except VpnError as stopped:
+                            if stopped.code != 'download_cancelled':
+                                raise
+                        info = dist._local(partial).lstat()
+                        dist._safe(info)
+                        _require(os.path.samestat(opened, info), 'changed_file')
                         files.publish_private_file(checkpoint, raw, expected_parent=parent)
                         keep = True
                     raise
                 output.flush()
                 os.fsync(output.fileno())
             _require(os.path.samestat(opened, _check(partial, pin)), 'changed_file')
-            unchanged()
+            try:
+                unchanged()
+            except VpnError as exc:
+                # The last in-flight response can finish after cancellation.
+                keep = args.resume and exc.code == 'download_cancelled'
+                raise
             _require(os.path.samestat(parent, dist._local(archive.parent).lstat()), 'changed_file')
             files._publish(fd, name, archive if fd is None else archive.name)
             opened = None

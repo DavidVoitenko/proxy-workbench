@@ -430,7 +430,7 @@ def _create(args):
         return _verify(root, public, args, expected=doc)
 
 
-def _read_asset(response, limit, deadline):
+def _read_asset(response, limit, deadline, *, signed_size=False):
     """Read one complete metadata or data object with unambiguous HTTP framing."""
     _require(not 300 <= response.status < 400, 'download_refused')
     _require(response.status != 206 and response.getheader('Content-Range') is None, 'asset_mismatch')
@@ -443,6 +443,10 @@ def _read_asset(response, limit, deadline):
              'asset_mismatch')
     raw = response.read(limit + 1)
     dist._remaining(deadline)
+    if signed_size and size == str(limit) and len(raw) < limit:
+        # The server promised the signed length but disconnected. Discard
+        # the prefix and retry this object from byte zero on the next mirror.
+        raise VpnError('download_failed')
     _require(len(raw) <= limit and (size is None or size == str(len(raw))), 'asset_mismatch')
     return raw
 
@@ -451,7 +455,7 @@ def _get(source, version, name, limit, deadline):
     path = f'/proxy-workbench/assets/v{version}/{name}'
     try:
         with asset_catalog_mirrors.response(source, path, deadline) as response:
-            return _read_asset(response, limit, deadline)
+            return _read_asset(response, limit, deadline, signed_size=name not in (_CATALOG, _SIGNATURE))
     except VpnError:
         raise
     except IncompleteRead:
@@ -468,23 +472,23 @@ class _Mirrors:
         self.sources = list(sources)
         self.version = version
         self.deadline = dist.monotonic() + dist._DOWNLOAD_SECONDS
-        self.until = self.deadline - dist._DOWNLOAD_SECONDS * (len(sources) - 1) / len(sources)
 
     def get(self, name, limit):
         return self.request(lambda source, until: _get(source, self.version, name, limit, until))
 
     def request(self, operation):
-        while True:
+        # Stay with the last working mirror, but a missing object does not
+        # disqualify that source for other files. At most one lap per object.
+        for remaining in range(len(self.sources), 0, -1):
             if self.before_request is not None:
                 self.before_request()
+            until = self.deadline - dist._remaining(self.deadline) * (remaining - 1) / remaining
             try:
-                return operation(self.sources[0], self.until)
+                return operation(self.sources[0], until)
             except VpnError as exc:
-                if exc.code not in ('download_failed', 'download_timeout') or len(self.sources) == 1:
+                if exc.code not in ('download_failed', 'download_timeout') or remaining == 1:
                     raise
-                self.sources.pop(0)
-                remaining = dist._remaining(self.deadline)
-                self.until = self.deadline - remaining * (len(self.sources) - 1) / len(self.sources)
+                self.sources.append(self.sources.pop(0))
 
 
 def _history(cache, public, version, stage=None, *, allow_current=False):
