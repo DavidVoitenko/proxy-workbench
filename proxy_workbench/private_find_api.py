@@ -179,6 +179,7 @@ class _MatchPoll:
         # this stamp even when the initial response still sees the old rows.
         self.version = batch[0] if batch is not None else service._progress_version.sample(service.db_path)
         self.stable = False
+        self.history_until = float('inf')
 
     def unchanged(self, wb, identity, policy, minimum, geo, denylist, min_valid_seconds, *, current=None):
         # A local rule file or GeoIP can change independently of SQLite. With
@@ -233,6 +234,9 @@ class _MatchPoll:
         # the first deadline in the actual answer, regardless of its order.
         selection = result['matches'] if nested else result
         until = min((item['valid_until'] for item in selection['items']), default=float('inf'))
+        if self.call.query.get('stable_only'):
+            # Stable reads store absolute time boundaries, independent of the requested TTL margin.
+            until = min(self.history_until, until - self.call.query.get('min_valid_seconds', 0))
         return self.tagged(result, self.key, selection['as_of'], until)
 
     def tagged(self, result, key, at, until):
@@ -251,6 +255,7 @@ def _saved_filters(collection, query):
     minimum = options.pop('min_valid_seconds', 0)
     maximum = options.pop('max_latency_ms', None)
     sort = options.pop('sort', None)
+    stable_only = options.pop('stable_only', False)
     if maximum == 0:
         raise apiv1.field_error('max_latency_ms', 'must be positive')
     try:
@@ -264,6 +269,7 @@ def _saved_filters(collection, query):
     args.min_valid_seconds = minimum
     args.max_latency_ms = maximum
     args.sort = sort
+    args.stable_only = stable_only
     return args
 
 
@@ -275,7 +281,8 @@ def cached_batch(service, call):
     def read(request, previous):
         poll = _MatchPoll(service, request, transient=previous[0] if previous else None)
         with _saved_workbench(service) as wb:
-            result = private_match_batch.read(wb, groups, timeout=request.deadline_s or 15, poll=poll)
+            result = private_match_batch.read(wb, groups, timeout=request.deadline_s or 15, poll=poll,
+                                              principal=request.principal)
         apiv1.require_saved_matches(request.principal, collection, service.clock())
         if result is None:
             # A waiting reader owns its response and the time of its own
@@ -287,7 +294,7 @@ def cached_batch(service, call):
             return result, None
         until = min((item['valid_until'] - group['min_valid_seconds']
                      for group in result['groups'] for item in group['items']), default=float('inf'))
-        proof = (poll.version, poll.key, result['as_of'], until)
+        proof = (poll.version, poll.key, result['as_of'], min(until, poll.history_until))
         return result, (proof, result)
 
     return _simultaneous(service, call, call.body, read)
@@ -393,7 +400,8 @@ def _read_saved(service, call, args, previous):
     with _saved_workbench(service) as wb:
         result = quick_find.cached(wb, args, args.countries, cap=args.max_items,
                                    min_valid_seconds=args.min_valid_seconds, timeout=call.deadline_s or 15, poll=poll,
-                                   max_latency_ms=args.max_latency_ms, sort=args.sort)
+                                   max_latency_ms=args.max_latency_ms, sort=args.sort, stable_only=args.stable_only,
+                                   principal=call.principal)
     if previous is not None and result is None:
         # A successful internal validation still needs a complete 200 response.
         # Give this caller the time of its own check and detached records.
