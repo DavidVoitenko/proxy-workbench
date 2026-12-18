@@ -54,6 +54,10 @@ from .cli_direct import (
     _direct_inputs as _direct_inputs, _direct_result as _direct_result,
     _print_direct_json as _print_direct_json, test_proxies,
 )
+from . import cli_export
+from .cli_export import (
+    _SelectionError as _SelectionError, print_proxies, read_selection_file as read_selection_file,
+)
 from .cli_parser import (
     EPILOG_EN as EPILOG_EN, EPILOG_RU as EPILOG_RU, _SourcesFile as _SourcesFile,
     _check_arguments, parser,
@@ -90,7 +94,7 @@ from .export_selection import (
     _EXPORT_REFERENCE as _EXPORT_REFERENCE, _EXPORT_ROWID as _EXPORT_ROWID,
     _export_measurements as _export_measurements, _indexed_measurement as _indexed_measurement,
     _may_have_reference as _may_have_reference, _restore_export_details as _restore_export_details,
-    _row_order as _row_order, _top_export_rows as _top_export_rows, export,
+    _row_order as _row_order, _top_export_rows as _top_export_rows, export as export,
     sort_rows as sort_rows, uptime_of as uptime_of,
 )
 from . import geoip
@@ -7473,29 +7477,6 @@ def run_gateway(args, countries):
     return 0
 
 
-def print_proxies(args, countries):
-    """Working proxies from the latest export for shell scripts; like serve, no data lock."""
-    from . import api
-    rows, _ = api.Exports(args.data / 'exports').load()
-    query = dict(protocol=args.protocol, countries=countries, anonymity=args.min_anonymity,
-                 max_latency=args.max_latency, min_mbps=0, hosting='0' if args.no_hosting else '')
-    selected = api.select(rows, query)
-    if args.random:
-        random.shuffle(selected)
-    if args.top:
-        selected = selected[:args.top]
-    if not selected:
-        print(tr('Нет подходящих прокси: запустите проверку или ослабьте фильтры.',
-                 'No matching proxies: run a check or relax the filters.'), file=sys.stderr)
-        return 1
-    if args.format == 'json':
-        print(json.dumps(selected, ensure_ascii=False, indent=1))
-    else:
-        for row in selected:
-            print(row['proxy'] if args.format == 'txt' else row['proxy'].partition('://')[2])
-    return 0
-
-
 #: Commands that talk to the modules through :class:`Workbench` instead of
 #: driving a scan.  They run under the same data lock, on the same database.
 MANAGEMENT_COMMANDS = ('import', 'source', 'api-key', 'pool', 'schedule', 'profile',
@@ -7952,38 +7933,6 @@ def _as_json(value):
     return str(value)
 
 
-class _SelectionError(ValueError):
-    """Public guidance for selecting rows again. The selection is single-use."""
-
-
-def read_selection_file(path):
-    """Read and remove the short-lived GUI allowlist passed to an export worker."""
-    path = Path(path)
-    try:
-        if path.stat().st_size > 1_000_000:
-            raise _SelectionError(tr('Список выбранных прокси превышает 1 000 000 байт. Уменьшите выборку.',
-                                'The selection exceeds 1,000,000 bytes. Reduce the selection.'))
-        values = json.loads(path.read_text(encoding='utf-8'))
-    except FileNotFoundError:
-        raise _SelectionError(tr('Файл выбранных прокси не найден. Повторите выбор.',
-                            'Selection file not found. Make a new selection.')) from None
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        raise _SelectionError(tr('Не удалось прочитать список выбранных прокси. Повторите выбор.',
-                            'Could not read the selection. Make a new selection.')) from None
-    finally:
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            pass
-    if not isinstance(values, list) or not 1 <= len(values) <= 1000:
-        raise _SelectionError(tr('Выберите от 1 до 1000 прокси.', 'Select between 1 and 1000 proxies.'))
-    normalized = [normalize(value) for value in values]
-    if any(value is None for value in normalized):
-        raise _SelectionError(tr('Выберите поддерживаемые адреса без данных входа.',
-                            'Select supported addresses without credentials.'))
-    return list(dict.fromkeys(normalized))
-
-
 def main(argv=None):
     utf8_output()
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -8067,21 +8016,8 @@ def _dispatch(p, args, resources=None):
                     'Use comma-separated two-letter ISO codes for --country and --country-exclude, for example DE,NL.'))
     country_basis = getattr(args, 'country_basis', 'endpoint') or 'endpoint'
     country_unknown = getattr(args, 'country_unknown', 'exclude') or 'exclude'
-    if args.command != 'export' and (args.selection_file is not None or args.export_query or args.export_hosting or args.export_quick):
-        p.reject('--selection-file/--export-query/--export-hosting/--export-quick ' +
-                 tr('доступны только для export.', 'require export.'))
-    if len(args.export_query) > 100:
-        p.reject(tr('Сократите --export-query до 100 символов.', 'Shorten --export-query to 100 characters.'))
-    export_query = args.export_query.strip().lower()
-    export_quick = args.export_quick.strip().lower()
-    allowed_proxies = None
-    if args.selection_file is not None:
-        try:
-            allowed_proxies = read_selection_file(args.selection_file)
-        except _SelectionError as exc:
-            p.reject(str(exc))
-        except (ValueError, RecursionError):
-            p.reject(tr('Проверьте --selection-file и повторите выбор.', 'Check --selection-file and make a new selection.'))
+    export_now = cli_export.prepare_export(p, args, countries=countries, country_exclude=country_exclude,
+                                           country_basis=country_basis, country_unknown=country_unknown)
     if args.command == 'test':
         return test_proxies(args)
     os.umask(0o077)
@@ -8222,31 +8158,6 @@ def _dispatch(p, args, resources=None):
             atomic(args.progress_file, json.dumps(latest))
 
     update_progress(dict(phase='starting', checked=0, candidates=0))
-
-    def export_now(*, run_state=None, diagnostic=False, selected=None):
-        # The published generation is a statement about one scope: a row
-        # measured in another collection is not part of it.  Without
-        # ``--collection`` the scope is the public base, exactly as before.
-        from . import exportsvc  # imported here: it imports constants from this module
-        credentials = getattr(args, 'credentials', exportsvc.CREDENTIALS_REDACT) \
-            or exportsvc.CREDENTIALS_REDACT
-        return export(db, profile, args.data / 'exports', top=args.top,
-                      sort=args.sort, min_success=args.min_success, denylist=denylist,
-                      local_override=args.local_denylist, min_anonymity=args.min_anonymity,
-                      protocol=args.protocol, max_latency=args.max_latency or None,
-                      countries=countries, country_exclude=country_exclude,
-                      country_basis=country_basis, country_unknown=country_unknown,
-                      country_of=country_of,
-                      exclude_hosting=args.no_hosting or args.export_hosting == 'hide',
-                      provider_of=provider_of, watch_minutes=args.watch, query=export_query, quick=export_quick,
-                      allowed_proxies=selected, run_state=run_state, diagnostic=diagnostic,
-                      collection_id=args.collection or None,
-                      credentials=credentials,
-                      client_target=getattr(args, 'client_target', None),
-                      client_binary=getattr(args, 'client_binary', None),
-                      secret_grant=(exportsvc.SecretGrant(allowed=True, issued_by='local-cli')
-                                    if credentials == exportsvc.CREDENTIALS_REFERENCE else None),
-                      active_profile_path=None if diagnostic else args.data / 'last-profile.txt')
 
     stage = 'storage'
     try:
@@ -8635,7 +8546,8 @@ def _dispatch(p, args, resources=None):
                 deferred = (bool(last_scan_state.get('target_status')) or
                             last_scan_state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE')
                 stage = 'export'
-                last_report = export_now(run_state=last_scan_state, diagnostic=deferred)
+                last_report = export_now(db, profile, denylist=denylist, country_of=country_of,
+                                         provider_of=provider_of, run_state=last_scan_state, diagnostic=deferred)
                 current_published = not deferred
                 if deferred:
                     print(_target_pause_message(last_scan_state), file=sys.stderr, flush=True)
@@ -8664,7 +8576,7 @@ def _dispatch(p, args, resources=None):
             # A selected slice is its own artifact and leaves the published
             # pointer alone, so the report is the only place the GUI
             # learns where that artifact is.
-            last_report = export_now(selected=allowed_proxies)
+            last_report = export_now(db, profile, denylist=denylist, country_of=country_of, provider_of=provider_of)
             update_progress(last_report)
             current_published = last_report.get('kind') == 'published'
     except (KeyboardInterrupt, asyncio.CancelledError):
@@ -8696,15 +8608,15 @@ def _dispatch(p, args, resources=None):
                     and db.execute('SELECT 1 FROM profiles WHERE id=?', (profile,)).fetchone():
                 update_progress(dict(phase='exporting_diagnostic'))
                 try:
-                    last_report = export_now(run_state=last_scan_state, diagnostic=True)
+                    last_report = export_now(db, profile, denylist=denylist, country_of=country_of,
+                                             provider_of=provider_of, run_state=last_scan_state, diagnostic=True)
                 except Exception:
                     print(tr('Не удалось сохранить диагностический снимок. Проверьте свободное место и права записи.',
                              'Could not save the diagnostic snapshot. Check free space and write permissions.'), file=sys.stderr)
                 else:
                     update_progress(last_report)
             if current_published and last_report:
-                print(tr(f'Проверено {last_report["checked"]}/{last_report["scope_candidates"]}; подходят {last_report["passed"]}; сохранено {last_report["exported"]}',
-                         f'Checked {last_report["checked"]}/{last_report["scope_candidates"]}; matching {last_report["passed"]}; saved {last_report["exported"]}'), flush=True)
+                cli_export.print_export_summary(last_report)
         finally:
             phase = 'stopped' if code == 130 else 'error' if code else 'complete'
             if code == 1 and last_scan_state and (last_scan_state.get('target_status') or
