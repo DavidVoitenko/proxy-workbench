@@ -11,6 +11,12 @@ profile per device URL. It combines
 Invitations use only the separately configured HTTPS listener. The
 subscription server does not resolve names or change routes.
 
+To compare each original exit’s check deadline with the next approved
+personal timer, open [Track check deadlines](vpn-personal.md#track-check-deadlines)
+on the device card. This view also leads to the matching schedule, including
+an inactive file plan after you issue a new link. A timer cannot renew a
+device grant.
+
 To compare releases on several devices before a change, use the
 [offline subscription check](#compare-core-versions-for-all-active-subscriptions-offline).
 
@@ -709,7 +715,9 @@ Desktop and loopback HTTPS checks.
 **Check freshness before a scheduled download.** Workbench requires a
 [successful check less than 15 minutes old](vpn-personal.md#eligibility-and-invalidation)
 for every initially approved exit, including any removed from later
-profiles. A phone refresh does not run those checks. A late or failed
+profiles. A phone refresh does not run those checks. Compare the next
+attempts under [Track check deadlines](vpn-personal.md#track-check-deadlines).
+Even a 15-minute timer can leave a gap. A late or failed
 [Desktop check](personal-schedule.md#in-the-desktop-app) can therefore
 cause a 404 even before the subscription deadline. If this happens,
 repeat the checks and issue a new invitation.

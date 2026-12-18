@@ -251,13 +251,13 @@ class Schedule:
 
     # Status ----------------------------------------------------------
 
-    def _listing(self):
+    def _listing(self, *, read_only=False):
         """Counts and opaque IDs only. No names, no addresses, no targets."""
         plans = []
         now = self.clock()
         earliest = self._earliest_start(now)
         for plan in self.plans.values():
-            if plan['storage'] == 'file' and plan['state'] == 'active':
+            if not read_only and plan['storage'] == 'file' and plan['state'] == 'active':
                 vault = plan['vault']()
                 if vault is None or vault is not getattr(self.desk, '_file', None):
                     self._pause(plan, 'vault_locked')
