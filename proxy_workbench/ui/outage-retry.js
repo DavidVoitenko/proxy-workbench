@@ -56,6 +56,19 @@
   function progress(row) {
     return label('progress', {job:row.job_id, state:row.state, done:row.finished, total:row.total});
   }
+  function serviceFinding(series, run, index, number) {
+    const {finding, event} = series.windows[number];
+    const parts = [];
+    if (event) parts.push(uiLabel('failures.' + event));
+    if (finding === 'pending') parts.push(uiLabel('batchHealth.pending'));
+    else if (finding === 'transport') parts.push(label('transport'));
+    else if (finding === 'rate_limit') parts.push(uiLabel('failures.pause'));
+    else if (!finding.startsWith('http_') && event !== 'recovery') parts.push(uiLabel('failures.' + finding));
+    for (const [status, count] of Object.entries(run.refusals?.[index] || {})) {
+      parts.push('HTTP ' + status + ' × ' + fmt(count));
+    }
+    return parts.join(' · ');
+  }
   function showSegments(row) {
     report.append(node('p', '', progress(row)));
     const remaining = row.remaining;
@@ -64,7 +77,18 @@
       report.append(node('p', 'hint', label('balance', {requests:value(remaining.requests),
         bytes:value(remaining.bytes), seconds:value(remaining.seconds == null ? null : Math.floor(remaining.seconds))})));
     }
-    for (const w of row.windows.slice().reverse()) {
+    report.append(node('h4', '', uiLabel('batchHealth.httpsServices')));
+    if (row.windows.length > 1 && row.service_history.some(series => series.incidents)) {
+      const timeline = node('ul');
+      row.service_history.forEach(({incidents, recoveries}, i) => {
+        timeline.append(node('li', '', uiLabel('failures.historyTarget', {
+          n:i + 1, incidents, recoveries, recurrences:Math.max(0, incidents - 1)
+        })));
+      });
+      report.append(timeline);
+    }
+    for (let number = row.windows.length - 1; number >= 0; number--) {
+      const w = row.windows[number];
       const segment = node('details');
       segment.open = w === row.windows.at(-1);
       segment.dataset.interruption = w.reason;
@@ -75,12 +99,16 @@
       segment.append(node('summary', '', label('interval', {offset:fmt(w.offset), finding,
         checked:fmt(w.checked), pending:fmt(w.pending)})));
       if (w.reason === 'NETWORK_UNCERTAIN') segment.append(node('p', '', uiLabel('resumeOwn.uncertain')));
-      if (w.reason === 'INCONCLUSIVE') segment.append(node('p', '', uiLabel('batchHealth.stopScope', {count:w.pending})));
+      if (w.pending) segment.append(node('p', '', uiLabel('batchHealth.stopScope', {count:w.pending})));
       if (w.reason === 'LOCAL_NETWORK_UNAVAILABLE') segment.append(node('p', '', uiLabel('batchHealth.check_network')));
       if (w.status) segment.append(node('p', '', uiLabel(w.status === 429 ? 'outage.rate' : 'batchHealth.review_service')));
       if (w.failed_item) segment.append(node('p', '', label('isolated', {item:w.failed_item})));
       const services = node('ul');
-      w.services.forEach((counts, i) => services.append(node('li', '', service(i + 1) + ' · ' + label('attempts', counts))));
+      w.services.forEach((counts, i) => {
+        const outcome = serviceFinding(row.service_history[i], w, i, number);
+        services.append(node('li', '', node('strong', '', service(i + 1) + ' · ' + outcome),
+          node('div', 'hint', label('attempts', counts))));
+      });
       segment.append(services);
       report.append(segment);
     }

@@ -168,7 +168,7 @@ def _continuation(conn, job, execution, rules):
     windows = target_health_pause.history(execution, digest, len(cfg['targets']))
     progress = jobs.JobStore(conn).queue_progress(job)
     report = dict(job_id=job.id, state=job.state, created_at=job.created_at, profile=job.profile_id,
-                  revision=job.profile_revision, targets=len(cfg['targets']), windows=windows,
+                  revision=job.profile_revision, targets=len(cfg['targets']),
                   finished=progress['finished'], total=progress['total'])
     balance = {}
     for field in ('requests', 'bytes', 'seconds'):
@@ -185,6 +185,8 @@ def _continuation(conn, job, execution, rules):
                 raise RetryError('changed')
             balance[field] = left
     report['remaining'] = balance
+    report['windows'], report['service_history'] = target_health_pause.review_history(
+        windows, progress, execution, cfg['attempts'])
     if job.terminal:
         if execution['interruption']['limited']:
             report['reason'] = 'rate'
