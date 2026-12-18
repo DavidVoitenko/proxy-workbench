@@ -22,6 +22,7 @@ class FastSaved(unittest.TestCase):
                          apiv1.Principal('other', permissions=permissions, collections=('other',)),
                          apiv1.Principal('limited', permissions=permissions - {'read.results.detail'})])
         self.service = api.WorkbenchService(self.home)
+        self.addCleanup(self.service._progress_version.close)
         self.service.clock = lambda: self.now
         self.client = apiv1.ApiV1(self.service, keys)
 
