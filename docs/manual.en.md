@@ -438,6 +438,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** To use a [checked personal subscription in a split tunnel](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli), choose **Split TUN** on a passed row in Desktop. Review each route, then approve the recheck and credential export. In the CLI use `--from-check` with `--tun`. Only the separate client can start this profile.
 
+**After 3.2.0, from source.** To [recheck a saved personal profile](vpn-policy.md#recheck-an-existing-personal-profile), attach the existing `personal-destination.yaml` in **Check exit trust** and use fresh measurements. **Replace** applies after the issuing session is gone. Disable an old import in its client.
+
 **After 3.2.0, from source.** Before using a [reviewed application rule](vpn-policy.md#apply-a-reviewed-profile-in-an-isolated-https-application), verify its digest and the approved destination. The isolated Linux test covers a single process, HTTPS name and port. Access changes require another review.
 
 **After 3.2.0, from source.** After installing a signed regional file, [compare approved subscriptions](vpn-subscription.md#compare-and-apply-an-installed-revision). Review earlier restrictions and DNS for each selected device. If a link is paused, resolve the reason before applying to the group. Closing the review keeps existing permissions for automatic updates.

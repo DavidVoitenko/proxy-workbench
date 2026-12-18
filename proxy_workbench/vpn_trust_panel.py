@@ -17,6 +17,9 @@ def _capture_bytes(value, code):
 
 
 def handler(app, payload, *, profile_window=None):
+    if type(payload) is dict and payload.get('action') == 'check-profile' and app is not None:
+        from . import vpn_policy_profile
+        return vpn_policy_profile.recheck(app.vpn_preview, payload)
     if type(payload) is dict and payload.get('action') == 'explain':
         if (payload.keys() != {'action', 'target', 'app', 'transport', 'policy', 'blocklist'}
                 or type(payload['app']) is not str or not vpn_policy._APP.fullmatch(payload['app'])

@@ -16,6 +16,7 @@
   root.id = 'vpn-trust';
   anchor.after(root);
   let epoch = 0;
+  let profileTimer;
 
   function quarantine(row, evidence) {
     const q = row.quarantine;
@@ -73,15 +74,69 @@
     }
     if (report.profile_restriction === 'profile_scope') area.append(hint(text('profile_scope')));
   }
-  function profile(report, row, payload) {
+  const reject = reason => [text('reject'), reason].join(' · ');
+  function compareProfile(file, request, select, options, choose, message) {
+    const compare = button(text('checkProfile'));
+    function reset() {
+      clearTimeout(profileTimer);
+      message.textContent = '';
+      compare.disabled = !select.value;
+    }
+    reset();
+    select.addEventListener('change', reset);
+    options.append(compare);
+    const current = () => panel.open && compare.isConnected;
+    compare.addEventListener('click', async () => {
+      if (!current() || compare.disabled || !select.value) return;
+      clearTimeout(profileTimer);
+      compare.disabled = select.disabled = choose.disabled = true;
+      message.textContent = text('checking');
+      try {
+        const body = {...request(), action:'check-profile', profile:await read(file)};
+        if (!current()) return;
+        if (new Blob([JSON.stringify(body)]).size > 32 * 1024 * 1024) {
+          message.textContent = reject(text('tooLarge'));
+          return;
+        }
+        const result = await api('/api/vpn-trust', body);
+        if (!current()) return;
+        if (result.action !== 'block' || result.simulation !== true) throw new Error();
+        outage(result);
+        if (result.verdict === 'keep' && result.reason === 'exact_match') {
+          const until = result.expires_at_ms;
+          const delay = until - Date.now();
+          if (!Number.isSafeInteger(until) || delay <= 0 || delay > 180000) throw new Error();
+          message.textContent = text('keep', {time:new Date(until).toISOString()});
+          profileTimer = setTimeout(() => {
+            if (current()) message.textContent = reject(text('review_expired'));
+          }, delay);
+        } else if (result.verdict === 'replace') {
+          message.textContent = text('replace');
+        } else {
+          const reason = result.reason;
+          message.textContent = reject(reason === 'preview_expired' ? vpn('interrupted') :
+            reason === 'approval_expired' ? vpn('noEntries') :
+            text(reason === 'profile_check' ? 'review_expired' : reason));
+        }
+      } catch {
+        if (current()) message.textContent = reject(text('failed'));
+      } finally {
+        if (current()) compare.disabled = select.disabled = choose.disabled = false;
+      }
+    });
+  }
+  function profile(report, row, payload, file) {
     const choose = button(text('loadProfile'));
     const message = hint('');
     message.setAttribute('role', 'status');
     const options = node('div');
-    const box = node('section', '', hint(text('profile_check')), choose, options, message);
+    const box = node('section');
+    if (!file) box.append(hint(text('profile_check')));
+    box.append(choose, options, message);
     const current = () => panel.open && box.isConnected;
     choose.addEventListener('click', async () => {
       if (!current() || choose.disabled) return;
+      clearTimeout(profileTimer);
       choose.disabled = true;
       options.replaceChildren();
       message.textContent = text('checking');
@@ -90,7 +145,7 @@
         if (!current()) return;
         const choices = status.candidates.filter(item => item.scheme === 'https');
         if (!choices.length) {
-          message.textContent = vpn('noEntries');
+          message.textContent = file ? reject(vpn('noEntries')) : vpn('noEntries');
           return;
         }
         const select = node('select');
@@ -100,6 +155,17 @@
         for (const item of choices) {
           const label = [item.provider, item.storage, item.id.slice(-10)].filter(Boolean).join(' · ');
           select.add(new Option(label, item.id));
+        }
+        const scope = [payload.app, new URL(payload.target).hostname, 'TCP 443', '#' + row.number].join(' · ');
+        const request = () => {
+          const {id, revision, storage} = choices[select.selectedIndex - 1];
+          return {selection:[{id, revision, storage}], delivery_revision:status.delivery.revision,
+            number:row.number, batch:{...payload, review:file && payload.review || JSON.stringify(report.review)}};
+        };
+        options.append(node('p', '', scope), node('label', '', text('own'), select));
+        if (file) {
+          compareProfile(file, request, select, options, choose, message);
+          return;
         }
         const trust = node('input');
         trust.type = 'checkbox';
@@ -111,17 +177,13 @@
           save.disabled = true;
         });
         trust.addEventListener('change', () => save.disabled = !trust.checked || !select.value);
-        const scope = [payload.app, new URL(payload.target).hostname, 'TCP 443', '#' + row.number].join(' · ');
-        options.append(node('p', '', scope), hint(text('profile_note')), hint(vpn('note')),
-          node('label', '', text('own'), select), node('label', 'check-label', trust, vpn('allow')), save);
+        options.append(hint(text('profile_note')), hint(vpn('note')),
+          node('label', 'check-label', trust, vpn('allow')), save);
         message.textContent = '';
         save.addEventListener('click', async () => {
           if (!current() || !save.isConnected || save.disabled || !trust.checked || !select.value) return;
-          const {id, revision, storage} = choices[select.selectedIndex - 1];
           const label = select.selectedOptions[0].textContent;
-          const body = {action:'policy-export', confirm:true, selection:[{id, revision, storage}],
-            delivery_revision:status.delivery.revision, number:row.number,
-            batch:{...payload, review:JSON.stringify(report.review)}};
+          const body = {...request(), action:'policy-export', confirm:true};
           choose.disabled = select.disabled = save.disabled = trust.disabled = true;
           trust.checked = false;
           message.textContent = text('checking');
@@ -150,7 +212,7 @@
           }
         });
       } catch {
-        if (current()) message.textContent = text('profile_denied');
+        if (current()) message.textContent = file ? reject(text('failed')) : text('profile_denied');
       } finally {
         if (current()) choose.disabled = false;
       }
@@ -159,7 +221,7 @@
   }
   const needsRepeat = row => row.classes.own.reasons.some(reason =>
     ['stale_canary', 'measurements_required', 'latest_canary_failed'].includes(reason));
-  function batch(report) {
+  function batch(report, file) {
     const box = node('section');
     const numbers = rows => rows.slice(0, 20).map(n => '#' + n).join(', ') + (rows.length > 20 ? ' …' : '');
     if (report.comparison) {
@@ -178,7 +240,7 @@
     const repeat = report.exits.filter(needsRepeat).map(row => row.number);
     if (repeat.length) box.append(hint(text('repeatRows', {rows:numbers(repeat)})));
     if (!report.screening_fresh) box.append(hint(text('renewScreening')));
-    if (report.review) {
+    if (report.review && !file) {
       const save = node('button', 'button light', text('saveReview'));
       save.type = 'button';
       const record = report.review;
@@ -191,7 +253,7 @@
     return box;
   }
 
-  function show(report, area, payload) {
+  function show(report, area, payload, file) {
     const exits = report.exits;
     const choose = node('select');
     const detail = node('div');
@@ -201,7 +263,7 @@
       hint(text(report.sensitive === null ? 'unknown' : report.sensitive ? 'sensitive' : 'ordinary')),
       hint([text(report.rule ? 'rule' : 'noRule', {number: report.rule}),
         text(report.screening_fresh ? 'screening' : 'expired', {age: report.screening_age_seconds})].join(' · ')),
-      batch(report), node('label', '', text('position'), choose), detail);
+      batch(report, file), node('label', '', text('position'), choose), detail);
     const changed = new Set(report.comparison?.changed_exits);
     for (const row of exits) {
       const state = row.excluded ? 'excluded' :
@@ -215,6 +277,7 @@
       const row = exits[choose.selectedIndex];
       const change = report.comparison?.changes.find(item => item.number === row.number);
       const evidence = change?.evidence;
+      clearTimeout(profileTimer);
       detail.replaceChildren();
       if (change) detail.append(node('strong', '', text('savedToCurrent')));
       if (evidence?.checks_24h) {
@@ -229,7 +292,13 @@
       if (row.quarantine) detail.append(quarantine(row, evidence));
       if (report.profile_restriction === 'profile_scope') detail.append(hint(text('profile_scope')));
       if (report.review && !report.comparison?.expired && report.profile_restriction === null &&
-          row.classes.own.next_check === 'review') detail.append(profile(report, row, payload));
+          row.classes.own.next_check === 'review') {
+        detail.append(profile(report, row, payload, file));
+      } else if (file) {
+        const reason = report.comparison?.expired ? 'review_expired' :
+          report.profile_restriction || row.classes.own.reasons[0];
+        detail.append(node('strong', '', reject(text(reason))));
+      }
       for (const name of classes) {
         const entry = row.classes[name];
         const delta = change?.classes[name];
@@ -249,6 +318,11 @@
     }
     choose.addEventListener('change', render);
     render();
+  }
+
+  async function read(file) {
+    const bytes = await file.arrayBuffer();
+    return new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes);
   }
 
   function open() {
@@ -278,6 +352,9 @@
     for (const value of ['tcp', 'udp', 'quic']) transport.add(new Option(value.toUpperCase(), value));
     const digest = field('digest', 'text');
     const review = field('savedReview');
+    const existing = field('existingProfile');
+    existing.accept = '.yaml,.yml,application/json';
+    fields.append(hint(text('compareOnly')));
     const remove = node('button', 'button light', text('forgetReview'));
     remove.type = 'button';
     remove.addEventListener('click', () => {
@@ -297,12 +374,13 @@
     const limit = 32 * 1024 * 1024;
     function invalidate() {
       ++epoch;
+      clearTimeout(profileTimer);
       result.replaceChildren();
       remove.hidden = !review.files.length;
       status.textContent = updateButtons();
     }
     function updateButtons() {
-      const files = [policy, reference, measurements, history, blocklist, review].flatMap(input => [...input.files]);
+      const files = [policy, reference, measurements, history, blocklist, review, existing].flatMap(input => [...input.files]);
       const ruleError = policy.files[0]?.size > 131072 ? 'invalid_policy' :
         (policy.files[0]?.size || 0) + (blocklist.files[0]?.size || 0) > limit ? 'tooLarge' :
         app.value && !/^[a-z][a-z0-9_-]{0,62}$/.test(app.value) ? 'badApp' :
@@ -311,7 +389,8 @@
         reference.files[0]?.size > 4194304 ? 'invalid_reference' :
         digest.value && !/^[0-9a-f]{64}$/.test(digest.value) ? 'badDigest' :
         review.files[0]?.size > 65536 ? 'invalid_review' :
-        review.files.length && !digest.value ? 'review_pin_required' :
+        existing.files.length && (!existing.files[0].size || existing.files[0].size > 16384) ?
+          'invalid_profile' : (review.files.length || existing.files.length) && !digest.value ? 'review_pin_required' :
         files.reduce((size, file) => size + file.size, 0) > limit ? 'tooLarge' : '');
       test.disabled = !!ruleError || !app.value || !target.value || !policy.files.length;
       run.disabled = test.disabled || !!error || !reference.files.length || !measurements.files.length;
@@ -321,15 +400,13 @@
     fields.addEventListener('change', invalidate);
     invalidate();
     clear.addEventListener('click', () => {
+      clearTimeout(profileTimer);
       open();
       panel.querySelector('input').focus();
     });
-    async function read(file) {
-      const bytes = await file.arrayBuffer();
-      return new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes);
-    }
     async function check(onlyRules) {
       const view = ++epoch;
+      clearTimeout(profileTimer);
       result.replaceChildren();
       test.disabled = run.disabled = true;
       status.textContent = text('checking');
@@ -355,7 +432,7 @@
         const report = await api('/api/vpn-trust', payload);
         if (view !== epoch || !panel.open) return;
         if (onlyRules) explain(report, result);
-        else show(report, result, payload);
+        else show(report, result, payload, existing.files[0]);
         status.textContent = text('done');
       } catch (error) {
         if (view !== epoch) return;
@@ -367,7 +444,8 @@
           'invalid_target', 'invalid_review', 'review_pin_required', 'review_scope_changed',
           'review_reference_changed', 'review_policy_changed', 'review_history_changed',
           'review_measurements_changed', 'review_rules_changed', 'review_blocklist_changed'];
-        status.textContent = text(known.includes(code) ? code : 'failed');
+        const reason = text(known.includes(code) ? code : 'failed');
+        status.textContent = !onlyRules && existing.files.length ? reject(reason) : reason;
       } finally {
         if (view === epoch) updateButtons();
       }
@@ -378,6 +456,7 @@
 
   function reset() {
     ++epoch;
+    clearTimeout(profileTimer);
     title.textContent = text('title');
     panel.replaceChildren(title);
   }
@@ -386,7 +465,7 @@
     reset();
   }
   panel.addEventListener('toggle', () => panel.open ? open() : reset());
-  for (const event of ['pwb:language', 'pwb:tab', 'pwb:vault-change']) document.addEventListener(event, close);
+  for (const event of ['pwb:language', 'pwb:tab', 'pwb:vault-change', 'pwb:personal-change', 'pwb:provider-change']) document.addEventListener(event, close);
   window.addEventListener('pagehide', close);
   reset();
 })();

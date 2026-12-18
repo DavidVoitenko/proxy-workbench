@@ -1,6 +1,7 @@
 """One reviewed application and HTTPS origin on one checked personal access."""
 from __future__ import annotations
 
+from datetime import date, datetime, timedelta
 import hashlib
 import hmac
 import ipaddress
@@ -12,7 +13,7 @@ import time
 from . import (device_policy_review, integrity, personal, personal_history, proxytool, route_policy,
                vpn_core, vpn_devices, vpn_distribution, vpn_policy, vpn_trust, vpn_trust_panel)
 from .vpn_exits import VpnError
-from .vpn_personal import _selection
+from .vpn_personal import PersonalPool, _selection
 
 
 _MAX_PROFILE = 16 << 10
@@ -32,13 +33,13 @@ def _render(exit_, app, host):
     ])).to_bytes()
 
 
-def _inspect(data, policy):
+def _inspect(data, policy, *, canonical=False):
     """Check closed syntax, static policy and exit tag. A local file cannot prove ownership."""
     try:
         if type(data) is not bytes or len(data) > _MAX_PROFILE:
             raise ValueError
         doc = json.loads(data.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
-        if type(doc) is not dict:
+        if type(doc) is not dict or (canonical and data != vpn_core._encode(doc).to_bytes()):
             raise ValueError
         rules, proxies = doc.pop('rules'), doc.pop('proxies')
         if (json.dumps(doc, sort_keys=True) != json.dumps(_FLAGS, sort_keys=True)
@@ -129,7 +130,7 @@ def simulate(policy, path, app, target, transport):
                 when_unavailable=vpn_trust.when_unavailable(), ownership_verified=False)
 
 
-def _screen(batch, number):
+def _screen(batch, number, *, explain=False):
     # Reproduce the displayed calculation from the exact raw inputs. A saved
     # row or a client-supplied "passed" field never substitutes for the files.
     if (type(batch) is not dict or type(batch.get('review')) is not str
@@ -137,20 +138,26 @@ def _screen(batch, number):
         raise VpnError('invalid_request')
     window = {}
     report = vpn_trust_panel.handler(None, batch, profile_window=window)
-    if (report['comparison']['expired'] or report['profile_restriction']
-            or number > len(report['exits'])
-            or report['exits'][number - 1]['classes']['own']['next_check'] != 'review'):
-        raise VpnError('profile_denied')
+    problem = report['profile_restriction']
+    if report['comparison']['expired']:
+        problem = 'review_expired'
+    elif number > len(report['exits']):
+        problem = 'invalid_request'
+    elif not problem:
+        own = report['exits'][number - 1]['classes']['own']
+        if own['next_check'] != 'review':
+            problem = own['reasons'][0]
+    if problem:
+        raise VpnError(problem if explain else 'profile_denied')
     # Only the internal calculation knows the validated IDs in input order.
     return window, report['review']['inputs']
 
 
-def _snapshot(pool, target, host):
-    grant, = pool._approved
-    pair = pool._available({grant.key}).get(grant.key)
-    if not pair or pair[0] != grant:
+def _current(pool, key, target, host):
+    pair = pool._available({key}).get(key)
+    if not pair:
         raise VpnError('approval_expired')
-    item = pair[1]
+    grant, item = pair
     stamp = item['checked_at']
     history = item['history']
     sites = history.get('sites') or []
@@ -163,7 +170,15 @@ def _snapshot(pool, target, host):
             or not 0 <= pool._clock() - stamp < vpn_policy.MAX_CHECK_AGE
             or denied.error or denied.match('https://' + host + ':443')):
         raise VpnError('profile_check')
-    return [grant.identity.hex(), grant.connection, stamp, sites[0]['profile_id']]
+    return grant, item, [grant.identity.hex(), grant.connection, stamp, sites[0]['profile_id']]
+
+
+def _snapshot(pool, target, host):
+    approved, = pool._approved
+    grant, _, snapshot = _current(pool, approved.key, target, host)
+    if grant != approved:
+        raise VpnError('approval_expired')
+    return snapshot
 
 
 def export(preview, pool, body):
@@ -219,6 +234,78 @@ def export(preview, pool, body):
                 return dict(token=proof, expires_in=120)
             if not hmac.compare_digest(proof, token) or time.monotonic() >= pending[0]:
                 raise VpnError('preview_expired')
+            # Keep bounded local receipts, never a copy of the profile or its credentials.
+            if not hasattr(preview, '_policy_files'):
+                preview._policy_files = {}
+            files = preview._policy_files
+            digest = hashlib.sha256(data).digest()
+            files.pop(digest, None)
+            files[digest] = _binding(stamp, inputs, context[-1])
+            if len(files) > 64:
+                del files[next(iter(files))]
             return dict(filename='personal-destination.yaml', content=data.decode('utf-8'))
         finally:
             pool.revoke()
+
+
+def _binding(stamp, inputs, revision):
+    # The file carries no access revision or policy. Retain only fingerprints of
+    # what the owner actually confirmed. This is never accepted as authorization.
+    return (stamp[0], stamp[1], inputs['scope'], inputs['rules'], inputs['reference'], revision)
+
+
+def _verdict(verdict, reason, **details):
+    return dict(action='block', simulation=True, when_unavailable=vpn_trust.when_unavailable(),
+                verdict=verdict, reason=reason, **details)
+
+
+def recheck(preview, body):
+    """Compare local bytes without opening a credential, approving or exporting."""
+    if (set(body) != {'action', 'selection', 'batch', 'number', 'profile', 'delivery_revision'}
+            or type(body['profile']) is not str
+            or (body['delivery_revision'] is not None and type(body['delivery_revision']) is not str)):
+        raise VpnError('invalid_request')
+    keys = _selection(body['selection'])
+    if len(keys) != 1:
+        raise VpnError('invalid_request')
+    batch, number = body['batch'], body['number']
+    revision = body['delivery_revision']
+    try:
+        if not 0 < len(body['profile']) <= _MAX_PROFILE:
+            raise VpnError('invalid_profile')
+        data = vpn_trust_panel._capture_bytes(body['profile'], 'invalid_profile')
+        window, inputs = _screen(batch, number, explain=True)
+        app, host, proxy = _inspect(data, window['policy'], canonical=True)
+        if (app != batch['app'] or host != route_policy._target(batch['target'])
+                or proxy['name'] != 'exit-' + window['ids'][number - 1]):
+            raise VpnError('invalid_profile')
+        desk = preview.desk
+        pool = PersonalPool(desk, clock=preview._now)
+        with desk.lock:
+            if (preview.closed or desk.running or desk.sync.busy
+                    or not preview.delivery.matches_revision(revision) or not preview.delivery.permits_delivery()):
+                raise VpnError('preview_expired')
+            grant, item, stamp = _current(pool, keys[0], batch['target'], host)
+            endpoint = personal.parse_entry(item['proxy']).endpoint
+            if (proxy['server'], proxy['port']) != (endpoint.host, endpoint.port):
+                raise VpnError('invalid_profile')
+            deadline = min(window['expires_at'], stamp[2] + vpn_policy.MAX_CHECK_AGE)
+            if item['expires']:
+                end = date.fromisoformat(item['expires']) + timedelta(days=1)
+                deadline = min(deadline, datetime.combine(end, datetime.min.time()).timestamp())
+            digest = hashlib.sha256(data).digest()
+            previous = getattr(preview, '_policy_files', {}).get(digest)
+            if ((grant, item, stamp) != _current(pool, keys[0], batch['target'], host)
+                    or preview.closed or desk.running or desk.sync.busy
+                    or not preview.delivery.matches_revision(revision) or not preview.delivery.permits_delivery()):
+                raise VpnError('preview_expired')
+            now = time.time()
+            if not window['checked_at'] <= now < deadline:
+                raise VpnError('review_expired')
+            if previous != _binding(stamp, inputs, revision):
+                return _verdict('replace', 'binding_changed')
+            return _verdict('keep', 'exact_match', expires_at_ms=int(deadline * 1000))
+    except VpnError as error:
+        if error.code == 'invalid_request':
+            raise
+        return _verdict('reject', error.code)
