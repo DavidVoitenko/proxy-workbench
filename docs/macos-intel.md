@@ -97,6 +97,10 @@ gateway and request ephemeral ports. With no window session, add
 `--no-tray` to the build command. The manifest then records that the menu
 bar was unchecked.
 
+With parallel builds each launch check waits for the helper PID from
+its own temporary tray log. A compiler staging another helper or a
+second build on the same Mac no longer triggers a shutdown warning.
+
 Check `verified.launched`, `verified.detail.bundle_unchanged` and
 `verified.detail.second_launch.one_instance` in the manifest. Each should
 be true. The [local Installer check](macos-pkg.md) can also verify the

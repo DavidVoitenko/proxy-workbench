@@ -386,10 +386,11 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(10)
-        left = _wait_no_helper(15)
+        report = _tray_report(logs / 'tray.log') if want_tray else None
+        left = _wait_no_helper(report, 15)
         shutil.rmtree(home, ignore_errors=True)
         if left:
-            print(f'warning: the menu bar helper outlived the app: {left}', file=sys.stderr)
+            print(f'warning: the menu bar helper outlived the app (pid {left})', file=sys.stderr)
 
 
 def _short_home():
@@ -424,32 +425,21 @@ def _instances(bundle):
         done = subprocess.run(['ps', '-A', '-o', 'command='], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return -1
-    return sum(1 for line in (done.stdout or '').splitlines() if needle in line)
+    return sum(1 for line in (done.stdout or '').splitlines()
+               if line.strip() == needle or line.lstrip().startswith(needle + ' '))
 
 
-def _helpers():
-    """Every menu bar helper process on this machine, whoever started it."""
-    try:
-        done = subprocess.run(['ps', '-A', '-o', 'command='], capture_output=True, text=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        return []
-    return [line.strip() for line in (done.stdout or '').splitlines()
-            if desktop.TRAY_HELPER_NAME in line]
-
-
-def _wait_no_helper(timeout):
-    """Wait for the helper to go away by itself, and return it if it does not.
-
-    The helper is a separate process, so an app that dies without shutting it
-    down leaves it running with nobody to talk to.  F22's acceptance is "no
-    orphan processes", and the process table is the only place that is a fact.
-    """
+def _wait_no_helper(report, timeout):
+    """Wait for this launch's status item, without logging other processes' arguments."""
+    pid = report.get('pid') if isinstance(report, dict) else None
+    if type(pid) is not int or pid <= 1:
+        return None
     deadline = time.monotonic() + timeout
-    left = _helpers()
-    while left and time.monotonic() < deadline:
+    while _alive(pid):
+        if time.monotonic() >= deadline:
+            return pid
         time.sleep(0.25)
-        left = _helpers()
-    return left
+    return None
 
 
 def _bundle_state(bundle):
@@ -488,12 +478,14 @@ def _tray_report(path):
         text = path.read_text(encoding='utf-8', errors='replace')
     except OSError:
         return None
-    for line in text.splitlines():
+    for line in reversed(text.splitlines()):
         marker = line.find('ready ')
         if marker < 0:
             continue
         try:
-            return json.loads(line[marker + len('ready '):])
+            report = json.loads(line[marker + len('ready '):])
+            if isinstance(report, dict):
+                return report
         except ValueError:
             continue
     return None
