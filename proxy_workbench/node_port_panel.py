@@ -152,6 +152,8 @@ class Panel:
         handle = secrets.token_hex(32)
         self.review = (handle, args, *binding, time.monotonic() + 60)
         extra = {}
+        if result.get('prepare_next'):
+            extra.update(prepare_next=True, requests=result['requests'])
         if args.named:
             extra.update(named=True, expires_at=result['expires_at'])
         if args.resume and (args.named or args.direct_gets):
@@ -387,6 +389,11 @@ class Panel:
                     raise VpnError('invalid_request')
                 fields.add('encrypt_android_pool')
             named = 'checkpoint' in body or 'resume' in body
+            if 'prepare_next' in body:
+                if (action not in ('preview', 'resume') or body['prepare_next'] is not True
+                        or subscription or add_conf or body.get('serve') != 0):
+                    raise VpnError('invalid_request')
+                fields.add('prepare_next')
             if 'verify_port' in body:
                 if action != 'from_row' or body['verify_port'] is not True:
                     raise VpnError('invalid_request')
@@ -453,6 +460,7 @@ class Panel:
                                        direct_gets=direct_gets, mixed=mixed, resumable=mixed and action == 'subscription_preview',
                                        named=named, checkpoint=body.get('checkpoint'), panel_restore='resume' in body,
                                        restore_completed='resume' in body, panel_row=None, verify_port='verify_port' in body,
+                                       prepare_next='prepare_next' in body,
                                        resume=body.get('resume'), from_check=None,
                                        android_pool=body.get('rows') if android else None,
                                        encrypt_android_pool='encrypt_android_pool' in body,

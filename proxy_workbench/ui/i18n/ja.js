@@ -5420,6 +5420,8 @@
     'workspace.replaceDesk.scheduleStopConfirm': "Webshare プラン {plan} のローカル分析を停止し、スケジュールを削除しますか？ 保存済みキューとリクエスト履歴はそのまま残ります。",
     'workspace.replaceDesk.scheduleQueue': "これらの IP を Webshare プラン {plan} のローカルキューに保存しますか？ 以前の選択は上書きされます。オンライン見積もりと交換には毎回、個別の承認が必要です。\n{addresses}",
     'workspace.replaceDesk.consent': "プラン {plan} の交換を承認済み · {time} UTC",
+    'workspace.nodePort.prepareNext': "このファイルの確認中に次のノードを準備する（メモリ使用量が増えます）",
+    'workspace.nodePort.prepareSummary': "ローカルコアは最大 2 つ、HTTPS の確認は 1 件ずつ",
     'workspace.nodePort.sortTime': "成功した行を合計時間の短い順に先頭に表示",
     'workspace.nodePort.verifyPort': "サービス 1 に HTTPS HEAD をもう一度送信してアプリのポートを確認",
     'workspace.nodePort.portReview': "パスワードを表示する前に、アプリのポート経由で {host} に HTTPS HEAD / をもう一度送信します。2xx 応答が必要です。",

@@ -5420,6 +5420,8 @@
     'workspace.replaceDesk.scheduleStopConfirm': "Zatrzymać lokalne analizy dla planu Webshare {plan} i usunąć harmonogram? Kolejka i historia zgłoszeń pozostaną bez zmian.",
     'workspace.replaceDesk.scheduleQueue': "Zapisać te adresy IP w lokalnej kolejce planu Webshare {plan}? Zastąpi to poprzedni wybór. Każda wycena online i każda wymiana nadal wymaga osobnej zgody.\n{addresses}",
     'workspace.replaceDesk.consent': "Zatwierdzono wymianę w planie {plan} · {time} UTC",
+    'workspace.nodePort.prepareNext': "Przygotuj następny węzeł podczas sprawdzania tego pliku (większe zużycie pamięci)",
+    'workspace.nodePort.prepareSummary': "Do dwóch lokalnych instancji silnika, jedna kontrola HTTPS naraz",
     'workspace.nodePort.sortTime': "Najpierw pokaż poprawne wiersze od najkrótszego łącznego czasu",
     'workspace.nodePort.verifyPort': "Sprawdź port aplikacji dodatkowym żądaniem HTTPS HEAD do usługi 1",
     'workspace.nodePort.portReview': "Przed wyświetleniem hasła wyślij jeszcze jedno żądanie HTTPS HEAD / do {host} przez port aplikacji. Wymagana odpowiedź 2xx.",

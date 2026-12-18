@@ -5420,6 +5420,8 @@
     'workspace.replaceDesk.scheduleStopConfirm': "Webshare {plan} planı için yerel incelemeler durdurulup zamanlama silinsin mi? Kuyruk ve istek geçmişi korunur.",
     'workspace.replaceDesk.scheduleQueue': "Bu IP’ler Webshare {plan} planının yerel kuyruğuna kaydedilsin mi? Önceki seçiminiz değişir. Her çevrimiçi tahmin ve değişim için ayrı onayınız gerekir.\n{addresses}",
     'workspace.replaceDesk.consent': "{plan} planı için değişim onaylandı · {time} UTC",
+    'workspace.nodePort.prepareNext': "Bu dosya denetlenirken sonraki düğümü hazırla (daha fazla bellek kullanır)",
+    'workspace.nodePort.prepareSummary': "En fazla iki yerel çekirdek, tek seferde bir HTTPS denetimi",
     'workspace.nodePort.sortTime': "Önce başarılı satırları toplam süreye göre en kısadan başlayarak göster",
     'workspace.nodePort.verifyPort': "Uygulama bağlantı noktasını doğrulamak için 1. hizmete bir HTTPS HEAD isteği daha gönder",
     'workspace.nodePort.portReview': "Parolayı göstermeden önce uygulama bağlantı noktası üzerinden {host} adresine bir HTTPS HEAD / isteği daha gönder. 2xx yanıtı gerekir.",

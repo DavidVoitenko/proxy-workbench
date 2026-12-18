@@ -48,6 +48,11 @@
   moreFiles.addEventListener('input', reset);
   moreFiles.addEventListener('change', reset);
   const fileField = el('label', '', filesLabel, moreFiles);
+  const prepareNext = el('input'), prepareLabel = el('span');
+  Object.assign(prepareNext, {type:'checkbox', autocomplete:'off'});
+  prepareNext.addEventListener('change', reset);
+  const prepareField = el('label', 'check-label', prepareNext, prepareLabel);
+  const localCheck = () => mode.value === '0' && !moreFiles.value && !tun && !android;
   const additional = () => moreFiles.value ? {add_conf:moreFiles.value.replace(/\n$/, '').split('\n')} : {};
   const targetsHint = el('p', 'hint');
   const multiple = () => target.value.includes(',');
@@ -107,6 +112,7 @@
     if (android) return {...source, ...android, rows:androidRows.value,
       ...(protectedPool() ? {encrypt_android_pool:true} : {})};
     if (tun) return {...source, ...tun, route_ip:address.value, platform:platform.value};
+    if (localCheck() && prepareNext.checked) source.prepare_next = true;
     if (mixed()) return {...source, serve:mixedRow || 0, seconds:Number(seconds.value)};
     return {...source, serve:checkingLists() ? 0 : ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
   }
@@ -230,7 +236,7 @@
   const approval = el('div', '', fileSummary, summary, subscriptionSummary, orderSummary, el('label', 'check-label', consent, agreement),
     extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
-  panel.append(title, intro, targetsHint, form, subscriptions, fileField, filesHint, checkpointFields, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
+  panel.append(title, intro, targetsHint, form, subscriptions, fileField, filesHint, prepareField, checkpointFields, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
     approval, status, choices.group, output);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
@@ -483,6 +489,10 @@
     filesLabel.textContent = text('moreFiles');
     filesHint.hidden = fileField.hidden;
     filesHint.textContent = text(conflict ? 'singleFile' : 'filesHint');
+    prepareField.hidden = !localCheck();
+    prepareNext.disabled = prepareField.hidden || busy || running();
+    if (prepareField.hidden) prepareNext.checked = false;
+    prepareLabel.textContent = text('prepareNext');
     if (!token) fileSummary.replaceChildren();
     fileSummary.hidden = !fileSummary.childElementCount;
     androidOpen.hidden = exporting || !!token || running() || !latest || latest.stale || !canAndroid();
@@ -703,8 +713,8 @@
       if (result.state === 'preview') {
         const wrongPool = android && (result.client !== 'android' || result.encrypted !== protectedPool()
           || result.filename !== (protectedPool() ? 'pool.pwb' : 'pool.txt'));
-        const guarded = android || result.subscription || result.named || result.selection === 'checked_row';
-        if (wrongPool || (guarded && selectedKey !== selectionKey(selection()))
+        const guarded = android || result.subscription || result.named || result.selection === 'checked_row' || selected.prepare_next;
+        if (wrongPool || result.prepare_next !== selected.prepare_next || (guarded && selectedKey !== selectionKey(selection()))
             || (result.subscription && !result.fetch_only && chosen !== selectedKey)) {
           api('/api/node-port', {action:'discard', confirmation:result.confirmation}).catch(() => {});
           current = {state:'error', code:'stale_review'};
@@ -732,6 +742,7 @@
         summary.textContent = [...services, 'Mihomo ' + result.core].join(' · ');
         if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
         if (result.requests && result.selection !== 'first_reachable') summary.textContent += ' · ' + text('requests', {count:result.requests});
+        if (result.prepare_next) summary.textContent += ' · ' + text('prepareSummary');
         if (result.selection === 'checked_row' && !result.subscription)
           summary.textContent += ' · ' + text('listPassed', {row:result.selected_check.row}) + ' · ' +
             text('listPort', {order:result.selected_check.row, seconds:result.seconds});

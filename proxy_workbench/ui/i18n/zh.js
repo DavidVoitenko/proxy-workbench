@@ -5420,6 +5420,8 @@
     'workspace.replaceDesk.scheduleStopConfirm': "是否停止 Webshare 套餐 {plan} 的本地分析并删除计划？已保存的队列和请求历史记录将保留。",
     'workspace.replaceDesk.scheduleQueue': "是否将以下 IP 保存到 Webshare 套餐 {plan} 的本地队列？这将覆盖之前的选择。每次在线估算和更换仍需单独批准。\n{addresses}",
     'workspace.replaceDesk.consent': "已批准套餐 {plan} 的更换请求 · {time} UTC",
+    'workspace.nodePort.prepareNext': "检查此文件时提前准备下一个节点（会占用更多内存）",
+    'workspace.nodePort.prepareSummary': "最多使用两个本地内核，每次执行一项 HTTPS 检查",
     'workspace.nodePort.sortTime': "优先显示通过检查的行，按总耗时从短到长排列",
     'workspace.nodePort.verifyPort': "向服务 1 再发送一次 HTTPS HEAD 请求以检查应用端口",
     'workspace.nodePort.portReview': "显示密码前，通过应用端口向 {host} 再发送一次 HTTPS HEAD / 请求。只有 2xx 响应才能通过。",

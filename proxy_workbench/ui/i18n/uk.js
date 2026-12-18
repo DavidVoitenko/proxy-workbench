@@ -5420,6 +5420,8 @@
     'workspace.replaceDesk.scheduleStopConfirm': "Зупинити локальний відбір для тарифу Webshare {plan} і видалити розклад? Черга й історія запитів збережуться.",
     'workspace.replaceDesk.scheduleQueue': "Зберегти ці IP у локальній черзі для тарифу Webshare {plan}? Попередній вибір буде замінено. Кожну онлайн-оцінку й заміну, як і раніше, потрібно підтвердити окремо.\n{addresses}",
     'workspace.replaceDesk.consent': "Заміну за тарифом {plan} схвалено · {time} UTC",
+    'workspace.nodePort.prepareNext': "Заздалегідь підготувати наступний вузол із цього файлу (потрібно більше пам’яті)",
+    'workspace.nodePort.prepareSummary': "До двох локальних ядер, по одному запиту HTTPS за раз",
     'workspace.nodePort.sortTime': "Спочатку успішні вузли з найменшим сумарним часом",
     'workspace.nodePort.verifyPort': "Перевірити порт застосунку ще одним запитом HTTPS HEAD до сервісу 1",
     'workspace.nodePort.portReview': "Перед показом пароля ще раз надіслати HTTPS HEAD / до {host} через порт застосунку. Потрібна відповідь 2xx.",

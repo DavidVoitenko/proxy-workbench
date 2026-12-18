@@ -243,7 +243,9 @@ blocks profile export. Use a different password for the local port.
    Enter the absolute path and the lower-case hostname of your own HTTPS
    endpoint. Use just the name. The endpoint must accept `HEAD /` on TCP
    port 443 and present a trusted certificate for that name.
-2. Select **Check all nodes**, then **Review nodes**. Review the file path,
+2. Select **Check all nodes**. For one local file you can
+   [prepare the next node early](#prepare-the-next-node-early).
+   Choose **Review nodes**. Review the file path,
    hostname, row numbers, protocols and installed version. Nothing has been
    sent yet. Editing the settings cancels the review. Within one minute,
    confirm ownership and choose **Check all nodes** again.
@@ -516,6 +518,45 @@ attempt, the command exits with code 2 and reports `state` as
 an in-flight request that finished during cancellation. The same partial
 report is available when the core stops or fails to start the next row.
 Check `code` for the cause. A normal batch keeps no checkpoint.
+
+### Prepare the next node early
+
+For one private `.conf` file with several of your own nodes, you can
+overlap the startup of two local Mihomo instances. This uses more memory
+and helps most when starting the core takes a large part of each check.
+With only one row left, Workbench starts a single instance. By default
+it finishes each row before starting the next instance.
+
+In **Gateway → Personal nodes**, choose **Check all nodes** and leave
+**Additional .conf files** empty. Select **Prepare the next node while
+checking this file** before **Review nodes**. Verify the rows, service
+names, request count and the two-core option, then confirm ownership.
+Changing this option requires another review.
+
+In the CLI, include `--prepare-next` in both commands. Check that the
+preview shows `"prepare_next":true`, the intended `target`, `rows` and
+`requests`. Set `APPROVAL` privately to its `confirm` value before running
+the second command.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf \
+  --target status.example.test --prepare-next
+proxy-workbench "$@"
+proxy-workbench "$@" --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+Only local setup overlaps. Each listener uses a separate temporary
+password. Workbench sends one HTTPS request at a time in the reviewed
+row and service order, with the same limit of eight rows and eight
+services. A refusal such as HTTP 429 stops the batch. Cancelling lets
+an in-flight check finish and closes both local listeners. A prepared
+row does not count as checked until it receives a result.
+
+You can use [a named check](#resume-a-named-check-in-desktop) or
+[a CLI continuation](#continue-a-cli-check) and choose either mode when
+reviewing the remaining work. The original expiry still applies. Leave
+the option off for multiple files, subscriptions, opening a port or
+exporting profiles.
 
 ### Combine several private files in the CLI
 
@@ -1527,6 +1568,31 @@ system tunnels, external publishers and public nodes were outside this test.
 The CLI itself never changed system routes.
 
 ## Verification scope
+
+The [early preparation tests](../tests/test_node_prepare165.py) cover
+approval changes, the eight-row and eight-service limits, interrupted
+checks, losing a listener, startup and cleanup errors, and Desktop
+review in loopback Chrome. The native macOS ARM64 test used Mihomo
+1.19.35, eight loopback Trojan/TLS listeners in sing-box 1.14.9 and one
+local HTTPS service with a disposable CA. Each successful run delivered
+eight HEAD requests with HTTP 204. A separate HTTP 429 stopped after one.
+
+Two series of five paired runs timed the confirmed CLI operation,
+including core verification and shutdown. Preview and fixture setup
+were outside the timer. The median fell from 2.31 s (2.06–4.73 s)
+to 1.73 s (1.32–3.63 s). Early preparation was faster in nine pairs.
+The timings depend on local load and service latency. Native checks of
+this option on Linux and Windows are still pending.
+
+To repeat a series on an Apple silicon Mac, set
+`PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to the pinned local archive,
+`PROXY_WORKBENCH_TEST_SING_BOX` to the test executable and
+`PROXY_WORKBENCH_TEST_SING_BOX_SHA256` to its verified digest. Run from
+the checkout with the test dependencies installed.
+
+```sh
+PROXY_WORKBENCH_TEST_NODE_TIMING=1 python -B -m unittest -v tests.test_node_prepare165.Native
+```
 
 The [subscription split profile tests](../tests/test_nodetun158.py) use
 simulated publishers, core and HTTPS checks. They compare CLI and loopback

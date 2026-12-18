@@ -5420,6 +5420,8 @@
     'workspace.replaceDesk.scheduleStopConfirm': "Lokale Auswertung für Webshare-Tarif {plan} stoppen und Zeitplan löschen? Warteschlange und Anfragenverlauf bleiben erhalten.",
     'workspace.replaceDesk.scheduleQueue': "Diese IPs für Webshare-Tarif {plan} in der lokalen Warteschlange speichern? Dies ersetzt die bisherige Auswahl. Jede Online-Schätzung und Ersetzung erfordert weiterhin Ihre Zustimmung.\n{addresses}",
     'workspace.replaceDesk.consent': "Ersetzung für Tarif {plan} genehmigt · {time} UTC",
+    'workspace.nodePort.prepareNext': "Beim Prüfen dieser Datei den nächsten Knoten vorbereiten (höherer Speicherbedarf)",
+    'workspace.nodePort.prepareSummary': "Bis zu zwei lokale Kerne, jeweils eine HTTPS-Prüfung",
     'workspace.nodePort.sortTime': "Erfolgreiche Zeilen zuerst, nach kürzester Gesamtzeit",
     'workspace.nodePort.verifyPort': "Den Anwendungsport mit einer weiteren HTTPS-HEAD-Anfrage an Dienst 1 prüfen",
     'workspace.nodePort.portReview': "Vor der Passwortanzeige eine weitere HTTPS-Anfrage HEAD / über den Anwendungsport an {host} senden. Erforderlich ist 2xx.",
