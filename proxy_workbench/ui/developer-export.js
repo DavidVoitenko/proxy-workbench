@@ -58,6 +58,28 @@
   if (anchor) anchor.after(panel);
   else page.append(panel);
 
+  const preserve = node('input', '', 'omega-merge'), preserveLabel = node('label', 'check-label');
+  const preserveText = node('span'), inputs = node('div', '', 'omega-inputs');
+  const file = node('input', '', 'omega-file'), profileName = node('input', '', 'omega-name');
+  const fileLabel = node('label'), nameLabel = node('label'), fileText = node('span'), nameText = node('span');
+  const preview = button('omega-preview'), clear = button('omega-clear'), merged = button('omega-download');
+  const actions = node('div', 'button-row'), summary = node('p', 'hint', 'omega-summary');
+  summary.setAttribute('role', 'status');
+  preserve.type = 'checkbox';
+  preserveLabel.append(preserve, preserveText);
+  file.type = 'file';
+  file.accept = '.bak';
+  profileName.type = 'text';
+  profileName.value = 'Workbench';
+  profileName.spellcheck = false;
+  preserve.autocomplete = file.autocomplete = profileName.autocomplete = 'off';
+  fileLabel.append(fileText, file);
+  nameLabel.append(nameText, profileName);
+  actions.append(preview, clear);
+  inputs.append(fileLabel, nameLabel, actions, summary, merged);
+  controls.after(preserveLabel);
+  fileHint.after(inputs);
+  let proposal;
   let generation = 0;
   let busy = false;
   const forBrowser = () => ['playwright-mcp', 'browser-use'].includes(tool.select.value);
@@ -79,9 +101,23 @@
     warning.textContent = label('publicWarning');
     fileHint.textContent = (tool.select.value === 'gradle' ? label('gradleFile') + ' ' : '') + label('fileHint');
     undo.textContent = browser ? uiLabel('personal.grantLink') + ' · ' + uiLabel('vpn.domainNote') : label('undo');
+    const merge = omega && preserve.checked;
+    preserveLabel.hidden = !omega;
+    inputs.hidden = !merge;
+    download.hidden = merge;
     if (omega) {
-      fileHint.textContent = label('omegaHint');
-      undo.textContent = label('omegaRestore');
+      preserve.disabled = file.disabled = profileName.disabled = clear.disabled = busy;
+      preserveText.textContent = label('omegaKeep');
+      fileText.textContent = 'ZeroOmega · .bak · ≤ 1 MiB';
+      nameText.textContent = uiLabel('personal.profileName');
+      preview.textContent = uiLabel('grantDesk.preview');
+      preview.disabled = busy || !file.files.length || !profileName.value;
+      clear.textContent = uiLabel('exitTrust.clear');
+      merged.textContent = label('omegaFile');
+      merged.hidden = !proposal;
+      merged.disabled = busy;
+      fileHint.textContent = label(merge ? 'omegaSource' : 'omegaHint');
+      undo.textContent = label(merge ? 'omegaRollback' : 'omegaRestore');
     }
     copy.disabled = busy || omega;
     download.disabled = busy;
@@ -89,6 +125,8 @@
   }
   function reset() {
     ++generation;
+    proposal = undefined;
+    summary.textContent = '';
     busy = false;
     command.textContent = '';
     box.hidden = true;
@@ -119,6 +157,80 @@
     await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), name);
     if (ticket === generation) status.textContent = name + ' · 127.0.0.1:' + plan.port;
   }
+  async function mergeOmega(save) {
+    if (busy || !visible() || tool.select.value !== 'zeroomega' || !preserve.checked) return;
+    const source = file.files[0], name = profileName.value;
+    if (!source || !name || (save && !proposal)) return;
+    const approved = proposal;
+    if (save && !window.confirm(summary.textContent + '\n\n' + label('omegaApprove'))) return;
+    reset();
+    const ticket = generation;
+    busy = true;
+    refresh();
+    try {
+      if (!/\.bak$/i.test(source.name) || !source.size || source.size > 1048576) {
+        status.textContent = label('omegaInvalid');
+        return;
+      }
+      // Send bytes only to the local owner API. Re-read on confirmation so a
+      // changed source cannot silently replace the reviewed settings.
+      const bytes = new Uint8Array(await source.arrayBuffer());
+      if (ticket !== generation || !visible()) return;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      const payload = {name, backup:btoa(binary), action:save ? 'omega-merge-download' : 'omega-merge-plan'};
+      if (save) Object.assign(payload, {confirm:true, revision:approved.revision, suffix:approved.suffix});
+      const result = await api('/api/developer-export', payload);
+      if (ticket !== generation || !visible()) return;
+      if (!save) {
+        const {suffix, preserved, port, sha256, revision} = result;
+        if (!Number.isInteger(port) || port < 1 || port > 65535 ||
+            !Number.isInteger(preserved) || preserved < 0 || preserved >= 256 ||
+            (suffix !== null && (!Number.isInteger(suffix) || suffix < 2 || suffix > preserved + 1)) ||
+            !/^[a-f0-9]{64}$/.test(sha256) || !/^[a-f0-9]{64}$/.test(revision)) throw new Error();
+        const profile = suffix === null ? name : name + ' ' + suffix;
+        proposal = {profile, port, sha256, revision, suffix};
+        summary.textContent = (suffix === null ? '' : label('omegaConflict') + ' ') +
+          uiLabel('devExport.omegaReview', {count:preserved}) + ' ' + profile + ' · HTTP 127.0.0.1:' + port;
+        return;
+      }
+      const filename = 'workbench-zeroomega-merged.bak';
+      if (result.filename !== filename || result.port !== approved.port ||
+          typeof result.content !== 'string' || result.content.length > 1048576) throw new Error();
+      const raw = new TextEncoder().encode(result.content);
+      if (raw.length > 1048576) throw new Error();
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+      if (ticket !== generation || !visible()) return;
+      if (Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') !== approved.sha256) throw new Error();
+      const options = JSON.parse(result.content), profile = options['+' + approved.profile];
+      const proxy = profile?.fallbackProxy;
+      if (options.schemaVersion !== 2 || profile?.profileType !== 'FixedProfile' ||
+          profile.name !== approved.profile || proxy?.scheme !== 'http' ||
+          proxy.host !== '127.0.0.1' || proxy.port !== approved.port) throw new Error();
+      const target = source.name.toLowerCase() === filename ? 'workbench-zeroomega-new.bak' : filename;
+      await saveAsFallback(new Blob([raw], {type:'application/octet-stream'}), target);
+      if (ticket === generation) {
+        file.value = '';
+        profileName.value = 'Workbench';
+        status.textContent = target + ' · ' + approved.profile + ' · 127.0.0.1:' + approved.port;
+      }
+    } catch (error) {
+      if (ticket !== generation) return;
+      const code = error?.code;
+      status.textContent = code === 'revision_changed' ? uiLabel('hostVpn.changed')
+        : code === 'gateway_unavailable' ? label('unavailable')
+        : code === 'invalid_profile_name' ? label('omegaName')
+        : ['invalid_or_unsupported_backup', 'result_too_large'].includes(code) || error?.name === 'NotReadableError'
+          ? label('omegaInvalid') : label('error');
+    } finally {
+      if (ticket === generation) {
+        busy = false;
+        refresh();
+      }
+    }
+  }
   async function prepare(save) {
     if (busy || !visible()) return;
     reset();
@@ -129,7 +241,7 @@
     refresh();
     try {
       if (selected === 'zeroomega') {
-        if (save && route === 'personal') await downloadOmega(ticket);
+        if (save && route === 'personal' && !preserve.checked) await downloadOmega(ticket);
         return;
       }
       const result = await api('/api/developer-export', {tool: selected, gateway: route});
@@ -183,12 +295,23 @@
 
   copy.addEventListener('click', () => prepare(false));
   download.addEventListener('click', () => prepare(true));
-  tool.select.addEventListener('change', reset);
+  function clearBackup() {
+    file.value = '';
+    profileName.value = 'Workbench';
+    reset();
+  }
+  preview.addEventListener('click', () => mergeOmega(false));
+  merged.addEventListener('click', () => mergeOmega(true));
+  clear.addEventListener('click', clearBackup);
+  preserve.addEventListener('change', clearBackup);
+  file.addEventListener('change', reset);
+  profileName.addEventListener('input', reset);
+  tool.select.addEventListener('change', clearBackup);
   gateway.select.addEventListener('change', reset);
-  document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:language', clearBackup);
   function leave() {
     gateway.select.value = 'personal';
-    reset();
+    clearBackup();
   }
   document.addEventListener('pwb:tab', leave);
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });

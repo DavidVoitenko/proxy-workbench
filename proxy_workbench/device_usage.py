@@ -12,7 +12,7 @@ external provider invoices.
 from __future__ import annotations
 
 import argparse
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import math
@@ -21,7 +21,6 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
-import sys
 import time
 
 from . import device_meter, traffic_budget, vpn_grants
@@ -158,24 +157,9 @@ def period_window(stamp: int | float, period: str) -> tuple[int | None, int | No
     return traffic_budget._window(stamp, period)
 
 
-def _check_dir(path: Path, *, private: bool) -> None:
-    info = os.lstat(path)
-    if not stat.S_ISDIR(info.st_mode) or getattr(info, 'st_file_attributes', 0) & _REPARSE:
-        raise VpnError('unsafe_path')
-    if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & (0o077 if private else 0o022)):
-        raise VpnError('unsafe_permissions')
-
-
-def _check_file(path: Path) -> None:
-    try:
-        info = os.lstat(path)
-    except FileNotFoundError:
-        raise VpnError('store_unavailable') from None
-    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
-            or getattr(info, 'st_file_attributes', 0) & _REPARSE):
-        raise VpnError('unsafe_path')
-    if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o077):
-        raise VpnError('unsafe_permissions')
+# The replacement workflow checks an optional ledger before opening it.
+_check_dir = vpn_grants._check_dir
+_check_file = vpn_grants._check_file
 
 
 def _validate_limit(value: object) -> int | None:
@@ -264,48 +248,17 @@ class DeviceUsageStore:
     """Isolated SQLite store for per-device traffic accounting, limits, and renewals."""
 
     def __init__(self, data: Path | str, *, clock=None, read_only: bool = False):
-        if os.name == 'nt' and sys.version_info < (3, 13):
-            raise VpnError('private_storage_unavailable')
         data_path = Path(data).absolute()
         if '..' in data_path.parts or str(data_path).startswith(('//', '\\\\')):
             raise VpnError('unsafe_path')
         self._data = data_path
         self._clock = time.time if clock is None else clock
         self._read_only = read_only
+        self._path = data_path / _DIR / _FILE
         if read_only:
-            root = data_path / _DIR
-            try:
-                _check_dir(data_path, private=False)
-                _check_dir(root, private=True)
-                self._path = root / _FILE
-                _check_file(self._path)
-            except FileNotFoundError:
-                raise VpnError('not_created') from None
-            except VpnError as exc:
-                if exc.code == 'store_unavailable':
-                    raise VpnError('not_created') from None
-                raise
-            except OSError:
-                raise VpnError('store_unavailable') from None
+            _check_file(self._path, missing_dir='not_created', missing_file='not_created')
             return
-        try:
-            data_path.mkdir(mode=0o700, parents=True, exist_ok=True)
-            _check_dir(data_path, private=False)
-            root = data_path / _DIR
-            try:
-                root.mkdir(mode=0o700)
-            except FileExistsError:
-                pass
-            _check_dir(root, private=True)
-            self._path = root / _FILE
-            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
-            try:
-                os.close(os.open(self._path, flags, 0o600))
-            except FileExistsError:
-                pass
-        except OSError:
-            raise VpnError('store_unavailable') from None
-        with self._transaction() as conn:
+        with self._transaction(initialize=True) as conn:
             for statement in _DDL:
                 conn.execute(statement)
             conn.execute(
@@ -324,21 +277,11 @@ class DeviceUsageStore:
     # -- storage & clock -------------------------------------------------
 
     @contextmanager
-    def _transaction(self, *, write: bool = True):
+    def _transaction(self, *, write: bool = True, initialize: bool = False):
         if self._read_only and write:
             raise VpnError('read_only')
-        _check_file(self._path)
-        try:
-            mode = '?mode=ro' if self._read_only else '?mode=rw'
-            conn = sqlite3.connect(
-                self._path.as_uri() + mode,
-                uri=True,
-                timeout=BUSY_TIMEOUT,
-                isolation_level=None,
-            )
-        except sqlite3.Error:
-            raise VpnError('store_unavailable') from None
-        with closing(conn):
+        mode = '?mode=ro' if self._read_only else '?mode=rw'
+        with vpn_grants._connection(self._path, mode, BUSY_TIMEOUT, initialize=initialize) as conn:
             try:
                 conn.row_factory = sqlite3.Row
                 conn.execute('PRAGMA synchronous=FULL')
@@ -1295,7 +1238,6 @@ class DeviceUsageStore:
             reasons.append('grant_' + grant['state'])
 
         win_start, win_end = period_window(now, policy['period'])
-        source_filter = 'guest_lab_telemetry' if policy['limit_source'] == 'guest_lab_telemetry' else 'all'
         measured, guest = self._evaluate_buckets_for_budget(conn, device_id, win_start, win_end, policy['limit_source'])
         bucket = guest if policy['limit_source'] == 'guest_lab_telemetry' else measured
 

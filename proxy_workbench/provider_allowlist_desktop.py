@@ -156,14 +156,17 @@ class _DesktopPlan(allow._HomePlan):
         finally:
             self.waiting = False
 
-    def removal_id(self, ref):
+    def recovery_id(self, ref):
         # A stale confirmation must not settle a later move or another connection.
-        return allow._digest(allow._encode(dict(scope=self.scope, ids=self.ids, pending=self.pending, ref=ref)))
+        return allow._digest(allow._encode(dict(scope=self.scope, ids=self.ids, pending=self.pending or self.addition,
+                                                ref=ref)))
 
     def finish(self, added, final, progress):
         with self.service.lock, self.desk.lock:
             self.check_claim()
             super().finish(added, final, progress)
+            if self.switched_ip:
+                progress.update(owner=added['ip_address'], observed=self.switched_ip, record=str(added['id']))
 
     def before_write(self):
         allow._require(not self.service.closed, 'paused')
@@ -220,15 +223,21 @@ class HomeMaintenance:
                     return self._preview(body['scope'], seconds, verify, stable, resume, retries)
             if action == 'apply' and set(body) == {'action', 'confirm', 'ticket', 'ips', 'maintain'}:
                 return self._apply(body)
+            if action == 'inspect_add' and set(body) == {'action', 'confirm', 'scope', 'addition'}:
+                return self._recover(body)
             if action == 'reconcile':
                 expected = {'action', 'confirm', 'scope', 'removal'}
                 seconds = body.get('interval')
+                if 'after_switch' in body:
+                    expected.add('after_switch')
+                    if type(body['after_switch']) is not str:
+                        raise personal.PersonalError('invalid_request')
                 if retries:
                     expected.update(('retry_reads', 'interval'))
                     if type(seconds) is not int or not 60 <= seconds <= 86400:
                         raise personal.PersonalError('invalid_request')
                 if set(body) == expected:
-                    return self._reconcile(body['scope'], body['removal'], retries, seconds)
+                    return self._recover(body)
             if action in ('revoke', 'pause') and set(body) == {'action', 'confirm', 'scope'}:
                 with self.lock:
                     home = self.active or _DesktopPlan()
@@ -326,9 +335,13 @@ class HomeMaintenance:
                     data['stopping'] = True
                 return data
             try:
-                home.load(inspect_pending=True)
-                if home.pending:
-                    data.update(state='removal_unconfirmed', blocked='sync_already_claimed')
+                home.load(inspect_pending=True, inspect_addition=True)
+                if home.pending or home.addition:
+                    data['blocked'] = 'sync_already_claimed'
+                    if home.pending:
+                        data['state'] = 'removal_unconfirmed'
+                    elif data.get('state') != 'added_no_delete':
+                        data['state'] = 'add_unconfirmed'
                     data.pop('record', None)
                 else:
                     data.update(remaining=home.remaining, record=str(home.ids[-1]))
@@ -339,10 +352,15 @@ class HomeMaintenance:
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     data.update(blocked='rate_limited', wait_seconds=wait)
-                elif home.pending:
+                elif home.pending or home.addition:
                     with self.desk.lock:
-                        data.update(removal=home.removal_id(_connected(self.desk)),
-                                    previous=str(home.ids[-1]), replacement=str(home.pending['id']))
+                        recovery = home.recovery_id(_connected(self.desk))
+                    data['previous'] = str(home.ids[-1])
+                    if home.pending:
+                        data.update(removal=recovery, replacement=str(home.pending['id']),
+                                    switch_prefix=home.switch_prefix())
+                    else:
+                        data.update(addition=recovery)
                 elif data.get('error') == 'rate_limited':
                     data.pop('error')
                     data.pop('wait_seconds', None)
@@ -350,32 +368,50 @@ class HomeMaintenance:
                 data['blocked'] = str(exc)
                 if data['blocked'] == 'move_limit':
                     data.update(remaining=0, record=str(home.ids[-1]))
+            # A different process may have advanced the same local home plan.
+            if 'authorized_here' in data and (data.get('record') != self.last['record']
+                                              or data.get('blocked') not in (None, 'move_limit')):
+                for field in ('authorized_here', 'owner', 'observed'):
+                    data.pop(field, None)
+                if data.get('state') == 'verified':
+                    data.pop('state')
             return data
 
-    def _reconcile(self, scope, removal, retries, interval):
+    def _recover(self, body):
+        addition = body['action'] == 'inspect_add'
+        retries = body.get('retry_reads')
         with self.lock:
             allow._require(not self.closed and not self.previewing and not self.active, 'busy')
             self.draft = self.preview = None
             self.previewing = True
         try:
             home = _DesktopPlan()
-            allow._require(home.scope == scope, 'snapshot_changed')
+            allow._require(home.scope == body['scope'], 'snapshot_changed')
             with allow._watch_lock(home.source.path):
-                home.load(reconcile=True)
+                home.load(reconcile=not addition, recover_add=addition)
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     return dict(error='rate_limited', wait_seconds=wait)
                 with self.desk.lock:
                     ref = _connected(self.desk)
-                    allow._require(removal == home.removal_id(ref), 'state_changed')
+                    recovery = body['addition' if addition else 'removal']
+                    allow._require(recovery == home.recovery_id(ref), 'state_changed')
+                    if 'after_switch' in body:
+                        home.select_network(body['after_switch'])
                     key, home.binding = _credential(self.desk)
                 home.desk, home.retry_reads, home.service = self.desk, retries, self
                 if not retries:
                     # Preserve the synchronous, single-check Desktop action.
-                    progress = dict(scope=scope)
+                    progress = dict(scope=home.scope)
                     try:
                         with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
-                            home.reconcile(allow._Webshare(wire, key, home.doc), progress)
+                            api = allow._Webshare(wire, key, home.doc)
+                            if addition:
+                                _, _, old, added = home.inspect_add(api)
+                                allow._require(home.addition['receipt'], 'add_unproven')
+                                return dict(previous=str(old['id']), replacement=str(added['id']),
+                                            observed=added['ip_address'])
+                            home.reconcile(api, progress)
                     except allow._RateLimited as exc:
                         home.retry_at = math.ceil(allow.time.time() + exc.delay)
                         home.save()
@@ -387,7 +423,7 @@ class HomeMaintenance:
                 # verifies the pinned plan, state, claim and credential.
                 with self.lock:
                     allow._require(not self.closed, 'paused')
-                    return self._start(home, interval, None)
+                    return self._start(home, body['interval'], None)
             return self._status()
         finally:
             with self.lock:

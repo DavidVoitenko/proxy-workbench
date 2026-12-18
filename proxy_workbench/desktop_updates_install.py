@@ -12,6 +12,7 @@ import time
 from . import db, desktop_updates as updates, desktop_updates_macos as mac, desktop_updates_windows as win
 from . import vpn_distribution
 from . import desktop_updates_database as database, desktop_updates_receipt as receipt
+from . import desktop_updates_startup as startup
 from . import update_preflight as check, update_preflight_recovery as recovery
 from . import update_preflight_rehearsal as rehearsal, workspace_transfer as transfer
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
@@ -152,6 +153,8 @@ def _handoff(data, catalog, state, pins, password, stopped):
             check._artifact_digest(app, app_stamp, app_digest)
         receipt_dir = receipt.prepare(data)
         records = data / receipt.DIRECTORY
+        if receipt.pending(data):
+            raise check.Refusal('pending_update')
         previous = receipt.current(records, key=key)
         parent = data.parent.lstat()
         _, unchanged = stack.enter_context(transfer._stopped_source_guard(data))
@@ -300,6 +303,9 @@ def _handoff(data, catalog, state, pins, password, stopped):
                                        baseline=baseline, previous=previous)
             stack.enter_context(pin(path))
             stamps[path] = stamp
+            marker_path, marker_stamp = startup.remember(data, receipt_dir, point, suffix, digest, recheck)
+            stack.enter_context(pin(marker_path))
+            stamps[marker_path] = marker_stamp
             recheck()
             return evidence
 

@@ -321,11 +321,11 @@ def _profile_grants(store, keys):
     The normal store transaction can wait ten seconds even before checking
     the schema. A monitor must release the listener to let revocation proceed.
     """
-    vpn_grants._check_file(store._path)
     marks = ','.join('?' for _ in keys)
     try:
         uri = store._path.as_uri() + '?mode=ro'
-        with closing(sqlite3.connect(uri, uri=True, timeout=0, isolation_level=None)) as conn:
+        with vpn_grants._database(store._path), closing(
+                sqlite3.connect(uri, uri=True, timeout=0, isolation_level=None)) as conn:
             conn.row_factory = sqlite3.Row
             conn.execute('PRAGMA trusted_schema=OFF')
             conn.execute('BEGIN')

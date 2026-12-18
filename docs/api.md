@@ -157,21 +157,27 @@ and `jobs.submit` for that collection. Add `jobs.read` for progress and
  "collect_budget":{"max_items":50000},"budget":{"max_items":100,"max_requests":200}}
 ```
 
-With `check_as_collected`, checks can start after the first committed batch
-within a chunk. Omit it to wait for collection. The run uses its own input
-mode. Leave `no_sources`, `private_find`, `require_robots` and
+With `check_as_collected`, the worker can start checks after committing
+the first 128 lines of a large chunk. Later batches grow as it reads.
+A small `budget.max_items` can fill before later lines arrive. Omit
+`check_as_collected` to select from the entire collection after loading.
+Leave `no_sources`, `private_find`, `require_robots` and
 `prioritize_sources` off. `collect_budget.max_bytes` counts canonical TXT
 bytes after deduplication within each chunk, including a newline per row.
 
 Follow `collect.inputs_done` and `collect.inputs_total` on
 `GET /v1/jobs/{id}?progress=true`. Resume with the original key on
 `POST /v1/jobs/{id}/resume`. A fully committed chunk whose fingerprint
-and local rules still match costs no additional collection bytes. A partial
-chunk starts again against the remaining budget. A rolled-back measurement
-can be retried and both attempts count. A changed input or profile fails
-the job. Canonical files stay under `run-inputs/` in the workspace with
-owner-only access. Keep them for future runs and recovery. No API request
-accepts a local file path.
+and local rules still match costs no additional collection bytes.
+With `check_as_collected`, this also covers committed batches within a
+partial chunk. The worker verifies the file and resumes parsing at the
+next line. Changed local rules or an older checkpoint without a saved
+line boundary cause that partial chunk to restart against the remaining
+budget. The same applies to a partial chunk in sequential mode.
+A rolled-back measurement can be retried and both attempts count. A
+changed input or profile fails the job. Canonical files stay under
+`run-inputs/` in the workspace with owner-only access. Keep them for
+future runs and recovery. No API request accepts a local file path.
 
 ### Read saved private matches
 
@@ -223,14 +229,18 @@ observations, a local denylist file, or a country filter using a GeoIP file.
 
 #### Concurrent latency searches
 
-When several requests with the same API key and filters arrive together,
-`sort=latency` can share one in-progress ranking for a search limit of
-at least 400 candidates. Each request still uses a rate-limit slot and
-its own deadline. It checks the current measurement lifetime, profile,
-network and local policy before returning rows. A changed selection or
-an uncertain version forces a new read. The ordinary conditional GET path
-remains separate. No address list stays in the sharing table after the
-ranking finishes.
+Simultaneous reads of the same collection with the same API key and options
+can share one scan when `max_items` is at least 400. This works in the
+default expiry order and with `sort=latency`, including searches that
+combine `max_latency_ms` and `min_valid_seconds`. The server applies these
+filters within the approved prefix. A fast address beyond `max_items`
+cannot fill a gap left by an expired result.
+
+Each request still uses a rate-limit slot and its own deadline. It checks
+the current measurement lifetime, profile, network and local policy before
+returning rows. A changed selection or an uncertain version forces a new
+read. Conditional GET requests run separately. The server discards the
+shared list when the first read finishes.
 
 Each reader receives its own response. Its `as_of` reflects when that reader
 validated the data. Two concurrent 200 responses can carry the same weak
@@ -315,10 +325,11 @@ To keep reused addresses first while polling a running job, omit `sort`.
 workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true&max_latency_ms=150" | jq .matches
 ```
 
-On current databases with SQLite 3.38 or later, Workbench can skip decoding
-saved results that clearly exceed the limit as it reads each address page.
-Ambiguous measurements still go through the full checks. A future-dated
-observation can prevent an ETag even if its latency exceeds the limit.
+On current databases with SQLite 3.38 or later, Workbench can skip expired
+or clearly slower measurements before sorting the addresses of a large
+queue. This also works without `min_valid_seconds`. Ambiguous measurements
+still go through the full checks. A future-dated observation can prevent
+an ETag even if its latency exceeds the limit.
 
 For a short latency-ranked list from a long job, Workbench scans the
 saved measurements and keeps a limited set of candidates in memory.
@@ -350,7 +361,9 @@ queue limit and the overall `want`. It works with `sort=latency` and
 `max_latency_ms`. It cannot move a future observation into the present.
 
 If an item crosses the requested margin during the read, the server can
-make one more selection in the same database snapshot. No probe runs.
+make one more selection in the same database snapshot. It also does this
+if a result expires during a latency search with no margin. This second
+selection runs no probes and returns no ETag.
 Keep the filter unchanged when reusing an ETag. The tag can expire as
 soon as the first selected item reaches the margin, even without a write.
 For a long poll, pass the same query with the tag and `wait_s`. Check
@@ -496,6 +509,13 @@ fields to work around a refusal.
 
 ### Continue a private search after a short queue
 
+For a paused job, use `POST /v1/jobs/{id}/resume` with `jobs.control` and
+an empty JSON object. The worker keeps the original queue, completed
+observations and costs, including requests already started. Read
+`GET /v1/jobs/{id}?progress=true&matches=true` again to see what still
+qualifies. A short list caused by a latency or lifetime filter alone
+does not authorize more checks.
+
 Start with a confirmed preview as above. Save the original `body` and the
 returned `job_id`. When the job has succeeded, checked the full
 `budget.max_items` queue and still has too few current matches, use the
@@ -534,9 +554,10 @@ submitting the same continuation again.
 
 Progress refers to the new queue. With `read.results.detail`, `matches`
 includes current results from this job and all its predecessors. Each
-request uses one database snapshot, resolves the saved profile once and
-loads the local GeoIP file once if country filtering needs it. By default
-reused matches come first, then new ones, in address order within each group.
+request uses one database snapshot. Each selection resolves the saved
+profile once for all queues and loads the local GeoIP file once if country
+filtering needs it. By default, reused matches come first, then new ones,
+in address order within each group.
 Each queue keeps its approved goal and the combined list is capped at
 the original `want`. Results that expire during selection drop out of the
 list and its counts. Request `matches` again to refresh a short list.

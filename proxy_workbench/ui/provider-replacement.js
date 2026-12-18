@@ -343,20 +343,55 @@
     }));
   }
 
-  function recover(body, run, request, read, render) {
+  function recoveryError(code, fallback) {
+    switch (code) {
+      case 'vault_unavailable': case 'provider_denied': return 'account';
+      case 'plan_conflict': return 'checkPlan';
+      case 'sync_required': case 'account_unavailable': return 'recoverSync';
+      case 'account_changed': return 'reason.account_changed';
+      case 'provider_rate': case 'check_cooldown': return 'pause';
+      case 'offer_conflict': case 'queue_conflict': case 'queue_out_of_order':
+      case 'revision_conflict': case 'submission_conflict': return 'offerChanged';
+      case 'job_ambiguous': case 'job_not_found': case 'job_list_incomplete': return 'lookupMissing';
+      case 'preview_pending': case 'preview_timeout': case 'provider_unavailable': return 'batchPending';
+      case 'preview_conflict': case 'preview_mismatch': return 'estimateMismatch';
+      case 'cost_unconfirmed': case 'included_quota_unverified': case 'provider_limit':
+      case 'provider_failure_unconfirmed': return 'queueTerms';
+      case 'submission_mismatch': case 'replacement_unverified': case 'queue_plan_changed':
+      case 'inventory_conflict': case 'original_present': case 'incomplete_inventory': return 'recoverMismatch';
+      default: return fallback;
+    }
+  }
+
+  function recover(body, run, request, read, render, context) {
     const {code, plan_id:plan, queue_key} = request;
+    const estimate = request.action === 'queue-recover-preview';
     const reopen = queue_key ? 'queueReopen' : 'failed';
     const id = input('text'), message = node('p', 'hint');
     id.inputMode = 'numeric';
     message.setAttribute('role', 'status');
-    const verify = button('recoverCheck', () => {
+    let offer;
+    function clearOffer() {
+      offer = null;
+      message.textContent = '';
+    }
+    const verify = button(estimate ? 'estimateVerify' : 'recoverCheck', () => {
       const job = id.value;
       if (!verify.isConnected || !body.contains(verify) || !validWebshareId(job) ||
-          !confirm(label('recoverConfirm', {code, plan, job}))) return;
-      message.textContent = '';
+          !confirm(label(estimate ? 'estimateConfirm' : 'recoverConfirm', {...context, code, plan, job}))) return;
+      const payload = {...request, job_id:job, confirm:true, ...(offer ? {offer} : {})};
+      clearOffer();
       run(async () => {
         try {
-          const result = await queueRequest({...request, job_id:job, confirm:true});
+          const result = await queueRequest(payload);
+          if (estimate) {
+            if (result.dry_run !== true || result.provider_changes !== 0 || result.item !== request.item ||
+                !['validated', 'failed'].includes(result.state)) return {failure:reopen};
+            const current = await read();
+            const saved = current.report;
+            return saved.queue_key === queue_key && saved.next_item === request.item &&
+              saved.revision === request.revision && saved.preview_state === result.state ? current : {failure:reopen};
+          }
           if (!result.provider_confirmed || result.code !== code) return {failure:reopen};
           const current = await read();
           const saved = queue_key ? current.report.queue_key === queue_key &&
@@ -364,18 +399,15 @@
             current.rows.some(row => row.code === code && row.webshare_state === 'completed');
           return saved ? current : {failure:reopen};
         } catch (error) {
-          switch (error?.code) {
-            case 'sync_required': case 'account_unavailable': return {failure:queue_key ? 'recoverSync' : 'matchSync'};
-            case 'account_changed': return {failure:'reason.account_changed'};
-            case 'provider_rate': return {failure:'pause'};
-            case 'submission_mismatch': case 'replacement_unverified': case 'queue_plan_changed':
-            case 'inventory_conflict': case 'original_present': case 'incomplete_inventory':
-              return {failure:'recoverMismatch'};
-            default: return {failure:reopen};
-          }
+          const failure = recoveryError(error?.code, reopen);
+          return {failure:!queue_key && failure === 'recoverSync' ? 'matchSync' : failure};
         }
       }, result => {
         if (result.failure) {
+          if (payload.offer) {
+            id.value = '';
+            verify.disabled = true;
+          }
           message.textContent = label(result.failure);
           return;
         }
@@ -384,8 +416,41 @@
       });
     });
     verify.disabled = true;
-    id.addEventListener('input', () => { verify.disabled = !validWebshareId(id.value); });
-    body.append(hint('recoverHint'), field(label('recoverId'), id), verify, message);
+    id.addEventListener('input', () => {
+      clearOffer();
+      verify.disabled = !validWebshareId(id.value);
+    });
+    if (!estimate) body.append(hint('recoverHint'));
+    if (queue_key) {
+      const find = button('lookupJob', () => {
+        if (!find.isConnected || !body.contains(find) ||
+            !confirm(label(estimate ? 'lookupEstimate' : 'lookupSubmission', {...context, code, plan}))) return;
+        clearOffer();
+        id.value = '';
+        verify.disabled = true;
+        run(async () => {
+          try {
+            return await queueRequest({...request, confirm:true,
+              action:estimate ? 'queue-find-preview' : 'queue-find-submission'});
+          } catch (error) {
+            return {failure:recoveryError(error?.code, 'lookupMissing')};
+          }
+        }, result => {
+          if (result.failure || result.state !== 'suggested' || result.provider_changes !== 0 ||
+              typeof result.job_id !== 'string' || !validWebshareId(result.job_id) ||
+              !Number.isFinite(result.offer?.created_at) || !/^[a-f0-9]{64}$/.test(result.offer?.proof)) {
+            message.textContent = label(result.failure || 'lookupMissing');
+            return;
+          }
+          offer = result.offer;
+          id.value = result.job_id;
+          verify.disabled = false;
+          message.textContent = label('lookupFound', {job:id.value, time:utc(offer.created_at)});
+        });
+      });
+      body.append(find);
+    }
+    body.append(field(label(estimate ? 'estimateId' : 'recoverId'), id), message, verify);
   }
 
   function queuePanel(area, status, run) {
@@ -401,7 +466,19 @@
           return done ? result : await read();
         } catch (error) {
           const key = errorKey(error?.code, request?.action === 'queue-estimate');
-          return {failure:key === 'failed' ? 'queueReopen' : key};
+          const failure = key === 'failed' ? 'queueReopen' : key;
+          if (request && !done) {
+            try {
+              const current = await read();
+              if (!request.queue_key || current.report.queue_key === request.queue_key) {
+                return {...current, warning:request.action === 'queue-poll-preview'
+                  ? recoveryError(error?.code, failure) : failure};
+              }
+            } catch {
+              return {failure:'queueReopen'};
+            }
+          }
+          return {failure};
         }
       }, result => result.failure ? body.append(hint(result.failure)) : (done || render)(result));
     }
@@ -417,10 +494,11 @@
       send(request, null);
     }
 
-    function render({report, rows}, recovered) {
+    function render({report, rows, warning}, recovered) {
       if (report.state === 'empty') return body.append(hint('queueEmpty'));
-      const {history, positions, plan_id:plan, next_item:item, queue_key, revision} = report;
-      const total = positions.length, step = history.length + 1;
+      const {history, positions, plan_id:plan, queue_key, revision, preview_state:estimate} = report;
+      const item = report.blocked_item ?? report.next_item;
+      const total = positions.length, step = history.length + (report.state === 'stopped' ? 0 : 1);
       const done = history.filter(job => job.state === 'completed').length;
       const list = node('ol');
       for (const [index, position] of positions.entries()) {
@@ -428,30 +506,52 @@
         list.append(node('li', 'mono', rows[position]?.proxy || '—', job ? ' · ' + job.code + ' · ' + job.state : ''));
       }
       body.append(node('h4', '', label('queueProgress', {plan, done, total})), list);
+      if (warning && !(warning === 'unknown' && (estimate || report.state === 'preview_unknown')) &&
+          !(warning === 'batchPending' && estimate === 'validating')) {
+        body.append(hint(warning));
+        if (warning === 'unknown') return body.append(hint('queueReopen'));
+      }
       if (recovered) return body.append(node('p', 'hint', label('recoverSaved', {code:recovered})));
       if (report.state === 'completed') return body.append(hint('queueDone'));
-      if (report.state === 'preview_unknown') return body.append(hint('unknown'));
+      const proxy = rows[positions[step - 1]]?.proxy;
+      const context = {proxy:proxy || '—', plan, step, total, revision};
+      if (report.started_at) {
+        context.time = utc(report.started_at);
+        body.append(node('p', 'hint', label('lookupTime', context)));
+      }
       if (report.state === 'stopped') {
         const job = history.at(-1);
         jobActions(body, job.state, job.code, load);
         if (job.state === 'unknown') {
-          recover(body, run, {action:'webshare-recover', code:job.code, plan_id:plan, queue_key}, read, render);
+          if (report.blocked_reason) return body.append(hint(recoveryError(report.blocked_reason, 'recoverMismatch')));
+          recover(body, run, {action:'webshare-recover', code:job.code, plan_id:plan, queue_key}, read, render, context);
         }
         return;
       }
-      const proxy = rows[positions[step - 1]]?.proxy;
-      if (report.state !== 'ready' || !proxy || !item) return body.append(hint('stale'));
-      const context = {proxy, plan, step, total, revision};
       const next = {queue_key, item, confirm:true, dry_run:true};
       const heading = node('h4', '', label('queueNext', context));
-      body.append(heading, button('queueEstimate', () => {
-        if (!confirm(label('approve', context))) return;
-        send({...next, action:'queue-estimate'}, estimate => {
-          body.append(heading, node('p', 'hint', label(estimate.state === 'validated' ? 'validated' : 'declined', context)));
-          if (estimate.state === 'validated') body.append(button('queuePrepare', () =>
-            send({...next, action:'queue-prepare'}, prepare)));
-        });
-      }));
+      if (report.state === 'preview_unknown') {
+        body.append(heading, hint('unknown'));
+        if (estimate !== 'unknown' || !proxy || !item) return body.append(hint('estimateMismatch'));
+        return recover(body, run, {...next, action:'queue-recover-preview', plan_id:plan, revision}, read, render, context);
+      }
+      if (report.state !== 'ready' || !proxy || !item) return body.append(hint('stale'));
+      body.append(heading);
+      if (estimate === 'validating') {
+        body.append(hint('batchPending'), button('estimateVerify', () => {
+          if (!body.contains(heading) || !confirm(label('estimateConfirm', {...context, job:report.job_id}))) return;
+          load({...next, action:'queue-poll-preview', job_id:report.job_id, plan_id:plan, revision});
+        }));
+      } else if (estimate === 'validated' || estimate === 'failed') {
+        body.append(node('p', 'hint', label(estimate === 'validated' ? 'validated' : 'declined', context)));
+        if (estimate === 'validated') body.append(button('queuePrepare', () => {
+          if (body.contains(heading)) send({...next, action:'queue-prepare'}, prepare);
+        }));
+      } else {
+        body.append(button('queueEstimate', () => {
+          if (body.contains(heading) && confirm(label('approve', context))) load({...next, action:'queue-estimate'});
+        }));
+      }
 
       function prepare(result) {
         if (result.state !== 'confirmation_required' || result.item !== item || result.step_revision !== revision ||

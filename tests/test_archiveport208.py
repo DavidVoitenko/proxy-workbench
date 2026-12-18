@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -68,7 +69,10 @@ class RestartTests(unittest.TestCase):
             self.assertEqual(__main__.main(args), status, out.getvalue())
         self.assertNotIn('Sensitive', out.getvalue())
         self.assertNotIn(str(self.home), out.getvalue())
-        return [json.loads(line) for line in out.getvalue().splitlines()]
+        records = [json.loads(line) for line in out.getvalue().splitlines()]
+        if status == 2:
+            self.assertEqual(records, [{'result': 'local_state_error'}])
+        return records
 
     def git(self, *args):
         env = {k: os.environ[k] for k in ('PATH', 'SystemRoot') if k in os.environ}
@@ -82,6 +86,45 @@ class RestartTests(unittest.TestCase):
         self.assertEqual(end['result'], 'local_expired')
         self.until += 300
         return first['commit']
+
+    def test_pulse_during_manager_save_and_external_replacement(self):
+        lease = self.manager._archive_leases[self.ids[0]]
+        checking, done = threading.Event(), threading.Event()
+        write = group_ports.desktop._write_json
+        check = self.manager._check_config
+
+        def pulse():
+            try:
+                lease._pulse()
+            finally:
+                checking.set()
+                done.set()
+
+        def checking_config():
+            checking.set()
+            check()
+
+        def write_and_pulse(path, payload):
+            write(path, payload)
+            # The manager still holds the storage lock and hasn't recorded
+            # the new stamp. Run the first port's heartbeat in that window.
+            with patch.object(self.manager, '_check_config', checking_config):
+                lease.listener.loop.call_soon_threadsafe(pulse)
+                self.assertTrue(checking.wait(5))
+
+        with patch.object(group_ports.desktop, '_write_json', write_and_pulse):
+            self.manager.action(dict(action='save', name='Third', port=free_port()))
+        self.assertTrue(done.wait(5))
+        preview, = self.cli()
+        self.assertEqual(preview['result'], 'local_repo_preview')
+
+        # A same-byte replacement outside the manager must still revoke the lease.
+        write(self.manager.path, json.loads(self.manager.path.read_bytes()))
+        done.clear()
+        lease.listener.loop.call_soon_threadsafe(pulse)
+        self.assertTrue(done.wait(5))
+        self.assertIsNone(lease.fd)
+        self.cli(status=2)
 
     def test_expiry_restart_interrupt_and_new_deadline_preserve_history(self):
         first = self.create()
@@ -147,6 +190,34 @@ class RestartTests(unittest.TestCase):
             self.cli(status=2)
             self.cli(approved, status=2)
         self.assertEqual((git / 'refs/heads/main').read_text().strip(), tip)
+
+    def test_partial_git_update_cannot_be_approved_on_restart(self):
+        git = export_events_repo._git
+
+        def receipts():
+            return {p: p.read_bytes() for p in self.data.glob('export-local-repo-*.json')}
+
+        for operation in ('update-ref', 'read-tree'):
+            with self.subTest(operation=operation):
+                self.target = self.home / operation
+                first = self.create()
+                approved, = self.cli()
+                original = receipts()
+
+                def fail(folder, *args, **kwargs):
+                    if folder == self.target and operation in args:
+                        raise OSError('Sensitive')
+                    return git(folder, *args, **kwargs)
+
+                with patch.object(export_events_repo, '_git', fail):
+                    self.cli(approved, status=2)
+                # Failure can leave loose objects or an advanced branch. Keep
+                # the last confirmed receipt and refuse either partial state.
+                self.assertEqual(receipts(), original)
+                self.assertEqual(self.git('rev-parse', 'HEAD' if operation == 'update-ref' else 'HEAD^'), first)
+                with patch.object(subprocess, 'run', side_effect=AssertionError):
+                    self.cli(status=2)
+                    self.cli(approved, status=2)
 
     def test_second_listener_lost_before_branch_update(self):
         tip = self.create()

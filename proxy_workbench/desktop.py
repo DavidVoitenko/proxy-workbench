@@ -3764,7 +3764,11 @@ def main(argv=None):
         deferred = host.defer_to_interface()
         if deferred >= 0:
             return deferred
-        host.announce_migration()
+        # A first launch after handoff must see the exact stopped workspace.
+        # The common GUI entry checks it before starting any workspace services.
+        from . import desktop_updates_receipt
+        if not desktop_updates_receipt.pending(layout.data):
+            host.announce_migration()
         host.start_platform()
         passed = host.gui_arguments()
         with host.gui_handle():

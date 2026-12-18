@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import re
 import time
 
 from . import local_network, personal_check_ipv6, personal_history as history, personal_profiles
@@ -192,22 +193,31 @@ def report(connections, items, body):
                 counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)
 
 
+def ipv6_history_profile(spec):
+    """Entries have already passed saved-profile validation, including any domain pin."""
+    if 'ipv6_pin' in spec:
+        return True
+    parsed, host, _ = _parse_source_url(spec['target'])
+    if parsed.scheme != 'https' or ':' not in host:
+        return False
+    try:
+        personal_check_ipv6.public_address(host, 6)
+    except ValueError:
+        return False
+    return True
+
+
 def _ipv6_profile(entries, code):
-    matches = [entry for entry in entries if entry['id'].startswith(code)]
+    # Session and file copies of the same rules share one history identity.
+    matches = {entry['id']: entry['spec'] for entry in entries if entry['id'].startswith(code)}
     if not matches:
         raise PersonalError('profile_not_found')
     if len(matches) != 1:
         raise PersonalError('ambiguous_profile')
-    spec = matches[0]['spec']
-    if 'ipv6_pin' not in spec:
-        parsed, host, _ = _parse_source_url(spec['target'])
-        if parsed.scheme != 'https':
-            raise PersonalError('invalid_target')
-        try:
-            personal_check_ipv6.public_address(host, 6)
-        except ValueError:
-            raise PersonalError('invalid_target') from None
-    return matches[0]['id']
+    key, spec = next(iter(matches.items()))
+    if not ipv6_history_profile(spec):
+        raise PersonalError('invalid_target')
+    return key
 
 
 def _history_side(summary, key, since, now):
@@ -220,7 +230,7 @@ def _history_side(summary, key, since, now):
     return side
 
 
-def site_exit_report(connections, items, site_code, echo_code, window, require):
+def site_exit_report(connections, items, site_code, echo_code, window, require, *, position_key='file_row'):
     """Compare the latest observations for one access revision, without assuming a shared route."""
     entries = personal_profiles.entries(connections)
     target = _ipv6_profile(entries, site_code)
@@ -258,10 +268,36 @@ def site_exit_report(connections, items, site_code, echo_code, window, require):
             counts[flag] += 1
         if require in flags:
             cut = summary['trimmed_at']
-            rows.append(dict(file_row=position, site=site, echo=peer, gap_s=gap, matches=flags[1:],
-                             truncated=cut is not None and cut >= since))
+            rows.append({position_key: position, 'site': site, 'echo': peer, 'gap_s': gap,
+                         'matches': flags[1:], 'truncated': cut is not None and cut >= since})
     return dict(as_of=now, window=window, require=require, same_profile=target == echo,
                 max_gap_s=_MAX_GAP, counts=counts, rows=rows)
+
+
+def desktop_history(desk, body):
+    """Bind the displayed selection to full profile IDs and current access revisions."""
+    from .file_vault import VaultError
+
+    fields = {'ids', 'expected_accesses', 'site_profile', 'echo_profile', 'window', 'require'}
+    if (set(body) != fields or type(body['window']) is not str or body['window'] not in _WINDOWS
+            or body['require'] not in HISTORY_FILTERS
+            or any(type(body[key]) is not str or not re.fullmatch('[a-f0-9]{24}', body[key])
+                   for key in ('site_profile', 'echo_profile'))):
+        raise PersonalError('invalid_request')
+    try:
+        items = desk._selected(body)
+        report = site_exit_report(desk._db, items, body['site_profile'], body['echo_profile'],
+                                  body['window'], body['require'], position_key='position')
+        # A profile can live in the file even when every selected access is in memory.
+        if desk._file is not None:
+            desk._file.require_current(desk._file.unlock_id)
+        return report
+    except VaultError:
+        raise PersonalError('vault_changed') from None
+    except PersonalError as exc:
+        if exc.code in ('profile_not_found', 'invalid_target', 'invalid_selection'):
+            raise PersonalError('ipv6_history_changed') from None
+        raise
 
 
 def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None, binding=None,

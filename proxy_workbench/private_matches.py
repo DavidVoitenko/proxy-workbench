@@ -136,6 +136,11 @@ def _shortlist(conn, queue, bindings, valid_after, poll_at, maximum):
             kept += 1
             if kept == 4:
                 return None
+    # Keep the actual observation clock separate from the TTL margin.
+    # A future-dated slow row can still invalidate a conditional response.
+    if maximum is not None and kept < fresh:
+        lookup += _KEEP_POSSIBLY_FAST
+        key += (maximum, int(valid_after if poll_at is None else poll_at) - 1)
     if fresh < 6:
         # Ordinary expired payloads can be discarded entirely in SQLite.
         return lookup, '', (*key, *bindings)
@@ -569,7 +574,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
             return current and not fastest and count >= limit
 
         prefilter = None
-        if current and min_valid_seconds and not fastest and sqlite3.sqlite_version_info >= (3, 38):
+        if current and not fastest and sqlite3.sqlite_version_info >= (3, 38):
             prefilter = (valid_after, now if poll is not None else None, max_latency_ms)
         rows = _member_rows(wb.conn, queue, condition, params, limit, filled, prefilter, countries, geo)
         for selected, window in _windows(wb.conn, queue, geo, valid_after, filled, rows, current,

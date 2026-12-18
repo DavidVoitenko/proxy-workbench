@@ -159,7 +159,7 @@ class BatchDesktop(unittest.TestCase):
         self.fill([saved._OK] * 3, offsets=[0, 61, 122])
         compare.click()
         expect(detail).to_contain_text('Fewer than three distinct proxy hosts')
-        expect(detail.locator('details')).to_have_count(3)
+        expect(detail.locator('details[data-batch-window]')).to_have_count(3)
         dialog.locator('[data-reason="http_5xx"]').click()
         expect(detail).to_be_hidden()
         expect(detail).to_be_empty()

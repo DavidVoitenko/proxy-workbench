@@ -4,12 +4,13 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import re
 import sys
 import uuid
 
-from . import branding, region_report
+from . import branding, browser_check, region_report
 from .redirect_compare import write_new_file
-from .redirect_report import InputError
+from .redirect_report import InputError, REDIRECT_STATUSES
 
 
 def _entry(url, status, target=''):
@@ -64,6 +65,62 @@ def _entries(number, observation, resources):
     # No terminal request can be inferred from that or from a timeout.
 
 
+def _document(namespace, entries):
+    return {'log': {
+        'version': '1.2',
+        'creator': {'name': branding.PRODUCT_NAME, 'version': branding.PRODUCT_VERSION},
+        '_workbenchAliasSet': namespace,
+        'comment': 'Saved main-document HTTP responses only. URLs and start dates are placeholders. '
+                   'Request methods, HTTP versions, sizes and timings are unknown. '
+                   'Zero durations are placeholders. No headers, cookies or bodies included.',
+        'entries': entries,
+    }}
+
+
+def check_layout(document):
+    """Rebuild the export using only numbered aliases and HTTP codes."""
+    log = document['log']
+    namespace = log['_workbenchAliasSet']
+    rows = log['entries']
+    if (not re.fullmatch('[a-f0-9]{32}', namespace) or type(rows) is not list
+            or len(rows) > region_report.MAX_COUNTRIES * (browser_check.MAX_REDIRECTS + 2)):
+        raise ValueError
+    expected = []
+    country = 0
+    target = ''
+    for row in rows:
+        url = row['request']['url']
+        if url == f'https://trace.invalid/c{country + 1}/start':
+            country += 1
+            visits = Counter()
+            hops = 0
+        elif not country or not target or url != target:
+            raise ValueError
+        status = row['response']['status']
+        target = row['response']['redirectURL']
+        if type(status) is not int or not 100 <= status <= 599 or type(target) is not str:
+            raise ValueError
+        if status in REDIRECT_STATUSES:
+            hops += 1
+            if hops > browser_check.MAX_REDIRECTS + 1:
+                raise ValueError
+        if target:
+            match = re.fullmatch(rf'https://trace\.invalid/c{country}/r([1-9][0-9]{{0,2}})-([1-9])', target)
+            if not match or status not in REDIRECT_STATUSES:
+                raise ValueError
+            alias, visit = match.groups()
+            visits[alias] += 1
+            if (int(visit) != visits[alias]
+                    or int(alias) > 2 * region_report.MAX_COUNTRIES * (browser_check.MAX_REDIRECTS + 1)):
+                raise ValueError
+        expected.append(_entry(url, status, target))
+    if (not region_report.MIN_COUNTRIES <= country <= region_report.MAX_COUNTRIES
+            or json.dumps(document, sort_keys=True, allow_nan=False)
+            != json.dumps(_document(namespace, expected), sort_keys=True)):
+        raise ValueError
+    return country
+
+
 def build_hars(reports):
     """Use one alias namespace per export, shared by both sides of a pair."""
     try:
@@ -84,15 +141,7 @@ def build_hars(reports):
     for index in range(len(reports)):
         entries = [entry for number, country in enumerate(countries, 1)
                    for entry in _entries(number, country['history'][index], resources)]
-        documents.append({'log': {
-            'version': '1.2',
-            'creator': {'name': branding.PRODUCT_NAME, 'version': branding.PRODUCT_VERSION},
-            '_workbenchAliasSet': namespace,
-            'comment': 'Saved main-document HTTP responses only. URLs and start dates are placeholders. '
-                       'Request methods, HTTP versions, sizes and timings are unknown. '
-                       'Zero durations are placeholders. No headers, cookies or bodies included.',
-            'entries': entries,
-        }})
+        documents.append(_document(namespace, entries))
     return documents
 
 

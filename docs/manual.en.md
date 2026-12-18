@@ -147,6 +147,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **Source checkout.** For an offline Windows x64 computer, a maintainer can [prepare a ZIP with embedded Python](windows-embedded.md). For an antivirus warning, stop and [check the download](download-warnings.md). Keep your security software enabled.
 
+**After 3.2.0, from source.** If the [first launch after an update](update-preflight.md#first-launch-after-an-interrupted-installation) stops, keep the installation folder and [compare the data with your encrypted backup](update-preflight.md#compare-data-after-an-interrupted-update). A [partially installed Windows portable kit](portable.md#after-an-interrupted-windows-install) stays closed until recovery. The [12-file checklist](signing.md#release-320) also covers the checksum file for 3.2.0.
+
 <a id="check"></a>
 
 ## First check
@@ -187,7 +189,7 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **Source checkout.** In **My proxies**, [check a site and an IPv6 exit](personal-history.md#check-a-site-and-a-separate-ipv6-echo) for up to 20 selected rows. Confirm both destinations. A successful echo does not prove that the site responded. For [certificate errors](error-messages.md), verify the name, clock and trust chain before retrying.
 
-**Source checkout.** For [saved results](api.md#read-saved-private-matches), use `quick-find --cached-only` with `--sort latency --max-latency-ms 150`. The matching API options are `sort=latency` and `max_latency_ms=150`. The limit excludes unknown timings. No new checks run. [Concurrent latency searches](api.md#concurrent-latency-searches) with the same key and options can share a ranking in progress. Every request still counts toward your quota. The API rechecks access before returning addresses.
+**Source checkout.** For [saved results](api.md#read-saved-private-matches), use `quick-find --cached-only` with `--sort latency --max-latency-ms 150`. The matching API options are `sort=latency` and `max_latency_ms=150`. The limit excludes unknown timings. No new checks run. [Concurrent searches](api.md#concurrent-latency-searches) with the same key and options can share a scan in either order when `max_items` is at least 400. Every request still counts toward your quota. The API rechecks access before returning addresses.
 
 **Source checkout.** In [Desktop collection search](quick-find.md#только-готовые-проверки), choose **Use saved checks only, fastest first** to see fresh matches without a background worker. Before copying or saving, Workbench reads the selection again. A change requires a second review. Set **Remaining validity, more than (seconds)** to 120 to keep addresses with over two minutes left. The panel removes rows locally as they expire. Request the list again to find replacements.
 
@@ -351,6 +353,10 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 **Source checkout.** When [resuming a check](run-stream-recovery.md#очередь-cli-и-повторный-запуск-pipeline), keep the same inputs to skip completed sources. To [move one Webshare IP authorization](provider-allowlist.md#schedule-one-approved-move), review the snapshot and approve the exact address.
 
 **Source checkout.** Review [interruptions and recovery](target-health.md#follow-one-address-through-earlier-jobs) with `service-evidence --data ./data --item 1 --recovery`. Select the row you want. Results for one path alone cannot confirm a service outage.
+
+**After 3.2.0, from source.** Select your rows in **My proxies** and open [IPv6 site and exit history](personal-history.md#compare-saved-site-and-exit-checks). Choose a site, an optional echo profile and a window of 24 hours or seven days. A missing measurement is different from a failed check. Two profiles measured within an hour can match without sharing a route.
+
+In [provider schedules](provider-adapters.md#retry-failed-accounts), retry failed reads while the session is open. If a Webshare reply is missing, [review the queue](provider-replacement.md#recover-a-lost-reply-in-desktop) before requesting another replacement. After a network change, [check the existing move](provider-allowlist.md#verify-after-a-home-network-switch) before editing access. To retrieve a completed [named node report](personal-nodes.md#resume-a-named-cli-check), use `node-port --resume NAME` with the original options. A subscription still needs approval to check that its contents match.
 
 <a id="gateway"></a>
 
@@ -546,6 +552,10 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **Source checkout.** You can [let a phone stop and restart one device port](phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
+**After 3.2.0, from source.** To add several [DIRECT domain pairs](country-routes.ru.md), enter your own domains separated by commas in **Your domain without www**. Review every proposed address. Sites reached directly can see your IP. Before exporting, check [changed trust decisions](vpn-policy.md#understand-a-change-on-replay). If another app changes the [system proxy](system-proxy.md), resolve the conflict and review the recovery plan again.
+
+On [Android](personal-vpn-android.md#mobile-proxy-over-usb), wait up to ten seconds for mobile network confirmation. Losing that network ends the USB session. If a [profile download](device-invite.md) is interrupted, return to the original tab and use **Retry the same file** once within 30 seconds of starting the download, before activation expires.
+
 <a id="api"></a>
 
 ## Read the local API
@@ -693,6 +703,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **Source checkout.** To [monitor one page you control with Crawl4AI](change-monitor.md#crawl4ai), confirm the host and ownership marker. The private gateway retrieves the page. A local container processes the verified response without network access.
 
+**After 3.2.0, from source.** When [checking staged TXT files](api.md#check-a-large-local-list) with `check_as_collected`, resuming the job verifies the file again and skips the saved prefix without charging its bytes twice. Keep filters unchanged when [paging through stable results](api-results-performance.md). In Python, [acknowledge a result](watch-jobs.md#acknowledge-processed-updates-in-python) by returning `True` from the asynchronous handler after saving the result. If the process stops between saving and recording the acknowledgment, the same result can arrive again.
+
 <a id="export"></a>
 
 ## Export results
@@ -805,6 +817,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **Source checkout.** To [export your own MTProto settings](telegram-profile.md#export-your-own-mtproto-addresses), start with `telegram-profile --mtproto FILE`. Confirm the selected rows before saving. The HTML and QR codes contain unencrypted secrets. No Telegram connection is tested.
 
+**After 3.2.0, from source.** Under **Results**, open **Regional redirect review (HAR)** and select [**Compare two Workbench HARs**](redirect-report.md#compare-two-workbench-hars-in-desktop). Compare two matching recordings, then [inspect timing and failures](redirect-report.md#finding-slowdowns-and-failures). For a [ZeroOmega backup](omega-profile.md#download-from-desktop), keep the original file and check the new profile and port before restoring the copy.
+
 <a id="faq"></a>
 
 ## Frequently asked questions
@@ -884,6 +898,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 **Source checkout.** After a full Webshare sync, [review one suggested replacement](provider-replacement.md#find-a-single-webshare-change) and check it before acceptance. For SSH, [check HTTPS on the confirmed service](ssh-port.md#checking-https-with-my-proxies) through the running port.
 
 **Source checkout.** Open [Recent errors](error-messages.md) to copy one translated report. In **Results**, [Explain check](check-explanation.md) uses saved evidence without repeating a request. Close the details with Esc to open another result. To verify a local desktop update before installation, use [update-preflight](update-preflight.md) with a trusted publisher key.
+
+**After 3.2.0, from source.** Under **Results → Local check failures**, select the latest job and choose [Diagnose a period](target-health.md#diagnose-a-period-in-desktop). Select the first job and service, then compare the saved data. A different set of addresses or missing independent controls can leave the cause unknown. A [conflicting IP report](connection-review.md#check-my-ip-or-a-measured-exit) keeps an existing pause in place until its original deadline.
 
 ### Progress stalls when I measure speed
 

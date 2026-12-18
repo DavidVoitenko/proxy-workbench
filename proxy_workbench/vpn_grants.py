@@ -25,7 +25,7 @@ the request URL. The maintenance CLI never accepts or prints a token.
 from __future__ import annotations
 
 import argparse
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, ExitStack
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -37,7 +37,6 @@ import re
 import secrets
 import sqlite3
 import stat
-import sys
 import threading
 import time
 
@@ -260,16 +259,65 @@ def _check_dir(path, *, private):
         raise VpnError('unsafe_permissions')
 
 
-def _check_file(path):
+@contextmanager
+def _database(path, *, create=False, missing_dir='store_unavailable', missing_file='store_unavailable'):
+    """Both device stores use the same path and permission checks."""
+    if os.name == 'nt':
+        from . import private_storage_windows
+        with private_storage_windows.database(
+                path, create=create, missing_dir=missing_dir, missing_file=missing_file):
+            yield
+        return
+
+    root, data = path.parent, path.parent.parent
+    missing = missing_dir
     try:
+        if create:
+            data.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _check_dir(data, private=False)
+        if create:
+            try:
+                root.mkdir(mode=0o700)
+            except FileExistsError:
+                pass
+        _check_dir(root, private=True)
+        missing = missing_file
+        if create:
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+            try:
+                os.close(os.open(path, flags, 0o600))
+            except FileExistsError:
+                pass
         info = os.lstat(path)
     except FileNotFoundError:
+        raise VpnError(missing) from None
+    except OSError:
         raise VpnError('store_unavailable') from None
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
             or getattr(info, 'st_file_attributes', 0) & _REPARSE):
         raise VpnError('unsafe_path')
     if os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o077):
         raise VpnError('unsafe_permissions')
+    yield
+
+
+def _check_file(path, **options):
+    with _database(path, **options):
+        pass
+
+
+@contextmanager
+def _connection(path, mode, timeout, *, initialize=False, meter=None):
+    with ExitStack() as stack:
+        stack.enter_context(_database(path, create=initialize))
+        if meter is not None:
+            stack.enter_context(_database(meter))
+        try:
+            conn = sqlite3.connect(path.as_uri() + mode, uri=True, timeout=timeout, isolation_level=None)
+        except sqlite3.Error:
+            raise VpnError('store_unavailable') from None
+        with closing(conn):
+            yield conn
 
 
 class IssuedGrant:
@@ -328,43 +376,15 @@ class GrantStore:
     seen by the very next authorize()."""
 
     def __init__(self, data, *, clock=time.time, read_only=False, existing_only=False):
-        if os.name == 'nt' and sys.version_info < (3, 13):
-            # Older Windows builds ignore the private directory mode.
-            raise VpnError('private_storage_unavailable')
         data = Path(data).absolute()
         if '..' in data.parts or str(data).startswith(('//', '\\\\')):
             raise VpnError('unsafe_path')
         self._clock = clock
         self._read_only = read_only
+        self._path = data / _DIR / _FILE
         if read_only or existing_only:
-            root = data / _DIR
-            try:
-                _check_dir(data, private=False)
-                _check_dir(root, private=True)
-                self._path = root / _FILE
-                _check_file(self._path)
-            except FileNotFoundError:
-                raise VpnError('not_created') from None
-            except OSError:
-                raise VpnError('store_unavailable') from None
+            _check_file(self._path, missing_dir='not_created')
             return
-        try:
-            data.mkdir(mode=0o700, parents=True, exist_ok=True)
-            _check_dir(data, private=False)
-            root = data / _DIR
-            try:
-                root.mkdir(mode=0o700)
-            except FileExistsError:
-                pass
-            _check_dir(root, private=True)
-            self._path = root / _FILE
-            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
-            try:
-                os.close(os.open(self._path, flags, 0o600))
-            except FileExistsError:
-                pass
-        except OSError:
-            raise VpnError('store_unavailable') from None
         with self._transaction(initialize=True) as conn:
             for statement in _DDL:
                 conn.execute(statement)
@@ -384,28 +404,22 @@ class GrantStore:
     def _transaction(self, *, write=True, initialize=False, usage=None):
         if self._read_only and write:
             raise VpnError('read_only')
-        _check_file(self._path)
-        try:
-            mode = '?mode=ro' if self._read_only else '?mode=rw'
-            conn = sqlite3.connect(self._path.as_uri() + mode, uri=True, timeout=BUSY_TIMEOUT,
-                                   isolation_level=None)
-        except sqlite3.Error:
-            raise VpnError('store_unavailable') from None
-        with closing(conn):
+        path = None
+        if usage is not None:
+            # The only extra database allowed in this transaction is
+            # the same workspace's private device accounting ledger.
+            from . import device_usage
+            path = self._path.parent.parent / device_usage._DIR / device_usage._FILE
+            if usage._path != path or write and usage._read_only:
+                raise VpnError('unsupported_meter')
+        mode = '?mode=ro' if self._read_only else '?mode=rw'
+        with _connection(self._path, mode, BUSY_TIMEOUT, initialize=initialize, meter=path) as conn:
             try:
                 conn.row_factory = sqlite3.Row
                 conn.execute('PRAGMA synchronous=FULL')
                 conn.execute('PRAGMA trusted_schema=OFF')
                 conn.execute('PRAGMA foreign_keys=ON')
                 if usage is not None:
-                    # The only extra database allowed in this transaction is
-                    # the same workspace's private device accounting ledger.
-                    from . import device_usage
-                    path = self._path.parent.parent / device_usage._DIR / device_usage._FILE
-                    if usage._path != path or write and usage._read_only:
-                        raise VpnError('unsupported_meter')
-                    device_usage._check_dir(path.parent, private=True)
-                    device_usage._check_file(path)
                     before = path.lstat()
                     if before.st_dev != self._path.lstat().st_dev:
                         raise VpnError('unsupported_meter')

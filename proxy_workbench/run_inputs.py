@@ -177,6 +177,22 @@ def open_input(data, item):
         yield handle
 
 
+def resume_prefix(handle, fingerprint, cursor, index):
+    """Seek only within the reviewed snapshot, after checking the rules and line boundary."""
+    offset = cursor.get('offset')
+    if cursor.get('index') != index or type(offset) is not int or offset <= 0:
+        return 0, fingerprint
+    with handle.buffer.getbuffer() as content:
+        if offset >= len(content) or content[offset - 1] != ord('\n'):
+            return 0, fingerprint
+        prefix = fingerprint.copy()
+        prefix.update(content[:offset])
+        if prefix.hexdigest() != cursor.get('digest'):
+            return 0, fingerprint
+    handle.seek(offset)
+    return offset, prefix
+
+
 def settled(data, job, saved):
     """Even with zero remaining bytes, distinguish EOF from a cancelled prefix."""
     from . import proxytool as engine

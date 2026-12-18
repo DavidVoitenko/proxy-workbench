@@ -78,6 +78,10 @@
     'har_too_large',
     'invalid_har',
     'too_many_starts',
+    'invalid_before',
+    'invalid_after',
+    'incompatible_hars',
+    'invalid_max_rows',
   ]);
   const FILTERS = [
     ['all', 'filterAll'],
@@ -208,13 +212,19 @@
   let statusNode;
   let outputNode;
   let regionRows = [];
+  let switchBtn;
+  let pairControls;
 
   function setStatus(text) {
     if (statusNode) statusNode.textContent = text || '';
   }
 
   function updateControls() {
-    if (!addRegionBtn) return;
+    switchBtn.disabled = busy;
+    if (pairControls) {
+      for (const control of pairControls) control.disabled = busy;
+      return;
+    }
     addRegionBtn.disabled = busy || regionRows.length >= MAX_REGIONS;
     compareBtn.disabled = busy;
     clearBtn.disabled = busy;
@@ -472,6 +482,19 @@
     return start.result === mode;
   }
 
+  function downloadButton(ticket, filename) {
+    return button(label('downloadJson'), async () => {
+      if (ticket !== revision || !lastReport) return;
+      try {
+        const payload = JSON.stringify(lastReport, null, 2) + '\n';
+        const blob = new Blob([payload], {type: 'application/json'});
+        await saveAsFallback(blob, filename);
+      } catch {
+        if (ticket === revision) setStatus(label('downloadFailed'));
+      }
+    });
+  }
+
   function renderReport(ticket) {
     if (!lastReport || !outputNode) return;
     const report = lastReport;
@@ -491,21 +514,10 @@
     const verdictClass = clean ? 'badge pass' : (totals.starts_with_breaks ? 'badge fail' : 'badge warn');
     const verdict = badge(label(clean ? 'verdictClean' : 'verdictProblems'), verdictClass);
 
-    const downloadBtn = button(label('downloadJson'), async () => {
-      if (ticket !== revision || !lastReport) return;
-      try {
-        const payload = JSON.stringify(lastReport, null, 2) + '\n';
-        const blob = new Blob([payload], {type: 'application/json'});
-        await saveAsFallback(blob, 'redirect-review.json');
-      } catch {
-        if (ticket === revision) setStatus(label('downloadFailed'));
-      }
-    });
-
     const summaryBlock = node(
       'div',
       '',
-      node('div', 'button-row', verdict, downloadBtn),
+      node('div', 'button-row', verdict, downloadButton(ticket, 'redirect-review.json')),
       node('p', 'hint', label('summaryLine', {
         regions: countFmt(totals.regions ?? regionLabels.length),
         starts: countFmt(totals.starts ?? starts.length),
@@ -709,7 +721,204 @@
     }
   }
 
-  function reset(message = '') {
+  const pairText = (key, values) => uiLabel('harCompare.' + key, values);
+  const archive = key => uiLabel('ownerArchive.' + key);
+  const exchange = key => uiLabel('ownerExchange.' + key);
+  const pairLimits = {signed: 4096, diagnostics: 4096, timeline: 409600, regional: MAX_HAR_BYTES};
+
+  function showPair() {
+    const field = (title, input) => node('label', '', node('span', '', title), input);
+    const mode = node('select');
+    const modes = {signed: pairText('signed'), diagnostics: archive('diagnostics'),
+      timeline: archive('timeline'), regional: pairText('regional')};
+    for (const [value, text] of Object.entries(modes)) {
+      const limit = value === 'regional' ? '4 MiB' : pairLimits[value] / 1024 + ' KiB';
+      const option = node('option', '', text + ' · ' + limit);
+      option.value = value;
+      mode.append(option);
+    }
+    const files = {before: node('input'), after: node('input')};
+    for (const input of Object.values(files)) {
+      input.type = 'file';
+      input.accept = '.har,.json,application/json';
+      input.addEventListener('change', invalidateReport);
+    }
+    function number(value, max) {
+      const input = node('input');
+      input.type = 'number';
+      input.min = '1';
+      input.max = String(max);
+      input.value = String(value);
+      input.addEventListener('input', invalidateReport);
+      return input;
+    }
+    const rows = number(200, 5000);
+    const steps = number(DEFAULT_STEPS, MAX_STEPS);
+    const stepField = field(label('maxStepsLabel'), steps);
+    stepField.hidden = true;
+    mode.addEventListener('change', () => {
+      invalidateReport();
+      stepField.hidden = mode.value !== 'regional';
+    });
+
+    async function comparePair() {
+      if (busy) return;
+      invalidateReport();
+      const ticket = revision;
+      const body = {mode: mode.value, max_rows: Number(rows.value)};
+      if (!rows.value || !rows.validity.valid) return setStatus(label('error_invalid_max_rows'));
+      if (body.mode === 'regional') {
+        if (!steps.value || !steps.validity.valid) return setStatus(label('error_invalid_max_steps'));
+        body.max_steps = Number(steps.value);
+      }
+      busy = true;
+      updateControls();
+      setStatus(label('working'));
+      try {
+        for (const [side, input] of Object.entries(files)) {
+          const file = input.files[0];
+          try {
+            if (!file || !file.size || file.size > pairLimits[body.mode]) throw new Error();
+            const bytes = await file.arrayBuffer();
+            if (ticket !== revision) return;
+            if (bytes.byteLength !== file.size) throw new Error();
+            body[side] = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
+          } catch {
+            throw {code: 'invalid_' + side};
+          }
+        }
+        const report = await api('/api/redirect-review', body);
+        if (ticket !== revision) return;
+        lastReport = report;
+        renderPair(ticket);
+        const verdict = badge(pairText(report.review_required ? 'review' : 'clean'),
+          report.review_required ? 'badge warn' : 'badge pass');
+        verdict.style.whiteSpace = 'normal';
+        statusNode.replaceChildren(verdict);
+      } catch (error) {
+        if (ticket !== revision) return;
+        lastReport = null;
+        outputNode.replaceChildren();
+        setStatus(label('error_' + (ERROR_CODES.has(error?.code) ? error.code : 'failed')));
+      } finally {
+        if (ticket === revision) {
+          busy = false;
+          updateControls();
+        }
+      }
+    }
+
+    const compare = button(pairText('compare'), comparePair, 'button');
+    const clear = button(label('clear'), () => reset(label('cleared'), true));
+    pairControls = [mode, files.before, files.after, rows, steps, compare, clear];
+    root.replaceChildren(
+      node('div', 'card-title button-row', node('h2', '', label('harPair')), switchBtn),
+      node('p', 'hint', pairText('hint')),
+      node('div', 'button-row', field(pairText('mode'), mode),
+        field(uiLabel('ownerFields.chooseBefore'), files.before),
+        field(uiLabel('ownerFields.chooseAfter'), files.after)),
+      node('div', 'button-row', field(pairText('rows'), rows), stepField, compare, clear),
+      statusNode, outputNode
+    );
+    mode.focus();
+  }
+
+  function renderPair(ticket) {
+    const {before, after, totals, diagnostics, changes} = lastReport;
+    const {timings, failures} = diagnostics;
+    const fmtMs = new Intl.NumberFormat(lang, {maximumFractionDigits: 3});
+    const value = n => n == null || n < 0 ? '?' : fmtMs.format(n);
+    const delta = n => n == null ? '?' : (n > 0 ? '+' : '') + fmtMs.format(n);
+    const phases = {
+      total: archive('duration'), dns: 'DNS', blocked: pairText('blocked'), connect: exchange('connect'),
+      ssl: exchange('ssl'), connect_without_ssl: pairText('connectRest'),
+      send: exchange('send'), wait: exchange('wait'), receive: exchange('receive')
+    };
+    const entries = [archive('before'), archive('after')];
+    const pair = (a, b) => a + ' → ' + b;
+    const sample = side => {
+      if (!side) return '—';
+      const parts = ['#' + side.entry, side.status ? 'HTTP ' + side.status : label('outcome_no_response')];
+      if (side.source) parts.push(archive(side.source));
+      if (side.result) parts.push(archive(side.result));
+      if (side.retry_after) parts.push('Retry-After ' + countFmt(side.retry_after) + ' ' + t('unit.sec'));
+      if (side.chain_outcome) parts.push(formatOutcomeOrStatus(side.chain_outcome));
+      parts.push(t('unit.ms', {value: value(side.time_ms)}));
+      return parts.join(' · ');
+    };
+    const section = (id, title, headers, rows) => {
+      const heading = node('h3', '', title);
+      heading.id = 'har-compare-' + id;
+      const wrap = tableWrap(headers, rows.map(cells =>
+        node('tr', '', ...cells.map(text => node('td', '', text)))), heading.id);
+      wrap.style.minHeight = '0';
+      wrap.firstElementChild.className = 'imp-table';
+      wrap.firstElementChild.style.whiteSpace = 'normal';
+      outputNode.append(heading, wrap);
+    };
+
+    outputNode.replaceChildren(
+      node('div', 'button-row', downloadButton(ticket, 'har-compare.json')),
+      node('p', '', pairText('counts', totals)),
+      node('p', 'hint', pairText('legend'))
+    );
+    const metrics = {
+      entries: label('colEntries'), http_error: archive('http_error'), no_response: label('outcome_no_response'),
+      redirects: archive('redirect'), broken_chains: label('filterBroken'), missing_time: pairText('missing')
+    };
+    if ('transfer_errors' in before) metrics.transfer_errors = archive('fetch_failed');
+    section('summary', archive('summary'), [t('results.compareMetric'), ...entries],
+      Object.entries(metrics).map(([field, name]) => [name, countFmt(before[field]), countFmt(after[field])]));
+
+    const kinds = {new: pairText('new'), persistent: pairText('persistent'), recovered: pairText('recovered'),
+      added: uiLabel('ownerFields.added'), removed: uiLabel('ownerFields.removed')};
+    const phaseChanges = values => Object.entries(values || {}).map(([phase, n]) =>
+      phases[phase] + ' ' + delta(n)).join(' · ') || '—';
+    section('failures', pairText('first'), [archive('failures'), '#', ...entries, exchange('timings')],
+      Object.entries(failures).map(([kind, {count, first}]) => [
+        kinds[kind], countFmt(count), sample(first?.before), sample(first?.after), phaseChanges(first?.phase_delta_ms)
+      ]));
+
+    const worst = timings.total.largest_increase;
+    if (timings.total.measured) {
+      const columns = [t('results.compareMetric'), pairText('measured'), archive('unknown'),
+        pairText('slower'), pairText('faster'), pairText('peak')];
+      if (worst) columns.push('Δ ' + pair('#' + worst.before_entry, '#' + worst.after_entry));
+      section('phases', exchange('timings'), columns, Object.entries(phases).map(([phase, title]) => {
+        const {measured, unknown, slower, faster, largest_increase: peak} = timings[phase];
+        const peakText = peak ? delta(peak.delta_ms) + ' · ' + pair(
+          '#' + peak.before_entry + ' (' + value(peak.before_ms) + ')',
+          '#' + peak.after_entry + ' (' + value(peak.after_ms) + ')') : '—';
+        const cells = [title, ...[measured, unknown, slower, faster].map(countFmt), peakText];
+        if (worst) cells.push(delta(phase === 'total' ? worst.delta_ms : worst.phase_delta_ms[phase]));
+        return cells;
+      }));
+      outputNode.append(node('p', 'hint', pairText('peakHint')));
+    } else {
+      outputNode.append(node('p', 'hint', pairText('noTime')));
+    }
+
+    const sizes = {request_header_bytes: exchange('sent'), response_header_bytes: exchange('received'),
+      transfer_bytes: exchange('total'), received_bytes: pairText('received'), body_bytes: uiLabel('ownerRecheck.size')};
+    const rows = changes.map(change => {
+      const {before: a, after: b, phase_changes_ms: values} = change;
+      const details = [];
+      if (!a || !b) details.push(kinds[a ? 'removed' : 'added']);
+      if (change.redirect_target_changed) details.push(pairText('target'));
+      for (const key of change.fields) {
+        if (Object.hasOwn(sizes, key)) details.push(sizes[key] + ' ' + pair(value(a[key]), value(b[key])));
+      }
+      for (const [key, times] of Object.entries(values)) {
+        details.push(phases[key] + ' ' + pair(value(times.before), value(times.after)));
+      }
+      return [sample(a), sample(b), a && b ? delta(change.delta_ms) : '—', details.join(' · ') || '—'];
+    });
+    if (rows.length) {
+      section('changes', pairText('changes'), [...entries, 'Δ ' + t('unit.ms'), archive('delta')], rows);
+    }
+  }
+
+  function reset(message = '', pair = false) {
     revision += 1;
     busy = false;
     lastReport = null;
@@ -720,6 +929,20 @@
       row.labelInput.value = '';
     }
     regionRows = [];
+    for (const control of pairControls || []) {
+      if (control.type === 'file') control.value = '';
+    }
+    pairControls = null;
+    statusNode = node('p', 'hint', message);
+    statusNode.setAttribute('role', 'status');
+    outputNode = node('div');
+    switchBtn = button(pair ? label('title') : label('harPair'), () => reset('', !pair));
+    if (pair) {
+      domainInput.value = '';
+      baselineSelect.replaceChildren();
+      showPair();
+      return;
+    }
 
     domainInput = node('input');
     domainInput.type = 'text';
@@ -746,10 +969,6 @@
     compareBtn = button(label('compare'), submit, 'button');
     clearBtn = button(label('clear'), () => reset(label('cleared')));
 
-    statusNode = node('p', 'hint', message);
-    statusNode.setAttribute('role', 'status');
-    outputNode = node('div');
-
     const titleEl = node('h2', '', label('title'));
     const controlsRow = node(
       'div',
@@ -762,7 +981,7 @@
     );
 
     root.replaceChildren(
-      node('div', 'card-title', titleEl),
+      node('div', 'card-title button-row', titleEl, switchBtn),
       node('p', 'hint', label('intro')),
       node(
         'div',

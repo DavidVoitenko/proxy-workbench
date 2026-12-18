@@ -15,7 +15,7 @@ from unittest.mock import patch
 from tests.offline_guard import offline_network
 from tests.test_vm_console import SHELL_FIXTURE_TIMEOUT
 from tests.test_vm_auth_check import AUTH_CHECK
-from tests.test_vm_console import NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, capture, console
+from tests.test_vm_console import NONCE, RECORDS as LEGACY_RECORDS, SCRIPT, capture
 from tests.test_vm_firewall import CRASH, LEGACY as FIREWALL_LEGACY, TCP_LEGACY
 from tests.test_vm_lifecycle import LIFECYCLE_CHECK
 from tests.test_vm_per_exit import PER_EXIT_RECORDS

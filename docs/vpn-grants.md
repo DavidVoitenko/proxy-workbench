@@ -11,10 +11,11 @@ The grants are kept in a dedicated SQLite file,
 `<data>/vpn-grants/grants.sqlite3`. This file is separate from the shared
 database. Opening an older v1 file for writing adds a private device name
 table without rebuilding the grants or journal. A read-only open leaves the
-file untouched. The directory has mode `0700` and the file `0600`.
+file untouched. On POSIX the directory has mode `0700` and the file `0600`.
 A symbolic link, hard link, foreign owner or broader mode stops the
-call with `unsafe_path` or `unsafe_permissions`. On Windows, Python 3.13 or
-later is required.
+call with `unsafe_path` or `unsafe_permissions`. On Windows, Python 3.11 and
+later use [private storage](device-usage.md#windows-private-storage) on a
+fixed local drive with persistent ACLs. Existing ACLs are never rewritten.
 
 The store never writes a token. It keeps a SHA-256 verifier with a domain
 prefix. Each write runs in its own `BEGIN IMMEDIATE` transaction on a fresh

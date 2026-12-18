@@ -483,6 +483,10 @@ DESKTOP_ERRORS = frozenset((
     'har_too_large',
     'invalid_har',
     'too_many_starts',
+    'invalid_max_rows',
+    'invalid_before',
+    'invalid_after',
+    'incompatible_hars',
 ))
 
 
@@ -491,11 +495,15 @@ def _reject_json_constant(_value):
 
 
 def desktop(payload):
-    """Compare 2-12 in-memory HAR 1.2 texts for the browser UI.
+    """Compare regional HARs or a pair of private Workbench recordings.
 
     Raises only ``ValueError`` with a fixed code from ``DESKTOP_ERRORS``,
     never accesses the filesystem and never echoes inputs or HAR contents.
     """
+    if type(payload) is dict and 'mode' in payload:
+        from . import har_report_compare
+
+        return har_report_compare.desktop(payload)
     if type(payload) is not dict or not set(payload).issubset(_DESKTOP_KEYS):
         raise ValueError('invalid_request')
 

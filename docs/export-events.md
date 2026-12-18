@@ -421,8 +421,14 @@ Before using a copy, check the selected group again. Another program can
 reuse a stopped port. The interface holds an exclusive lock on a temporary
 owner-only file in the data directory and refreshes it from each selected
 listener's event loop every two seconds. A missing lock or a timestamp
-six seconds old fails verification. On Windows, the interface updates the
-open file handle. The watcher checks the owner, access rules, file identity
+six seconds old fails verification. Saving another group in the same
+interface keeps the running port's signal valid. Replacing the group
+configuration outside the interface invalidates the signal at the next
+refresh, even if the contents match. After an external replacement,
+restart the interface and the selected ports, then review a new preview.
+
+On Windows, the interface updates the open file handle. The watcher
+checks the owner, access rules, file identity
 and exclusive lock. Windows deletes the signal file when its handles close.
 This local signal requires a trusted account and filesystem. It cannot
 certify upstream availability or keep the port running after a check.
@@ -506,6 +512,9 @@ including older installations, manual edits, added hooks, symbolic links
 and interrupted writes that left partial state. It never resets or adopts
 such a checkout. Preserve the files and last reported ID, then start with
 a new directory if the state no longer matches or the port list changes.
+If Git fails during an update, `main` may already have advanced before
+the receipt was saved. Use the last `local_committed` ID to inspect the
+last confirmed snapshot.
 
 ### Transfer one private snapshot offline
 

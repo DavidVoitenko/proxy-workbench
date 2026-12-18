@@ -263,7 +263,7 @@ class LiveConnections(unittest.TestCase):
         class Group(gateway.Pool):
             route_policy = policy
 
-        listener = self.start(pool_factory=Group)
+        listener = self.start(pool_factory=Group, max_per_proxy=1)
         for authority, expected in [('a.domain.invalid:443', 'exact'), ('b.domain.invalid:443', 'suffix')]:
             self.tunnel(listener, authority)
             row, = listener.live_connections()
@@ -279,3 +279,9 @@ class LiveConnections(unittest.TestCase):
         sock.shutdown(socket.SHUT_WR)
         self.assertEqual(reader.read(), b'')
         self.assertEqual(listener.live_connections(), [])
+        self.assertFalse(listener.gateway.pool.active)
+        self.assertFalse(listener.close_connection(row['id']))
+        self.tunnel(listener, 'a.domain.invalid:443')
+        replacement, = listener.live_connections()
+        self.assertNotEqual(replacement['id'], row['id'])
+        self.assertTrue(listener.close_connection(replacement['id']))

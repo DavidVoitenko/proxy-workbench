@@ -4,6 +4,26 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Search, providers and recovery
+
+- Resume staged text files at the last committed line after interruption. Preserve the byte budget and check the complete file identity. Concurrent private collection requests can share a scan when filters and access match.
+- In Desktop, compare two Workbench HAR files, diagnose a period, filter IPv6 history, merge a ZeroOmega backup and look up interrupted Webshare operations. Confirm an estimate separately from the replacement.
+
+- Filter repeated result pages by latency or stability without rebuilding the same selection. Compare saved service failures by path, view separate IPv6 site and exit results, and locate the slowest phases in two HAR files.
+- Recover a completed named node check without repeating its probes. Python consumers can acknowledge a result after processing it. The provider calendar can retry failed scheduled reads.
+- Compare interrupted updates with an encrypted backup. Keep a portable Windows profile closed during an incomplete installation. Retain the recovery journal if another application changes the system proxy.
+- Review multiple exact domain pairs before exporting direct routes, and compare VPN trust decisions over time. In the Android client, a lost mobile connection ends a USB session.
+
+### Поиск, провайдеры и восстановление
+
+- После обрыва разбор подготовленного TXT продолжается с последней записанной границы строки. Бюджет сохраняется, приложение сверяет содержимое всего файла. Параллельные запросы к личной коллекции могут использовать общий проход при одинаковых фильтрах и доступе.
+- В Desktop можно сравнить два HAR из Workbench, провести диагностику за период, отобрать адреса по истории IPv6, дополнить копию ZeroOmega и найти прерванные операции Webshare. Подтверждение расчёта и замены разделено.
+
+- Ускорена повторная выдача страниц с фильтрами задержки и стабильности. История различает отказы на разных маршрутах. Можно раздельно проверить IPv6 сайта и выхода и сравнить время отдельных этапов запроса в двух файлах HAR.
+- Завершённую проверку личных узлов можно снова открыть без повторных проб. Клиент Python умеет подтверждать обработку результата. В календаре провайдеров можно повторить неудачные плановые запросы.
+- После обрыва обновления можно сверить данные с зашифрованной копией. Переносимая сборка Windows откажется открывать неполную установку. Если изменились системные настройки прокси, журнал восстановления сохраняется.
+- В правила DIRECT можно добавить несколько доменов с вариантами `www`. В отчёте VPN видны изменения допуска. На Android потеря мобильной сети завершает сеанс по USB.
+
 ## [3.2.0] — 2026-12-18
 
 ### Proxy Workbench 3.2.0

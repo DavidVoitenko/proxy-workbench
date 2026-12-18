@@ -141,6 +141,9 @@ export. Use the original regional report to investigate these gaps.
 
 ## Before and after a network change
 
+Desktop can [compare a pair of Workbench HARs](#compare-two-workbench-hars-in-desktop)
+without a command line. For ordinary browser recordings, use the command below.
+
 With Workbench installed, use `proxy-workbench har-compare` for two files
 or `proxy-workbench redirect-report` for one redirect-chain report.
 The options are identical to the module commands below.
@@ -271,6 +274,50 @@ and counts toward `new_failures` or `recovered` on a transition. A missing
 response retains `no_response`. The report omits the scope tag. Redirect
 targets are withheld in these recordings, so they cannot be compared.
 
+### Compare two Workbench HARs in Desktop
+
+1. Enable advanced mode and open **Results → Regional redirect review (HAR) →
+   Compare two Workbench HARs**. Choose a recording type and select the earlier
+   and later files. Use your own original UTF-8 exports from the current Workbench
+   version. You do not need to enter a domain, key, URL or header.
+2. Set **Maximum change rows** to 1–5,000 (default 200). For a regional pair,
+   **Max redirect steps** accepts 1–50 (default 10). Select **Compare HAR files**.
+3. Check the counts and first example of each failure type. A transfer can fail
+   even after HTTP 200. For diagnostics, a refused CONNECT belongs to the proxy.
+   A CONNECT and a GET have different methods and appear as separate requests.
+4. Read the largest increase for each measured phase, then the **Δ** column
+   for the single pair with the largest total increase. Check **Changes by request**
+   for original entry numbers, status, duration, changed sizes and phase values.
+   The [timing and failure rules](#finding-slowdowns-and-failures) match the CLI.
+   The row limit affects only the list of changes. Summary counts, first failures
+   and peaks still cover the complete recordings.
+5. **Download private JSON** saves `har-compare.json`, the same report as
+   `har-compare` with the same limits. It contains measurements, counts, status
+   codes, failure categories and entry numbers. It excludes URLs, domains, file
+   names, scope tags, headers, bodies, cookies and absolute timestamps. Keep it
+   private. The browser manages download permissions.
+
+| Recording type | Compatible pair | Maximum per file |
+| --- | --- | --- |
+| Signed GET | Two plain [owner-har](owner-fetch.md#record-one-private-har) recordings of the same request | 4 KiB |
+| Diagnostic recordings | Two individual diagnostic recordings of that request | 4 KiB |
+| Timeline | Two owner-har timelines for that request, up to 100 entries each. The first entry matches the first, the second matches the second, and so on. | 400 KiB |
+| Regional export | Two files [exported together](#export-saved-runs-to-har) with `har-export --after`. The timing placeholders count as missing measurements. | 4 MiB |
+
+Both files go to the authenticated local Desktop process for in-memory checks.
+Workbench does not save copies, contact recorded sites or repeat requests.
+It checks the complete recorder layout of each file, including the placeholder
+addresses and the absence of arbitrary headers and bodies. Matching scope tags
+or regional aliases establish compatibility only. They do not prove authenticity
+or chronological order. Identical recordings are valid for this comparison.
+For test bodies or diagnostic journals, use the separate
+[owner HAR tools](owner-fetch.md).
+
+Changing a selection or limit clears the previous report and download.
+**Clear** resets the pair form. Switching back to **Regional redirect review (HAR)**,
+leaving Results, changing the language or unloading the page clears the files
+and report. Existing downloads remain on disk.
+
 ## Comparing regions
 
 `proxy_workbench.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.
@@ -379,6 +426,8 @@ with host disclosure disabled. The CLI-only `--show-hosts` option is unavailable
 
 ### Request schema
 
+For regional redirect review, send a list of labelled recordings.
+
 ```json
 {
   "domains": ["example.test"],
@@ -393,6 +442,16 @@ with host disclosure disabled. The CLI-only `--show-hosts` option is unavailable
 
 - Only `domains`, `regions`, optional `baseline` and optional `max_steps` are accepted; each item in `regions` must contain only `label` and `har`.
 - Limits: `1–16` domains, `2–12` regions, `max_steps` `1–50` (default `10`), at most `4 MiB` and `20,000` entries per HAR, at most `12 MiB` and `60,000` entries across all HARs, and at most `1,000` distinct redirect starts.
+
+### Request schema for a Workbench pair
+
+The same authenticated `POST /api/redirect-review` accepts a separate payload
+for [two Workbench recordings](#compare-two-workbench-hars-in-desktop).
+Send `mode` (`signed`, `diagnostics`, `timeline` or `regional`), `before` and `after`
+(each the original HAR JSON **text**), and optionally integer `max_rows` and
+`max_steps` as described above. No other fields are accepted. Duplicate JSON
+keys, unsupported recording layouts and non-finite numbers are rejected.
+The response is the private `har_report_compare` schema 1 report.
 
 ### Fixed `ValueError` codes
 
@@ -409,3 +468,6 @@ On invalid input, `desktop(payload)` raises `ValueError` with one of these fixed
 - `har_too_large` — HAR text or entry count exceeds per-file or total limits.
 - `invalid_har` — empty, non-UTF-8, invalid JSON (`NaN`/`Infinity` included), deeply nested or unsupported HAR structure.
 - `too_many_starts` — more than `1,000` distinct starts across the submitted HARs.
+- `invalid_max_rows` — the change row limit must be an integer in `1–5,000`.
+- `invalid_before` or `invalid_after` — missing file, excessive size or invalid recording for the selected mode.
+- `incompatible_hars` — different signed request scopes, regional alias sets or country counts.

@@ -649,14 +649,18 @@ class PersonalDesk:
         return udp.describe(self.listener) if udp is not None else self.listener.info()
 
     def listing(self):
-        from . import personal_pair_default, personal_recovery, vpn_udp
+        from . import personal_history_family, personal_pair_default, personal_recovery, vpn_udp
         items = list(self._items())
         if self._udp_observations:
             from . import personal_udp_desktop
             personal_udp_desktop.decorate(self, items)
         status = Counter(item['status'] for item in items)
+        profiles = personal_pair_default.profiles(self)
+        for profile in profiles:
+            if personal_history_family.ipv6_history_profile(profile['spec']):
+                profile['ipv6_history'] = True
         return dict(items=items, system_available=self._vault('system') is not None,
-                    profiles=personal_pair_default.profiles(self), file_unlocked=self._file is not None,
+                    profiles=profiles, file_unlocked=self._file is not None,
                     summary=dict(total=len(items), passed=status['passed'],
                                  errors=len(items) - status['passed'] - status['unchecked'],
                                  expiring=sum(i['expiring'] for i in items)),
@@ -1736,6 +1740,9 @@ class PersonalDesk:
         if action == 'pair-default':
             from . import personal_pair_default
             return personal_pair_default.action(self, body)
+        if action == 'ipv6-history':
+            from . import personal_history_family
+            return personal_history_family.desktop_history(self, body)
         if action == 'reference-store':
             from . import reference_store
             return reference_store.action(self.path.parent, body)

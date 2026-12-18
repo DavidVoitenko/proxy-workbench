@@ -19,6 +19,15 @@ _DOWNLOAD_ACTIONS = {'catalog-download-macos': '.dmg', 'catalog-download-windows
 _NATIVE_ACTIONS = {'catalog-verify-macos': '.dmg', 'catalog-verify-windows': '-windows-x64-setup.exe'}
 
 
+def allow_startup(data, *, interactive):
+    """Return a completion callback for a pending handoff, otherwise a simple decision."""
+    from . import desktop_updates_receipt as receipt
+    if not receipt.pending(data):
+        return True
+    from . import desktop_updates_startup as startup
+    return startup.allow(data, interactive)
+
+
 def _recovery_password(value):
     from . import workspace_transfer as transfer
 

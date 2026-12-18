@@ -160,6 +160,58 @@ requests and changes no results or selections. You can also
 [compare a job with saved DNS replies](#compare-a-job-with-saved-dns-replies)
 for one HTTPS service you operate.
 
+#### Diagnose a period in Desktop
+
+1. In **Results → Local check failures**, select the **last** job to
+   include. Choose **Diagnose a period**.
+2. Select **First job** and the **Service** number from the saved profile.
+   The oldest available matching job is selected initially. Choose
+   **Compare saved data**.
+3. Check the latest findings and suggested next step. Expand a timeline
+   and then **Check job** to see the dates of the contributing jobs.
+   The cross-service timeline also shows the saved DNS and TCP results
+   and the HTTP status of the direct check when available.
+
+The period includes both ends and every intermediate job with the same
+profile and revision among the 20 most recent eligible public jobs. If
+no earlier match is available, choose a later job or refresh the list.
+Changing a selection clears the previous result. The comparison uses the
+original observations, including successful rows hidden by filters. It
+makes no network requests and saves no changes.
+
+Read the two timelines separately.
+
+- **Across services** compares whole jobs with direct checks of service 1.
+  Repeated DNS and TCP failures affecting every path suggest a problem
+  with the device connection. If only one path failed, compare the
+  original queue positions shown for each job.
+  [Repeated path failures](#did-the-same-proxy-path-fail-again) require
+  matching proxy identities and separate measurement and control times.
+  Different failed paths or unmatched proxy lists can prevent confirmation
+  of recovery even after a successful check.
+- **Direct comparison for service N** uses HTTPS observations and the
+  selected service's own direct controls. A matching server error on
+  every path and directly points to the service or gateway logs.
+  Expand **Check job** to see proxy counts and the recorded HTTP status
+  when available. Without a matching direct check, failures on every
+  proxy still leave the cause open. A successful check of a different
+  service cannot confirm recovery of
+  this one. The report distinguishes successful proxy checks from
+  [confirmed service recovery](#confirm-a-service-recovery).
+
+Each timeline numbers the jobs it could use from oldest to newest.
+Offsets start at its first measurement. A job with missing times can
+cut off earlier history. A gap does not establish how long an outage
+lasted. Saved checks alone cannot prove a current or global outage.
+
+Desktop uses the authenticated batch route above. The `period: "choices"`
+request includes `jobs`, the displayed job IDs starting at the selected
+job and going backwards. The reply contains matching zero-based positions
+and a service count. The `period: "review"` request includes `service`
+(one-based) and the contiguous matching `jobs` from last to first. Desktop
+revalidates the range and returns `service_review` and `service_windows`
+without job IDs, proxy addresses, URLs or profile names.
+
 #### Read a service pause with unfinished checks
 
 If a job ended early, look for `service_pause` in the batch report or

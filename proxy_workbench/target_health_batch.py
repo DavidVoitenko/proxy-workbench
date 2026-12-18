@@ -19,11 +19,14 @@ _MAX_WINDOWS = 20
 
 def desktop(conn, body, *, dns=None):
     """Read the selected public queue and optionally its earlier checks in the same snapshot."""
-    if (type(body) is not dict or set(body) - {'connectivity'} != {'job_id', 'batch'}
-            or body.get('connectivity', True) is not True or body['batch'] is not True
-            or type(body['job_id']) is not str or not re.fullmatch('job-[0-9a-f]{16}', body['job_id'])):
+    if (type(body) is not dict or body.get('batch') is not True
+            or type(body.get('job_id')) is not str or not re.fullmatch('job-[0-9a-f]{16}', body['job_id'])):
         raise local_failures.LocalFailureError('invalid_request')
     key = body['job_id']
+    if 'period' in body and dns is None:
+        _validate_period(body)
+    elif set(body) - {'job_id', 'batch', 'connectivity'} or body.get('connectivity', True) is not True:
+        raise local_failures.LocalFailureError('invalid_request')
     if conn is None or db.read_header(conn)[1] != db.APPLICATION_ID:
         raise local_failures.LocalFailureError('job_unavailable')
     keys = [job['job_id'] for job in local_failures.recent(conn)['jobs']]
@@ -32,13 +35,50 @@ def desktop(conn, body, *, dns=None):
     try:
         scope, raw = history._profile(conn, key)
         config = health._decode(raw)
+        if 'period' in body:
+            return _period(conn, scope, config, keys[keys.index(key):], body)
         if dns is not None:
             # Match CLI history coverage, without Desktop's live recovery offers.
             return review(conn, scope, config, dns.now, keys=keys, dns=dns)
         return review(conn, scope, config, time.time(), keys=keys if body.get('connectivity') else None,
                       desktop=True)
+    except local_failures.LocalFailureError:
+        raise
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
         raise local_failures.LocalFailureError('batch_unavailable') from None
+
+
+def _validate_period(body):
+    choices = body['period'] == 'choices'
+    fields = {'job_id', 'batch', 'period', 'jobs'}
+    keys = body.get('jobs')
+    if (body['period'] not in ('choices', 'review')
+            or set(body) != (fields if choices else fields | {'service'})
+            or type(keys) is not list or not (1 if choices else 2) <= len(keys) <= 20
+            or keys[0] != body['job_id']
+            or any(type(k) is not str or not re.fullmatch('job-[0-9a-f]{16}', k) for k in keys)
+            or len(set(keys)) != len(keys)
+            or not choices and (type(body['service']) is not int or not 1 <= body['service'] <= 20)):
+        raise local_failures.LocalFailureError('invalid_request')
+
+
+def _period(conn, scope, config, keys, body):
+    """Revalidate both ends and all intermediate jobs in the current read snapshot."""
+    health._check_profile(config)
+    positions = [i for i, key in enumerate(keys) if conn.execute(
+        'SELECT 1 FROM job WHERE id=? AND profile_id=? AND profile_revision=?',
+        (key, scope['profile_id'], scope['profile_revision'])).fetchone()]
+    if body['period'] == 'choices':
+        # Return positions in the caller's already displayed list, never a profile ID or URL.
+        if keys != body['jobs']:
+            raise local_failures.LocalFailureError('job_unavailable')
+        return dict(positions=positions, services=len(config['targets']))
+    selected = body['jobs']
+    if selected != [keys[i] for i in positions[:len(selected)]]:
+        raise local_failures.LocalFailureError('job_unavailable')
+    if body['service'] > len(config['targets']):
+        raise local_failures.LocalFailureError('invalid_request')
+    return review(conn, scope, config, time.time(), keys=selected, period_service=body['service'])
 
 
 def _ordered(conn, key, now, *, detect_duplicates=False):
@@ -719,7 +759,7 @@ def _queue_stop(conn, scope, config, now, total):
                         f'Pending checks ({pending}) have no verdict. This stop provides no direct comparison.')
 
 
-def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None):
+def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None, period_service=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     follow_up = _FollowUp(config['targets'], now)
     report, selected = _job(conn, scope, config, now, follow_up=follow_up)
@@ -734,6 +774,12 @@ def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None):
         report['service_review'] = dict(report['diagnosis'], windows=[])
     else:
         records = _compare_jobs(conn, scope, config, now, keys, desktop, report, selected)
+    if period_service is not None:
+        # Keep the first-service controls separate from the requested service's
+        # own HTTPS comparisons. Both timelines use only anonymous job numbers.
+        windows = target_health_https.service_windows(records, period_service - 1) if records else []
+        return dict(service=period_service, service_review=report['service_review'], service_windows=windows,
+                    service_pause=report.get('service_pause'))
     report['follow_up'] = follow_up.result(report)
     report['recheck_plan'] = follow_up.plan.result(report, records, stop and stop['stop_reason'])
     if dns is not None:

@@ -5,7 +5,7 @@ process call of :mod:`native_alerts` is replaced, and any other attempt to
 start a process fails the test.
 """
 import base64
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stderr
 import io
 import json
 from pathlib import Path

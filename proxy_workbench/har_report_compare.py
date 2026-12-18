@@ -10,12 +10,19 @@ import sys
 
 from proxy_workbench import owner_fetch_har as owner, redirect_report as rr
 from proxy_workbench.redirect_compare import write_new_file
+from proxy_workbench.route_policy import unique_fields
 
 
 PHASES = ('blocked', 'dns', 'connect', 'ssl', 'send', 'wait', 'receive')
 TIMINGS = ('total', *PHASES, 'connect_without_ssl')
 MAX_ROWS = 5000
 DEFAULT_ROWS = 200
+_DESKTOP_LIMITS = {
+    'signed': owner.MAX_HAR_BYTES,
+    'diagnostics': owner.MAX_HAR_BYTES,
+    'timeline': owner.MAX_HAR_BYTES * owner.MAX_TIMELINE_ENTRIES,
+    'regional': rr.DESKTOP_MAX_HAR_BYTES,
+}
 
 
 def _ms(value):
@@ -315,6 +322,57 @@ def compare_samples(earlier, later, max_rows=DEFAULT_ROWS):
             review = True
     return {'schema': 1, 'kind': 'har_report_compare', 'review_required': review,
             'before': first, 'after': last, 'totals': totals, 'diagnostics': diagnostics, 'changes': rows}
+
+
+def _desktop_sample(text, side, mode, max_steps):
+    """Keep uploaded text intact until duplicate-key and recorder layout checks."""
+    try:
+        limit = _DESKTOP_LIMITS[mode]
+        if type(text) is not str or not 0 < len(text) <= limit or len(text.encode('utf-8')) > limit:
+            raise ValueError
+        document = json.loads(text, object_pairs_hook=unique_fields, parse_constant=rr._reject_json_constant)
+        log = document['log']
+        entries = log['entries']
+        if type(entries) is not list or not 1 <= len(entries) <= rr.DESKTOP_MAX_ENTRIES:
+            raise ValueError
+        if mode == 'regional':
+            from . import har_report_export
+
+            countries = har_report_export.check_layout(document)
+            return analyze(document, side, {'trace.invalid'}, max_steps), countries
+        comments = {'signed': owner.COMMENT, 'diagnostics': owner.DIAGNOSTIC_COMMENT,
+                    'timeline': owner.TIMELINE_COMMENT}
+        if log['comment'] != comments[mode]:
+            raise ValueError
+        # analyze checks the complete diagnostic and timeline layouts. The
+        # CLI also accepts fixtures for single GETs, so require a plain one here.
+        if mode == 'signed':
+            owner.check_layout(document)
+        return analyze(document, side, {'owner.invalid'}, max_steps), None
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError, OverflowError, OSError):
+        raise ValueError('invalid_' + side) from None
+
+
+def desktop(payload):
+    """Read exactly two in-memory Workbench exports with no user-selected domains."""
+    if (type(payload) is not dict or set(payload) - {'mode', 'before', 'after', 'max_rows', 'max_steps'}
+            or type(payload.get('mode')) is not str or payload['mode'] not in _DESKTOP_LIMITS):
+        raise ValueError('invalid_request')
+    mode = payload['mode']
+    max_rows = payload.get('max_rows', DEFAULT_ROWS)
+    if type(max_rows) is not int or not 1 <= max_rows <= MAX_ROWS:
+        raise ValueError('invalid_max_rows')
+    max_steps = payload.get('max_steps', rr.DEFAULT_MAX_STEPS)
+    if type(max_steps) is not int or not 1 <= max_steps <= rr.MAX_STEPS_LIMIT:
+        raise ValueError('invalid_max_steps')
+    left, countries = _desktop_sample(payload.get('before'), 'before', mode, max_steps)
+    right, other = _desktop_sample(payload.get('after'), 'after', mode, max_steps)
+    if countries != other:
+        raise ValueError('incompatible_hars')
+    try:
+        return compare_samples(left, right, max_rows)
+    except rr.InputError:
+        raise ValueError('incompatible_hars') from None
 
 
 def _entry_label(side):

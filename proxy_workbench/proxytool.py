@@ -1300,7 +1300,8 @@ def _source_headers(plan, state):
     return headers
 
 
-def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_source, *, membership_candidates=None):
+def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_source, *,
+                            membership_candidates=None, published=None):
     """Write local files in small SQL statements, preserving first-seen metadata."""
     size = min(256, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // 5)
     if size < 1:
@@ -1311,32 +1312,38 @@ def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_so
         pairs, members, links = [], [], []
         for proxy, (endpoint, first, last) in group:
             first = stamp if first is None else first
+            links.extend((collection_id, endpoint, origin, first, stamp if last is None else last))
+            if published and proxy in published:
+                # Another reviewed file in this run already wrote all the
+                # local records. Only the time of this sighting changes.
+                continue
             pairs.extend((proxy, endpoint))
             # A membership verified in this transaction need not be
             # inserted again. A manual member can still lack all the
             # local source records, so keep the other writes independent.
             if membership_candidates is None or endpoint in membership_candidates:
                 members.extend((collection_id, endpoint, first, origin))
-            links.extend((collection_id, endpoint, origin, first, stamp if last is None else last))
 
-        def marks(pattern, rows=len(group)):
+        def marks(pattern, rows=len(pairs) // 2):
             return ','.join([pattern] * rows)
 
-        addresses = marks('(?,?)')
-        db.execute('INSERT OR IGNORE INTO endpoints(canonical,id) VALUES ' + addresses, pairs)
-        db.execute('INSERT OR IGNORE INTO candidates(proxy,endpoint_id) VALUES ' + addresses, pairs)
+        if pairs:
+            addresses = marks('(?,?)')
+            db.execute('INSERT OR IGNORE INTO endpoints(canonical,id) VALUES ' + addresses, pairs)
+            db.execute('INSERT OR IGNORE INTO candidates(proxy,endpoint_id) VALUES ' + addresses, pairs)
         if members:
             members_added = db.execute(
                 'INSERT OR IGNORE INTO membership(collection_id,endpoint_id,added_at,origin) VALUES '
                 + marks('(?,?,?,?)', len(members) // 4), members)
             added += members_added.rowcount
-        db.execute('INSERT OR IGNORE INTO candidate_seen(proxy,endpoint_id,source) VALUES '
-                   + marks("(?,?,'local')"), pairs)
+        if pairs:
+            db.execute('INSERT OR IGNORE INTO candidate_seen(proxy,endpoint_id,source) VALUES '
+                       + marks("(?,?,'local')"), pairs)
         db.execute('INSERT INTO membership_source(collection_id,endpoint_id,source_id,origin,added_at,last_seen_at) '
-                   'VALUES ' + marks("(?,?,'local',?,?,?)") +
+                   'VALUES ' + marks("(?,?,'local',?,?,?)", len(group)) +
                    ' ON CONFLICT(collection_id,endpoint_id,source_id) DO UPDATE SET last_seen_at=excluded.last_seen_at',
                    links)
-        if meta_has_source:
+        if pairs and meta_has_source:
             db.execute('INSERT INTO candidate_meta(proxy,country,source) VALUES ' + marks("(?,NULL,'local')") +
                        ' ON CONFLICT(proxy) DO UPDATE SET source=excluded.source WHERE candidate_meta.source IS NULL',
                        pairs[::2])
@@ -1448,7 +1455,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
                   _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False,
-                  _open_input=None):
+                  _open_input=None, _input_prefix=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -1527,6 +1534,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         raise ValueError('origin: неизвестное происхождение членства коллекции')
     pending_writes = 0
     active_requests = saved_reports = saved_sources = saved_blocked = saved_reused = 0
+    prefix_rows = prefix_blocked = 0
 
     def save_cost():
         nonlocal saved_reports, saved_sources, saved_blocked, saved_reused
@@ -1540,7 +1548,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             saved_reports += 1
         on_checkpoint(dict(requests=collection_budget['requests'], bytes=collection_budget['bytes'],
                            active_requests=active_requests, added=collection_budget['items'],
-                           raw_rows=total_rows, blocked=saved_blocked,
+                           raw_rows=total_rows + prefix_rows, blocked=saved_blocked + prefix_blocked,
                            sources_done=saved_sources, sources_total=len(specs),
                            **({'sources_reused': saved_reused} if saved_reused else {})))
 
@@ -1552,6 +1560,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                              candidates=db.execute("SELECT count(*) FROM candidates").fetchone()[0]))
 
     local = {}
+    published = set() if _input_prefix is not None and len(inputs) > 1 else None
+    published_version = None
     local_reserved = None
     parse_local = _local_normalizer(allow_private_endpoints, batch=local)
     window = []
@@ -1578,7 +1588,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         local_transaction = None
 
     def flush_local(*, buffer=False):
-        nonlocal local_transaction, local_reserved, count, invalid, blocked, check_early
+        nonlocal local_transaction, local_reserved, count, invalid, blocked, check_early, published_version
         if not window and not local:
             return
         # A membership lookup can now precede its write by several event
@@ -1645,10 +1655,20 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 check_early = refill and remaining < before
                 return
         if local:
+            if published is not None:
+                # Check under the writer lock. After any external commit,
+                # eviction or restart take the ordinary path, including any
+                # repairs to legacy rows for an existing manual membership.
+                version = db.execute('PRAGMA data_version').fetchone()[0]
+                if version != published_version or len(published) + len(local) > 65_536:
+                    published.clear()
+                    published_version = version
             stamp = clock() if max_items is None else None
             added = _write_local_candidates(db, local, collection_id, origin, stamp, meta_has_source,
-                                            membership_candidates=local_reserved)
+                                            membership_candidates=local_reserved, published=published)
             collection_budget['items'] += added
+            if published is not None:
+                published.update(local)
             local.clear()
             local_reserved = None
             if refill:
@@ -1673,7 +1693,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             elif max_items is not None:
                 local[proxy] = prior[0], prior[1], clock()
         pending_writes += 1
-        if pending_writes >= COLLECT_WRITE_BATCH:
+        if pending_writes >= COLLECT_WRITE_BATCH and _input_prefix is None:
             commit()
         elif window:
             if len(window) >= LOCAL_ITEM_WINDOW or (check_early and len(window) >= remaining):
@@ -1738,7 +1758,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # A remote source never gets to name a hostname or a private address,
         # whatever the flag says: only a list the user handed over locally does.
         if source == 'local' and seen is None:
-            proxy = parse_local(raw)
+            proxy = raw if published and raw in published else parse_local(raw)
         elif seen is not None and raw in seen['values']:
             # Only an exact canonical spelling already accepted from this
             # feed can skip parsing. Denials and row counts still apply.
@@ -1924,6 +1944,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
 
     if not refill or inputs:
         publish()
+    # Give the first probe an early turn, then amortize commits across
+    # larger pages. Keep the larger size for subsequent reviewed files.
+    input_batch = 1024 if _input_prefix is None else min(128, COLLECT_WRITE_BATCH)
     for input_index, path in enumerate(inputs, 1):
         if input_index > 1:
             await asyncio.sleep(0)
@@ -1935,6 +1958,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         input_key = str(input_index)
         fingerprint = None
         start_bytes = collection_budget['bytes']
+        offset = 0
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
@@ -1961,14 +1985,37 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 break
                 if _completed_inputs is not None:
                     _completed_inputs.pop(input_key, None)
+                if _input_prefix:
+                    from . import run_inputs
+                    offset, fingerprint = run_inputs.resume_prefix(handle, fingerprint, _input_prefix, input_index)
+                    if offset:
+                        # Recover the previous queue before a later arrival
+                        # can take a slot from an already committed batch.
+                        await asyncio.sleep(0)
+                        if collection_deadline_expired():
+                            break
+                    else:
+                        _input_prefix.clear()
                 # Bound allocation before reading a possibly unterminated line.
                 # The extra character distinguishes a full line from a longer one.
                 def read_line():
                     limit = line_limit if max_bytes is None else min(line_limit, max_bytes - collection_budget['bytes'])
                     return handle.readline(limit + 1)
 
+                turn = input_batch
                 for position, line in enumerate(iter(read_line, '')):
-                    if position and position % 1024 == 0:
+                    if position == turn:
+                        if _input_prefix is not None:
+                            # A scanner can commit on the shared connection
+                            # while we yield. Publish the exact complete lines,
+                            # their costs and the restart point together first.
+                            flush_local()
+                            prefix_rows, prefix_blocked = count, blocked
+                            end = offset + collection_budget['bytes'] - start_bytes
+                            _input_prefix.update(index=input_index, offset=end, digest=fingerprint.hexdigest())
+                            commit()
+                            input_batch = min(turn, COLLECT_WRITE_BATCH)
+                        turn += input_batch
                         # Let stop-file and job cancellation run between chunks,
                         # even when every input is a duplicate or a comment.
                         await asyncio.sleep(0)
@@ -2028,7 +2075,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         if goal_reached:
             report['stop_reason'] = 'want_reached'
         if report['complete'] and fingerprint is not None:
-            _completed_inputs[input_key] = [collection_budget['bytes'] - start_bytes, fingerprint.hexdigest()]
+            _completed_inputs[input_key] = [offset + collection_budget['bytes'] - start_bytes, fingerprint.hexdigest()]
+            if _input_prefix is not None:
+                _input_prefix.clear()
+        prefix_rows = prefix_blocked = 0
         reports.append(report)
         total_rows += count
         commit()

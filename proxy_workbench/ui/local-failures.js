@@ -617,6 +617,17 @@
       block.append(node('p', '', batchLabel('planOmitted', {count:fmt(plan.omitted_items)})));
     return block;
   }
+  function pauseSection(pause) {
+    const cause = pause.http_status === 429 ? 'stopRate' :
+      pause.delay === 'unspecified' ? 'stopRepeated' : 'stopGateway';
+    const message = batchLabel(cause, {number:fmt(pause.target + 1), status:pause.http_status});
+    const delay = pause.delay === 'active' ? batchLabel('stopWait', {seconds:fmt(pause.remaining_s)}) :
+      batchLabel(pause.delay === 'expired' ? 'stopExpired' : 'stopUnspecified');
+    const section = node('section', '', node('p', '', node('strong', '', message), ' ', delay),
+      node('p', 'hint', batchLabel('stopScope', {count:fmt(pause.pending)})));
+    section.dataset.servicePause = pause.delay;
+    return section;
+  }
   function batchSummary(report, recovery, offer) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
@@ -635,17 +646,7 @@
       summary.prepend(node('h4', '', batchLabel('whole')), headline);
     }
     const pause = report.service_pause;
-    if (pause) {
-      const cause = pause.http_status === 429 ? 'stopRate' :
-        pause.delay === 'unspecified' ? 'stopRepeated' : 'stopGateway';
-      const message = batchLabel(cause, {number:fmt(pause.target + 1), status:pause.http_status});
-      const delay = pause.delay === 'active' ? batchLabel('stopWait', {seconds:fmt(pause.remaining_s)}) :
-        batchLabel(pause.delay === 'expired' ? 'stopExpired' : 'stopUnspecified');
-      const section = node('section', '', node('p', '', node('strong', '', message), ' ', delay),
-        node('p', 'hint', batchLabel('stopScope', {count:fmt(pause.pending)})));
-      section.dataset.servicePause = pause.delay;
-      summary.prepend(section);
-    }
+    if (pause) summary.prepend(pauseSection(pause));
     if (report.follow_up?.items) summary.append(followUpSection(report.follow_up));
     if (report.recheck_plan) summary.append(recheckPlan(report.recheck_plan));
     const https = httpsSummary(report.https_comparison);
@@ -693,6 +694,7 @@
       const range = batchLabel('range', {start:fmt(win.start_offset_s), end:fmt(win.end_offset_s),
         rows:fmt(win.rows), hosts:fmt(win.endpoint_hosts) + (win.hosts_capped ? '+' : '')});
       const block = node('details', 'advanced-accordion', node('summary', '', title.join(' · '), node('br'), range));
+      block.dataset.batchWindow = win.finding;
       block.open = win === report.windows.at(-1);
       if (win.finding !== 'passed') {
         const cause = {target:'pairedTarget', path:'pairedConnection', device_network:'pairedDevice'}[win.cause];
@@ -718,17 +720,208 @@
     }
     return summary;
   }
+  const periodLabel = (key, values) => uiLabel('diagnosisPeriod.' + key, values);
+  function periodGap(code) {
+    if (['different_path', 'insufficient_failure_times'].includes(code)) return periodLabel(code);
+    if (['paths_not_comparable', 'insufficient_control_times', 'peer_progress_unconfirmed',
+         'first_target_only', 'incomplete_or_failed_sibling', 'conflicting_paths'].includes(code))
+      return evidenceGap(code);
+    if (code === 'read_progress_unconfirmed') return controlLabel('direct_unconfirmed');
+    if (['direct_read_further','direct_shorter','direct_same_threshold','direct_also_interrupted',
+         'direct_unconfirmed'].includes(code)) return controlLabel(code);
+    return diagnosisReason(code);
+  }
+  function periodPaths(row) {
+    const parts = [batchLabel('httpsTotals', {passed:fmt(row.passed), failed:fmt(row.failed)})];
+    if (row.item) parts.push(batchLabel('httpsPosition', {item:fmt(row.item)}));
+    if (row.status) parts.push('HTTP ' + row.status);
+    return parts.join(' · ');
+  }
+  function periodFinding(win, https) {
+    const parts = [];
+    if (https) {
+      if (win.event === 'recovery' || win.event === 'paths_recovered') {
+        parts.push(batchLabel(win.event === 'recovery' ? 'reviewRecovered' : 'reviewPathsBack',
+          {seconds:fmt(win.elapsed_s), status:win.previous_status}));
+      } else if (win.finding === 'path') {
+        const latest = win.failed_items.find(row => row.job === Math.max(...win.rows));
+        parts.push(batchLabel('httpsPath', {item:fmt(latest.item)}));
+      } else if (win.finding === 'paths_passed') {
+        parts.push(batchLabel('reviewPaths'));
+      } else if (Object.hasOwn(httpsLabels, win.finding)) {
+        parts.push(batchLabel(httpsLabels[win.finding]));
+      } else {
+        parts.push(text('unknown'), periodGap(win.reason));
+      }
+      if (win.http_status != null) parts.push('HTTP ' + win.http_status);
+      if (win.stage === 'certificate_verification') parts.push(batchLabel('httpsCertificate'));
+      if (win.stage === 'tls_negotiation') parts.push(batchLabel('httpsHandshake'));
+    } else {
+      const cause = win.finding;
+      if (cause === 'path') parts.push(batchLabel('single_address'), text('pairedConnection'));
+      else if (cause === 'target') parts.push(t('targetHealth.service', {number:fmt(win.target + 1)}),
+        'HTTP ' + win.status, batchLabel('target'), text('pairedTarget'));
+      else if (cause === 'gateway_response') parts.push(gatewayResponse(win));
+      else if (cause === 'internet_connection') parts.push(batchLabel('connectionLoss'));
+      else if (cause === 'dns_failure') parts.push(batchLabel('dns_failure'));
+      else if (cause === 'passed') parts.push(batchLabel('httpsPassed'));
+      else if (cause === 'client_limit') parts.push(batchLabel('client_limit'));
+      else if (['interrupted_transfer', 'path_interruption'].includes(cause)) {
+        parts.push(text('interruption'), readRange(win));
+        if (win.failed_item) parts.push(batchLabel('httpsPosition', {item:fmt(win.failed_item)}));
+        if (win.direct_comparison) parts.push(controlLabel(win.direct_comparison));
+      } else {
+        parts.push(text('unknown'), ...win.reasons.map(periodGap));
+      }
+      if (win.event === 'recovery') parts.push(periodLabel('recovered', {seconds:fmt(win.elapsed_s)}));
+      if (['incident', 'repeated', 'recurrence'].includes(win.event)) parts.push(text(win.event));
+      const series = win.sequence;
+      if (series?.finding === 'repeated_path') {
+        parts.unshift(periodLabel('repeat', {count:fmt(series.jobs)}));
+      } else if (series?.finding === 'repeated_threshold') {
+        parts.push(evidenceLabel('transferRepeat'));
+      } else if (series) parts.push(periodGap(series.finding));
+    }
+    if (win.event === 'unconfirmed') {
+      parts.push(periodGap(https ? win.reason : win.reasons[0]), batchLabel('plan_unconfirmed'));
+    }
+    return parts.join(' · ');
+  }
+  function periodTimeline(windows, selected, title, https) {
+    // A gap can truncate one series before the other. Map each local job
+    // number to its own suffix, never to a queue position or the other series.
+    const count = windows.reduce((n, win) => n + win.rows.length, 0);
+    const jobs = selected.slice(0, count).reverse();
+    const list = node('ol');
+    const section = node('details', 'advanced-accordion', node('summary', '', title),
+      node('p', 'hint', uiLabel('failures.historyCount', {used:fmt(count), total:fmt(selected.length)})), list);
+    section.open = !https || windows.some(win => win.event || !['passed','unknown','paths_passed'].includes(win.finding));
+    for (const win of windows) {
+      if (!win.rows.length) continue;
+      const interval = {jobs:numbers(win.rows), start:fmt(win.start_offset_s), end:fmt(win.end_offset_s)};
+      const label = https ? periodLabel('interval', interval) :
+        batchLabel('observed', {...interval, checks:fmt(win.control_times)});
+      const line = node('li', '', node('strong', '', label), node('div', '', periodFinding(win, https)));
+      line.dataset.periodFinding = win.finding;
+      if (win.event) line.dataset.periodEvent = win.event;
+      if (win.sequence) line.dataset.sequence = win.sequence.finding;
+      if (win.failed_items)
+        line.append(node('div', '', win.failed_items.map(row =>
+          periodLabel('position', {job:fmt(row.job), item:fmt(row.item)})).join(' · ')));
+      const source = node('details', '', node('summary', '', text('job')));
+      for (const n of win.rows) {
+        source.append(node('div', '', fmt(n) + ' · ' + jobs[n - 1].text));
+        const row = win.paths?.find(r => r.job === n);
+        if (row) source.append(node('div', 'hint', periodPaths(row)));
+        const control = win.controls?.find(c => c.job === n);
+        if (!control) continue;
+        const status = control.http_status == null ? controlLabel('noStatus') : 'HTTP ' + control.http_status;
+        source.append(node('div', 'hint', uiLabel('failures.atOffset', {seconds:fmt(control.offset_s)}) +
+          ' · DNS ' + (control.dns_passed ? '✓' : '×') + ' · TCP ' + (control.tcp_passed ? '✓' : '×') + ' · ' + status));
+      }
+      line.append(source);
+      list.append(line);
+    }
+    return section;
+  }
+  function periodSummary(report, selected) {
+    const review = report.service_review;
+    const all = review.windows.at(-1), service = report.service_windows.at(-1);
+    const title = batchLabel('httpsSelected', {number:fmt(report.service)});
+    const area = node('section');
+    area.dataset.periodService = String(report.service);
+    if (report.service_pause) area.append(pauseSection(report.service_pause));
+    if (!all) {
+      area.append(node('p', '', text('unknown') + ' · ' + diagnosisReason(review.reason)),
+        node('p', '', batchLabel('review_gaps')));
+      return area;
+    }
+    const overall = node('section', '', node('h4', '', periodLabel('overall')),
+      node('p', '', periodFinding(all, false)));
+    const specific = node('section', '', node('h4', '', title), node('p', '', periodFinding(service, true)));
+    const selectedPaths = service.paths?.find(row => row.job === Math.max(...service.rows));
+    if (service.finding === 'unknown' && selectedPaths)
+      specific.append(node('p', 'hint', [text('anchor'), batchLabel('httpsServices'),
+        periodPaths(selectedPaths)].join(' · ')));
+    if (service.finding === 'unknown' && all.finding !== 'unknown') area.append(overall, specific);
+    else area.append(specific, overall);
+    const scope = all.sequence?.finding;
+    let advice = batchLabel('review_gaps');
+    if (['different_path','paths_not_comparable'].includes(scope) || all.event === 'unconfirmed' ||
+        service.event === 'unconfirmed' || all.reasons.some(r => ['different_path','paths_not_comparable'].includes(r)))
+      advice = periodLabel('match');
+    else if (['internet_connection','dns_failure'].includes(all.finding) ||
+             review.finding === 'possible_internet_connection') advice = batchLabel('check_network');
+    else if (all.finding === 'path' || service.finding === 'path') advice = batchLabel('inspect_path');
+    else if (service.finding === 'shared' && service.http_status >= 500 || all.finding === 'target')
+      advice = batchLabel('reviewGateway');
+    else if (service.stage === 'http' || ['gateway_response','path_interruption','interrupted_transfer'].includes(all.finding))
+      advice = batchLabel('review_service');
+    else if (service.finding === 'passed' && all.finding === 'passed' && !review.stopped_at)
+      advice = evidenceLabel('passed');
+    area.append(node('p', '', node('strong', '', advice)));
+    if (review.stopped_at) area.append(node('p', 'hint', diagnosisReason(review.stopped_at)));
+    if ([all, service].some(w => w.finding !== 'unknown' && w.latest_window_fresh === false))
+      area.append(node('p', 'hint', periodLabel('stale')));
+    area.append(node('p', 'hint', periodLabel('offsets')),
+      periodTimeline(review.windows, selected, periodLabel('overall'), false),
+      periodTimeline(report.service_windows, selected, title, true));
+    return area;
+  }
+  async function periodForm(content, jobs, current) {
+    const options = [...jobs.options].slice(jobs.selectedIndex);
+    const request = {job_id:jobs.value, batch:true};
+    const keys = rows => rows.map(job => job.value);
+    const failed = error => {
+      if (current()) content.textContent = error?.code === 'batch_unavailable' ? batchLabel('profile') : text('failed');
+    };
+    try {
+      const data = await api(path, {...request, period:'choices', jobs:keys(options)});
+      if (!current()) return;
+      const eligible = data.positions.map(i => options[i]);
+      if (eligible.length < 2) {
+        content.textContent = periodLabel('empty');
+        return;
+      }
+      const first = node('select'), service = node('select'), output = node('section');
+      first.id = 'period-first-job';
+      service.id = 'period-service';
+      output.setAttribute('role', 'status');
+      for (const job of eligible.slice(1).reverse()) first.add(new Option(job.text, job.value));
+      for (let n = 1; n <= data.services; n++)
+        service.add(new Option(t('targetHealth.service', {number:fmt(n)}), String(n)));
+      const run = button(evidenceLabel('run'), async () => {
+        if (run.disabled || !current()) return;
+        const selected = eligible.slice(0, eligible.length - first.selectedIndex);
+        const number = Number(service.value);
+        first.disabled = service.disabled = run.disabled = true;
+        output.textContent = uiLabel('provider.loading');
+        try {
+          const report = await api(path, {...request, period:'review', jobs:keys(selected), service:number},
+            {timeoutMs:60000});
+          if (!current()) return;
+          if (report.service !== number) throw new Error();
+          output.replaceChildren(periodSummary(report, selected));
+        } catch (error) { failed(error); }
+        finally { first.disabled = service.disabled = run.disabled = false; }
+      });
+      for (const input of [first, service]) input.addEventListener('change', () => output.replaceChildren());
+      content.replaceChildren(node('p', 'hint', periodLabel('scope')),
+        node('div', 'dialog-tools', node('label', '', periodLabel('from'), first),
+          node('label', '', uiLabel('ownerArchive.service'), service), run), output);
+    } catch (error) { failed(error); }
+  }
   async function show(initial = '') {
     const id = ++revision;
     const title = node('h2', '', text('title'));
     title.id = 'local-failures-title';
     const close = button(t('common.close'), () => dialog.close());
-    const jobs = node('select', ''), controls = node('div', 'button-row');
+    const jobs = node('select', ''), controls = node('div', 'dialog-tools');
     const status = node('p', 'hint'), results = node('div', 'table-wrap'), pager = node('div', 'button-row');
     status.setAttribute('role', 'status');
     status.textContent = uiLabel('provider.loading');
     jobs.disabled = true;
-    const jobActions = node('div', 'button-row', node('label', '', text('job'), jobs),
+    const jobActions = node('div', 'dialog-tools', node('label', '', text('job'), jobs),
       button(t('common.refresh'), () => show(initial)));
     dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', controlLabel('hint')),
       jobActions, controls, status, results, pager);
@@ -805,7 +998,13 @@
     });
     evidence.id = 'compare-local-dns';
     evidence.setAttribute('aria-controls', detail.id);
-    jobActions.append(compare, evidence);
+    const period = button(periodLabel('open'), () => {
+      const {current, content} = openDetail(period, periodLabel('open'), revision, jobs.value);
+      periodForm(content, jobs, current);
+    });
+    period.id = 'compare-local-period';
+    period.setAttribute('aria-controls', detail.id);
+    jobActions.append(compare, period, evidence);
     function hideAttempt() {
       ++request;
       compare.disabled = false;

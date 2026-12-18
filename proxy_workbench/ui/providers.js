@@ -1313,6 +1313,7 @@
       if (code === 'account_unavailable' || code === 'vault_unavailable') return text('account');
       if (code === 'sync_already_claimed' || code === 'invalid_home_state') return text('unknown');
       if (code === 'busy') return uiLabel('provider.waitForTheCurrentOperationTo');
+      if (['add_unproven','add_not_observed'].includes(code)) return text(code) + ' ' + text('unknown');
       return text('review') + ' (' + code + ')';
     }
     async function request(payload, done) {
@@ -1324,7 +1325,9 @@
         if (current !== turn) return;
         message.textContent = '';
         if (!data.scope && data.error) {
-          if (payload.action === 'reconcile' && !['rate_limited','account_unavailable','vault_unavailable','busy','revoked','stale_snapshot'].includes(data.error)) {
+          if (['reconcile','inspect_add'].includes(payload.action) &&
+              !['rate_limited','account_unavailable','vault_unavailable','busy','revoked','stale_snapshot',
+                'add_unproven','add_not_observed'].includes(data.error)) {
             message.textContent = text('unverified');
             return;
           }
@@ -1418,35 +1421,76 @@
     }
     function verifyMove(data) {
       const {retries, interval} = readOptions();
+      const network = el('select'), choice = el('div'), entry = el('input');
+      network.add(new Option(text('destination'), ''));
+      for (const ip of data.ips) network.add(new Option(ip, ip));
+      entry.autocomplete = 'off';
+      entry.spellcheck = false;
+      entry.maxLength = 128;
+      const phrase = () => data.switch_prefix + ' ' + network.value;
+      const validate = () => { verify.disabled = !!network.value && entry.value !== phrase(); };
+      function selectNetwork() {
+        entry.value = '';
+        choice.replaceChildren(hint(network.value ? text('switchHint', data) : text('pendingRemoval', data)));
+        if (network.value) choice.append(label(phrase(), entry));
+        validate();
+      }
+      network.addEventListener('change', selectNetwork);
+      entry.addEventListener('input', validate);
       interval.disabled = true;
       retries.addEventListener('change', () => { interval.disabled = retries.value === '0'; });
-      area.append(label(text('retryReads'), retries), label(text('retryInterval'), interval),
-        hint(text('retryHint')), button(text('reconcile'), () => {
-          const more = Number(retries.value);
-          const payload = {action:'reconcile', scope:data.scope, removal:data.removal, confirm:true};
-          let question = text('confirmReconcile', data);
-          if (more) {
-            if (!interval.reportValidity()) return;
-            payload.retry_reads = more;
-            payload.interval = interval.valueAsNumber;
-            question += '\n' + text('retryTerms', {read_limit:more + 1, interval:payload.interval});
-          }
-          if (confirm(question)) request(payload, result => result.started ? homeIP() : render(result));
-        }));
+      const verify = button(text('reconcile'), () => {
+        const more = Number(retries.value);
+        const payload = {action:'reconcile', scope:data.scope, removal:data.removal, confirm:true};
+        let question = text('confirmReconcile', data);
+        if (network.value) {
+          if (entry.value !== phrase()) return;
+          payload.after_switch = entry.value;
+          question += '\n' + text('noAccess', {observed:network.value});
+        }
+        if (more) {
+          if (!interval.reportValidity()) return;
+          payload.retry_reads = more;
+          payload.interval = interval.valueAsNumber;
+          question += '\n' + text('retryTerms', {read_limit:more + 1, interval:payload.interval});
+        }
+        if (confirm(question)) {
+          selectNetwork();
+          request(payload, result => result.started ? homeIP() : render(result));
+        }
+      });
+      selectNetwork();
+      area.append(label(text('network'), network), choice, label(text('retryReads'), retries),
+        label(text('retryInterval'), interval), hint(text('retryHint')), verify);
+    }
+    function inspectAddition(data) {
+      const box = el('div');
+      area.append(hint(text('previewHint')), button(text('inspectAdd'), () => {
+        box.replaceChildren();
+        if (!confirm(text('inspectAdd') + '\n' + text('previewHint'))) return;
+        request({action:'inspect_add', scope:data.scope, addition:data.addition, confirm:true}, result => {
+          box.append(hint(text('addMatch', result)));
+        });
+      }), box);
     }
     function render(data) {
       if (data.empty) return createPlan();
       const {scope} = data;
       area.replaceChildren(hint(text('plan', data)), hint(data.ips.join(' · ')));
       if (data.record) area.append(hint(text('record', data)));
-      if (data.removal) {
-        area.append(hint(text('pendingRemoval', data)));
-      } else if (data.running && data.state === 'removal_unconfirmed') {
+      if (data.running && data.state === 'removal_unconfirmed') {
         area.append(hint(text(data.state)), hint(data.verify_only ? text('reconcile') : verifyOnPoll),
           hint(text('previewHint')));
       } else if (['add_unconfirmed','added_no_delete','removal_unconfirmed'].includes(data.state)) {
-        area.append(hint(text(data.state)), hint(text('unknown')));
-      } else if (data.state === 'verified') area.append(hint(text('verified')));
+        area.append(hint(text(data.state)));
+        if (!data.removal) area.append(hint(text('unknown')));
+      } else if (data.state === 'verified') {
+        area.append(hint(text('verified')));
+        if (data.authorized_here === false) {
+          area.append(hint(text('match', data)), hint(text('noAccess', data)));
+          if (data.remaining) area.append(hint(text('paused')));
+        }
+      }
       if (data.read_limit && (data.running || data.read_attempt)) {
         area.append(hint(text('retryTerms', data)));
         if (data.read_attempt) area.append(hint(text('readProgress', data)));
@@ -1468,7 +1512,8 @@
         if (data.removal) {
           if (data.error && data.read_limit) area.append(hint(text('unverified')));
           verifyMove(data);
-        } else if (error) area.append(hint(reason(error, data.wait_seconds)));
+        } else if (data.addition) inspectAddition(data);
+        else if (error) area.append(hint(reason(error, data.wait_seconds)));
         if (!data.blocked) review(scope, data.saved_polls);
       }
       if (!data.stopping && data.blocked !== 'revoked') {

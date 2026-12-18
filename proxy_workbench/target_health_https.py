@@ -332,16 +332,58 @@ def _signature(job, index):
     return finding, direct['stage'], direct['http_status'], (endpoint, direct['direct_status'])
 
 
-def review(records, index):
-    """Explain this service in the selected window and compare the immediately preceding window."""
+def _intervals(records, index):
     intervals = []
     for i, job in enumerate(records):
         end = job['https_end']
         if index == job['https_index'] and job['https_control_end']:
             end = max(end, job['https_control_end'])
         intervals.append((job['start'], end, i))
-    groups = health._history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
+    return intervals, health._history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
 
+
+def _in_order(intervals, groups):
+    return len(intervals) - 1 in groups[-1] and all(end <= intervals[-1][1] for _, end, _ in intervals)
+
+
+def review(records, index):
+    """Explain this service in the selected window and compare the immediately preceding window."""
+    intervals, groups = _intervals(records, index)
+    if not _in_order(intervals, groups):
+        return inconclusive('later_observation')
+    return _decision(records, index, intervals, groups[-1], groups[-2] if len(groups) > 1 else None)
+
+
+def service_windows(records, index):
+    """Show every interval using exactly the adjacent-window rule from the batch review."""
+    intervals, groups = _intervals(records, index)
+    if not _in_order(intervals, groups):
+        return [dict(finding='unknown', reason='later_observation', rows=[])]
+    origin = intervals[groups[0][0]][0]
+    windows = []
+    previous = None
+    for group in groups:
+        result = _decision(records, index, intervals, group, previous)
+        window = {k: result[k] for k in ('finding', 'reason', 'http_status', 'stage', 'event', 'elapsed_s',
+                                         'previous_status', 'latest_window_fresh') if k in result}
+        window.update(rows=[i + 1 for i in group], start_offset_s=intervals[group[0]][0] - origin,
+                      end_offset_s=max(intervals[i][1] for i in group) - origin)
+        # A missing direct measurement leaves the cause open. Keep usable
+        # proxy counts per job without pooling statuses across the gap.
+        window['paths'] = []
+        for i in group:
+            service = records[i]['https'][index]
+            if service['finding'] != 'unknown':
+                window['paths'].append(dict(job=i + 1, passed=service['passed_paths'], failed=service['failed_paths'],
+                                            status=service['http_status'], item=service.get('failed_item')))
+        if result['finding'] == 'path':
+            window['failed_items'] = [dict(job=i + 1, item=records[i]['https'][index]['failed_item']) for i in group]
+        windows.append(window)
+        previous = group
+    return windows
+
+
+def _decision(records, index, intervals, current, previous):
     def verdict(group):
         if max(intervals[i][1] for i in group) - intervals[group[0]][0] > TARGET_OUTAGE_WINDOW_S:
             return 'unknown', 'extended_window', None, None
@@ -350,13 +392,10 @@ def review(records, index):
             return 'unknown', 'inconsistent_observations', None, None
         return signatures.pop()
 
-    current = groups[-1]
-    if len(records) - 1 not in current or any(end > intervals[-1][1] for _, end, _ in intervals):
-        return inconclusive('later_observation')
     finding, stage, status, _ = verdict(current)
     if finding == 'unknown':
         return inconclusive(stage)
-    latest = records[-1]['https'][index]['direct_comparison']
+    latest = records[max(current)]['https'][index]['direct_comparison']
     fresh = all(records[i]['https'][index]['latest_window_fresh'] for i in current)
     result = dict(finding=finding, stage=stage, http_status=status, jobs=len(current),
                   latest_window_fresh=fresh, summary=_SCOPE[finding], recommendation=_ADVICE[stage])
@@ -368,14 +407,13 @@ def review(records, index):
     elif finding == 'shared' and stage == 'http' and status >= 500:
         result.update(summary=f'HTTP {status} occurred directly and through every proxy. Other services passed.',
                       recommendation='Check service and gateway logs. This evidence does not single out any proxy.')
-    if finding not in ('passed', 'paths_passed') or len(groups) < 2:
+    if finding not in ('passed', 'paths_passed') or not previous:
         return result
 
-    previous = groups[-2]
     earlier, phase, code, _ = verdict(previous)
     if earlier != 'shared' or phase != 'http' or code < 500:
         return result
-    paths = records[-1]['https_paths']
+    paths = records[max(current)]['https_paths']
     if not paths or any(records[i]['https_paths'] != paths for i in previous + current):
         return dict(result, event='unconfirmed', reason='paths_not_comparable',
                     summary=result['summary'] + ' The previous proxy list differs. Recovery is unconfirmed.')

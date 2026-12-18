@@ -117,8 +117,8 @@ class LocalFiles(unittest.TestCase):
 
     def test_large_chunk_starts_before_eof_and_stops_at_the_goal(self):
         case = self.case
-        # The first commit holds 10,000 candidates. Check what is visible on
-        # an independent connection when the first probe reaches its transport.
+        # Check what an independent connection sees when the first probe
+        # reaches its transport while the staged file is still being parsed.
         rows = [f'http://192.0.2.1:{port}' for port in range(1024, 42024)]
         first = self.stage(*rows)
         observed = []

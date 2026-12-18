@@ -13,7 +13,7 @@ import sys
 from . import backup_guard, corporate_bundle, integrity
 
 
-_MAX_BYTES = 1024 * 1024
+MAX_BYTES = 1024 * 1024
 _MAX_PROFILES = 256
 _BUILTINS = {'direct', 'system'}
 _PROXY_FIELDS = {'proxyForHttp', 'proxyForHttps', 'proxyForFtp', 'fallbackProxy'}
@@ -160,9 +160,18 @@ def _read_backup(source):
         before = path.lstat()
         if before.st_nlink != 1 or getattr(before, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise ValueError
-        raw = integrity.read_reference(path, _MAX_BYTES, stable=True)
+        raw = integrity.read_reference(path, MAX_BYTES, stable=True)
         after = path.lstat()
         if not os.path.samestat(before, after) or before.st_ctime_ns != after.st_ctime_ns:
+            raise ValueError
+        return _parse_backup(raw)
+    except (OSError, ValueError, TypeError, RecursionError, OverflowError):
+        raise ValueError('invalid_or_unsupported_backup') from None
+
+
+def _parse_backup(raw):
+    try:
+        if type(raw) is not bytes or not 1 <= len(raw) <= MAX_BYTES:
             raise ValueError
         options = json.loads(raw.decode('utf-8'), object_pairs_hook=backup_guard.unique_members)
         _validate_options(options)
@@ -171,14 +180,29 @@ def _read_backup(source):
         raise ValueError('invalid_or_unsupported_backup') from None
 
 
-def _export(port, confirm_local, name, base, conflict):
-    if confirm_local is not True:
-        raise ValueError('confirmation_required')
+def merge_backup(raw, name, port):
+    """Preview the next free label using bytes only, never a path from the desktop API."""
+    _validate_gateway(port, name)
+    return _add_profile(port, name, _parse_backup(raw), 'rename')
+
+
+def _validate_gateway(port, name):
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError('invalid_port')
     if not _valid_name(name):
         raise ValueError('invalid_profile_name')
+
+
+def _export(port, confirm_local, name, base, conflict):
+    if confirm_local is not True:
+        raise ValueError('confirmation_required')
+    _validate_gateway(port, name)
     options = dict(_DEFAULTS) if base is None else _read_backup(base)
+    data, suffix, _ = _add_profile(port, name, options, conflict)
+    return data, suffix
+
+
+def _add_profile(port, name, options, conflict):
     used = {key[1:].casefold() for key in options if key.startswith('+')}
     suffix = None
     if name.casefold() in used:
@@ -197,9 +221,9 @@ def _export(port, confirm_local, name, base, conflict):
                     for host in ('127.0.0.1', '::1', 'localhost')])
     # Options.parseOptions detects plain JSON by the very first character.
     data = json.dumps(options, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
-    if len(data) > _MAX_BYTES:
+    if len(data) > MAX_BYTES:
         raise ValueError('result_too_large')
-    return data, suffix
+    return data, suffix, len(used)
 
 
 def render(port, *, confirm_local=False):

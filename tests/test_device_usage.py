@@ -18,7 +18,6 @@ from proxy_workbench import (
     device_usage,
     personal,
     personal_check,
-    personal_usage,
     vpn_grants,
     vpn_personal,
 )
@@ -92,18 +91,28 @@ class DeviceUsageUnitTests(unittest.TestCase):
         if os.name == 'posix':
             self.assertEqual(os.stat(root).st_mode & 0o777, 0o700)
             self.assertEqual(os.stat(db).st_mode & 0o777, 0o600)
+        elif os.name == 'nt':
+            from tests.test_privatewin322 import assert_windows_private
+            assert_windows_private(self, db)
         self.assertEqual(repr(self.store), 'DeviceUsageStore(<private>)')
         with self.assertRaises(TypeError):
             pickle.dumps(self.store)
 
-        # Symlinked storage file must be refused.
+        # Check both link types in a directory with a real private ACL.
         other = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        link_root = other / 'vpn-device-usage'
-        link_root.mkdir(mode=0o700)
-        real_file = other / 'real.sqlite3'
-        real_file.write_bytes(b'')
-        (link_root / 'device_usage.sqlite3').symlink_to(real_file)
+        linked = device_usage.DeviceUsageStore(other)._path
+        real_file = linked.with_name('real.sqlite3')
+        linked.rename(real_file)
+        linked.hardlink_to(real_file)
         self.assertEqual(_vpn_code(self, device_usage.DeviceUsageStore, other), 'unsafe_path')
+        linked.unlink()
+        try:
+            linked.symlink_to(real_file)
+        except OSError as exc:
+            if os.name != 'nt' or exc.winerror != 1314:  # no symlink privilege
+                raise
+        else:
+            self.assertEqual(_vpn_code(self, device_usage.DeviceUsageStore, other), 'unsafe_path')
 
     def test_refuses_ip_share_and_malformed_device_identifiers(self):
         for bad in (

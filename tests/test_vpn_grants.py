@@ -93,8 +93,12 @@ class GrantTests(unittest.TestCase):
 
     def test_private_file_modes_and_masked_reprs(self):
         root = self.data / 'vpn-grants'
-        self.assertEqual(os.stat(root).st_mode & 0o777, 0o700)
-        self.assertEqual(os.stat(root / 'grants.sqlite3').st_mode & 0o777, 0o600)
+        if os.name == 'nt':
+            from tests.test_privatewin322 import assert_windows_private
+            assert_windows_private(self, root / 'grants.sqlite3')
+        else:
+            self.assertEqual(os.stat(root).st_mode & 0o777, 0o700)
+            self.assertEqual(os.stat(root / 'grants.sqlite3').st_mode & 0o777, 0o600)
         self.assertEqual(repr(self.store), 'GrantStore(<private>)')
         grant_id, token = self.issue()
         auth = self.store.authorize(token, available=LIVE)
@@ -306,18 +310,33 @@ class GrantTests(unittest.TestCase):
 
     def test_unsafe_files_are_refused(self):
         database = self.data / 'vpn-grants' / 'grants.sqlite3'
-        os.chmod(database, 0o644)
-        self.assertEqual(code(self, self.store.status), 'unsafe_permissions')
-        self.assertEqual(code(self, self.reopen), 'unsafe_permissions')
-        os.chmod(database, 0o600)
-        os.chmod(database.parent, 0o755)
-        self.assertEqual(code(self, self.reopen), 'unsafe_permissions')
-        os.chmod(database.parent, 0o700)
+        if os.name == 'nt':
+            from tests.test_privatewin322 import public_replacement
+            for entry in (database, database.parent):
+                with public_replacement(entry, directory=entry == database.parent):
+                    self.assertEqual(code(self, self.store.status), 'unsafe_permissions')
+                    self.assertEqual(code(self, self.reopen), 'unsafe_permissions')
+        else:
+            os.chmod(database, 0o644)
+            self.assertEqual(code(self, self.store.status), 'unsafe_permissions')
+            self.assertEqual(code(self, self.reopen), 'unsafe_permissions')
+            os.chmod(database, 0o600)
+            os.chmod(database.parent, 0o755)
+            self.assertEqual(code(self, self.reopen), 'unsafe_permissions')
+            os.chmod(database.parent, 0o700)
         moved = database.with_name('moved')
         database.rename(moved)
-        database.symlink_to(moved)
+        database.hardlink_to(moved)
         self.assertEqual(code(self, self.store.status), 'unsafe_path')
         database.unlink()
+        try:
+            database.symlink_to(moved)
+        except OSError as exc:
+            if os.name != 'nt' or exc.winerror != 1314:  # no symlink privilege
+                raise
+        else:
+            self.assertEqual(code(self, self.store.status), 'unsafe_path')
+            database.unlink()
         moved.rename(database)
         self.store.status()
         with contextlib.closing(sqlite3.connect(database)) as conn, conn:

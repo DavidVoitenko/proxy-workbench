@@ -272,9 +272,9 @@ def cached(service, call):
         authorize()
         return answer
 
-    # A conditional request already has a cheap validation path. Only
-    # coalesce simultaneous expensive, unconditional reads for one caller.
-    if type(call) is not apiv1._MatchCall or call.offered or sort != 'latency' or cap < 400:
+    # Even the default expiry order can scan the entire eligible prefix.
+    # Conditional requests already have a cheap validation path.
+    if type(call) is not apiv1._MatchCall or call.offered or cap < 400:
         return read(call)
     return _parallel_read(service, call, read)
 

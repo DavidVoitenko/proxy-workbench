@@ -1280,12 +1280,14 @@ async def _close_client(writer, timeout):
             raise
 
 
-async def pipe(reader, writer, idle, on_bytes=None, state=None, on_chunk=None):
+async def pipe(reader, writer, idle, on_bytes=None, state=None, on_chunk=None, *, half_close_if=None):
     """Copy one direction until EOF, idle timeout or cancel.
 
     ``on_bytes`` is called with the running byte count after every chunk, so the
     relay can tell "the tunnel carried traffic" from "the client opened a socket
     and left" - the gateway only has evidence for the first.
+    A relay supplies shared state and handles failures in both directions.
+    Standalone pipes close their own writer on failure.
     """
     total = 0
     try:
@@ -1293,7 +1295,6 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None, on_chunk=None):
             data = await asyncio.wait_for(reader.read(65536), idle)
             if not data:
                 if state is not None:
-                    state['ended'] = True
                     state['eof'] = True
                 break
             total += len(data)
@@ -1303,12 +1304,13 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None, on_chunk=None):
                 on_chunk(data)
             writer.write(data)
             await _drain_relay(writer, idle)
-        if writer.can_write_eof():
+        if (half_close_if is None or half_close_if()) and writer.can_write_eof():
             writer.write_eof()
     except (OSError, asyncio.TimeoutError):
         if state is not None:
-            state['ended'] = True
-            state['error'] = True
+            # The relay owns both directions. An error (unlike a FIN) must
+            # unwind both, even if the other peer never sends another byte.
+            raise ConnectionError('relay interrupted') from None
         writer.close()
     return total
 
@@ -1650,7 +1652,7 @@ class Gateway:
         pending = {}
         staggered = set()
         failures = 0
-        won = False
+        winner = None
         strict = bool(session and self.pool._sticky(binding, sticky) == 'strict')
 
         holds = getattr(self.pool, 'service_holds', None)
@@ -1691,27 +1693,18 @@ class Gateway:
                 # CancelledError. Keep all leases in pending for cleanup.
                 if any(task.cancelled() for task in done):
                     raise asyncio.CancelledError
-                winner = None
                 for task in list(pending):
                     if task not in done:
                         continue
-                    lease, started = pending.pop(task)
+                    lease, started = pending[task]
                     try:
                         stream, credentials = task.result()
                     except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
+                        del pending[task]
                         lease.release()
                         self._handshake_failed(lease.proxy, exc)
                         failures += 1
                         continue
-                    if winner is None:
-                        winner = (lease, stream, credentials, started)
-                    else:
-                        # Two tunnels can finish in one event-loop turn.  Only
-                        # one may keep its reservation and open stream.
-                        stream[1].close()
-                        lease.release()
-                if winner is not None:
-                    lease, stream, credentials, started = winner
                     # The plain-HTTP path still has to write the credential onto the
                     # wire, so it rides on the lease and is dropped the moment the
                     # request is written.
@@ -1719,8 +1712,10 @@ class Gateway:
                     self.pool.connected(lease.proxy, (time.monotonic() - started) * 1000)
                     if session:
                         self.pool.bind_session(session, lease.proxy)
-                    won = True
-                    return lease, stream
+                    # Other simultaneous successes stay in pending for cleanup.
+                    del pending[task]
+                    winner = (lease, stream)
+                    return winner
                 if strict and failures:
                     break
                 # Either the stagger ran out or everything that finished failed.
@@ -1732,29 +1727,35 @@ class Gateway:
             # A loser that was still connecting after the stagger has proved
             # too slow for this gateway.  Count it, or it gets picked again on
             # every request and delays every other connection forever.
-            for task, (lease, _) in pending.items():
-                unfinished = not task.done()
+            unfinished = {task for task in pending if not task.done()}
+            for task in unfinished:
+                task.cancel()
+            try:
                 if unfinished:
-                    task.cancel()
-                lease.release()
-                if won and unfinished and task in staggered:
-                    self._failed_attempt(lease.proxy, 'slow_connect', 'slow_connect')
-            for task in pending:
-                with contextlib.suppress(BaseException):
-                    await task
-            for task, (lease, _) in pending.items():
-                if task.cancelled():
-                    continue
-                try:
-                    stream = task.result()[0]
-                except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
-                    if won:
-                        self._handshake_failed(lease.proxy, exc)
-                except BaseException:
-                    pass
-                else:
-                    with contextlib.suppress(Exception):
-                        stream[1].close()
+                    # Collect child cancellations without swallowing a shutdown
+                    # or handshake deadline directed at this client.
+                    await asyncio.gather(*unfinished, return_exceptions=True)
+            except BaseException:
+                if winner is not None:
+                    self._discard(*winner)
+                raise
+            finally:
+                for task, (lease, _) in pending.items():
+                    lease.release()
+                    if winner is not None and task in unfinished and task in staggered:
+                        self._failed_attempt(lease.proxy, 'slow_connect', 'slow_connect')
+                    if task.cancelled():
+                        continue
+                    try:
+                        stream = task.result()[0]
+                    except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
+                        if winner is not None:
+                            self._handshake_failed(lease.proxy, exc)
+                    except BaseException:
+                        pass
+                    else:
+                        with contextlib.suppress(Exception):
+                            stream[1].close()
 
     # --- authentication ------------------------------------------------------
 
@@ -1826,11 +1827,9 @@ class Gateway:
         upstream_reader, upstream_writer = upstream
         proxy = lease.proxy
         exchange = lease.exchange or self._traffic.begin(kind, proxy)
-        budget = self.traffic_budget.attach() if self.traffic_budget is not None else None
-        upstream_writer = CountedWriter(upstream_writer, exchange, 'bytes_up', budget)
-        downstream = CountedWriter(client_writer, exchange, 'bytes_down', budget)
+        budget = None
         outcome = 'error'
-        state = {'ended': False, 'scored': False, 'eof': False, 'error': False}
+        state = {'scored': False, 'eof': False}
         transfers = []
         received = []
         task = asyncio.current_task()
@@ -1858,8 +1857,12 @@ class Gateway:
             state['sent'] = True
 
         try:
+            if self.traffic_budget is not None:
+                budget = self.traffic_budget.attach()
             if budget and budget.stopped:
                 raise TrafficLimit
+            upstream_writer = CountedWriter(upstream_writer, exchange, 'bytes_up', budget)
+            downstream = CountedWriter(client_writer, exchange, 'bytes_down', budget)
             if task is not None and destination is not None:
                 connection_id = secrets.token_hex(16)
                 fields = dict(destination, exit=None if self._traffic.private else _relay_exit(proxy))
@@ -1957,9 +1960,14 @@ class Gateway:
                 transfers.append(asyncio.create_task(
                     pipe(client_reader, upstream_writer, self.idle_timeout,
                          on_bytes=sent_bytes, state=state)))
+            # Only a tunnel with an ongoing upload needs a client half-close.
+            # For the final EOF let handle() close the client after the relay
+            # has released its slot and finished accounting.
+            upload = transfers[0]
             download = asyncio.create_task(
                 pipe(upstream_reader, downstream, self.idle_timeout,
                      on_bytes=saw_bytes, state=state,
+                     half_close_if=lambda: not first and not upload.done(),
                      on_chunk=(cache_capture.feed if cache_capture is not None else None)))
             transfers.append(download)
             # Forward requests ask the upstream to close after its response.
@@ -1969,7 +1977,7 @@ class Gateway:
             await asyncio.wait_for(download if first else asyncio.gather(*transfers),
                                    self.max_session or None)
             if (cache_capture is not None and cache_stamp is not None
-                    and state.get('eof') and not state.get('error')
+                    and state['eof']
                     and outcome == 'ok' and not (budget and budget.stopped)
                     and not self.shutting_down):
                 cache_capture.finish(cache_stamp)
@@ -1989,7 +1997,7 @@ class Gateway:
             if not budget or not budget.stopped:
                 raise
         except asyncio.TimeoutError:
-            # Only the session cap can raise it here: pipe() swallows its own
+            # Only the session cap can raise it here: pipe() translates its own
             # idle timeouts, and response_head() classifies its own.  A capped
             # long connection is a policy decision, not a sign of idleness, so
             # the two are counted apart and visible in the snapshot.
@@ -2011,7 +2019,8 @@ class Gateway:
                 self.streams.pop(task, None)
             if connection_id is not None:
                 self._live.pop(connection_id, None)
-            upstream_writer.close()
+            with contextlib.suppress(OSError, RuntimeError):
+                upstream_writer.close()
             # The credential has been on the wire or was never needed; either
             # way it leaves with the slot.
             lease.credentials = None
@@ -2637,6 +2646,7 @@ class Gateway:
     async def shutdown(self, grace=None):
         """Stop serving and end every client connection with a bounded wait."""
         self.shutting_down = True
+        initial_clients = len(self.tasks)
         refresher, self.refresher = self.refresher, None
         if refresher is not None and not refresher.done():
             refresher.cancel()
@@ -2655,7 +2665,7 @@ class Gateway:
         self._traffic.clear_recent()
         if self._asset_cache is not None:
             self._asset_cache.clear()
-        return dict(drained=len(self.tasks) - len(pending), forced=len(pending),
+        return dict(drained=initial_clients - len(pending), forced=len(pending),
                     closed_sessions=self.closed_sessions)
 
     def traffic_snapshot(self, *, include_proxies=False):

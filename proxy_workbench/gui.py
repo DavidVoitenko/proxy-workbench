@@ -7216,7 +7216,8 @@ _OWNER_JSON_LIMITS = {
     '/api/results/direct-control': 1024,
     '/api/results/service-evidence': 8 * 1024 * 1024 + 1024,  # two 2 MiB JSON strings after escaping
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
-    '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
+    '/api/developer-export': 1408 * 1024,  # 1 MiB ZeroOmega backup in base64 and its request fields
+    '/api/region-options': 1024 * 1024,
     '/api/personal/provider-reset-pages': 4096,
     '/api/personal/provider-allowlist': 4096,
     '/api/personal/provider-replacement': 128 * 1024,
@@ -7965,6 +7966,10 @@ class Handler(BaseHTTPRequestHandler):
             if length <= 0:
                 raise ValueError
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
+            if (path == '/api/developer-export' and length > 16384
+                    and (not isinstance(payload, dict) or payload.get('action') not in
+                         ('omega-merge-plan', 'omega-merge-download'))):
+                return self.respond(413, dict(code='invalid_request'))
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
             if path in _OWNER_JSON_LIMITS or path in ('/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
@@ -8754,6 +8759,9 @@ def main(argv=None):
     if not 0 <= args.port <= 65535:
         parser.error(tr('--port должен быть от 0 до 65535', '--port must be between 0 and 65535'))
     os.umask(0o077)
+    update_checked = desktop_updates.allow_startup(args.data, interactive=not args.no_browser)
+    if not update_checked:
+        return 1
     server = _start_gui(args)
     if server is None:
         return
@@ -8769,6 +8777,8 @@ def main(argv=None):
             server.server_close()
         raise SystemExit(tr('Не удалось сохранить адрес интерфейса. Проверьте права на папку данных.',
                             'Could not save the interface address. Check access to the data folder.')) from None
+    if callable(update_checked):
+        update_checked()
     url = f'http://127.0.0.1:{server.server_port}/'
     print(tr(f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nНе закрывайте это окно, пока работает приложение. Ctrl+C — закрыть.', f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nKeep this window open while you use the application. Ctrl+C closes it.'), flush=True)
     api_server = None

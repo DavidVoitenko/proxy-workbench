@@ -667,7 +667,7 @@ class _HomePlan:
             publish_private_file(self.revoked, _encode({'schema': 'webshare-revocation/1'}),
                                  expected_parent=self.source.parent)
 
-    def load(self, *, reconcile=False, inspect_pending=False, recover_add=False):
+    def load(self, *, reconcile=False, inspect_pending=False, recover_add=False, inspect_addition=False):
         scope = [self.doc['plan_id'], self.doc['owned_authorization']['id'], self.approved]
         name = 'webshare-' + _digest(json.dumps(scope).encode()) + '.home.json'
         self.state = _WatchFile(self.source.path.with_name(name), resume=True)
@@ -720,7 +720,7 @@ class _HomePlan:
                      and type(data['retry_at']) is int and data['retry_at'] >= 0, 'invalid_home_state')
             self.ids, self.records, self.retry_at = ids, data['records'], data['retry_at']
         self.check()
-        if recover_add:
+        if recover_add or (inspect_addition and self.addition):
             _require(self.addition, 'no_pending_add')
             self.load_claim()
         elif reconcile or (inspect_pending and self.pending):
@@ -964,8 +964,7 @@ class _HomePlan:
         self.save()
         self.check_claim()
 
-    def recover_add(self, api, progress, apply):
-        progress.update(state='add_unconfirmed', remaining=self.remaining)
+    def inspect_add(self, api):
         reader = _Webshare(api.wire, api.key, self.doc, before_request=self.check_claim)
         reader.deadline = min(reader.deadline, self.deadline)
         plan, records, current = reader.inspect()
@@ -986,24 +985,30 @@ class _HomePlan:
             _require(added and added['id'] not in self.ids and added['last_used_at'] is None
                      and _exact_list(records) == receipt, 'state_changed')
 
-        def verify():
-            if added:
-                reader.check_owned(added)
-            reader.check_owned(old)
-            _require(reader.inspect() == (plan, records, current), 'state_changed')
-            self.check_claim()
-
-        verify()
+        self.verify_add(reader, (plan, records, current), old, added)
         # A concurrent dashboard addition could produce precisely the same IP.
         # Without the 201 reply even an exact one-row delta is diagnostic only.
         _require(added, 'add_not_observed')
-        if not receipt:
+        return reader, (plan, records, current), old, added
+
+    def verify_add(self, reader, reading, old, added):
+        if added:
+            reader.check_owned(added)
+        reader.check_owned(old)
+        _require(reader.inspect() == reading, 'state_changed')
+        self.check_claim()
+
+    def recover_add(self, api, progress, apply):
+        progress.update(state='add_unconfirmed', remaining=self.remaining)
+        reader, reading, old, added = self.inspect_add(api)
+        plan, records, current = reading
+        if not self.addition['receipt']:
             print(f"Authorization {added['id']} matches the target. Creation cannot be attributed. "
                   "Check the dashboard. No removal allowed.", file=sys.stderr)
             raise _Refused('add_unproven')
         progress['state'] = 'added_no_delete'
         pair = dict(self.doc, schema='webshare-allowlist/1', new_ip=current, owned_authorization=old)
-        _review(pair, before)
+        _review(pair, {i: row for i, row in records.items() if i != added['id']})
         print(f"Already created authorization {added['id']}. Only the old ID will be removed. "
               "Verify both IDs, exclusive ownership and zero additional cost.", file=sys.stderr)
         if not apply:
@@ -1012,7 +1017,7 @@ class _HomePlan:
         phrase = f"FINISH {self.doc['plan_id']} {old['id']} {added['id']} {current}"
         print(f'Type {phrase} to proceed.', file=sys.stderr)
         _require(sys.stdin.readline(128).rstrip('\r\n') == phrase, 'cancelled')
-        verify()
+        self.verify_add(reader, reading, old, added)
         final = records.copy()
         del final[old['id']]
         move = _Webshare(api.wire, api.key, pair, before_request=self.check_claim)
@@ -1028,20 +1033,26 @@ class _HomePlan:
         print(f'Connection interrupted. Restarting read-only verification in {interval}s.', file=sys.stderr)
         time.sleep(interval)
 
+    def switch_prefix(self):
+        return f"VERIFY {self.doc['plan_id']} {self.ids[-1]} {self.pending['id']}"
+
+    def select_network(self, confirmation):
+        phrase, _, ip = confirmation.rpartition(' ')
+        _require(phrase == self.switch_prefix() and ip in self.doc['exclusive_ips'], 'cancelled')
+        self.switched_ip = ip
+
     def confirm_switch(self):
-        prefix = f"VERIFY {self.doc['plan_id']} {self.ids[-1]} {self.pending['id']}"
         print("Check the plan and the old and new IDs in Webshare. A match updates local records only. "
               "Access stays at the move destination.\n"
-              f"Type {prefix} followed by a space and your current approved home IPv4.", file=sys.stderr)
-        phrase, _, ip = sys.stdin.readline(128).rstrip('\r\n').rpartition(' ')
-        _require(phrase == prefix and ip in self.doc['exclusive_ips'], 'cancelled')
+              f"Type {self.switch_prefix()} followed by a space and your current approved home IPv4.", file=sys.stderr)
+        self.select_network(sys.stdin.readline(128).rstrip('\r\n'))
         self.check_claim()
-        return ip
 
-    def reconcile(self, api, progress, *, retry_reads=None, interval=None, after_switch=False):
+    def reconcile(self, api, progress, *, retry_reads=None, interval=None, prompt_switch=False):
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
-        # Pin the manually selected network across all GET attempts in this invocation.
-        self.switched_ip = self.confirm_switch() if after_switch else None
+        # Desktop has already checked the phrase. Only the CLI prompts here.
+        if prompt_switch:
+            self.confirm_switch()
         limit = retry_reads or 0
         for attempt in range(limit + 1):
             if retry_reads is not None:
@@ -1061,7 +1072,7 @@ class _HomePlan:
         # Local publication is never retried, even if the last read succeeded.
         self.check_claim()
         self.finish(added, records, progress)
-        if after_switch:
+        if self.switched_ip is not None:
             progress['authorized_here'] = False
         if self.verify_on_poll:
             progress['reconciled'] = progress.get('reconciled', 0) + 1
@@ -1125,7 +1136,7 @@ def _maintain(args, progress):
         try:
             if args.reconcile_ip:
                 return home.reconcile(api, progress, retry_reads=args.retry_reads, interval=args.interval,
-                                      after_switch=args.after_switch)
+                                      prompt_switch=args.after_switch)
             if args.recover_add_ip:
                 return home.recover_add(api, progress, args.apply)
             previous = None

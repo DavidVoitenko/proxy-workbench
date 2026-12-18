@@ -1,7 +1,10 @@
 # Monitor or move one Webshare IP authorization
 
 Desktop can [create a home plan](#create-a-home-plan-in-desktop) and
-[run it separately](#run-a-home-plan-in-desktop).
+[run it separately](#run-a-home-plan-in-desktop). If a move was interrupted,
+you can [check an addition](#recover-an-interrupted-home-addition) or
+[verify a removal after a network switch](#verify-after-a-home-network-switch)
+in the same panel.
 Use `provider-allowlist` in a private terminal to monitor **your own public
 IPv4 address** or review a one-time move. You can apply the move immediately
 or [schedule one approved move](#schedule-one-approved-move). For a finite
@@ -533,8 +536,19 @@ after a restart and start a fresh run separately.
 
 If a home move stopped with `add_unconfirmed` or `added_no_delete`, stop
 maintenance, keep the plan, private state and claim together, and respect
-any `wait_seconds`. Check the dashboard from the approved new IP. Use the
-same account in a private terminal. For a Desktop plan substitute
+any `wait_seconds`. Check the dashboard from the approved new IP.
+
+**In Desktop**, open **Sources → Providers → Webshare → Webshare home IP
+authorization**. With the saved addition and original claim in place,
+select **Check interrupted addition** and confirm the read. This works
+after a restart. Desktop only sends GET requests. It shows both IDs and
+the new IP if they match the saved creation reply and full list. If the
+address is missing or its creation cannot be confirmed, keep the files
+and check Webshare. Never submit the addition again. None of these checks
+removes an entry, starts monitoring or uses a move. The separate terminal
+step below is required to finish a confirmed addition.
+
+**In a private terminal**, use the same account. For a Desktop plan substitute
 `~/.proxy-workbench-webshare/home.json` for `home.json`.
 
 ```sh
@@ -618,7 +632,34 @@ Suppose Webshare moved access from home A to home B, the removal reply
 was lost and you are now at home C. Check in the dashboard that A is gone
 and B has the expected new record ID. If C was already approved in the
 same home plan and is still exclusively yours, you can verify the past
-move in a private terminal from C. This also works after a return to A.
+move from C. This also works after a return to A.
+
+**In Desktop**, reopen **Sources → Providers → Webshare → Webshare home IP
+authorization**. Opening or refreshing the panel reads local status only.
+It cannot tell which network you are on until you request a check.
+
+1. For a saved removal, review the plan and the old and new IDs. Under
+   **Current network after a switch**, select your current public IPv4
+   from the approved addresses. If you are still on B, leave **Still at
+   the move destination** selected for [ordinary verification](#verify-an-interrupted-home-move).
+   Stop if your current IP is absent from the plan.
+2. After switching networks, type the displayed `VERIFY` phrase including
+   the plan ID, both authorization IDs and your selected IP. Choose any
+   [extra read attempts](#retry-verification-on-an-unstable-connection).
+   Select **Verify interrupted move** and review the confirmation. Cancelling
+   sends no request. Changing the network clears the phrase.
+3. Desktop compares the public IP with your choice on both reads of every
+   attempt. A mismatch leaves the move unconfirmed. Keep the files, refresh
+   local status and check both records in Webshare. After a restart, choose
+   the network and confirm again.
+4. On an exact match, Desktop shows the authorized IP B, the observed IP C
+   and the remaining moves. **Access stays at B.** Verification uses only
+   GET requests, counts one move locally and leaves monitoring stopped.
+   To move access to C with a remaining move, select **Check with Webshare**,
+   [confirm a new run](#run-a-home-plan-in-desktop) and wait for fresh checks.
+
+**In a private terminal**, use the same home plan. For a Desktop plan use
+`~/.proxy-workbench-webshare/home.json`.
 
 ```sh
 python -m proxy_workbench provider-allowlist --snapshot home.json --reconcile-ip --after-switch
@@ -642,7 +683,9 @@ matching checks. If you are connected through B, use ordinary
 
 If the connection drops again while checking a saved removal, you can
 allow a limited number of extra checks. Use the original home plan and
-the same approved new IP, including after a restart.
+the same approved new IP, including after a restart. If your network
+changed, [select the current approved IP](#verify-after-a-home-network-switch)
+before confirming. All attempts in that verification require the same IP.
 
 **In Desktop**, zero extra attempts means one verification. Choose 1–9
 extra attempts to allow up to 2–10 complete checks per interrupted move.

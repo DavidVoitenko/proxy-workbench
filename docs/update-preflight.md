@@ -210,6 +210,72 @@ If setup has stopped and the installed GUI is missing or damaged, find `pre-upda
 
 Desktop checks the running GUI's signature and SHA-256 against the handoff receipt before offering recovery. It also compares that SHA-256 with the value inside the encrypted recovery point during restore. Earlier points and receipts without this value remain readable and have no matching saved GUI from this step. Keep the independent records until you have verified the new app and data. Tests simulated a lost setup response and a damaged installed file using inert executables, a local Desktop session and simulated Windows signature tools.
 
+### First launch after an interrupted installation
+
+Wait for setup to finish. Keep both versions, the original data folder and
+your independent record of the backup path, SHA-256 and passphrase. Leave
+the installer closed. After final approval, Desktop writes a private
+`.desktop-install/first-launch` file before it hands the package to the
+operating system. A failed launch or lost reply can leave this file in place.
+Cancelling the final approval creates no such file.
+
+On the next launch with the same data folder, Desktop and the standalone
+GUI check the signed release, receipt, encrypted backup and original file
+bytes **before starting workspace jobs or opening SQLite**. Desktop also
+skips the import of old data folders for this launch. The backup must still
+be the original private file beside the data folder. The check looks up
+that one file without searching the parent folder. It compares its SHA-256
+without decrypting it. Only a separate comparison or restore with your
+passphrase authenticates the contents.
+
+* **Target version** proceeds after the usual system check of the running
+  app and publisher. System tools may contact certificate services. Review
+  the [database result](#check-the-running-app-after-an-update) in Desktop.
+* **Previous version** can continue only after the same system checks and
+  explicit confirmation that you want to open the unchanged workspace.
+  Choose **Cancel** if setup may still be running. A background launch
+  or `--no-browser` exits instead of accepting for you. Neither option
+  runs setup again.
+* **Missing or changed data, pending journals, another version or an
+  unverified app** stops startup. Preserve all copies and journals. If
+  the backup matches the receipt, the message identifies its filename
+  and SHA-256. Compare them with your own record. Use the previous trusted
+  CLI to [compare the stopped data](#compare-data-after-an-interrupted-update)
+  or [restore into a fresh private folder](#check-the-saved-point-and-rehearse-a-restore).
+  Preserve any changes made after the backup separately.
+
+To inspect the same evidence offline, stop all writers and run the previous
+or target CLI on the same platform and architecture. Use a public key you
+authenticated independently.
+
+```sh
+proxy-workbench update-preflight --inspect-handoff --data /local/offline-data \
+  --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}"
+```
+
+`previous_version` or `target_version` (exit 0) identifies the **CLI** and
+confirms a match with the recorded files. The command never checks the
+installed GUI, opens SQLite, launches setup or requests a passphrase.
+Use `recovery_file` beside the data folder only after checking the name and
+`recovery_sha256` against your saved details. On exit 1, check `code` and
+`next_action`. A `workspace_changed` result includes physical database
+rewrites, even if a separate logical comparison finds the same rows.
+`recovery_missing` or `recovery_changed` means you need the independently
+recorded point. Never substitute a different file under the old name.
+
+After the GUI starts and publishes its address, it renames the marker to
+`started-…` in the same private directory. Later edits no longer trigger
+this first-launch check. `no_pending_handoff` means there is no active
+marker. It does not prove installation succeeded. Older receipts have no
+marker and retain the [existing check](#check-the-running-app-after-an-update).
+The local record contains a random filename suffix, file identity and
+checksums. Keep it private. It grants no installation or restore permission.
+
+The [first-launch tests](../tests/test_desktopupdate322.py) use disposable
+workspaces and simulated Windows and macOS tools. They cover a lost setup
+reply, a failed GUI start, a confirmed return to the previous version and a
+successful transition. They do not install a public release.
+
 ### Compare data after an interrupted update
 
 If setup or restart gave no clear result, **do not run setup again**. Wait for

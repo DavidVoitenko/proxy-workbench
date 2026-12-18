@@ -175,7 +175,7 @@ timestamp, the last exit is unknown. You can combine this filter with the
 target filter. For example, an IPv6 echo from another service can establish
 the last exit family while the selected target remains unverified.
 To test both now on distinct URLs, use [the site and echo command](#check-a-site-and-a-separate-ipv6-echo).
-To compare checks already saved under two profiles, use [the offline history command](#compare-saved-site-and-exit-checks).
+To compare checks already saved under two profiles, use [site and exit history](#compare-saved-site-and-exit-checks).
 
 The local list returns `history.sites[].target_family` as `4`, `6` or `null`.
 The corresponding `exit_family` belongs to that attempt. The optional
@@ -266,6 +266,52 @@ For `/api/personal/check`, `/api/personal/check-resume` and
 Do not submit an earlier confirmation after changing either value.
 
 ### Compare saved site and exit checks
+
+In **My proxies**, use **IPv6 site and exit history** to see which of your
+proxies reached a particular service over IPv6 and which showed an IPv6
+exit. The comparison reads ordinary saved checks. Opening the report,
+changing filters and selecting matches send no requests to your services.
+
+1. Save a named HTTPS profile for the site and one for the echo. Use a
+   public IPv6 address in each URL or [pin it to the domain](#use-a-fixed-ipv6-address-for-your-https-domain).
+   When checking your echo, enable exit lookup. Unlock the encrypted file
+   first if you saved profiles or proxies there.
+2. Select rows in **My proxies** and choose **IPv6 site and exit history**.
+   Clear the ordinary site filter first if you also want rows with failed
+   or missing checks. Choose the saved profiles by name. When the site
+   itself reports the caller's IP, leave **Same attempt as the site**
+   selected. The same profile saved in both places appears once.
+3. Choose **24 hours** or **7 days** and **Compare saved checks**.
+   The list row numbers refer to the current table. Each side shows its
+   own latest attempt and age at report time. A successful site check and
+   an IPv4 exit can appear together. A response without a usable echo
+   leaves the exit unknown. A check outside the period shows its time
+   but supplies no current evidence.
+4. Choose **Filter results**. The counts overlap. For example, two IPv6
+   successes 70 minutes apart count for each side and **More than an hour
+   apart**. **Both IPv6 checks passed** requires at most one hour between
+   the observations. Separate checks may use different exits.
+5. To narrow the checked rows in the main table, choose **Keep only matching
+   rows selected**. To save the filtered report, choose **Refresh and download
+   JSON**. The download includes the current `list_row` numbers and the
+   counts before filtering. Keep it private because it contains check times.
+   Both actions read the history again. If the matching observations changed,
+   the original selection remains in place and no file is saved. Choose
+   **Refresh table**, select your rows again and compare. Changing a
+   profile, the period or the checked rows clears the old results.
+   No export filter or check is added.
+
+The local `POST /api/personal/list` response marks eligible profiles with
+`ipv6_history: true`. Send `ids`, corresponding `expected_accesses` pairs
+of storage and revision, full `site_profile` and `echo_profile` IDs,
+`window` and `require` to `POST /api/personal/ipv6-history`. Repeat the
+site ID to use one attempt. The filters and evidence below also apply to
+Desktop. Its response uses one-based `position` in the submitted selection
+in place of `file_row`. Skipping unavailable or pending entries leaves
+the other positions unchanged. The response omits URLs, credentials,
+access IDs, profile names and profile IDs.
+
+#### Compare the encrypted file from the command line
 
 Use `ipv6-pair history` to find which private accesses reached your service
 over IPv6 and which showed an IPv6 exit. The command reads ordinary saved

@@ -57,6 +57,7 @@
     family_stale: 'family.stale',
     family_recheck_changed: 'family.recheckChanged',
     family_export_changed: 'family.exportChanged',
+    ipv6_history_changed: 'ipv6History.changed',
     telegram_page: 'telegramReceive.invalid',
     telegram_page_changed: 'telegramReceive.stale',
     telegram_checks: 'telegramDesk.invalid',
@@ -168,23 +169,23 @@
         build === add ? uiLabel('personal.addMyProxies') : uiLabel('personal.myProxies')),
       button(uiLabel('personal.close'), reset)), status, area);
     const active = () => panel === area;
-    async function run(task, done) {
+    async function run(task, done, feedback = status) {
       if (!active() || area.inert) return;
       area.inert = true;
-      status.textContent = uiLabel('personal.working');
+      feedback.textContent = uiLabel('personal.working');
       try {
         const data = await task();
         if (!active()) {
           if (build === add) discard(data?.ticket);
           return;
         }
-        status.textContent = '';
+        feedback.textContent = '';
         done(data);
         if (data?.added !== undefined || data?.started) {
           document.dispatchEvent?.(new Event('pwb:personal-change'));
         }
       } catch (error) {
-        if (active()) status.textContent = Object.hasOwn(errors, error?.code) ? uiLabel(errors[error.code]) : uiLabel('personal.actionFailedCheckTheInputAnd');
+        if (active()) feedback.textContent = Object.hasOwn(errors, error?.code) ? uiLabel(errors[error.code]) : uiLabel('personal.actionFailedCheckTheInputAnd');
       } finally {
         area.inert = false;
       }
@@ -526,6 +527,133 @@
         uiLabel('personal.lastOk') + ' ' + stamp(site.last_ok)));
     }
     return score;
+  }
+
+  function ipv6History(edit, profiles, selection, positions, run, pick, refresh) {
+    const text = (key, values) => uiLabel('ipv6History.' + key, values);
+    const form = node('div'), output = node('div'), feedback = hint('');
+    form.id = 'personal-ipv6-history';
+    feedback.setAttribute('role', 'status');
+    edit.replaceChildren(form);
+    const choices = new Map();
+    for (const entry of profiles) {
+      if (!entry.ipv6_history) continue;
+      if (!choices.has(entry.id)) choices.set(entry.id, new Set());
+      choices.get(entry.id).add(entry.name);
+    }
+    const reload = button(t('results.refresh'), refresh);
+    if (!choices.size) {
+      form.append(hint(text('noProfiles')), reload);
+      return;
+    }
+    const site = node('select'), echo = node('select'), period = node('select');
+    site.append(new Option('—', ''));
+    echo.append(new Option(text('same'), ''));
+    for (const [id, names] of choices) {
+      const title = [...names].join(' / ') + ' · ' + id.slice(0,8);
+      site.append(new Option(title, id));
+      echo.append(new Option(title, id));
+    }
+    period.append(new Option(uiLabel('personal.dayScore'), '24h'), new Option(uiLabel('personal.weekScore'), '7d'));
+    const show = button(uiLabel('family.show'), () => load('all', display), 'primary');
+    function clear() {
+      feedback.textContent = '';
+      output.replaceChildren();
+      show.disabled = !site.value;
+    }
+    for (const control of [site, echo, period]) control.addEventListener('change', clear);
+    clear();
+    form.append(hint(text('help')), node('div', 'field-grid two',
+      label(text('site'), site), label(text('echo'), echo)), node('div', 'button-row',
+      label(uiLabel('personal.checked'), period), show, reload), feedback, output);
+
+    function load(require, done) {
+      clear();
+      if (show.disabled) return;
+      const body = {...selection, site_profile:site.value, echo_profile:echo.value || site.value,
+        window:period.value, require};
+      run(() => post('ipv6-history', body), report => {
+        if (edit.contains(form)) done(report);
+      }, feedback);
+    }
+    function display(report) {
+      const stamp = at => new Date(at * 1000).toLocaleString(lang);
+      const elapsed = new Intl.RelativeTimeFormat(lang, {style:'short'});
+      const seconds = new Intl.NumberFormat(lang, {style:'unit', unit:'second', maximumFractionDigits:2});
+      function attempt(side, success) {
+        const title = side.result === 'stale' ? text('stale') :
+          side.result === 'passed' ? success : uiLabel('family.' + side.result);
+        const cell = node('td', '', title);
+        if (side.result !== 'passed' && Object.hasOwn(statuses, side.status))
+          cell.append(hint(uiLabel(statuses[side.status])));
+        if (side.checked_at !== null) {
+          const age = report.as_of - side.checked_at;
+          const [unit, scale] = age >= 86400 ? ['day',86400] : age >= 3600 ? ['hour',3600] :
+            age >= 60 ? ['minute',60] : ['second',1];
+          cell.append(hint(stamp(side.checked_at) + ' · ' + elapsed.format(-Math.floor(age / scale), unit)));
+        }
+        return cell;
+      }
+      const labels = {
+        all:uiLabel('personal.all'), both:uiLabel('family.site_both_ipv6'),
+        site:uiLabel('family.site_target_ipv6'), exit:uiLabel('family.site_exit_ipv6'),
+        ipv4:uiLabel('family.site_exit_ipv4'), 'site-unknown':text('siteUnknown'),
+        'exit-unknown':uiLabel('family.noExit'), missing:text('missing'), apart:uiLabel('family.apart'),
+      };
+      const filter = node('select'), count = hint(''), table = node('div', 'table-wrap');
+      count.setAttribute('role', 'status');
+      for (const [key, title] of Object.entries(labels))
+        filter.append(new Option(title + ' · ' + fmt(report.counts[key]), key));
+      const matches = () => report.rows.filter(row => filter.value === 'all' || row.matches.includes(filter.value));
+      function recheck(done) {
+        const expected = matches();
+        if (!expected.length) return;
+        load(filter.value, latest => {
+          // A check may have finished, aged out or replaced an earlier success since display.
+          if (JSON.stringify(latest.rows) !== JSON.stringify(expected)) {
+            feedback.textContent = text('changed');
+            return;
+          }
+          done(latest);
+        });
+      }
+      const mark = button(text('pick'), () => recheck(latest => {
+        pick(latest.rows.map(row => selection.ids[row.position - 1]));
+      }));
+      const save = button(uiLabel('family.save'), () => recheck(latest => {
+        const rows = latest.rows.map(row => ({...row, list_row:positions[row.position - 1]}));
+        saveText(JSON.stringify({...latest, rows}, null, 2), 'ipv6-history.json');
+        output.append(controls, count, table);
+      }));
+      const controls = node('div', 'button-row', label(uiLabel('family.siteFilter'), filter), mark, save);
+      function renderRows() {
+        const visible = matches(), skipped = selection.ids.length - report.counts.all;
+        count.textContent = text('asOf', {time:stamp(report.as_of), shown:visible.length, total:report.counts.all});
+        if (skipped) count.append(' · ' + text('skipped', {count:skipped}));
+        mark.disabled = save.disabled = !visible.length;
+        table.replaceChildren();
+        if (!visible.length) {
+          table.append(hint(t('cat.empty')));
+          return;
+        }
+        const head = node('tr'), rows = node('tbody');
+        for (const title of [uiLabel('family.rows'), uiLabel('family.siteTarget'), uiLabel('family.siteEcho'), text('gap')])
+          head.append(node('th', '', title));
+        for (const row of visible) {
+          const exit = row.echo.exit_family === 6 ? labels.exit : row.echo.exit_family === 4 ? labels.ipv4 : labels['exit-unknown'];
+          const result = node('td', '', row.gap_s === null ? '—' : seconds.format(row.gap_s));
+          if (row.matches.includes('both')) result.append(node('div', 'badge pass', labels.both));
+          if (row.matches.includes('apart')) result.append(node('div', 'badge warn', labels.apart));
+          if (row.truncated) result.append(hint(uiLabel('family.truncated')));
+          rows.append(node('tr', '', node('td', '', String(positions[row.position - 1])),
+            attempt(row.site, labels.site), attempt(row.echo, exit), result));
+        }
+        table.append(node('table', 'imp-table', node('thead', '', head), rows));
+      }
+      filter.addEventListener('change', renderRows);
+      output.append(controls, count, table);
+      renderRows();
+    }
   }
 
   function list(area, status, run, active, initialSelection = null) {
@@ -2291,8 +2419,23 @@
           expected_accesses:chosen.map(item => [item.storage, item.revision])};
       }
       function familyPositions(selection) {
-        return selection.ids.map(key => ids.indexOf(key) + 1);
+        const positions = new Map(ids.map((key, index) => [key, index + 1]));
+        return selection.ids.map(key => positions.get(key));
       }
+      const compareHistory = button(uiLabel('ipv6History.open'), () => {
+        const selection = familySelection();
+        ipv6History(edit, data.profiles || [], selection, familyPositions(selection), run, matches => {
+          selected.clear();
+          for (const id of matches) selected.add(id);
+          boxes.forEach((box, index) => { box.checked = selected.has(ids[index]); });
+          sync();
+        }, () => {
+          selected.clear();
+          for (const box of boxes) box.checked = false;
+          sync();
+          refresh();
+        });
+      });
       function familyHistory(selection, runs) {
         const output = node('div'), picker = node('select');
         edit.replaceChildren(hint(uiLabel('family.historyHelp')), output);
@@ -2780,7 +2923,7 @@
           uiLabel('personal.delete');
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
-        for (const b of [change, remove, download, telegram, checkFamilies, checkSite, compareFamilies, rotate]) b.disabled = !selected.size;
+        for (const b of [change, remove, download, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         updateMeter();
@@ -2803,7 +2946,7 @@
         chooseReference.disabled = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, pinIPv6, pinAddress, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
@@ -2861,7 +3004,7 @@
         }
       }
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
-        node('div', 'button-row', change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, remove), bulkHint, edit,
+        node('div', 'button-row', change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         label(uiLabel('personal.pinIPv6'), pinIPv6), pinFields, referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),

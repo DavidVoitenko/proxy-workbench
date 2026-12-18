@@ -408,6 +408,8 @@ def _parser():
                              'jsdelivr:OWNER/REPO@COMMIT (40 lowercase hex digits) in priority order')
     parser.add_argument('--cache', type=Path, help='dedicated private release cache for fetch or staging')
     source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
+    source.add_argument('--inspect-handoff', action='store_true',
+                        help='check the pending Desktop handoff and identify its recovery point offline')
     source.add_argument('--compare-recovery', type=Path, metavar='FILE',
                         help='compare stopped --data with a pinned recovery point before reopening Desktop')
     source.add_argument('--restore-recovery', type=Path, metavar='FILE', help='recover into a new data directory')
@@ -416,7 +418,7 @@ def _parser():
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--artifact', type=Path)
     files.add_argument('--release-dir', type=Path, help='directory containing the local package for this host')
-    parser.add_argument('--data', type=Path, help='stopped data directory for preview, staging, backup or comparison')
+    parser.add_argument('--data', type=Path, help='stopped data directory for preview, handoff, staging, backup or comparison')
     parser.add_argument('--create-recovery', type=Path, metavar='FILE', help='save an encrypted point after preview')
     parser.add_argument('--restore-to', type=Path, metavar='NEW_DIR', help='new directory for --restore-recovery')
     parser.add_argument('--resume-restore', action='store_true',
@@ -456,6 +458,10 @@ def main(argv=None):
             parser.error('invalid staging options')
     elif args.cache is not None or args.mirror:
         parser.error('invalid mirror options')
+    elif args.inspect_handoff:
+        if (not args.data or args.artifact or args.release_dir or args.create_recovery
+                or args.restore_to or args.confirm_sha256 is not None or args.passphrase_stdin):
+            parser.error('invalid handoff options')
     elif recovering:
         if (bool(args.data) != bool(args.compare_recovery) or args.artifact or args.release_dir or args.create_recovery
                 or bool(args.restore_recovery) != bool(args.restore_to)
@@ -464,7 +470,10 @@ def main(argv=None):
     elif (not args.data or not (args.catalog and args.release_dir or args.manifest and args.artifact)
           or args.restore_to or args.confirm_sha256 is not None or args.passphrase_stdin and not args.create_recovery):
         parser.error('invalid preview options')
-    if args.fetch_version is not None or args.stage_version is not None:
+    if args.inspect_handoff:
+        from . import desktop_updates_startup
+        result = desktop_updates_startup.review(args.data, publisher_key=args.publisher_key)
+    elif args.fetch_version is not None or args.stage_version is not None:
         from . import update_preflight_mirrors
         result = update_preflight_mirrors.run(args)
     elif args.create_recovery or recovering:

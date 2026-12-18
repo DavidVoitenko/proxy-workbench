@@ -804,6 +804,7 @@ def desktop(data: Path, payload):
         _require(type(payload) is dict, 'invalid_request')
         action = payload.get('action')
         if action in ('queue-save', 'queue-open', 'queue-estimate', 'queue-prepare', 'queue-submit',
+                      'queue-find-preview', 'queue-recover-preview', 'queue-poll-preview', 'queue-find-submission',
                       'webshare-status', 'webshare-status-batch', 'webshare-recover', 'webshare-recover-single'):
             from . import provider_replacement_webshare
             return provider_replacement_webshare.desktop_queue(data, payload)

@@ -49,6 +49,9 @@ which public IP the destination sees.
 
 Each relay gets a random ID that expires with the connection. Closing one
 ID ends that relay and releases its slot. Transferred bytes remain charged.
+If one side of a CONNECT or SOCKS5 tunnel finishes sending, the other
+can still send data. The tunnel keeps its slot until both directions
+finish, an error interrupts the transfer or the gateway closes it.
 An application can reconnect and receive a new ID. Refresh the list if a
 connection disappears or the two-second control deadline expires.
 

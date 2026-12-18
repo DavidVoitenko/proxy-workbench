@@ -14,6 +14,13 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Verify the 12 files in 3.2.0 | [Release checksums](signing.md#release-320) |
+| Resume without losing an update | [Acknowledge Python results](watch-jobs.md#acknowledge-processed-updates-in-python) · [Recover a completed node report](personal-nodes.md#resume-a-named-cli-check) |
+| Investigate slow or failed paths | [Repeated failures on the same path](target-health.md#did-the-same-proxy-path-fail-again) · [HAR phases](redirect-report.md#finding-slowdowns-and-failures) · [IPv6 site and exit](personal-history.md#compare-saved-site-and-exit-checks) |
+| Check provider state after disconnection | [Lost Webshare estimate](provider-replacement.md#recover-a-lost-estimate-in-desktop) · [Verify the home IP](provider-allowlist.md#verify-after-a-home-network-switch) |
+| Compare saved data in Desktop | [Diagnose a period](target-health.md#diagnose-a-period-in-desktop) · [Two HAR files](redirect-report.md#compare-two-workbench-hars-in-desktop) · [Keep ZeroOmega settings](omega-profile.md#keep-your-current-settings) |
+| Measure result paging performance | [Stable results and latency filters](api-results-performance.md) |
+| Resolve interrupted operations | [Webshare estimates](provider-replacement.md#recover-a-lost-estimate-in-the-cli) · [Home network switch](provider-allowlist.md#verify-after-a-home-network-switch) · [Compare a backup](update-preflight.md#compare-data-after-an-interrupted-update) |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal, Decodo Residential or Oxylabs | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
 | Deal with interrupted checks | [IPRoyal list](iproyal.md#if-a-residential-download-stops) · [Selected SSH timeouts](ssh-port.md#retry-selected-connection-timeouts-in-desktop) · [Transfer evidence](target-health.md#compare-saved-transfers-with-dns) |

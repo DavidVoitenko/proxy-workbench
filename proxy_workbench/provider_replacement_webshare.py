@@ -55,6 +55,10 @@ _PREVIEWS = """CREATE TABLE IF NOT EXISTS provider_webshare_preview(
 # Keep older indexes readable. Never guess a start time for an old unknown POST.
 _ATTEMPTS = """CREATE TABLE IF NOT EXISTS provider_webshare_preview_attempt(
     address_key TEXT PRIMARY KEY, started_at REAL NOT NULL, proof TEXT NOT NULL)"""
+# The binding also covers live plan fields. Keep an offline hint separately,
+# so a standalone dry run can never be shown as the saved queue's estimate.
+_SCOPES = """CREATE TABLE IF NOT EXISTS provider_webshare_preview_scope(
+    address_key TEXT PRIMARY KEY, scope TEXT NOT NULL)"""
 _PAUSE = """CREATE TABLE IF NOT EXISTS provider_webshare_pause(
     source TEXT PRIMARY KEY, retry_at REAL NOT NULL)"""
 
@@ -229,12 +233,33 @@ def _attempt_proof(token, binding, revision, plan, started):
     return hmac.new(token.encode(), digest.encode(), 'sha256').hexdigest()
 
 
-def _run(conn, path, plan_id, item, revision, *, step=None):
+def _scope(step, binding):
+    return _digest([binding, step['key'], step['position']] if step else [binding, None])
+
+
+def _save_scope(conn, address, step, binding):
+    conn.execute(_SCOPES)
+    conn.execute('INSERT OR REPLACE INTO provider_webshare_preview_scope VALUES(?,?)',
+                 (address, _scope(step, binding)))
+
+
+def _check_step(conn, step, plan_id):
+    if step:
+        _queue_clear(conn, plan_id)
+        if step.get('desktop'):
+            _require(_saved_key(conn) == step['key'], 'queue_conflict')
+
+
+def _run(conn, path, plan_id, item, revision, *, step=None, poll_id=None):
+    _check_step(conn, step, plan_id)
     selection = _selection(conn, path, item, revision, plan_id)
     address, binding, ref, identity, entry, endpoint = selection
     conn.execute(_PREVIEWS)
     conn.execute(_PAUSE)
     saved = conn.execute('SELECT * FROM provider_webshare_preview WHERE address_key=?', (address,)).fetchone()
+    if poll_id is not None:
+        _require(step and saved and saved['state'] == 'validating' and saved['review'] == revision
+                 and saved['request_id'] == poll_id, 'preview_conflict')
     request_id = None
     if saved:
         _require(saved['state'] != 'unknown', 'preview_unknown')
@@ -254,6 +279,7 @@ def _run(conn, path, plan_id, item, revision, *, step=None):
             binding = _queue_binding(step, binding, plan, row, credentials[0])
         _require(credentials == _credentials(conn, ref, entry), 'account_unavailable')
         conn.execute('BEGIN IMMEDIATE')
+        _check_step(conn, step, plan_id)
         _require(selection == _selection(conn, path, item, revision, plan_id), 'revision_conflict')
         _allowed(conn)
         current = conn.execute('SELECT * FROM provider_webshare_preview WHERE address_key=?', (address,)).fetchone()
@@ -262,9 +288,13 @@ def _run(conn, path, plan_id, item, revision, *, step=None):
             if saved['state'] == 'validating':
                 _require(saved['binding'] == binding and _positive(saved['request_id']), 'preview_conflict')
                 request_id = saved['request_id']
+                _save_scope(conn, address, step, binding)
             elif saved['binding'] == binding and saved['review'] == revision:
+                # Upgrade older indexes only after the live binding is verified.
+                _save_scope(conn, address, step, binding)
                 return _result(item, saved['state'], cached=True)
         if request_id is None:
+            _require(poll_id is None, 'preview_conflict')
             _require(time.monotonic() < deadline, 'preview_timeout')
             # Commit BEFORE sending. With a lost POST reply we cannot tell whether
             # Webshare created a job. Never automatically repeat this POST.
@@ -274,6 +304,7 @@ def _run(conn, path, plan_id, item, revision, *, step=None):
             conn.execute(_ATTEMPTS)
             conn.execute('INSERT OR REPLACE INTO provider_webshare_preview_attempt VALUES(?,?,?)',
                          (address, started, _attempt_proof(credentials[0], binding, revision, plan, started)))
+            _save_scope(conn, address, step, binding)
         conn.commit()
         body = _body(endpoint, dry_run=True)
         for poll in range(_POLLS + 1):
@@ -284,6 +315,11 @@ def _run(conn, path, plan_id, item, revision, *, step=None):
                              body=body if request_id is None else None)
             request_id, state = _validate(reply, body, request_id, plan_id)
             with conn:
+                if poll_id is not None:
+                    conn.execute('BEGIN IMMEDIATE')
+                    _check_step(conn, step, plan_id)
+                    _require(selection == _selection(conn, path, item, revision, plan_id), 'revision_conflict')
+                    _require(credentials == _credentials(conn, ref, entry), 'account_unavailable')
                 updated = conn.execute("""UPDATE provider_webshare_preview SET request_id=?, state=?, review=?
                     WHERE address_key=? AND binding=? AND (state='unknown' OR
                     (state='validating' AND request_id=?))""",
@@ -312,29 +348,99 @@ def preview(data, path, plan_id, item, revision):
         return _run(conn, path, plan_id, item, revision)
 
 
+def _unused_id(conn, request_id, reason):
+    if request_id is None:
+        return
+    if _has_ledger(conn, 'provider_webshare_preview'):
+        _require(not conn.execute('SELECT 1 FROM provider_webshare_preview WHERE request_id=?',
+                                  (request_id,)).fetchone(), reason)
+    if _has_ledger(conn, 'provider_webshare_job'):
+        _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE request_id=? OR preview_id=?',
+                                  (request_id, request_id)).fetchone(), reason)
+
+
 def _lost_preview(conn, address, revision, request_id):
     _require(_has_ledger(conn, 'provider_webshare_preview_attempt'), 'preview_conflict')
     attempt = conn.execute("""SELECT binding,started_at,proof FROM provider_webshare_preview
         JOIN provider_webshare_preview_attempt USING(address_key)
         WHERE address_key=? AND review=? AND state='unknown' AND request_id IS NULL""",
         (address, revision)).fetchone()
-    _require(attempt and not conn.execute('SELECT 1 FROM provider_webshare_preview WHERE request_id=?',
-                                          (request_id,)).fetchone(), 'preview_conflict')
-    if _has_ledger(conn, 'provider_webshare_job'):
-        _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE request_id=? OR preview_id=?',
-                                  (request_id, request_id)).fetchone(), 'preview_conflict')
+    _require(attempt and provider_sync._timestamp(attempt['started_at'])
+             and attempt['started_at'] <= time.time(), 'preview_conflict')
+    _unused_id(conn, request_id, 'preview_conflict')
     return attempt
 
 
-def recover_preview(data, path, plan_id, item, revision, request_id, *, step=None):
+def _find_job(conn, client, deadline, plan_id, body_key, started):
+    """Suggest only a unique match in a complete, bounded list. Never follow a supplied URL."""
+    seen = set()
+    total = candidate = None
+    for number in range(1, 4):
+        page = _request(conn, client, deadline, _REPLACE,
+                        params={'plan_id': plan_id, 'page': number, 'page_size': 50})
+        rows, count = page.get('results'), page.get('count')
+        _require(isinstance(rows, list) and len(rows) <= 50 and type(count) is int and 0 <= count <= 150
+                 and (total is None or total == count) and 'next' in page, 'job_list_incomplete')
+        total = count
+        for row in rows:
+            _require(isinstance(row, dict) and _positive(row.get('id')) and row['id'] not in seen,
+                     'job_list_incomplete')
+            seen.add(row['id'])
+            _require(_positive(row.get('plan_id', plan_id)), 'job_list_incomplete')
+            if row.get('plan_id', plan_id) != plan_id:
+                continue
+            _require(type(row.get('dry_run')) is bool and isinstance(row.get('to_replace'), dict)
+                     and isinstance(row.get('replace_with'), list), 'job_list_incomplete')
+            echo = {field: row.get(field) for field in ('dry_run', 'to_replace', 'replace_with')}
+            if _digest(echo) != body_key:
+                continue
+            created = _job_time(row.get('created_at'), 'job_list_incomplete')
+            if started <= created <= min(started + 30, time.time()):
+                _require(candidate is None, 'job_ambiguous')
+                candidate = row
+        if page['next'] is None:
+            _require(len(seen) == total, 'job_list_incomplete')
+            _require(candidate, 'job_not_found')
+            return candidate
+        _require(rows and len(seen) < total and isinstance(page['next'], str) and page['next'],
+                 'job_list_incomplete')
+    raise _Refused('job_list_incomplete')
+
+
+def _offer_proof(token, context, job_id, created, expires, state):
+    # JSON.stringify turns a whole-second timestamp into an integer.
+    digest = _digest(['webshare-lookup/1', context, job_id, float(created), expires, state])
+    return hmac.new(token.encode(), digest.encode(), 'sha256').hexdigest()
+
+
+def _suggest(token, context, job_id, created, state):
+    expires = int(time.time()) + 300
+    proof = _offer_proof(token, context, job_id, created, expires, state)
+    return dict(state='suggested', provider_changes=0, dry_run=True, job_id=str(job_id),
+                offer=dict(created_at=created, expires=expires, proof=proof, state=state))
+
+
+def _check_offer(offer, token, context, job_id, *, created=None, state=None):
+    if offer is not None:
+        now = time.time()
+        proof = _offer_proof(token, context, job_id, offer['created_at'], offer['expires'], offer['state'])
+        _require(now < offer['expires'] <= now + 300 and hmac.compare_digest(offer['proof'], proof)
+                 and (created is None or (offer['created_at'], offer['state']) == (created, state)), 'offer_conflict')
+
+
+def recover_preview(data, path, plan_id, item, revision, request_id, *, step=None, offer=None):
     """Verify one terminal estimate by GET. Never enter the preview creation path."""
     with _online(data) as conn:
+        _check_step(conn, step, plan_id)
         selection = _selection(conn, path, item, revision, plan_id)
         address, binding, ref, identity, entry, endpoint = selection
         attempt = _lost_preview(conn, address, revision, request_id)
         _allowed(conn)
         conn.commit()
         credentials = _credentials(conn, ref, entry)
+        find = request_id is None
+        context = ['estimate', step and step['key'], revision, item, attempt['proof']]
+        _check_offer(offer, credentials[0], context, request_id)
         deadline = time.monotonic() + 30
         with _client(credentials[0]) as client:
             plan, row = _verify(conn, client, deadline, plan_id, identity, endpoint, *credentials[1:])
@@ -344,19 +450,29 @@ def recover_preview(data, path, plan_id, item, revision, request_id, *, step=Non
             proof = _attempt_proof(credentials[0], binding, revision, plan, started)
             _require(binding == attempt['binding'] and hmac.compare_digest(attempt['proof'], proof),
                      'preview_conflict')
-            reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params={'plan_id': plan_id})
-            _, state = _validate(reply, _body(endpoint, dry_run=True), request_id, plan_id)
+            body = _body(endpoint, dry_run=True)
+            if find:
+                reply = _find_job(conn, client, deadline, plan_id, _digest(body), started)
+                request_id = reply['id']
+            else:
+                reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params={'plan_id': plan_id})
+            _, state = _validate(reply, body, request_id, plan_id)
             created = _job_time(reply.get('created_at'), 'preview_mismatch')
             _require(started <= created <= min(started + 30, time.time()), 'preview_mismatch')
             _require(state != 'validating', 'preview_pending')
         conn.execute('BEGIN IMMEDIATE')
+        _check_step(conn, step, plan_id)
         _require(selection == _selection(conn, path, item, revision, plan_id), 'revision_conflict')
         _require(attempt == _lost_preview(conn, address, revision, request_id), 'preview_conflict')
         _require(credentials == _credentials(conn, ref, entry), 'account_unavailable')
         _allowed(conn)
+        if find:
+            return _suggest(credentials[0], context, request_id, created, state)
+        _check_offer(offer, credentials[0], context, request_id, created=created, state=state)
         updated = conn.execute("""UPDATE provider_webshare_preview SET request_id=?, state=?
             WHERE address_key=? AND state='unknown' AND request_id IS NULL""", (request_id, state, address))
         _require(updated.rowcount == 1, 'preview_conflict')
+        _save_scope(conn, address, step, binding)
         return _result(item, state)
 
 
@@ -509,6 +625,7 @@ def _poll(conn, client, deadline, review, original, body=None):
 
 def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=None):
     with _online(data) as conn:
+        _check_step(conn, step, plan_id)
         selection = _selection(conn, path, item, revision, plan_id)
         address, binding, ref, identity, entry, endpoint = selection
         _require(ipaddress.ip_address(urlsplit(endpoint).hostname).version == 4, 'inventory_conflict')
@@ -535,6 +652,7 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=Non
             if approval is not None:
                 _require(hmac.compare_digest(approval, digest), 'approval_conflict')
             conn.execute('BEGIN IMMEDIATE')
+            _check_step(conn, step, plan_id)
             policy = path if isinstance(path, dict) else _policy(path)
             current = _selection(conn, policy, item, revision, plan_id, reserve=approval is not None)
             _require(selection == current, 'revision_conflict')
@@ -801,8 +919,7 @@ def _recovery_snapshot(conn, code, request_id, desktop):
     job = _webshare_job(conn, decision['review'])
     _require(job and job['state'] == 'unknown' and job['request_id'] is None
              and _has_ledger(conn, 'provider_webshare_queue'), 'queue_conflict')
-    _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE request_id=? OR preview_id=?',
-                              (request_id, request_id)).fetchone(), 'submission_conflict')
+    _unused_id(conn, request_id, 'submission_conflict')
     history = conn.execute("""SELECT q.queue_key,q.position,q.review,q.terms,j.state,j.new_endpoint,d.address_key
         FROM provider_webshare_queue q JOIN provider_webshare_job j USING(review)
         JOIN provider_replacement d USING(review)
@@ -854,22 +971,29 @@ def _job_time(value, reason='submission_mismatch'):
     raise _Refused(reason)
 
 
-def recover(data, code, request_id, *, desktop=None):
+def recover(data, code, request_id, *, desktop=None, offer=None):
     """Verify an operator-supplied job ID without trusting or staging it for polling."""
     with _online(data) as conn:
         snapshot = _recovery_snapshot(conn, code, request_id, desktop)
-        decision, _, job, history, account, endpoint, _ = snapshot
+        decision, _, job, history, account, endpoint, inventory = snapshot
         _allowed(conn)
         conn.commit()
         token = _token(account['ref'])[1]
+        find = request_id is None
+        context = ['submission', desktop, job['review'], job['approval'], account['last_sync'], endpoint, inventory]
+        _check_offer(offer, token, context, request_id)
         deadline = time.monotonic() + 30
         plan_id = job['plan_id']
         with _client(token) as client:
             plan = _request(conn, client, deadline, f'v2/subscription/plan/{plan_id}/')
             _require(_terms(plan, token) == history[-1]['terms']
                      and _included(plan, allow_exhausted=True) == job['available'] - 1, 'queue_plan_changed')
+            if find:
+                reply = _find_job(conn, client, deadline, plan_id, job['body_key'], decision['recorded_at'])
+                request_id = reply['id']
+            else:
+                reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params={'plan_id': plan_id})
             candidate = dict(job, request_id=request_id)
-            reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params={'plan_id': plan_id})
             _, state = _progress(reply, candidate)
             _require(state == 'verifying', 'replacement_unverified')
             # Exclude an old job for a reissued IP or a later independent
@@ -878,11 +1002,16 @@ def recover(data, code, request_id, *, desktop=None):
             completed = _job_time(reply.get('completed_at'))
             _require(decision['recorded_at'] <= created <= decision['recorded_at'] + 30
                      and created <= completed <= account['last_sync'], 'submission_mismatch')
-            pair = _replacement(conn, client, deadline, candidate, decision['address_key'])
-            _require(pair == endpoint, 'replacement_unverified')
+            if not find:
+                pair = _replacement(conn, client, deadline, candidate, decision['address_key'])
+                _require(pair == endpoint, 'replacement_unverified')
         conn.execute('BEGIN IMMEDIATE')
+        _allowed(conn)
         _require(snapshot == _recovery_snapshot(conn, code, request_id, desktop)
                  and token == _token(account['ref'])[1], 'submission_conflict')
+        if find:
+            return _suggest(token, context, request_id, created, 'completed')
+        _check_offer(offer, token, context, request_id, created=created, state='completed')
         updated = conn.execute("""UPDATE provider_webshare_job SET request_id=?,state='completed',new_endpoint=?
             WHERE review=? AND state='unknown' AND request_id IS NULL""", (request_id, pair, job['review']))
         _require(updated.rowcount == 1, 'submission_conflict')
@@ -946,8 +1075,11 @@ _DESKTOP = """CREATE TABLE IF NOT EXISTS provider_webshare_selection(
 
 
 def _saved_key(conn):
-    row = conn.execute('SELECT queue_key FROM provider_webshare_selection WHERE slot=1').fetchone()
-    return row and row[0]
+    row = conn.execute('SELECT queue_key,selection FROM provider_webshare_selection WHERE slot=1').fetchone()
+    if row:
+        _, plan_id, revision, order = _desktop_selection(json.loads(row['selection']))
+        _require(row['queue_key'] == _digest(['webshare-queue/1', plan_id, revision, order]), 'queue_conflict')
+        return row['queue_key']
 
 
 def _desktop_selection(selection):
@@ -964,6 +1096,52 @@ def _desktop_selection(selection):
     return policy, plan_id, revision, order
 
 
+def _desktop_estimate(conn, policy, step):
+    """Local display only. Approval still requires the live binding and exact plan."""
+    if not _has_ledger(conn, 'provider_webshare_preview'):
+        return {}
+    entry = policy['static'][step['item'] - 1]
+    address = _address_key('webshare', next(personal._records(conn, access_ids=[entry['id']])))
+    row = conn.execute('SELECT * FROM provider_webshare_preview WHERE address_key=?', (address,)).fetchone()
+    if not row:
+        return {}
+    scope = None
+    if _has_ledger(conn, 'provider_webshare_preview_scope'):
+        scope = conn.execute('SELECT scope FROM provider_webshare_preview_scope WHERE address_key=?',
+                             (address,)).fetchone()
+    matches = row['review'] == step['revision'] and (not scope or scope[0] == _scope(step, row['binding']))
+    state = row['state']
+    if state == 'unknown':
+        blocked = dict(state='preview_unknown', blocked_item=step['item'], next_item=None)
+        if matches:
+            try:
+                attempt = _lost_preview(conn, address, step['revision'], None)
+            except _Refused:
+                return blocked
+            blocked.update(preview_state=state, started_at=attempt['started_at'])
+        return blocked
+    if matches and _positive(row['request_id']):
+        if state == 'validating':
+            return dict(preview_state=state, job_id=str(row['request_id']))
+        if scope:
+            return dict(preview_state=state)
+    if state == 'validating':
+        return dict(state='stale', blocked_item=step['item'], next_item=None)
+    return {}
+
+
+def _desktop_offer(payload, fields):
+    if 'offer' in payload:
+        offer = payload['offer']
+        _require(isinstance(offer, dict) and set(offer) == {'created_at', 'expires', 'proof', 'state'}
+                 and offer['state'] in ('completed', 'validated', 'failed')
+                 and provider_sync._timestamp(offer['created_at']) and type(offer['expires']) is int
+                 and isinstance(offer['proof'], str) and re.fullmatch('[a-f0-9]{64}', offer['proof']),
+                 'invalid_request')
+        _require(time.time() < offer['expires'] <= time.time() + 300, 'offer_conflict')
+        fields.add('offer')
+
+
 def desktop_queue(data, payload):
     action = payload['action']
     if action == 'webshare-status-batch':
@@ -973,23 +1151,27 @@ def desktop_queue(data, payload):
                  and all(isinstance(code, str) and re.fullmatch('[a-f0-9]{12}', code) for code in codes),
                  'invalid_request')
         return status_batch(data, ','.join(codes))
-    if action in ('webshare-status', 'webshare-recover', 'webshare-recover-single'):
+    if action in ('webshare-status', 'webshare-recover', 'webshare-recover-single', 'queue-find-submission'):
         fields = {'action', 'code', 'confirm'}
         if action != 'webshare-status':
-            fields.update(('plan_id', 'job_id'))
-        if action == 'webshare-recover':
+            fields.add('plan_id')
+            if action != 'queue-find-submission':
+                fields.add('job_id')
+        if action in ('webshare-recover', 'queue-find-submission'):
             fields.add('queue_key')
+        if action == 'webshare-recover':
+            _desktop_offer(payload, fields)
         _require(set(payload) == fields and payload['confirm'] is True
                  and isinstance(payload['code'], str) and re.fullmatch('[a-f0-9]{12}', payload['code']),
                  'invalid_request')
         if action == 'webshare-status':
             return status(data, payload['code'])
         key = payload.get('queue_key')
-        if action == 'webshare-recover':
+        if action in ('webshare-recover', 'queue-find-submission'):
             _require(isinstance(key, str) and re.fullmatch('[a-f0-9]{64}', key), 'invalid_request')
         plan_id = _plan_id(payload['plan_id'], 'invalid_request')
-        job_id = _plan_id(payload['job_id'], 'invalid_request')
-        return recover(data, payload['code'], job_id, desktop=(key, plan_id))
+        job_id = None if action == 'queue-find-submission' else _plan_id(payload['job_id'], 'invalid_request')
+        return recover(data, payload['code'], job_id, desktop=(key, plan_id), offer=payload.get('offer'))
     if action == 'queue-save':
         _require(set(payload) == {'action', 'selection'}, 'invalid_request')
         selection = payload['selection']
@@ -1003,6 +1185,7 @@ def desktop_queue(data, payload):
             return dict(state='saved', provider_changes=0, dry_run=True)
 
     opening = action == 'queue-open'
+    preview_read = action in ('queue-find-preview', 'queue-recover-preview', 'queue-poll-preview')
     if opening:
         _require(set(payload) == {'action', 'entries'} and isinstance(payload['entries'], list)
                  and len(payload['entries']) <= personal.MAX_ROWS
@@ -1014,11 +1197,19 @@ def desktop_queue(data, payload):
     else:
         submit = action == 'queue-submit'
         fields = {'action', 'queue_key', 'item', 'confirm', 'dry_run'}
+        if preview_read:
+            fields.update(('revision', 'plan_id'))
+            if action != 'queue-find-preview':
+                fields.add('job_id')
+            if action == 'queue-recover-preview':
+                _desktop_offer(payload, fields)
+            _require(isinstance(payload.get('revision'), str) and re.fullmatch('[a-f0-9]{64}', payload['revision']),
+                     'invalid_request')
         if submit:
             fields.update(('approval', 'confirm_zero_cost'))
             _require(payload.get('confirm_zero_cost') is True and isinstance(payload.get('approval'), str)
                      and re.fullmatch('[a-f0-9]{64}', payload['approval']), 'invalid_request')
-        _require(action in ('queue-estimate', 'queue-prepare', 'queue-submit') and set(payload) == fields
+        _require((preview_read or action in ('queue-estimate', 'queue-prepare', 'queue-submit')) and set(payload) == fields
                  and payload['confirm'] is True and payload['dry_run'] is (not submit)
                  and type(payload['item']) is int and isinstance(payload['queue_key'], str)
                  and re.fullmatch('[a-f0-9]{64}', payload['queue_key']), 'invalid_request')
@@ -1031,18 +1222,42 @@ def desktop_queue(data, payload):
             return dict(state='empty')
         _require(saved and (opening or saved['queue_key'] == payload['queue_key']), 'queue_conflict')
         policy, plan_id, revision, order = _desktop_selection(json.loads(saved['selection']))
-        state, history, step = _queue_step(conn, policy, plan_id, revision, order,
-                                           inspect=opening, allow_stale=opening)
-        _require(not step or step['key'] == saved['queue_key'], 'queue_conflict')
+        _require(saved['queue_key'] == _digest(['webshare-queue/1', plan_id, revision, order]), 'queue_conflict')
+        state, history, step = _queue_step(conn, policy, plan_id, revision, order, allow_stale=opening)
         if opening:
             # Bind display positions to exact revisions in the owner's current list.
             positions = {(row['id'], row['revision']): i for i, row in enumerate(payload['entries'])}
             entries = [policy['static'][i - 1] for i in order]
-            return dict(state=state, plan_id=str(plan_id), queue_key=saved['queue_key'],
-                        positions=[positions.get((e['id'], e['revision'])) for e in entries],
-                        history=history, next_item=step['item'] if step else None,
-                        revision=step['revision'] if step else None)
+            report = dict(state=state, plan_id=str(plan_id), queue_key=saved['queue_key'],
+                          positions=[positions.get((e['id'], e['revision'])) for e in entries],
+                          history=history, next_item=step['item'] if step else None,
+                          revision=step['revision'] if step else None)
+            if step:
+                report.update(_desktop_estimate(conn, policy, step))
+            elif state == 'stopped' and history[-1]['state'] == 'unknown':
+                last = history[-1]
+                report.update(blocked_item=last['item'])
+                try:
+                    decision, _ = _submission(conn, 'webshare', last['code'])
+                    report.update(started_at=decision['recorded_at'])
+                    _recovery_snapshot(conn, last['code'], None, (saved['queue_key'], plan_id))
+                except _Refused as exc:
+                    report.update(blocked_reason=str(exc))
+            return report
         _require(step, 'queue_out_of_order')
         step['desktop'] = True
+        if preview_read:
+            job_id = None if action == 'queue-find-preview' else _plan_id(payload['job_id'], 'invalid_request')
+            _require(_plan_id(payload['plan_id'], 'invalid_request') == plan_id
+                     and payload['revision'] == step['revision'], 'queue_conflict')
+            _require(payload['item'] == step['item'], 'queue_out_of_order')
+            expected = 'validating' if action == 'queue-poll-preview' else 'unknown'
+            _require(_desktop_estimate(conn, policy, step).get('preview_state') == expected, 'preview_conflict')
+    if preview_read:
+        if action == 'queue-poll-preview':
+            with _online(data) as conn:
+                return _run(conn, policy, plan_id, step['item'], step['revision'], step=step, poll_id=job_id)
+        return recover_preview(data, policy, plan_id, step['item'], step['revision'], job_id,
+                               step=step, offer=payload.get('offer'))
     return _queue_action(data, policy, plan_id, revision, order, step, payload['item'],
                          action == 'queue-estimate', payload.get('approval'))

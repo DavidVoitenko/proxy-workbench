@@ -83,10 +83,10 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
     if at < now or current['found'] != size:
         if poll is not None:
             poll.stable = False
-        # If a short-lived winner crossed the requested margin during the
-        # read, allow one refill in this same authorized snapshot. Never
+        # A latency winner can expire during ranking even without a TTL
+        # margin. Refill a filtered list once in the same snapshot. Never
         # turn a clock rollback into an approval or start another check.
-        if min_valid_seconds and at > now:
+        if at > now and (min_valid_seconds or max_latency_ms is not None or sort == 'latency'):
             return collection_find._current(select(at, None), service.clock(), min_valid_seconds=min_valid_seconds)
     return current
 

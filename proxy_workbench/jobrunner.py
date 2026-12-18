@@ -632,13 +632,18 @@ class JobRunner:
         if inputs:
             from . import run_inputs
             completed_inputs = dict(previous_cost.get('completed_inputs') or {})
+            prefix = previous_cost.get('input_prefix')
+            input_prefix = prefix.copy() if isinstance(prefix, dict) else {}
 
         def with_feeds(counters, *, live=False):
             # Intermediate writes can append in completion order. The
             # terminal record uses the same canonical order as before.
             if inputs:
-                return dict(counters, completed_inputs=completed_inputs.copy(),
-                            inputs_done=len(completed_inputs), inputs_total=len(inputs))
+                result = dict(counters, completed_inputs=completed_inputs.copy(),
+                              inputs_done=len(completed_inputs), inputs_total=len(inputs))
+                if input_prefix:
+                    result['input_prefix'] = input_prefix.copy()
+                return result
             if not completed_feeds:
                 return counters
             feeds = completed_feeds.checkpoint() if live else sorted(completed_feeds)
@@ -690,6 +695,8 @@ class JobRunner:
             if inputs:
                 kwargs.update(_completed_inputs=completed_inputs, origin='import', allow_private_endpoints=inputs[0][3],
                               _open_input=lambda item: run_inputs.open_input(workbench.data, item))
+                if batches is not None:
+                    kwargs['_input_prefix'] = input_prefix
             if self.collect is None or inputs:
                 kwargs['on_checkpoint'] = save_cost
                 kwargs['_completed_feeds'] = completed_feeds

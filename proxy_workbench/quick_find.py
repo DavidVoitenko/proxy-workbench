@@ -332,8 +332,8 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, poll_at, va
         elif bounded and all(endpoint in members for endpoint in measured):
             full_scan = True
     poll_bounds = None
-    # Reserve five scope parameters and at most two bounds. A full scan
-    # can still work on connections that cannot bind a 32-address probe.
+    # Reserve five scope parameters and two bounds per SQL filter. A full
+    # scan can still work when the connection cannot bind a 32-address probe.
     available = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 7
     if len(ids) < page_size or available < 32:
         ceiling = None
@@ -350,12 +350,19 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, poll_at, va
             survivors = _cached_rows(conn, identity, probe, '1', **options).fetchmany(9)
             return len(survivors) <= 8
 
+        requested_ceiling = ceiling
         if ceiling is not None and not selective(ceiling=ceiling):
             ceiling = None
         if ceiling is None and poll_at is not None:
             bounds = int(valid_after) - 1, int(poll_at) - 1
             if selective(poll_bounds=bounds):
                 poll_bounds = bounds
+            elif (requested_ceiling is not None and available >= len(sample) + 2
+                  and selective(poll_bounds=bounds, ceiling=requested_ceiling)):
+                # Slow and expired observations can each fill half the
+                # prefix while almost nothing survives both requirements.
+                poll_bounds, ceiling = bounds, requested_ceiling
+                available -= 2
         page_size = min(page_size, available)
     filters = dict(skip_failed=poll_at is None, poll_bounds=poll_bounds, ceiling=ceiling)
     if full_scan:

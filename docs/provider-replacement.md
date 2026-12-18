@@ -4,8 +4,8 @@ Use this offline review before deciding whether to contact a provider. It reads
 the existing system-store index in your Workbench data directory. The offline planner never
 reads credentials, performs a check, submits a request, purchases anything, changes
 provider settings or selects a new address. A manual decision updates only the
-local decision history. Estimates, balance checks, submissions and online
-status checks contact Webshare. Only **Replace this IP permanently** in the
+local decision history. Estimates, balance checks, submissions, job searches
+and online status checks contact Webshare. Only **Replace this IP permanently** in the
 [Desktop queue](#work-through-a-webshare-queue-in-desktop) or
 [`--webshare-submit` in the CLI](#submit-one-included-webshare-replacement)
 can replace an address.
@@ -126,14 +126,15 @@ return to ordinary review, which also considers TCP timeouts.
    new entries](#match-a-completed-replacement-in-desktop).
 
 After a restart or lost reply, choose **Review replacements → Open saved
-Webshare queue** in the same data directory. It reads the shared CLI log.
-For a pending request, choose **Check status with Webshare** and confirm the
+Webshare queue** in the same data directory. It reads the shared CLI log
+offline. For an interrupted estimate, [check the saved step](#recover-a-lost-estimate-in-desktop).
+For a pending replacement, choose **Check status with Webshare** and confirm the
 code. This uses GET requests only. You can also check it in **Request
 history** if the selection changed or the review expired. An unknown
 outcome means there is no trusted job ID. **Never send the request again.**
-Verify the result and balance directly with Webshare. If you have the exact
-completed job ID, [verify it in Desktop](#recover-a-lost-reply-in-desktop)
-or [use the CLI](#recover-a-lost-queue-reply) in the same data directory.
+Verify the result and balance directly with Webshare. You can
+[find and verify the completed job in Desktop](#recover-a-lost-reply-in-desktop)
+or [use its exact ID in the CLI](#recover-a-lost-queue-reply) in the same data directory.
 A new review cannot bypass an unresolved request on the same plan. A
 failed job stops its queue.
 
@@ -143,23 +144,59 @@ or a standing authorization in the selection. Changed checks, entries,
 plan, balance or account can invalidate a step. Check the history and
 terms before making a fresh selection.
 
+### Recover a lost estimate in Desktop
+
+1. Open **My proxies → Review replacements → Open saved Webshare queue**
+   in the original data directory. Check the plan, step, address and UTC
+   time. If the estimate is already verified, go to **Check included
+   balance online**. A declined estimate stops here. For an estimate
+   still in progress with a saved job ID, choose **Verify estimate**
+   and confirm a status check using GET only.
+2. If the ID is unknown, choose **Find job in Webshare**. Check the plan,
+   address and time before confirming. Workbench reads the plan, direct
+   entry and job list by GET. Cancel to stay offline. A unique match fills
+   in **Webshare estimate job ID**. The address remains blocked.
+3. Check the suggested ID and creation time. Within five minutes choose
+   **Verify estimate** and confirm the separate GETs for the plan, entry
+   and job details. You can also enter the exact ID yourself if you
+   identified the original dry run with Webshare.
+4. A verified estimate returns you to the balance check for that same
+   address. No replacement was submitted and no slot was used. You still
+   need to verify the cost and approve the permanent replacement separately.
+   If interrupted, reopen the saved queue to see the last recorded result.
+   A pending or mismatched job leaves the step blocked. Do not repeat the
+   calculation or clear its marker. An older attempt without a recorded
+   start time cannot be recovered.
+
+For both estimates and submissions, search needs a complete list of up to
+three pages of 50 jobs. It looks for one matching request created within
+the original 30-second window. An unavailable or incomplete list, no match
+or multiple matches yield no suggestion. Check with Webshare directly.
+If you cannot identify the exact job, leave the step blocked. Reopen the
+queue and search again if the suggestion expires. A changed review, account
+or plan can prevent verification. For an estimate outside the saved queue,
+use the [original selection in the CLI](#recover-a-lost-estimate-in-the-cli).
+
 ### Recover a lost reply in Desktop
 
 For an individual CLI submission, use [Request history](#recover-a-standalone-request-in-desktop).
 For a saved Desktop queue, follow these steps.
 
 1. Use this only for the last submitted request marked `unknown` in the
-   saved Webshare queue. Confirm the original IP, plan, time and remaining
-   balance directly with Webshare. If you cannot identify the exact completed
-   job, leave the queue stopped.
+   saved Webshare queue. Check the step, local request code, plan, time
+   and remaining balance. Never submit the request again.
 2. Refresh the same account in **Sources → Providers** and finish any
    pending review. Within 15 minutes of the successful refresh, open
    **My proxies → Review replacements → Open saved Webshare queue**.
-3. Enter the **Completed Webshare job ID** as digits from 1 to
-   9223372036854775807 without leading zeros. Choose **Verify completed job**.
-   Check the job ID, displayed plan and local request code in the prompt.
-   Cancel to stay offline. Confirming permits only GET requests to Webshare.
-4. Workbench performs the [same checks as CLI recovery](#recover-a-lost-queue-reply).
+3. Choose **Find job in Webshare** and confirm reading the balance and job
+   list by GET. Check the proposed ID and time. The suggestion expires in
+   five minutes and leaves the reservation unchanged. Alternatively, enter
+   the exact **Completed Webshare job ID** as digits from 1 to
+   9223372036854775807 without leading zeros. If the ID is uncertain, stop.
+4. Choose **Verify completed job**. Check the job ID, displayed plan and
+   local request code in the prompt. Confirming permits separate GETs
+   for the balance, job and replacement details. Cancel to skip these reads.
+5. Workbench performs the [same checks as CLI recovery](#recover-a-lost-queue-reply).
    A verified pair updates the existing reservation without spending another
    slot. [Check and match the issued entry](#match-a-completed-replacement-in-desktop)
    separately. Review remaining addresses again after the refresh.

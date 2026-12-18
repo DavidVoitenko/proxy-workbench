@@ -8,7 +8,7 @@ import tempfile
 import threading
 import time
 
-from . import browser_groups, group_ports, vpn_distribution
+from . import browser_groups, vpn_distribution
 
 
 _PREFIX = '.pwb-local-'
@@ -53,8 +53,10 @@ class ListenerLease:
                 return
             try:
                 current = self.manager._current_binding(self.key)
-                if (current and current.listener is self.listener
-                        and self.manager._config_stamp == group_ports._config_stamp(self.manager.path)):
+                if current and current.listener is self.listener:
+                    # Serialize with the manager's file replacement and stamp
+                    # update. An external replacement still invalidates the lease.
+                    self.manager._check_config()
                     if self.windows is None:
                         os.utime(self.fd)
                     else:

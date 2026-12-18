@@ -27,9 +27,9 @@ readings from a local gateway listener or another explicit device meter.
 ## Storage and privacy
 
 - Usage policies, session states, segments and a bounded 256-entry journal are
-  stored in `<data>/vpn-device-usage/device_usage.sqlite3` (directory mode
-  `0700`, file mode `0600`). Symbolic links, hard links, foreign owners or
-  broader permissions are refused.
+  stored in `<data>/vpn-device-usage/device_usage.sqlite3`. POSIX directory and
+  file modes are `0700` and `0600`. Symbolic links, hard links, foreign owners
+  and broader permissions are refused.
 - For `grt_...` aliases, `<data>/vpn-grants/grants.sqlite3` is inspected
   read-only via `GrantStore.status()` to enforce grant revocation, expiry and
   stale state. Owner nicknames (`labels()`), tokens, addresses, URLs and
@@ -38,6 +38,23 @@ readings from a local gateway listener or another explicit device meter.
   expired terms or reopening spent periods. Use `reset_clock(confirm=True)`
   after fixing an erroneous future clock; active devices are suspended until
   reviewed.
+
+### Windows private storage
+
+On Windows with Python 3.11 or later, keep the workspace on a fixed local
+drive with persistent access control lists (ACLs), such as NTFS. New grant
+and usage directories and databases grant access only to the current account
+at creation. SQLite journals inherit the private directory permissions.
+No administrator rights are needed.
+
+Workbench checks ownership and permissions again when opening a store.
+It accepts existing private directories created by Python with access for
+the owner, SYSTEM and local Administrators. It leaves existing ACLs unchanged.
+Network drives, junctions and other reparse points are refused. If the drive
+cannot enforce ACLs, the operation fails with `private_storage_unavailable`.
+For `unsafe_permissions`, check the owner and sharing on the affected store
+before retrying with the account that created it. Keep the existing databases
+to preserve grant history, usage limits and unsettled sessions.
 
 ## Restart, counter reset and duplicate protection
 

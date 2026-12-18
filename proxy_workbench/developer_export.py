@@ -1,6 +1,7 @@
 """One-shot developer exports and explicitly confirmed personal user defaults."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -199,40 +200,82 @@ def _browser_meter(app, payload):
     return result
 
 
-def _omega(app, payload):
-    """Offer one local gateway without ever accepting an address or reading a browser profile."""
+def _omega_merge(payload, port):
+    """No paths or browser access. Keep only a digest of the exact proposal."""
     from . import omega_profile
 
-    if payload['action'] == 'omega-plan':
-        if set(payload) != {'action'}:
-            raise DeveloperExportError('invalid_request')
+    encoded, name = payload['backup'], payload['name']
+    if (type(encoded) is not str or len(encoded) > 4 * ((omega_profile.MAX_BYTES + 2) // 3)
+            or type(name) is not str):
+        raise DeveloperExportError('invalid_request')
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+        if base64.b64encode(raw).decode('ascii') != encoded:
+            raise ValueError
+        data, suffix, preserved = omega_profile.merge_backup(raw, name, port)
+    except ValueError as exc:
+        code = str(exc)
+        raise DeveloperExportError(code if code in ('invalid_profile_name', 'result_too_large')
+                                   else 'invalid_or_unsupported_backup') from None
+    digest = hashlib.sha256(data).hexdigest()
+    binding = hashlib.sha256(raw + b'\0' + name.encode('utf-8') + b'\0' + digest.encode('ascii')).digest()
+    return data, binding, dict(suffix=suffix, preserved=preserved, sha256=digest)
+
+
+def _omega(app, payload):
+    """Bind the preview to a live, personal gateway and one exact export."""
+    from . import omega_profile
+
+    merge = payload['action'].startswith('omega-merge-')
+    preview = payload['action'].endswith('-plan')
+    fields = {'action', 'backup', 'name'} if merge else {'action'}
+    if not preview:
+        fields.update(('revision', 'confirm'))
+        if merge:
+            fields.add('suffix')
+    if set(payload) != fields:
+        raise DeveloperExportError('invalid_request')
+    if preview:
         selection = system_proxy_gateway.select(app, allow_public=False)
+        binding, summary = None, {}
+        if merge:
+            _, binding, summary = _omega_merge(payload, selection.port)
+            selection.probe(selection.port)
         revision = secrets.token_hex(32)
         with _lock:
-            app._omega_plan = (revision, time.monotonic() + 60, weakref.ref(selection._runner), selection.port)
-        return dict(port=selection.port, revision=revision)
-    if (set(payload) != {'action', 'confirm', 'revision'} or payload['confirm'] is not True
-            or type(payload['revision']) is not str or not re.fullmatch('[a-f0-9]{64}', payload['revision'])):
+            app._omega_plan = (revision, time.monotonic() + 60, weakref.ref(selection._runner),
+                               selection.port, binding)
+        return dict(port=selection.port, revision=revision, **summary)
+    if (payload['confirm'] is not True or type(payload['revision']) is not str
+            or not re.fullmatch('[a-f0-9]{64}', payload['revision'])):
         raise DeveloperExportError('invalid_request')
     with _lock:
         plan = getattr(app, '_omega_plan', None)
         if not plan or not secrets.compare_digest(plan[0], payload['revision']):
             raise DeveloperExportError('revision_changed')
         app._omega_plan = None
-    _, expiry, runner, port = plan
-    if time.monotonic() >= expiry:
+    _, expiry, runner, port, binding = plan
+    if time.monotonic() >= expiry or merge != (binding is not None):
         raise DeveloperExportError('revision_changed')
     selection = system_proxy_gateway.select(app, allow_public=False)
     if selection._runner is not runner() or selection.port != port:
         raise DeveloperExportError('revision_changed')
-    content = omega_profile.render(port, confirm_local=True).decode('utf-8')
+    if merge:
+        data, current, summary = _omega_merge(payload, port)
+        if (not secrets.compare_digest(binding, current)
+                or type(payload['suffix']) is not type(summary['suffix']) or payload['suffix'] != summary['suffix']):
+            raise DeveloperExportError('revision_changed')
+        filename = 'workbench-zeroomega-merged.bak'
+    else:
+        data = omega_profile.render(port, confirm_local=True)
+        filename = 'workbench-zeroomega.bak'
     selection.probe(port)
-    return dict(port=port, filename='workbench-zeroomega.bak', content=content)
+    return dict(port=port, filename=filename, content=data.decode('utf-8'))
 
 
 def _saved(app, payload):
     operation = payload['action']
-    if operation in ('omega-plan', 'omega-download'):
+    if operation in ('omega-plan', 'omega-download', 'omega-merge-plan', 'omega-merge-download'):
         return _omega(app, payload)
     if operation in ('playwright-meter', 'browser-begin', 'browser-finish'):
         return _browser_meter(app, payload)

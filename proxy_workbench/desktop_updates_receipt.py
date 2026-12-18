@@ -14,7 +14,21 @@ from .branding import PRODUCT_VERSION
 
 DIRECTORY = '.desktop-install'
 FILE = 'last.json'
+PENDING = 'first-launch'
 _DIGEST = re.compile('[0-9a-f]{64}')
+
+
+def pending(data):
+    """Old receipts remain advisory. A failed lookup is not evidence of absence."""
+    try:
+        folder = data / DIRECTORY
+        vpn_distribution._safe(folder.lstat(), directory=True, private=False)
+        (folder / PENDING).lstat()
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        return True
+    return True
 
 
 def prepare(data):
@@ -178,7 +192,7 @@ def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None
     return path, check._file_stamp(info)
 
 
-def inspect(data):
+def inspect(data, *, before_open=False):
     """Authenticate the target independently of the mutable daily catalog cache."""
     path = vpn_distribution._local(data / DIRECTORY / FILE)
     try:
@@ -214,6 +228,8 @@ def inspect(data):
     if publisher != signer:
         return dict(result, code='publisher_mismatch'), None
     if PRODUCT_VERSION == target.version:
+        if before_open:
+            return dict(result, code='installed'), None
         from . import desktop_updates_database as database
 
         status = database.inspect(data, receipt)
@@ -224,6 +240,8 @@ def inspect(data):
     running_gui = None if mac else app[2]
     if 'previous_gui_sha256' in receipt and receipt['previous_gui_sha256'] != running_gui:
         return dict(result, code='unverified'), None
+    if before_open:
+        return dict(result, code='previous'), None
 
     def restore(point_id, password, active):
         """Keep the original trust decision in this process. Never re-run platform tools."""
