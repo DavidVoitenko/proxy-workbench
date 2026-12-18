@@ -3151,6 +3151,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
         return self._progress_read(call, lambda version: self._progress_snapshot(call, ids, version))
 
     def _progress_snapshot(self, call, ids, version):
+        eta = call.query.get('eta', False)
         collections = _scope_values(call.principal, 'collections')
         pools = _scope_values(call.principal, 'pools')
 
@@ -3159,10 +3160,13 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
                 if store is None:
                     return {}
                 visible = store.progress_many(ids, collection_ids=collections, pool_ids=pools)
-                store.staged_progress(visible)
+                if eta:
+                    store.eta_progress(visible)
+                else:
+                    store.staged_progress(visible)
                 return visible
 
-        visible = self._progress_version.queues(version, ids, collections, pools, read)
+        visible = self._progress_version.queues(version, ids, collections, pools, read, eta=eta)
         return api_job_reads.progress_summary(ids, visible)
 
     def _op_jobs_list(self, call):

@@ -66,7 +66,7 @@ class ProgressVersion:
                 self._counts[job.id] = dict(progress, by_state=progress['by_state'].copy())
         return progress
 
-    def queues(self, version, ids, collections, pools, read):
+    def queues(self, version, ids, collections, pools, read, *, eta=False):
         """Share only an in-flight database read, never the rendered response."""
         if version is None:
             return read()
@@ -74,7 +74,7 @@ class ProgressVersion:
         # only matters when building each caller's response and validator.
         key = ('progress', version, frozenset(ids),
                None if collections is None else frozenset(collections),
-               None if pools is None else frozenset(pools))
+               None if pools is None else frozenset(pools), eta)
         # A smaller selection can also use an active count covering it.
         # Filter before summarizing so peer-only jobs never affect totals.
         with self._lock:

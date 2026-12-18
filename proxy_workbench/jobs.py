@@ -2305,7 +2305,7 @@ class JobStore:
             if own:
                 conn.rollback()
 
-    def _run_eta_snapshot(self, job, *, execution=None, collection=None, progress=None):
+    def _run_eta_snapshot(self, job, *, execution=None, collection=None, progress=None, checkpoints=None):
         """Use any counters already read from the same authorized snapshot."""
         from .run_eta import estimate
 
@@ -2313,6 +2313,8 @@ class JobStore:
             raise Validation('run_eta requires a run job with a known state')
 
         def read(name):
+            if checkpoints is not None:
+                return json.loads(checkpoints[name] or '{}') or {}
             return (self._get_checkpoint(self._conn, job.id, name) or {}).get('state') or {}
 
         counts = {} if job.scope.filters.get('reuse_fresh') is False else read('run_counts')
@@ -2409,6 +2411,43 @@ class JobStore:
             progress, item_state, size = skipped
             self._add_state_count(progress, item_state, size - progress['total'])
         return visible
+
+    def eta_progress(self, visible):
+        """Add run forecasts to already scoped queues inside the same read transaction."""
+        runs = [row['id'] for row in visible.values() if row['kind'] == 'run']
+        if not runs:
+            return
+        from . import run_inputs
+
+        # One indexed join for the batch. Keep large lists of completed feeds
+        # out of Python. Multi-path json_extract preserves JSON booleans.
+        marks = ','.join('?' for _ in runs)
+        columns = ', '.join('j.' + name for name in _JOB_COLUMNS)
+        rows = self._conn.execute(f"""
+            SELECT {columns}, e.state_json, b.state_json, n.state_json,
+                   CASE WHEN instr(j.scope_json, '"local_inputs"') THEN c.state_json
+                        ELSE json_extract(c.state_json, '$.queue_ready', '$.sources_done', '$.sources_total') END
+            FROM job j
+            LEFT JOIN checkpoint e ON e.job_id=j.id AND e.name='execution'
+            LEFT JOIN checkpoint b ON b.job_id=j.id AND b.name='cli_progress'
+            LEFT JOIN checkpoint n ON n.job_id=j.id AND n.name='run_counts'
+            LEFT JOIN checkpoint c ON c.job_id=j.id AND c.name='collection'
+            WHERE j.id IN ({marks})""", runs)
+        for row in rows:
+            job = self._job_from_row(row)
+            item = visible[job.id]
+            execution, cli, counts, collection = row[-4:]
+            saved = json.loads(collection or '{}')
+            if isinstance(saved, list):
+                saved = dict(zip(('queue_ready', 'sources_done', 'sources_total'), saved, strict=True))
+            filters = job.scope.filters
+            if filters.get('local_inputs'):
+                staged = run_inputs.progress(filters['local_inputs'], filters.get('staged_candidates'), saved)
+                if staged:
+                    item['staged'] = staged
+            checkpoints = {'execution': execution, 'cli_progress': cli, 'run_counts': counts}
+            item['eta'] = self._run_eta_snapshot(job, collection=saved, progress=item['progress'],
+                                                 checkpoints=checkpoints)
 
     def staged_progress(self, visible):
         """Supplement an authorized batch of queues within its read transaction."""

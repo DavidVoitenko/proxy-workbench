@@ -7,8 +7,10 @@ To [inspect a saved wait offline](#inspect-a-saved-wait-offline), you
 only need the private checkpoint file.
 
 Use a trusted Workbench listener on `127.0.0.1` and supply its scoped API
-key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read`, `read.results` and
-`read.results.detail` for the relevant collections and pools. There is
+key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read` for the relevant
+collections and pools to [follow forecasts](#follow-run-forecasts).
+All modes that read results also require `read.results` and
+`read.results.detail`. There is
 no key argument, host override, redirect handling or environment proxy.
 The API enforces the key's visibility on every request. It does not attest
 who submitted a job. Select only your own IDs and use a narrow scope.
@@ -51,19 +53,46 @@ at 1 and `staged.current.candidates_saved` counts rows in that file.
 Older checkpoints can lack candidate counts. Progress alone never moves
 the result cursor.
 
-To estimate how long the staged TXT reader will take, use
-`proxy-workbench run-eta --data ./data --job JOB_ID` on the service host
-or request [the run forecast](api.md#estimate-remaining-work) with
-`GET /v1/jobs/{id}?eta=true`. Inspect `staged.eta_read_s` in the CLI
-output or `eta.staged.eta_read_s` in the API response. Zero means all
-files were read. Checks may continue. For a null value, see
-`eta_read_reason` alongside it. A positive `budget_shortfall_bytes` means
-the byte allowance cannot cover the unread part. Reading this snapshot
-leaves the watch cursor unchanged.
-
 By default both formats discard addresses, credentials, item IDs and free text.
 Treat job IDs and timestamps as private. A cursor advances in either
 format. Use separate files if you want both views of the same history.
+
+## Follow run forecasts
+
+```sh
+./run.sh watch-jobs --job job-001 --job job-002 --eta --wait-s 12
+```
+
+With `--eta` the client makes one
+[batch progress request](api.md#poll-several-jobs-in-one-snapshot)
+per poll using `eta=true`. Each changed job prints one `progress` line.
+Only `run` jobs include an `eta` object. Other supported jobs still show
+their queue counts. A saved forecast can change without a new queue event.
+The client reuses the ETag and prints nothing for an unchanged HTTP 304.
+
+* `eta.eta_goal_s` estimates seconds to the requested count and
+  `eta.eta_queue_s` estimates seconds to finish checking the queue.
+  Check `eta_goal_reason` or `eta_queue_reason` for a null estimate.
+  For example, `paused` excludes time spent waiting and
+  `awaiting_checkpoint` can mean a new queue event overtook the sample.
+  Reused results never increase `checks_per_s`.
+* `eta.staged.eta_read_s` estimates seconds left to read staged TXT files.
+  Zero means the files were read. Checks may continue. For a null value,
+  see `eta_read_reason` alongside it. A positive `budget_shortfall_bytes`
+  means the byte allowance cannot cover the unread part. Reading and
+  checking can overlap, so adding their forecasts can overstate the wait.
+
+This summary mode uses only `jobs.read`. It never requests measurements
+or updates a cursor. Use it separately from `--resume`, `--format jsonl`
+and private match options. In Python pass `eta=True` to `watch_jobs`.
+The watch follows `eta.state` for runs, including later CLI batches that
+can remain active after the first job finishes. It keeps waiting through
+pauses within the usual [limits](#limits-and-exit-status).
+
+For a single [run forecast](api.md#estimate-remaining-work), request
+`GET /v1/jobs/{id}?eta=true` or run
+`proxy-workbench run-eta --data ./data --job JOB_ID` on the service host.
+The local command prints the contents of `eta` directly.
 
 ## See partial results of one private search
 
@@ -742,8 +771,9 @@ The reader honors `Retry-After` in seconds or HTTP date form. The session
 deadline also covers that delay. A blocked local output sink can delay
 shutdown.
 
-For a continuous watch, exit 0 means all selected jobs reached terminal states and the reader
-drained the available results. Inspect `progress.state` in summary mode
+For a continuous watch, exit 0 means all selected jobs reached terminal
+states. In modes that stream results the reader also drained the available
+measurements. Inspect `progress.state` in summary mode
 to tell successful jobs from failed, cancelled or partial jobs. Exit 3
 indicates a time, request, event or byte limit. Exit 2 indicates a refusal,
 invalid input, exhausted retries or an output or checkpoint failure.
