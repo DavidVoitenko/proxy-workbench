@@ -14,6 +14,9 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Resume a plan and review its quota | [Dedicated page recovery](webshare-dedicated.md#resume-an-interrupted-dedicated-list) · [Review an encrypted copy](provider-replacement.md#review-an-encrypted-copy) |
+| Compare saved jobs | [Desktop forecasts](run-stream-recovery.md#проверка-прогресса-в-desktop) · [Stable API matches](watch-jobs.md#select-stable-addresses-from-saved-checks) |
+| Import a temporary server | [Open the profile in sing-box for Android](ssh-port.md#import-a-temporary-profile-in-sing-box-for-android) |
 | Follow several runs | [Read upload progress offline](stage-inputs.md#check-progress-offline) · [Watch forecasts](watch-jobs.md#follow-run-forecasts) · [Inspect recovery](api.md#inspect-a-private-interruption) |
 | Track stability | [Stable addresses in Desktop](quick-find.md#стабильность-по-сохранённой-истории) · [Group outages](group-metrics.md#working-address-stability) · [Shared allowance](provider-invoice.md#forecast-a-shared-balance-from-csv-readings) |
 | Prepare clients | [Encrypted Android file in Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) · [Running Linux server](device-bundle.md#recheck-several-bundles-through-one-running-server) |

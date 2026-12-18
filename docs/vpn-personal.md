@@ -128,6 +128,12 @@ A device cannot start a timer. The authenticated owner action
 reviewed plan with `interval_min: 10`. A regular create request still
 requires at least fifteen minutes.
 
+In the [Android refresh experiment](vpn-subscription.md#what-the-android-test-covered),
+the owner timer rechecked two synthetic exits before the Android client
+downloaded the new profile. Temporary contention when reading the local
+status can trigger up to three more reads. The browser never repeats
+an approval, save or client request in response to that signal.
+
 ## Integration
 
 Keep one pool per desk. Call its synchronous methods from the local application.

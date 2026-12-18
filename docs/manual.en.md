@@ -169,6 +169,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** In [saved searches in Desktop](quick-find.md#стабильность-по-сохранённой-истории), select **Use saved checks only, fastest first → Stable only**. Check any shortfall before copying results. Inspect local country and provider databases with [`geo status --json --data DIR`](guide.md#network-filters-and-saved-checks).
 
+**After 3.2.0, from source.** For an interrupted [Webshare Dedicated download](webshare-dedicated.md#resume-an-interrupted-dedicated-list), unlock the original file and choose **Resume from page …**. Workbench checks the plan and all earlier pages before showing the changes. For an [offline replacement review](provider-replacement.md#review-an-encrypted-copy), use `provider-replacement --file-copy` on a locked backup. The review sends no order.
+
 **After 3.2.0, from source.** To connect a separate [Webshare Dedicated plan](webshare-dedicated.md#connect-a-plan), use **Sources → Providers**. Review all changes before applying them. To [compare saved usage readings](provider-invoice.md#compare-saved-counter-csvs-from-the-cli), repeat `--snapshot` in chronological order with `provider-invoice readings`.
 
 **After 3.2.0, from source.** After unlocking the original file, open **My proxies → Schedules → Saved schedules**. [Restore the selection or resume one timer](personal-schedule.md#restore-a-file-schedule). Reapprove a trusted network if required. To [continue an interrupted Oxylabs list](oxylabs.md#resume-an-interrupted-oxylabs-list), refresh the same account with the file unlocked.
@@ -592,6 +594,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **Source checkout.** You can [let a phone stop and restart one device port](phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
+**After 3.2.0, from source.** For a temporary server you control, add `--sing-box` to both the preview and confirmation of `ssh-port host`. [Read the QR in sing-box for Android](ssh-port.md#import-a-temporary-profile-in-sing-box-for-android), turn off automatic updates and confirm the import. The profile only covers the approved service. After shutdown, delete the local copy on the phone.
+
 **After 3.2.0, from source.** After [mobile data returns on Android](personal-vpn-android.md#after-a-mobile-interruption), remove the old USB forward. Confirm a fresh session on the phone and use the new port and password. On macOS an administrator can [pair a signed helper with a signed Desktop](vpn-macos-service.md#pair-the-helper-with-signed-desktop) before installation.
 
 **After 3.2.0, from source.** To add several [DIRECT domain pairs](country-routes.ru.md), enter your own domains separated by commas in **Your domain without www**. Review every proposed address. Sites reached directly can see your IP. Before exporting, check [changed trust decisions](vpn-policy.md#understand-a-change-on-replay). If another app changes the [system proxy](system-proxy.md), resolve the conflict and review the recovery plan again.
@@ -751,9 +755,13 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** To [inspect a staged upload offline](stage-inputs.md#check-progress-offline), repeat the confirmed `stage-inputs` command with `--status`. For estimates across several runs use [`watch-jobs --eta`](watch-jobs.md#follow-run-forecasts). If a private check pauses, [review availability by service](api.md#inspect-a-private-interruption) before resuming.
 
+**After 3.2.0, from source.** With `matches=true` on a single job or a batch, add `stable_only=true` to [keep stable results](watch-jobs.md#select-stable-addresses-from-saved-checks). In `watch-jobs` use `--stable-only`. A saved history can expire before a measurement does. Refresh at `history_until`, even when no rows matched.
+
 **After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
 
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
+
+**After 3.2.0, from source.** To [compare progress](run-stream-recovery.md#проверка-прогресса-в-desktop), open **Pools and schedules → Jobs and their progress**, check **Compare** on 2–8 runs on the same page, then click **Compare forecasts**. Click again to refresh. **Progress** on one run shows the saved TXT position and any byte shortfall.
 
 **After 3.2.0, from source.** Use [`eta.staged.eta_read_s`](api.md#estimate-remaining-work) for the time left to read the TXT parts. Check `budget_shortfall_bytes` before resuming. Checks and input processing can run at the same time.
 

@@ -537,6 +537,17 @@ grants. Each new HTTP request starts with no saved derivation.
 
 ### Poll the results of a private job
 
+**After 3.2.0, from source.** Add `stable_only=true` to `matches=true`
+on either the single job or [batch request](#poll-several-jobs-in-one-snapshot).
+The same saved-history rule as `collections/{id}/matches` applies to
+eligible completed members of each approved queue before its goal,
+`match_limit`, quotas or a union. It uses only history visible to the
+same API key. A shortfall never expands `max_items` or starts a check.
+The selection (`matches` or `union`) echoes `stable_only: true`. If present,
+`history_until` is the exclusive Unix time to refresh the selection, even
+an empty one. `min_valid_seconds` applies only to measurement `valid_until`.
+An ETag can change at either deadline without a write.
+
 Call `GET /v1/jobs/{id}?progress=true&matches=true` again with the exact
 `ETag` from the last successful response in `If-None-Match`, including the
 `W/` prefix and quotes. Keep the same key and query. On a bodyless `304`,
@@ -821,6 +832,10 @@ jobs never changes the schema. Order, collection restrictions, totals and
 cursors are the same with and without the indexes.
 
 ## Poll several jobs in one snapshot
+
+For [stable private results](#poll-the-results-of-a-private-job), request
+`matches=true&stable_only=true`. The [watch client](watch-jobs.md#select-stable-addresses-from-saved-checks)
+accepts `--stable-only` with `--matches`, `--batch-matches` or `--snapshot-matches`.
 
 Use `GET /v1/jobs/progress?ids=job-001,job-002` with `jobs.read`.
 Send one `ids` parameter containing 1–50 distinct job IDs separated by

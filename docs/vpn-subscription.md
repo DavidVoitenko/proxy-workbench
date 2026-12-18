@@ -745,6 +745,15 @@ With SFA open, the app fetched the same URL about 15 minutes after import
 and saved the one-exit file. The test refreshed both synthetic check
 results after nine minutes. It left the client timer and clocks unchanged.
 
+A further run used the [owner-approved 10-minute timer](vpn-personal.md#recheck-only-during-this-links-lifetime)
+instead of supplying fresh results manually. Both scheduled checks ran
+against a simulated HTTPS transport. SFA requested the link after 900.515
+seconds and received HTTP 200. Its saved file changed from two exits
+(806 bytes) to one (516 bytes), byte for byte identical to the new profile.
+Neither scheduler was advanced by the test. This run used the normal
+owner status read again after a temporary `409 busy`. It never repeated
+the approval.
+
 After revocation, with the HTTPS listener still running, SFA displayed
 **HTTP 404 Not Found** and retained the one-exit file. A physical camera,
 a phone's power management and VPN traffic were outside the test scope.
