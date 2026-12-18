@@ -386,6 +386,45 @@ proxy-workbench run-eta --data ./data --job "$JOB_ID"
 | `target_unreachable` | Даже при успехе каждой оставшейся проверки цели не достичь |
 | `cli_batch_journal` | Старый запуск CLI не сохранил сводку по партиям |
 
+### Сколько ещё читать подготовленные TXT
+
+Для задания с `local_input_ids` смотрите `eta.staged` в ответе
+`GET /v1/jobs/{id}?eta=true` или `staged` в выводе `run-eta`. Прогноз
+работает при последовательном чтении и при `check_as_collected: true`.
+В потоке время чтения может пересекаться со временем проверки. Складывать
+его с `eta_queue_s` или `eta_goal_s` нельзя.
+
+Например, из 240 байт за 4 секунды сохранено 120. Тогда `bytes_per_s`
+равно 30, а `eta_read_s` равно 4. Скорость рассчитывается по полностью
+обработанным файлам и сохранённой границе строки в текущем файле.
+`staged.active_s` берётся из журнала сбора и исключает паузы.
+Повторный разбор увеличивает затраченное время и расход байтов.
+В `bytes_saved` и `candidates_saved` одна и та же позиция учитывается
+один раз. `candidates_per_s` измеряет скорость обработки строк, включая
+повторы между файлами.
+
+`eta_read_s: 0` подтверждает чтение всех файлов до конца. После завершения
+задания сохраняются итоговые скорость и счётчики. При досрочном достижении
+цели часть TXT может остаться непрочитанной даже при `state: succeeded`.
+При `eta_read_s: null` смотрите `eta_read_reason`.
+
+| Код | Причина |
+| --- | --- |
+| `insufficient_samples` | Нет положительного активного времени или сохранено меньше двух строк. Если число строк неизвестно, для скорости в байтах нужны два завершённых файла |
+| `insufficient_byte_budget` | Остаток `collect_budget.max_bytes` меньше `bytes_remaining` |
+| `budget_exhausted` | Сбор остановился по лимиту или общему сроку |
+| `paused`, `not_running` | Задание приостановлено или сейчас не выполняется |
+| `read_stopped` | Очередь закрыта или цель достигнута до конца чтения |
+| `awaiting_checkpoint` | Сохранённый расход и остаток бюджета не удалось согласовать |
+
+При заданном лимите байтов `budget_bytes_remaining` показывает остаток
+с учётом всех списаний, а `budget_shortfall_bytes` — сколько не хватает
+для чтения от сохранённой позиции. Без подтверждённого лимита или расхода
+оба значения равны `null`. При нулевой нехватке чтение всё ещё могут
+прервать другие лимиты или изменение правил. Лимит новых участников
+коллекции нельзя напрямую сравнивать с числом оставшихся строк.
+Если сама позиция противоречит счётчикам, раздел `staged` опускается.
+
 ## Проверка сохранённой коллекции
 
 При небольшом `want` или бюджете запросов полную историю явно просроченного
@@ -463,7 +502,7 @@ CLI сверяет оставшиеся адреса со следующими �
 ## Проверка
 
 ```sh
-python -m unittest tests.test_staged_queue_restart tests.test_stream322 tests.test_files247
+python -m unittest tests.test_staged_eta159 tests.test_staged_queue_restart tests.test_stream322 tests.test_files247
 python -m unittest tests.test_source246 tests.test_flow244 tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
 python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131

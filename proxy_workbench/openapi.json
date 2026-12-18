@@ -9171,6 +9171,15 @@
                     },
                     "staged": {
                       "$ref": "#/components/schemas/StagedProgress"
+                    },
+                    "eta": {
+                      "type": "object",
+                      "description": "Run forecasts returned with eta=true.",
+                      "properties": {
+                        "staged": {
+                          "$ref": "#/components/schemas/StagedReadEstimate"
+                        }
+                      }
                     }
                   }
                 }
@@ -14962,6 +14971,80 @@
                 "maximum": 128
               }
             }
+          }
+        }
+      },
+      "StagedReadEstimate": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/StagedProgress"
+          }
+        ],
+        "description": "Time to read the remaining staged TXT bytes at the committed average rate. Excludes pauses. Zero confirms EOF. A null estimate has a reason. Byte allowances refer only to collect_budget.max_bytes. Checks may continue after reading finishes.",
+        "required": [
+          "active_s",
+          "bytes_per_s",
+          "candidates_per_s",
+          "budget_bytes_remaining",
+          "budget_shortfall_bytes",
+          "eta_read_s",
+          "eta_read_reason"
+        ],
+        "properties": {
+          "active_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "bytes_per_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "candidates_per_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "budget_bytes_remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "budget_shortfall_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "eta_read_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "eta_read_reason": {
+            "enum": [
+              null,
+              "insufficient_byte_budget",
+              "budget_exhausted",
+              "paused",
+              "not_running",
+              "read_stopped",
+              "awaiting_checkpoint",
+              "insufficient_samples"
+            ]
           }
         }
       },
