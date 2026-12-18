@@ -1143,8 +1143,11 @@ def _parser():
     parser.add_argument('--dns-approved', action=_Once, metavar='PATH',
                         help='separate owner approvals for --dns-history or a DNS --file')
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
-    parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
+    parser.add_argument('--job-id', action=_Once,
+                        help='one recent finished public job (default: latest) or a private check with --digest')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
+    parser.add_argument('--digest', action=_Once, nargs=0,
+                        help='explain a saved HTTPS queue offline, including private checks by explicit --job-id')
     parser.add_argument('--batch', action=_Once, nargs=0,
                         help='review saved --data jobs, DNS, TCP, TLS, certificates, HTTP, interrupted reads, '
                              'recovery and IPv4/IPv6 paths')
@@ -1354,6 +1357,9 @@ def _recovery(records, scope, config, controls, now, *, include_later=False, pee
 def _saved_job(args, controls, now, *, dns=None):
     from . import target_health_history
 
+    if args.digest:
+        from . import target_health_digest
+        return target_health_digest.read(_local_path(args.data), args.job_id, now)
     with target_health_history.snapshot(_local_path(args.data), args.job_id) as (conn, scope, profile, keys):
         config = _decode(profile)
         if args.batch:
@@ -1396,6 +1402,7 @@ def main(argv=None):
         if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
                 or args.dns_history is not None and (not args.batch or args.dns_approved is None)
                 or args.dns_approved is not None and args.file is None and args.dns_history is None
+                or args.digest and (args.data is None or args.item is not None or args.batch)
                 or args.batch and (args.data is None or args.item is not None)
                 or args.recovery and args.item is None
                 or args.peers and (not args.recovery or args.control is not None or args.controls is not None)
@@ -1412,7 +1419,7 @@ def main(argv=None):
                     or (args.direct_service is None) != (args.service is None)
                     or args.confirm_recovery and args.direct_service is None
                     or args.service is not None and not 1 <= args.service <= 20
-                    or args.recovery or args.batch or args.control is not None):
+                    or args.recovery or args.batch or args.digest or args.control is not None):
                 raise ValueError
             try:
                 report = target_health_direct.measure(_local_path(args.data), args.job_id, args.item,
@@ -1455,7 +1462,7 @@ def main(argv=None):
     except (ValueError, TypeError, RecursionError, OverflowError, OSError):
         print(json.dumps(dict(error=error)), file=sys.stderr)
         return 2
-    print(json.dumps(report, sort_keys=True))
+    print(json.dumps(report, indent=2) if args.digest else json.dumps(report, sort_keys=True))
     return 0
 
 

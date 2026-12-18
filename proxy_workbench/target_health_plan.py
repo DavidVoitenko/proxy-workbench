@@ -20,8 +20,8 @@ class Queue:
         if position <= MAX_ITEMS:
             self.groups[reason, tuple(range(len(self.targets)))].append(position)
 
-    def add(self, position, row, signals, reports):
-        if position > MAX_ITEMS:
+    def add(self, position, row, signals, reports, *, digest=None, finished=None):
+        if position > MAX_ITEMS and digest is None:
             return
         reasons = defaultdict(list)
         conflict = diagnosis.row_conflict(row, self.targets)
@@ -45,6 +45,10 @@ class Queue:
                 else:
                     signal = 'valid' if row_fresh(row, self.now) else 'expired'
             reasons[signal].append(index)
+        if digest is not None:
+            digest.add(position, row, reasons, reports, finished)
+        if position > MAX_ITEMS:
+            return
         for reason, targets in reasons.items():
             self.groups[reason, tuple(targets)].append(position)
 
