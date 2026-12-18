@@ -11,7 +11,8 @@ import secrets
 import time
 
 from . import (device_policy_review, integrity, personal, personal_history, proxytool, route_policy,
-               vpn_core, vpn_devices, vpn_distribution, vpn_policy, vpn_trust, vpn_trust_panel)
+               vpn_core, vpn_devices, vpn_distribution, vpn_policy, vpn_policy_profile_store as receipts,
+               vpn_trust, vpn_trust_panel)
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool, _selection
 
@@ -149,6 +150,12 @@ def _screen(batch, number, *, explain=False):
             problem = own['reasons'][0]
     if problem:
         raise VpnError(problem if explain else 'profile_denied')
+    if explain:
+        # Capture times in the input are integral seconds. Use the age from
+        # this exact replay, never a timestamp supplied separately by the UI.
+        age = report['exits'][number - 1]['latest_age_seconds']
+        window['latest'] = int(window['checked_at']) - age
+        window['reviewed'] = report['comparison']['checked_at_ms'] / 1000
     # Only the internal calculation knows the validated IDs in input order.
     return window, report['review']['inputs']
 
@@ -173,18 +180,23 @@ def _current(pool, key, target, host):
     return grant, item, [grant.identity.hex(), grant.connection, stamp, sites[0]['profile_id']]
 
 
-def _snapshot(pool, target, host):
+def _snapshot(preview, pool, target, host, inputs):
     approved, = pool._approved
-    grant, _, snapshot = _current(pool, approved.key, target, host)
+    grant, item, snapshot = _current(pool, approved.key, target, host)
     if grant != approved:
         raise VpnError('approval_expired')
-    return snapshot
+    return snapshot, receipts.binding(preview, item, inputs)
 
 
 def export(preview, pool, body):
     """Review once, then require a fresh, explicit confirmation of this exact file."""
     pending, preview._policy_review = preview._policy_review, None
     fields = {'action', 'selection', 'confirm', 'step', 'batch', 'number'}
+    remember = body.get('remember', False)
+    if 'remember' in body:
+        fields.add('remember')
+        if type(remember) is not bool:
+            raise VpnError('invalid_request')
     save = body.get('step') == 'save'
     if save:
         fields.update(('token', 'confirm_file'))
@@ -192,7 +204,8 @@ def export(preview, pool, body):
         raise VpnError('invalid_request')
     if body['confirm'] is not True or save and body['confirm_file'] is not True:
         raise VpnError('confirmation_required')
-    if len(_selection(body['selection'])) != 1:
+    keys = _selection(body['selection'])
+    if len(keys) != 1 or remember and keys[0][2] == 'session':
         raise VpnError('invalid_selection')
     if save:
         token = body['token']
@@ -206,11 +219,17 @@ def export(preview, pool, body):
     host = route_policy._target(target)
     desk = preview.desk
     with desk.lock:
+        if not preview.delivery.permits_delivery():
+            raise VpnError('preview_expired')
         if desk.running or desk.sync.busy:
             raise VpnError('busy')
+
+        def snapshot():
+            return _snapshot(preview, pool, target, host, inputs)
+
         try:
             approved = pool.approve(body['selection'], confirm=True)
-            stamp = _snapshot(pool, target, host)
+            stamp, scope = snapshot()
             exit_, = vpn_devices._approved(pool.resolve())
             if (exit_.id != identity or policy._context(app, identity)
                     or exit_.entry.endpoint.scheme != 'https'):
@@ -221,10 +240,11 @@ def export(preview, pool, body):
                         'port': endpoint.port, 'tls': True, 'skip-cert-verify': False}
             if _inspect(data, policy) != (app, host, expected):
                 raise VpnError('invalid_profile')
-            if (pool.resolve() != [exit_] or _snapshot(pool, target, host) != stamp
+            if (pool.resolve() != [exit_] or snapshot() != (stamp, scope)
                     or desk.running or desk.sync.busy):
                 raise VpnError('preview_expired')
-            context = [approved, stamp, inputs, number, batch['review'], preview.delivery.state()['revision']]
+            revision = preview.delivery.state()['revision']
+            context = [approved, stamp, inputs, number, batch['review'], revision, remember, scope]
             key = pending[1] if save else secrets.token_bytes(32)
             proof = hmac.new(key, json.dumps(context, sort_keys=True).encode() + b'\0' + data, 'sha256').hexdigest()
             if not window['checked_at'] <= time.time() < window['expires_at']:
@@ -234,24 +254,32 @@ def export(preview, pool, body):
                 return dict(token=proof, expires_in=120)
             if not hmac.compare_digest(proof, token) or time.monotonic() >= pending[0]:
                 raise VpnError('preview_expired')
+
+            def validate():
+                if (snapshot() != (stamp, scope) or desk.running or desk.sync.busy or preview.closed
+                        or not preview.delivery.matches_revision(revision) or not preview.delivery.permits_delivery()
+                        or time.monotonic() >= pending[0] or not window['checked_at'] <= time.time() < window['expires_at']):
+                    raise VpnError('preview_expired')
+
             # Keep bounded local receipts, never a copy of the profile or its credentials.
             if not hasattr(preview, '_policy_files'):
                 preview._policy_files = {}
             files = preview._policy_files
             digest = hashlib.sha256(data).digest()
+            receipts.record(preview, digest, scope, remember, validate)
             files.pop(digest, None)
-            files[digest] = _binding(stamp, inputs, context[-1])
-            if len(files) > 64:
+            files[digest] = (_binding(stamp, scope, revision), remember)
+            if len(files) > receipts.LIMIT:
                 del files[next(iter(files))]
             return dict(filename='personal-destination.yaml', content=data.decode('utf-8'))
         finally:
             pool.revoke()
 
 
-def _binding(stamp, inputs, revision):
+def _binding(stamp, scope, revision):
     # The file carries no access revision or policy. Retain only fingerprints of
     # what the owner actually confirmed. This is never accepted as authorization.
-    return (stamp[0], stamp[1], inputs['scope'], inputs['rules'], inputs['reference'], revision)
+    return (stamp[0], stamp[1], scope, revision)
 
 
 def _verdict(verdict, reason, **details):
@@ -295,14 +323,25 @@ def recheck(preview, body):
                 deadline = min(deadline, datetime.combine(end, datetime.min.time()).timestamp())
             digest = hashlib.sha256(data).digest()
             previous = getattr(preview, '_policy_files', {}).get(digest)
+            scope = receipts.binding(preview, item, inputs)
+            if previous is None:
+                matched = keys[0][2] != 'session' and receipts.matches(preview, digest, scope)
+                if matched and min(stamp[2], window['latest'], window['reviewed']) < preview._policy_started:
+                    raise VpnError('new_evidence_required')
+            else:
+                saved, remembered = previous
+                matched = saved == _binding(stamp, scope, revision)
+                if matched and remembered:
+                    matched = receipts.matches(preview, digest, scope)
             if ((grant, item, stamp) != _current(pool, keys[0], batch['target'], host)
+                    or scope != receipts.binding(preview, item, inputs)
                     or preview.closed or desk.running or desk.sync.busy
                     or not preview.delivery.matches_revision(revision) or not preview.delivery.permits_delivery()):
                 raise VpnError('preview_expired')
             now = time.time()
             if not window['checked_at'] <= now < deadline:
                 raise VpnError('review_expired')
-            if previous != _binding(stamp, inputs, revision):
+            if not matched:
                 return _verdict('replace', 'binding_changed')
             return _verdict('keep', 'exact_match', expires_at_ms=int(deadline * 1000))
     except VpnError as error:

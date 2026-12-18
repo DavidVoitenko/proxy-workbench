@@ -170,21 +170,28 @@
         const trust = node('input');
         trust.type = 'checkbox';
         trust.autocomplete = 'off';
+        const remember = node('input');
+        remember.type = 'checkbox';
+        remember.autocomplete = 'off';
+        const retention = node('label', 'check-label', remember, text('rememberProfile'));
+        retention.hidden = true;
         const save = button(vpn('download'));
         save.disabled = true;
         select.addEventListener('change', () => {
-          trust.checked = false;
+          trust.checked = remember.checked = false;
+          retention.hidden = !select.value || choices[select.selectedIndex - 1].storage === 'session';
           save.disabled = true;
         });
         trust.addEventListener('change', () => save.disabled = !trust.checked || !select.value);
         options.append(hint(text('profile_note')), hint(vpn('note')),
-          node('label', 'check-label', trust, vpn('allow')), save);
+          node('label', 'check-label', trust, vpn('allow')), retention, save);
         message.textContent = '';
         save.addEventListener('click', async () => {
           if (!current() || !save.isConnected || save.disabled || !trust.checked || !select.value) return;
           const label = select.selectedOptions[0].textContent;
           const body = {...request(), action:'policy-export', confirm:true};
-          choose.disabled = select.disabled = save.disabled = trust.disabled = true;
+          if (!retention.hidden && remember.checked) body.remember = true;
+          choose.disabled = select.disabled = save.disabled = trust.disabled = remember.disabled = true;
           trust.checked = false;
           message.textContent = text('checking');
           try {
@@ -196,14 +203,16 @@
             if (!current()) return;
             if (!/^[a-f0-9]{64}$/.test(review.token) || 'content' in review) throw new Error();
             message.textContent = '';
-            if (!confirm([text('profile_confirm'), scope, label, text('noExit')].join('\n')) || !current()) return;
+            const lines = [text('profile_confirm'), scope, label, text('noExit')];
+            if (body.remember) lines.push(text('rememberProfile'));
+            if (!confirm(lines.join('\n')) || !current()) return;
             const result = await preview({...body, step:'save', token:review.token, confirm_file:true});
             if (!current()) return;
             if (result.filename !== 'personal-destination.yaml' || typeof result.content !== 'string') throw new Error();
             download(result.filename, result.content);
           } catch (error) {
             if (current()) message.textContent = error?.code === 'preview_expired' ? vpn('interrupted') :
-              text(error?.code === 'profile_check' ? 'profile_check' : 'profile_denied');
+              text(['profile_check', 'profile_storage'].includes(error?.code) ? error.code : 'profile_denied');
           } finally {
             if (current()) {
               options.replaceChildren();
@@ -362,6 +371,23 @@
       invalidate();
       review.focus();
     });
+    const forget = button(text('forgetProfiles'));
+    forget.addEventListener('click', async () => {
+      if (!confirm(text('forgetConfirm'))) return;
+      invalidate();
+      const view = epoch;
+      forget.disabled = true;
+      status.textContent = text('checking');
+      try {
+        const reply = await api('/api/vpn-trust', {action:'forget-profiles', confirm:true});
+        if (reply.forgotten !== true) throw new Error();
+        if (view === epoch) status.textContent = text('profilesForgotten');
+      } catch {
+        if (view === epoch) status.textContent = text('profile_storage');
+      } finally {
+        forget.disabled = false;
+      }
+    });
     const test = button(text('test'));
     const run = node('button', 'button primary', text('check'));
     const clear = node('button', 'button light', text('clear'));
@@ -370,7 +396,7 @@
     status.setAttribute('role', 'status');
     const result = node('div');
     panel.replaceChildren(title, hint(text('scope')), hint(text('private')), hint(text('files')),
-      fields, hint(text('reviewHelp')), node('div', 'button-row', test, run, remove, clear), status, result);
+      fields, hint(text('reviewHelp')), node('div', 'button-row', test, run, remove, clear, forget), status, result);
     const limit = 32 * 1024 * 1024;
     function invalidate() {
       ++epoch;
