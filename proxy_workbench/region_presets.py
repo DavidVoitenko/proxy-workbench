@@ -417,11 +417,19 @@ def _newest(source, public_key, required, now):
 
 def _remote(mirrors, public_key, required, now):
     """Fetch one signed country catalog. The fixed path denotes schema 1."""
-    from . import asset_catalog
+    from . import asset_catalog, asset_catalog_mirrors
     from .vpn_exits import VpnError
 
+    # These are command-line approvals, separate from signed bucket recommendations.
+    # Require the pinned github: syntax for raw GitHub and exclude tunnel plans.
+    if type(mirrors) not in (list, tuple) or not 1 <= len(mirrors) <= 3:
+        raise PresetError('invalid_mirrors')
+    for root in mirrors:
+        if (type(root) is not str or not root.startswith(('gcs:', 's3:', 'https://', 'github:'))
+                or root.startswith(f'https://{asset_catalog_mirrors._RAW}/')):
+            raise PresetError('invalid_mirrors')
     try:
-        sources = _bucket_sources(mirrors, 'invalid_mirrors')
+        sources = asset_catalog_mirrors.sources(mirrors)
         transport = asset_catalog._Mirrors(sources, version=1)
         raw = transport.get('region-presets.json', _MAX_FILE)
     except VpnError as exc:
@@ -787,7 +795,9 @@ def _parser() -> argparse.ArgumentParser:
         if name == 'update':
             origin = command.add_mutually_exclusive_group(required=True)
             origin.add_argument('--source', help='Local directory of signed .json releases')
-            origin.add_argument('--mirror', action='append', help='Approved gcs:BUCKET or s3:BUCKET (up to 3)')
+            origin.add_argument('--mirror', action='append',
+                                help='Approved gcs:BUCKET, s3:BUCKET, https://host/path or '
+                                     'github:OWNER/REPO@COMMIT (full commit ID, up to 3 mirrors)')
             command.add_argument('--allow-download', action='store_true',
                                  help='Allow HTTPS downloads from the specified mirrors for this command')
             command.add_argument('--country', action='append', metavar='CC',

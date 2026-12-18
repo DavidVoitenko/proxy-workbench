@@ -367,15 +367,36 @@ continue using `--confirm --watch SECONDS`.
 
 ## Automatic remote updates
 
-Obtain the operator’s public key and approved bucket names independently.
-Use the same local data directory and key as for local updates. To fetch
-the signed country catalog once and install it only if it includes Germany,
-replace the example bucket names and run the following command.
+Obtain the operator’s public key and approved mirror roots independently.
+Use the same data directory and key as for local updates. Supply up to
+three distinct `--mirror` entries in priority order. For example, replace
+the example server and backup bucket below to install a signed catalog
+only if it includes Germany.
 
 ```sh
-proxy-workbench region-presets update --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket \
-  --allow-download --data ./data --public-key "$PUBLIC_KEY" --country DE --confirm
+proxy-workbench region-presets update --mirror https://files.team.example/public \
+  --mirror gcs:your-backup-bucket --allow-download --data ./data \
+  --public-key "$PUBLIC_KEY" --country DE --confirm
 ```
+
+Choose from these roots for a [preview](#preview-a-regional-update), one-time
+installation or watch.
+
+- `https://host/path` selects a public, anonymous folder on your HTTPS
+  server. Follow the [asset mirror naming rules](asset-catalog.md#mirror-behavior).
+  Use a lowercase DNS name and a nonempty path. Omit the port, credentials,
+  query, fragment and trailing slash.
+- `github:OWNER/REPO@COMMIT` selects a public GitHub tree. For example,
+  use `--mirror "github:your-team/regions@$COMMIT"` with the full 40-character
+  lowercase hexadecimal commit ID. Workbench uses `raw.githubusercontent.com`
+  directly and requires the `github:` form. A watcher stays on that commit.
+  Restart with a newly approved ID to receive another revision from GitHub.
+- `gcs:BUCKET` and `s3:BUCKET` use `storage.googleapis.com` and
+  `s3.amazonaws.com`, respectively.
+
+Only the listed roots are contacted. This command accepts neither
+`jsdelivr:` nor `tun+https:` roots. The [bucket recommendations](#asset-mirror-recommendations)
+inside a signed file remain separate and cannot add update sources.
 
 Add `--watch 3600` to check immediately and then hourly in the foreground.
 Use Ctrl+C to stop. For the lifetime of the command, `--allow-download`
@@ -385,11 +406,13 @@ as a local update with `rejected` set to zero. Review the installed revision
 with `show` before applying any settings. The updater never selects a country
 for you, starts a check or changes your network.
 
-- Supply up to three distinct mirrors in priority order. The
-  [asset catalog transport](asset-catalog.md#mirror-behavior) accepts only
-  `gcs:BUCKET` and `s3:BUCKET` and connects to `storage.googleapis.com` or
-  `s3.amazonaws.com`. Providers see your IP and the fixed object path.
-  Requests contain no credentials, country choice, public key or data path.
+- Providers see your IP and the object path. The updater fetches the whole
+  catalog and checks country requirements locally. Requests contain no
+  credentials, country choice, public key or data directory.
+- If the list includes a custom HTTPS root or GitHub, Workbench checks the
+  DNS answers for each request, including bucket fallbacks. Any unsafe address
+  stops the download. Workbench connects to a checked address on port 443 and
+  verifies the certificate for the approved host.
 - If a mirror is unavailable, the next approved mirror can serve the file.
   A pass shares a 120-second download budget. DNS resolution can delay return.
   Redirects, partial or encoded content, files larger than 256 KiB and failed
@@ -403,11 +426,12 @@ for you, starts a check or changes your network.
 
 **For operators**, sign the complete country list with
 [`region-presets sign`](#operator-format). Publish the resulting file unchanged
-at `proxy-workbench/assets/v1/region-presets.json` in each approved public
-bucket. The file is itself the signed catalog of countries. The `v1` path
-identifies the preset schema. Replace the object with a higher signed revision
-at the same path for each update. Use a dedicated bucket, serve the file
-directly without compression or redirects and keep the signing key offline.
+at `proxy-workbench/assets/v1/region-presets.json` under each approved folder,
+repository root or bucket. For the HTTPS example above, the request path is
+`/public/proxy-workbench/assets/v1/region-presets.json`. The `v1` path identifies
+the preset schema. Publish higher signed revisions at the same path and
+share each new Git commit ID independently. Serve the file directly without
+compression or redirects and keep the signing key offline.
 Workbench provides no hosted buckets and uploads nothing.
 
 ## Apply a preset to the scan form
