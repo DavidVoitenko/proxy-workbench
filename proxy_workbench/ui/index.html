@@ -2946,7 +2946,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <button class="button primary" id="move-apply" data-i18n="maint.move" disabled>Move</button>
           </div>
         </div>
-        <p class="hint" data-i18n="maint.moveLead">The new folder is a copy, and a backup of the old database is written first. The old folder is never deleted by this action — that stays a separate, explicit step you take yourself.</p>
+        <p class="hint" data-i18n="maint.moveLead">Copy the database, settings, saved views and staged TXT files to an empty folder. The copy includes a verified database backup. This app keeps using the original folder. Personal vaults stay there.</p>
         <div class="field-grid">
           <label>
             <span data-i18n="maint.moveTarget">New data folder</span>
@@ -2954,7 +2954,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </label>
         </div>
         <div class="maint-block" id="move-preview-box" hidden>
-          <p class="hint" id="move-preview-note"></p>
+          <p class="hint" id="move-preview-note" role="status"></p>
         </div>
       </section>
 

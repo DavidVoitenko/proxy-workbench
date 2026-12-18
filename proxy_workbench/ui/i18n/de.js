@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': 'Der Zielordner ist nicht leer: {names}.',
     'maint.restoreDone': 'Wiederhergestellt in {target}.',
     'maint.moveTitle': 'Datenordner verschieben',
-    'maint.moveLead': 'Der neue Ordner ist eine Kopie; der alte wird nicht gelöscht.',
+    'maint.moveLead': "Datenbank, Einstellungen, gespeicherte Ansichten und vorbereitete TXT-Dateien in einen leeren Ordner kopieren. Eine geprüfte Datenbanksicherung ist enthalten. Die App verwendet weiterhin den ursprünglichen Ordner. Persönliche Tresore bleiben dort.",
     'maint.moveTarget': 'Neuer Datenordner',
     'maint.moveNote': 'Es werden {size} nach {target} kopiert.',
     'maint.moveDone': "Nach {target} kopiert. {note}",

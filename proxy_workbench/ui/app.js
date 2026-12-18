@@ -1891,7 +1891,7 @@ const messages = {
     'maint.restoreConflicts': 'The target folder is not empty: {names}. Choose another one.',
     'maint.restoreDone': 'Restored into {target}.',
     'maint.moveTitle': 'Move the data folder',
-    'maint.moveLead': 'The new folder is a copy, and a backup of the old database is written first. The old folder is never deleted by this action — that stays a separate, explicit step you take yourself.',
+    'maint.moveLead': "Copy the database, settings, saved views and staged TXT files to an empty folder. The copy includes a verified database backup. This app keeps using the original folder. Personal vaults stay there.",
     'maint.moveTarget': 'New data folder',
     'maint.moveNote': 'Would copy {size} into {target}. Nothing has been written yet.',
     'maint.moveDone': 'Copied into {target}. {note}',
@@ -9770,7 +9770,7 @@ const messages = {
     'maint.restoreConflicts': 'Папка назначения не пуста: {names}. Выберите другую.',
     'maint.restoreDone': 'Восстановлено в {target}.',
     'maint.moveTitle': 'Перенести папку данных',
-    'maint.moveLead': 'Новая папка — это копия, а резервная копия старой базы пишется сначала. Старая папка этим действием никогда не удаляется — это остаётся отдельным, явным шагом, который делаете вы.',
+    'maint.moveLead': "В пустую папку попадут база, настройки, представления, подготовленные TXT и проверенная резервная копия базы. Приложение продолжит работать в исходной папке. Личные хранилища останутся в ней.",
     'maint.moveTarget': 'Новая папка данных',
     'maint.moveNote': 'Будет скопировано {size} в {target}. Пока ничего не записано.',
     'maint.moveDone': 'Скопировано в {target}. {note}',
@@ -22270,42 +22270,68 @@ if ($('restore-apply')) $('restore-apply').onclick = async () => {
   }
 };
 
+let movePreviewRequest = null;
+let moveInputRevision = 0;
+
+function invalidateMovePreview() {
+  moveInputRevision += 1;
+  movePreviewRequest = null;
+  $('move-apply').disabled = true;
+  $('move-preview-box').hidden = true;
+}
+
+if ($('move-target')) $('move-target').oninput = invalidateMovePreview;
 if ($('move-preview')) $('move-preview').onclick = async () => {
   const button = $('move-preview');
+  if (button.disabled) return;
   button.disabled = true;
+  invalidateMovePreview();
+  const revision = moveInputRevision;
+  const target = $('move-target').value.trim();
   try {
-    const preview = await api('/api/maintenance/data-path', {
-      target: (($('move-target') || {}).value || '').trim(), apply: false
-    });
-    const box = $('move-preview-box');
-    if (box) box.hidden = false;
-    const note = $('move-preview-note');
-    if (note) note.textContent = t('maint.moveNote', {
-      size: humanBytes(preview.total_bytes), target: preview.target_path
-    });
-    const apply = $('move-apply');
-    if (apply) apply.disabled = !preview.total_bytes;
+    const preview = await api('/api/maintenance/data-path', {target, apply: false});
+    if (revision !== moveInputRevision || target !== $('move-target').value.trim()) return;
+    if (preview.ok && preview.review_sha256 && preview.total_bytes) {
+      movePreviewRequest = {target, review_sha256: preview.review_sha256, apply: true};
+    }
+    const note = preview.conflicts.length
+      ? t('maint.restoreConflicts', {names: preview.conflicts.join(', ')})
+      : t('maint.moveNote', {size: humanBytes(preview.total_bytes), target: preview.target_path}) +
+        ' · TXT × ' + fmt(preview.staged_inputs);
+    $('move-preview-note').textContent = note;
+    $('move-preview-box').hidden = false;
+    $('move-apply').disabled = !movePreviewRequest;
   } catch (error) {
-    toast(error.message, true);
+    if (revision === moveInputRevision) toast(error.message, true);
   } finally {
     button.disabled = false;
   }
 };
 
 if ($('move-apply')) $('move-apply').onclick = async () => {
-  const button = $('move-apply');
-  button.disabled = true;
+  const request = movePreviewRequest;
+  if ($('move-apply').disabled || !request) return;
+  invalidateMovePreview();
+  const target = $('move-target');
+  if (target.value.trim() !== request.target) return;
+  $('move-preview').disabled = true;
+  target.disabled = true;
   try {
-    const result = await api('/api/maintenance/data-path', {
-      target: (($('move-target') || {}).value || '').trim(), apply: true
+    const result = await api('/api/maintenance/data-path', request);
+    if (!result.applied || !result.verified || !result.backup_path || !result.target_path) {
+      throw new Error(t('maint.backupVerificationFailed'));
+    }
+    const note = t('maint.moveDone', {
+      target: result.target_path, note: t('maint.backupDone', {path: result.backup_path})
     });
-    toast(t('maint.moveDone', {target: result.preview.target_path, note: result.note || ''}));
-    const box = $('move-preview-box');
-    if (box) box.hidden = true;
+    $('move-preview-note').textContent = note + ' · SHA-256 ' + result.backup_sha256;
+    $('move-preview-box').hidden = false;
+    toast(note);
   } catch (error) {
     toast(error.message, true);
   } finally {
-    button.disabled = false;
+    target.disabled = false;
+    $('move-preview').disabled = false;
   }
 };
 

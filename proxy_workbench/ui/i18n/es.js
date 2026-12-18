@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': 'La carpeta de destino no está vacía: {names}.',
     'maint.restoreDone': 'Restaurado en {target}.',
     'maint.moveTitle': 'Mover la carpeta de datos',
-    'maint.moveLead': 'La carpeta nueva es una copia; la antigua no se borra.',
+    'maint.moveLead': "Copia la base de datos, los ajustes, las vistas guardadas y los TXT preparados en una carpeta vacía. Se incluye una copia de seguridad verificada. La aplicación sigue usando la carpeta original, donde permanecen las bóvedas personales.",
     'maint.moveTarget': 'Nueva carpeta de datos',
     'maint.moveNote': 'Se copiarán {size} a {target}.',
     'maint.moveDone': "Copiado en {target}. {note}",

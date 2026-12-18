@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': 'Hedef klasör boş değil: {names}.',
     'maint.restoreDone': '{target} içine geri yüklendi.',
     'maint.moveTitle': 'Veri klasörünü taşı',
-    'maint.moveLead': 'Yeni klasör bir kopyadır; eskisi silinmez.',
+    'maint.moveLead': "Veritabanını, ayarları, kayıtlı görünümleri ve hazırlanmış TXT dosyalarını boş bir klasöre kopyalayın. Kopyada doğrulanmış bir veritabanı yedeği de bulunur. Uygulama ilk klasörü kullanmaya devam eder. Kişisel kasalar orada kalır.",
     'maint.moveTarget': 'Yeni veri klasörü',
     'maint.moveNote': '{size} {target} içine kopyalanacak.',
     'maint.moveDone': "{target} içine kopyalandı. {note}",

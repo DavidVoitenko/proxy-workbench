@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': 'La cartella di destinazione non è vuota: {names}.',
     'maint.restoreDone': 'Ripristinato in {target}.',
     'maint.moveTitle': 'Sposta la cartella dati',
-    'maint.moveLead': 'La nuova cartella è una copia; quella vecchia non viene eliminata.',
+    'maint.moveLead': "Copia database, impostazioni, viste salvate e file TXT preparati in una cartella vuota. È incluso un backup verificato del database. L’app continua a usare la cartella originale, dove restano gli archivi personali.",
     'maint.moveTarget': 'Nuova cartella dati',
     'maint.moveNote': 'Verranno copiati {size} in {target}.',
     'maint.moveDone': "Copiato in {target}. {note}",

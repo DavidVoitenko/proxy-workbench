@@ -198,24 +198,37 @@ class MaintenanceMixin:
 
     def data_path_migrate(self, payload):
         """Move the data folder to a new place, with a backup of the old one."""
+        from . import workspace_move
+
         payload = payload or {}
-        new_path = str(payload.get('target') or '').strip()
+        if (not isinstance(payload, dict) or type(payload.get('target')) is not str
+                or type(payload.get('apply', False)) is not bool):
+            raise ValueError('Проверьте параметры переноса.')
+        new_path = payload['target'].strip()
         if not new_path:
             raise ValueError('Укажите новую папку данных.')
-        apply = bool(payload.get('apply'))
+        apply = payload.get('apply', False)
+        if 'review_sha256' in payload and (not apply or type(payload['review_sha256']) is not str):
+            raise ValueError('Повторите предпросмотр.')
         with self.mutex:
             if self.running():
                 raise ValueError('Сначала остановите текущую операцию.')
             try:
-                report = schema.migrate_data_path(self.data, new_path, apply=apply)
+                report = schema.migrate_data_path(self.data, new_path, apply=apply, expected=payload.get('review_sha256'))
+                review = workspace_move.approval(report.preview) if not apply and report.preview.ok else None
             except schema.BackupError as exc:
                 raise ValueError(str(exc)) from None
             except (OSError, schema.DbError) as exc:
                 raise ValueError('Не удалось перенести папку данных: %s' % exc) from None
         body = report.preview.to_dict()
-        body['applied'] = bool(report.preview.applied)
+        body['verified'] = report.verified
+        body['staged_inputs'] = sum(name.startswith('run-inputs/') for name, *_ in report.preview.files)
+        if review:
+            body['review_sha256'] = review
         if apply:
-            body['note'] = getattr(report, 'note', None)
-            backup = getattr(report, 'backup', None)
-            body['backup_path'] = str(getattr(backup, 'path', '') or '')
+            if not report.verified or report.manifest is None:
+                raise ValueError('Не удалось проверить резервную копию.')
+            body['note'] = report.note
+            body['backup_path'] = report.manifest.path
+            body['backup_sha256'] = report.manifest.sha256
         return body

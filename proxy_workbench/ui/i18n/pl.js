@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': 'Folder docelowy nie jest pusty: {names}.',
     'maint.restoreDone': 'Odzyskano do {target}.',
     'maint.moveTitle': 'Przenieś folder danych',
-    'maint.moveLead': 'Nowy folder to kopia; stary nie jest usuwany.',
+    'maint.moveLead': "Skopiuj bazę, ustawienia, zapisane widoki i przygotowane pliki TXT do pustego folderu. Kopia zawiera sprawdzoną kopię zapasową bazy. Aplikacja nadal korzysta z pierwotnego folderu. Osobiste magazyny pozostają w nim.",
     'maint.moveTarget': 'Nowy folder danych',
     'maint.moveNote': 'Zostanie skopiowane {size} do {target}.',
     'maint.moveDone': "Skopiowano do {target}. {note}",

@@ -147,7 +147,11 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **Source checkout.** For an offline Windows x64 computer, a maintainer can [prepare a ZIP with embedded Python](windows-embedded.md). For an antivirus warning, stop and [check the download](download-warnings.md). Keep your security software enabled.
 
+**After 3.2.0, from source.** To [copy a workspace](storage.md#copy-a-workspace-in-desktop), choose an empty destination in **How it works → Move the data folder**. Check the staged TXT count, then review the backup path and SHA-256 after copying. Desktop stays on the original folder. Keep personal vaults separately.
+
 **After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
+
+**After 3.2.0, from source.** When a [signed data download](asset-catalog.md#resume-an-interrupted-pair-download) stops, keep the same approved mirror, release and cache to resume an interrupted object. Changing mirrors restarts that file.
 
 **After 3.2.0, from source.** After cancelling a [download from several mirrors](asset-catalog.md#prepare-updates-in-desktop), keep the caches. Review the mirror order again and confirm that the publisher and release match. Workbench verifies saved bytes before resuming the installer and Mihomo downloads. Installation needs separate approval.
 
@@ -156,6 +160,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 <a id="check"></a>
 
 ## First check
+
+**After 3.2.0, from source.** In **Results → Retry after a service interruption**, [follow one HTTPS service across continuations](target-health.md#follow-one-service-across-continuations). A successful later attempt on one service cannot confirm recovery on other services or untested paths.
 
 **After 3.2.0, from source.** After unlocking the original file, open **My proxies → Schedules → Saved schedules**. [Restore the selection or resume one timer](personal-schedule.md#restore-a-file-schedule). Reapprove a trusted network if required. To [continue an interrupted Oxylabs list](oxylabs.md#resume-an-interrupted-oxylabs-list), refresh the same account with the file unlocked.
 
@@ -371,6 +377,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 <a id="gateway"></a>
 
 ## Connect an application
+
+**After 3.2.0, from source.** In **VPN setup**, open [Track check deadlines](vpn-personal.md#track-check-deadlines) for an active device. Review a matching schedule in **My proxies**. A scheduled attempt can still finish after a check expires. If an SSH host session ended unexpectedly, use [`--check-closure`](ssh-port.md#verify-one-host-session-after-a-disconnect) with its receipt to verify the result separately.
 
 **After 3.2.0, from source.** To use a [checked personal subscription in a split tunnel](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli), choose **Split TUN** on a passed row in Desktop. Review each route, then approve the recheck and credential export. In the CLI use `--from-check` with `--tun`. Only the separate client can start this profile.
 
@@ -730,6 +738,8 @@ To read fresh results without starting another check, use [the saved matches end
 **After 3.2.0, from source.** A key restricted to specific pools now sees the same jobs on the [dashboard](api.md#list-jobs-for-a-status-dashboard), on individual job pages and in result streams. The same scope applies to control requests. For an offline selection, use a [saved JSON report or page](proxybroker.md#reuse-a-saved-json-report) to narrow the current results.
 
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
+
+**After 3.2.0, from source.** Use [`eta.staged.eta_read_s`](api.md#estimate-remaining-work) for the time left to read the TXT parts. Check `budget_shortfall_bytes` before resuming. Checks and input processing can run at the same time.
 
 **After 3.2.0, from source.** In [job progress](api.md#poll-several-jobs-in-one-snapshot) or [`watch-jobs`](watch-jobs.md), use `staged.bytes_remaining` for the amount of TXT left to read. `candidates_remaining` counts input rows after deduplication within each file. Older lists can omit it. Read the queue separately to see how many checks finished.
 

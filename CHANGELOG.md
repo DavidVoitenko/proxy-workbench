@@ -4,6 +4,18 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Moving a workspace and resuming interrupted work
+
+- Copy saved views and staged TXT parts with the database. Desktop now shows the verified backup path and checksum. A normal import audit record no longer blocks backups.
+- Estimate reading time and the remaining byte allowance separately from check progress. Follow individual services across pauses and restarts.
+- Check device expiry against confirmed schedules, verify the closure of a temporary SSH session and resume partial signed catalog downloads on the same mirror.
+
+### Перенос рабочих данных и продолжение после сбоя
+
+- С базой переносятся сохранённые представления и подготовленные TXT. В Desktop видны путь и контрольная сумма проверенной резервной копии. Запись об отказе принимать пароли при импорте больше не мешает создавать копии.
+- Для чтения TXT есть отдельный прогноз и расчёт нехватки байтов. В истории задания видно восстановление каждой цели после перерыва.
+- Время плановых проверок можно сравнить со сроками устройства. После обрыва SSH можно проверить остановку временного сервера. Незавершённые файлы подписанного каталога можно дозагрузить с прежнего зеркала.
+
 ### Personal clients and saved job access
 
 - Export split routes for one approved node from pinned subscriptions or mixed inputs. Recheck all selected destinations before saving its credential.

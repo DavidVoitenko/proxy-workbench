@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': '先に指定したフォルダが空ではありません：{names}。',
     'maint.restoreDone': '{target} に復元しました。',
     'maint.moveTitle': 'データフォルダを移動',
-    'maint.moveLead': '新しいフォルダはコピーで、古いフォルダは削除されません。',
+    'maint.moveLead': "空のフォルダにデータベース、設定、保存済みビュー、準備済みの TXT ファイルと検証済みのデータベースバックアップをコピーします。アプリは引き続き元のフォルダを使用します。個人用保管庫は元の場所に残ります。",
     'maint.moveTarget': '新しいデータフォルダ',
     'maint.moveNote': '{size} を {target} にコピーします。',
     'maint.moveDone': "{target} にコピーしました。{note}",

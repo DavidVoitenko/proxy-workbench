@@ -173,6 +173,13 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
 _ENDPOINT_ID = re.compile(r'[0-9a-f]{16}')
 _IPV4_ADDRESS = re.compile(r'(?:https?|socks[45]h?)://(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+')
 
+# Exact audit records written by the import API. "refuse" describes the
+# credential policy. Never exempt a user-provided field with the same name.
+_IMPORT_POLICY = (
+    '{"allow_private_endpoints":true,"credentials":"refuse"}',
+    '{"allow_private_endpoints":false,"credentials":"refuse"}',
+)
+
 
 def database_contains_credentials(conn):
     """Stream rows, including WITHOUT ROWID tables and pre-versioning schemas."""
@@ -181,6 +188,7 @@ def database_contains_credentials(conn):
         identifier = '"' + table.replace('"', '""') + '"'
         cursor = conn.execute(f'SELECT * FROM main.{identifier}')
         fields = [_key(column[0]) for column in cursor.description]
+        audit_op = fields.index('operation') if table == 'audit_log' and 'operation' in fields else None
         if _key(table) in _PROVIDERS | {'provider', 'provideraccount', 'providercleanup'}:
             # Even a column named ref must actually hold a reference.
             fields = ['providerkey' if field in ('key', 'ref') else field for field in fields]
@@ -198,6 +206,9 @@ def database_contains_credentials(conn):
                 elif type(value) is str and field in ('id', 'endpointid') and _ENDPOINT_ID.fullmatch(value):
                     continue
                 elif type(value) is str and field in ('canonical', 'proxy') and _IPV4_ADDRESS.fullmatch(value):
+                    continue
+                elif (audit_op is not None and field == 'scopejson' and row[audit_op] == 'import.policy'
+                      and value in _IMPORT_POLICY):
                     continue
                 elif contains_credential(value, field=field):
                     return True

@@ -754,6 +754,16 @@ For a local, read-only snapshot of the same job, use
 `proxy-workbench run-eta --data ./data --job JOB_ID`. Legacy batches with
 separate child journals can return `cli_batch_journal` instead of an ETA.
 
+For a run with `local_input_ids`, check `eta.staged` in the HTTP response
+or `staged` in the CLI output. `active_s`, `bytes_per_s`, `candidates_per_s`
+and `eta_read_s` refer to the committed TXT position. Zero seconds means
+the last file was fully read. A null estimate comes with `eta_read_reason`,
+such as `insufficient_samples`, `paused` or `insufficient_byte_budget`.
+`budget_bytes_remaining` and `budget_shortfall_bytes` use the collection
+byte limit and all charges, including repeated reads. If the limit or cost
+is unknown, both are null. Reading files and checking addresses may overlap.
+See [how the estimate is calculated](run-stream-recovery.md#сколько-ещё-читать-подготовленные-txt).
+
 ## Read queue capacity
 
 `GET /v1/queue` and the `queue` field in `GET /v1/service` report the same

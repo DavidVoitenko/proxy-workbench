@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': 'A pasta de destino não está vazia: {names}.',
     'maint.restoreDone': 'Reposto em {target}.',
     'maint.moveTitle': 'Mover a pasta de dados',
-    'maint.moveLead': 'A pasta nova é uma cópia; a antiga não é eliminada.',
+    'maint.moveLead': "Copie a base de dados, as definições, as vistas guardadas e os TXT preparados para uma pasta vazia. Inclui uma cópia de segurança verificada da base. A aplicação continua a usar a pasta original, onde ficam os cofres pessoais.",
     'maint.moveTarget': 'Nova pasta de dados',
     'maint.moveNote': 'Serão copiados {size} para {target}.',
     'maint.moveDone': "Copiado para {target}. {note}",

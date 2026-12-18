@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': 'Le dossier cible n’est pas vide : {names}.',
     'maint.restoreDone': 'Restauré dans {target}.',
     'maint.moveTitle': 'Déplacer le dossier de données',
-    'maint.moveLead': 'Le nouveau dossier est une copie ; l’ancien n’est pas supprimé.',
+    'maint.moveLead': "Copiez la base, les réglages, les vues enregistrées et les fichiers TXT préparés dans un dossier vide. Une sauvegarde vérifiée de la base est incluse. L’application continue à utiliser le dossier d’origine. Les coffres personnels y restent.",
     'maint.moveTarget': 'Nouveau dossier de données',
     'maint.moveNote': '{size} seront copiés vers {target}.',
     'maint.moveDone': "Copié dans {target}. {note}",

@@ -1237,7 +1237,7 @@
     'maint.restoreConflicts': '目标文件夹不为空：{names}。',
     'maint.restoreDone': '已恢复到 {target}。',
     'maint.moveTitle': '移动数据文件夹',
-    'maint.moveLead': '新文件夹是副本，旧文件夹不会被删除。',
+    'maint.moveLead': "将数据库、设置、已保存的视图和准备好的 TXT 文件复制到空文件夹，其中包含已验证的数据库备份。应用仍使用原文件夹，个人保管库也留在原处。",
     'maint.moveTarget': '新的数据文件夹',
     'maint.moveNote': '将把 {size} 复制到 {target}。',
     'maint.moveDone': "已复制到 {target}。{note}",

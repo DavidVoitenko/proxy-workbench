@@ -41,6 +41,47 @@ credentials can still be copied. These files can contain private addresses
 and notes. Review them before sharing. The check cannot recognize every
 secret in free text or arbitrary binary data.
 
+### Copy a workspace in Desktop
+
+**After 3.2.0, from source.** Open **How it works → Move the data folder** when
+no operation is running. Use this for a separate local copy on the same
+computer. Keep the destination private. A database can contain addresses,
+local paths and account references.
+
+1. Choose a new folder or an existing empty one. Select **Preview**.
+   Review the full destination, the source size and the number of
+   staged TXT parts. The estimate excludes space for a second copy of
+   the database and temporary files. No data has been copied yet.
+2. Select **Move**. Changing the destination clears the preview. If a
+   writer changes the source, review the data again. Do not edit the
+   destination while the copy is running.
+3. Check the destination, verified backup path and SHA-256 shown in the
+   panel. Keep the backup and its manifest together. For an independent
+   audit, run `proxy-workbench backup verify --all --data NEW_FOLDER --json`.
+4. Desktop continues to use the original folder. Quit before opening
+   the new folder as a separate workspace. Do not run both copies of a
+   schedule or resume the same paused job in both places.
+
+The copy includes the rebuilt database, settings, saved views, denylist,
+and the saved targets and sources when present. It includes the
+credential-free TXT parts recorded by completed [local import jobs](api.md#check-a-large-local-list).
+Each part must still match its recorded size, checksum and access rules.
+Missing or altered inputs stop the copy. Unregistered files in `run-inputs`
+are excluded. The backup under `backups/` contains just the database
+snapshot and its manifest. Keep the copied inputs for recovering jobs.
+
+The system keyring, `personal.sqlite3` and `personal.pwv` stay in the
+original location. Keep a separate backup of your [encrypted file](personal.md#open-an-encrypted-file).
+Use [workspace transfer](workspace-transfer.md) to review other transfer
+options. An old API import entry recording a refusal to accept passwords
+can now be backed up. Actual plaintext credentials still block copying.
+
+The Desktop endpoint `POST /api/maintenance/data-path` returns
+`review_sha256` with a usable preview. Submit it with the same `target`
+and `apply: true`. The response includes `target_path`, `backup_path`,
+`backup_sha256`, `verified` and `staged_inputs`. No change of the active
+folder is requested by this operation.
+
 ### Verify every local database backup
 
 **Source checkout.** Close Workbench and point `--data` at the workspace

@@ -2085,33 +2085,10 @@ def rollback(manifest_or_backup, target_data_path, *, apply=False, now=None):
     return restore(manifest.path, target_data_path, apply=apply, reason="rollback", now=now)
 
 
-def migrate_data_path(old_data_path, new_data_path, *, apply=False, now=None):
-    """Move the data folder to a new location, with a backup of the old one first.
-
-    The old folder is never deleted here: copying and reporting is the reversible
-    part, and removing the original stays a separate, explicit user action.
-    """
-    old = Path(old_data_path)
-    source = old / DB_FILENAME
-    if not source.is_file():
-        raise BackupError(E_BACKUP_FAILED, "source database does not exist", path=source)
-    target = Path(new_data_path)
-    if source.resolve() == (target / DB_FILENAME).resolve():
-        raise BackupError(E_PATH_CONFLICT, "new data path must differ from the old one", path=target)
-
-    report = restore(source, target, apply=apply, reason="data-path-move", now=now)
-    if not apply:
-        return report
-    backup = create_backup(source, target / BACKUP_DIRNAME, reason="pre-data-path-move", now=now)
-    settings = []
-    for name in ("gui-settings.json", "denylist.txt", "gui-targets.json", "gui-sources.json"):
-        candidate = old / name
-        if candidate.is_file() and not (target / name).exists():
-            (target / name).write_bytes(candidate.read_bytes())
-            settings.append(name)
-    note = (f"old data path kept at {old}; backup of the old database: {backup.path}; "
-            f"settings copied: {settings}")
-    return RestoreReport(report.preview, backup, report.verified, note)
+def migrate_data_path(old_data_path, new_data_path, *, apply=False, now=None, expected=None):
+    """Preview or publish an independent copy. The running data path stays unchanged."""
+    from . import workspace_move
+    return workspace_move.migrate(old_data_path, new_data_path, apply=apply, now=now, expected=expected)
 
 
 # ---------------------------------------------------------------------------
