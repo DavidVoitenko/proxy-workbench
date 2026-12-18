@@ -219,14 +219,18 @@ def _verify_hiddify(path, data):
         raise VpnError('import_mismatch') from None
 
 
+def require_release(kind, version, minimum):
+    if version < minimum:
+        raise VpnError('version_too_old')
+    if kind in _MAXIMUM and version > _MAXIMUM[kind]:
+        raise VpnError('version_unverified')
+
+
 def _check(kind, requested, pin, data, report, minimum, *, recheck):
     sing = kind == 'sing-box'
     with _versioned_binary(kind, pin) as (work, command, version):
         report['installed_version'] = '.'.join(map(str, version))
-        if version < minimum:
-            raise VpnError('version_too_old')
-        if kind in _MAXIMUM and version > _MAXIMUM[kind]:
-            raise VpnError('version_unverified')
+        require_release(kind, version, minimum)
         if sing and not recheck and report['installed_version'] != requested:
             raise VpnError('version_mismatch')
         filename = {'sing-box': 'config.json', 'clash': 'config.yaml', 'hiddify': 'config.txt'}[kind]

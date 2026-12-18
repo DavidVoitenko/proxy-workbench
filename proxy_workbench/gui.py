@@ -691,6 +691,8 @@ class Handler(
                                           '<script src="/provider-replacement.js" defer></script>'
                                           '<script src="/personal.js" defer></script>')
                 content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
+                if self.server.server_address[0] == '127.0.0.1':
+                    content = content.replace('</head>', '<script src="/device-bundle.js" defer></script></head>')
                 if self._node_port_enabled():
                     content = content.replace('</head>', '<script src="/node-port.js" defer></script></head>')
                 if self._ssh_port_enabled():

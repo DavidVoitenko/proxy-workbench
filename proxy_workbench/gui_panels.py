@@ -12,6 +12,7 @@ from .gui_http import MAX_BODY
 
 
 _OWNER_PANELS = {
+    '/api/device-bundle-review': 27 * 1024 * 1024,
     '/api/asset-review': MAX_BODY, '/api/vpn-trust': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
     '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 65536, '/api/ssh-port': 96 * 1024,
@@ -104,6 +105,12 @@ class OwnerPanelsMixin:
         # Fixed imports also make the optional handlers visible to frozen desktop builds.
         if path == '/api/collection-find':
             from .collection_find import handler
+        elif path == '/api/device-bundle-review':
+            if self.server.server_address[0] != '127.0.0.1':
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .device_bundle_panel import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
         elif path == '/api/windows-tun':
