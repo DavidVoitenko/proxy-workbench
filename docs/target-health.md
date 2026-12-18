@@ -11,6 +11,8 @@ No report changes request limits or admission.
 and their progress**. Choose **Explain HTTPS queue** on the row of a
 recent check. For a paused private job you can first switch to **Paused
 only**. A finished private check also works without pause protection.
+For a private `run`, select the saved sweep or the specific search queue
+you want to understand. Each approved successor has its own row in Jobs.
 For a public job you can also open **Results → Local check failures**,
 select the job and choose **Explain HTTPS queue**. Filters on individual
 failures do not change the queue totals.
@@ -48,13 +50,17 @@ The command makes no connections and never resumes a check, changes a
 verdict or grants access. Use it separately from `--batch`, direct checks
 and file inputs.
 
-- For your **private collection**, the ID is required. Choose a recent
-  ordinary private `check` or `recheck` with an active HTTPS profile and
-  up to 500 credential-free entries. The command uses the same 20 recent
+- For your **private collection**, the ID is required. Choose an ordinary
+  private `check` or `recheck`, a stored-only `run` with `no_sources: true`
+  and `reuse_fresh: false`, or a [Desktop or API private search](#continue-a-private-search)
+  with a fixed queue. Use an active HTTPS profile and up to 500
+  credential-free entries. The command uses the same 20 recent
   jobs and fixed queue checks as [interruption review](#read-the-interruption-before-continuing),
   including the local denylist. A changed or unavailable queue can return
   `history_unavailable` (exit 2). A paused job needs a saved interruption.
-  The digest reads only this job. Private checks have no direct control.
+  The digest covers only the selected queue. A run with feeds, a generic
+  goal, a schedule, a robots policy or CLI-owned execution is ineligible.
+  Private checks have no direct control.
 - Omitting the ID selects the latest eligible finished **public base**
   job. The [whole-job comparison](#compare-the-whole-saved-job) can use
   earlier checks of the same profile revision, including controls that
@@ -65,10 +71,26 @@ For example, one confirmed pass and five pending entries give
 `queue.confirmed_percent` of 16.67. Three timeouts in the last run can
 explain the pause while those five entries still have no verdict.
 
+For a **private search**, `search.found` records matches in the selected
+queue at the last stop. `search.goal` is the goal for that queue. A
+successor can have a smaller goal. Desktop shows a dash (`null` in JSON)
+if a successor's exact goal was never saved. Earlier queues contribute
+neither entries nor attempts to this view. A `goal_reached` finding
+explains why a finished search left pending entries. They have no new
+verdict. Check the current results separately before using a match.
+
+For example, a search can meet a goal of three in a queue of five by
+reusing one saved pass and measuring two more. With one attempt per
+service, each service shows two attempts. The queue shows three complete
+entries and two pending. When the reused pass expires, the confirmed
+share drops from 60% to 40% if both new passes remain valid. The recorded
+match count stays at three.
+
 | Field | How to read it |
 | --- | --- |
 | `queue` | `complete`, `incomplete`, `pending` and `unavailable` partition the original queue. Duplicate endpoints, invalid times and unusable records provide no credit. |
 | `confirmed` | An unexpired complete pass with consistent evidence. The queue count requires every service to pass. The denominator for the percentage is the whole queue. A single planned attempt can count toward coverage. |
+| `search` | `successor` marks a further approved queue. `stopped_at_goal` records a stop at the requested count. `reused` counts earlier results tied to this queue, collection, access, profile and network. `reused_confirmed` counts the ones that still pass every service. Their earlier requests are excluded from attempts, repeats and run history. |
 | `fresh` | The summary requires full coverage, unexpired observations at most 60 seconds old and a fresh comparison when used. `queue.fresh` counts recent unexpired rows. Ages are measured from observation starts. An unexpired pass may outlast the comparison window. |
 | `services[].attempts` | Counts by outcome from saved numbered attempts. `repeats` counts slots after the first and is already included. The separate `observations` counts give one classification per measured entry. |
 | `services[].runs` | A private interruption can retain up to 20 runs. The latest run's counts include provisional requests. Never add them to the saved attempts. `event: recovery` here means all observed attempts for this service passed in a later run. The set of tested entries can change. |

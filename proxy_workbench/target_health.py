@@ -1144,10 +1144,11 @@ def _parser():
                         help='separate owner approvals for --dns-history or a DNS --file')
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once,
-                        help='one recent finished public job (default: latest) or a private check with --digest')
+                        help='one recent finished public job (default: latest) or a private HTTPS queue with --digest')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
     parser.add_argument('--digest', action=_Once, nargs=0,
-                        help='explain a saved HTTPS queue offline, including private checks by explicit --job-id')
+                        help='explain a saved HTTPS queue offline, including private checks, searches and stored-only '
+                             'runs by explicit --job-id')
     parser.add_argument('--batch', action=_Once, nargs=0,
                         help='review saved --data jobs, DNS, TCP, TLS, certificates, HTTP, interrupted reads, '
                              'recovery and IPv4/IPv6 paths')

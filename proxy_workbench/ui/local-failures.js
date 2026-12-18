@@ -929,6 +929,7 @@
           if (!data.pause) parts.push(uiLabel('outage.interrupted', {status:http_status}));
           break;
         case 'rate_limit': parts.push(t('targetHealth.rate_limit')); break;
+        case 'goal_reached': parts.push(digestLabel('stopped')); advice = ''; break;
         case 'incomplete': parts.push(evidenceLabel('incomplete_queue')); break;
         case 'isolated_observation': parts.push(batchLabel('single_address'), text('pairedUnknown')); break;
         case 'gateway_observed':
@@ -1039,6 +1040,13 @@
         count:fmt(q.confirmed), total:fmt(q.total)}) + ' (' + fmt(q.confirmed_percent) + '%)'),
         node('br'), digestLabel('gaps', {complete:fmt(q.complete), incomplete:fmt(q.incomplete),
           unavailable:fmt(q.unavailable), pending:fmt(q.pending)}));
+      if (data.search) {
+        const {found, goal, reused, reused_confirmed} = data.search;
+        coverage.append(node('br'), digestLabel('search', {
+          found:fmt(found), goal:goal == null ? '—' : fmt(goal)}));
+        if (reused) coverage.append(node('br'), digestLabel('reused', {
+          count:fmt(reused), confirmed:fmt(reused_confirmed)}));
+      }
       content.replaceChildren(scope, digestConclusion(data), coverage, time,
         node('h3', '', batchLabel(data.scope === 'private' ? 'httpsServices' : 'reviewServices')),
         ...data.services.map(service => digestService(service, q.total)));
