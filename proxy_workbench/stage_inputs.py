@@ -39,6 +39,11 @@ class _Part:
     digest: str
     candidates: int
     size: int
+    rows: int
+
+    def summary(self):
+        # Compact enough for 128 receipts in the shared 32 KiB file.
+        return [self.file, self.position, self.digest, self.candidates, self.size, self.rows]
 
 
 def _parser():
@@ -53,6 +58,8 @@ def _parser():
     parser.add_argument('--confirm', metavar='SHA256', help='approve the complete offline preview')
     parser.add_argument('--resume', metavar='FILE',
                         help='with --confirm, create or reuse the same private checkpoint')
+    parser.add_argument('--status', action='store_true',
+                        help='with --confirm and --resume, verify progress offline without staging')
     return parser
 
 
@@ -103,7 +110,7 @@ def _content(raw, first, private):
     return ''.join(k + '\n' for k in rows).encode('utf-8'), len(rows), count
 
 
-def _plan(options):
+def _plan(options, confirmed=()):
     _require(apiv1.ID_PATTERN.fullmatch(options.collection) and options.collection not in ('.', '..')
              and 1 <= options.api_port <= 65535 and 64 <= options.chunk_kib <= 2048
              and 1 <= len(options.inputs) <= _MAX_PARTS, 'invalid_arguments')
@@ -121,13 +128,20 @@ def _plan(options):
                 if not raw.endswith(b'\n'):
                     raw += stream.readline(_MAX_LINE + 1)
                 digest.update(raw)
-                data, rows, available = _content(raw, start == 0, options.allow_private_endpoints)
-                if not rows:
-                    continue
+                # Only a signed receipt can supply normalized counts and hashes.
+                # File hashes still cover every byte, including comment-only chunks.
+                cached = confirmed[len(parts)] if len(parts) < len(confirmed) else None
+                if cached and cached[:2] == [number, start]:
+                    normalized, rows, size, available = cached[2:]
+                else:
+                    data, rows, available = _content(raw, start == 0, options.allow_private_endpoints)
+                    if not rows:
+                        continue
+                    normalized, size = hashlib.sha256(data).hexdigest(), len(data)
                 _require(len(parts) < _MAX_PARTS and rows <= 500_000, 'too_many_parts')
                 lines += available
                 parts.append(_Part(number, start, len(raw), hashlib.sha256(raw).hexdigest(),
-                                   hashlib.sha256(data).hexdigest(), rows, len(data)))
+                                   normalized, rows, size, available))
         _require(len(parts) > before, 'empty_input')
         files.append(digest.hexdigest())
     preview = {'collection_id': options.collection, 'api_port': options.api_port, 'chunk_kib': options.chunk_kib,
@@ -135,9 +149,13 @@ def _plan(options):
                'parts': len(parts), 'rows': lines, 'candidates': sum(p.candidates for p in parts),
                'input_bytes': sum(p.size for p in parts)}
     # Bind the original bytes, file boundaries, order, local destination, policy
-    # and normalized bytes. A parser change also invalidates the old approval.
+    # and normalized bytes. Reparse every part still eligible for transmission.
     material = [_SCHEMA, preview, files, [p.digest for p in parts]]
     preview['approval_sha256'] = hashlib.sha256(_encode(material)).hexdigest()
+    if options.confirm is not None:
+        _require(options.confirm == preview['approval_sha256'], 'approval_changed')
+    if confirmed:
+        _require(confirmed == [part.summary() for part in parts[:len(confirmed)]], 'invalid_resume')
     return parts, preview
 
 
@@ -156,21 +174,29 @@ def _signature(key, state):
     return hmac.new(key.encode(), _SCHEMA.encode() + b'\0' + _encode(state), hashlib.sha256).hexdigest()
 
 
-def _restore(saved, key, digest, count):
+def _restore(saved, key, digest):
     if saved is None:
         return {'schema': _SCHEMA, 'approval': digest, 'nonce': secrets.token_hex(16), 'ids': [], 'pending': None}
     state = saved.copy()
     mac = state.pop('mac', None)
     _require(isinstance(mac, str) and _SHA.fullmatch(mac)
              and hmac.compare_digest(mac, _signature(key, state)), 'invalid_resume')
-    _require(set(state) == {'schema', 'approval', 'nonce', 'ids', 'pending'}
+    _require(set(state) - {'confirmed'} == {'schema', 'approval', 'nonce', 'ids', 'pending'}
              and state['schema'] == _SCHEMA and state['approval'] == digest
              and type(state['nonce']) is str and re.fullmatch('[0-9a-f]{32}', state['nonce']), 'invalid_resume')
     ids, pending = state['ids'], state['pending']
-    _require(isinstance(ids, list) and len(ids) <= count and all(type(x) is str and _JOB.fullmatch(x) for x in ids)
-             and len(ids) == len(set(ids)) and (pending is None or
-                                                (len(ids) < count and type(pending) is str and _SHA.fullmatch(pending))),
-             'invalid_resume')
+    _require(isinstance(ids, list) and len(ids) <= _MAX_PARTS
+             and all(type(x) is str and _JOB.fullmatch(x) for x in ids) and len(ids) == len(set(ids)), 'invalid_resume')
+    _require(pending is None or (type(pending) is str and _SHA.fullmatch(pending)), 'invalid_resume')
+    if 'confirmed' in state:
+        summaries = state['confirmed']
+        _require(isinstance(summaries, list) and len(summaries) == len(ids), 'invalid_resume')
+        for item in summaries:
+            _require(isinstance(item, list) and len(item) == 6 and
+                     all(type(v) is int and v >= 0 for v in item[:2]) and
+                     type(item[2]) is str and _SHA.fullmatch(item[2]) and
+                     all(type(v) is int and v > 0 for v in item[3:]) and item[3] <= item[5],
+                     'invalid_resume')
     return state
 
 
@@ -209,6 +235,7 @@ async def _stage(options, parts, preview, state, save, key):
     ids = state['ids']
 
     def checkpoint():
+        state['confirmed'] = [part.summary() for part in parts[:len(ids)]]
         save(dict(state, mac=_signature(key, state)))
 
     async with watch._api_client(options.api_port, key, 55) as client:
@@ -244,17 +271,32 @@ async def _stage(options, parts, preview, state, save, key):
 
 def prepare(options):
     _require((options.confirm is None) == (options.resume is None), 'invalid_arguments')
-    parts, preview = _plan(options)
     if options.confirm is None:
+        _require(not options.status, 'invalid_arguments')
+        _, preview = _plan(options)
         return dict(preview, state='preview')
-    digest = preview['approval_sha256']
-    _require(options.confirm == digest, 'approval_changed')
     key = watch._api_key()
     resume = _local(options.resume)
     reserved = (resume, resume.with_name(resume.name + '.lock'))
     _require(all(_local(name) not in reserved for name in options.inputs), 'invalid_resume')
-    with watch._private_file(resume) as (saved, save):
-        state = _restore(saved, key, digest, len(parts))
+    with watch._private_file(resume, read_only=options.status) as (saved, save):
+        _require(not options.status or saved is not None, 'invalid_resume')
+        try:
+            state = _restore(saved, key, options.confirm)
+        except WatchError:
+            # Preserve input/approval diagnostics even with a bad receipt.
+            _plan(options)
+            raise
+        # Older receipts need a full pass. Their next checkpoint adds summaries.
+        parts, preview = _plan(options, state.get('confirmed', ()))
+        done = len(state['ids'])
+        remaining = len(parts) - done
+        _require(remaining >= 0 and (remaining > 0 or state['pending'] is None), 'invalid_resume')
+        if options.status:
+            return dict(preview, state='incomplete' if remaining else 'staged',
+                        acknowledged_parts=done, remaining_parts=remaining, pending_reply=state['pending'] is not None)
+        if not remaining:
+            return dict(preview, state='staged', local_input_ids=state['ids'])
         return asyncio.run(_stage(options, parts, preview, state, save, key))
 
 
