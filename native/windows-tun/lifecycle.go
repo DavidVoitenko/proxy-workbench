@@ -11,13 +11,24 @@ type phase int
 const (
 	waiting phase = iota
 	connected
+	rechecking
 	failed
 )
 
 type readiness struct {
 	phase       phase
 	consecutive int
+	missing     int
 	ticks       int
+}
+
+// Forget evidence of readiness on a power event. A duplicate wake must
+// not grant another startup window to the same job or erase route loss.
+func (r *readiness) interrupt() {
+	if r.phase == connected {
+		r.phase = rechecking
+	}
+	r.consecutive = 0
 }
 
 func (r *readiness) observe(alive, routed bool) phase {
@@ -25,29 +36,24 @@ func (r *readiness) observe(alive, routed bool) phase {
 		r.phase = failed
 		return r.phase
 	}
-	r.ticks++
-	switch r.phase {
-	case waiting:
+	if r.phase == connected {
 		if routed {
-			r.consecutive++
-		} else {
-			r.consecutive = 0
+			return connected
 		}
-		if r.consecutive >= 2 {
-			r.phase = connected
-			r.consecutive = 0
-		} else if r.ticks >= 60 {
-			r.phase = failed
-		}
-	case connected:
-		if !routed {
-			r.consecutive++
-		} else {
-			r.consecutive = 0
-		}
-		if r.consecutive >= 4 {
-			r.phase = failed
-		}
+		r.interrupt()
+	}
+	r.ticks++
+	if routed {
+		r.consecutive++
+		r.missing = 0
+	} else {
+		r.consecutive = 0
+		r.missing++
+	}
+	if r.consecutive >= 2 {
+		*r = readiness{phase: connected}
+	} else if r.ticks >= 60 || (r.phase == rechecking && r.missing >= 4) {
+		r.phase = failed
 	}
 	return r.phase
 }

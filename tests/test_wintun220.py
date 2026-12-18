@@ -20,8 +20,18 @@ HERE = Path(__file__).resolve().parents[1] / 'native/windows-tun'
 SCRIPT = HERE / 'Test-WindowsTunnel.ps1'
 spec = importlib.util.spec_from_file_location('tunnel_preflight', HERE / 'preflight.py')
 probe = importlib.util.module_from_spec(spec)
-with patch.dict(sys.modules, prepare_windows_tunnel=command):
+# Restore only the alias. Restoring a snapshot of all sys.modules drops
+# preflight's imports while their parent packages still reference them.
+_missing = object()
+_previous = sys.modules.get('prepare_windows_tunnel', _missing)
+sys.modules['prepare_windows_tunnel'] = command
+try:
     spec.loader.exec_module(probe)
+finally:
+    if _previous is _missing:
+        sys.modules.pop('prepare_windows_tunnel', None)
+    else:
+        sys.modules['prepare_windows_tunnel'] = _previous
 
 
 def wintun(machine):

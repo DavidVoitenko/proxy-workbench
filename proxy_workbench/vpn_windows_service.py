@@ -202,10 +202,12 @@ class Panel:
                 choices = []
                 if state == 'active' and accepts & 1:
                     choices.append('stop')
-                # SCM's ERROR_PROCESS_ABORTED can coincide with loss of Internet
-                # access under our own persistent blocks. Only the service can
-                # establish that they belong to this exact installation.
-                resume = (state == 'stopped' and error == 1067 and specific == 0
+                # The native supervisor can exhaust retries only after guard
+                # installation. Like a process crash, this can leave Windows
+                # offline. Only the service may authenticate the saved guard.
+                crashed = error == 1067 and specific == 0
+                exhausted = error == 1066 and specific in (5, 6, 10)
+                resume = (state == 'stopped' and (crashed or exhausted)
                           and delivery['network_online'] is False
                           and delivery['network_state'] in ('network_limited', 'offline'))
                 normal = delivery['network_online'] is not False and delivery['network_state'] not in NETWORK_HOLDS

@@ -66,8 +66,8 @@ func TestHealthAndFailure(t *testing.T) {
 		want         phase
 	}{
 		{true, true, waiting}, {true, false, waiting}, {true, true, waiting}, {true, true, connected},
-		{true, false, connected}, {true, true, connected}, {true, false, connected}, {true, false, connected},
-		{true, false, connected}, {true, false, failed}, {true, true, failed},
+		{true, false, rechecking}, {true, true, rechecking}, {true, false, rechecking}, {true, false, rechecking},
+		{true, false, rechecking}, {true, false, failed}, {true, true, failed},
 	} {
 		if r.observe(tick.alive, tick.ready) != tick.want {
 			t.Fatal(tick)

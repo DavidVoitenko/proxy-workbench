@@ -217,20 +217,34 @@ panel after a transition or if startup takes longer than 30 seconds.
 
 ## Restart after an unexpected service exit
 
-If the **service process** closes unexpectedly, Windows may report limited
+If the service crashes or exhausts its retries, Windows may report limited
 or offline connectivity while the persistent blocks remain. Keep sensitive
-applications closed. At the local console, confirm that the physical link
-and the approved network are available. Open **Installed Windows tunnel**,
-choose **Check installed service** and, if offered, confirm **Start installed
-Windows tunnel** once. No direct access is required. Review routes, DNS and
-the exit again after startup. If startup fails, check the service code and
-use [local recovery](#local-recovery). Do not release the guard to retry.
+applications closed. Do not release the guard to retry.
 
-Under limited or offline connectivity Desktop offers this attempt only
-for a stopped service with [Windows error 1067](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1000-1299-)
-and no service-specific error. It never attempts recovery automatically.
-A captive portal or unsettled network still prevents startup. A change to
-the observed service or connectivity invalidates the confirmation.
+1. At the local console, check the physical link and the approved network.
+   Open **Installed Windows tunnel** and choose **Check installed service**.
+2. Check any [service code](#troubleshooting-and-removal) and correct the
+   cause first. For example, after code 10 check the IPv4 gateway and
+   competing routes to the proxy.
+3. If offered, confirm **Start installed Windows tunnel** once. The request
+   needs no direct Internet access. A change to the observed service or
+   connectivity invalidates the confirmation.
+4. In **VPN setup**, choose **Check Windows routes for IPv4 and IPv6**.
+   If either route is missing, keep sensitive applications closed. Check
+   again after recovery. [Compare the routes with the approved profile](vpn-windows-status.md#compare-your-windows-export)
+   and check DNS and your exit again. If startup fails again or the option
+   is missing, see [local recovery](#local-recovery).
+
+Under limited or offline connectivity Desktop offers this manual attempt
+only for a **stopped** service with one of these [Windows errors](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1000-1299-).
+
+| Windows error | Service code | Reason |
+| --- | --- | --- |
+| 1067 | None | The service process exited unexpectedly. |
+| 1066 | 5, 6 or 10 | The service exhausted its retries starting the core or confirming routes. |
+
+A captive portal or unsettled network still prevents startup. Desktop
+never retries automatically after the service has stopped.
 Desktop passes only the fixed `--resume-guard` argument through
 [StartServiceW](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-startservicew).
 This is a service start argument, not a command to run from PowerShell.
@@ -293,9 +307,18 @@ and refuses ambiguous results. It checks again on both sides of creating
 the temporary exceptions. This local check sends no requests to the proxy
 and cannot detect a failed login or an unreachable upstream server.
 
-The first missing route sample closes the temporary exceptions. A change
-of interface or gateway, a core exit or sustained route loss triggers a
-restart under the persistent blocks. All retries share the same delays
+The service checks the adapter name, index and LUID on both sides of each
+route check. The first missing or inconsistent sample closes the temporary
+exceptions. Two matching samples are required to reopen them. A previously
+connected core restarts after four consecutive missing samples, even if it
+is still running and the physical network has stayed the same. One good
+sample resets the missing count. It cannot restore traffic on its own.
+
+Initial startup and recovery each allow up to 60 checks, about 15 seconds,
+for two matches. Suspend pauses these checks. Wake discards any earlier
+positive sample and preserves the remaining checks and retry budget.
+A changed interface or gateway, a core exit or a route timeout triggers
+a restart under the persistent blocks. All retries share the same delays
 of 1, 2, 4 and 8 seconds. Five failures within 120 seconds stop the service
 with an error. Refresh Desktop and check the service code below. A Wi-Fi
 login page or DHCP renewal may be blocked. There is no automatic portal
@@ -386,6 +409,9 @@ checked approval binding, the rolling retry limit and teardown ordering.
 [Supervisor tests](../native/windows-tun/supervisor_test.go) simulated
 sleep and wake, conflicting routes, loss of a route, interface changes,
 a route change during WFP activation and a manual stop during suspension.
+[Reconnect tests](../native/windows-tun/reconnect_test.go) simulated
+loss of one or both routes with a live core, adapter index reuse, a core
+exit during sampling, interrupted recovery and exhaustion of retries.
 Both service binaries were packed with the pinned Mihomo ZIP for their
 architecture and each kit was reverified offline. The [preflight tests](../tests/test_wintun220.py)
 used simulated Windows APIs. Both pinned embedded DLLs were checked as data
@@ -394,7 +420,10 @@ Python tests exercised [the CLI and Chrome
 controls](../tests/test_service203.py) with simulated service APIs.
 [Desktop recovery tests](../tests/test_windows246.py) exercised cancellation,
 confirmation after error 1067, service identity and connectivity changes
-with a simulated Service Control Manager. [Portable restart tests](../native/windows-tun/resume_test.go)
+with a simulated Service Control Manager. [Desktop retry tests](../tests/test_windows_tun_reconnect.py)
+covered the allowed codes after error 1066. Chrome exercised cancellation
+and confirmation after code 6, then reported missing and restored routes
+using simulated IP Helper results. [Portable restart tests](../native/windows-tun/resume_test.go)
 used a substitute for DPAPI to test changed files, missing or stale
 registrations and recovery arguments. Both architectures were rebuilt
 and passed Go vet. The Windows workflow includes DPAPI round-trip,
