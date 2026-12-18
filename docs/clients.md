@@ -147,25 +147,10 @@ digest of the exact refusal body separately. Use nonempty fixture bytes
 from your own service. Do not derive the expected digest from the reply
 under test.
 
-In a synchronous Playwright request handler, give the **local Desktop
-API response** to the helper. Keep the capability and response out of
-traces, caches, queue metadata and shared logs. Use your actual loopback
-GUI port and private header file.
-
-```python
-from pathlib import Path
-from proxy_workbench import clients
-
-options = dict(port=8765, header_file=Path.home() / "wba-private/fetch.header",
-               refusal_sha256=known_refusal_digest)
-result = clients.report_playwright_refusal(response, **options)
-```
-
-In an async Scrapy callback for the same local request, use
-
-```python
-result = await clients.report_scrapy_refusal(response, **options)
-```
+Choose `clients.report_playwright_refusal` for a Playwright API response
+or `await clients.report_scrapy_refusal` in a Scrapy callback. The
+[client callback examples](owner-fetch.md#report-from-playwright-or-scrapy)
+use the same trusted digest and private header file.
 
 Both helpers require an exact `http://127.0.0.1:PORT/api/fetch` response,
 successful delivery and valid receipt. The comparison uses the decoded
@@ -178,6 +163,12 @@ There is no request to the remote page, metadata inspection of another
 session or automatic change of proxy.
 
 ## Verification scope
+
+A Playwright request context and a running Scrapy spider submitted
+the refusal report to a loopback Desktop instance using disposable
+credentials. The service received one signed GET in each case. A digest
+mismatch sent no report. The same hold was exercised from the installed
+Python and JavaScript Crawlee adapters.
 
 The local integration check used HTTPX 0.29.0, Requests 2.34.2, Scrapy 2.20.0 and Playwright 1.66.0 with installed Chrome. Each client made one request through a password-protected loopback gateway. The test server received all four requests without the gateway password. Additional checks verified that HTTPX and Requests returned HTTP 429 without retrying.
 

@@ -442,6 +442,12 @@ client. Compatible targets remain eligible for writing.
 
 ### Require every client to pass in offline CI
 
+On macOS and a loopback-only Linux ARM64 guest, the CLI checked the same
+profile with installed Mihomo 1.19.35 and sing-box 1.14.9. A wrong binary
+hash or incompatible client minimum prevented publication to a new folder.
+Successful reissue preserved the original files. This test exercised the
+local clients without connecting a phone or deploying a remote server.
+
 Add `--require-client-matrix` to check one owned profile against at least
 two pinned client releases and one server policy. For example, run this
 preview on a private runner with the installed server and both clients

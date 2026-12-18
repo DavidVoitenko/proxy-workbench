@@ -626,6 +626,34 @@ For automatic reporting on an exact test fixture match, see
 [Playwright and Scrapy](clients.md#report-a-signed-service-refusal) and
 [Crawlee](crawlee.md#report-a-refusal-for-one-signed-delivery).
 
+### Report from Playwright or Scrapy
+
+For [these refusal reports](clients.md#report-a-signed-service-refusal),
+`known_refusal_digest` is the SHA-256 of an approved nonempty refusal
+fixture, expressed as 64 lowercase hexadecimal characters. Use the
+response from the [local HTTP request](#request-route-headers-on-the-local-http-response).
+
+In a synchronous Playwright request handler, give the **local Desktop
+API response** to the helper. Keep the capability and response out of
+traces, caches, queue metadata and shared logs. Use your actual loopback
+GUI port and private header file.
+
+```python
+from pathlib import Path
+from proxy_workbench import clients
+
+options = dict(port=8765, header_file=Path.home() / "wba-private/fetch.header",
+               refusal_sha256=known_refusal_digest)
+result = clients.report_playwright_refusal(response, **options)
+```
+
+In an async Scrapy callback for the same local request, use
+
+```python
+async def review(response):
+    return await clients.report_scrapy_refusal(response, **options)
+```
+
 ### Read the service IP alongside the proxy
 
 The gateway can identify the proxy it used. The HTTPS service can

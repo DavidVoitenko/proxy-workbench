@@ -7087,6 +7087,10 @@ class App(SavedViewsMixin, ResultPagesMixin):
             desktop.journal(layout, 'gui.autostart', enabled=bool(status.enabled))
         return dict(action=action, autostart=dataclass_as_dict(status))
 
+    def expire_owner_receipts(self):
+        if self.owner_fetch is not None:
+            self.owner_fetch.expire_receipts()
+
     def close(self):
         from . import network_trust_panel, host_vpn_panel
         if hasattr(self, '_vpn_session_lock'):
@@ -8629,6 +8633,9 @@ def make_server(data, port=0, *, execute_jobs=False):
         server.server_bind()
         server.server_activate()
         server.app = App(data, execute_jobs=execute_jobs)
+        # BaseServer polls even when idle. No expiry worker may survive
+        # shutdown and block the installer's single-process handoff.
+        server.service_actions = server.app.expire_owner_receipts
         server.app._gui_port = server.server_port
         server.app.version_notice.start()
         with suppress(personal.PersonalError, sqlite3.Error, OSError):

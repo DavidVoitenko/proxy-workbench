@@ -151,7 +151,7 @@ class EndpointFeedback(unittest.TestCase):
 
         self.start()
         owner = self.desktop.app.owner_fetch
-        with patch.object(owner_fetch, '_RECEIPT_TTL', .25):
+        with patch.object(owner_fetch, '_RECEIPT_TTL', .25), patch('threading.Timer', side_effect=AssertionError):
             self.request(200, **self.record, remember_exit_ip=True)
             self.assertTrue(owner._receipts)
             self.clock.now += 1

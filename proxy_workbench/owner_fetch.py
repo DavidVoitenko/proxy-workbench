@@ -16,7 +16,6 @@ import os
 import re
 import threading
 import time
-import weakref
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
@@ -430,7 +429,6 @@ class OwnerFetch:
         self._allow_upstream = allow_upstream is True
         self._tag_key = None
         self._tag_until = 0
-        self._expiry_timer = None
         self._receipts = {}
         self._reports = deque(maxlen=32)
         self._interruptions = deque(maxlen=32)
@@ -567,27 +565,15 @@ class OwnerFetch:
             self._tag_until = now + _RECEIPT_TTL
         return hmac.digest(self._tag_key, route + address.encode('ascii'), 'sha256')[:16].hex()
 
-    def _schedule_expiry(self, now):
-        # At most one timer for the owner, even with many pending lookups.
-        # Its callback holds neither the owner nor any receipt or raw address.
-        if self._expiry_timer is None and self._receipts:
-            first = min(item.expires for item in self._receipts.values())
-            timer = threading.Timer(max(0.01, first - now), OwnerFetch._expire, (weakref.ref(self),))
-            timer.daemon = True
-            timer.start()
-            self._expiry_timer = timer
-
-    @staticmethod
-    def _expire(reference):
-        owner = reference()
-        if owner is not None:
-            with owner._lock:
-                if owner._expiry_timer is not threading.current_thread():
-                    return
-                owner._expiry_timer = None
+    def expire_receipts(self):
+        """Retire private data on the Desktop server loop without blocking a GET."""
+        if self._receipts and self._lock.acquire(blocking=False):
+            try:
                 now = time.monotonic()
-                owner._receipts = {k: v for k, v in owner._receipts.items() if v.expires > now}
-                owner._schedule_expiry(now)
+                if any(item.expires <= now for item in self._receipts.values()):
+                    self._receipts = {k: v for k, v in self._receipts.items() if v.expires > now}
+            finally:
+                self._lock.release()
 
     def _receipt(self, target, group, route, status, exit_tag, *, session=None, delivery=None, upstream=None):
         # A receipt is not a bearer credential. A separately authenticated
@@ -599,8 +585,6 @@ class OwnerFetch:
         token = os.urandom(32) if session is None else bytes.fromhex(session)
         item = _Receipt(now + _RECEIPT_TTL, _scope(target, group), route, status, exit_tag, delivery, upstream)
         self._receipts[hashlib.sha256(token).digest()] = item
-        if upstream or delivery and (delivery.upstream or delivery.exit_ip):
-            self._schedule_expiry(now)
         return token.hex()
 
     def _live(self, token, now, *, session=False, identifier=None):
@@ -707,9 +691,6 @@ class OwnerFetch:
                     host = web_bot_auth._parts(self._url).hostname
                     manager.pause_delivery(bound, endpoint, host, _LISTENER_PAUSE)
                 self._receipts.clear()
-                if self._expiry_timer:
-                    self._expiry_timer.cancel()
-                    self._expiry_timer = None
                 summary, listener_delay = self._diagnose(item, body['feedback'], now)
                 try:
                     if hold:
