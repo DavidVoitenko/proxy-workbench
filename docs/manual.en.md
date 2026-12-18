@@ -187,6 +187,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** In [Service catalog](guide.md#review-a-service-before-checking-it), open **Service** to check the exact request and pass conditions without sending it. Select several entries to compare requests per pass, the largest byte limit and combined weight.
 
+**After 3.2.0, from source.** To [compare private HTTPS checks](target-health.md#compare-private-checks-of-the-same-paths), open **Explain HTTPS queue**. Look for repeated failures on the same path or service and later recovery. The comparison uses saved results only. A gap in coverage can prevent a conclusion.
+
 **After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
 
 **After 3.2.0, from source.** To [preserve an interrupted private search](target-health.md#continue-a-private-search), enable the pause option in **Results → Retry after a service interruption** before starting. Use an HTTPS profile and up to 500 entries. Once eligible, resume the same job. It retains the original queue, goal and remaining allowance.
