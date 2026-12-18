@@ -10,6 +10,7 @@ from . import target_health as health
 from . import target_health_batch as batch
 from . import target_health_history as history
 from . import target_health_plan as plan
+from . import target_health_private as private
 
 
 def _search_goal(conn, job, execution, directory):
@@ -83,10 +84,8 @@ def _run(conn, job, config, execution, directory, total, rules):
     return dict(goal=goal, successor=successor, found=found, stopped_at_goal=reached, reused=0, reused_confirmed=0)
 
 
-def _private(conn, key, directory, now):
+def _private(conn, key, directory, now, rules):
     """Require the same recent private, credential-free queue accepted by interruption review."""
-    if not key or key not in outage_retry._recent(conn):
-        raise ValueError
     job = jobs.JobStore(conn).job(key)
     if (not health._timestamp(job.created_at) or job.created_at > now
             or job.terminal and (not health._timestamp(job.finished_at) or not job.created_at <= job.finished_at <= now)):
@@ -95,10 +94,6 @@ def _private(conn, key, directory, now):
             "SELECT 1 FROM checkpoint WHERE job_id=? AND name=?", (key, history._CONTROL)).fetchone():
         raise ValueError
     config, _ = outage_retry._profile(conn, job)
-    path = directory / 'denylist.txt'
-    if path.is_symlink() or path.exists() and not path.is_file():
-        raise ValueError
-    rules = proxytool.load_local_denylist(directory)
     queue = outage_retry._protected_queue(conn, job, config, rules, directory)
     scope, raw = history._profile(conn, key)
     if health._decode(raw) != config:
@@ -116,7 +111,32 @@ def _private(conn, key, directory, now):
     elif job.state == 'paused':
         raise ValueError
     search = _run(conn, job, config, execution, directory, len(queue), rules) if job.kind == 'run' else None
-    return scope, config, interruption, search
+    return scope, config, interruption, search, job
+
+
+def _private_history(conn, directory, now, keys, rules, selected, period, report):
+    """Stop at a gap in the same collection and revision. Never skip forward in time."""
+    if not period.complete(report):
+        return []
+    periods = [period]
+    for key in keys[keys.index(selected.id) + 1:]:
+        if not conn.execute("""SELECT 1 FROM job WHERE id=? AND collection_id=?
+                               AND profile_id=? AND profile_revision=?""",
+                            (key, selected.collection_id, selected.profile_id, selected.profile_revision)).fetchone():
+            continue
+        try:
+            scope, config, _, _, job = _private(conn, key, directory, now, rules)
+            earlier = private.Period(conn, job, config, rules)
+            if not earlier.valid or earlier.access != period.access:
+                break
+            follow_up = batch._FollowUp(config['targets'], now, earlier)
+            previous, _ = batch._job(conn, scope, config, now, follow_up=follow_up)
+            if not earlier.complete(previous) or earlier.end >= periods[-1].first:
+                break
+        except (jobs.JobError, ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
+            break
+        periods.append(earlier)
+    return periods
 
 
 def desktop(directory, body):
@@ -134,6 +154,8 @@ def desktop(directory, body):
     for entry in [result, *result['services']]:
         entry.pop('summary', None)
         entry.pop('recommendation', None)
+        if 'history' in entry:
+            entry['history'].pop('summary', None)
         if 'comparison' in entry:
             entry['comparison'].pop('recommendation', None)
     return result
@@ -146,7 +168,7 @@ def read(directory, key, now, *, collection_id=None):
             raise ValueError
         keys = ([job['job_id'] for job in local_failures.recent(conn)['jobs']]
                 if collection_id in (None, db.PUBLIC_COLLECTION_ID) else [])
-        interruption = search = None
+        interruption = search = period = None
         try:
             if key is None or key in keys:
                 if not keys:
@@ -154,7 +176,16 @@ def read(directory, key, now, *, collection_id=None):
                 scope, raw = history._profile(conn, key or keys[0])
                 config = health._decode(raw)
             else:
-                scope, config, interruption, search = _private(conn, key, Path(directory), now)
+                private_keys = outage_retry._recent(conn)
+                if key not in private_keys:
+                    raise ValueError
+                directory = Path(directory)
+                path = directory / 'denylist.txt'
+                if path.is_symlink() or path.exists() and not path.is_file():
+                    raise ValueError
+                rules = proxytool.load_local_denylist(directory)
+                scope, config, interruption, search, job = _private(conn, key, directory, now, rules)
+                period = private.Period(conn, job, config, rules)
                 keys = None  # Public controls never supplement private observations.
                 if collection_id is not None and conn.execute("""
                         SELECT 1 FROM job_item i JOIN job j ON j.id=i.job_id
@@ -167,7 +198,7 @@ def read(directory, key, now, *, collection_id=None):
                     urlsplit(t['url']).scheme != 'https' or t.get('tls_verified', True) is not True
                     for t in config['targets'])):
                 raise ValueError
-            observations = _Observations(config, now, search)
+            observations = _Observations(config, now, search, period)
             report = batch.review(conn, scope, config, now, keys=keys, digest=observations)
             if search:
                 observations.reused(conn, scope)
@@ -175,6 +206,9 @@ def read(directory, key, now, *, collection_id=None):
                                        AND observation_id IS NULL AND error_code IS NULL""",
                                     (scope['job_id'],)).fetchone()
             result = observations.result(report, pending, interruption, keys is None)
+            if period:
+                periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)
+                private.attach(result, periods, now)
             if collection_id is not None and interruption:
                 latest = interruption['windows'][-1]
                 result['last_run_offset_s'] = latest['offset']
@@ -190,7 +224,8 @@ def read(directory, key, now, *, collection_id=None):
 class _Observations:
     """Collect counts in the original job pass, before old window details roll off."""
 
-    def __init__(self, config, now, search):
+    def __init__(self, config, now, search, period):
+        self.period = period
         self.now = now
         self.config = config
         self.search = search
@@ -244,6 +279,8 @@ class _Observations:
         at = row['checked_at']
         if not health._timestamp(finished) or not at <= finished <= self.now or finished >= row['valid_until']:
             return
+        if self.period:
+            self.period.add(position, row, reasons, reports, finished)
         self.first = min(self.first or at, at)
         self.latest = max(self.latest or at, at)
         self.fresh_until = min(self.fresh_until, row['valid_until'], at + proxytool.TARGET_OUTAGE_WINDOW_S)

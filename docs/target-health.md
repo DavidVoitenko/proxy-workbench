@@ -61,7 +61,8 @@ and file inputs.
   jobs and fixed queue checks as [interruption review](#read-the-interruption-before-continuing),
   including the local denylist. A changed or unavailable queue can return
   `history_unavailable` (exit 2). A paused job needs a saved interruption.
-  The digest covers only the selected queue. A run with feeds, a generic
+  Queue totals cover only the selected job. A separate [private history](#compare-private-checks-of-the-same-paths)
+  compares completed checks. A run with feeds, a generic
   goal, a schedule, a robots policy or CLI-owned execution is ineligible.
   Private checks have no direct control.
 - Omitting the ID selects the latest eligible finished **public base**
@@ -78,7 +79,7 @@ For a **private search**, `search.found` records matches in the selected
 queue at the last stop. `search.goal` is the goal for that queue. A
 successor can have a smaller goal. Desktop shows a dash (`null` in JSON)
 if a successor's exact goal was never saved. Earlier queues contribute
-neither entries nor attempts to this view. A `goal_reached` finding
+neither entries nor attempts to the selected queue totals. A `goal_reached` finding
 explains why a finished search left pending entries. They have no new
 verdict. Check the current results separately before using a match.
 
@@ -108,6 +109,49 @@ Respect a rate limit and any remaining wait. Conflicting or incomplete
 evidence leaves the cause open. For recovery, distinguish a new pass on
 proxy paths (`paths_recovered`) from a comparison with a new direct pass
 (`recovery`). A historical finding describes the saved period only.
+
+### Compare private checks of the same paths
+
+**After 3.2.0, from source.** Open **Explain HTTPS queue** on the newest
+private job you want to compare, or use the same `--digest --job-id`
+command above. The comparison ends at that job. It never uses newer
+checks or public controls. Read the selected job's limit or pause first.
+The history cannot authorize a retry.
+
+For example, if service 2 returned HTTP 500 on the same four of six
+paths in two jobs while service 1 passed, look for `repeated_service`
+and `4 → 4` under service 2. Compare the saved code with the service and
+gateway logs. If all six paths then pass, the next digest shows
+`paths_recovered` and `4 → 4 → 0`. These counts run from oldest to newest.
+A gap between jobs says nothing about continuous downtime.
+
+| JSON field | Meaning |
+| --- | --- |
+| `history.jobs`, `history.paths` | Number of comparable jobs including the selected job, and size of its original queue. Fewer than two jobs leaves the trend unknown. |
+| `history.oldest_age_s`, `history.newest_age_s`, `history.fresh_jobs` | Ages at review time from measurement starts, and jobs whose measurements were all unexpired and at most 60 seconds old. Expired observations describe the past only. |
+| `services[].history.failed_paths` | Number of failed paths per job. Equal counts alone do not prove a repeat. |
+| `services[].history.consecutive` | Number of consecutive jobs ending at the selection with the same pattern for that service. After recovery this counts successful jobs. |
+
+- `repeated_path` means the same single path failed while its peers passed.
+  Inspect `failed_item` in the selected queue. Its position can change.
+- `repeated_service` means this service failed on the same multiple paths
+  while every other service passed. `repeated_shared` means every service
+  failed on every path. Neither locates the cause. Private history has
+  no direct test and cannot confirm a device outage or direct recovery.
+- `passed` means every path passed for this service throughout the comparison.
+  `paths_recovered` requires all the same paths to pass after an observed
+  failure. A different failed path or response can give `unknown`.
+
+The report walks back through the same list of 20 recent jobs. It stays
+within one private collection, profile revision and measurement network.
+It matches the entire queue by endpoint and access identity, including
+the access revision. It needs at least three distinct proxy hosts and
+HTTPS GET services with distinct hosts. Each job must have complete,
+consistent measurements within one 60-second interval, with no overlap
+between jobs. A single planned attempt can contribute once per job.
+An incomplete, changed or unverifiable queue in that scope ends the
+comparison. Reused observations and provisional requests cannot fill
+a gap. A continued job still counts once. Its run counters stay separate.
 
 ## Pause a private check when connectivity changes
 

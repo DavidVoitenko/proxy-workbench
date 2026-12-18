@@ -987,6 +987,16 @@
     const area = node('section', '', node('h4', '', serviceName(service.service) + ' · ' +
       digestLabel('passes', {count:fmt(service.confirmed), total:fmt(total)})));
     area.dataset.digestService = service.service;
+    if (service.history?.failed_paths) {
+      const {finding, failed_item, failed_paths, http_status, consecutive} = service.history;
+      const reading = [digestLabel('trend.' + finding, {count:fmt(consecutive || 0)})];
+      if (failed_item) reading.push(batchLabel('httpsPosition', {item:fmt(failed_item)}));
+      if (http_status) reading.push('HTTP ' + http_status);
+      const trend = node('div', '', node('strong', '', reading.join(' · ')),
+        node('div', 'hint', digestLabel('trend.failed', {series:failed_paths.map(n => fmt(n)).join(' → ')})));
+      trend.dataset.digestHistory = finding;
+      area.append(trend);
+    }
     if (comparison) {
       const reading = comparison.failed_paths == null ? periodFinding(comparison, true) :
         [batchLabel('httpsTotals', {passed:fmt(comparison.passed_paths), failed:fmt(comparison.failed_paths)}),
@@ -1046,6 +1056,13 @@
           found:fmt(found), goal:goal == null ? '—' : fmt(goal)}));
         if (reused) coverage.append(node('br'), digestLabel('reused', {
           count:fmt(reused), confirmed:fmt(reused_confirmed)}));
+      }
+      if (data.history) {
+        const {jobs, paths, oldest_age_s, newest_age_s, fresh_jobs} = data.history;
+        if (jobs < 2) time.append(node('br'), batchLabel('plan_not_compared'));
+        else time.append(node('br'), node('strong', '', digestLabel('trend.coverage', {
+          jobs:fmt(jobs), paths:fmt(paths)})), ' ', digestLabel('trend.ages', {
+          old:fmt(oldest_age_s), recent:fmt(newest_age_s), fresh:fmt(fresh_jobs)}));
       }
       content.replaceChildren(scope, digestConclusion(data), coverage, time,
         node('h3', '', batchLabel(data.scope === 'private' ? 'httpsServices' : 'reviewServices')),
