@@ -221,7 +221,7 @@ The private `personal-destination.yaml` contains a Clash rule for **one process 
 
 The client must support process lookup and compound rules. Keep the profile in rule mode. A process name cannot authenticate the application. The rule applies to every path on that host and port. It cannot verify TLS or pin DNS answers. The downloaded file cannot enforce future expiration or revocation. Discard it on any change to the access or rules. Use the in-process decision below for live checks, especially for sensitive sites.
 
-Mihomo v1.19.35 accepted the original Chrome download in an isolated configuration test (`mihomo -t -d <empty-private-directory> -f <absolute-profile-path>`) with networking disabled. This checks syntax only. It does not test operating-system process lookup, remote connectivity or traffic isolation.
+For a syntax check, use `mihomo -t -d <empty-private-directory> -f <absolute-profile-path>` with networking disabled. To test actual process selection, HTTPS delivery and an outage, follow the [isolated application experiment](#apply-a-reviewed-profile-in-an-isolated-https-application).
 
 Test the original, unedited file offline against the same policy. Include the same optional `--blocklist` each time. Substitute the host, application name and policy file you used.
 
@@ -359,6 +359,49 @@ TCP is the default. A trusted in-process caller may request UDP only for an owne
 Use the 24-character lowercase hexadecimal ID from `personal_history.profile_id` for the checked target and its response requirements. Compare it with the independently selected current profile. For a profile-bound check, obtain the resolution at or after the check and attach the same `ExitCheck` object. A different check, missing profile or changed profile invalidates that binding. `decision.expires_at` is the earliest expiry across both pieces of evidence. Discard the decision at that instant or on any earlier change of scope. Existing profile-free decisions remain available for local analysis. They cannot produce a lab configuration.
 
 Pin the connection to one of the returned `decision.addresses`. Preserve the original HTTP authority and TLS verification name. Reject conflicting authorities, repeat admission for every new destination and redirect, and refuse a transport that would resolve the name again. A caller that cannot verify answer completeness, current ownership, caller identity or destination binding must stop. Use only `decision.public()` in events. The decision carries private addresses in memory.
+
+## Apply a reviewed profile in an isolated HTTPS application
+
+Use the [original Desktop download](#test-a-destination-and-save-a-restricted-profile) for a local experiment with your own application. Keep it as a private regular file with one link, owned by you and mode `0600` on POSIX. Record its SHA-256 at approval time and keep it separately. A digest calculated from the file at launch cannot detect substitution.
+
+Supply the current policy including any blocklist, the independent personal approval and the fresh TCP `ExitCheck` described above. The check must bind the default GET for the exact URL, including its path, through the same HTTPS exit object. Obtain explicit consent for this run and separate consent to pass credentials to the core if the exit requires them.
+
+```python
+from proxy_workbench import vpn_policy_profile
+
+lab = vpn_policy_profile.render_lab_config(
+    policy, profile_path, bindings, sha256=approved_sha256,
+    app=authenticated_application, target=target, exit=current_exit,
+    revision=current_revision, check=check, confirm=run_confirmed,
+    confirm_credentials=credential_transfer_confirmed,
+)
+private_bytes = lab.to_bytes()
+```
+
+The function compares every byte with a fresh export from the trusted inputs, including the proxy address, TLS settings and all three rules. It adds one authenticated HTTP proxy port on `127.0.0.1` from `vpn_core.Bindings`. Give the application only this port (`bindings.mixed_port`), login `workbench` and session password (`bindings.password`). Pass the private bytes directly to the pinned core inside the isolated environment. They can contain the exit password. Keep them out of logs, downloads and persistent storage.
+
+The function opens no sockets and starts no processes. The caller must enforce isolation, TLS verification, the intended URL and application identity. The core rule matches a process name and the CONNECT destination. It covers every path at that name and port and cannot pin a DNS answer. On `VpnError` or delivery failure, stop. Never retry directly or through another exit. Stop the core by `lab.expires_at` and immediately on any change to the approval, credentials, policy or profile. `to_bytes()` checks expiry before handoff only.
+
+### Repeat the Desktop to Linux check
+
+Use Apple Silicon macOS with Swift, Clang, `/opt/homebrew/bin/ld.lld`, Chrome, Playwright and the project dependencies. Set `iso` and `archive` to the absolute paths of the [pinned Alpine Virt 3.25.1 aarch64 ISO and Linux arm64 Mihomo archive](vm-lab.md#repeat-the-offline-tun-experiment). Run from the source checkout under an ordinary account.
+
+```sh
+PROXY_WORKBENCH_TEST_CHROME=1 PROXY_WORKBENCH_SYSTEM_PROXY=0 \
+  PWB_POLICY_ALPINE_ISO="$iso" PWB_POLICY_LINUX_ARCHIVE="$archive" \
+  python -m unittest -v tests.test_policy_runtime164
+```
+
+The test uses synthetic approvals and observations, downloads the file in Chrome from a temporary loopback Desktop, and checks its syntax inside a disposable Linux VM with only loopback. The guest runs the same rules on Mihomo v1.19.35 with local session authentication, a disposable TLS trust root and a private diagnostic log. A non-forwarding HTTPS exit accepts one CONNECT, verifies its destination and serves a second TLS session for the test site.
+
+| Request | Expected result |
+| --- | --- |
+| `unrelated` to the approved site | Rejected by the final rule |
+| `ci-build` to a second domain or TCP port 444 | Rejected by the final rule |
+| `ci-build` to `api.example.test:443` | Verified HTTPS GET and a unique response through the approved exit |
+| Same request after the exit closes | Connection fails, including any retries on the same exit |
+
+The guest checks process names and decisions against the core log and watches both destination ports for direct connections. This verifies TCP behavior in the disposable Linux environment. It makes no claim about external connectivity, OS-wide protection, DNS leaks, UDP or process lookup on other platforms.
 
 ## Check a planned destination during configuration preflight
 

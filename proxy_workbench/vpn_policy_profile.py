@@ -1,6 +1,7 @@
 """One reviewed application and HTTPS origin on one checked personal access."""
 from __future__ import annotations
 
+import hashlib
 import hmac
 import ipaddress
 import json
@@ -9,7 +10,7 @@ import secrets
 import time
 
 from . import (device_policy_review, integrity, personal, personal_history, proxytool, route_policy,
-               vpn_core, vpn_devices, vpn_policy, vpn_trust, vpn_trust_panel)
+               vpn_core, vpn_devices, vpn_distribution, vpn_policy, vpn_trust, vpn_trust_panel)
 from .vpn_exits import VpnError
 from .vpn_personal import _selection
 
@@ -56,6 +57,59 @@ def _inspect(data, policy):
         return app, host, proxy
     except (ValueError, KeyError, AttributeError, TypeError, RecursionError, personal.PersonalError):
         raise VpnError('invalid_profile') from None
+
+
+def render_lab_config(policy, path, bindings, *, sha256, app, target, exit, revision,
+                      check, confirm=False, confirm_credentials=False):
+    """Prepare a pinned Desktop download for a trusted, isolated HTTPS application.
+
+    Neither the file nor its hash grants access. The caller supplies independent,
+    current authority and shuts down the core on expiry, revocation or any change.
+    No process launch, network access, DNS answer binding or system integration.
+    """
+    if confirm is not True or type(confirm_credentials) is not bool:
+        raise VpnError('confirmation_required')
+    if type(policy) is not vpn_policy.Policy:
+        raise VpnError('invalid_policy')
+    if type(bindings) is not vpn_core.Bindings:
+        raise VpnError('invalid_ports')
+    started, created = time.monotonic(), time.time()
+    if type(target) is not str or policy.explain(target, app=app)['profile_restriction']:
+        raise VpnError('profile_denied')
+    try:
+        profile = personal_history.profile_id(target)
+    except ValueError:
+        raise VpnError('invalid_target') from None
+    error = policy._verified(app, exit, revision, check, created, profile)
+    if error:
+        raise VpnError(error)
+    if exit.entry.endpoint.scheme != 'https':
+        raise VpnError('unsupported_exit')
+    if exit.entry.username is not None and not confirm_credentials:
+        raise VpnError('confirmation_required')
+    try:
+        with vpn_distribution._read(vpn_distribution._local(path)) as (stream, info):
+            if not 0 < info.st_size <= _MAX_PROFILE:
+                raise VpnError('invalid_profile')
+            data = stream.read(info.st_size + 1)
+    except (OSError, ValueError, TypeError):
+        raise VpnError('invalid_file') from None
+    if (len(data) != info.st_size or type(sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', sha256)
+            or hashlib.sha256(data).hexdigest() != sha256.lower()):
+        raise VpnError('profile_mismatch')
+    # The tag alone cannot prove the exported server or port. Demand the exact
+    # canonical projection of independently approved inputs, even with a new hash.
+    expected = _render(exit, app, route_policy._target(target))
+    if data != expected:
+        raise VpnError('profile_mismatch')
+    _inspect(expected, policy)
+    runtime = json.loads(expected)
+    runtime.update({'port': bindings.mixed_port, 'bind-address': '127.0.0.1',
+                    'authentication': ['workbench:' + bindings.password],
+                    'proxies': vpn_core._proxies([exit], include_credentials=confirm_credentials)})
+    config = vpn_policy.LabConfig(vpn_core._encode(runtime), created, started, vpn_policy._expiry(check))
+    config._ensure_current()
+    return config
 
 
 def simulate(policy, path, app, target, transport):
