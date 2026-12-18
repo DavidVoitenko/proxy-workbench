@@ -8444,6 +8444,11 @@
                 "matches": {
                   "type": "boolean"
                 },
+                "min_valid_seconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 86400
+                },
                 "sort": {
                   "type": "string",
                   "enum": [
@@ -8613,7 +8618,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. Both apply before each queue and overall goal"
+        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal"
       }
     },
     "/v1/jobs/{id}/pause": {
