@@ -1,24 +1,26 @@
-"""Check an exported PROCESS-NAME route for this Python client on Windows loopback."""
+"""Check a PROCESS-NAME rule or relay one verified Windows child through an approved exit."""
 from __future__ import annotations
 
 import base64
-from contextlib import closing
+from contextlib import ExitStack, closing, contextmanager
 import ctypes as c
 import hashlib
 from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path, PureWindowsPath
+import re
 import secrets
 import select
 import socket
 import subprocess
 import sys
 import tempfile
+from threading import Timer
 import time
 
 from . import db, device_policy_review, personal, route_policy, vpn_app_routes, vpn_core, vpn_distribution
-from . import vpn_port_windows as win
+from . import vpn_app_routes_transport as transport, vpn_devices, vpn_port_windows as win
 from .vpn_exits import VpnError
 
 
@@ -59,10 +61,15 @@ def _identify(children, source, port):
     path = c.create_unicode_buffer(32768)
     length = win._DWORD(len(path))
     if (child.poll() is not None or not image(handle, 0, path, c.byref(length))
-            or not 0 < length.value < len(path) or int(child._handle) != handle
+            or not 0 < length.value < len(path) or path[:length.value] != path.value
+            or int(child._handle) != handle
             or process_id(handle) != pid or child.pid != pid):
         raise VpnError('unverified_client')
-    return child, PureWindowsPath(path.value)
+    executable = PureWindowsPath(path.value)
+    if (str(executable) != path.value or len(executable.drive) != 2 or not executable.is_absolute()
+            or any(':' in part or part.endswith((' ', '.')) for part in executable.parts[1:])):
+        raise VpnError('unverified_client')
+    return child, executable
 
 
 def _rules(profile, expected):
@@ -111,14 +118,19 @@ def _header(stream):
     raise VpnError('route_unconfirmed')
 
 
-def _exchange(child, executable, ports, relay, trap):
+def _wait_owner(child, ports):
     owner = win._Owner(child, ports)
-    owner.ports.remove(ports.control_port)  # This probe opens no controller.
+    owner.ports.remove(ports.control_port)  # Neither application mode opens a controller.
     deadline = time.monotonic() + 8
     while not owner.check():
         if time.monotonic() >= deadline:
             raise VpnError('not_owned')
         time.sleep(.05)
+    return owner
+
+
+def _exchange(child, executable, ports, relay, trap):
+    owner = _wait_owner(child, ports)
     target = f'{win._LOCAL}:{trap.getsockname()[1]}'
     path = '/' + secrets.token_hex(16)
     with closing(HTTPConnection(win._LOCAL, ports.mixed_port, timeout=5)) as client:
@@ -159,9 +171,6 @@ def _exchange(child, executable, ports, relay, trap):
 
 
 def _probe(executable, tag, rules):
-    directory = executable.parent
-    env = dict(SystemRoot=str(win.vpn_local_routes._windows_directory().parent),
-               HOME=str(directory), TEMP=str(directory), TMP=str(directory))
     with socket.socket() as relay, socket.socket() as trap:
         for listener in (relay, trap):
             listener.bind((win._LOCAL, 0))
@@ -176,16 +185,25 @@ def _probe(executable, tag, rules):
                 'proxies': [dict(name=tag, server=win._LOCAL, port=relay.getsockname()[1], type='http', tls=False)],
                 'rules': rules,
             }).to_bytes()
-        child = subprocess.Popen([executable, '-d', directory, '-f', '-'], cwd=directory, env=env,
-                                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        try:
-            with child.stdin:
-                child.stdin.write(payload)
+        with _run_core(executable, payload) as child:
             _exchange(child, executable, ports, relay, trap)
-        finally:
-            if child.poll() is None:
-                child.kill()
-            child.wait(timeout=5)
+
+
+@contextmanager
+def _run_core(executable, payload):
+    directory = executable.parent
+    env = dict(SystemRoot=str(win.vpn_local_routes._windows_directory().parent),
+               HOME=str(directory), TEMP=str(directory), TMP=str(directory))
+    child = subprocess.Popen([executable, '-d', directory, '-f', '-'], cwd=directory, env=env,
+                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        with child.stdin:
+            child.stdin.write(payload)
+        yield child
+    finally:
+        if child.poll() is None:
+            child.kill()
+        child.wait(timeout=5)
 
 
 def check(data, profile, sha256):
@@ -200,20 +218,197 @@ def check(data, profile, sha256):
     try:
         with _pin(profile):
             tag, rules = _rules(profile, sha256)
-            binary, digest, version = vpn_distribution.resolve_pinned(data)
-            with tempfile.TemporaryDirectory(prefix='pwb-app-') as name:
-                executable = Path(name) / 'core.exe'
-                with vpn_distribution._read(binary) as (source, info), executable.open('xb') as copy:
-                    if not 0 < info.st_size <= vpn_core._MAX_BINARY:
-                        raise VpnError('binary_mismatch')
-                    vpn_distribution._verify(source, info.st_size, digest, 'binary_mismatch', copy)
-                with _pin(executable):
-                    if db.sha256_file(executable) != digest:
-                        raise VpnError('binary_mismatch')
-                    _probe(executable, tag, rules)
+            with _pinned_core(data) as (executable, version):
+                _probe(executable, tag, rules)
     except Refusal:
         raise VpnError('unsafe_path') from None
     return dict(ok=True, version=version, rule='PROCESS-NAME', verified_owners=True, direct_requests=0, status=200)
+
+
+@contextmanager
+def _pinned_core(data):
+    from .desktop_updates_install import _pin
+
+    binary, digest, version = vpn_distribution.resolve_pinned(data)
+    with tempfile.TemporaryDirectory(prefix='pwb-app-') as name:
+        executable = Path(name) / 'core.exe'
+        with vpn_distribution._read(binary) as (source, info), executable.open('xb') as copy:
+            if not 0 < info.st_size <= vpn_core._MAX_BINARY:
+                raise VpnError('binary_mismatch')
+            vpn_distribution._verify(source, info.st_size, digest, 'binary_mismatch', copy)
+        with _pin(executable):
+            if db.sha256_file(executable) != digest:
+                raise VpnError('binary_mismatch')
+            yield executable, version
+
+
+@contextmanager
+def _approved_profile(profile, sha256, exit_, confirm_credentials):
+    from .desktop_updates_install import _pin
+    from .update_preflight import Refusal
+
+    if sys.platform != 'win32' or sys.version_info < (3, 13):
+        raise VpnError('windows_required')
+    if '..' in profile.parts:
+        raise VpnError('unsafe_path')
+    profile = profile.absolute()
+    try:
+        with _pin(profile):
+            allowed, _ = transport._export_rules(profile, sha256, exit_)
+            credentials = exit_.entry.username is not None
+            vpn_devices._check_consent(credentials, confirm_credentials)
+            yield {name.lower() for name in allowed}, credentials
+    except VpnError:
+        raise
+    except Refusal:
+        raise VpnError('unsafe_path') from None
+    except (OSError, ValueError, TypeError, AttributeError, OverflowError, c.ArgumentError, RuntimeError,
+            subprocess.SubprocessError, HTTPException):
+        raise VpnError('client_failed') from None
+
+
+def route_export(data, exit_, client, children, profile, host, port, *, sha256, confirm_credentials=False):
+    """Relay one caller-owned loopback socket from the retained Popen -> absolute Path map.
+
+    Pin a password-free Desktop export at approval and supply a currently approved
+    local exit. The caller chooses the destination and closes the socket on return.
+    """
+    transport._check_target(host, port)
+    with _approved_profile(profile, sha256, exit_, confirm_credentials) as (allowed, credentials):
+        return _route(data, exit_, client, children, allowed, credentials, host, port)
+
+
+def _route(data, exit_, client, children, allowed, credentials, host, port):
+    if type(children) is not dict:
+        raise VpnError('unverified_client')
+    approved = children.copy()
+    child, name = vpn_app_routes.verified_child(client, approved)
+    local, remote = client.getsockname(), client.getpeername()
+    if not name.isascii() or name.lower() not in allowed:
+        raise VpnError('app_blocked')
+    pid, handle = child.pid, int(child._handle)
+
+    def verify():
+        if (child.pid != pid or int(child._handle) != handle or client.getsockname() != local
+                or client.getpeername() != remote
+                or vpn_app_routes.verified_child(client, approved) != (child, name)):
+            raise VpnError('unverified_client')
+
+    # Only Workbench talks to this core. Authenticate just the reserved port
+    # with a one-use password and select by the app proved on the first hop.
+    with _pinned_core(data) as (binary, _), socket.socket() as sock:
+        sock.settimeout(8)
+        sock.bind((win._LOCAL, 0))
+        source = sock.getsockname()[1]
+        with vpn_core.reserve_ports() as ports:
+            if exit_.entry.endpoint.port in (source, ports.mixed_port, local[1], remote[1]):
+                raise VpnError('invalid_ports')
+            proxy, = vpn_core._proxies([exit_], include_credentials=credentials)
+            payload = vpn_core._encode({
+                'mode': 'rule', 'allow-lan': False, 'ipv6': False, 'find-process-mode': 'off',
+                'bind-address': win._LOCAL, 'port': ports.mixed_port, 'log-level': 'silent',
+                'authentication': [name + ':' + ports.password], 'proxies': [proxy],
+                'tun': {'enable': False}, 'dns': {'enable': False}, 'geo-auto-update': False,
+                'rules': ['NETWORK,UDP,REJECT', f'NOT,((SRC-PORT,{source})),REJECT',
+                          f'IN-USER,{name},{proxy["name"]}', 'MATCH,REJECT'],
+            }).to_bytes()
+        verify()
+        with _run_core(binary, payload) as core:
+            owner = _wait_owner(core, ports)
+            sock.connect((win._LOCAL, ports.mixed_port))
+            peer = win.Peer(source, ports.mixed_port)
+            if (sock.getsockname() != (win._LOCAL, source) or sock.getpeername() != (win._LOCAL, ports.mixed_port)
+                    or not owner.owns(peer, ports.mixed_port)):
+                raise VpnError('not_owned')
+            verify()
+            with transport._tunnel(sock, ports, host, port, user=name) as tunnel:
+                transport._exchange(client, tunnel, verify)
+    return name
+
+
+# No imports from the workspace, user site or exit configuration. The sole
+# connect() is to our listener. Only a fixed-size summary leaves this process.
+_HTTPS_CLIENT = r"""
+import hashlib, http.client, socket, ssl, sys
+inbound, host, port, path, ca = sys.argv[1:]
+context = ssl.create_default_context(cafile=ca or None)
+with socket.create_connection(('127.0.0.1', int(inbound)), 15) as sock:
+    with context.wrap_socket(sock, server_hostname=host) as stream:
+        stream.sendall(f'GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n'.encode('ascii'))
+        with http.client.HTTPResponse(stream) as reply:
+            reply.begin()
+            length = reply.length
+            body = reply.read(1048577)
+            if (not 200 <= reply.status < 300 or len(body) > 1048576
+                    or length is not None and length != len(body)):
+                sys.exit(1)
+            print(reply.status, len(body), hashlib.sha256(body).hexdigest())
+"""
+
+
+def _python():
+    # A venv's python.exe can be a redirector. Launch the running interpreter
+    # itself by its OS path, never a command found on PATH or a venv launcher.
+    query = c.WinDLL('kernel32.dll', winmode=win._SYSTEM32).GetModuleFileNameW
+    query.argtypes = [c.c_void_p, c.c_wchar_p, win._DWORD]
+    query.restype = win._DWORD
+    image = c.create_unicode_buffer(32768)
+    length = query(None, image, len(image))
+    executable = Path(image.value)
+    if (not 0 < length < len(image) or image[:length] != image.value
+            or not executable.is_absolute() or executable.name.lower() != 'python.exe'
+            or getattr(sys, 'frozen', False)):
+        raise VpnError('unverified_client')
+    return executable
+
+
+def run_export(data, exit_, profile, host, port, path='/', *, sha256, ca_file=None, confirm_credentials=False):
+    """Run a single isolated python.exe HTTPS GET. Return only status, byte count and digest."""
+    from .desktop_updates_install import _pin
+
+    transport._check_target(host, port)
+    transport._check_path(path)
+    with _approved_profile(profile, sha256, exit_, confirm_credentials) as (allowed, credentials):
+        if 'python.exe' not in allowed:
+            raise VpnError('app_blocked')
+        executable = _python()
+        system = win.vpn_local_routes._windows_directory()
+        with ExitStack() as stack, socket.socket() as listener:
+            stack.enter_context(_pin(executable))
+            ca = ''
+            if ca_file is not None:
+                if '..' in ca_file.parts:
+                    raise VpnError('unsafe_path')
+                ca = ca_file.absolute()
+                stack.enter_context(_pin(ca))
+                if not 0 < ca.stat().st_size <= 1048576:
+                    raise VpnError('invalid_ca')
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            listener.bind((win._LOCAL, 0))
+            listener.listen(1)
+            listener.settimeout(8)
+            command = [executable, '-I', '-S', '-B', '-c', _HTTPS_CLIENT,
+                       str(listener.getsockname()[1]), host, str(port), path, ca]
+            child = subprocess.Popen(command, cwd=system, env={'SystemRoot': str(system.parent)},
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            with child.stdout:
+                deadline = Timer(25, child.kill)
+                try:
+                    deadline.start()
+                    with listener.accept()[0] as client:
+                        _route(data, exit_, client, {child: executable}, allowed, credentials, host, port)
+                    if child.wait(timeout=3):
+                        raise VpnError('client_failed')
+                    status, size, digest = child.stdout.read(100).decode('ascii').split()
+                    if (not 200 <= int(status) < 300 or not 0 <= int(size) <= 1048576
+                            or not re.fullmatch('[a-f0-9]{64}', digest)):
+                        raise VpnError('client_failed')
+                    return int(status), int(size), digest
+                finally:
+                    deadline.cancel()
+                    if child.poll() is None:
+                        child.kill()
+                        child.wait(timeout=5)
 
 
 def main(argv=None):
