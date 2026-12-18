@@ -5412,14 +5412,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             tail = " AND NOT (j.state='blocked' AND j.error_code IS 'E_PUBLIC_QUARANTINE')"
         if _after_item_rowid is not None:
             tail, params = tail + ' AND j.rowid>?', (*params, _after_item_rowid)
-        for canonical, item_state, member in db.execute(
-                'SELECT e.canonical, j.state, m.endpoint_id FROM job_item j '
+        for canonical, item_state, missing in db.execute(
+                'SELECT e.canonical, j.state, m.endpoint_id IS NULL FROM job_item j '
                 'LEFT JOIN endpoints e ON e.id=j.endpoint_id '
                 'LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=? '
                 'WHERE j.job_id=?' + tail, params):
             if _finished_only and item_state not in TERMINAL_ITEM_STATES:
                 continue
-            if not canonical or member is None:
+            if not canonical or missing:
                 removed |= item_state not in TERMINAL_ITEM_STATES
                 continue
             frozen_candidates.add(canonical)
@@ -5744,6 +5744,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     if _batches is not None and _batches.single_job:
         previous_checks = _batches.summary.get('checked', 0)
         early_commits = [n - previous_checks for n in (4, 1) if initial < n - previous_checks < total]
+        # Recovery can already be past both milestones. Commit the first
+        # new observation promptly, even if earlier batches only replayed.
+        if _batches.commit_first_new and initial < total:
+            early_commits.append(initial + 1)
     dirty_batch = asyncio.Event() if job_store is not None and job_id else None
 
     def save_check_cost(counters):
@@ -5759,6 +5763,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if _batches is not None and _batches.collect_cost is not None:
             _batches.collect_cost()
         db.commit()
+        if _batches is not None and completed > initial:
+            _batches.commit_first_new = False
         committed = completed
         while early_commits and committed >= early_commits[-1]:
             early_commits.pop()

@@ -50,6 +50,7 @@ class RunStream:
         saved = store.checkpoint(job.id, 'collection')
         self.sources = (saved or {}).get('state') or {}
         self.resuming = saved is not None
+        self.batches.commit_first_new = self.resuming and bool(job.scope.filters.get('local_inputs'))
         self.sealed = bool(self.sources.get('queue_ready'))
         self.finish_only = finish_only
         self.replay_goal = None
@@ -127,9 +128,11 @@ class RunStream:
             batches.before_commit()
             if batches.stopped:
                 return self.sources
-        if ((jobrunner._budget_spent(self.collect_limits) or self.collect_limits.get('max_items') == 0)
-                and self._feeds_settled()):
-            return self.sources
+        settled = None
+        if jobrunner._budget_spent(self.collect_limits) or self.collect_limits.get('max_items') == 0:
+            settled = self._feeds_settled()
+            if settled:
+                return self.sources
         if self.unknown_cost:
             # No collection segment can start. Accounting a zero-cost segment
             # would turn missing usage into zero and refill the cap next time.
@@ -138,7 +141,7 @@ class RunStream:
             return self.sources
         self.sources = await self.runner._collect_into(
             self.workbench, self.job, self.store, {}, self.collect_limits, self.sources, self.started,
-            name='collection', want=0, batches=batches, save_batch=self.save_collection)
+            name='collection', want=0, batches=batches, save_batch=self.save_collection, settled=settled)
         self.save_collection(self.sources)
         return self.sources
 

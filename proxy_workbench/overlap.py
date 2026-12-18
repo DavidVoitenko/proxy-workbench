@@ -10,6 +10,7 @@ class CheckBatches:
 
     def __init__(self, *, max_requests, max_bytes, deadline_s, single_job=False):
         self.single_job = single_job
+        self.commit_first_new = False
         self.collect_cost = self.check_cost = None
         self.request_limit = max_requests
         self.byte_limit = max_bytes
