@@ -25,8 +25,10 @@ class MacLaunchTests(unittest.TestCase):
                 patch.object(build, '_instances', return_value=1), \
                 patch.object(subprocess, 'Popen') as first, \
                 patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)) as second:
+            first.return_value.poll.return_value = None
             build.verify_launch(self.bundle, want_tray=False)
         first.assert_called_once()
+        first.return_value.poll.assert_called_once()
         second.assert_called_once()
         command = [str(build.bundle_executable(self.bundle)), '--no-browser', '--port', '0',
                    '--api-port', '0', '--no-gateway', '--no-tray']

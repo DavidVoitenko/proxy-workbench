@@ -377,6 +377,8 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
             raise BuildError('the built app wrote into its own bundle; an installed app must keep '
                              'state in the per-user folder.')
         second = _second_launch(bundle, command, env, timeout)
+        if process.poll() is not None:
+            raise BuildError('the first instance exited during the second launch')
         return dict(address=address, data=str(data), page_bytes=len(page),
                     bundle_unchanged=True, tray=tray, second_launch=second, service_catalog=services)
     finally:
@@ -401,17 +403,14 @@ def _short_home():
 def _second_launch(bundle, command, env, timeout):
     """A second start of the artifact must reach the first one, not rival it.
 
-    The count of running instances of the bundle executable is read from the
-    process table before and after: two processes serving one data folder would
-    be the defect F22 forbids.  The count is taken by the full executable path,
-    because the command line of a running app carries its arguments and a
-    match on the bare file name would find nothing.
+    Count the same Desktop launch before and after. The bundled executable
+    also handles CLI commands and worker requests in separate processes.
     """
-    before = _instances(bundle)
+    before = _instances(bundle, command[1:])
     # Keep both starts isolated even when the first instance exits unexpectedly.
     second = subprocess.run(command, env=env, capture_output=True, text=True, timeout=timeout, check=False)
-    after = _instances(bundle)
-    if second.returncode != 0 or before < 1 or after != before:
+    after = _instances(bundle, command[1:])
+    if second.returncode != 0 or before != 1 or after != before:
         raise BuildError(f'second launch failed: exit={second.returncode}, instances={before}->{after}')
     said = [line.strip() for line in (second.stdout or '').splitlines() if line.strip()]
     return dict(exit_code=second.returncode, said=said[-1:] if said else [],
@@ -419,14 +418,14 @@ def _second_launch(bundle, command, env, timeout):
                 one_instance=True)
 
 
-def _instances(bundle):
-    needle = str(bundle_executable(bundle))
+def _instances(bundle, arguments):
+    needle = ' '.join([str(bundle_executable(bundle)), *arguments])
     try:
-        done = subprocess.run(['ps', '-A', '-o', 'command='], capture_output=True, text=True, timeout=20)
+        done = subprocess.run(['ps', '-Aww', '-o', 'command='], capture_output=True, text=True, timeout=20,
+                              check=True)
     except (OSError, subprocess.SubprocessError):
         return -1
-    return sum(1 for line in (done.stdout or '').splitlines()
-               if line.strip() == needle or line.lstrip().startswith(needle + ' '))
+    return sum(1 for line in (done.stdout or '').splitlines() if line.strip() == needle)
 
 
 def _wait_no_helper(report, timeout):
