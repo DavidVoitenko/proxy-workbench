@@ -19,9 +19,10 @@ for manual review, put two files in a private local folder.
 1. Prepare [`review.json`](#prepare-a-private-policy) from the unlocked
    **Encrypted file** list. Select the affected entries and separate control
    proxies from that same file. Use only profiles of services you own.
-   Count all slots already used for this period in `prior_used`, including
-   any spent through the system store. Mark existing requests in
-   `already_submitted`. The two stores have separate histories.
+   For a standalone copy review, count all slots already used for this period
+   in `prior_used`, including any spent through the system store. Mark existing
+   requests in `already_submitted`. For Webshare you can instead
+   [check the copy against System](#check-a-webshare-copy-against-system).
 2. Lock the file after the checks finish. Copy the encrypted `personal.pwv`
    from your Workbench data directory into the folder as `review.pwv`.
    Use a regular local copy. Links are rejected.
@@ -52,6 +53,60 @@ names and any approval or review revision. It includes counts and times.
 No check, order, quota reservation, decision or provider request runs here.
 The copy stays unchanged. All decision, queue and online commands below
 require a separate system-store review.
+
+### Check a Webshare copy against System
+
+Use this optional offline review only when you have independently confirmed
+that both connections use **the same Webshare account and plan** you own
+and share one allowance. Workbench stores separate random connection references.
+It cannot prove account ownership or verify live billing from these files.
+If you are unsure, stop here.
+
+1. Use the ordinary Webshare connection in each store. Check both saved lists
+   and their last successful sync times. Both must be within 15 minutes.
+   Workbench compares the entire managed list, including unselected entries.
+   At least two distinct direct IPs, the Webshare row IDs and the exact
+   endpoints must match. Dedicated and other adapters are unsupported.
+2. Start with the [private policy](#prepare-a-private-policy) for the encrypted
+   copy. Keep the exact UTC dates and limit from the System review. Change
+   `schema` to `provider-replacement-file-quota/1` and **replace** `prior_used`
+   with `external_used`. Count only usage outside the System log. In
+   `already_submitted`, include only those external entries, using their file
+   IDs. For example, with one System submission and no external usage, set
+   `"external_used": 0` and `"already_submitted": []`. Save as `quota.json`.
+   A standalone review rejects this policy to avoid missing the System usage.
+3. Lock and copy the encrypted file as above. Close Workbench and other
+   writers to the original System directory. Pass that directory to
+   `--system-quota`. Confirm ownership and the shared account separately.
+
+```sh
+python -m proxy_workbench provider-replacement --file-copy ./review.pwv --confirm-owner \
+  --policy quota.json --dry-run --system-quota ./data --confirm-same-account
+```
+
+At the hidden prompt, enter the file passphrase. The CLI reads the two
+indexes in memory. It never uses the OS vault, contacts Webshare or writes
+to either store. Use an intact local `personal.sqlite3` up to 64 MiB with
+no links, WAL, shared memory or journal files. Never remove sidecars to
+make the check pass.
+
+The report adds `system_quota.submitted` and `system_quota.external_used`.
+Their sum is `used`. A limit of two and one logged request with no external
+usage leaves one slot. `account_confirmed_by_owner` records your assertion.
+Only checks from the copy determine eligibility. A recorded submission
+excludes that IP even in later periods. Only current submissions use this
+period's slots. Pending, unknown and failed submissions keep their local
+reservations. A job and its underlying submission consume one slot together.
+
+`system_quota_unverified` gives no balance or proposals. Check the account,
+sync times, full lists, dates and usage. The log needs at least one current
+submission, complete account and inventory records for submissions, and
+an identifiable address for each external slot. A reconnect, an overlapping
+period, a conflicting saved balance or a duplicate request can block the
+review. A current `kept` decision has no stored account binding and also
+blocks it. If you cannot establish a match, use a separate
+[standalone copy policy](#review-an-encrypted-copy) with all usage included
+only after verifying your actual allowance independently.
 
 ## Review in Desktop
 
@@ -480,8 +535,9 @@ to `period_end` exclusive, spanning 1–366 days. Zero disables planning.
 `prior_used` counts all requests already charged to that allowance outside
 this log, including entries in `already_submitted`. List the corresponding
 static IDs in that array, or use `[]`. With `--data`, do not count that
-directory's logged `submitted` decisions again. With `--file-copy`, include
-all usage because the system log is unavailable. In this example one request
+directory's logged `submitted` decisions again. With a standalone
+`--file-copy`, include all usage. The optional [Webshare comparison](#check-a-webshare-copy-against-system)
+uses a separate policy. In this example one request
 remains and only item 1 can qualify.
 
 ## Run the preview
