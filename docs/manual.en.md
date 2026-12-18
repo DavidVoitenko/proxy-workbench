@@ -9,22 +9,39 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-This guide covers the **3.2.0 prerelease**. Use the source tree from this tag for checkout-only steps. Native VPN clients require separate builds. [Release history](../CHANGELOG.md) · [122 accepted requirements](confirmed-3.2.0.ru.md).
+This guide covers [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). Use the source tree from this tag for steps marked **Source checkout**. Native VPN clients require separate builds. [Release history](../CHANGELOG.md) · [122 accepted requirements](confirmed-3.2.0.ru.md).
 
 <a id="install"></a>
 
 ## Install Proxy Workbench
 
-**3.2.0.** Review [Desktop, core and data downloads](asset-catalog.md#prepare-updates-in-desktop) together in **Signed data releases**. The review does not start a download. [Compare regional mirror lists](region-presets.md#compare-and-replace-mirrors-in-desktop) before approving a new order. After a restart, review the files that passed verification and approve retrieval of the missing ones. After an interrupted installer download, [repeat the original request](update-preflight.md#continue-after-an-interrupted-mirror-download) to check the signed catalog and reuse the complete file.
+> **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher. Signed catalog updates and attestation checks are unavailable for these files.
 
-**Install the wheel.** Download the wheel and `SHA256SUMS` from the [release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0). Check the wheel digest, activate a Python 3.11+ virtual environment and keep a backup of your workspace.
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
+
+Back up your workspace before installing. Some Windows and Linux checks failed. The Intel Mac app failed to start and is omitted from this release.
+
+**Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
 python -m pip install ./proxy_workbench-3.2.0-py3-none-any.whl
-proxy-workbench --data ./preview-data
+proxy-workbench
 ```
 
-Build native VPN clients separately. The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-desktop-keys) is for distributors with independently verified public keys.
+On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
+
+```sh
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
+proxy-workbench
+```
+
+This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
+
+**With a signed catalog.** Review [Desktop, core and data downloads](asset-catalog.md#prepare-updates-in-desktop) together in **Signed data releases**. The review does not start a download. [Compare regional mirror lists](region-presets.md#compare-and-replace-mirrors-in-desktop) before approving a new order. After a restart, review the files that passed verification and approve retrieval of the missing ones. After an interrupted installer download, [repeat the original request](update-preflight.md#continue-after-an-interrupted-mirror-download) to check the signed catalog and reuse the complete file.
+
+The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-desktop-keys) is for distributors with independently verified public keys.
 
 **Source checkout.** [Verify all local backups](storage.md#verify-every-local-database-backup) with `backup verify --all --data ./work --json`. To [verify a partial downloads folder](signing.md#repeat-the-check-offline), pass `--subset` with a trusted proof and the original `SHA256SUMS`.
 
@@ -47,19 +64,6 @@ Build native VPN clients separately. The [publisher-pinned build](update-mirrors
 **Source checkout.** To check several [files from one release](signing.md#repeat-the-check-offline), repeat `--file PATH` in the offline command. Keep the files and `SHA256SUMS` in one folder. After restart, [check your workspace separately](update-preflight.md#check-the-running-app-after-an-update). Counts cannot rule out replaced records. To verify one platform directory, use `--platform` once for each expected platform.
 
 **Source checkout.** To [restore the previous signed set](asset-catalog.md#restore-the-previous-complete-set), stop other readers, run `asset-catalog restore-set` with `--preview` and confirm the fresh digest. Keep both releases available. Workbench refuses to load a half-restored country database.
-
-On the [prerelease page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0), choose the Windows x64 installer or portable ZIP, or the ZIP for Mac with Apple Silicon. Back up your data first. Windows and Linux checks have not all passed. The Intel Mac app is unavailable.
-
-> These installers are unsigned. Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download)
-
-On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
-
-```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0
-proxy-workbench
-```
-
-This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
 **Source checkout.** For [repeatable release checks](signing.md#repeat-the-check-offline), use `proxy-workbench verify-release save` on a trusted online machine. Keep the proof digest and commit independently. Use `proxy-workbench verify-release check` with both pins and the complete download to repeat verification offline. Both actions require `gh`.
 
@@ -87,7 +91,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** In Desktop, [review approved mirrors and install Mihomo](asset-catalog.md#install-mihomo-in-desktop) under **Signed data releases**. Review the signed version and hashes before confirming the separate installation. The core stays stopped.
 
-**Source checkout.** On a supported installed Mac or Windows x64 build, choose [Update to VERSION](update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0 builds cannot complete this procedure.
+**Source checkout.** On a supported installed Mac or Windows x64 build, choose [Update to VERSION](update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0 and 3.2.0 builds cannot complete this procedure.
 
 **Source checkout.** To [resume a Mihomo download](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) use `asset-catalog update-core --preview --resume` with a signed catalog and approved mirrors. Confirm installation offline after checking the version and hashes.
 
@@ -95,7 +99,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** To [recover a lost signed bundle choice](asset-catalog.md#recover-lost-bundle-history), use the original set hash with a new preview. For [gallery updates](profile-gallery.md#local-sync), `--keep-local-as` saves your edited profile under a separate name.
 
-**Source checkout.** On Windows x64, keep both signed ZIPs when you [upgrade a portable copy](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy). For an installed copy, [confirm the restart](update-preflight.md#what-permits-the-restart) only after setup and verification succeed. The unsigned 3.1.0 downloads cannot use either path.
+**Source checkout.** On Windows x64, keep both signed ZIPs when you [upgrade a portable copy](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy). For an installed copy, [confirm the restart](update-preflight.md#what-permits-the-restart) only after setup and verification succeed. The unsigned 3.1.0 and 3.2.0 downloads cannot use either path.
 
 **Source checkout.** To [update sources, checks and GeoIP](asset-catalog.md#update-sources-checks-and-geoip-together) from approved mirrors, preview the set and review both selections before applying it. Repeat the preview if interrupted.
 

@@ -4,7 +4,13 @@
 
 [Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md) · [English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
 
-The [3.2.0 prerelease](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0) includes the source tree for [122 accepted requirements](confirmed-3.2.0.ru.md). Some guides cover separately built native clients, optional dependencies and platform-specific services.
+The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) includes the source tree for [122 accepted requirements](confirmed-3.2.0.ru.md). Some guides cover separately built native clients, optional dependencies and platform-specific services.
+
+**The 3.2.0 installers have no publisher signature.** [Check SHA-256](download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing. Some Windows and Linux checks failed. The Intel Mac app failed to start and is omitted from this release.
+
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
 
 | Task | Guide |
 | --- | --- |
@@ -345,7 +351,7 @@ The [3.2.0 prerelease](https://github.com/DavidVoitenko/proxy-workbench/releases
 - [Trust a corporate CA for a specific service](personal-ca.md), [import multiple references](integrity.md#update-several-desktop-defaults-from-local-files) or [resume Webshare updates](provider-adapters.md#resume-an-interrupted-webshare-list).
 - [Use a saved system profile](host-vpn.md), [choose an owned Tailscale exit](tailnet-exit.md), [observe changes through your own service](vpn-leaks.md) or [grant a phone pause control](phone-control.md#pause-one-limited-personal-port).
 
-See [prerelease 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0) for the Python wheel, source archive, Windows x64 and macOS Apple Silicon packages, and checksums.
+See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) for the Python wheel, source archive, Windows x64 and macOS Apple Silicon packages, and checksums.
 
 - [Recover a private search](quick-find.md), [continue a manual check](personal.md#continue-an-interrupted-manual-check) or [retry an interrupted service](outage-retry.md).
 - [Track progress for up to 50 jobs](api.md), [manage runs from n8n](n8n.md), [monitor a private pool in Home Assistant](home-assistant.md) or [give MCP a collection summary](mcp-status.md).

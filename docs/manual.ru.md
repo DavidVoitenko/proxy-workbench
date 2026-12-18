@@ -9,22 +9,39 @@ description: Установка, первая проверка личного с
 
 [Установка](#install) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
 
-Руководство относится к **3.2.0**. Для действий с пометкой «исходники» используйте дерево проекта из этого тега. Нативные VPN-клиенты собираются отдельно. [История версий](../CHANGELOG.md) · [122 подтверждённых требования](confirmed-3.2.0.ru.md).
+Руководство относится к [выпуску 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). Для действий с пометкой «Рабочая ветка» используйте исходники из этого тега. Нативные VPN-клиенты собираются отдельно. [История версий](../CHANGELOG.md) · [122 подтверждённых требования](confirmed-3.2.0.ru.md).
 
 <a id="install"></a>
 
 ## Установка Proxy Workbench
 
-**3.2.0.** В «Подписанных пакетах данных» можно [вместе подготовить Desktop, ядро и данные](asset-catalog.md#prepare-updates-in-desktop). Предпросмотр не начинает загрузку. Перед сменой зеркал [сравните списки для своей страны](region-presets.md#compare-and-replace-mirrors-in-desktop). После перезапуска сверяйте список проверенных файлов и подтвердите загрузку недостающих. Если загрузка установщика прервалась, [повторите исходный запрос](update-preflight.md#continue-after-an-interrupted-mirror-download). Программа проверит подписанный каталог и использует полностью полученный файл.
+> **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md). Сверка суммы не подтверждает издателя. Для этих файлов недоступны обновление по подписанному каталогу и проверка происхождения по аттестации.
 
-**Установка wheel.** Скачайте wheel и `SHA256SUMS` со [страницы выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0). Сверьте хеш, активируйте отдельное окружение с Python 3.11 или новее и сохраните резервную копию рабочих данных.
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
+
+Перед установкой сохраните резервную копию данных. Часть проверок Windows и Linux завершилась с ошибками. Сборка для Mac с Intel не запустилась и в выпуск не вошла.
+
+**Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
 python -m pip install ./proxy_workbench-3.2.0-py3-none-any.whl
-proxy-workbench --data ./preview-data
+proxy-workbench
 ```
 
-Нативные клиенты VPN собираются отдельно. [Сборка с закреплёнными ключами](update-mirrors.md#build-with-separate-asset-and-desktop-keys) предназначена для распространителей с независимо проверенными открытыми ключами.
+В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
+
+```sh
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
+proxy-workbench
+```
+
+Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
+
+**При наличии подписанного каталога.** В «Подписанных пакетах данных» можно [вместе подготовить Desktop, ядро и данные](asset-catalog.md#prepare-updates-in-desktop). Предпросмотр не начинает загрузку. Перед сменой зеркал [сравните списки для своей страны](region-presets.md#compare-and-replace-mirrors-in-desktop). После перезапуска сверяйте список проверенных файлов и подтвердите загрузку недостающих. Если загрузка установщика прервалась, [повторите исходный запрос](update-preflight.md#continue-after-an-interrupted-mirror-download). Программа проверит подписанный каталог и использует полностью полученный файл.
+
+[Сборка с закреплёнными ключами](update-mirrors.md#build-with-separate-asset-and-desktop-keys) предназначена для распространителей с независимо проверенными открытыми ключами.
 
 **Рабочая ветка.** [Проверить все копии базы](storage.md#verify-every-local-database-backup) можно командой `backup verify --all --data ./work --json`. Для [проверки части файлов выпуска](signing.md#repeat-the-check-offline) укажите `--subset`, доверенное подтверждение происхождения и полный исходный `SHA256SUMS`.
 
@@ -47,19 +64,6 @@ proxy-workbench --data ./preview-data
 **Рабочая ветка.** Для проверки нескольких [файлов одного выпуска](signing.md#repeat-the-check-offline) повторите `--file ПУТЬ` в автономной команде. Держите файлы и `SHA256SUMS` в одной папке. После перезапуска [проверьте состояние базы](update-preflight.md#check-the-running-app-after-an-update). Сравнение количества записей не исключает замену данных. Для проверки папки укажите `--platform` для каждой ожидаемой платформы.
 
 **Рабочая ветка.** Для [возврата предыдущего подписанного набора](asset-catalog.md#restore-the-previous-complete-set) остановите другие процессы чтения, вызовите `asset-catalog restore-set` с `--preview` и подтвердите новый хеш. Нужны оба выпуска. Workbench не загружает базу стран, пока восстановление не завершено.
-
-На [странице предрелиза](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0) выберите установщик или переносимый ZIP для Windows x64 либо архив ZIP для Mac с Apple Silicon. Перед запуском сохраните копию данных. Проверки Windows и Linux пройдены не полностью. Сборка для Intel Mac не включена.
-
-> Установщики не подписаны издателем. Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md)
-
-В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
-
-```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0
-proxy-workbench
-```
-
-Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
 **Рабочая ветка.** Чтобы [повторить проверку релиза без сети](signing.md#repeat-the-check-offline), выполните `proxy-workbench verify-release save` на доверенном компьютере с интернетом. Сохраните хеш доказательств и коммит отдельно. Для автономной проверки передайте их и полный комплект загрузок команде `proxy-workbench verify-release check`. Для обеих команд нужен `gh`.
 
@@ -87,7 +91,7 @@ proxy-workbench
 
 **Рабочая ветка.** В Desktop откройте раздел подписанных данных и [проверьте зеркала для установки Mihomo](asset-catalog.md#install-mihomo-in-desktop). Сверьте версию и хеши, затем отдельно подтвердите установку. Ядро не запускается.
 
-**Рабочая ветка.** В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0 не поддерживают этот путь.
+**Рабочая ветка.** В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0 и 3.2.0 не поддерживают этот путь.
 
 **Рабочая ветка.** Для [докачки Mihomo](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) используйте `asset-catalog update-core --preview --resume` с подписанным каталогом и согласованными зеркалами. После сверки версии и хешей подтвердите установку офлайн.
 
@@ -95,7 +99,7 @@ proxy-workbench
 
 **Рабочая ветка.** Чтобы [восстановить выбор подписанных наборов](asset-catalog.md#recover-lost-bundle-history), укажите исходный хеш при новом предпросмотре. При [обновлении из галереи](profile-gallery.md#local-sync) параметр `--keep-local-as` сохраняет изменённый профиль под отдельным именем.
 
-**Рабочая ветка.** В Windows x64 для [обновления переносимой копии](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) сохраните оба подписанных ZIP. Для установленной копии [подтвердите перезапуск](update-preflight.md#what-permits-the-restart) после успешной установки и сверки. Оба способа требуют подписи, которой у загрузок 3.1.0 нет.
+**Рабочая ветка.** В Windows x64 для [обновления переносимой копии](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) сохраните оба подписанных ZIP. Для установленной копии [подтвердите перезапуск](update-preflight.md#what-permits-the-restart) после успешной установки и сверки. Оба способа требуют подписи, которой у загрузок 3.1.0 и 3.2.0 нет.
 
 **Рабочая ветка.** Чтобы [обновить источники, проверки и GeoIP](asset-catalog.md#update-sources-checks-and-geoip-together) с одобренных зеркал, сверьте оба выбора перед применением. После обрыва повторите предпросмотр.
 
