@@ -237,9 +237,25 @@ a list. Discard a list by `expires_at` and each address by `valid_until`.
 Timing values use Unix seconds. A new approved snapshot is a separate
 Git commit. After the first commit the job sends only changed files.
 An identical snapshot requires only reads. The job updates
-the branch without force and stops on a conflicting commit. If a reply
-is lost, check the branch before retrying. A previous upload can already
-be visible even if the run reported `unconfirmed`.
+the branch without force and stops on a conflicting commit.
+
+### Recover a lost GitHub branch reply
+
+If the reply to creating or updating the snapshot branch is lost,
+`publish --approval` checks the result automatically in the same run.
+Recovery uses only reads. It never retries the write. Look for
+`"result": "published"` with `"reconciled": true` and the commit ID.
+The job checks the exact branch tip twice. The commit ID, parents,
+approval marker, tree and all five file IDs must match the intended
+update. The private repository, installed workflow, local approval and
+current selection must still pass their checks.
+
+A missing commit ID, an explicit rejection or an inconclusive check
+leaves the run failed with exit code 2. A write may already be visible.
+Before retrying, inspect the approved branch and verify the repository
+identity, privacy, permissions and installed workflow. Preserve any
+competing commit. An unchanged snapshot on the next scheduled run
+still needs only reads. Recovery does not resume a terminated process.
 
 Disable the workflow and move the local approval aside to stop future
 runs. Changes to the selection file require new approval. A running
@@ -250,16 +266,21 @@ replace the installed configuration after stopping the old job.
 
 The earlier `github-workflow` command still creates only `approval.json`
 and `workbench-private.yml` at the folder root. Its installed workflows
-continue to use `publish-github`. Approvals are specific to each command.
+continue to use `publish-github`. Check the branch manually after a lost
+reply with that command. Approvals are specific to each command.
 
-Run `python -B -m unittest tests.test_publish323 tests.test_publish211`
+Run `python -B -m unittest tests.test_publish158 tests.test_publish323 tests.test_publish211`
 on a POSIX host with Git for an [offline rehearsal](../tests/test_publish323.py).
 It uses synthetic measurements, the actual CLI, SQLite and real commits
 and pushes to a temporary owner-only bare repository. It checks the files,
 repeat runs, revoked access, write denial and a competing commit.
-The [earlier tests](../tests/test_publish211.py) also cover a lost success
-reply. The GitHub API, runner event and job token are simulated. Live
-GitHub Actions scheduling and permissions have not been tested.
+The [recovery tests](../tests/test_publish158.py) drop replies to both
+branch operations and check for duplicate writes, mismatched contents
+and changes of access in one temporary Git checkout.
+The [earlier tests](../tests/test_publish211.py) cover a lost success
+reply with `publish-github`. The GitHub API, runner event and job token
+are simulated. Live GitHub Actions scheduling and permissions have not
+been tested.
 
 ## Schedule a private snapshot with local Gitea Actions
 

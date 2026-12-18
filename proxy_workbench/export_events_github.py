@@ -220,8 +220,8 @@ def _sha(obj):
     return value
 
 
-def _github_tree(client, git, previous, files):
-    """Compare Git object IDs for the fixed, flat snapshot. Only send changed bytes."""
+def _github_tree(files):
+    """Compute Git object IDs for the fixed, flat snapshot locally."""
     def oid(kind, raw):
         header = f'{kind} {len(raw)}\0'.encode('ascii')
         return hashlib.sha1(header + raw, usedforsecurity=False).digest()
@@ -229,20 +229,28 @@ def _github_tree(client, git, previous, files):
     blobs = {item['path']: oid('blob', item['content'].encode()) for item in files}
     tree = oid('tree', b''.join(b'100644 ' + name.encode('ascii') + b'\0' + blobs[name]
                                 for name in sorted(blobs))).hex()
-    if previous == tree:
-        return tree, []
-    if previous:
-        old = _request(client, 'GET', git + 'trees/' + previous)
-        if (_sha(old) != previous or old['truncated'] is not False
-                or len(old['tree']) != len(files)
-                or {item['path'] for item in old['tree']} != blobs.keys()):
-            raise Refused('branch_changed')
-        for item in old['tree']:
-            if item['type'] != 'blob' or item['mode'] != '100644':
-                raise Refused('branch_changed')
-        existing = {item['path']: _sha(item) for item in old['tree']}
-        files = [item for item in files if existing[item['path']] != blobs[item['path']].hex()]
-    return tree, files
+    return tree, {name: blob.hex() for name, blob in blobs.items()}
+
+
+def _tree_changes(client, git, tree, files, blobs):
+    remote = _request(client, 'GET', git + 'trees/' + tree)
+    entries = remote['tree']
+    if (_sha(remote) != tree or remote['truncated'] is not False
+            or not isinstance(entries, list) or len(entries) != len(files)
+            or {item['path'] for item in entries} != blobs.keys()
+            or any(item['type'] != 'blob' or item['mode'] != '100644' for item in entries)):
+        raise Refused('branch_changed')
+    existing = {item['path']: _sha(item) for item in entries}
+    return [item for item in files if existing[item['path']] != blobs[item['path']]]
+
+
+def _ref_commit(value, ref, expected=None):
+    if value['ref'] != 'refs/' + ref or value['object']['type'] != 'commit':
+        raise Refused('branch_changed' if expected is None else 'unconfirmed_update')
+    commit = _sha(value['object'])
+    if expected is not None and commit != expected:
+        raise Refused('unconfirmed_update')
+    return commit
 
 
 def _approval(digest):
@@ -252,6 +260,17 @@ def _approval(digest):
     if _digest(raw) != digest:
         raise Refused('invalid_approval')
     return json.loads(raw)
+
+
+def _check_runner(plan):
+    repo = plan['repository']
+    required = dict(GITHUB_ACTIONS='true', GITHUB_REPOSITORY=repo,
+                    GITHUB_REPOSITORY_ID=plan['repository_id'], GITHUB_REF='refs/heads/main',
+                    GITHUB_WORKFLOW_REF=repo + '/' + _WORKFLOW + '@refs/heads/main',
+                    GITHUB_API_URL='https://api.github.com', RUNNER_OS='Linux')
+    if (any(os.environ.get(k) != v for k, v in required.items())
+            or os.environ.get('GITHUB_EVENT_NAME') not in ('schedule', 'workflow_dispatch')):
+        raise Refused('unapproved_runner')
 
 
 def _deliver(client, plan, digest):
@@ -268,16 +287,24 @@ def _deliver(client, plan, digest):
                 or repo['default_branch'] != 'main' or repo['archived'] is not False):
             raise Refused('repository_changed')
         if package:
+            if (repo.get('disabled', False) is not False
+                    or ('permissions' in repo and repo['permissions'].get('push') is not True)):
+                raise Refused('repository_changed')
             file = _request(client, 'GET', root + '/contents/' + _WORKFLOW + '?ref=main')
+            content = file['content'].replace('\r', '').replace('\n', '')
             if (file['type'] != 'file' or file['encoding'] != 'base64'
-                    or base64.b64decode(file['content']) != _workflow(plan, digest)):
+                    or base64.b64decode(content, validate=True) != _workflow(plan, digest)):
                 raise Refused('workflow_changed')
 
-    def recheck():
-        check_destination()
+    def check_local():
+        _check_runner(plan)
         if _current(plan) != rows:
             raise Refused('selection_changed')
         _approval(digest)
+
+    def recheck():
+        check_destination()
+        check_local()
 
     check_destination()
     git = root + '/git/'
@@ -285,9 +312,7 @@ def _deliver(client, plan, digest):
     parents = []
     old_tree = None
     if previous is not None:
-        if previous['ref'] != 'refs/' + ref or previous['object']['type'] != 'commit':
-            raise Refused('branch_changed')
-        parents = [_sha(previous['object'])]
+        parents = [_ref_commit(previous, ref)]
         tip = _request(client, 'GET', git + 'commits/' + parents[0])
         old_tree = _sha(tip['tree'])
         if _sha(tip) != parents[0] or tip['message'] != marker + old_tree:
@@ -296,8 +321,9 @@ def _deliver(client, plan, digest):
     files = _snapshot(rows, plan)
     body = dict(tree=files)
     if package:
-        expected, changes = _github_tree(client, git, old_tree, files)
-        if old_tree:
+        expected, blobs = _github_tree(files)
+        if old_tree and old_tree != expected:
+            changes = _tree_changes(client, git, old_tree, files, blobs)
             body = dict(base_tree=old_tree, tree=changes)
     recheck()
     if package and expected == old_tree:
@@ -310,14 +336,31 @@ def _deliver(client, plan, digest):
     commit = _sha(_request(client, 'POST', git + 'commits',
                            dict(message=marker + tree, tree=tree, parents=parents)))
     recheck()
-    if parents:
-        updated = _request(client, 'PATCH', git + 'refs/' + ref, dict(sha=commit, force=False))
-    else:
-        updated = _request(client, 'POST', git + 'refs', dict(sha=commit, ref='refs/' + ref))
-    if (updated['ref'] != 'refs/' + ref or updated['object']['type'] != 'commit'
-            or _sha(updated['object']) != commit):
-        raise Refused('unconfirmed_update')
-    return dict(result='published', count=len(rows), commit=commit)
+    result = dict(result='published', count=len(rows), commit=commit)
+    try:
+        if parents:
+            updated = _request(client, 'PATCH', git + 'refs/' + ref, dict(sha=commit, force=False))
+        else:
+            updated = _request(client, 'POST', git + 'refs', dict(sha=commit, ref='refs/' + ref))
+    except (httpx.TransportError, OSError, json.JSONDecodeError, UnicodeDecodeError):
+        # Only the installed package binds both the workflow and a locally computed tree.
+        # The commit ID is already known. Never repeat a write to resolve a lost reply.
+        if not package:
+            raise
+        check_local()
+        check_destination()
+        _ref_commit(_request(client, 'GET', git + 'ref/' + ref), ref, commit)
+        tip = _request(client, 'GET', git + 'commits/' + commit)
+        if (_sha(tip) != commit or _sha(tip['tree']) != expected or tip['message'] != marker + expected
+                or not isinstance(tip['parents'], list) or [_sha(p) for p in tip['parents']] != parents
+                or _tree_changes(client, git, expected, files, blobs)):
+            raise Refused('unconfirmed_update')
+        check_destination()
+        updated = _request(client, 'GET', git + 'ref/' + ref)
+        check_local()
+        result['reconciled'] = True
+    _ref_commit(updated, ref, commit)
+    return result
 
 
 def publish(digest, *, local=False, package=False):
@@ -332,13 +375,7 @@ def publish(digest, *, local=False, package=False):
     if local:
         from .export_events_gitea import deliver
         return deliver(plan, digest)
-    required = dict(GITHUB_ACTIONS='true', GITHUB_REPOSITORY=repo,
-                    GITHUB_REPOSITORY_ID=plan['repository_id'], GITHUB_REF='refs/heads/main',
-                    GITHUB_WORKFLOW_REF=repo + '/' + _WORKFLOW + '@refs/heads/main',
-                    GITHUB_API_URL='https://api.github.com', RUNNER_OS='Linux')
-    if (any(os.environ.get(k) != v for k, v in required.items())
-            or os.environ.get('GITHUB_EVENT_NAME') not in ('schedule', 'workflow_dispatch')):
-        raise Refused('unapproved_runner')
+    _check_runner(plan)
     _current(plan)
     token = os.environ.get('PWB_PUBLISH_TOKEN')
     if not token or not re.fullmatch('[!-~]{12,1024}', token):
