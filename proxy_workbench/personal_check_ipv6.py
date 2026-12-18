@@ -186,6 +186,9 @@ class _Backend:
         stream = await self.base.connect_tcp(*args, **kwargs)
         if self.paired and (observer := _observer.get()) is not None:
             observer.connected(stream)
+            if observer.changed and getattr(observer, 'strict', False):
+                await stream.aclose()
+                raise httpcore.ConnectError('network_changed')
         return _TLSStream(stream, self.destination, self.hostname, self.proxy_name, self.paired)
 
 

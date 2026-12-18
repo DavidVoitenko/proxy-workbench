@@ -26,6 +26,8 @@ class Binding:
     route: bytes
     address: bytes | None = None
     path: bytes | None = None
+    saved_address: bytes | None = None
+    saved_path: bytes | None = None
 
     @classmethod
     def create(cls, run, values, item, route):
@@ -35,6 +37,12 @@ class Binding:
         for field, value in (('address', address), ('path', network.path)):
             if value is None:
                 continue
+            saved = getattr(self, 'saved_' + field)
+            if saved:
+                from .personal_pair_resume import _tag
+                if saved != _tag(run, field, value):
+                    network.changed = True
+                    return False
             tag = ipv6.route_tag(run, (field, value))
             if getattr(self, field) not in (None, tag):
                 network.changed = True
