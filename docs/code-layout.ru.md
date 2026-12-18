@@ -15,6 +15,8 @@
 | Запуск приложения | [desktop.py](../proxy_workbench/desktop.py) | [Входные команды](../proxy_workbench/desktop_commands.py), [профиль](../proxy_workbench/desktop_profile.py), [трей](../proxy_workbench/desktop_tray.py), [обновления](../proxy_workbench/desktop_artifacts.py) |
 | Управление в браузере | [index.html](../proxy_workbench/ui/index.html) и [app.js](../proxy_workbench/ui/app.js) | В числе отдельных модулей — [список результатов](../proxy_workbench/ui/result-rows.js), [сервисы](../proxy_workbench/ui/service-catalog.js), [источники](../proxy_workbench/ui/source-catalog.js) и [пулы](../proxy_workbench/ui/pools.js) |
 
+Проверка закрытой рабочей папки вынесена в [workspace_guard.py](../proxy_workbench/workspace_guard.py). При чтении блокировок и журнала SQLite не загружаются Desktop, сетевой API и хранилища учётных данных. В [workspace_transfer.py](../proxy_workbench/workspace_transfer.py) сохранены прежние импорты.
+
 ## Границы проверки
 
 В трёх компонентах обработки данных на этапах до `eb2574d6` совпали имена 1384 тестов и результаты. В обеих версиях прошли 1383 теста, один требовал Chrome. Проверка автономного репозитория галереи в общем прогоне обнаружила недостающие зависимости. [Генератор](../proxy_workbench/gallery_repository.py) включает выделенные модули. В `47ddfad5` прошли 108 проверок галереи и связанных операций.

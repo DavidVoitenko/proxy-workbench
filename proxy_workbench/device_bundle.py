@@ -272,7 +272,7 @@ def _batch_checks(args, saved):
 
 
 def _stamp(path):
-    from .workspace_transfer import _stat_stamp
+    from .workspace_guard import _stat_stamp
 
     return _stat_stamp(path.lstat())
 

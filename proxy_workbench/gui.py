@@ -175,7 +175,7 @@ QUICK_TEST_TIMEOUT_CAP_S = 10.0
 QUICK_TEST_MAX_BYTES = 1024 * 1024
 # Sidecar files of the interface: user-authored, never touched by the worker.
 ANNOTATIONS_FILE = 'gui-annotations.json'
-VIEWS_FILE = 'gui-views.json'
+VIEWS_FILE = paths.VIEWS_FILE
 # One paste into a personal list is bounded: the interface never reads a file
 # the size of a public source dump on behalf of a membership edit.
 MAX_COLLECTION_MEMBERS = 20_000

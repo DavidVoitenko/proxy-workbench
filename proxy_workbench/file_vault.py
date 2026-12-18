@@ -11,10 +11,11 @@ import sqlite3
 import sys
 import tempfile
 
+from . import paths as storage_paths
 from . import secrets as vaults
 
 
-FILENAME = 'personal.pwv'
+FILENAME = storage_paths.PRIVATE_VAULT
 MAGIC = b'PWBVAULT\x01'
 SALT = 16
 NONCE = 12

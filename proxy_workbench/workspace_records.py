@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from . import backup_guard, db, file_vault, gui, http_outcomes, proxytool, settings_transfer
 from .branding import PRODUCT_VERSION
+from .workspace_guard import ERROR_MESSAGES as ERROR_MESSAGES, WorkspaceTransferError
 
 
 FORMAT_VERSION = 1
@@ -128,57 +129,6 @@ _EXCLUDED_ENTRY_REASONS = {
     'credentials.json': 'raw_secret_file_excluded',
     'vault': 'raw_secret_file_excluded',
 }
-
-ERROR_MESSAGES = {
-    'invalid_path': 'Invalid local path.',
-    'unsafe_path': 'Refusing symlink, reparse point, or unsafe path.',
-    'hardlink_refused': 'Refusing file with multiple hard links.',
-    'source_missing': 'Source workspace directory does not exist.',
-    'source_changed': 'Source workspace changed during transfer.',
-    'instance_running': 'Stop all Proxy Workbench instances and services before transferring.',
-    'pending_wal_changes': 'Source database has pending WAL or rollback journal changes.',
-    'pending_changes': 'Source directory has unfinished temporary writes.',
-    'empty_workspace': 'Source workspace contains no portable settings, views, collections, or vault.',
-    'too_large': 'File exceeds the workspace transfer size limit.',
-    'invalid_format': 'Unsupported or invalid encrypted workspace archive.',
-    'wrong_passphrase_or_damaged': 'Wrong passphrase or damaged workspace archive.',
-    'invalid_passphrase': 'Passphrase must be 12 to 1024 non-blank characters without line breaks.',
-    'passphrase_mismatch': 'Passphrases do not match.',
-    'unsafe_stdin': 'Standard input for passphrase must be a non-interactive pipe or file.',
-    'confirmation_required': 'Explicit confirmation flag is required for this operation.',
-    'pin_mismatch': 'Archive SHA-256 confirmation does not match the file.',
-    'output_exists': 'Output archive already exists. Choose a new path.',
-    'reserved_output': 'Output archive cannot use a reserved workspace filename or live inside the source directory.',
-    'target_missing': 'Restored workspace directory does not exist.',
-    'target_schema_mismatch': 'The restored database does not have the current Workbench schema.',
-    'target_exists': 'Target directory already exists. Restore requires a new empty destination path.',
-    'credentials_detected': 'Refusing transfer: plaintext credentials or secret tokens were detected.',
-    'invalid_settings': 'Settings contain unsupported fields or invalid values.',
-    'unsupported_settings_version': 'Only settings version 3 is supported for workspace transfer.',
-    'invalid_views': 'Saved views contain invalid or unsupported fields.',
-    'unportable_view': 'Saved views contain non-portable filters such as note search or unknown parameters.',
-    'foreign_database': 'Database belongs to another application.',
-    'db_version_ahead': 'Database schema version is newer than this program supports.',
-    'invalid_database': 'Database structure is invalid or missing required schema.',
-    'unsupported_database_schema': 'Database table contains unsupported columns that cannot be transferred safely.',
-    'corrupt_database': 'Database failed integrity verification.',
-    'invalid_vault': 'Encrypted personal.pwv vault file is invalid or damaged.',
-    'crypto_unavailable': 'Required authenticated encryption or SQLite serialization support is unavailable.',
-    'io_error': 'Filesystem operation failed during workspace transfer.',
-}
-
-
-class WorkspaceTransferError(Exception):
-    """Fixed error code and message; never embeds user input, paths, or secrets."""
-
-    def __init__(self, code: str):
-        self.code = code
-        super().__init__(self.message)
-
-    @property
-    def message(self) -> str:
-        return ERROR_MESSAGES.get(self.code, 'Workspace transfer failed.')
-
 
 def _finite_float(token):
     number = float(token)

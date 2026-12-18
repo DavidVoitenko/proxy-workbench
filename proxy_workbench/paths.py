@@ -9,6 +9,11 @@ import sys
 PACKAGE = Path(__file__).resolve().parent
 FROZEN = bool(getattr(sys, 'frozen', False))
 
+# Read before either the browser host or a vault backend can be imported.
+VIEWS_FILE = 'gui-views.json'
+PRIVATE_DB = 'personal.sqlite3'
+PRIVATE_VAULT = 'personal.pwv'
+
 
 def default_data(environ=None):
     """Use the same writable data folder for the CLI, GUI and desktop host."""

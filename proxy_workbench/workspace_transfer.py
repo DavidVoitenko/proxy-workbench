@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack, closing, contextmanager, suppress
+from contextlib import ExitStack, closing, suppress
 import getpass
 import hashlib
 import hmac
@@ -17,9 +17,14 @@ import warnings
 
 from cryptography.exceptions import InvalidTag
 
-from .paths import closed_write_info, regular_file, snapshot_time_ns, unchanged_read
+from .paths import closed_write_info, regular_file, unchanged_read
 from . import corporate_bundle, db, file_vault, gui, personal, workspace_records as records
-from .workspace_records import WorkspaceTransferError
+from .workspace_guard import (
+    WorkspaceTransferError, _LOCK_FILES, _PORTABLE_FILES, _is_reparse_point, _real_directory,
+    _stat_stamp, _stopped_source_guard, _try_lock_existing as _try_lock_existing,
+    _check_wal_and_sidecars as _check_wal_and_sidecars, _snapshot_directory_state as _snapshot_directory_state,
+    _PENDING_TEMP_NAMES as _PENDING_TEMP_NAMES, _PENDING_TEMP_PREFIXES as _PENDING_TEMP_PREFIXES,
+)
 
 
 MAGIC = b'PWBWORKSPACE\x01'
@@ -30,8 +35,6 @@ OVERHEAD = HEADER_LEN + NONCE_LEN + TAG_LEN
 MIN_CONTAINER_BYTES = OVERHEAD + 8 + 2
 MAX_CONTAINER_BYTES = OVERHEAD + 8 + records.MAX_MANIFEST_BYTES + records.MAX_VAULT_BYTES
 
-_LOCK_FILES = ('schedule-runtime.lock', 'gui-instance.lock', 'workbench.lock', 'gui-settings.lock', 'desktop-instance.lock')
-_PORTABLE_FILES = ('gui-settings.json', 'denylist.txt', gui.VIEWS_FILE, db.DB_FILENAME, file_vault.FILENAME)
 _RESERVED_OUTPUT_NAMES = frozenset({
     *_LOCK_FILES, 'desktop-control.sock',
     'gui-settings.json',
@@ -41,33 +44,12 @@ _RESERVED_OUTPUT_NAMES = frozenset({
     file_vault.FILENAME.casefold(),
     personal.PRIVATE_DB.casefold(),
 })
-_PENDING_TEMP_NAMES = frozenset({
-    'gui-settings.json.tmp',
-    'gui-views.json.tmp',
-    'denylist.txt.tmp',
-    'proxies.sqlite3.tmp',
-    'personal.pwv.tmp',
-    'gui-annotations.json.tmp',
-})
-_PENDING_TEMP_PREFIXES = ('.pwb-', '.tmp')
 _VAULT_ERRORS = {
     'terminal_required': 'Use a terminal with hidden input for the personal vault check.',
     'unsupported_platform': 'The personal vault check requires macOS, Linux or Windows.',
     'vault_missing': 'This transfer contains no personal vault.',
     'vault_check_failed': 'Could not open and verify the personal vault. Keep the original and the archive.',
 }
-
-
-def _is_reparse_point(info: os.stat_result) -> bool:
-    return bool(getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0))
-
-
-def _real_directory(info: os.stat_result) -> bool:
-    return stat.S_ISDIR(info.st_mode) and not _is_reparse_point(info)
-
-
-def _stat_stamp(info: os.stat_result) -> tuple:
-    return (info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, snapshot_time_ns(info))
 
 
 def _local_path(value, *, missing_code: str = 'invalid_path') -> Path:
@@ -135,133 +117,6 @@ def _read_regular_file(path: Path, limit: int) -> tuple[bytes, os.stat_result]:
         raise
     except OSError:
         raise WorkspaceTransferError('io_error') from None
-
-
-def _try_lock_existing(path: Path, stack: ExitStack, *, read_only: bool = False) -> None:
-    try:
-        before = path.lstat()
-    except FileNotFoundError:
-        return
-    except OSError:
-        raise WorkspaceTransferError('io_error') from None
-    if stat.S_ISLNK(before.st_mode) or _is_reparse_point(before) or not stat.S_ISREG(before.st_mode):
-        raise WorkspaceTransferError('unsafe_path')
-    if before.st_nlink != 1:
-        raise WorkspaceTransferError('hardlink_refused')
-    if path.name == 'desktop-instance.lock' and before.st_size > 0:
-        raise WorkspaceTransferError('instance_running')
-
-    if os.name == 'nt':
-        import msvcrt
-        try:
-            handle = open(path, 'rb' if read_only else 'r+b')
-        except OSError:
-            raise WorkspaceTransferError('instance_running') from None
-        stack.enter_context(handle)
-        offset = 0x7FFFFFFF if path.name == 'desktop-instance.lock' else 0
-        try:
-            handle.seek(offset)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError:
-            raise WorkspaceTransferError('instance_running') from None
-
-        def _unlock_win():
-            with suppress(OSError):
-                handle.seek(offset)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-
-        stack.callback(_unlock_win)
-    else:
-        import fcntl
-        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-        try:
-            fd = os.open(path, flags)
-        except OSError:
-            raise WorkspaceTransferError('io_error') from None
-        handle = os.fdopen(fd, 'rb')
-        stack.enter_context(handle)
-        if not os.path.samestat(before, os.fstat(handle.fileno())):
-            raise WorkspaceTransferError('source_changed')
-        try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            raise WorkspaceTransferError('instance_running') from None
-
-        def _unlock_posix():
-            with suppress(OSError):
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-
-        stack.callback(_unlock_posix)
-
-
-def _check_wal_and_sidecars(source_dir: Path) -> None:
-    for filename in (db.DB_FILENAME, personal.PRIVATE_DB):
-        for suffix in ('-wal', '-shm', '-journal'):
-            path = source_dir / (filename + suffix)
-            if os.path.lexists(path):
-                info = path.lstat()
-                if not stat.S_ISREG(info.st_mode) or _is_reparse_point(info):
-                    raise WorkspaceTransferError('unsafe_path')
-                if info.st_nlink != 1:
-                    raise WorkspaceTransferError('hardlink_refused')
-                raise WorkspaceTransferError('pending_wal_changes')
-
-
-def _snapshot_directory_state(source_dir: Path) -> tuple[os.stat_result, dict[str, tuple], list[tuple[str, bool]]]:
-    dir_info = source_dir.lstat()
-    if not _real_directory(dir_info):
-        raise WorkspaceTransferError('unsafe_path')
-    stamps: dict[str, tuple] = {}
-    entries: list[tuple[str, bool]] = []
-    with os.scandir(source_dir) as scan:
-        for entry in scan:
-            if len(entries) >= 2048:
-                raise WorkspaceTransferError('too_large')
-            name = entry.name
-            if (name in _PENDING_TEMP_NAMES or name.startswith(_PENDING_TEMP_PREFIXES)
-                    or name.endswith('.tmp')):
-                raise WorkspaceTransferError('pending_changes')
-            if name == 'desktop-control.sock':
-                raise WorkspaceTransferError('instance_running')
-            info = os.lstat(entry.path)
-            if stat.S_ISLNK(info.st_mode) or _is_reparse_point(info):
-                if name in _PORTABLE_FILES or name in _LOCK_FILES or name.startswith(db.DB_FILENAME + '-'):
-                    raise WorkspaceTransferError('unsafe_path')
-            is_dir = stat.S_ISDIR(info.st_mode)
-            entries.append((name, is_dir))
-            if (name in _PORTABLE_FILES or name in _LOCK_FILES
-                    or name in (db.DB_FILENAME + '-wal', db.DB_FILENAME + '-shm', db.DB_FILENAME + '-journal')):
-                stamps[name] = _stat_stamp(info)
-    return dir_info, stamps, sorted(entries)
-
-
-@contextmanager
-def _stopped_source_guard(source_dir: Path, *, read_only: bool = False):
-    """Ensure the source workspace is stopped, free of pending WAL/temp writes, and stable."""
-    if not os.path.lexists(source_dir):
-        raise WorkspaceTransferError('source_missing')
-    info = source_dir.lstat()
-    if stat.S_ISLNK(info.st_mode) or _is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
-        raise WorkspaceTransferError('unsafe_path')
-
-    with ExitStack() as stack:
-        # For verification, include lock acquisition in the guarded interval.
-        # A newly created lock must not become an unchecked part of the baseline.
-        baseline = _snapshot_directory_state(source_dir) if read_only else None
-        for name in _LOCK_FILES:
-            _try_lock_existing(source_dir / name, stack, read_only=read_only)
-        _check_wal_and_sidecars(source_dir)
-        before_dir, before_stamps, before_entries = baseline or _snapshot_directory_state(source_dir)
-
-        def recheck():
-            _check_wal_and_sidecars(source_dir)
-            after_dir, after_stamps, after_entries = _snapshot_directory_state(source_dir)
-            if (_stat_stamp(before_dir) != _stat_stamp(after_dir)
-                    or before_entries != after_entries or before_stamps != after_stamps):
-                raise WorkspaceTransferError('source_changed')
-        if read_only:
-            recheck()
-        yield before_entries, recheck
 
 
 def _validate_passphrase(password: str) -> str:
