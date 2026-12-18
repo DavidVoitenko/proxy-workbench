@@ -112,6 +112,7 @@ UI_ASSETS = {
                     'result-rows',
                     'scan-monitor',
                     'scan-presets',
+                    'service-catalog',
                     'bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'desktop-updates', 'glossary',

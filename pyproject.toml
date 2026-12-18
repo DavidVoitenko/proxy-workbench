@@ -72,6 +72,7 @@ proxy_workbench = [
   "ui/result-rows.js",
   "ui/scan-monitor.js",
   "ui/scan-presets.js",
+  "ui/service-catalog.js",
   "ui/index.html", "ui/style.css",
   "ui/asset-review.js", "ui/allowlist-from-usage.js", "ui/attempt-report.js", "ui/network-trust.js",
   "ui/collection-find.js", "ui/desktop-batch.js", "ui/scrapoxy-import.js", "ui/archive-panel.js",
