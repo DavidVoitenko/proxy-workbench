@@ -459,8 +459,11 @@ class Exports:
                     try:
                         snapshot = exportsvc.load_snapshot(self.directory, generation=generation,
                                                            verify=True, include_samples=False)
-                        records = snapshot.rows
+                        # Keep just one private list. Replacing an entry below
+                        # can then release the original row immediately.
+                        records = list(snapshot.rows)
                         status = snapshot.status.as_dict()
+                        del snapshot
                     except exportsvc.ExportError as exc:
                         return self._refuse(key, exc.code)
                     except (OSError, ValueError, TypeError, RecursionError):
@@ -502,7 +505,13 @@ class Exports:
         """Rebuild on a different generation or clock rollback, otherwise visit due rows only."""
         old = self._cached
         rebuild = old is None or now < old.since
-        rows = list(records) if records is not None else self.rows.copy()
+        if records is not None:
+            # The public projection drops network and access identity.
+            # Record eligibility while the original rows are still available.
+            candidates = api_stability.candidates(records, dict(self.status, reader_state=self.reader_state))
+            rows = records
+        else:
+            rows = self.rows.copy()
         if not rebuild:
             indices = []
             while self._deadlines and self._deadlines[0][0] <= now:
@@ -577,9 +586,7 @@ class Exports:
             status.update(reader_state=self.reader_state, reader_detail=self.detail, available=len(fresh))
         current = _ExportView(tuple(rows), fresh, status, now, until)
         if records is not None:
-            # Public rows omit network and credential identity. Keep only a
-            # byte of eligibility per position, never the private fields.
-            current.stability_candidates = api_stability.candidates(records, status)
+            current.stability_candidates = candidates
         elif old is not None:
             current.stability_candidates = old.stability_candidates
         if shrinking and fresh:
