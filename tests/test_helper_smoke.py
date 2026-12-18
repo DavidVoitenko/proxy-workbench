@@ -1,4 +1,5 @@
 """A separate Rust consumer checks the Python wire format over an inherited Unix socket."""
+import json
 import os
 from pathlib import Path
 import platform
@@ -11,7 +12,7 @@ import tempfile
 import unittest
 
 from tests.offline_guard import offline_network
-from tests.test_vpn_helper import cargo
+from tests.test_vpn_helper import CRATE
 
 
 # Test-only observer. No peer override, listener or privileged command.
@@ -44,15 +45,24 @@ class HelperSmokeTests(unittest.TestCase):
         with offline_network(), tempfile.TemporaryDirectory(dir='/tmp') as tmp:
             root = Path(tmp)
             target = root / 'target'
-            built = cargo('build', home=root / 'home', target=target)
-            self.assertEqual(built.returncode, 0, built.stdout)
-            lib = target / 'debug'
-            observer = root / 'observer'
-            subprocess.run(
-                ['rustc', '--edition=2021', '--extern', f'vpn_helper={lib / "libvpn_helper.rlib"}',
-                 '-L', f'dependency={lib / "deps"}', '-o', observer, '-'],
-                input=OBSERVER, text=True, cwd=root, check=True, timeout=60,
+            # Let Cargo locate both library crates. Their hashed output
+            # directories depend on the Cargo version and the build layout.
+            crate = root / 'helper'
+            shutil.copytree(CRATE, crate, ignore=shutil.ignore_patterns('target', '.git'))
+            (crate / 'examples' / 'observer.rs').write_text(OBSERVER, encoding='utf-8')
+            built = subprocess.run(
+                ['cargo', 'build', '--offline', '--locked', '--example', 'observer',
+                 '--message-format=json'],
+                cwd=crate, env=dict(os.environ, CARGO_HOME=root / 'home', CARGO_TARGET_DIR=target,
+                                    CARGO_NET_OFFLINE='true'),
+                capture_output=True, text=True, timeout=180,
             )
+            self.assertEqual(built.returncode, 0, built.stderr + built.stdout)
+            artifacts = (json.loads(line) for line in built.stdout.splitlines())
+            observer, = (Path(item['executable']) for item in artifacts
+                         if item.get('reason') == 'compiler-artifact' and item.get('executable')
+                         and item['target']['name'] == 'observer' and 'example' in item['target']['kind'])
+            self.assertTrue(observer.resolve(strict=True).is_relative_to(target.resolve(strict=True)))
 
             uid = os.geteuid()
             for expected_uid, token, verdict in (
