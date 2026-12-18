@@ -2600,6 +2600,15 @@ class ApiV1:
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
+            if route.operation == 'collections.matches':
+                # A private ranking may have waited for another request. A
+                # rotated secret or reduced scope must not receive those rows.
+                latest, _ = self._authenticate(request, route)
+                if latest.key_id != principal.key_id or latest.kind != 'api_key':
+                    raise ApiError('E_AUTH_INVALID', status=401)
+                require_scope(latest, 'collection', params['id'])
+                for permission in ('collections.read', 'read.results', 'read.results.detail'):
+                    require_permission(latest, permission, self.clock())
             if type(result) is ProgressRead:
                 # A miss still needs its read inside both concurrency limits.
                 return self._response(route, request, result, principal, extra_headers, query)

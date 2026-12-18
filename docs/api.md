@@ -170,6 +170,23 @@ poll. It can return a full `200` even for identical items, for example after
 another write or a restart. It skips conditional reuse for future-dated
 observations, a local denylist file, or a country filter using a GeoIP file.
 
+#### Concurrent latency searches
+
+When several requests with the same API key and filters arrive together,
+`sort=latency` can share one in-progress ranking for a search limit of
+at least 400 candidates. Each request still uses a rate-limit slot and
+its own deadline. It checks the current measurement lifetime, profile,
+network and local policy before returning rows. A changed selection or
+an uncertain version forces a new read. The ordinary conditional GET path
+remains separate. No address list stays in the sharing table after the
+ranking finishes.
+
+Each reader receives its own response. Its `as_of` reflects when that reader
+validated the data. Two concurrent 200 responses can carry the same weak
+ETag. The endpoint checks the caller's credentials again before delivery.
+If the key has expired, been revoked or lost access, discard the response
+and check the key permissions before trying again.
+
 ### Find matches in an approved private collection
 
 Use the helper shown above and set `COLLECTION_ID`, `PROFILE_ID` and

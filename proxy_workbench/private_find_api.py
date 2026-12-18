@@ -1,7 +1,9 @@
 """Private collection search through the existing authenticated job API."""
 from __future__ import annotations
 
+from concurrent.futures import Future
 from contextlib import closing
+from dataclasses import replace
 import hashlib
 import json
 import re
@@ -204,6 +206,7 @@ class _MatchPoll:
             return False
         start = time.monotonic()
         now = self.service.clock()
+        self.checked_at = now
         self.recheck_at = start + (until - now - min_valid_seconds)
         return at <= now and now + min_valid_seconds < until
 
@@ -251,6 +254,65 @@ def cached(service, call):
         raise apiv1.field_error(field, 'invalid private search filters') from None
     if cap < args.want:
         raise apiv1.field_error('max_items', 'must be at least want')
+
+    def read(request, previous=None):
+        answer = _read_saved(service, request, args, cap, minimum, maximum, sort, previous)
+        authorize()
+        return answer
+
+    # A conditional request already has a cheap validation path. Only
+    # coalesce simultaneous expensive, unconditional reads for one caller.
+    if type(call) is not apiv1._MatchCall or call.offered or sort != 'latency' or cap < 400:
+        return read(call)
+    return _parallel_read(service, call, read)
+
+
+def _parallel_read(service, call, read):
+    """Temporarily share a selection only while its first reader is still running."""
+    p = call.principal
+    key = apiv1.digest_of((call.params, call.query, p.key_id, p.kind, p.collections, p.pools,
+                            sorted(p.permissions), p.expires_at, p.revoked_at, p.rotation_grace_until))
+    started = time.monotonic()
+    end = started + (call.deadline_s or 15)
+    with service._lock:
+        pending = service._pending_matches.get(key)
+        owner = pending is None
+        if owner:
+            service._pending_matches[key] = pending = Future()
+    if owner:
+        shared = None
+        try:
+            response = read(call)
+            if type(response) is apiv1.MatchRead and not response.not_modified:
+                shared = response
+            return response
+        finally:
+            # Do not retain private addresses after the in-flight read, or
+            # distribute exceptions from one caller to another.
+            with service._lock:
+                del service._pending_matches[key]
+            pending.set_result(shared)
+
+    try:
+        previous = pending.result(timeout=max(0, end - time.monotonic()))
+    except TimeoutError:
+        raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503) from None
+    remaining = end - time.monotonic()
+    if remaining <= 0:
+        raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+    # Wait outside the DB transaction. Give this request a fresh connection
+    # and its own authorization, profile, policy, network and expiry check.
+    # The ordinary validator rereads on a commit or an uncacheable snapshot.
+    request = replace(call, offered=previous.tag if previous is not None else '', deadline_s=remaining)
+    result = read(request, previous)
+    elapsed = time.monotonic() - started
+    if elapsed >= (call.deadline_s or 15):
+        raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+    result['elapsed_s'] = round(elapsed, 3)
+    return result
+
+
+def _read_saved(service, call, args, cap, minimum, maximum, sort, previous):
     poll = _MatchPoll(service, call) if type(call) is apiv1._MatchCall else None
     conn = service.connection()
     if conn is None:
@@ -271,5 +333,9 @@ def cached(service, call):
         raise apiv1.field_error('profile_revision', 'saved profile or measurements unavailable') from None
     except (OSError, sqlite3.Error, engine.WorkbenchError):
         raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503) from None
-    authorize()
+    if previous is not None and result is None:
+        # A successful internal validation still needs a complete 200 response.
+        # Give this caller the time of its own check and detached records.
+        return apiv1.MatchRead(dict(previous, as_of=poll.checked_at,
+                                    items=[dict(row) for row in previous['items']]), previous.tag)
     return poll.response(result) if poll is not None else result

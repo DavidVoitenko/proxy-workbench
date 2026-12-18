@@ -1806,6 +1806,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         self.started = self.clock()
         self._private_find_plans = {}
         self._match_tags = {}
+        self._pending_matches = {}
         self._progress_version = api_job_reads.ProgressVersion()
         self._reuse_stream_reader = False
         self._idle_stream_reader = None
