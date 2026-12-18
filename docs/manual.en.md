@@ -460,6 +460,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** Before installing a [signed regional update](region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
 
+**After 3.2.0, from source.** For an active sing-box subscription on a supported ARM64 system, [install the approved core privately](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop). Select **Review installed sing-box**, check the release and consent to testing the entire profile offline before pinning.
+
 **After 3.2.0, from source.** For [active subscriptions](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline), select the unpacked core for each device or use `vpn-compat --client-file GRANT_ID FILE`. Workbench identifies known builds by SHA-256 without running them. An unknown file needs independent review.
 
 **After 3.2.0, from source.** For [device bundle checks](device-bundle.md#compare-selected-bundles-in-desktop), choose the unpacked executable first. **Release identified by SHA-256** fills the program, version and digest for a known release. Verify the platform and enter the approved minimum. For an unknown file use independently confirmed values. The client file stays in the browser.

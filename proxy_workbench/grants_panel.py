@@ -6,12 +6,15 @@ from dataclasses import dataclass, replace
 import hashlib
 import hmac
 import os
+import platform
 import re
 import secrets
+import stat
 import sys
 import time
 
 from . import device_bundle_check, grant_hours, vpn_distribution, vpn_grants, vpn_subscription
+from .sing_box_pins import SING, SING_VERSION
 from .vpn_exits import VpnError
 
 
@@ -152,13 +155,51 @@ def _pin_supported():
     return sys.platform in ('darwin', 'linux') and os.getuid() == os.geteuid() != 0
 
 
+def _sing_target():
+    try:
+        target = vpn_distribution._target()
+    except VpnError:
+        return None
+    # The published darwin-arm64 executable requires macOS 26 (LC_BUILD_VERSION).
+    if target == 'darwin-arm64':
+        major = platform.mac_ver()[0].partition('.')[0]
+        if not major.isdecimal() or int(major) < 26:
+            return None
+    return target if target in SING else None
+
+
+def _pin_installation(data, kind):
+    if kind == 'clash':
+        return vpn_distribution.resolve_pinned(data)
+    if kind != 'sing-box':
+        raise VpnError('invalid_kind')
+    target = _sing_target()
+    if not target:
+        raise VpnError('check_unavailable')
+    pin = SING[target]
+    # The standalone validator shares the private directory, never Mihomo's
+    # active.json. Do not create a directory, download or search PATH.
+    with vpn_distribution._errors():
+        binary = vpn_distribution._root(data) / 'sing-box'
+        with vpn_distribution._read(binary) as (stream, info):
+            if info.st_size != pin.size or stat.S_IMODE(info.st_mode) != 0o500:
+                raise VpnError('binary_mismatch')
+            vpn_distribution._verify(stream, pin.size, pin.sha256, 'binary_mismatch')
+    return binary, pin.sha256, 'v' + SING_VERSION
+
+
 def _refresh_row(served, expiry, report):
     settings = served.refresh
     result, stamp = served.last_result or (None, None)
+    target = _sing_target() if served.kind == 'sing-box' else None
+    can_pin = ((served.kind == 'clash' or target is not None) and _pin_supported()
+               and not served.direct_options() and not served.region_updates)
     return dict(id=served.grant_id, kind=served.kind, expires_at=int(expiry),
                 credentials=served.credentials, restricted=served.policy_digest is not None,
                 country_routed=served.country_plan is not None, pinned=served.binding is not None,
-                can_pin=served.kind == 'clash' and _pin_supported() and not served.direct_options(),
+                can_pin=can_pin,
+                sing_release=dict(version=SING_VERSION, target=target, sha256=SING[target].sha256)
+                if target and can_pin else None,
                 members=[key[0][-10:] for key in served.identities], last_members=list(served.last_members),
                 positions=list(settings.positions), limit=settings.limit,
                 hours=settings.hours, revision=settings.revision, client=served.client_summary(),
@@ -215,13 +256,14 @@ def _pin(preview, payload):
                     or key not in owner._https_only):
                 raise VpnError('not_active')
             served = next((item for item in owner._served.values() if item.grant_id == key), None)
-            if not served or served.kind != 'clash' or served.direct_options():
+            if (not served or served.kind not in device_bundle_check.PROGRAMS
+                    or served.direct_options() or served.region_updates):
                 raise VpnError('invalid_kind')
             if served.refresh.revision != payload['revision']:
                 raise VpnError('plan_changed')
             share.settings.context()
             if review is not None:
-                if vpn_distribution.resolve_pinned(desk.path.parent) != review.installation:
+                if _pin_installation(desk.path.parent, served.kind) != review.installation:
                     raise VpnError('plan_changed')
                 if (review.delivery != delivery or not 0 <= preview._now() - review.wall < _TTL
                         or not 0 <= time.monotonic() - review.mono < _TTL):
@@ -239,7 +281,7 @@ def _pin(preview, payload):
             installation, minimum = review.installation, review.minimum
         else:
             owner._pin_review = None
-            installation = vpn_distribution.resolve_pinned(desk.path.parent)
+            installation = _pin_installation(desk.path.parent, served.kind)
             minimum = served.client_summary()['minimum']
         binary, digest, tag = installation
         pin = device_bundle_check.Pin(str(binary), digest)
