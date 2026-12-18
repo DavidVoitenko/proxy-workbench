@@ -94,11 +94,26 @@
       Object.keys(expected).every(key => Object.hasOwn(value, key) && matches(value[key], expected[key]));
   }
 
+  function projectReceipt(value) {
+    const hex = key => typeof key === 'string' && key.length === 64 && /^[a-f0-9]+$/.test(key);
+    const {v, number, stamp, tag} = value;
+    if (v !== 1 || !Number.isSafeInteger(number) || number < 1 || !hex(stamp) || !hex(tag) ||
+        !matches(value, {v, number, stamp, tag})) throw new Error();
+    return {v, number, stamp, tag};
+  }
+
+  async function digestHistory({receipt, ...report}) {
+    const bytes = new TextEncoder().encode(JSON.stringify(report));
+    const hash = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('');
+  }
+
   function parseHistory(source) {
     const input = JSON.parse(source);
     if (!['confirmed', 'partial', 'expired', 'revoked'].includes(input.state) ||
         !Array.isArray(input.ports) || !validPorts(input.ports.map(row => row.port))) throw new Error();
     const report = buildHistory(input, input.state, input.ports);
+    if (Object.hasOwn(input, 'receipt')) report.receipt = projectReceipt(input.receipt);
     const final = report.attempts.at(-1)?.results;
     if (report.state === 'confirmed' || report.state === 'partial') {
       if (!final || (report.state === 'confirmed') !== final.every(key => key === 'confirmed')) throw new Error();
@@ -114,14 +129,22 @@
     return report;
   }
 
-  function compareHistory(files) {
+  function compareHistory(files, latest) {
     const ports = files[0].ports.map(({port}) => ({
       port, confirmed:0, no_return:0, no_request:0, lost:0, restored:0
     }));
     const summary = {format:'https-check-comparison-v1', order:'user_supplied', same_device_verified:false,
       family:files.find(file => file.started)?.family ?? null, started:0, reports:0, missing:0, ports, sessions:[]};
-    let previous = null;
+    if (files[0].receipt) {
+      summary.format = 'https-check-comparison-v2';
+      summary.order = 'receipt_issuance';
+      summary.latest_at_verification = latest;
+      summary.same_server_verified = true;
+    }
+    let previous = null, number = null;
     for (const file of files) {
+      const gap = file.receipt && number !== null ? file.receipt.number - number - 1 : 0;
+      if (gap) previous = null;
       summary.started += file.started;
       summary.reports += file.reports;
       summary.missing += file.missing;
@@ -138,7 +161,13 @@
         attempts.push({rtt_ms, results, changes});
         previous = results;
       }
-      summary.sessions.push({state:file.state, family:file.family, attempts});
+      const session = {state:file.state, family:file.family, attempts};
+      if (file.receipt) {
+        number = file.receipt.number;
+        session.receipt_number = number;
+        session.skipped_receipts = gap;
+      }
+      summary.sessions.push(session);
       if (['expired', 'revoked'].includes(file.state) || file.family === null) previous = null;
     }
     return summary;
@@ -166,20 +195,36 @@
 
     const files = [];
     const limit = 12;
-    let generation = 0;
+    let generation = 0, latest = null;
+    async function verify(batch, ticket) {
+      const receipts = await Promise.all(batch.map(async file =>
+        ({...file.receipt, digest:await digestHistory(file)})));
+      if (ticket !== generation || !active()) throw new Error();
+      const result = await post({action:'reach-verify', receipts});
+      if (ticket !== generation || !active()) throw new Error();
+      if (result?.verdict === 'verified' && Number.isSafeInteger(result.latest) &&
+          receipts.every(row => row.number <= result.latest)) {
+        latest = result.latest;
+        return;
+      }
+      const reason = {changed:'changedReceipt', stale:'staleReceipt', different:'differentReceipt', reverse:'reverse'};
+      throw new Error(Object.hasOwn(reason, result?.verdict) ? reason[result.verdict] : 'unknownReceipt');
+    }
     const active = () => panel.open && panel.isConnected && !document.hidden;
     function reset() {
       generation++;
       files.length = 0;
+      latest = null;
       picker.value = status.textContent = '';
       picker.disabled = false;
       save.disabled = true;
       output.replaceChildren();
     }
     function render() {
-      const summary = compareHistory(files);
+      const summary = compareHistory(files, latest);
       const family = summary.family ? 'IPv' + summary.family : label('unknownFamily');
       status.textContent = files.length + '/' + limit + ' · ' + family + ' · ' + label('counts', summary);
+      status.textContent += ' · ' + (latest ? label('verifiedReceipt', {latest}) : label('unverified'));
       output.replaceChildren();
       for (const {port, confirmed, no_return, no_request, lost, restored} of summary.ports) {
         output.append(node('p', '', 'HTTPS ' + port + ' · ' +
@@ -187,7 +232,11 @@
           ' · ' + label('transitions', {lost, restored})));
       }
       summary.sessions.forEach(({state, attempts}, index) => {
-        output.append(node('h4', '', '#' + (index + 1) + ' · ' + label(state) + ' · ' + label('counts', files[index])));
+        const {receipt_number, skipped_receipts} = summary.sessions[index];
+        const number = receipt_number ?? index + 1;
+        output.append(node('h4', '', '#' + number + ' · ' + label(state) + ' · ' + label('counts', files[index])));
+        if (receipt_number && receipt_number < latest) output.append(node('p', '', label('older')));
+        if (skipped_receipts) output.append(node('strong', '', label('gap', {count:skipped_receipts})));
         const list = node('ol');
         let prior = summary.sessions[index - 1]?.attempts.at(-1)?.results;
         attempts.forEach(({rtt_ms, results, changes}) => {
@@ -222,7 +271,20 @@
         if (ticket !== generation) return;
         if (!active()) return reset();
         const next = parseHistory(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
-        if (files.some(item => matches(item, next))) {
+        if (files.length && !!files[0].receipt !== !!next.receipt) {
+          error = 'mixed';
+          throw new Error();
+        }
+        const duplicate = files.some(item => matches(item, next));
+        if (next.receipt) {
+          error = 'unknownReceipt';
+          await verify(duplicate ? files : [...files, next], ticket);
+          if (!duplicate && files.length && next.receipt.number <= files.at(-1).receipt.number) {
+            error = 'reverse';
+            throw new Error();
+          }
+        }
+        if (duplicate) {
           render();
           status.textContent += ' · ' + uiLabel('personal.duplicate');
           return;
@@ -236,16 +298,33 @@
         }
         files.push(next);
         render();
-      } catch {
+      } catch (failure) {
         if (ticket !== generation) return;
         reset();
-        if (active()) status.textContent = label(error);
+        if (active()) status.textContent = label(receiptError(failure, error));
       }
     });
-    save.addEventListener('click', () => {
+    function receiptError(failure, fallback) {
+      return ['changedReceipt','staleReceipt','differentReceipt','reverse'].includes(failure?.message) ?
+        failure.message : fallback;
+    }
+    save.addEventListener('click', async () => {
       if (save.disabled || !files.length || !active()) return;
+      if (files[0].receipt) {
+        const ticket = ++generation;
+        picker.disabled = save.disabled = true;
+        try {
+          await verify(files, ticket);
+          render();
+        } catch (failure) {
+          if (ticket !== generation) return;
+          reset();
+          if (active()) status.textContent = label(receiptError(failure, 'unknownReceipt'));
+          return;
+        }
+      }
       try {
-        downloadJSON(compareHistory(files), 'https-comparison.json');
+        downloadJSON(compareHistory(files, latest), 'https-comparison.json');
       } catch {
         status.textContent = label('saveFailed');
       }
@@ -281,6 +360,7 @@
     const history = node('section', 'hint');
     history.id = 'reach-history';
     const save = button('export', saveHistory);
+    const saveReceipt = button('saveReceipt', issueReceipt);
     const refresh = button('refresh', () => update('status'));
     const revoke = button('revoke', () => update('revoke'));
     const copy = button('copy', copyLink);
@@ -289,7 +369,7 @@
     controls.append(issue, variants, refresh, revoke, copy, feedback);
     panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, controls, history);
 
-    let report = null;
+    let report = null, reportId = null;
     let configured = [], entries = [], previous = [], checking = false;
     let phase = 'idle', id = null, link = null, until = 0, interval = null;
     let poll, expiry, writing = false, reading = false, sequence = 0, missed = 0;
@@ -305,7 +385,7 @@
       id = interval = null;
       until = 0;
       missed = 0;
-      report = null;
+      report = reportId = null;
       entries = [];
       previous = [];
       checking = false;
@@ -333,7 +413,31 @@
       }
       if (phase !== 'pending') {
         save.disabled = writing || reading;
-        history.append(node('p', '', label('savedHint')), save);
+        saveReceipt.disabled = save.disabled || !reportId;
+        history.append(node('p', '', label('savedHint')), save, saveReceipt);
+      }
+    }
+    async function issueReceipt() {
+      if (!report || !reportId || phase === 'pending' || !open() || writing || reading ||
+          !window.confirm(label('receiptConsent'))) return;
+      const ticket = ++sequence;
+      writing = true;
+      feedback.textContent = '';
+      render();
+      try {
+        const digest = await digestHistory(report);
+        if (!open() || ticket !== sequence) return;
+        const result = await post({action:'reach-receipt', id:reportId, digest, confirm:true});
+        if (!open() || ticket !== sequence) return;
+        const receipt = projectReceipt(result.receipt);
+        downloadJSON({...report, receipt}, 'https-checks.json');
+      } catch {
+        if (ticket === sequence && open()) feedback.textContent = label('saveFailed');
+      } finally {
+        if (ticket === sequence) {
+          writing = false;
+          render();
+        }
       }
     }
     function saveHistory() {
@@ -437,6 +541,7 @@
       const cancelled = result.state === 'idle' && result.interrupted && pendingPorts;
       if (result.state !== 'pending' || id !== result.id) clear();
       report = result.session ? sessionReport(result, rows) : null;
+      reportId = report ? result.id : null;
       entries = cancelled ? pendingPorts.map(port => ({port, state:'revoked'})) : rows;
       previous = prior ?? [];
       phase = cancelled ? 'interrupted' : result.state;

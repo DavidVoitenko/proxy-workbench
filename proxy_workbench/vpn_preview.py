@@ -562,6 +562,9 @@ class Preview:
             return self.share.pictures(body)
         if body == {'action':'inventory'}:
             return vpn_distribution.inventory(self.desk.path.parent)
+        if action in ('reach-receipt', 'reach-verify'):
+            from . import vpn_reach_receipts
+            return vpn_reach_receipts.action(self, body)
         if body == {'action':'reach-status'}:
             result = self.share.check_status()
             if result['state'] == 'idle' and self.delivery.state()['reason'] in ('network', 'sleep', 'wake'):

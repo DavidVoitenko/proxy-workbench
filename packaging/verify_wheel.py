@@ -93,7 +93,7 @@ def verify(path):
                        'vpn_nodes', 'node_port', 'node_port_panel', 'ssh_port_saved', 'vpn_admission',
                        'vpn_windows_service', 'ipv6_pair_echo', 'mcp_browser_use', 'mcp_browser_use_client',
                        'vpn_linux_resume', 'mcp_playwright_stdio', 'scrapoxy_group', 'target_health_dns',
-                       'corporate_pac_kerberos', 'corporate_pac_sspi', 'portable_transfer', 'vpn_macos_control', 'vpn_macos_status_panel',
+                       'corporate_pac_kerberos', 'corporate_pac_sspi', 'portable_transfer', 'vpn_macos_control', 'vpn_macos_status_panel', 'vpn_reach_receipts',
                        'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
                        'system_proxy_gnome', 'personal_udp', 'owner_fetch_pause', 'personal_schedule_recovery',
                        'personal_schedule_saved', 'local_failures',

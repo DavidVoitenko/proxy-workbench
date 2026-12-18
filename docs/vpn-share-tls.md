@@ -208,36 +208,56 @@ while waiting for the report.
 #### Compare saved HTTPS checks
 
 After a restart, open **Sources → VPN setup → Compare saved HTTPS checks**.
-This section works even when HTTPS sharing is off. You need the original
-`https-checks.json` files from **Save check history (JSON)**.
+This section works even when HTTPS sharing is off. Choose how to save each
+finished, expired or cancelled check **before** creating the next link.
 
-1. Choose **Add check history** once per file, oldest first. You can add
-   up to 12 UTF-8 files of up to 8 KiB each. The numbers beside each
-   history follow your order. File names and modification dates play no part.
-2. Check the attempted rounds and port totals. For example, a confirmed
-   reply followed by **Request received. Reply unconfirmed.** counts as
-   one lost confirmation. A confirmed reply on the next attempt counts
-   as one restoration. A change between two unconfirmed outcomes counts
-   as neither. An attempt without a report gives no verdict for any port.
-   It breaks the comparison, as does an unused or revoked link.
-3. Select **Save comparison (JSON)** to download `https-comparison.json`.
-   It contains the ordered sessions, measurements, changes and port totals.
-   Keep the originals for future comparisons. This summary cannot be added
-   as another check. **Clear inputs and results** or closing the section
-   clears the working list. Downloaded files remain.
+- **Save check history (JSON)** keeps the original format. These files
+  stay in the browser. Origin and order are unverified. Desktop counts
+  identical histories only once, regardless of file name.
+- **Save with local receipt (JSON)** asks for confirmation. Desktop checks
+  the displayed report against its own current session. It adds a receipt
+  number and HMAC-SHA-256 verification data to `https-checks.json`.
+  Downloading it again gives the same receipt. An imported file cannot
+  be issued a receipt. A receipt can document an unused link or a missing
+  report without confirming any port.
 
-Use histories from the same server and phone. Workbench cannot verify
-their origin, the device or the order. The files have no timestamps or
-signatures. Desktop counts identical histories only once, even if saved
-under different names. It checks the attempt order, outcomes and counts,
-and requires the same ports in the same order and a matching IP family
-for started sessions. An unused link has no IP family. An invalid or
-incompatible file clears the list so no comparison can skip it silently.
+1. Choose **Add check history** once per file, oldest first. Add up to
+   12 UTF-8 files of up to 8 KiB each. Compare files with receipts and
+   plain files in separate lists. Port numbers and order must match.
+   Started sessions must have matching IP families.
+2. With receipts, check the latest number and any gaps. Desktop verifies
+   the order of **receipt issuance**. Checks saved without receipts are
+   outside this sequence. A failed download can leave a gap. A duplicate
+   receipt counts once. Two separately issued receipts count twice even
+   if the results match. Reversed order, an incompatible file, an unknown
+   issuer or a failed integrity check clears the list.
+3. Review the attempts and port totals. A confirmed reply followed by
+   **Request received. Reply unconfirmed.** counts as one lost confirmation.
+   A confirmed reply on the next attempt counts as one restoration.
+   A change between two unconfirmed outcomes counts as neither. An attempt
+   without a report gives no verdict for any port. Missing reports, unused
+   or revoked links and gaps between receipts interrupt the comparison.
+4. **Save comparison (JSON)** checks receipts again and downloads
+   `https-comparison.json`. The summary includes the order, measurements,
+   changes and port totals. It cannot be added as another check. Keep the
+   originals. **Clear inputs and results** or closing the section clears
+   the working list. Downloaded files remain.
 
-All file handling stays in the browser. Comparison sends no requests,
-grants no access and never selects or changes an address. A lost
-confirmation alone cannot identify a blocked port or the cause of a
-connection problem.
+The browser sends only receipts and checksums of the validated report
+fields to the local Desktop for verification. The private
+`vpn-reach/history.sqlite3` in the data folder holds a random verification
+secret, a counter and keyed server fingerprints for the last 64 receipts.
+It stores no reports, addresses, tokens, links or device identifiers.
+Use the same owner and data folder. Sharing can be off. When enabled, the
+configured HTTPS origin must match. Older receipts outside the window
+cannot be compared. A missing or unreadable local record, another owner
+or an unrecognizable receipt leaves the origin unverified. Protect the
+local record. Anyone who controls it can replace or roll back the evidence.
+
+Use the same phone for a meaningful comparison. A receipt cannot prove
+the phone’s identity, the time of a check, the physical server behind an
+address or current connectivity. Comparison never contacts the checked
+ports, grants access or changes routes or settings.
 
 #### Repeat a check after an interruption
 
@@ -394,6 +414,52 @@ IPv4** выберите **2** или **3**, затем нажмите **Пров
 В файле нет адресов, ссылок, идентификаторов, меток телефонов и секретов.
 Создание новой ссылки, смена сети, блокировка хранилища или закрытие
 Workbench очищают историю. Скачанные файлы остаются на компьютере.
+
+#### Сравнение сохранённых проверок HTTPS
+
+До создания следующей ссылки выберите способ сохранения. Кнопка
+**Сохранить историю проверок (JSON)** даёт файл прежнего формата. Для проверки
+происхождения нажмите **Сохранить с локальной квитанцией (JSON)**
+и подтвердите запись. Desktop сверит результат с текущей проверкой
+и добавит в `https-checks.json` номер и данные проверки HMAC-SHA-256.
+Повторная выгрузка даёт ту же квитанцию. Выдать её для загруженного
+файла нельзя. Квитанция об отмене, истечении срока или отсутствии
+отчёта сама по себе не подтверждает доступность порта.
+
+1. После перезапуска откройте **Источники → Настройка VPN → Сравнить
+   сохранённые проверки HTTPS**. Раздачу по HTTPS можно оставить
+   выключенной. Добавляйте файлы UTF-8 по одному, от старых к новым,
+   до 12 файлов по 8 КиБ. Порты и их порядок должны совпадать, для
+   начатых проверок должно совпадать семейство IP.
+2. Файлы без квитанций сравнивайте отдельно. Они обрабатываются
+   в браузере, порядок задаёте вы, происхождение не проверяется.
+   Одинаковые результаты учитываются один раз.
+3. Для файлов с квитанциями сверьте номера с последним выданным.
+   Это **порядок выдачи квитанций**. Проверки без квитанций в него
+   не входят. При сбое скачивания возможен пропуск. Копии одной
+   квитанции учитываются один раз, разные квитанции с одинаковыми
+   результатами учитываются отдельно. При обратном порядке, несовместимости,
+   неизвестном источнике или изменении отчёта список очищается.
+4. Потеря и восстановление подтверждения считаются только между
+   соседними результатами. Пропущенная квитанция, отсутствие отчёта,
+   неиспользованная или отозванная ссылка прерывают сравнение.
+   **Сохранить сравнение (JSON)** повторно сверяет квитанции и скачивает
+   `https-comparison.json`. Сохраните исходники для следующей сверки.
+
+Для сверки браузер передаёт локальному Desktop только квитанции и
+контрольные суммы полей отчёта. В закрытой базе `vpn-reach/history.sqlite3`
+в папке данных остаются случайный секрет, счётчик и защищённые отпечатки
+сервера для последних 64 квитанций. В ней нет отчётов, адресов, токенов,
+ссылок и идентификаторов устройств. Нужны тот же владелец и та же папка
+данных. При включённой раздаче должен совпадать и адрес сервера HTTPS
+с основным портом. Более старые квитанции сравнить нельзя. Потеря базы
+лишает возможности проверить источник. Тот, кто может менять базу,
+может подменить её или восстановить прежнюю версию.
+
+Используйте один телефон. Квитанция не удостоверяет устройство, время,
+физический сервер за адресом или текущую доступность. Сравнение не
+обращается к проверенным портам, не выдаёт доступ и не меняет настройки
+или маршруты.
 
 #### Сравнение двух ссылок
 

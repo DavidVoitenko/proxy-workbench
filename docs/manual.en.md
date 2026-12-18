@@ -1025,6 +1025,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 
 **After 3.2.0, from source.** Use [saved group measurements](group-metrics.md#working-address-stability) to identify losses and recoveries. For a [traffic forecast](provider-invoice.md#forecast-a-shared-balance-from-csv-readings) enter the shared balance at the last reading and the reset time. Missing intervals can prevent a forecast.
 
+**After 3.2.0, from source.** Select **Save with local receipt (JSON)** to [verify the order of HTTPS reports later](vpn-share-tls.md#compare-saved-https-checks). Use the same owner and data folder after restart. The receipt confirms issuance order, without identifying the phone.
+
 **After 3.2.0, from source.** In **Sources → VPN setup**, [compare saved HTTPS checks](vpn-share-tls.md#compare-saved-https-checks). Supply up to twelve JSON files from oldest to newest. The comparison uses your order and cannot identify the device.
 
 **After 3.2.0, from source.** If the Windows service stops after exhausting its retries, [check the service code](vpn-windows-service.md#restart-after-an-unexpected-service-exit) and correct the cause before confirming a restart. Keep the network guard enabled. Check both IPv4 and IPv6 routes afterward. A [system proxy rollback](platform-tray.md#system-proxy-indicator-on-all-three-platforms) can restore gateway controls in the tray after the original settings are back.
