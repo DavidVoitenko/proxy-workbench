@@ -132,7 +132,7 @@ def _address_key(source, row):
     return _digest([source, str(getattr(ip, 'ipv4_mapped', None) or ip)])
 
 
-def _snapshot(conn, p, now):
+def _snapshot(conn, p, now, *, storage='system'):
     account = provider_sync._account(conn, p['source'])
     _require(account and not account['failure'] and not provider_sync._awaiting_review(conn, account),
              'account_unavailable')
@@ -144,7 +144,7 @@ def _snapshot(conn, p, now):
     for row in personal._records(conn, access_ids=tuple(selected)):
         key = row['id']
         _require(selected[key] == row['revision'] == row['access_revision']
-                 and personal._public(row, 'system')['status'] not in
+                 and personal._public(row, storage)['status'] not in
                  ('delete_pending', 'unavailable', 'expired'), 'revision_conflict')
         addresses[key] = _address_key(p['source'], row)
         stamp.append((links.get(key), tuple(row)))
@@ -288,10 +288,10 @@ def _decisions(conn, p, prior, now):
     return current, submitted
 
 
-def _plan(conn, p, now):
+def _plan(conn, p, now, *, storage='system'):
     today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
     _require(p['period_start'] <= today < p['period_end'], 'outside_period')
-    keys, samples, snapshot = _snapshot(conn, p, now)
+    keys, samples, snapshot = _snapshot(conn, p, now, storage=storage)
     controls, disputed = _control_times(p, samples)
     prior = {keys[key] for key in p['already_submitted']}
     decisions, submitted = _decisions(conn, p, prior, now)
@@ -327,7 +327,11 @@ def _plan(conn, p, now):
     if hours:
         report['proposal_hours'] = hours
         report['proposals'] = [row['item'] for row in candidates[:planned]]
-    report['revision'] = _digest([p, snapshot, current, report])
+    if storage == 'file':
+        # A copy is evidence only. Never issue a revision for a decision or provider operation.
+        report.update(schema='provider-replacement-file-review/1', storage='file')
+    else:
+        report['revision'] = _digest([p, snapshot, current, report])
     return report, keys, prior, samples
 
 
@@ -775,6 +779,60 @@ def _record(conn, p, report, keys, prior, samples, now, record, item, revision):
         _remember(conn, p, p['static'][item - 1], revision, row, samples)
 
 
+def _copy_index(blob):
+    """Authenticate the PWV envelope, skipping the entire credential frame."""
+    import getpass
+    import warnings
+    from cryptography.exceptions import InvalidTag
+    from . import file_vault
+
+    end = len(file_vault.MAGIC) + file_vault.SALT
+    start = end + file_vault.NONCE
+    _require(blob.startswith(file_vault.MAGIC) and len(blob) > start + 16 + 8, 'invalid_storage')
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', getpass.GetPassWarning)
+            password = getpass.getpass('Workbench file vault passphrase: ')
+    except (getpass.GetPassWarning, EOFError, OSError, KeyboardInterrupt):
+        raise _Refused('vault_password') from None
+    _require(12 <= len(password) <= 1024 and password.strip(), 'vault_password')
+    try:
+        cipher = file_vault._cipher(password, blob[len(file_vault.MAGIC):end])
+        data = cipher.decrypt(blob[end:start], blob[start:], blob[:end])
+    except (InvalidTag, ValueError):
+        raise _Refused('vault_unauthorized') from None
+    size = int.from_bytes(data[:8], 'big')
+    _require(0 < size < len(data) - 8, 'invalid_storage')
+    return data[8 + size:]
+
+
+def _file_review(path, policy):
+    from . import file_vault
+    _require(file_vault.supported(), 'vault_unsupported')
+    from . import workspace_transfer as transfer
+
+    try:
+        p = _policy(transfer._local_path(policy))
+        path = transfer._local_path(path)
+        blob, before = transfer._read_regular_file(path, file_vault.MAX_SIZE)
+    except transfer.WorkspaceTransferError:
+        raise _Refused('invalid_storage') from None
+    with closing(sqlite3.connect(':memory:')) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.deserialize(_copy_index(blob))
+        conn.execute('PRAGMA trusted_schema=OFF')
+        conn.execute('PRAGMA temp_store=MEMORY')
+        conn.execute('PRAGMA query_only=ON')
+        _require(conn.execute('PRAGMA application_id').fetchone()[0] == personal.APP_ID
+                 and conn.execute('PRAGMA user_version').fetchone()[0] == 1
+                 and conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+                 and conn.execute('PRAGMA foreign_key_check').fetchone() is None, 'invalid_storage')
+        now = time.time()
+        report, _, _, _ = _plan(conn, p, now, storage='file')
+    _require(transfer._stat_stamp(path.lstat()) == transfer._stat_stamp(before), 'vault_changed')
+    return dict(report, generated_at=now, dry_run=True)
+
+
 def _run(data, p, *, record=None, item=None, revision=None, follow_up=False, desktop_view=False):
     with _index(data, write=bool(record)) as conn:
         now = time.time()
@@ -876,7 +934,12 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser():
     parser = _Parser(prog='python -m proxy_workbench provider-replacement', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--data', action='append', type=Path, required=True, help='existing personal data directory')
+    storage = parser.add_mutually_exclusive_group(required=True)
+    storage.add_argument('--data', action='append', type=Path, help='existing system-store data directory')
+    storage.add_argument('--file-copy', action='append', type=Path, metavar='FILE',
+                         help='review a local encrypted .pwv copy with --policy --confirm-owner --dry-run only')
+    parser.add_argument('--confirm-owner', action='append_const', const=True,
+                        help='authorize opening your own --file-copy in memory for this review')
     parser.add_argument('--policy', action='append', type=Path, help='private JSON policy, except for history or reconciliation')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--list-periods', action='store_true', help='list periods with locally recorded requests')
@@ -917,7 +980,8 @@ def _parser():
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id',
+        for name in ('data', 'file_copy', 'confirm_owner', 'policy', 'record', 'item', 'revision',
+                     'webshare_preview', 'plan_id',
                      'webshare_prepare', 'webshare_submit', 'webshare_status', 'webshare_queue', 'confirm_zero_cost',
                      'webshare_status_batch', 'webshare_recover', 'webshare_recover_preview',
                      'archive', 'reconcile', 'confirm_replacement'):
@@ -945,7 +1009,11 @@ def main(argv=None):
         standalone = (history_mode or args.reconcile or args.webshare_status or args.webshare_recover
                       or args.webshare_status_batch is not None)
         _require(bool(standalone) == (args.policy is None), 'invalid_arguments')
-        if args.reconcile:
+        _require(bool(args.confirm_owner) == (args.file_copy is not None), 'invalid_arguments')
+        if args.file_copy is not None:
+            _require(args.dry_run and not queued, 'invalid_arguments')
+            result = _file_review(args.file_copy, args.policy)
+        elif args.reconcile:
             result = _reconcile(args.data, _private_json(args.reconcile), args.revision)
         elif history_mode:
             if args.archive:
