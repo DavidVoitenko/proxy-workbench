@@ -130,12 +130,18 @@ def _later_delay(conn, job, since, until, *, snapshot=None):
     return until
 
 
-def _stored_run(conn, job):
+def stored_run_shape(job):
+    """Cheap filter for the Jobs list. The full queue and permissions are checked on open."""
     flags = job.scope.filters
     search = job.private_search or job.protected_cli_search
-    if (flags.get('no_sources') is not True or flags.get('reuse_fresh') is not search
-            or flags.get('check_as_collected') or flags.get('collect_budget') or flags.get('private_find')
-            or not search and jobs._digest_rows(job.kind, job.scope, ())[0] != job.input_digest):
+    return (job.kind == 'run' and flags.get('no_sources') is True and flags.get('reuse_fresh') is search
+            and not any(flags.get(k) for k in ('check_as_collected', 'collect_budget', 'private_find'))
+            and (search or jobs._digest_rows(job.kind, job.scope, ())[0] == job.input_digest))
+
+
+def _stored_run(conn, job):
+    search = job.private_search or job.protected_cli_search
+    if not stored_run_shape(job):
         raise RetryError('profile')
     saved = jobs.JobStore(conn).checkpoint(job.id, 'collection')
     state = saved and saved['state']

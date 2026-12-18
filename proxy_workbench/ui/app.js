@@ -26006,7 +26006,7 @@ function renderJobs(view) {
         ? ['check','scan','quick_test','recheck','pool_recheck','run'].includes(row.kind) &&
           ['succeeded','partial','failed','cancelled','timed_out'].includes(row.state)
         : !row.cli_owned && ['paused','partial','succeeded'].includes(row.state) &&
-          (['check','recheck'].includes(row.kind) || row.kind === 'run' && row.collection_id !== 'legacy-collected' &&
+          (['check','recheck'].includes(row.kind) || row.kind === 'run' && row.stored_run === true &&
             progress.total > 0 && progress.total <= 500);
       const byState = Object.entries(progress.by_state || {})
         .map(([key, value]) => `<span class="badge subtle">${esc(key)} ${fmt(value)}</span>`).join(' ');

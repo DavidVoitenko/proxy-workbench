@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import httpx
 
-from proxy_workbench import (apikeys, collection_find, db, desktop_updates, jobs, outage_retry,
+from proxy_workbench import (apikeys, collection_find, db, desktop_updates, gui, jobs, outage_retry,
                              target_health_history, version_notice)
 from tests import test_digest_desktop165 as desktop, test_health_digest164 as cli
 from tests import test_private_pause163 as search, test_stored_pause161 as stored
@@ -94,11 +94,17 @@ class PrivateRuns(cli._Digest):
             "UPDATE job SET profile_revision=2 WHERE id<>?"))
 
     def test_unprotected_run_types_and_429(self):
+        def listed(identifier):
+            page = gui.App.jobs_view(self.app, {'timeline':['recent']})
+            return next(row for row in page['jobs'] if row['id'] == identifier)
+
         key = self.sweep(protect=False, want=2)
         self.segment(lambda i, s: 200, 'partial')
+        self.assertNotIn('stored_run', listed(key))
         self.cli('--data', self.home, '--digest', '--job-id', key, error='history_unavailable')
         key = self.start(items=6, want=5)
         self.segment(lambda i, s: 429, 'partial')
+        self.assertTrue(listed(key)['stored_run'])
         report = self.digest(key)
         self.assertEqual((report['finding'], report['search']['reused'], report['queue']['pending']),
                          ('rate_limit', 2, 4))

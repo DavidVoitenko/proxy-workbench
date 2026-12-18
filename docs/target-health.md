@@ -13,6 +13,9 @@ recent check. For a paused private job you can first switch to **Paused
 only**. A finished private check also works without pause protection.
 For a private `run`, select the saved sweep or the specific search queue
 you want to understand. Each approved successor has its own row in Jobs.
+The button is hidden for collected files, searches with sources enabled
+and unsupported run settings. Opening the report checks the original
+membership, access, history and profile again.
 For a public job you can also open **Results → Local check failures**,
 select the job and choose **Explain HTTPS queue**. Filters on individual
 failures do not change the queue totals.

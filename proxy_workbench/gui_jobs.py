@@ -210,6 +210,15 @@ class JobsMixin:
                     self._add_schedule_progress(store, job, progress)
                 if job.cli_owned:
                     summary_row['cli_owned'] = True
+                elif (job.kind == 'run' and job.state in ('paused', 'succeeded', 'partial')
+                      and job.collection_id not in ('public-base', 'legacy-collected') and progress
+                      and 0 < progress.get('total', 0) <= 500):
+                    from . import outage_retry
+                    if (outage_retry.stored_run_shape(job)
+                            and not any(job.scope.filters.get(k) for k in
+                                        ('source_sample', 'local_inputs', 'require_robots'))
+                            and (job.private_search or not job.scope.filters.get('want'))):
+                        summary_row['stored_run'] = True
                 if timeline == ['']:
                     summary_row.update(idempotency_key=job.idempotency_key, scope=job.scope.to_json())
                 body['jobs'].append(summary_row)
