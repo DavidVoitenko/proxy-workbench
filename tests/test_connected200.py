@@ -97,7 +97,7 @@ class Family(unittest.TestCase):
                 click('Paired check history')
             picker = area.get_by_role('combobox', name='Compare IPv4 and IPv6')
             picker.select_option('4-6')
-            table = picker.locator('xpath=../following-sibling::div[1]//tbody')
+            table = picker.locator('xpath=../following-sibling::div[.//tbody][1]//tbody')
             expect(table.locator('tr:visible')).to_have_count(1)
             expect(table.locator('tr:visible td').first).to_have_text('2')
             picker.select_option('')

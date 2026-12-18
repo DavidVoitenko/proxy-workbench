@@ -11,7 +11,7 @@ import httpx
 
 from proxy_workbench import personal, provider_sync
 from tests import test_decodo196 as decodo, test_iproyal197 as local, test_provider_lists as lists
-from tests import test_proxyseller as seller, test_royal241 as royal
+from tests import test_oxy246 as oxy, test_proxyseller as seller, test_royal241 as royal
 from tests.test_provider_lists import cheap, page, row
 from tests.test_provider_restart171 import PHRASE
 
@@ -199,19 +199,21 @@ class ScheduledReads(unittest.TestCase):
         self.assertEqual(self.call('status', storage='file')['next_sync'], self.now + 3600)
         self.private((self.home / 'personal.pwv').read_bytes())
 
-    def test_all_five_remote_providers_meet_at_barrier_and_local_file_also_refreshes(self):
+    def test_all_remote_providers_meet_at_barrier_and_local_file_also_refreshes(self):
         local.export(self.home, local.A)
         forms = dict(proxycheap=dict(key=lists.KEY, secret=lists.SECRET), webshare=dict(key=lists.WEB),
                      proxyseller=dict(key=seller.KEY), decodo=decodo.FORM,
-                     iproyalresi=dict(key=royal.TOKEN, protocol='http'), iproyal=dict(protocol='http'))
+                     iproyalresi=dict(key=royal.TOKEN, protocol='http'), oxylabs=oxy.FORM, iproyal=dict(protocol='http'))
         bodies = {'api.proxy-cheap.com': [cheap(1)], 'proxy.webshare.io': page(row(1)),
                   'proxy-seller.com': seller.account(seller.record(1)),
-                  'api.decodo.com': [decodo.USER], 'resi-api.iproyal.com': royal.page(royal.row(1))}
+                  'api.oxylabs.io': oxy.index(), 'api.decodo.com': [decodo.USER], 'resi-api.iproyal.com': royal.page(royal.row(1))}
         barrier = None
 
         def reply(request):
             host = request.url.host
             self.requests.append(host)
+            if request.url.path == oxy.PATHS[1]:
+                return httpx.Response(200, json=[oxy.row()])
             if request.url.path == '/v2/endpoints/random':
                 return httpx.Response(200, json=[decodo.GATE])
             if barrier:
@@ -228,7 +230,7 @@ class ScheduledReads(unittest.TestCase):
         self.tick()
         self.finish()
         self.assertFalse(barrier.broken)
-        self.assertCountEqual(self.requests, [*bodies, 'api.decodo.com'])
+        self.assertCountEqual(self.requests, [*bodies, 'api.decodo.com', 'api.oxylabs.io'])
         accounts = self.desk.handle('provider-calendar', {})['items']
         self.assertCountEqual([item['source'] for item in accounts if item['last_sync'] == self.now], forms)
         self.assertEqual(len(self.records()), len(forms))

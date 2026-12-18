@@ -563,8 +563,12 @@ class PersonalDesk:
         store = self._store(body.get('storage'))
         entries = self.ticket[2]
         lines = self.scrapoxy_lines
-        created = {}
         self._forget()
+        result = self._add_entries(store, entries, meta, lines)
+        return dict(self.listing(), **result)
+
+    def _add_entries(self, store, entries, meta, lines=()):
+        created = {}
         conn = store.conn
         store = vaults.AccessStore(conn, store.vault, commit=False)
         added = skipped = 0
@@ -597,7 +601,7 @@ class PersonalDesk:
                 except vaults.SecretError:
                     continue
             raise
-        result = dict(self.listing(), added=added, skipped=skipped)
+        result = dict(added=added, skipped=skipped)
         if lines:
             result['_scrapoxy_created'] = created
         return result
@@ -1864,6 +1868,9 @@ class PersonalDesk:
             return self.listing()
         if action == 'import':
             return self.add(body)
+        if action in ('telegram-read', 'telegram-import'):
+            from . import telegram_receive
+            return telegram_receive.desktop(self, action, body)
         if action in ('telegram-preview', 'telegram-export'):
             from . import telegram_profile
             return telegram_profile.desktop(self, action, body)

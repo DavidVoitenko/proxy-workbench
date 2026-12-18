@@ -512,7 +512,8 @@ blocks future downloads but cannot erase a configuration already imported.
    the link. A failed or repeated check disables copying, opening and
    the optional Mihomo download until verification succeeds.
 3. For a matching profile, tap **Open in Clash** on Android or Linux,
-   or **Open in sing-box** on Android or iOS. Check the app named in the
+   **Open in sing-box** on Android or iOS, or [**Open in Hiddify** on Android](hiddify-android.md)
+   for Base64 links with **Hiddify · Android** selected. Check the app named in the
    device prompt before accepting. If the client requests confirmation,
    review the remote profile before importing it.
 
@@ -559,7 +560,9 @@ separately confirmed Mihomo file has its own check before saving.
 The page uses the [Clash Meta for Android import scheme](https://github.com/MetaCubeX/ClashMetaForAndroid/blob/main/README.md)
 for Clash YAML and the [sing-box remote profile scheme](https://sing-box.sagernet.org/en/docs/clients/general/)
 for sing-box JSON. A failed check disables handoff. A different selected
-client, an unsupported platform, proxy links and Base64 lists stay manual.
+client, an unsupported platform and plain proxy links stay manual. For
+Base64 lists, only an explicit **Hiddify · Android** choice on Android enables
+the [Hiddify import link](https://hiddify.com/app/URL-Scheme/).
 If the browser blocks the handoff, use **Copy subscription URL** only with a
 trusted client that accepts this format.
 

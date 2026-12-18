@@ -2016,15 +2016,19 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
 
     # -- results -----------------------------------------------------------
 
+    @staticmethod
+    def _result_stream(status, stability):
+        stream = f'generation:{status.get("generation") or "none"}'
+        return stream if stability is None else stream + ':stable:' + stability
+
     def _result_page(self, call, rows, status, *, now, limit=None, epoch=None, stability=None):
         limit = min(int(limit or call.query.get('limit') or 100), 1000)
         # The cursor is the only way a caller can ask for the next page; the
         # page used to be read from an ``offset`` no route declares, so
         # following ``next_cursor`` returned the first page again forever.
         offset = self._offset(call)
-        stream_id = f'generation:{status.get("generation") or "none"}'
-        if stability is not None:
-            stream_id += ':stable:' + stability
+        stream_id = self._result_stream(status, stability)
+        if stability is not None and epoch is not None:
             epoch = (epoch, stability)
         page = self.page(rows, stream_id, offset, limit)
         with_age = call.query.get('include_age') is not False
@@ -2343,17 +2347,22 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
             return _AgeBound(rows, checked, cutoff, (column, bound))
         return _AgeBound(rows, checked, cutoff)
 
-    def _op_results_list(self, call):
+    def _result_candidates(self, call):
+        """Apply history to the entire visible order before paging, truncation or sampling."""
         rows, view, now = self._selected_rows(call)
         stability = None
         if call.query.get('stable_only'):
             rows, stability = api_stability.select(
                 self, view, rows, now, _scope_values(call.principal, 'collections'),
                 _scope_values(call.principal, 'pools'))
+        return rows, view, now, stability
+
+    def _op_results_list(self, call):
+        rows, view, now, stability = self._result_candidates(call)
         return self._result_page(call, rows, view.status, now=now, epoch=view.page_epoch, stability=stability)
 
     def _op_results_random(self, call):
-        rows, view, now = self._selected_rows(call)
+        rows, view, now, stability = self._result_candidates(call)
         status = view.status
         # The route declares ``count`` (default 1); ``limit`` is not even a
         # parameter of this route, so reading it always gave one row.
@@ -2362,13 +2371,13 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
             rows = list(rows)
         picked = random.sample(rows, min(len(rows), count)) if rows else []
         return {'items': [_copy_result(row, now) for row in picked],
-                'stream_id': f'generation:{status.get("generation") or "none"}',
+                'stream_id': self._result_stream(status, stability),
                 'next_seq': None, 'generation': status.get('generation')}
 
     def _op_results_top(self, call):
-        rows, view, now = self._selected_rows(call)
+        rows, view, now, stability = self._result_candidates(call)
         count = min(int(call.query.get('count') or 10), apiv1.MAX_PAGE_LIMIT)
-        return self._result_page(call, rows[:count], view.status, now=now, limit=count)
+        return self._result_page(call, rows[:count], view.status, now=now, limit=count, stability=stability)
 
     def _find_row(self, wanted, *, snapshot=None):
         """The published row a path segment names, or ``None``.

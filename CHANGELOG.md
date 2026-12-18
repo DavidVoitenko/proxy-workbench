@@ -25,6 +25,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Read due provider lists in parallel. Compare two cumulative traffic readings for each personal login. Reuse the latest ProxyBroker results by address.
 - Resume named node checks in Desktop. Review the original exits of a device subscription and see when their oldest check expires.
 - Read a CSV header from a local client. Preserve Mac architecture coverage across cask upgrades. Allow a reviewed Linux modem port to pause briefly and resume only on the original connection.
+- Parse large line-oriented HTTP feeds in linear time and roll back failed database writes. Stream stable selections through the top and random endpoints. Share verified work across overlapping searches.
+- Import an owner-selected Oxylabs Enterprise list and recover your own Telegram exports locally. Check which service and proxy pairs still lack results after an outage.
+- Review recovery before restoring system proxy settings and restart an interrupted Windows service without disabling the network guard.
+- Add an Android handoff for Hiddify and verify manual updates in Hiddify and FlClash.
 
 ## [3.2.0b7] Preview
 

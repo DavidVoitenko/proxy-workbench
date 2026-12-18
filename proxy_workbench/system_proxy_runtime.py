@@ -61,7 +61,8 @@ def _code(exc):
             'gateway_unavailable', 'gateway_changed', 'settings_changed', 'scope_changed',
             'unsupported_settings', 'read_failed', 'write_failed', 'restore_unverified',
             'invalid_recovery_journal', 'journal_write_failed', 'unsafe_storage',
-            'journal_cleanup_failed', 'route_already_present', 'recovery_pending', 'watch_failed'):
+            'journal_cleanup_failed', 'route_already_present', 'recovery_pending', 'watch_failed',
+            'stale_review'):
         return str(exc)
     return 'switch_failed'
 
@@ -120,13 +121,49 @@ class Manager:
             self._review = (token, time.monotonic() + 30, choice)
             return self.status() | dict(port=choice.port, personal=choice.personal, review=token)
 
-    def _launch(self, choice):
+    def _inspect(self):
+        with self._lock:
+            self._ready(recovery=True)
+            if self.switch.adapter not in (sp.MacOS, sp.Windows):
+                raise sp.ProxyError('unavailable')
+            self._review = None
+            self._generation += 1
+            generation = self._generation
+        # Native reads may wait for publication. Do not block stop, close or
+        # status, and discard the result if a newer request overtakes us.
+        try:
+            check_storage(self.switch.directory)
+            plan = self.switch.inspect_recovery()
+            code = ''
+        except RuntimeError:
+            code = 'session_busy'
+        except sp.ProxyError as exc:
+            code = _code(exc)
+        with self._lock:
+            self._ready(recovery=True)
+            if generation != self._generation:
+                raise sp.ProxyError('stale_review')
+            self._code = code
+            if code:
+                return dict(plan='blocked', code=code)
+            token = secrets.token_urlsafe(24)
+            self._review = (token, time.monotonic() + 30, plan)
+            return dict(plan=plan.action, port=plan.port, review=token)
+
+    def _consume(self, token, *, recovery):
+        review, self._review = self._review, None
+        if (review is None or not token.isascii() or not secrets.compare_digest(review[0], token)
+                or time.monotonic() >= review[1] or isinstance(review[2], sp.RecoveryPlan) != recovery):
+            raise sp.ProxyError('stale_review')
+        return review[2]
+
+    def _launch(self, choice, *, reviewed=None):
         self._review = None
         self._generation += 1
         self._stop = threading.Event()
         self._state, self._code = ('starting' if choice else 'stopping'), ''
         self._choice = choice
-        self._thread = threading.Thread(target=self._work, args=(choice,), name='system-proxy', daemon=True)
+        self._thread = threading.Thread(target=self._work, args=(choice, reviewed), name='system-proxy', daemon=True)
         try:
             self._thread.start()
         except RuntimeError:
@@ -139,12 +176,12 @@ class Manager:
             if not self._stop.is_set():
                 self._state = 'active'
 
-    def _work(self, choice):
+    def _work(self, choice, reviewed):
         code = ''
         try:
             check_storage(self.switch.directory)
             if choice is None:
-                self.switch.recover(confirmed=True)
+                self.switch.recover(confirmed=True, reviewed=reviewed)
             elif not self._stop.is_set():
                 self.switch.run(choice.port, probe=choice.probe, confirmed=True,
                                 stop=self._stop, allow_public=not choice.personal, on_active=self._active,
@@ -181,6 +218,8 @@ class Manager:
             return self.status()
         if payload == {'action': 'stop'}:
             return self.stop()
+        if payload == {'action': 'inspect'}:
+            return self._inspect()
         public = payload.get('allow_public')
         if action == 'prepare' and set(payload) == {'action', 'allow_public'} and type(public) is bool:
             return self._prepare(public)
@@ -190,13 +229,15 @@ class Manager:
             if action == 'recover' and set(payload) == {'action', 'confirm'}:
                 self._ready(recovery=True)
                 return self._launch(None)
+            if (action == 'recover' and set(payload) == {'action', 'confirm', 'review'}
+                    and type(payload['review']) is str):
+                self._ready(recovery=True)
+                return self._launch(None, reviewed=self._consume(payload['review'], recovery=True))
             if (action != 'start' or set(payload) != {'action', 'confirm', 'review', 'allow_public'}
                     or type(public) is not bool or type(payload['review']) is not str):
                 raise ValueError
             self._ready()
-            review, self._review = self._review, None
-            if (review is None or not payload['review'].isascii()
-                    or not secrets.compare_digest(review[0], payload['review'])
-                    or time.monotonic() >= review[1] or review[2].personal == public):
+            choice = self._consume(payload['review'], recovery=False)
+            if choice.personal == public:
                 raise sp.ProxyError('stale_review')
-            return self._launch(review[2])
+            return self._launch(choice)

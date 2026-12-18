@@ -577,6 +577,46 @@
     block.append(list);
     return block;
   }
+  function recheckPlan(plan) {
+    const block = node('details', 'advanced-accordion',
+      node('summary', '', batchLabel('planTitle', {count:fmt(plan.checks)})),
+      node('p', '', batchLabel('plan_' + plan.recovery)),
+      node('p', 'hint', batchLabel('planScope')));
+    block.dataset.recheckPlan = plan.recovery;
+    block.open = plan.checks > 0;
+    const positions = items => {
+      const ranges = [];
+      for (let i = 0; i < items.length; i++) {
+        const start = items[i];
+        while (items[i + 1] === items[i] + 1) i++;
+        ranges.push(start === items[i] ? fmt(start) : fmt(start) + '–' + fmt(items[i]));
+      }
+      return ranges.join(', ');
+    };
+    const appendGroups = (groups, earlier) => {
+      const list = node('ul', '');
+      for (const group of groups) {
+        const row = node('li', '');
+        if (earlier) {
+          const cause = {internet_connection:'plan_network', dns_failure:'plan_dns', target:'plan_target'};
+          row.append(node('strong', '', batchLabel('planSource', {job:fmt(group.job), recent:fmt(group.recent)})),
+            ' · ', batchLabel(cause[group.reason]));
+        } else {
+          row.append(node('strong', '', diagnosisReason(group.reason)));
+        }
+        row.append(node('div', '', batchLabel('planPositions', {
+          items:positions(group.items), services:numbers(group.targets.map(index => index + 1))})));
+        list.append(row);
+      }
+      block.append(list);
+    };
+    if (plan.checks) appendGroups(plan.recheck, true);
+    block.append(node('h4', '', batchLabel('planSelected')));
+    appendGroups(plan.selected, false);
+    if (plan.omitted_items)
+      block.append(node('p', '', batchLabel('planOmitted', {count:fmt(plan.omitted_items)})));
+    return block;
+  }
   function batchSummary(report, recovery, offer) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
@@ -607,6 +647,7 @@
       summary.prepend(section);
     }
     if (report.follow_up?.items) summary.append(followUpSection(report.follow_up));
+    if (report.recheck_plan) summary.append(recheckPlan(report.recheck_plan));
     const https = httpsSummary(report.https_comparison);
     if (https) summary.append(https);
     for (const row of report.https_comparisons || []) {

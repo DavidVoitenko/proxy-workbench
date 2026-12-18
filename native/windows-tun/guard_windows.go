@@ -10,7 +10,6 @@ import (
 )
 
 const guardName = "Proxy Workbench personal tunnel"
-const guardTag = "ProxyWorkbenchTunnel/wfp/v1"
 
 func guardID(n byte) windows.GUID {
 	return windows.GUID{Data1: 0x9fe5f78b, Data2: 0x891c, Data3: 0x4384, Data4: [8]byte{0xad, 0x56, 0x8a, 0xe6, 0x54, 0x46, 0x5d, n}}
@@ -62,35 +61,52 @@ func openEngine(dynamic bool) (*wf.Session, error) {
 	return wf.New(&wf.Options{Name: guardName, Dynamic: dynamic, TransactionStartTimeout: 3 * time.Second})
 }
 
-func owned(s *wf.Session) (bool, error) {
+func owned(s *wf.Session) ([]byte, error) {
 	providers, err := s.Providers()
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	for _, p := range providers {
 		if p.ID != providerID {
 			continue
 		}
-		if !p.Persistent || p.Disabled || p.ServiceName != "" || string(p.Data) != guardTag || p.Name != guardName {
-			return false, refused
+		if !p.Persistent || p.Disabled || p.ServiceName != "" || !knownRegistration(p.Data) || p.Name != guardName {
+			return nil, refused
 		}
 		layers, err := s.Sublayers(providerID)
 		if err != nil || len(layers) != 1 {
-			return false, refused
+			return nil, refused
 		}
 		sl := layers[0]
 		if sl.ID != sublayerID || sl.Provider != providerID || !sl.Persistent || string(sl.ProviderData) != guardTag || sl.Name != guardName {
-			return false, refused
+			return nil, refused
 		}
-		return true, nil
+		return p.Data, nil
 	}
-	return false, nil
+	return nil, nil
+}
+
+// Verify continuity before even running the core's syntax check. Keep
+// DPAPI calls out of the write transaction and recheck the exact receipt
+// before making any changes.
+func prepareGuard(start guardStart) (guardPlan, error) {
+	s, err := openEngine(false)
+	if err != nil {
+		return guardPlan{}, err
+	}
+	defer s.Close()
+	previous, err := owned(s)
+	if err != nil {
+		return guardPlan{}, err
+	}
+	next, err := start.registration(previous, guardDPAPI)
+	return guardPlan{previous: previous, next: next}, err
 }
 
 // Read and replace in a single transaction, never toggle off and on.
 // If any object is missing, still in use, or cannot be recreated, abort.
 // Deleting the sublayer/provider fails if other filters still reference them.
-func setGuard(enable bool) error {
+func setGuard(plan guardPlan) error {
 	s, err := openEngine(false)
 	if err != nil {
 		return err
@@ -101,11 +117,14 @@ func setGuard(enable bool) error {
 		return err
 	}
 	defer tx.Abort()
-	exists, err := owned(s)
+	previous, err := owned(s)
 	if err != nil {
 		return err
 	}
-	if exists {
+	if !plan.accepts(previous) {
+		return refused
+	}
+	if previous != nil {
 		for _, r := range blocks() {
 			if err = s.DeleteRule(r.ID); err != nil {
 				return err
@@ -120,8 +139,8 @@ func setGuard(enable bool) error {
 			return err
 		}
 	}
-	if enable {
-		p := &wf.Provider{ID: providerID, Name: guardName, Persistent: true, Data: []byte(guardTag)}
+	if !plan.release {
+		p := &wf.Provider{ID: providerID, Name: guardName, Persistent: true, Data: plan.next}
 		if err = s.AddProvider(p); err != nil {
 			return err
 		}
@@ -138,7 +157,7 @@ func setGuard(enable bool) error {
 	return tx.Commit()
 }
 
-func releaseGuard() error { return setGuard(false) }
+func releaseGuard() error { return setGuard(guardPlan{release: true}) }
 
 func allowTunnel(target netip.AddrPort, app string, luid, external uint64) (func() error, error) {
 	rules, err := sessionRules(target, app, luid, external)

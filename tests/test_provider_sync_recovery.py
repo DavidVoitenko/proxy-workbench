@@ -20,8 +20,11 @@ HOST = '192.0.2.23'
 
 
 def adapter_token(source):
-    from proxy_workbench import provider_decodo, provider_iproyal_residential, provider_lists
+    from proxy_workbench import provider_decodo, provider_iproyal_residential, provider_lists, provider_oxylabs
 
+    if source == provider_oxylabs.SOURCE:
+        return provider_oxylabs.credentials('api_user', KEY, '210b05dd-4823-4131-9e56-fab87f793f07',
+                                             'proxy_user', PASSWORD)
     if source == 'proxycheap':
         return provider_lists.credentials(KEY, 'secret')
     if source == 'decodo':

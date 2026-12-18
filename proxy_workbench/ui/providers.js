@@ -18,7 +18,7 @@
     preview_expired: 'provider.theListChangedOrThePreview',
   };
   const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller', decodo:'Decodo',
-    iproyal:'IPRoyal Datacenter', iproyalresi:'IPRoyal Residential'};
+    iproyal:'IPRoyal Datacenter', iproyalresi:'IPRoyal Residential', oxylabs:'Oxylabs'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
   const validDeadline = at => Number.isFinite(at) && at > 0 && at <= 253402300799;
   function errorText(code, source, retryAt) {
@@ -27,8 +27,9 @@
       if (code === 'provider_format') return uiLabel('provider.iproyalFormat');
       if (code === 'provider_reduced') return uiLabel('provider.iproyalReview');
     }
+    if (source === 'oxylabs' && code === 'provider_key') return uiLabel('provider.oxyKey');
     if (source === 'iproyalresi' && code === 'provider_empty') return uiLabel('provider.iproyalResiEmpty');
-    if (code === 'provider_reduced' && ['proxyseller','decodo','iproyalresi'].includes(source)) {
+    if (code === 'provider_reduced' && ['proxyseller','decodo','iproyalresi','oxylabs'].includes(source)) {
       return uiLabel('provider.reviewChanges');
     }
     if (code === 'provider_rate' && validDeadline(retryAt)) {
@@ -104,7 +105,7 @@
   function reset() {
     turn++;
     discard();
-    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller · Decodo · IPRoyal Datacenter', () => open()),
+    root.replaceChildren(button([uiLabel('provider.providersWebshare'), ...Object.values(names).slice(1)].join(' · '), () => open()),
       button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
       button(uiLabel('allowance.title'), allowance), button(uiLabel('ledger.title'), ledger),
       button(uiLabel('invoice.title'), () => invoice()), button(uiLabel('invoice.counters'), () => invoice('session', '', true)),
@@ -1641,7 +1642,9 @@
     select.addEventListener('change', () => { storage = select.value; open(); });
     const residential = source === 'iproyalresi';
     const local = source === 'iproyal';
-    const guard = uiLabel(local ? 'provider.iproyalGuard' : 'provider.syncReplacesOrRemovesProviderManaged');
+    const oxy = source === 'oxylabs';
+    const guard = uiLabel(local ? 'provider.iproyalGuard' : oxy ? 'provider.oxyGuard' :
+      'provider.syncReplacesOrRemovesProviderManaged');
     const exportFile = protocol => 'private-imports/iproyal-' + protocol + '.txt';
     function counts(plan) {
       return (uiLabel('provider.new') + ' ') + plan.added + (' ' + uiLabel('provider.changed') + ' ') + plan.changed +
@@ -1789,7 +1792,9 @@
         }
         area.append(hint(guard), schedule, save, review, refreshButton,
           button(uiLabel('provider.disconnectAccount'), () => {
-            if (confirm(uiLabel(local ? 'provider.iproyalDisconnect' : 'provider.removeTheApiKeyAndKeep'))) run('disconnect', {confirm:true}, changed);
+            const message = local ? 'provider.iproyalDisconnect' : oxy ? 'provider.oxyDisconnect' :
+              'provider.removeTheApiKeyAndKeep';
+            if (confirm(uiLabel(message))) run('disconnect', {confirm:true}, changed);
           }));
         return;
       }
@@ -1806,14 +1811,29 @@
         input.spellcheck = false;
       }
       const title = el('label', local ? uiLabel('provider.iproyalProtocol') :
-        residential ? uiLabel('provider.iproyalResiKey') : providerText('provider.webshareApiKey', source));
+        residential ? uiLabel('provider.iproyalResiKey') : oxy ? uiLabel('provider.oxyUser') :
+          providerText('provider.webshareApiKey', source));
       title.append(input);
       const login = source === 'decodo' ? input.cloneNode() : null;
       const secret = (source === 'proxycheap' || login) ? input.cloneNode() : null;
       const notice = {proxycheap:'provider.cheapHint', proxyseller:'provider.sellerHint',
         decodo:'provider.decodoHint', iproyal:'provider.iproyalHint', iproyalresi:'provider.iproyalResiHint',
-        webshare:'provider.readTheDirectProxyListFrom'};
+        oxylabs:'provider.oxyHint', webshare:'provider.readTheDirectProxyListFrom'};
       area.append(hint(uiLabel(notice[source])), title);
+      const extraInputs = {};
+      if (oxy) {
+        // Leave room for overflow so a long paste cannot silently become a
+        // different valid UUID, login or password before server validation.
+        input.maxLength = 1025;
+        for (const [key, name] of [['api_password', 'oxyPassword'], ['list_uuid', 'oxyList'],
+          ['proxy_username', 'oxyProxyUser'], ['proxy_password', 'oxyProxyPassword']]) {
+          const field = input.cloneNode(), title = el('label', uiLabel('provider.' + name));
+          field.addEventListener('input', invalidate);
+          extraInputs[key] = field;
+          title.append(field);
+          area.append(title);
+        }
+      }
       const protocol = residential ? el('select') : null;
       if (protocol) {
         protocol.required = true;
@@ -1843,8 +1863,12 @@
       secret?.addEventListener('input', invalidate);
       area.append(button(uiLabel('provider.previewList'), () => {
           if (!input.reportValidity() || (protocol && !protocol.reportValidity()) || (login && !login.reportValidity()) ||
-              (secret && !secret.reportValidity())) return;
-          const fields = local ? {protocol:input.value} : {key:input.value.trim()};
+              (secret && !secret.reportValidity()) || Object.values(extraInputs).some(field => !field.reportValidity())) return;
+          const fields = local ? {protocol:input.value} : oxy ? {api_username:input.value} : {key:input.value.trim()};
+          for (const [key, field] of Object.entries(extraInputs)) {
+            fields[key] = field.value;
+            field.value = '';
+          }
           if (protocol) fields.protocol = protocol.value;
           if (login) {
             fields.username = login.value.trim();

@@ -1450,6 +1450,10 @@ def sort_fields():
             Field('include_stale', 'bool'))
 
 
+STABLE_ONLY = Field('stable_only', 'bool')
+STABILITY_GRANT = (('stable_only', 'read.results.detail'),)
+
+
 # These are per-job ceilings. An API caller may reduce the checker's
 # default concurrency and pacing without changing the server's own quotas.
 CHECK_LIMITS = (Field('max_per_host', 'int', minimum=1, maximum=20),
@@ -1827,9 +1831,9 @@ ROUTES = (
     # --- results ------------------------------------------------------------
     Route('GET', '/v1/results', 'results.list', 'read.results',
           'results of one scope with cursor pagination, filters and sort', paginated=True,
-          legacy_token=True, sensitive=(('stable_only', 'read.results.detail'),),
+          legacy_token=True, sensitive=STABILITY_GRANT,
           query=PAGE_QUERY + sort_fields() + (
-              Field('include_age', 'bool'), Field('stable_only', 'bool'),
+              Field('include_age', 'bool'), STABLE_ONLY,
               COLLECTION_FIELD, Field('profile_id', 'string', max_len=128),
               Field('profile_revision', 'int', minimum=1), Field('generation', 'string', max_len=128),
               Field('protocol', 'string', choices=canon_protocols(), default='all'),
@@ -1840,12 +1844,14 @@ ROUTES = (
                     choices=('any', 'transparent', 'anonymous', 'elite'), default='any'),
               Field('exclude_hosting', 'bool')), tags=('results',)),
     Route('GET', '/v1/results/random', 'results.random', 'read.results', 'random admissible results',
-          legacy_token=True, query=sort_fields() + (Field('count', 'int', minimum=1, maximum=100,
-                                                          default=1), COLLECTION_FIELD),
+          legacy_token=True, sensitive=STABILITY_GRANT,
+          query=sort_fields() + (Field('count', 'int', minimum=1, maximum=100, default=1),
+                                 COLLECTION_FIELD, STABLE_ONLY),
           tags=('results',)),
     Route('GET', '/v1/results/top', 'results.top', 'read.results', 'best results of one scope',
-          query=sort_fields() + (Field('count', 'int', minimum=1, maximum=MAX_PAGE_LIMIT,
-                                       default=10), COLLECTION_FIELD), tags=('results',)),
+          sensitive=STABILITY_GRANT,
+          query=sort_fields() + (Field('count', 'int', minimum=1, maximum=MAX_PAGE_LIMIT, default=10),
+                                 COLLECTION_FIELD, STABLE_ONLY), tags=('results',)),
     Route('GET', '/v1/results/selection', 'results.selection', 'read.results',
           'results of an explicit selection, bound to its own scope',
           query=sort_fields() + (Field('endpoint_ids', 'string', max_len=8192),
@@ -2661,7 +2667,7 @@ class ApiV1:
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
             if (route.operation in ('jobs.get', 'jobs.progress') and query.get('matches')
-                    or route.operation == 'results.list' and query.get('stable_only')):
+                    or query.get('stable_only')):
                 # Both a scan and a wait for another reader can outlive the
                 # grants checked at entry. Verify this request's secret again.
                 self._check_job_grants(request, route, principal)
@@ -2876,9 +2882,17 @@ class ApiV1:
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
-        if route.operation == 'results.list' and 'stable_only' in query:
-            if len(parse_qs(request.query, keep_blank_values=True)['stable_only']) != 1:
-                raise field_error('stable_only', 'supply at most once')
+        if 'stable_only' in query or 'count' in query:
+            values = parse_qs(request.query, keep_blank_values=True)
+            for name in ('stable_only', 'count'):
+                if len(values.get(name, ())) > 1:
+                    raise field_error(name, 'supply at most once')
+        if route.operation in ('results.top', 'results.random'):
+            if 'count' not in query:
+                default = next(f.default for f in route.query if f.name == 'count')
+                query['count'] = min(default, self.config.max_limit)
+            if not 1 <= query['count'] <= self.config.max_limit:
+                raise field_error('count', f'<= {self.config.max_limit}')
         if route.operation in ('jobs.get', 'jobs.progress'):
             selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job')
             values = parse_qs(request.query, keep_blank_values=True)

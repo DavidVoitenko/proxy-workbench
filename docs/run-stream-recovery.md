@@ -71,6 +71,29 @@
 В каждой версии было пять запусков с имитацией обмена и 28 проверками
 по фильтру HTTP. Время всего задания почти не изменилось.
 
+## Большой построчный HTTP-список
+
+При загрузке программа один раз ищет границы строк в каждом блоке ответа.
+Между блоками она сохраняет хвост незаконченной строки и уникальные адреса
+в порядке поступления. Объём памяти по-прежнему зависит от числа разных
+адресов. Проверки из этого списка ждут окончания чтения, пока адреса из
+уже сохранённых списков могут проверяться параллельно.
+
+При [проверке через API](../tests/test_source246.py) обрыв посреди строки
+оставил в коллекции только первый завершённый список. После паузы служба
+повторно запросила второй список и учла байты обеих попыток. Ошибка записи
+в последнюю таблицу SQLite откатывает всю текущую партию адресов.
+Завершённые партии и расход на чтение сохраняются.
+
+В локальном сравнении в первый HTTP-ответ одним блоком поместили 65 536
+строк с 4096 разными адресами и переводами строк LF. Второй список ждал
+начала проверок. За пять запусков каждой версии медиана времени от отправки
+задания до первого проверочного запроса снизилась с 2,61 до 0,25 секунды,
+до первого сохранённого результата — с 2,64 до 0,30 секунды. В отдельных
+замерах пик дополнительных выделений памяти Python при разборе этого
+блока снизился с 2,21 до 0,39 МБ. Обмен имитировался без сети. Эти цифры
+относятся к разбору HTTP-ответа. Команда CLI с `--input` читает файл напрямую.
+
 ## Что сохраняется
 
 - `collection`: стоимость сбора (`requests`, `bytes`, `added`),
@@ -362,7 +385,7 @@ CLI сверяет оставшиеся адреса со следующими �
 ## Проверка
 
 ```sh
-python -m unittest tests.test_flow244 tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
+python -m unittest tests.test_source246 tests.test_flow244 tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
 python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136

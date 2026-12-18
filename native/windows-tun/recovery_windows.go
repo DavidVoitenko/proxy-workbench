@@ -70,7 +70,8 @@ func recovery(args []string) int {
 		return 4
 	}
 	defer s.Close()
-	found, err := owned(s)
+	data, err := owned(s)
+	found := data != nil
 	if err != nil || (found && release) {
 		return 4
 	}

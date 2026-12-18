@@ -114,46 +114,17 @@ class _StubHttpGateway:
                     await self._write_response(writer, '200 OK', _SMALL_BODY)
             else:
                 await self._write_response(writer, '404 Not Found', b'', content_type='text/plain')
-        except (OSError, asyncio.CancelledError):
+        except OSError:
             pass
+        finally:
+            await lab._close((writer,))
 
     @asynccontextmanager
     async def open(self):
-        tasks = set()
-        stopping = False
-
-        def accept(reader, writer):
-            if stopping or len(tasks) >= lab.MAX_CLIENTS:
-                writer.close()
-                writer.transport.abort()
-                return
-            task = peers.create_task(self._handle(reader, writer))
-            tasks.add(task)
-
-            def release(done):
-                # The budget can expire after accept() but before _handle()
-                # starts. In that case a coroutine's finally block never runs.
-                tasks.discard(done)
-                writer.close()
-                writer.transport.abort()
-
-            task.add_done_callback(release)
-
-        server = await asyncio.start_server(
-            accept, lab.HOST, 0, start_serving=False, backlog=lab.MAX_CLIENTS, limit=lab.BLOCK
-        )
-        async with server:
+        async with lab._loopback_server(self._handle) as server:
             self._sockets = tuple(server.sockets)
-            self.port = server.sockets[0].getsockname()[1]
-            async with asyncio.TaskGroup() as peers:
-                try:
-                    await server.start_serving()
-                    yield self
-                finally:
-                    stopping = True
-                    server.close()
-                    for task in list(tasks):
-                        task.cancel()
+            self.port = self._sockets[0].getsockname()[1]
+            yield self
 
 
 def _make_config(path, *, expected_bytes, expected_sha256, timeout_s, connect_timeout_s):

@@ -75,6 +75,7 @@ _PAGE = """<!doctype html>
       <select id="client" autocomplete="off">
         <option value="auto" data-text="auto"></option>
         <option value="sing-box">sing-box</option><option value="clash">Clash</option>
+        <option value="hiddify">Hiddify · Android</option>
         <option value="manual" data-text="manual"></option>
       </select>
     </label>
@@ -203,6 +204,9 @@ _SCRIPT = r"""(() => {
       download: 'Download private YAML file', confirmFile: 'Save the secret file on this device?',
       downloading: 'Preparing file…', fileReady: 'Check Downloads for pwb-device.yaml and import it in your app.',
       fileFailed: 'Could not download the file. Check the subscription again or contact the owner.',
+      openHiddify: 'Open in Hiddify',
+      hiddify: 'Use the official Hiddify app on Android with Base64 links. These include HTTPS exits without routing rules.',
+      hiddifyMismatch: 'For Hiddify, select Android and request a Base64 invitation. Keep structured profiles in their matching client.',
       openClash: 'Open in Clash', openSingBox: 'Open in sing-box',
       sent: 'Confirm the import in the app. If nothing opens, copy the URL and add a remote profile manually.',
       paste: 'Copy the URL. In a client that supports this format, add a subscription by URL and confirm the import.',
@@ -272,6 +276,9 @@ _SCRIPT = r"""(() => {
       download: 'Скачать секретный файл YAML', confirmFile: 'Сохранить секретный файл на этом устройстве?',
       downloading: 'Подготовка файла…', fileReady: 'Найдите pwb-device.yaml в загрузках и импортируйте в приложение.',
       fileFailed: 'Не удалось скачать файл. Проверьте подписку ещё раз или обратитесь к владельцу.',
+      openHiddify: 'Открыть в Hiddify',
+      hiddify: 'Используйте официальное приложение Hiddify для Android и ссылки в Base64. Они содержат HTTPS-выходы без правил маршрутизации.',
+      hiddifyMismatch: 'Для Hiddify выберите Android и попросите приглашение в Base64. Профили с правилами открывайте в соответствующем приложении.',
       openClash: 'Открыть в Clash', openSingBox: 'Открыть в sing-box',
       sent: 'Подтвердите импорт в приложении. Если оно не открылось, скопируйте ссылку и добавьте удалённый профиль вручную.',
       paste: 'Скопируйте ссылку. В приложении с поддержкой этого формата добавьте подписку по ссылке и подтвердите импорт.',
@@ -351,6 +358,7 @@ _SCRIPT = r"""(() => {
       });
       return [text.signedGuide + ' ' + catalog.revision, ...notes].join('\n');
     }
+    if (format === 'hiddify') return text.hiddify;
     if (platform === 'linux') return text.linux;
     if (!format || format === 'sing-box') publisher('sing-box', 'https://sing-box.sagernet.org/');
     if (platform === 'android' && (!format || format === 'clash')) {
@@ -383,6 +391,9 @@ _SCRIPT = r"""(() => {
   }
   function canOpen() {
     const platform = id('platform').value;
+    if (id('client').value === 'hiddify') {
+      return platform === 'android' && kind === 'base64';
+    }
     return imports.has(kind) && (platform === 'android' || (platform === 'ios' && kind === 'sing-box') ||
       (platform === 'linux' && kind === 'clash')) &&
       (id('client').value === 'auto' || id('client').value === kind);
@@ -449,7 +460,7 @@ _SCRIPT = r"""(() => {
     if (status === 'interrupted' || status === 'stopped') id('claim').textContent = text.retry;
     const platform = id('platform').value;
     const selected = id('client').value;
-    const suggested = kind || (selected === 'auto' ? '' : selected);
+    const suggested = selected === 'hiddify' ? selected : kind || (selected === 'auto' ? '' : selected);
     id('guide').textContent = showGuide(lang, platform, suggested);
     updateDownload();
     reviewStatus();
@@ -458,12 +469,14 @@ _SCRIPT = r"""(() => {
       id('format').textContent = text.format + ' · ' + format;
       const manual = ['auto', 'manual'].includes(id('client').value);
       const supported = canOpen();
-      id('steps').textContent = !checked ? text.verify : supported ? text.install : manual ? text.paste : text.mismatch;
+      const mismatch = selected === 'hiddify' ? text.hiddifyMismatch : text.mismatch;
+      id('steps').textContent = !checked ? text.verify : supported ? text.install : manual ? text.paste : mismatch;
       id('copy').disabled = !checked;
       const button = id('open');
       button.hidden = !supported;
       button.disabled = !checked || !supported;
-      button.textContent = supported ? (kind === 'clash' ? text.openClash : text.openSingBox) : text.open;
+      button.textContent = !supported ? text.open : selected === 'hiddify' ? text.openHiddify :
+        kind === 'clash' ? text.openClash : text.openSingBox;
     }
     show(status);
   }
@@ -770,7 +783,10 @@ _SCRIPT = r"""(() => {
       const name = kind === 'sing-box' ? '#Proxy%20Workbench' :
         id('platform').value === 'linux' ? '&name=Proxy%20Workbench' : '';
       try {
-        location.replace(imports.get(kind) + encodeURIComponent(url) + name);
+        // Hiddify takes a literal HTTPS URL. Use the server's Profile-Title because
+        // Hiddify 5.9.15 for Android displays the encoded space in a custom name verbatim.
+        location.replace(id('client').value === 'hiddify' ? 'hiddify://import/' + url :
+          imports.get(kind) + encodeURIComponent(url) + name);
         if (active()) show('sent');
       } catch { if (active()) show('openFailed'); }
     });

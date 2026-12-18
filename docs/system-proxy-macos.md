@@ -40,12 +40,15 @@ cooperating writers. It cannot freeze the active network interface.
 ## Failure and recovery
 
 A failed or ambiguous commit, apply or verification raises a fixed
-`ProxyError`. The adapter attempts rollback under the same lock only while
-the original service is still primary and the stored owned fields still
-match its proposed write. A foreign edit stops rollback. The switch
+`ProxyError`. During activation the adapter attempts rollback under the
+same lock only while the original service is still primary and the stored
+owned fields still match its proposed write. A foreign edit stops rollback. The switch
 independently verifies restoration and retains its recovery journal on
-uncertainty. After resolving the conflict, use the normal explicit recovery
-procedure. Never force a stale snapshot onto another service.
+uncertainty. During restoration, `restore_exchange` keeps the original
+fields on disk if applying them fails. This avoids saving a stopped
+gateway again. Use **Check recovery** to see if the OS still needs to
+apply the saved fields. After resolving a conflict, use the normal explicit
+recovery procedure. Never force a stale snapshot onto another service.
 
 ## Verification boundary
 

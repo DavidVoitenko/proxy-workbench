@@ -4,6 +4,7 @@ from __future__ import annotations
 import heapq
 import math
 import sqlite3
+from dataclasses import replace
 from itertools import islice
 from os.path import commonprefix
 
@@ -522,9 +523,18 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
     fastest = sort == 'latency'
     timing = fastest or max_latency_ms is not None
 
+    admissions = getattr(poll, 'admissions', None) if current else None
+    if admissions is not None and denylist is not None:
+        # Only the built-in empty list has a provably inert callback. A
+        # local rule file can change between jobs without a database commit.
+        if type(denylist) is engine.Denylist and not denylist.rules and policy.deny_match == denylist.match:
+            policy = replace(policy, deny_match=None)
+        else:
+            admissions = None
+
     def matches(queue, selected, window):
         for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
-                                       poll=poll, include_latency=timing):
+                                       poll=poll, include_latency=timing, admissions=admissions):
             if row['valid_until'] <= valid_after:
                 continue
             if max_latency_ms is None or row.get('latency_ms', math.inf) <= max_latency_ms:

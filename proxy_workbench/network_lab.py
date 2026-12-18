@@ -403,22 +403,68 @@ def _reset(writer):
 
 
 @asynccontextmanager
-async def listen(settings, *, verify_target=None, counters=None, on_binding_lost=None,
-                 max_clients=None, idle_seconds=None):
-    """Yield the actual loopback port and own all sessions until context exit."""
+async def _loopback_server(handler, *, port=0, gateway_port=None, max_clients=None, counters=None):
+    """Own each accepted writer from admission until its handler finishes."""
     clients = set()
     stopping = False
-    admitted = 0
     cap = MAX_CLIENTS if max_clients is None else max_clients
-    shared_limiter = _SharedRateLimiter(settings.shared_rate_kib_s * 1024) if settings.shared_rate_kib_s else None
 
     def accept(reader, writer):
-        nonlocal admitted
         if stopping or len(clients) >= cap:
             if not stopping and counters is not None:
                 counters.record_rejected_capacity()
             writer.close()
             return
+        session = handler(reader, writer)
+        if session is None:  # Rejected synchronously with a reset.
+            return
+        task = sessions.create_task(session)
+        clients.add(task)
+
+        def release(done):
+            # A task cancelled before its first step never enters its finally.
+            clients.discard(done)
+            if not writer.is_closing():
+                writer.close()
+                writer.transport.abort()
+
+        task.add_done_callback(release)
+
+    server = await asyncio.start_server(accept, HOST, port, start_serving=False, backlog=cap, limit=BLOCK)
+    async with server:
+        if server.sockets[0].getsockname()[1] == gateway_port:
+            raise ValueError('Automatic port matches gateway port. Choose a different --listen-port')
+        async with asyncio.TaskGroup() as sessions:
+            try:
+                await server.start_serving()
+                yield server
+            finally:
+                stopping = True
+                for task in clients:
+                    task.cancel()
+                if counters is not None:
+                    counters.mark_stopped()
+                # Selector loops queue transport creation separately from
+                # accept(). Stop new accepts, then let already accepted sockets
+                # attach before close() invalidates the server. A late stream
+                # callback sees stopping and closes its writer immediately.
+                loop = server.get_loop()
+                if server.is_serving() and isinstance(loop, asyncio.SelectorEventLoop):
+                    for sock in server.sockets:
+                        loop.remove_reader(sock.fileno())
+                    await asyncio.sleep(0)
+                server.close()
+
+
+@asynccontextmanager
+async def listen(settings, *, verify_target=None, counters=None, on_binding_lost=None,
+                 max_clients=None, idle_seconds=None):
+    """Yield the actual loopback port and own all sessions until context exit."""
+    admitted = 0
+    shared_limiter = _SharedRateLimiter(settings.shared_rate_kib_s * 1024) if settings.shared_rate_kib_s else None
+
+    def accept(reader, writer):
+        nonlocal admitted
         if verify_target is not None and not verify_target():
             if counters is not None:
                 counters.record_rejected_binding()
@@ -437,37 +483,15 @@ async def listen(settings, *, verify_target=None, counters=None, on_binding_lost
             _reset(writer)
             return
         cutoff = settings.disconnect_after_bytes if outcome == 'cut' else 0
-        task = sessions.create_task(_session(
+        return _session(
             reader, writer, settings, cutoff, settings.latency_ms(index),
             shared_limiter=shared_limiter, verify_target=verify_target,
             counters=counters, on_binding_lost=on_binding_lost, idle_seconds=idle_seconds, index=index,
-        ))
-        clients.add(task)
+        )
 
-        def release(done):
-            # Also runs if cancelled before the coroutine's first instruction.
-            writer.close()
-            clients.discard(done)
-
-        task.add_done_callback(release)
-
-    server = await asyncio.start_server(accept, HOST, settings.listen_port, start_serving=False,
-                                        backlog=cap, limit=BLOCK)
-    async with server:
-        port = server.sockets[0].getsockname()[1]
-        if port == settings.gateway_port:
-            raise ValueError('Automatic port matches gateway port. Choose a different --listen-port')
-        async with asyncio.TaskGroup() as sessions:
-            try:
-                await server.start_serving()
-                yield port
-            finally:
-                stopping = True
-                server.close()
-                for task in clients:
-                    task.cancel()
-                if counters is not None:
-                    counters.mark_stopped()
+    async with _loopback_server(accept, port=settings.listen_port, gateway_port=settings.gateway_port,
+                                max_clients=max_clients, counters=counters) as server:
+        yield server.sockets[0].getsockname()[1]
 
 
 def _describe(settings):
@@ -511,22 +535,16 @@ async def _echo_fixture():
                 writer.write(data)
                 await writer.drain()
             writer.write_eof()
+            await _close((writer,))
         except OSError:
             pass
 
     def accept(reader, writer):
         accepted.append(writer)
-        peers.create_task(echo(reader, writer))
+        return echo(reader, writer)
 
-    server = await asyncio.start_server(accept, HOST, 0, start_serving=False, limit=BLOCK)
-    async with server, asyncio.TaskGroup() as peers:
-        try:
-            await server.start_serving()
-            yield server.sockets[0].getsockname()[1], accepted
-        finally:
-            server.close()
-            for writer in accepted:
-                writer.transport.abort()
+    async with _loopback_server(accept) as server:
+        yield server.sockets[0].getsockname()[1], accepted
 
 
 async def _attempt(port, payload):

@@ -234,7 +234,7 @@ def _stage(session, scope, fields, live):
     return True
 
 
-def _publish(session, before, replacement, live, *, pending):
+def _publish(session, before, replacement, live, *, rollback):
     wanted = Snapshot(before.scope, replacement, False, False, False, False)
     # If restore already committed, only publication is missing.
     commit = before != wanted
@@ -260,9 +260,9 @@ def _publish(session, before, replacement, live, *, pending):
                 time.sleep(0.05)
         raise ProxyError('write_unverified')
     except Exception:
-        # Never put a dead gateway back during repair. Roll back ordinary
-        # exchanges only if neither the stored nor the live route is foreign.
-        if not pending:
+        # Only a failed activation can roll back. On exit the gateway can
+        # already be gone, even if both views matched when restore began.
+        if rollback:
             session.sync()
             current, active = _views(session)
             if current == wanted and active in (live, _active(replacement)):
@@ -295,7 +295,10 @@ class Operations:
         except Exception:
             raise ProxyError('read_failed') from None
 
-    def compare_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None) -> bool:
+    def restore_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None) -> bool:
+        return self.compare_exchange(expected, replacement, pending_port=pending_port, rollback=False)
+
+    def compare_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None, rollback=True) -> bool:
         try:
             if (type(expected) is not Snapshot or type(expected.scope) is not str or not expected.scope
                     or any(flag is not False for flag in
@@ -318,6 +321,6 @@ class Operations:
                 else:
                     peer = pending_peer(current.fields, replacement, MacOS.target(pending_port))
                     _require(live != _active(current.fields) and live == _active(peer))
-                return _publish(session, current, replacement, live, pending=pending_port is not None)
+                return _publish(session, current, replacement, live, rollback=rollback and pending_port is None)
         except Exception:
             raise ProxyError('write_failed') from None

@@ -70,6 +70,34 @@ service available. The private directory is
 `~/.proxy-workbench/system-proxy`. Do not delete the journal or post its
 contents. It can contain the previous manual proxy host and port.
 
+### Review recovery on macOS and Windows
+
+1. In the banner, choose **Check recovery**. Opening the app only checks
+   for a journal. This button reads the current settings under the session
+   lock. It leaves both the settings and the recovery record intact.
+2. Check what Workbench found. If the network service changed on macOS,
+   reconnect to the original service. On Windows, use the original account
+   and its default LAN connection. If another Workbench session still owns
+   the lock, stop it there first. Check again after resolving the conflict.
+3. If the plan matches your intent, choose **Restore previous settings**
+   or **Finish recovery** and confirm within **30 seconds**. Workbench
+   rechecks the journal, scope, stored values and active route. A different
+   plan cancels the operation. Check again to review the new situation.
+
+| What the check finds | What confirmation allows |
+| --- | --- |
+| The session gateway is saved and active | Restore the original HTTP and HTTPS fields and apply them. |
+| The gateway is saved, but the original route is active | Restore the original stored fields and verify the route. |
+| The original fields are saved, but the gateway is active | Ask the OS to apply the saved fields without rewriting them. |
+| The original settings are saved and active | Finish recovery by closing the journal with no proxy change. |
+| A newer route, different scope, busy session or unverified state | No approval is offered. Keep the journal and review the conflict. |
+
+On macOS, if the original fields were saved during shutdown but applying
+them failed, Workbench leaves them saved. The next check can offer to
+apply them without saving the stopped gateway again.
+
+### How the recovery checks work
+
 - Workbench holds a session lock through restoration. Before switching it
   writes, flushes and checks `system-proxy-recovery.json`. The journal
   contains the original manual fields, platform, local port, scope digest,
@@ -134,7 +162,9 @@ This interface does not accept a replacement settings dictionary.
 | Review the personal listener | `{"action":"prepare","allow_public":false}` |
 | Confirm the reviewed route | `{"action":"start","allow_public":false,"review":"<review>","confirm":true}` |
 | Stop the session | `{"action":"stop"}` |
-| Approve pending recovery | `{"action":"recover","confirm":true}` |
+| Check pending recovery on macOS or Windows | `{"action":"inspect"}` |
+| Approve the checked plan | `{"action":"recover","confirm":true,"review":"<review>"}` |
+| Approve pending recovery on GNOME or with older clients | `{"action":"recover","confirm":true}` |
 
 Use the returned `port` for review and pass the returned `review` value
 back unchanged before expiry. For a separately approved public pool on macOS or Windows,
@@ -142,6 +172,16 @@ use `allow_public: true` in both prepare and start. Keep the review value
 private. Only the app can select the listener and determine its port.
 When status reports `personal_only: true`, pass `allow_public: false`
 for both actions. A public selection is refused even with confirmation.
+
+For recovery, `inspect` returns a `plan` of `restore`, `revert_saved`,
+`refresh` or `retire` in the order shown in the
+[recovery table](#review-recovery-on-macos-and-windows). The response
+includes the session's loopback `port` and a private, single-use `review`
+value. A blocked check returns `plan: "blocked"` and a reason `code` without
+an approval. Neither response includes the previous proxy, account or
+service identifier. Older clients can still request a guarded recovery
+without a preview. Only the reviewed form binds confirmation to the exact
+plan the user saw.
 
 Start, stop and recovery run asynchronously. Read `status` until the
 transition finishes. Only `active` confirms activation. After stopping,
@@ -169,6 +209,7 @@ separate verification on each platform.
 
 ```sh
 python -m unittest tests.test_system_proxy_watch150 tests.test_system_proxy_linux177
+python -m unittest tests.test_sysrestore199 tests.test_recovery246
 ```
 
 The following tests use temporary directories, fake native operations

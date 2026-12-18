@@ -4,7 +4,6 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"io"
 	"net/netip"
 	"os"
@@ -15,8 +14,6 @@ import (
 
 	"golang.org/x/sys/windows"
 )
-
-var refused = errors.New("installation refused")
 
 // Require the system and administrators alone to own and access the
 // installation. Reject unfamiliar ACE types instead of guessing at rights.
@@ -54,6 +51,7 @@ type locked struct {
 	root     string
 	files    []*os.File
 	endpoint netip.AddrPort
+	identity [sha256.Size]byte
 }
 
 func (l *locked) close() {
@@ -113,8 +111,13 @@ func (l *locked) verify() error {
 	if _, err = l.open("", true); err != nil {
 		return err
 	}
-	if _, err = l.open("service.exe", false); err != nil {
+	service, err := l.open("service.exe", false)
+	if err != nil {
 		return err
+	}
+	image := sha256.New()
+	if _, err := io.Copy(image, service); err != nil {
+		return refused
 	}
 	core, err := l.open("mihomo.exe", false)
 	if err != nil {
@@ -157,5 +160,6 @@ func (l *locked) verify() error {
 	if !ok {
 		return refused
 	}
+	l.identity = installationID(hex.EncodeToString(image.Sum(nil)), expected.SHA256, hash(raw))
 	return nil
 }

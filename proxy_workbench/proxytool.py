@@ -387,6 +387,9 @@ async def _read_bounded_body(response, budget, max_bytes, *, keep_prefix=False, 
     return bytes(body)
 
 
+_LINE_BREAK = re.compile(rb'\r\n?|\n')
+
+
 async def _read_bounded_lines(response, budget, max_bytes, max_line_bytes, on_line, *,
                              keep_prefix=False, collection_budget=None):
     remaining = max_bytes - budget['used']
@@ -411,33 +414,31 @@ async def _read_bounded_lines(response, budget, max_bytes, max_line_bytes, on_li
                 if not keep_prefix:
                     raise SourceFetchError('SOURCE_TOO_LARGE')
                 chunk, truncated = chunk[:remaining], True
-            pending.extend(chunk)
             budget['used'] += len(chunk)
             remaining -= len(chunk)
+            # Scan each incoming byte once. Searching the whole suffix for
+            # both CR and LF at every line was quadratic on LF-only uploads.
+            # Keep just an unfinished line across reads, never a body copy.
             start = 0
-            while True:
-                newline = pending.find(b'\n', start)
-                carriage_return = pending.find(b'\r', start)
-                positions = [position for position in (newline, carriage_return) if position >= 0]
-                if not positions:
-                    if len(pending) - start > max_line_bytes:
-                        if not keep_prefix:
-                            raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
-                        truncated = True
-                    break
-                end = min(positions)
-                delimiter_length = 1
-                if pending[end:end + 1] == b'\r' and pending[end + 1:end + 2] == b'\n':
-                    delimiter_length = 2
-                line = bytes(pending[start:end])
-                start = end + delimiter_length
-                if len(line) > max_line_bytes:
+            for separator in _LINE_BREAK.finditer(chunk):
+                end = separator.start()
+                if len(pending) + end - start > max_line_bytes:
                     if not keep_prefix:
                         raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
                     truncated = True
-                on_line(line)
-            if start:
-                del pending[:start]
+                if pending:
+                    pending.extend(chunk[start:end])
+                    on_line(bytes(pending))
+                    pending.clear()
+                else:
+                    on_line(chunk[start:end])
+                start = separator.end()
+            if len(pending) + len(chunk) - start > max_line_bytes:
+                if not keep_prefix:
+                    raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
+                truncated = True
+            if start < len(chunk):
+                pending.extend(chunk[start:])
             if full and not remaining:
                 break
             if truncated and not full:
@@ -1747,14 +1748,13 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             # Keep its candidates aside until the HTTP body finishes; a retry
             # may return a different list and must not leave the broken prefix
             # in the collection or its source provenance.
-            seen['values'].add(proxy)
-            seen['staged'].append(proxy)
-            if country is not None:
-                seen['staged_country'][proxy] = country
+            # One insertion-ordered map supplies deduplication, publication
+            # order and optional country claims while the response is open.
+            seen['values'][proxy] = country
             return 'accepted'
         outcome = queue_candidate(proxy, country, source, seen)
         if source and seen is not None:
-            seen['values'].add(proxy)
+            seen['values'][proxy] = None
         return outcome
 
     pending = []
@@ -1773,6 +1773,23 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         if not pending:
             return
         rows, pending = pending, []
+        # Cleanup can still checkpoint transport use after a failed write.
+        # A statement-level ABORT must not leave half a batch for that commit,
+        # or roll back measurements already waiting on the shared connection.
+        if not db.in_transaction:
+            db.execute('BEGIN')
+        db.execute('SAVEPOINT collect_feed')
+        try:
+            added = write_feed_batch(rows)
+            db.execute('RELEASE collect_feed')
+        except BaseException:
+            if db.in_transaction:
+                db.execute('ROLLBACK TO collect_feed')
+                db.execute('RELEASE collect_feed')
+            raise
+        collection_budget['items'] += added
+
+    def write_feed_batch(rows):
         ids = list(dict.fromkeys(row[1] for row in rows))
         # The budget lookup already verified a matching endpoint and
         # membership for an overlapping list. Still publish every source
@@ -1794,10 +1811,6 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # Key order keeps the B-tree writes local; the conflict rules do not
         # depend on the order within one batch.
         rows.sort(key=lambda row: row[1])
-        # The migrated connection uses autocommit; one explicit transaction
-        # per batch keeps the write lock short for other GUI writers.
-        if not db.in_transaction:
-            db.execute('BEGIN')
         stamp = clock() if max_items is None else None
         # One endpoint entity per canonical address; the collection membership
         # is the scope, and the legacy ``candidates`` row keeps the old readers
@@ -1815,7 +1828,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             + [endpoint] for _proxy, endpoint, country, *_ in rows if country])
         _insert_feed_rows(db, 'INSERT OR IGNORE INTO candidates(proxy, endpoint_id)', 2,
                           ((proxy, endpoint) for proxy, endpoint, *_ in rows))
-        collection_budget['items'] += _insert_feed_rows(
+        added = _insert_feed_rows(
             db, 'INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)', 4,
             ((collection_id, endpoint, stamps.get(endpoint, stamp), origin)
              for _proxy, endpoint, *_ in unverified))
@@ -1849,6 +1862,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             _insert_feed_rows(db, 'INSERT INTO candidate_meta(proxy, country)', 2,
                               ((proxy, country) for proxy, _endpoint, country, *_ in rows if country),
                               ' ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country)')
+
+        return added
 
     def commit():
         nonlocal pending_writes, goal_reached
@@ -2047,8 +2062,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             feed_digest = digests[index - 1] if _completed_feeds is not None else None
             previous_digest = (state or {}).get('profile_digest')
             changed_plan = feed_digest and previous_digest and previous_digest != feed_digest
-            seen = {'values': set(), 'new': 0, 'duplicate': 0, 'metadata': {},
-                    'defer': False, 'staged': [], 'staged_country': {}}
+            streamed = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
+            seen = {'values': {}, 'new': 0, 'duplicate': 0, 'metadata': {}, 'defer': streamed}
             received = recognized = status_code = 0
             reject_reasons = {}
             body_digest = None
@@ -2097,7 +2112,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 per-source membership included -- but on a counter of its own:
                 nothing was read, so the report's read counters stay at zero.
                 """
-                replay = {'values': set(), 'new': 0, 'duplicate': 0, 'metadata': {}, 'replay': True}
+                replay = {'values': {}, 'new': 0, 'duplicate': 0, 'metadata': {}, 'replay': True}
                 after = ''
                 while True:
                     # Keyset pages, each read whole before it is written: the
@@ -2120,9 +2135,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 """The per-source counters a page read starts from."""
                 # Only a streamed list adds addresses while it is being read;
                 # a document is parsed after its read succeeded.
-                streamed = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
                 return (dict(budget), count, invalid, blocked, recognized, candidate_count,
-                        endpoint_count, seen['duplicate'], set(seen['values']) if streamed else None)
+                        endpoint_count, seen['duplicate'], seen['values'].copy() if streamed else None)
 
             def restore_attempt(checkpoint):
                 nonlocal count, invalid, blocked, recognized, candidate_count, endpoint_count, parse_state
@@ -2130,34 +2144,33 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                  endpoint_count, seen['duplicate'], values) = checkpoint
                 budget.clear()
                 budget.update(saved_budget)
-                seen['staged'].clear()
-                seen['staged_country'].clear()
                 if values is not None:
-                    seen['values'] = set(values)
+                    seen['values'] = values.copy()
                 if parse_state == 'empty':
                     parse_state = 'pending'
 
             def publish_staged():
                 """Publish only a fully read streamed attempt's candidates."""
-                staged = seen['staged']
-                if not staged:
+                if not streamed:
                     return
+                staged = seen['values']
+                # Only a tight item budget needs an indexable lookahead.
+                capped = max_items is not None and len(pending) + len(staged) > max_items - collection_budget['items']
+                rows = list(staged) if capped else staged
                 index = 0
                 try:
                     # Restart lookahead at each commit, even when a write
                     # batch does not contain a whole number of windows.
-                    for index, proxy in enumerate(staged):
-                        if max_items is not None and pending_writes % LOCAL_ITEM_WINDOW == 0:
-                            prefetch_members(staged, index)
-                        queue_candidate(proxy, seen['staged_country'].get(proxy), key, seen)
+                    for index, proxy in enumerate(rows):
+                        if capped and pending_writes % LOCAL_ITEM_WINDOW == 0:
+                            prefetch_members(rows, index)
+                        queue_candidate(proxy, staged[proxy], key, seen)
                 except SourceFetchError:
                     # An item budget may stop publication halfway through.
                     # The accepted counter must describe the stored prefix.
-                    seen['values'].difference_update(staged[index:])
+                    while len(staged) > index:
+                        staged.popitem()
                     raise
-                finally:
-                    seen['staged'] = []
-                    seen['staged_country'].clear()
 
             def consume_candidate():
                 nonlocal candidate_count
@@ -2470,7 +2483,6 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 restore_attempt(checkpoint)
                             try:
                                 page_result = unread
-                                seen['defer'] = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
                                 try:
                                     # One slot per active attempt, including its redirects.
                                     # Neither backoff nor page pacing holds a slot.
@@ -2493,8 +2505,6 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                     data = page_result
                                     if isinstance(exc, asyncio.CancelledError):
                                         interrupted = exc
-                                finally:
-                                    seen['defer'] = False
                                 publish_staged()
                                 page_url = candidate
                                 succeeded = True

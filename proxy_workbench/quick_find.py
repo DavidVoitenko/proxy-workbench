@@ -493,15 +493,23 @@ def _latency_order(conn, identity, members, valid_after, started, timeout, *, po
     return ranked
 
 
-def _cached_measurements(conn, identity, members, window, valid_after, *, compact=True):
+def _cached_measurements(conn, identity, members, window, valid_after, *, compact=True, verify_bytes=False):
     """The current result key has at most one row per selected endpoint."""
     # The same read transaction already bound each ID to its canonical
     # address and checked membership, origin and access in _cached_candidates.
     summary = engine._MEASUREMENT_SUMMARY if compact else 'NULL'
-    fields = f'r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {summary}'
+    # Grouped reads previously joined r.proxy against canonical before
+    # decoding it. A corrupt UTF-8 value must still miss that comparison.
+    proxy = "CASE WHEN typeof(r.proxy)='text' THEN CAST(r.proxy AS BLOB) END" if verify_bytes else 'r.proxy'
+    fields = f'{proxy}, CAST(r.payload AS BLOB), r.endpoint_id, {summary}'
     long_digits = engine._long_integer_pattern()
     rows = _cached_rows(conn, identity, window, fields, valid_after=valid_after)
     for address, raw, endpoint, short in rows:
+        if verify_bytes:
+            expected = members.get(endpoint)
+            if expected is None or expected.encode('utf-8') != address:
+                continue
+            address = expected
         if raw is None or members.get(endpoint) != address:
             continue
         try:
@@ -514,11 +522,36 @@ def _cached_measurements(conn, identity, members, window, valid_after, *, compac
 
 def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *,
              poll=None, members=None, cutoff=None, include_latency=False, type_evidence=None, min_valid_seconds=0,
-             max_latency_ms=None):
+             max_latency_ms=None, admissions=None):
     if not selected:
         return
     compact = type_evidence is None
-    if members is not None:
+    fresh = None
+    if admissions is not None:
+        # Only grouped jobs use this path. Each queue already checked its
+        # observation, canonical address, access and membership in the same
+        # transaction. Recompute job-specific fields even on a hit.
+        scope = identity, policy, minimum, include_latency
+        pending = {}
+        for endpoint, address in zip(window[1], selected, strict=True):
+            saved = admissions.get(address)
+            if saved is not None:
+                previous, source, item = saved
+                if previous == scope and item['checked_at'] <= now < item['valid_until']:
+                    yield dict(item, country=selected[address], reused=source != job_id)
+                    continue
+            pending[endpoint] = address
+        if not pending:
+            return
+        if len(pending) != len(selected):
+            window = (','.join('?' * len(pending)), list(pending))
+        # The current results key has at most one measurement per endpoint.
+        # Try the all-fresh proof for this window (at most 64 rows), keeping
+        # the decoded rows for ordinary admission if any row is uncertain.
+        rows = list(_cached_measurements(wb.conn, identity, pending, window, now, verify_bytes=True))
+        fresh = core.current_publication([row for _, row, _, _ in rows], identity, engine.PUBLIC_ACCESS,
+                                         policy, now, published_at=None, generation=None)
+    elif members is not None:
         # A unique measurement already too short at the start cannot meet
         # the stricter deadline at delivery, even if its check is future-dated.
         rows = _cached_measurements(wb.conn, identity, members, window, now + min_valid_seconds,
@@ -545,18 +578,29 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         too_slow = max_latency_ms is not None and (latency is None or latency > max_latency_ms)
         if too_slow and poll is None:
             continue
-        verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
-        if (poll is not None and verdict.time_state == core.TIME_FUTURE
-                and core._identity_reason(row, identity, engine.PUBLIC_ACCESS, policy) is None):
-            # This observation can become admissible without a database write.
-            poll.stable = False
-        if (too_slow or not verdict.admitted
-                or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict)):
+        if fresh:
+            # current_publication proved every identity and explicit timestamp
+            # in this block under this same policy and observation clock.
+            checked, until = float(row['checked_at']), float(row['valid_until'])
+        else:
+            verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
+            if (poll is not None and verdict.time_state == core.TIME_FUTURE
+                    and core._identity_reason(row, identity, engine.PUBLIC_ACCESS, policy) is None):
+                # This observation can become admissible without a database write.
+                poll.stable = False
+            if not verdict.admitted:
+                continue
+            checked, until = verdict.checked_at, verdict.valid_until
+        if too_slow or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict):
             continue
-        item = dict(proxy=address, country=selected[address], checked_at=verdict.checked_at,
-                    valid_until=verdict.valid_until, reused=job_id is None or row.get('job_id') != job_id)
+        item = dict(proxy=address, country=selected[address], checked_at=checked,
+                    valid_until=until, reused=job_id is None or row.get('job_id') != job_id)
         if latency is not None:
             item['latency_ms'] = latency
+        if admissions is not None and len(admissions) < 1000:
+            source = row.get('job_id')
+            if source is None or (isinstance(source, str) and len(source) <= 64):
+                admissions[address] = scope, source, item.copy()
         if type_evidence is not None:
             # Keep raw attempts inside this read. Only return the verified names.
             item['checked_types'] = type_evidence(row)

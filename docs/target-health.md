@@ -233,6 +233,63 @@ Outside a verified wait, failures alone give no safe retry time. A retry
 value of `unknown` supplies no deadline. No value authorizes a request,
 schedules a retry or confirms current availability.
 
+#### Find checks still missing after recovery
+
+In **Results → Local check failures**, select a job, choose **Compare
+the whole job** and expand **Checks after recovery**. The selected
+queue shows original positions for each service. Choose **Compare
+connectivity across saved jobs** to include earlier checks. The list
+opens automatically if the comparison finds checks to review.
+
+For the same comparison in the CLI, run
+`python -m proxy_workbench service-evidence --data ./data --batch` and
+read `recheck_plan`. This is a snapshot. Opening it never contacts an
+address, schedules work or authorizes a retry. Respect service limits
+and permissions. Do not retry a 403 or 429 or bypass a pause.
+
+- `selected` groups original one-based queue `items` and zero-based
+  `targets` by reason. Each listed position applies to every service in
+  its group. Desktop numbers services from 1. A `valid` pass is still
+  within the saved validity period. An `expired` pass is historical.
+  Even a complete single attempt can be in date, although it cannot
+  establish a recovery.
+- `pending` identifies unfinished positions at a verified service pause.
+  Check `service_pause` for the service that requested it. `budget` marks
+  unfinished positions at a verified budget or deadline stop. Neither
+  group has a verdict. Other reasons such as `untimed`, `unavailable`
+  or `duplicate_endpoint` require review. An HTTP refusal or a single
+  failing path stays in this queue report.
+- `recheck` lists earlier failures without a later pass through the same
+  address for the same service. `checks` counts these distinct pairs
+  across all confirmed episodes. Each group gives the original positions
+  in `job`, numbered as in `connectivity.windows[].rows`. Use `recent`
+  to find that job in the original list of recent jobs, counting from 1
+  with the newest first. Refresh the comparison if that list changes.
+
+For example, two jobs lost connectivity through the same three addresses.
+A later check passed through two of them and a different third address.
+If the missing address was at position 3 in the first job and position 2
+in the second, only position 2 of the second job appears in `recheck`.
+With three services, this adds three checks. A directly confirmed gateway
+error on one service adds only that service for each uncovered address.
+
+A list requires a fresh passing whole-job window with its direct control
+after confirmed connection loss, DNS failure or a directly confirmed
+gateway response. The comparison uses the same profile revision and
+matches saved endpoint identities even across reordered queues. It
+requires a passing window between different causes. Partial controls,
+unmatched gateway errors, a path failure, gaps and conflicting windows
+cannot support this list. The separate HTTPS comparisons retain their
+own [same-path recovery rules](#did-the-service-recover-or-did-one-proxy-path-fail).
+
+Read `recovery` even when `checks` is zero. `uncovered` means the list has
+entries. `covered` means all confirmed failures had later passing results.
+`no_failure` means all compared windows passed. `not_compared`, `stale`,
+`unconfirmed` and `ambiguous` withhold a list. The selected display covers
+the first 4,096 positions and reports `omitted_items`. The comparison
+withholds a partial list when more than 4,096 distinct addresses would
+need matching. The existing `follow_up` counts still cover the full queue.
+
 #### Locate an HTTPS failure in a saved job
 
 In Desktop open **Results → Local check failures → Compare the whole job**.

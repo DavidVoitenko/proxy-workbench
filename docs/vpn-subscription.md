@@ -638,6 +638,8 @@ server checks over loopback HTTPS. This command does not run Android.
 
 ## Check an import in Hiddify
 
+For the Android app, see [Import and refresh a Base64 subscription](hiddify-android.md).
+
 After adding the remote URL, check the exit names or addresses inside the
 app. Save a smaller selection in **Device subscription updates**. Refresh
 the saved subscription in Hiddify, then check both the new exit list and a

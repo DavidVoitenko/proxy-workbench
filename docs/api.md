@@ -1140,15 +1140,34 @@ throughput rose from about 4,000 to about 14,000 checks per second.
 
 ### List stable proxies
 
-Use `stable_only=true` on `GET /v1/results` with a key that has both
-`read.results` and `read.results.detail`. For example, list the fastest
-stable HTTP proxies in the current publication.
+Use `stable_only=true` on `GET /v1/results`, `GET /v1/results/top` or
+`GET /v1/results/random` with a key that has both `read.results` and
+`read.results.detail`. For example, list the fastest stable HTTP proxies
+in the current publication.
 
 ```sh
 workbench_api -G "$base/results" --data-urlencode stable_only=true \
   --data-urlencode protocol=http --data-urlencode sort=speed \
   --data-urlencode include_age=false --data-urlencode limit=50
 ```
+
+For a small selection, ask for the three fastest stable proxies or draw
+two at random from the stable proxies checked in the last five minutes.
+
+```sh
+workbench_api -G "$base/results/top" --data-urlencode stable_only=true \
+  --data-urlencode sort=speed --data-urlencode count=3
+workbench_api -G "$base/results/random" --data-urlencode stable_only=true \
+  --data-urlencode max_age_seconds=300 --data-urlencode count=2
+```
+
+Both selections filter the full visible publication before applying
+`count`. The top route keeps the requested order and defaults to 10 rows
+(1–1,000). The random route samples without replacement and defaults to
+one row (1–100). A lower server limit also applies. Supply `count` and
+`stable_only` at most once each. Neither selection accepts `limit` or
+`cursor`. If too few rows qualify, the server returns only those rows,
+possibly an empty `items` array, with HTTP 200.
 
 Workbench checks the last 10 confirmed outcomes within seven days, up
 to the published measurement time. At least five must be available,
@@ -1167,10 +1186,12 @@ still apply before pagination. `sort=stability` alone orders by latency
 jitter. Omitting `stable_only` or setting it to `false` skips the history
 read and needs only `read.results`.
 
-Keep the same filters when following `next_cursor`. If membership changes
-on any page, the ETag changes and an old cursor returns 409. Restart from
-the first page. A weekly cutoff or an expiring success can change the
-list even without a new publication.
+The ETag reflects the full qualifying set, even for a small selection.
+A new random draw or a change in displayed ages can also change the tag.
+On `GET /v1/results`, keep the same filters when following `next_cursor`.
+If membership changes on any page, an old cursor returns 409. Restart
+from the first page. A weekly cutoff or an expiring success can change
+the list even without a new publication.
 
 ### Poll results without downloading an unchanged page
 

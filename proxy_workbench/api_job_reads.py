@@ -299,6 +299,9 @@ def _progress_matches(service, call, ids, collections, pools, previous):
         selected = []
         keys = []
         unchanged = []
+        # Only jobs read inside this transaction can share admissions.
+        # Never retain them with the service's opaque validator.
+        admissions = {} if len(visible) > 1 else None
         total = 0
         for index, row in enumerate(result['items']):
             if row['status'] != 200:
@@ -310,6 +313,7 @@ def _progress_matches(service, call, ids, collections, pools, previous):
             if batch is not None:
                 request = replace(call, params={'id': job.id})
                 poll = private_find_api._MatchPoll(service, request, batch=(batch.version, index))
+                poll.admissions = admissions
             matches = private_find_api.matches(service, store, job, poll=poll, **options)
             keys.append(poll.key if poll is not None and poll.stable else None)
             if matches is None:

@@ -183,7 +183,7 @@ def check_suffix(headers, offset, total, tag):
         raise _invalid()
 
 
-def _list_body(response, prefix, checkpoint, keys, check, target):
+def _list_body(response, prefix, checkpoint, keys, check, target, remaining):
     headers = response.headers
     if 'link' in headers or 'multipart/' in headers.get('content-type', '').lower():
         raise _invalid()
@@ -196,6 +196,8 @@ def _list_body(response, prefix, checkpoint, keys, check, target):
     else:
         total, tag = _list_length(response), strong_etag(headers)
         raw = bytearray()
+    if total is not None and total > remaining:
+        raise personal.PersonalError('provider_limit')
     resumable = (checkpoint and total and tag and 'transfer-encoding' not in headers
                  and (prefix or headers.get('accept-ranges', '').lower() == 'bytes')
                  and not any(key in tag for key in keys))
@@ -203,7 +205,7 @@ def _list_body(response, prefix, checkpoint, keys, check, target):
     try:
         for chunk in response.iter_bytes():
             check(resumable)
-            if len(raw) + len(chunk) > _LIMIT:
+            if len(raw) + len(chunk) > remaining:
                 raise personal.PersonalError('provider_limit')
             if total is not None and len(raw) + len(chunk) > total:
                 raise _invalid()
@@ -220,10 +222,12 @@ def _list_body(response, prefix, checkpoint, keys, check, target):
     return raw
 
 
-def _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint):
-    # The Seller key is in the HTTPS path. Bypass the client's full-URL
+def _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint, *,
+                   deadline=None, remaining=_LIMIT):
+    # A path can carry a Seller key or an Oxylabs UUID. Bypass the full-URL
     # INFO log, redirect handling and cookie jar, including on a fallback.
-    deadline = time.monotonic() + 30
+    if deadline is None:
+        deadline = time.monotonic() + 30
     target = hashlib.sha256(url.encode()).digest()
     if prefix and (not checkpoint or prefix.target != target):
         raise personal.PersonalError('provider_conflict')
@@ -263,7 +267,7 @@ def _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint)
                     raise _invalid()
                 if status not in (200, 206):
                     raise personal.PersonalError('provider_unavailable')
-                return _list_body(response, prefix, checkpoint, keys, check, target)
+                return _list_body(response, prefix, checkpoint, keys, check, target, remaining)
             finally:
                 response.close()
 

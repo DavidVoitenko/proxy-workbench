@@ -22,6 +22,17 @@ In [Android app selection](personal-vpn-android.md), the names you
 enter stay in memory for one session. Workbench resolves only these
 installed packages. Other applications continue to use ordinary networking.
 
+[Importing your Telegram HTML](telegram-profile.md) sends the selected
+document to your local Desktop process for validation. No embedded script
+is executed. Treat the HTML and any downloaded MTProto JSON as secrets.
+
+[Oxylabs Enterprise](oxylabs.md) sends API login credentials over HTTPS
+to `api.oxylabs.io`. Workbench retrieves the account’s list index and
+the specified list by UUID. Separate HTTP proxy credentials are imported
+only after approval. During a proxy check or use, those credentials can
+travel unencrypted to the proxy. Use a network you trust. Disconnecting
+the list leaves its existing entries available as manual proxies.
+
 When [resuming a provider list](provider-adapters.md), the encrypted
 file can contain downloaded account data, a URL digest and the server's
 validator. Only the same provider request can reuse that progress.

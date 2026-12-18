@@ -57,6 +57,8 @@
     family_stale: 'family.stale',
     family_recheck_changed: 'family.recheckChanged',
     family_export_changed: 'family.exportChanged',
+    telegram_page: 'telegramReceive.invalid',
+    telegram_page_changed: 'telegramReceive.stale',
     telegram_checks: 'telegramDesk.invalid',
     telegram_stale: 'telegramDesk.stale',
     telegram_locked: 'telegramDesk.locked',
@@ -152,7 +154,8 @@
     root.replaceChildren(node('div', 'button-row',
       button(uiLabel('personal.addMyProxies'), () => openPanel(add), 'primary'),
       button(uiLabel('personal.myProxies'), () => openPanel(list)),
-      button(fileTitle(), () => openPanel(vault))));
+      button(fileTitle(), () => openPanel(vault)),
+      button(uiLabel('telegramReceive.open'), () => openPanel(telegramReceive))));
     window.pwbProviderReplacement?.(root.firstElementChild, openPanel);
   }
   function openPanel(build) {
@@ -161,7 +164,7 @@
     status.setAttribute('role', 'status');
     panel = area;
     root.append(node('div', 'card-title',
-      node('h2', '', build === vault ? fileTitle() :
+      node('h2', '', build === telegramReceive ? uiLabel('telegramReceive.open') : build === vault ? fileTitle() :
         build === add ? uiLabel('personal.addMyProxies') : uiLabel('personal.myProxies')),
       button(uiLabel('personal.close'), reset)), status, area);
     const active = () => panel === area;
@@ -226,6 +229,78 @@
       render(data);
     }
     run(() => post('vault-status', {}), render);
+  }
+
+  function telegramReceive(area, status, run, active) {
+    const file = input('file'), preview = node('div');
+    file.accept = '.html,text/html';
+    area.append(hint(uiLabel('telegramReceive.help')), label(uiLabel('telegramReceive.file'), file), preview);
+    file.addEventListener('change', () => {
+      clearTimeout(telegramTimer);
+      preview.replaceChildren();
+      const selected = file.files[0];
+      file.value = '';
+      if (!selected) return;
+
+      async function read() {
+        try {
+          if (!selected.size || selected.size > 65536) throw new Error();
+          const page = new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(await selected.arrayBuffer());
+          if (active()) return page;
+        } catch {
+          throw {code:'telegram_page'};
+        }
+        throw new Error();
+      }
+      run(async () => post('telegram-read', {page:await read()}), plan => {
+        preview.append(hint(uiLabel('telegramReceive.verified', {seconds:plan.seconds})));
+        const choices = plan.rows.map((row, index) => {
+          const box = input('checkbox');
+          const name = row.protocol === 'socks5' ? 'SOCKS5' : 'MTProto';
+          const auth = row.authenticated ? ' · ' + uiLabel('personal.withPassword') : '';
+          preview.append(label((index + 1) + '. ' + name + ' · ' + row.address + auth, box));
+          box.addEventListener('change', changed);
+          return {row, box};
+        });
+        const storage = node('select');
+        storage.append(new Option(sessionTitle(), 'session'));
+        if (plan.file_unlocked) storage.append(new Option(fileTitle(), 'file'));
+        storage.addEventListener('change', changed);
+        const owned = input('checkbox'), allow = input('checkbox'), download = input('checkbox');
+        const socks = node('div', '', hint(uiLabel('telegramReceive.socks')),
+          label('SOCKS5 · ' + uiLabel('personal.passwordStorage'), storage),
+          label(uiLabel('telegramReceive.allow'), allow));
+        const mt = node('div', '', hint(uiLabel('telegramReceive.mt')), label(uiLabel('telegramReceive.download'), download));
+        const submit = button(uiLabel('telegramReceive.import'), () => {
+          if (submit.disabled) return;
+          const select = choices.filter(c => c.box.checked).map(c => c.row.token);
+          const body = {select, storage:socks.hidden ? null : storage.value,
+            confirm:owned.checked, confirm_credentials:(socks.hidden || allow.checked) && (mt.hidden || download.checked)};
+          clearTimeout(telegramTimer);
+          preview.replaceChildren();
+          run(async () => post('telegram-import', {...body, page:await read()}), result => {
+            if (result.mtproto) saveText(result.content, 'telegram-mtproto.json');
+            status.textContent = uiLabel('telegramReceive.done', result);
+          });
+        }, 'primary');
+        function changed() {
+          owned.checked = allow.checked = download.checked = false;
+          socks.hidden = !choices.some(c => c.box.checked && c.row.protocol === 'socks5');
+          mt.hidden = !choices.some(c => c.box.checked && c.row.protocol === 'mtproto');
+          update();
+        }
+        function update() {
+          submit.disabled = (socks.hidden && mt.hidden) || !owned.checked ||
+            (!socks.hidden && !allow.checked) || (!mt.hidden && !download.checked);
+        }
+        for (const box of [owned, allow, download]) box.addEventListener('change', update);
+        preview.append(label(uiLabel('telegramReceive.owned'), owned), socks, mt, submit);
+        changed();
+        telegramTimer = setTimeout(() => {
+          if (active()) preview.replaceChildren(hint(uiLabel('telegramReceive.stale')));
+        }, plan.seconds * 1000);
+      });
+    });
   }
 
   function add(area, status, run, active) {

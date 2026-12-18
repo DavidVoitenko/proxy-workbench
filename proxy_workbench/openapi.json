@@ -9878,6 +9878,9 @@
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
+                },
+                "stable_only": {
+                  "type": "boolean"
                 }
               }
             },
@@ -9951,7 +9954,7 @@
             "bearerKey": []
           }
         ],
-        "description": "deprecated compatibility path: ?token= is accepted for reads only"
+        "description": "deprecated compatibility path: ?token= is accepted for reads only. extra permission needed: stable_only requires read.results.detail"
       }
     },
     "/v1/results/top": {
@@ -10003,6 +10006,9 @@
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
+                },
+                "stable_only": {
+                  "type": "boolean"
                 }
               }
             },
@@ -10075,7 +10081,8 @@
           {
             "bearerKey": []
           }
-        ]
+        ],
+        "description": "extra permission needed: stable_only requires read.results.detail"
       }
     },
     "/v1/results/selection": {

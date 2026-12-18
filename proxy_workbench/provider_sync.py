@@ -16,12 +16,14 @@ import httpx
 
 from . import db, personal, provider_decodo, provider_iproyal, provider_lists, provider_sync_pages, providers
 from . import provider_iproyal_residential as royal
+from . import provider_oxylabs as oxy
 from . import secrets as vaults
 
 
 SOURCE = 'webshare'
 LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller',
-          'decodo': 'Decodo', 'iproyal': 'IPRoyal Datacenter', royal.SOURCE: 'IPRoyal Residential'}
+          'decodo': 'Decodo', 'iproyal': 'IPRoyal Datacenter', royal.SOURCE: 'IPRoyal Residential',
+          oxy.SOURCE: 'Oxylabs'}
 INTERVAL = 3600
 DEFAULT_MINUTES = INTERVAL // 60
 MIN_MINUTES = 15
@@ -1035,7 +1037,7 @@ class Sync:
                             raise personal.PersonalError('provider_conflict')
                         list_proof, resuming_list, list_prefix = provider_sync_pages.begin_list(store, account, payload)
                 # Share the hold across proxy logins using the same API key.
-                api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo', royal.SOURCE) else key
+                api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo', royal.SOURCE, oxy.SOURCE) else key
                 pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
                 now = time.time()
                 self._pauses = {k: pause for k, pause in self._pauses.items() if pause[0] > now}
@@ -1086,7 +1088,7 @@ class Sync:
                 return False
 
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
-                           provider_decodo.decodo, provider_iproyal.iproyal, royal.residential):
+                           provider_decodo.decodo, provider_iproyal.iproyal, royal.residential, oxy.oxylabs):
                 options['cancelled'] = stop_reading
             if decodo_retry or (list_proof is not None and adapter in (
                     provider_lists.proxycheap, provider_lists.proxyseller)):
@@ -1190,6 +1192,10 @@ class Sync:
                         source in ('proxyseller', 'decodo', royal.SOURCE)
                         or (source == 'proxycheap' and storage == 'file'
                             and (resuming_list or account['failure'] == 'provider_rate' or _awaiting_review(conn, account)))):
+                    review = True
+                # Oxylabs proxy logins are supplied locally. Even an addition
+                # would send one to a new address the owner has not approved.
+                if account and source == oxy.SOURCE and (plan.create or plan.remove or plan.countries):
                     review = True
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
@@ -1379,6 +1385,11 @@ class Sync:
                 if set(body) != {'storage', 'source', 'protocol'}:
                     raise personal.PersonalError('invalid_request')
                 return self._fetch(storage, provider_iproyal.binding(body['protocol']), source=source)
+            if source == oxy.SOURCE:
+                if set(body) != {'storage', 'source', *oxy.FIELDS}:
+                    raise personal.PersonalError('invalid_request')
+                key = oxy.credentials(*(body[name] for name in oxy.FIELDS))
+                return self._fetch(storage, key, source=source)
             if not isinstance(body.get('key'), str):
                 raise personal.PersonalError('provider_key')
             key = body['key']
@@ -1398,7 +1409,7 @@ class Sync:
                 raise personal.PersonalError('invalid_request')
             return self._fetch(storage, key, source=source)
         if ('key' in body or 'secret' in body or 'username' in body or 'protocol' in body
-                or (source in ('iproyal', royal.SOURCE) and set(body) - {
+                or (source in ('iproyal', royal.SOURCE, oxy.SOURCE) and set(body) - {
                     'source', 'storage', 'confirm', 'ticket', 'automatic', 'interval_minutes'})):
             # Confirmation consumes exactly the key bound to its ticket.
             if action in ('provider-connect', 'provider-apply'):

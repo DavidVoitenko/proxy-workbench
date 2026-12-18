@@ -1206,14 +1206,14 @@ def _saved_observation(record, scope, config, pair, now):
     return None, [], pair
 
 
-def _local_signals(entry, profile, report):
+def _local_signals(entry, profile, report, *, minimum=2):
     """Keep local test outcomes distinct from corroborated service incidents."""
     row = entry['row']
     index = report['target']
     summary = row['probe_targets'][index]
     samples = [s for s in row['samples'] if s['target'] == index]
     count = len(samples)
-    if (not report['complete'] or count < 2 or row.get('aborted', False) is not False
+    if (not report['complete'] or count < minimum or row.get('aborted', False) is not False
             or type(row.get('requests')) is not int or row['requests'] != len(row['samples'])
             or row.get('valid_until') is not None and row['valid_until'] <= row['checked_at']):
         return 'incomplete', 'incomplete'
