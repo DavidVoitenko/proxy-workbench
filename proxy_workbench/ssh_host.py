@@ -41,11 +41,20 @@ class _HostParser(ssh_port._Parser):
             if options.seconds is None:
                 options.seconds = 600
         launch = (options.core_archive, options.tls_name, options.output, options.port, options.https_port)
-        if options.check_closure is not None:
-            _require(len(options.check_closure) == 1 and all(v is None for v in launch))
+        for name in ('check_closure', 'check_closures', 'retry_unconfirmed'):
+            values = getattr(options, name)
+            if values is not None:
+                _require(len(values) == 1)
+                setattr(options, name, values[0])
+        if options.check_closures is not None:
+            _require(options.saved and options.check_closure is None)
+        else:
+            _require(options.retry_unconfirmed is None)
+        options.checking_closure = options.check_closure is not None or options.check_closures is not None
+        if options.checking_closure:
+            _require(all(v is None for v in launch))
             _require(options.subscription_format == 'base64' and not (
                 options.check_nodes or options.confirm_credentials or options.confirm_deploy))
-            options.check_closure = options.check_closure[0]
             options.port = 0
         else:
             _require(all(launch) and not options.confirm_check)
@@ -64,8 +73,12 @@ def parser():
     manual.add_argument('--seconds', type=int, help='30–3600, default 600')
     result.add_argument('--check-closure', action='append', metavar='RECEIPT',
                         help='check only one prior session with the same SSH profile, without hosting')
+    result.add_argument('--check-closures', action='append', metavar='FILE',
+                        help='review 1–8 receipts in a private file, one per line, with --saved')
+    result.add_argument('--retry-unconfirmed', action='append', metavar='RETRY',
+                        help='use the last retry value with --check-closures to skip confirmed rows')
     result.add_argument('--confirm-check', action='store_true', help='approve the read-only closure check')
-    launch = result.add_argument_group('Required for hosting (omit with --check-closure)')
+    launch = result.add_argument_group('Required for hosting (omit with --check-closure or --check-closures)')
     for name, label in (('core-archive', 'TAR_GZ'), ('tls-name', 'HOSTNAME'), ('output', 'NEW_DIR')):
         launch.add_argument('--' + name, metavar=label)
     launch.add_argument('--port', type=int, help='same port for UDP and TCP on the Linux host')
@@ -96,7 +109,7 @@ def _archive(value):
 def _policy(args):
     deny = proxytool.load_local_denylist(args.data)
     peers = [(args.server, args.ssh_port)]
-    if not args.check_closure:
+    if not args.checking_closure:
         host, _, target = args.allow.partition('=')
         peers += [(host, 443), (target.partition(':')[0], 443)]
         peers += [(name, port) for name in (args.tls_name, args.server) for port in (args.port, args.https_port)]
@@ -191,7 +204,7 @@ def _command(args, plan, folder):
         command = [ssh_port._SSH, '-F', '/dev/null', *options, args.server]
     # Only the fixed program enters the remote command. No paths, service
     # names, credentials or options supplied by the user are shell fragments.
-    if args.check_closure:
+    if args.checking_closure:
         return [*command, 'exec /usr/bin/python3 -I -B -u -c ' + shlex.quote(ssh_host_worker.CHECK_CLOSURE)]
     return [*command, 'exec /usr/bin/python3 -I -u -c ' + shlex.quote(ssh_host_worker.PROGRAM)]
 
@@ -302,24 +315,113 @@ async def _inspect(args, plan, folder, policy, session):
         await _kill(proc)
 
 
+def _receipt_file(raw_path, windows):
+    # Reuse the private-file checks (regular owner-only file, no links,
+    # bounded read). On Windows _profile_plan pins the actual identity next.
+    path = raw_path if windows else str(vpn_distribution._local(raw_path))
+    try:
+        raw, stamp = (windows.read if windows else ssh_port._input)(path, private=True)
+    except (OSError, VpnError):
+        raise VpnError('private_receipt_file_required') from None
+    lines = raw.replace(b'\r\n', b'\n').removesuffix(b'\n').split(b'\n')
+    _require(1 <= len(lines) <= 8 and raw.isascii(), 'invalid_receipt')
+    return tuple(line.decode('ascii') for line in lines), (path, stamp)
+
+
+def _retry_token(plan, receipts, states):
+    # A previous result can only narrow a new review of the identical list.
+    scope = ['host-closure-results-v1', receipts, states]
+    tag = hmac.digest(plan['receipt_key'], json.dumps(scope).encode(), 'sha256').hex()
+    return f'hr1.{states}.{tag}'
+
+
+def _closure_rows(plan, receipts, sessions, retry):
+    states = 'u' * len(receipts)
+    if retry is not None:
+        match = re.fullmatch(r'hr1\.([cu]{1,8})\.[a-f0-9]{64}', retry)
+        _require(match and len(match[1]) == len(receipts) and 'u' in match[1]
+                 and hmac.compare_digest(retry, _retry_token(plan, receipts, match[1])), 'invalid_retry')
+        states = match[1]
+    return [dict(row=i, session=session, state='closed' if state == 'c' else 'unconfirmed')
+            for i, (session, state) in enumerate(zip(sessions, states), 1)]
+
+
+async def _inspect_rows(args, plan, policy, rows):
+    issued = int(ssh_port._TICKET.fullmatch(plan['review'])[1])
+    for row in rows:
+        if row['state'] == 'closed':
+            continue
+        _require(0 <= int(time.time()) - issued < 300, 'review_expired')
+        with tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp:
+            try:
+                await _inspect(args, plan, Path(temp).resolve(), policy, row['session'])
+            except VpnError as exc:
+                if exc.code != 'cleanup_unconfirmed':
+                    raise
+                # A missing acknowledgement applies to just this receipt.
+                _validate(args, plan, policy)
+            else:
+                row['state'] = 'closed'
+
+
+def _check_closures(args, plan, policy, receipts, rows):
+    interrupted = False
+    try:
+        asyncio.run(_inspect_rows(args, plan, policy, rows))
+    except KeyboardInterrupt:
+        interrupted = True
+    finally:
+        # Keep good evidence even on interruption, revocation or a local error.
+        states = ''.join('c' if row['state'] == 'closed' else 'u' for row in rows)
+        closed = 'u' not in states
+        state = 'closed' if closed else 'cleanup_unconfirmed'
+        print(json.dumps(dict(state='interrupted' if interrupted else state, rows=rows,
+                              cleanup_confirmed=closed, read_only=True, system_routes=False,
+                              **({} if closed else {'retry': _retry_token(plan, receipts, states)}))), flush=True)
+    if interrupted:
+        return 130
+    return 0 if closed else 2
+
+
 def _check_closure(args, windows, saved_profile):
-    match = re.fullmatch(r'hc1\.([a-f0-9]{32})\.[a-f0-9]{64}', args.check_closure)
-    _require(match, 'invalid_receipt')
-    session = match[1]
+    if args.check_closures is not None:
+        receipts, source = _receipt_file(args.check_closures, windows)
+        action = 'check_closures'
+        scope = ('check-closures-v1', receipts, source, args.retry_unconfirmed)
+    else:
+        receipts, source = (args.check_closure,), None
+        action = 'check_closure'
+        scope = ('check-closure-v1', args.check_closure)
+    sessions = []
+    for receipt in receipts:
+        match = re.fullmatch(r'hc1\.([a-f0-9]{32})\.[a-f0-9]{64}', receipt)
+        _require(match and match[1] not in sessions, 'invalid_receipt')
+        sessions.append(match[1])
     policy = _policy(args)
-    args.host_review = ('check-closure-v1', args.check_closure, args.saved,
-                        str(args.data.resolve()), policy, saved_profile[1:] if args.saved else None,
+    args.host_review = (*scope, args.saved, str(args.data.resolve()), policy,
+                        saved_profile[1:] if args.saved else None,
                         hashlib.sha256(ssh_host_worker.CHECK_CLOSURE.encode()).hexdigest())
     plan = _profile_plan(args, windows, saved_profile)
-    _require(hmac.compare_digest(_receipt(args, plan, session), args.check_closure), 'invalid_receipt')
+    for session, receipt in zip(sessions, receipts):
+        _require(hmac.compare_digest(_receipt(args, plan, session), receipt), 'invalid_receipt')
+    if source:
+        plan['stamps'] += (source,)
+        _validate(args, plan, policy)
+        rows = _closure_rows(plan, receipts, sessions, args.retry_unconfirmed)
+        details = dict(rows=rows, check_rows=[row['row'] for row in rows if row['state'] == 'unconfirmed'])
+    else:
+        session, = sessions
+        details = dict(session=session)
     if args.confirm is None:
         _require(not (args.confirm_check or args.confirm_owner))
-        print(json.dumps(dict(state='preview', action='check_closure', session=session,
+        print(json.dumps(dict(state='preview', action=action, **details,
                               host_fingerprint=plan['fingerprint'], server=args.server, user=args.user,
                               ssh_port=args.ssh_port, **({'profile': args.saved} if args.saved else {}),
                               read_only=True, confirm=plan['review'], system_routes=False)))
         return 0
     _require(args.confirm_owner and args.confirm_check, 'confirmation_required')
+    if source:
+        return _check_closures(args, plan, policy, receipts, rows)
     try:
         with tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp:
             asyncio.run(_inspect(args, plan, Path(temp).resolve(), policy, session))
@@ -444,7 +546,7 @@ def _profile_plan(args, windows, saved_profile):
 def _run(args, windows=None):
     args.data = args.data or paths.default_data()
     saved_profile = _saved_profile(args, windows) if args.saved else None
-    if args.check_closure is not None:
+    if args.checking_closure:
         return _check_closure(args, windows, saved_profile)
     _require(30 <= args.seconds <= 3600 and 1024 <= args.port <= 65535 and 1024 <= args.https_port <= 65535
              and len({args.ssh_port, args.port, args.https_port}) == 3)
