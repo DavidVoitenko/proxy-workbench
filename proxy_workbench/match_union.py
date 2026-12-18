@@ -3,19 +3,26 @@
 
 def quota_owners(batch, min_per_job, ranked=()):
     """Reserve disjoint addresses, repairing conflicts along augmenting paths."""
-    candidates = {item['job_id']: [row['proxy'] for row in item['items']] for item in batch}
+    return _reserve(batch, min_per_job, ((row['job_id'], row) for row in ranked))
+
+
+def _reserve(batch, min_per_job, ranked):
+    candidates = {item['job_id']: item['items'] for item in batch}
     needed = dict.fromkeys(candidates, min_per_job)
+    required = min_per_job * len(needed)
     owners = {}
-    for row in ranked:
-        job, address = row['job_id'], row['proxy']
-        if needed[job] and address not in owners:
-            owners[address] = job
+    for job, row in ranked:
+        if needed[job] and row['proxy'] not in owners:
+            owners[row['proxy']] = job
             needed[job] -= 1
+            if len(owners) == required:
+                return owners
 
     def assign(job, visited):
         # A path visits each job at most once, even for a quota of 1000.
         visited.add(job)
-        for address in candidates[job]:
+        for row in candidates[job]:
+            address = row['proxy']
             owner = owners.get(address)
             if owner is None or (owner not in visited and assign(owner, visited)):
                 owners[address] = job
@@ -29,27 +36,61 @@ def quota_owners(batch, min_per_job, ranked=()):
     return owners
 
 
+def _rows(batch):
+    for item in batch:
+        job = item['job_id']
+        for row in item['items']:
+            yield job, row
+
+
 def unique_matches(batch, target, sort, min_per_job=0):
-    # Each row is already validated and credential-free. Keep one whole
-    # measurement per address, never fields combined from different jobs.
-    rows = [dict(row, job_id=item['job_id']) for item in batch for row in item['items']]
+    # Leave the snapshot untouched. Stable ranking keeps request order
+    # for rows with the same latency, reuse flag and address.
+    rows = _rows(batch)
     if sort:
         from .private_matches import order
-        rows.sort(key=order(sort))
-    owners = quota_owners(batch, min_per_job, rows) if min_per_job else {}
-    if owners is None:
-        return None
-    for row in rows:
-        if len(owners) == target:
+        key = order(sort)
+        if not min_per_job and target * 8 <= sum(len(item['items']) for item in batch):
+            # Merge only the prefix needed for a small union. Keep sorting
+            # stable even if individual snapshots arrive out of order.
+            from heapq import merge
+            from itertools import repeat
+            groups = [zip(repeat(item['job_id']), sorted(item['items'], key=key)) for item in batch]
+            rows = merge(*groups, key=lambda pair: key(pair[1]))
+        else:
+            rows = sorted(rows, key=lambda pair: key(pair[1]))
+
+    reserved = {}
+    if min_per_job:
+        reserved = _reserve(batch, min_per_job, rows)
+        if reserved is None or len(reserved) > target:
+            return None
+        if not sort:
+            rows = _rows(batch)
+
+    # Keep a place for each outstanding reservation, even when an earlier
+    # job has the same address. Consume only its assigned measurement.
+    selected = {}
+    free = target - len(reserved)
+    for pair in rows:
+        job, row = pair
+        address = row['proxy']
+        if address in selected:
+            continue
+        if address in reserved:
+            if reserved[address] != job:
+                continue
+            del reserved[address]
+        elif free:
+            free -= 1
+        else:
+            continue
+        selected[address] = pair
+        if len(selected) == target:
             break
-        owners.setdefault(row['proxy'], row['job_id'])
-    if len(owners) == target:
-        # Consume each assignment once, even if a job's earlier queues
-        # refer to the same observation.
-        winners = []
-        for row in rows:
-            if owners.get(row['proxy']) == row['job_id']:
-                winners.append(row)
-                del owners[row['proxy']]
-        return dict(type='matches.union', as_of=batch[0]['as_of'], found=target, missing=0,
-                    reused=sum(item['reused'] for item in winners), items=winners)
+    if len(selected) != target:
+        return None
+
+    winners = [dict(row, job_id=job) for job, row in selected.values()]
+    return dict(type='matches.union', as_of=batch[0]['as_of'], found=target, missing=0,
+                reused=sum(item['reused'] for item in winners), items=winners)

@@ -17,12 +17,33 @@
   anchor.after(root);
   let epoch = 0;
 
+  function quarantine(row) {
+    const q = row.quarantine;
+    const box = node('fieldset', '', node('legend', '', text('quarantine', row)),
+      node('p', '', text('lastMismatch', {mismatched_attempts:q.mismatched_attempts,
+        reasons:q.last_reasons.map(code => text(code)).join(' ')})));
+    if (q.next_step === 'wait') {
+      const seconds = q.remaining_seconds;
+      const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(n => String(n).padStart(2, '0')).join(':');
+      const deadline = new Date(q.until * 1000).toISOString().slice(0, 19).replace('T', ' ');
+      box.append(node('strong', '', text('wait', {time, deadline})));
+    } else {
+      box.append(node('p', '', text('rechecks', q)),
+        node('strong', '', q.next_step === 'investigate_mismatch' ? text('investigate') :
+          text('repeat', {minutes:q.max_age_seconds_exclusive / 60})));
+    }
+    box.append(hint(text('exclusion')));
+    return box;
+  }
+
   function show(report, area) {
     const exits = report.exits;
     const choose = node('select');
     const detail = node('div');
     const excluded = exits.filter(row => row.excluded).length;
     area.append(node('h3', '', text('total', {count: exits.length, excluded})),
+      hint(text(report.reference_pinned ? 'pinned' : 'unpinned')),
       hint(text(report.sensitive === null ? 'unknown' : report.sensitive ? 'sensitive' : 'ordinary')),
       hint([text(report.rule ? 'rule' : 'noRule', {number: report.rule}),
         text(report.screening_fresh ? 'screening' : 'expired', {age: report.screening_age_seconds})].join(' · ')),
@@ -37,6 +58,7 @@
       detail.replaceChildren(hint(text('counts', row)),
         hint(text(row.latest_age_seconds === null ? 'missing' : 'latest', row)));
       if (row.history_excluded) detail.append(node('strong', '', text('historyExcluded')));
+      if (row.quarantine) detail.append(quarantine(row));
       for (const name of ['own', 'verified', 'untrusted']) {
         const entry = row.classes[name];
         const more = entry.route_reasons.filter(code => !entry.reasons.includes(code));
@@ -76,6 +98,7 @@
     const blocklist = field('blocklist');
     const transport = field('transport', 'select');
     for (const value of ['tcp', 'udp', 'quic']) transport.add(new Option(value.toUpperCase(), value));
+    const digest = field('digest', 'text');
     const run = node('button', 'button primary', text('check'));
     const clear = node('button', 'button light', text('clear'));
     run.type = clear.type = 'button';
@@ -92,6 +115,7 @@
       const error = history.files.length > 8 ? 'tooMany' :
         policy.files[0]?.size > 131072 ? 'invalid_policy' :
         reference.files[0]?.size > 4194304 ? 'invalid_reference' :
+        digest.value && !/^[0-9a-f]{64}$/.test(digest.value) ? 'badDigest' :
         files.reduce((size, file) => size + file.size, 0) > limit ? 'tooLarge' :
         app.value && !/^[a-z][a-z0-9_-]{0,62}$/.test(app.value) ? 'badApp' :
         /[?#@\s]/.test(target.value) ? 'invalid_target' : '';
@@ -123,6 +147,7 @@
         if (view !== epoch || !panel.open) return;
         const payload = {target:target.value, app:app.value, transport:transport.value, policy:rules,
           reference:baseline, measurements:current, blocklist:list, history:earlier};
+        if (digest.value) payload.reference_sha256 = digest.value;
         if (new Blob([JSON.stringify(payload)]).size > limit) {
           status.textContent = text('tooLarge');
           return;
@@ -137,7 +162,7 @@
         const code = error?.code;
         const known = ['invalid_policy', 'ambiguous_rules', 'unsafe_rule', 'invalid_blocklist',
           'history_exit_missing', 'history_newer_than_current', 'invalid_reference',
-          'invalid_measurements', 'network_mismatch'];
+          'invalid_measurements', 'network_mismatch', 'reference_digest_mismatch'];
         status.textContent = text(known.includes(code) ? code : 'failed');
       } finally {
         if (view === epoch) run.disabled = false;

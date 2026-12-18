@@ -52,7 +52,7 @@ def _parser():
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
     add('--from-check', action=once, metavar='RECEIPT',
-        help='With --serve N, require a fresh checked_receipt and recheck only that passed row')
+        help='Use a fresh checked_receipt with --serve N or a mixed-source --android-pool')
     add('--serve', metavar='ROWS', action=once,
         help='Serve one checked row, or for one host try TCP nodes in order (2,1) before a single HTTPS check')
     add('--android-pool', action=once, metavar='ROWS',
@@ -68,10 +68,10 @@ def _parser():
     add('--fetch-sha256', action=once, metavar='HEX',
         help='Fetch one owner-hosted HTTPS list, matching the independently approved SHA-256')
     add('--subscription-host', action=once, metavar='HOST',
-        help='Use an HTTPS list in memory with --fetch-sha256 and --resumable, --resume or --serve')
+        help='Use an HTTPS list in memory with --fetch-sha256 and --resumable, --resume, --serve or a checked mixed pool')
     add('--add-subscription', dest='additional', action='append', nargs=3, metavar=('PATH', 'HOST', 'SHA256'),
         help='Append a private HTTPS URL .conf, exact hostname and response SHA-256 (up to four subscriptions). '
-             'With local files use one target and --resumable, --resume or --from-check with --serve N')
+             'With local files use one target and --resumable, --resume or --from-check with --serve N or --android-pool')
     add('--confirm-route', action='store_true', help='Authorize the exact /32 routes in the exported file')
     add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
     add('--port', type=int, action=once, help='Required local port for --export-port, optional for --serve')
@@ -283,6 +283,9 @@ def _sources(args):
     subscriptions = sum(host is not None for _, host, _ in sources)
     if subscriptions > 4:
         raise VpnError('invalid_node_sources')
+    if getattr(args, 'android_pool', None) is not None and (subscriptions or args.from_check is not None):
+        if not 0 < subscriptions < len(sources) or args.from_check is None:
+            raise VpnError('invalid_android_selection')
     if 0 < subscriptions < len(sources):
         if not getattr(args, 'resumable', False) and args.resume is None and args.from_check is None:
             raise VpnError('full_check_required')
@@ -293,15 +296,17 @@ def _sources(args):
 
 def _subscription(args, sources, emit, cancelled):
     """Review pinned lists in memory, then re-fetch them under separate node consent."""
-    from .node_port_resume import Continuation
+    from .node_port_resume import Continuation, _decode
 
     serving = args.serve is not None
+    android = getattr(args, 'android_pool', None)
     review = args.confirm is None or args.confirm.startswith('ng1.')
     extra_files = tuple(path for path, _, _ in sources[1:])
     remote = [(host, digest) for _, host, digest in sources if host is not None]
     publishers, digests = zip(*remote, strict=True)
     mixed = len(remote) != len(sources)
-    if (args.output is not None or any(not re.fullmatch('[a-f0-9]{64}', digest or '') for digest in digests)
+    if ((args.output is not None and android is None)
+            or any(not re.fullmatch('[a-f0-9]{64}', digest or '') for digest in digests)
             or args.password_stdin and (review or not serving) or args.confirm_route
             or any(x is not None for x in (args.route_ip, args.platform, args.tun))
             or not serving and (args.port is not None or args.seconds is not None)):
@@ -353,9 +358,24 @@ def _subscription(args, sources, emit, cancelled):
         if len(names) != 1:
             raise VpnError('single_target_required')
         source.extend(['serve-v1', args.serve, args.port, args.seconds])
-    series = Continuation(args, raw, source)
+    export = None
+    if android is not None:
+        # Continuation authenticates a checked receipt for one row. Check the
+        # remaining choices against the same signed measurements before any GET.
+        order = android_pool.numbers(android)
+        selection = SimpleNamespace(target=target, data=args.data, from_check=args.from_check, serve=order[0])
+        series = Continuation(selection, raw, source)
+        for row in order[1:]:
+            if row > len(series.results) or _decode(series.results[row - 1])['result'] != 'passed':
+                raise VpnError('row_not_passed')
+        export = _destination(args)
+    else:
+        series = Continuation(args, raw, source)
     scope = [series.scope, series.receipt]
-    if selecting:
+    if export:
+        output, parent = export
+        scope.extend(['android-device-pool-v1', android, str(output), parent.st_dev, parent.st_ino])
+    elif selecting:
         # The receipt covers the original full check. Both new approvals
         # must additionally cover the exact port action.
         scope.extend(['serve-checked-v1', args.serve, args.port, args.seconds])
@@ -371,6 +391,9 @@ def _subscription(args, sources, emit, cancelled):
         details['sources'] = [
             dict(source=i, kind='file') if host is None else dict(source=i, kind='subscription', host=host)
             for i, (_, host, _) in enumerate(sources, 1)]
+    if android is not None:
+        details.update(client='android', filename=android_pool.FILENAME, pool_rows=list(order),
+                       contains_credentials=True, destination_rules_included=False, system_routes_changed=False)
     if serving:
         order = args.serve if isinstance(args.serve, tuple) else (args.serve,)
         details.update(serve_rows=list(order), host=_LOCAL, port=args.port or 0, seconds=args.seconds or 600,
@@ -383,7 +406,8 @@ def _subscription(args, sources, emit, cancelled):
         emit(ok=True, state='subscription_preview', requests=len(locations), connections_to_nodes=0,
              confirm=token, **details)
         return None
-    if not args.confirm_owner or not args.confirm_credentials:
+    if (not args.confirm_owner or not args.confirm_credentials
+            or android is not None and not review and not args.confirm_device_pool):
         raise VpnError('confirmation_required')
 
     def current(selected):
@@ -421,7 +445,9 @@ def _subscription(args, sources, emit, cancelled):
     else:
         nodes = vpn_nodes.parse(next(responses()))
     series.load_nodes(nodes)
-    if selecting:
+    if android is not None:
+        selected = android_pool.select(android, nodes)
+    elif selecting:
         selected = [(args.serve, nodes[args.serve - 1])]
     else:
         selected = _ordered_nodes(order, nodes, names) if serving else list(enumerate(nodes, 1))
@@ -440,7 +466,7 @@ def _subscription(args, sources, emit, cancelled):
              confirm=confirm, **details)
         return None
     args.series = series
-    return path, stamp, pin, pending, token, None, policy, nodes
+    return path, stamp, pin, pending, token, export, policy, nodes
 
 
 def _review(args):
@@ -672,7 +698,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
     seconds = (args.seconds or 600) if args.serve else 0
     ordered = isinstance(args.serve, tuple)
     port_info = dict(selection='first_reachable', protocols=['http-connect', 'socks5']) if ordered else {}
-    selecting = series is not None and series.selected_check is not None
+    selecting = bool(args.serve) and series is not None and series.selected_check is not None
     if selecting:
         port_info = dict(selection='checked_row', protocols=['http-connect', 'socks5'])
     names = vpn_nodes.hostnames(args.target)
@@ -793,7 +819,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 with _listener(runtime, core, node, args.target, number, secret, None) as (child, port):
                     current()
                     hold(child, port)
-    total = series.total if series and not args.serve else len(selected)
+    total = series.total if series and not args.serve and android is None else len(selected)
     success = (rows[-1]['result'] == 'passed' if ordered else
                len(rows) == total and all(row['result'] == 'passed' for row in rows))
 
@@ -801,7 +827,12 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
         # Bind the final handoff to every input file, the pinned core,
         # destination, policy and ordered selection approved before probing.
         current()
-        if _review(args)[3] != selected:
+        if publishers:
+            # Both GET rounds checked the exact response hashes. Revalidate
+            # the approved local inputs and core without an unapproved third GET.
+            if vpn_distribution.resolve_pinned(Path(args.data)) != pin or android_pool.select(android, nodes) != selected:
+                raise VpnError('review_changed')
+        elif _review(args)[3] != selected:
             raise VpnError('review_changed')
         current()
 
@@ -839,7 +870,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
         emit(ok=True, state='closed')
     else:
         emit(ok=success, state='checked', rows=rows, skipped=total - len(rows),
-             **(series.report(rows) if series and not args.serve else {}))
+             **(series.report(rows) if series and not args.serve and android is None else {}))
     return 0 if success else 1
 
 
@@ -849,14 +880,14 @@ def main(argv=None):
         if args.serve is not None:
             args.serve = _serve_rows(args.serve)
         continuing = args.resumable or args.resume is not None
-        if args.from_check is not None and (continuing or type(args.serve) is not int
+        if args.from_check is not None and args.android_pool is None and (continuing or type(args.serve) is not int
                                             or args.tun is not None or args.output is not None):
             raise VpnError('single_checked_row_required')
         if args.android_pool is not None:
             if (not args.output or continuing or args.confirm_route or args.password_stdin
+                    or (args.subscription_host is None and args.fetch_sha256 is not None)
                     or any(x is not None for x in (args.serve, args.seconds, args.port, args.tun,
-                                                   args.route_ip, args.platform, args.export_port, args.client,
-                                                   args.fetch_sha256, args.subscription_host))):
+                                                   args.route_ip, args.platform, args.export_port, args.client))):
                 raise VpnError('invalid_android_selection')
         elif args.confirm_device_pool:
             raise VpnError('invalid_android_selection')
@@ -866,7 +897,7 @@ def main(argv=None):
                     or any(x is not None for x in (args.serve, args.seconds, args.tun, args.route_ip,
                                                    args.platform, args.fetch_sha256, args.subscription_host))):
                 raise VpnError('invalid_client_selection')
-        if args.subscription_host is not None and not continuing and args.serve is None:
+        if args.subscription_host is not None and not continuing and args.serve is None and args.android_pool is None:
             raise VpnError('full_check_required')
         if continuing and ((args.resumable and args.resume is not None) or args.serve is not None
                            or args.tun is not None

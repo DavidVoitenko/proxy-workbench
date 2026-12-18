@@ -4,7 +4,7 @@ from __future__ import annotations
 import heapq
 import math
 import sqlite3
-from itertools import islice
+from itertools import chain, islice
 from os.path import commonprefix
 
 from . import core, db, proxytool as engine, quick_find
@@ -260,18 +260,43 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
     else:
         joins, address_fields = f'{members_sql} {results_sql}', 'e.canonical,c.country'
         restriction, bindings = f'AND m.collection_id=? AND {condition}', params
+    source = f"""FROM job_item j {joins}
+        WHERE j.job_id=? AND j.state IN ('done','partial') {restriction}
+          AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
+          AND r.observation_id IS j.observation_id
+          {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}"""
+    values = (queue.id, *bindings, identity.profile_id, identity.profile_revision,
+              engine.PUBLIC_ACCESS_ID, valid_after - 1)
     rows = conn.execute(f"""
         SELECT {address_fields},{fields},
                CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(j.job_id) END,
                CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END
-        FROM job_item j {joins}
-        WHERE j.job_id=? AND j.state IN ('done','partial') {restriction}
-          AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
-          AND r.observation_id IS j.observation_id
-          {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}""",
-        (identity.network_id, queue.id, *bindings, identity.profile_id, identity.profile_revision,
-         engine.PUBLIC_ACCESS_ID, valid_after - 1))
+        {source}""", (identity.network_id, *values))
     rows.row_factory = None
+    if dense:
+        sample = rows.fetchmany(32)
+        latencies = [quick_find._latency_hint(timing)
+                     for _, _, _, token, timing, _, _, same in sample if token and same]
+        if len(set(latencies)) >= 16 or (maximum is not None and sum(
+                value is not None and value > maximum for value in latencies) >= 16):
+            # Distinct timings or a selective ceiling usually leave few ties.
+            # Use the best possible tie key (reused, empty address) until
+            # admission. Every equal latency must then be read before output.
+            timings = conn.execute(f"SELECT '',NULL,{quick_find._latency_fields(poll_at)},0,1 {source}", values)
+            timings.row_factory = None
+            hints = _rank_hints(timings, dense, valid_after, poll_at, maximum, limit)
+            if hints is None:
+                return None
+            _, ranked, cutoff = hints
+            if cutoff is None or ranked[limit - 1][0] < cutoff[0]:
+                return hints
+            # An unexpectedly large tie crosses the reserve. Rank using
+            # actual job IDs and addresses before resorting to a full read.
+        rows = chain(sample, rows)
+    return _rank_hints(rows, dense, valid_after, poll_at, maximum, limit)
+
+
+def _rank_hints(rows, dense, valid_after, poll_at, maximum, limit):
     members = {}
     ranked = []
     useful = False

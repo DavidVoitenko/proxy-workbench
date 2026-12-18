@@ -49,6 +49,7 @@ class RunStream:
             self.batches.deadline = started + self.batches.deadline_s
         saved = store.checkpoint(job.id, 'collection')
         self.sources = (saved or {}).get('state') or {}
+        self.resuming = saved is not None
         self.sealed = bool(self.sources.get('queue_ready'))
         self.finish_only = finish_only
         self.replay_goal = None
@@ -149,68 +150,51 @@ class RunStream:
             self.replay_goal.set()
         existing = self.cursor is None and self.conn.execute(
             'SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (self.job.id,)).fetchone() is not None
-        if existing and not self.sealed and self.remaining_items is not None:
-            # A restart must include committed items in every state, not
-            # just the pending checks reported by the last checkpoint.
-            queued = self.conn.execute('SELECT count(*) FROM job_item WHERE job_id=?',
-                                       (self.job.id,)).fetchone()[0]
-            self.remaining_items = max(0, self.job.scope.budgets['max_items'] - queued)
-        added = []
-        if not self.sealed and (existing or self.remaining_items != 0):
-            protocol = self.options['protocol']
-            start = batches.last_row
-            if self.cursor is None and not existing and (self.remaining_items is None or self.remaining_items >= 1024):
-                # Before the first probe even a filtered queue can be
-                # committed directly. A short capped list uses the small
-                # batch path below. Resumes must exclude all saved states.
-                batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
-                if start == batches.last_row:
-                    return []
+        if existing:
+            if not self.sealed:
                 try:
-                    count = self.store.seed_run_queue(self.job.id)
-                    if self.remaining_items is not None:
-                        self.remaining_items -= count
-                    return self.job if count else []
+                    batches.last_row, self.remaining_items = self.store.resume_run_queue(self.job.id)
                 except sqlite3.Error as exc:
                     self.failed = exc
                     raise
-            # The scanner reads this journal by rowid. A large backlog
-            # after a pause, or a large later source, needs only a count.
-            if self.remaining_items is None or self.remaining_items >= 1024:
-                end = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
-                if existing or (start is not None and end - start >= 1024):
-                    try:
-                        count = self.store.append_run_members(
-                            self.job.id, rowid_window=None if existing else (start, end))
-                    except sqlite3.Error as exc:
-                        self.failed = exc
-                        raise
-                    batches.last_row = end
-                    if self.remaining_items is not None:
-                        self.remaining_items -= count
-                    return self.job if existing else count
-            if start is None or self.remaining_items is not None:
-                from .proxytool import collection_queue
-                batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
-                window = None if start is None else (start, batches.last_row)
-                members = collection_queue(self.conn, self.job.collection_id, protocol=protocol,
-                                           limit=self.remaining_items, rowid_window=window,
-                                           exclude_job_id=self.job.id if existing or window is not None else None)
-            else:
-                members = batches.take_queue(self.conn, self.job.collection_id, protocol)
-            if members or existing:
-                try:
-                    added = self.store.append_run_batch(self.job.id, members)
-                except sqlite3.Error as exc:
-                    self.failed = exc
-                    raise
-                # Only this writer can append to the run. The store still
-                # checks the exact limit in its transaction before admitting.
-                if self.remaining_items is not None:
-                    self.remaining_items -= len(added)
-        if existing or (self.cursor is None and added):
             return self.job
-        return added
+        if self.sealed or self.remaining_items == 0:
+            return []
+        start = batches.last_row
+        end = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+        if start == end:
+            return []
+        try:
+            if self.cursor is None and (self.resuming or self.remaining_items is None or self.remaining_items >= 1024):
+                # A failed first admission can leave a committed collection
+                # but no journal. Its ordered seed also supports short caps.
+                count = self.store.seed_run_queue(self.job.id)
+                result = self.job if count else []
+            elif start is not None and end - start >= 1024:
+                count = self.store.append_run_members(self.job.id, rowid_window=(start, end))
+                result = count
+            else:
+                protocol = self.options['protocol']
+                if self.remaining_items is None:
+                    members = batches.take_queue(self.conn, self.job.collection_id, protocol)
+                    end = batches.last_row
+                else:
+                    from .proxytool import collection_queue
+
+                    window = None if start is None else (start, end)
+                    members = collection_queue(self.conn, self.job.collection_id, protocol=protocol,
+                                               limit=self.remaining_items, rowid_window=window,
+                                               exclude_job_id=self.job.id if window is not None else None)
+                added = self.store.append_run_batch(self.job.id, members) if members else []
+                count = len(added)
+                result = self.job if self.cursor is None and added else added
+        except sqlite3.Error as exc:
+            self.failed = exc
+            raise
+        batches.last_row = end
+        if self.remaining_items is not None:
+            self.remaining_items -= count
+        return result
 
     async def check(self, queue, limits, *, exhausted=None):
         state = {}

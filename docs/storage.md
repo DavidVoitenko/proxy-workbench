@@ -89,6 +89,25 @@ if the selected file, its manifest or the destination changes. An existing
 destination, even an empty folder, is refused. The verified database and its
 manifest appear together in one exclusive rename.
 
+**Recover from an accidental edit.** A backup made after the edit can pass
+every integrity check. If you know when the incident happened, use
+`--before YYYY-MM-DDTHH:MM:SSZ` with `--last-good` on `list`, `verify`,
+`preview` and `restore`. Convert the incident time to UTC and include the
+final `Z`. For example, to recover the newest verified backup from before
+14:30 UTC on 15 December 2026, preview and then use that preview's digest.
+
+```sh
+python -m proxy_workbench backup preview --last-good --before 2026-12-15T14:30:00Z --data ./work --to-data ./recovered --json
+python -m proxy_workbench backup restore --last-good --before 2026-12-15T14:30:00Z --data ./work --to-data ./recovered --apply --confirm-restore PLAN_SHA256
+```
+
+Check `before_utc` in the report. Only manifest `created_at` times strictly
+earlier than the cutoff qualify. Copies at that instant or later appear
+in `skipped` with `at_or_after_cutoff`. If no earlier copy passes verification,
+the command exits with status 2. Keep the same cutoff when applying the plan.
+Changing or removing it requires a new preview even if the same file wins.
+Review the recovered data for any later changes you need to reapply.
+
 If recovery stops before reporting success, check whether the destination
 exists. If it is absent, repeat the preview and restore. If it exists,
 preserve it and use another new destination for a retry. A leftover

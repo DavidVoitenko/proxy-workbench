@@ -38,25 +38,77 @@ def desktop(conn, body):
         raise local_failures.LocalFailureError('batch_unavailable') from None
 
 
-def _ordered(conn, key, now):
+def _ordered(conn, key, now, *, detect_duplicates=False):
     # A worker may finish out of order. Sort only queue numbers, rowids and
     # times in SQLite. Fetch each bounded verdict separately by primary key.
-    queue = conn.execute("""
+    duplicate = 'q.seq != min(q.seq) OVER (PARTITION BY o.rowid)' if detect_duplicates else '0'
+    queue = conn.execute(f"""
         WITH queue AS (
             SELECT rowid AS seq, row_number() OVER (ORDER BY rowid) AS position
             FROM job_item WHERE job_id=?)
         SELECT q.position, q.seq,
             CASE WHEN typeof(o.started_at) IN ('integer','real') AND o.started_at>0 AND o.started_at<=?
-                 THEN o.started_at END AS measured
+                 THEN o.started_at END AS measured, {duplicate}
         FROM queue q JOIN job_item i ON i.rowid=q.seq
         LEFT JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
             AND o.endpoint_id=i.endpoint_id
         ORDER BY measured, q.position""", (key, now))
     start = None
-    for position, seq, at in queue:
+    for position, seq, at, duplicate in queue:
         if start is None or at - start > TARGET_OUTAGE_WINDOW_S:
             start = at
-        yield position, seq, at, start
+        yield position, seq, at, start, duplicate
+
+
+class _FollowUp:
+    """One slot per queue position and service, independent of overlapping comparisons."""
+    def __init__(self, targets):
+        self.width = len(targets)
+        self.groups = {}
+        self.items = 0
+
+    def add(self, signals):
+        touched = set()
+        for index, reason in enumerate(signals):
+            if reason == 'passed':
+                continue
+            if reason not in self.groups:
+                self.groups[reason] = dict(items=0, by_target=[0] * self.width)
+            group = self.groups[reason]
+            group['by_target'][index] += 1
+            if reason not in touched:
+                group['items'] += 1
+                touched.add(reason)
+        if touched:
+            self.items += 1
+
+    def result(self, report):
+        pause = report.get('service_pause', {})
+        # Verified pending positions have no observation and already belong to untimed.
+        pending = pause.get('pending', 0)
+        groups = self.groups.copy()
+        for reason, count in (('pending', pending), ('untimed', report['untimed'] - pending)):
+            if count:
+                groups[reason] = dict(items=count, by_target=[count] * self.width)
+        finding = report['diagnosis']['finding']
+        step, retry = 'unknown', 'unknown'
+        if pause.get('delay') == 'active':
+            step, retry = 'wait_for_pause', 'after_pause_and_confirmation'
+        elif pause:
+            step = 'confirm_before_retry'
+            if pause['delay'] == 'expired':
+                retry = 'confirmation_required'
+        elif 'duplicate_observation' not in groups:
+            if finding in ('possible_internet_connection', 'internet_connection', 'dns_failure'):
+                step = 'check_network'
+            elif finding == 'path':
+                step = 'inspect_path'
+            elif finding in ('target', 'gateway_response'):
+                step = 'review_service'
+            elif finding == 'passed' and not groups:
+                step, retry = 'none', 'not_indicated'
+        checks = sum(sum(group['by_target']) for group in groups.values())
+        return dict(items=self.items + report['untimed'], checks=checks, reasons=groups, next_step=step, retry=retry)
 
 
 def _signals(row, reports, pair, targets):
@@ -222,7 +274,8 @@ class _Window:
         self.failed_item = None
         self.failed_host = None
 
-    def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None, https=None, started=None):
+    def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None, https=None,
+                started=None, follow_up=None):
         record = history._records(conn, scope, 1, seq=seq).fetchone()
         windows = (self, overlap) if overlap else (self,)
         for window in windows:
@@ -253,6 +306,14 @@ class _Window:
                 window.reasons.add('unavailable')
                 for counts in window.counts:
                     counts['unavailable'] += 1
+            if follow_up is not None:
+                follow_up.add(['unavailable'] * len(self.counts))
+        else:
+            if follow_up is not None:
+                # A complete one-attempt plan lacks repetition, not an attempt.
+                follow_up.add('insufficient_attempts' if reason == 'incomplete' and report['complete']
+                              and report['planned'] == 1 else reason
+                              for reason, report in zip(signals, reports))
         return record[0]
 
     def add(self, position, record, config, row, reports, pair, host, signals, paired):
@@ -424,7 +485,7 @@ class _Window:
             self.reasons.add('inconsistent_observations')
 
 
-def _job(conn, scope, config, now):
+def _job(conn, scope, config, now, *, follow_up=None):
     """Stream the entire queue. Keep recent details and totals over all windows."""
     health._check_profile(config)
     targets = config['targets']
@@ -452,7 +513,8 @@ def _job(conn, scope, config, now):
         diagnosis.batch(summary, window.blocker, dns_only=window.dns_only)
         windows.append(summary)
 
-    for position, seq, at, start in _ordered(conn, scope['job_id'], now):
+    queue = _ordered(conn, scope['job_id'], now, detect_duplicates=follow_up is not None)
+    for position, seq, at, start, duplicate in queue:
         total += 1
         if at is None:  # SQLite sorts all gaps first, before any window is assessed.
             untimed += 1
@@ -477,8 +539,10 @@ def _job(conn, scope, config, now):
                 if observed is None:
                     observed = _Window(at, targets)
                 overlap = observed
+        if duplicate:
+            follow_up.add(['duplicate_observation'] * len(targets))
         window.measure(conn, position, seq, at, scope, config, now, overlap=overlap,
-                       https=https, started=started)
+                       https=https, started=started, follow_up=None if duplicate else follow_up)
     if window:
         finish()
     report = dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
@@ -625,7 +689,8 @@ def _service_pause(conn, scope, config, now):
 
 def review(conn, scope, config, now, *, keys=None, desktop=False):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
-    report, selected = _job(conn, scope, config, now)
+    follow_up = _FollowUp(config['targets'])
+    report, selected = _job(conn, scope, config, now, follow_up=follow_up)
     if not selected:
         pause = _service_pause(conn, scope, config, now)
         if pause:
@@ -633,6 +698,7 @@ def review(conn, scope, config, now, *, keys=None, desktop=False):
         for service in report['https_comparisons']:
             service['review'] = target_health_https.inconclusive('incomplete_interval')
         report['service_review'] = dict(report['diagnosis'], windows=[])
+        report['follow_up'] = follow_up.result(report)
         return report
     # A family split needs only this queue. Recovery needs the preceding one.
     records = [selected]
@@ -681,6 +747,7 @@ def review(conn, scope, config, now, *, keys=None, desktop=False):
                 scoped['stopped_at'] = stopped
             scoped['diagnosis'] = target_health_diagnosis.with_connectivity(samples[-1]['diagnosis'], scoped)
             report['control_history'] = scoped
+    report['follow_up'] = follow_up.result(report)
     return report
 
 
@@ -688,7 +755,7 @@ def _peers(conn, scope, config, now, row, at, direct):
     """Use exactly the batch window containing the anchor, even outside the last 20."""
     window = selected = None
     untimed = 0
-    for position, seq, measured, start in _ordered(conn, scope['job_id'], now):
+    for position, seq, measured, start, _ in _ordered(conn, scope['job_id'], now):
         if measured is None:
             untimed += 1
         elif start > at:

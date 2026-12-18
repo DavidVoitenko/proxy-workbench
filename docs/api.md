@@ -300,6 +300,13 @@ soon as the first selected item reaches the margin, even without a write.
 For a long poll, pass the same query with the tag and `wait_s`. Check
 each deadline again at use. The worker's goal and raw events stay unchanged.
 
+For `sort=latency` on a large queue the server can rank measurement
+times first and fetch the addresses of the leading candidates later.
+If ties cross the reserved set, it compares the full ordering keys.
+It still checks membership, access, observation identity and expiry
+before returning any address. Many equal latencies can require an extra
+pass. This only affects reading saved measurements.
+
 #### Concurrent reads of a running job
 
 Simultaneous requests for the same private job with `matches=true`, the
@@ -758,7 +765,10 @@ workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true
   the server can reassign overlapping addresses to satisfy all minima,
   then fills the remaining places in request order and each job's
   result order. With `sort=latency`, it ranks candidates across jobs.
-  The assigned job supplies the entire measurement.
+  The assigned job supplies the entire measurement. When latency,
+  reuse status and address all tie, request order breaks the tie.
+  The server copies only the selected measurements into a complete
+  union. The 1000-address limit still applies to the input lists.
 - A shortfall returns HTTP 200 with `union.ready=false`, `items=[]`
   inside `union` and no addresses. `union.found` counts distinct
   candidates up to N and `union.missing` is N minus that count.

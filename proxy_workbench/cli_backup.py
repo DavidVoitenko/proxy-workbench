@@ -199,9 +199,11 @@ def _last_good(workbench, args, action):
                 raise WorkbenchError(tr('Укажите новую папку вне рабочего каталога.',
                                         'Choose a new folder outside the working data directory.'),
                                      'E_PATH_CONFLICT')
-        selected, skipped = recovery.select(data / db.BACKUP_DIRNAME)
+        before = int(args.before.timestamp()) if args.before is not None else None
+        selected, skipped = recovery.select(data / db.BACKUP_DIRNAME, before=before)
         body = dict(ok=selected is not None, selected=None, skipped=skipped, applied=False)
         reasons = {
+            'at_or_after_cutoff': tr('создана в указанное время или позже', 'created at or after the cutoff'),
             'unsafe_name': tr('небезопасное имя', 'unsafe name'),
             'linked_file': tr('файл или манифест по ссылке', 'linked file or manifest'),
             'missing_file': tr('нет файла или манифеста', 'missing file or manifest'),
@@ -216,6 +218,12 @@ def _last_good(workbench, args, action):
         }
         lines = [tr('Пропуск', 'Skipped') + f" {row['name'] or '—'} — {reasons[row['reason']]}"
                  for row in skipped]
+        before_option = ''
+        if before is not None:
+            stamp = args.before.isoformat().replace('+00:00', 'Z')
+            body['before_utc'] = stamp
+            before_option = f' --before {stamp}'
+            lines.insert(0, tr('Строго до', 'Strictly before') + f' {stamp}')
         if selected is None:
             lines.append(tr('Нет исправной локальной копии.', 'No usable local backup.'))
             emit(args, body, '\n'.join(lines))
@@ -236,10 +244,10 @@ def _last_good(workbench, args, action):
                                 'Insufficient space. Free up space or choose another volume.'))
                 emit(args, body, '\n'.join(lines))
                 return 2
-            digest = recovery.plan_digest(selected, target, parent)
+            digest = recovery.plan_digest(selected, target, parent, before=before)
             if not args.apply:
                 body['restore_sha256'] = digest
-                lines.append(f'backup restore --last-good --apply --confirm-restore {digest} '
+                lines.append(f'backup restore --last-good{before_option} --apply --confirm-restore {digest} '
                              + tr('(с теми же --data и --to-data)', '(keep --data and --to-data unchanged)'))
             elif digest != confirm:
                 body.update(ok=False, reason='plan_mismatch')
@@ -248,7 +256,7 @@ def _last_good(workbench, args, action):
                 emit(args, body, '\n'.join(lines))
                 return 2
             else:
-                result = recovery.restore(selected, target, digest, parent)
+                result = recovery.restore(selected, target, digest, parent, before=before)
                 body.update(applied=True, verified=True, restore_sha256=digest, manifest=result.to_dict())
                 lines.append(tr('Копия восстановлена и проверена.', 'Backup restored and verified.'))
         return emit(args, body, '\n'.join(lines))

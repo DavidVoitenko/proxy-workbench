@@ -1,8 +1,8 @@
 # Signed regional check presets
 
 An operator can distribute new check limits as a signed file locally or
-through approved HTTPS mirrors. Only `update --mirror` with explicit download
-and installation consent contacts a mirror. The recipient selects a country
+through approved HTTPS mirrors. Only `update --mirror` with `--allow-download`
+and either `--preview` or `--confirm` contacts a mirror. The recipient selects a country
 explicitly. Preset commands never look up your location or start a check.
 A preset cannot supply a target, proxy, resolver address, tunnel, route,
 header or command. An optional [DNS Lab reference](#dns-lab-reference)
@@ -193,6 +193,46 @@ Check `revision` and `countries` in the result. The list covers the full
 signed release. Countries you omitted can disappear if the operator
 removed them. The CLI leaves the Desktop selection and form unchanged.
 Review each new preset with `show` or Desktop before applying it.
+
+## Preview a regional update
+
+To see what would change before approving an installation, run
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data \
+  --public-key "$PUBLIC_KEY" --country DE --country NL --preview
+```
+
+The command selects the highest valid signed release containing every
+country in `required_countries`. It checks the installed revision, including
+expired releases, without creating a data folder or writing any files.
+For an approved mirror, replace `--source ./updates` with
+`--mirror gcs:your-first-bucket --allow-download` on both commands.
+Each invocation downloads the file separately.
+
+In the `preview` result, compare `previous_revision` with `revision` and
+check `expires_at`. Review `added`, `removed` and `changed` across the **whole
+catalog**, including countries outside your filter. Under `changes`, each
+affected country has `before` and `after` check options. A missing country
+has `null` on that side. The flags `warning_changed` and `dns_lab_changed`
+indicate changes without printing warning text or local profile names.
+A new revision can have identical country settings.
+
+To approve the exact file, copy the reviewed `release_sha256` into
+`RELEASE_SHA` and repeat the same country filters.
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data \
+  --public-key "$PUBLIC_KEY" --country DE --country NL --confirm --sha256 "$RELEASE_SHA"
+```
+
+The updater repeats selection and all signature, validity and revision
+checks. A different winning file, even a formatting change, causes
+`release_digest_mismatch`. Review again before approving. The digest
+covers the incoming file only. If the installed catalog changed in the
+meantime, repeat the preview to see the new comparison. Use `--preview`
+and `--confirm --sha256` for separate single runs. For unattended updates,
+continue using `--confirm --watch SECONDS`.
 
 ## Automatic remote updates
 

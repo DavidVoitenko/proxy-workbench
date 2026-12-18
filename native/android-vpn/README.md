@@ -146,7 +146,10 @@ The separate network checks below still require controlled endpoints.
    resolver you're authorized to use, reachable from your servers over both
    UDP and TCP port 53. Tap **Подтверждаю**. This replaces the whole pool.
    Remove the source file and other plaintext copies once import succeeds.
-3. Choose a server. To allow backup servers for this session, check
+3. Choose a server or use [**Проверить пул без VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting).
+   Set the mobile-only option first if required. **Проверить все** runs
+   one foreground DNS pass. **Выбрать №…** picks the first passing row.
+   To allow backup servers for this session, check
    **Если проверка DNS не пройдёт…** before connecting. All listed servers
    are eligible, starting with the selected entry. To change this permission
    disconnect first. For a [pause on all Wi-Fi](#mobile-only-session),
@@ -160,6 +163,14 @@ The separate network checks below still require controlled endpoints.
    To change servers choose another row and tap **Переключить сервер**.
    **Отключить** stops the VPN. **Заменить пул** and **Удалить пул** work
    while disconnected. Deletion also removes the Android Keystore key.
+
+The optional check uses the same core and TCP DNS exchange. Its one-use
+local socket carries a check-only marker without a TUN descriptor. The
+child waits for Android to bind its socket to the current default network
+before dialing, returns one result and exits without applying a profile.
+No VPN service starts. Leaving the panel, changing network or reaching
+five minutes cancels the pass. Verify cancellation, a mixed pass and a
+mobile-only refusal on Wi-Fi during device acceptance.
 
 The app encrypts the stored pool with AES-256-GCM in the app's no-backup
 directory. It passes the selected entry, resolver, network mode and TUN descriptor to its

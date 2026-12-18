@@ -414,6 +414,9 @@ def parser(*, defaults=True):
     p.add_argument('--last-good', action='store_true',
                    help=tr('backup list/verify/preview/restore: найти последнюю исправную местную копию',
                            'backup list/verify/preview/restore: find the newest usable local backup'))
+    p.add_argument('--before', action='append', metavar='YYYY-MM-DDTHH:MM:SSZ',
+                   help=tr('backup --last-good: только копии, созданные строго до указанного времени UTC',
+                           'backup --last-good: only consider backups created strictly before this UTC time'))
     p.add_argument('--confirm-restore', metavar='SHA256',
                    help=tr('backup restore --last-good --apply: хеш плана из предпросмотра',
                            'backup restore --last-good --apply: plan digest from the preview'))
@@ -590,6 +593,21 @@ def _check_arguments(p, argv):
     # is distinguishable from the absence of an override.
     fields = ('timeout', 'workers', 'max_bytes', 'rate', 'request_profile')
     args = p.parse_intermixed_args(argv, argparse.Namespace(**dict.fromkeys(fields)))
+    if args.before is not None:
+        from datetime import datetime, UTC
+
+        if args.command != 'backup' or not args.last_good:
+            p.reject(tr('Для --before укажите backup --last-good.',
+                        '--before requires backup --last-good.'))
+        try:
+            stamp, = args.before
+            instant = datetime.fromisoformat(stamp)
+            if instant.tzinfo != UTC or instant.isoformat(timespec='seconds').replace('+00:00', 'Z') != stamp:
+                raise ValueError
+            args.before = instant
+        except ValueError:
+            p.reject(tr('Укажите --before один раз в формате UTC YYYY-MM-DDTHH:MM:SSZ.',
+                        'Supply --before once in UTC format YYYY-MM-DDTHH:MM:SSZ.'))
     if args.command != 'backup' and (args.last_good or args.confirm_restore is not None):
         p.reject(tr('--last-good и --confirm-restore доступны только для backup.',
                     '--last-good and --confirm-restore require backup.'))

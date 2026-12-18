@@ -9,24 +9,13 @@ import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.LocalServerSocket;
-import android.net.LocalSocket;
 import android.net.VpnService;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
-import android.system.Os;
-import android.system.OsConstants;
-import android.system.StructPollfd;
-import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileDescriptor;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -147,14 +136,14 @@ public final class TunnelService extends VpnService {
         super.onDestroy();
     }
 
-    private static boolean usable(NetworkCapabilities caps) {
+    static boolean usable(NetworkCapabilities caps) {
         return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
             && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED);
     }
 
-    private static boolean cellular(NetworkCapabilities caps) {
+    static boolean cellular(NetworkCapabilities caps) {
         if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return false;
         // Reject mixed transports, including Wi-Fi. API 35 has no public transport array.
         for (int type = NetworkCapabilities.TRANSPORT_WIFI; type <= NetworkCapabilities.TRANSPORT_SATELLITE; type++)
@@ -164,7 +153,7 @@ public final class TunnelService extends VpnService {
 
     private final class Connection extends Recovery<Network> {
         final Vault account;
-        private Session session;
+        private CoreSession session;
         private final ConnectivityManager networks = getSystemService(ConnectivityManager.class);
         private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) { available(network); }
@@ -210,132 +199,10 @@ public final class TunnelService extends VpnService {
 
         @Override void probe(Pool.Selection choice, Network network) {
             // Never close or re-establish the parent TUN during recovery.
-            session = new Session(this, choice, tun.getFileDescriptor(), network);
+            session = new CoreSession(TunnelService.this, account, choice.index, tun.getFileDescriptor(),
+                network, cellularOnly, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED));
             status(choice.index, "Проверка DNS через туннель…");
             worker.execute(session);
-        }
-    }
-
-    private final class Session implements Runnable {
-        final Connection owner;
-        final Pool.Selection selection;
-        final Pool.Node node;
-        final FileDescriptor descriptor;
-        final Network network;
-        private volatile boolean cancelled;
-        private volatile Process child;
-
-        Session(Connection owner, Pool.Selection selection, FileDescriptor descriptor, Network network) {
-            this.owner = owner;
-            this.selection = selection;
-            this.node = owner.account.pool.nodes.get(selection.index);
-            this.descriptor = descriptor;
-            this.network = network;
-        }
-
-        void cancel() {
-            cancelled = true;
-            Process process = child;
-            if (process != null) process.destroyForcibly();
-        }
-
-        private boolean stillCellular() {
-            if (cancelled || !network.equals(owner.networks.getActiveNetwork())) return false;
-            NetworkCapabilities caps = owner.networks.getNetworkCapabilities(network);
-            return usable(caps) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                && cellular(caps);
-        }
-
-        // Bind the child's unconnected socket before it can dial, even if the
-        // default changes before Android delivers the callback on main.
-        private void bind(LocalSocket channel) throws Exception {
-            FileDescriptor[] sockets = channel.getAncillaryFileDescriptors();
-            if (sockets == null) throw new IOException();
-            try {
-                if (!owner.cellularOnly || sockets.length != 1 || !stillCellular()) throw new IOException();
-                network.bindSocket(sockets[0]);
-                if (!stillCellular()) throw new IOException();
-            } finally {
-                for (FileDescriptor socket : sockets) Os.close(socket);
-            }
-            channel.getOutputStream().write('B');
-        }
-
-        @Override public void run() {
-            if (cancelled) return;
-            boolean failedCheck = false;
-            try (LocalSocket channel = launch()) {
-                channel.setFileDescriptorsForSend(new FileDescriptor[]{descriptor});
-                OutputStream output = channel.getOutputStream();
-                output.write(1);
-                channel.setFileDescriptorsForSend(null);
-                JSONObject selected = new JSONObject().put("Server", node.ip).put("Port", node.port)
-                    .put("SNI", node.sni).put("Password", node.password).put("DNS", owner.account.dns)
-                    .put("CellularOnly", owner.cellularOnly);
-                output.write(selected.toString().getBytes(StandardCharsets.UTF_8));
-                long deadline = SystemClock.elapsedRealtime() + 30000;
-                byte[] signal = new byte[1];
-                while (!cancelled) {
-                    long remaining = deadline - SystemClock.elapsedRealtime();
-                    if (remaining <= 0) break;
-                    channel.setSoTimeout((int) remaining);
-                    if (channel.getInputStream().read(signal) != 1) break;
-                    int result = signal[0];
-                    if (result == 'B') {
-                        bind(channel);
-                        continue;
-                    }
-                    if (result == '!') {
-                        failedCheck = true;
-                        break;
-                    }
-                    if (result != '+') break;
-                    main.post(() -> owner.checked(selection));
-                    deadline = SystemClock.elapsedRealtime() + 16 * 60 * 1000;
-                }
-            } catch (Exception ignored) {
-                // No config, exceptions containing URIs, or native output in logcat.
-            } finally {
-                if (child != null) {
-                    child.destroyForcibly();
-                    try {
-                        child.waitFor();
-                    } catch (InterruptedException stopped) {
-                        Thread.currentThread().interrupt();
-                        cancelled = true;
-                    }
-                    child = null;
-                }
-            }
-            if (cancelled) return;
-            boolean pathFailed = failedCheck;
-            main.post(() -> owner.failed(selection, pathFailed));
-        }
-
-        private LocalSocket launch() throws Exception {
-            String address = "workbench-" + UUID.randomUUID();
-            try (LocalServerSocket server = new LocalServerSocket(address)) {
-                File binary = new File(getApplicationInfo().nativeLibraryDir, "libowned.so");
-                ProcessBuilder builder = new ProcessBuilder(binary.getPath(), address)
-                    .directory(getNoBackupFilesDir()).redirectErrorStream(true)
-                    .redirectOutput(new File("/dev/null"));
-                child = builder.start();
-                if (cancelled) throw new IOException();
-                StructPollfd poll = new StructPollfd();
-                poll.fd = server.getFileDescriptor();
-                poll.events = (short) OsConstants.POLLIN;
-                if (Os.poll(new StructPollfd[]{poll}, 8000) != 1
-                        || (poll.revents & OsConstants.POLLIN) == 0) throw new IOException();
-                LocalSocket peer = server.accept();
-                try {
-                    if (cancelled || peer.getPeerCredentials().getUid() != android.os.Process.myUid())
-                        throw new IOException();
-                    return peer;
-                } catch (Exception error) {
-                    peer.close();
-                    throw error;
-                }
-            }
         }
     }
 }

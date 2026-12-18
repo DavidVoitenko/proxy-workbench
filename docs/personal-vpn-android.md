@@ -57,7 +57,8 @@ rejects the entire export. You can also prepare this local file yourself.
    enter the public IPv4 of a DNS resolver you approve, and tap **Подтверждаю**.
    The resolver must accept TCP and UDP port 53 from your servers. The
    encrypted pool replaces any previous entries. Remove plaintext copies.
-2. Choose a server. To allow trying the rest of the approved list after
+2. Choose a server manually or [check the pool first](#check-the-pool-before-connecting).
+   To allow trying the rest of the approved list after
    a failed DNS check, select **Если проверка DNS не пройдёт…** before
    connecting. For a [pause on every Wi-Fi network](#pause-on-wi-fi),
    also select **Только на мобильной сети…**. Tap **Подключить**.
@@ -85,6 +86,30 @@ The app routes both IP families through Android's
 excludes its own UID for the encrypted transport. Ordinary DNS can be
 visible between your server and resolver. There is no always-on mode.
 Revocation or termination of the app can restore ordinary networking.
+
+### Check the pool before connecting
+
+While disconnected, select **Только на мобильной сети…** first if the
+check should use mobile data only. Tap **Проверить пул без VPN** and
+then **Проверить все**. This sends one TCP DNS query for the root name
+servers through each imported Trojan/TLS server in order, using your
+approved resolver. Mobile charges can apply. It uses the current default
+network and stops if that network changes, becomes blocked or loses
+eligibility. Mobile-only checks require validated cellular data as the
+default and never wait for Wi-Fi to disconnect.
+
+The report uses the server numbers in the import list. **DNS работает**
+means the server returned a matching answer. **DNS не подтверждён**
+means the path check failed. **Ошибка проверки** means the app could
+not complete the measurement. After the pass, **Выбрать №…** selects
+the first successful server. **Закрыть** keeps your selection. If none
+passed, the selection stays unchanged. Tap **Подключить** separately
+to start VPN, which repeats its own check. Backup permission is separate.
+
+Tap **Отмена** or leave the app to stop. The report is discarded on
+close, cancellation, a network change or five minutes after starting.
+There are no background checks, retries or VPN permission prompts from
+this action. A passed check covers only this DNS exchange.
 
 ### Pause on Wi-Fi
 
@@ -253,6 +278,21 @@ selection and issued no pool after an HTTP 429. After two 204 replies,
 the private file was written with mode 0600. The Android Java parser
 read the same bytes and found two servers. The [Desktop scenario](../tests/test_androidpool219.py)
 checked the download in Chrome using simulated measurements.
+
+A later run used a file and an HTTPS subscription with one shared node.
+The CLI required fresh approvals, checked both selected rows again and
+exported them in the requested order. The Android Java parser read both.
+In a Linux ARM64 guest the same Go source checked DNS before opening a
+TUN. Both test servers passed. Cancellation before socket approval and
+an invalid test credential produced no successful result. With a TUN,
+each server then carried HTTPS 204. The guest used a Linux socket binding
+in place of Android's network callback and binding API.
+
+The JVM pool test covered ordered results for one to eight servers,
+cancellation, expiration and the first successful selection. Local Go
+tests exercised the descriptor-free request, configuration without TUN
+and encrypted DNS on loopback. The panel and Android network binding
+still require device testing.
 
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results,

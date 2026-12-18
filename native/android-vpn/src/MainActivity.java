@@ -27,7 +27,8 @@ public final class MainActivity extends Activity {
     private static final int PICK = 1, PREPARE = 2;
     private LinearLayout page;
     private TextView status;
-    private Button connect, stop, replace, forget, usb;
+    private Button connect, stop, replace, forget, usb, check;
+    private CheckPanel checks;
     private UsbPanel mobile;
     private RadioGroup options;
     private Vault vault;
@@ -93,6 +94,11 @@ public final class MainActivity extends Activity {
             + "трафик приложений под VPN блокируется без выхода напрямую. Когда мобильный интернет станет основным, "
             + "VPN автоматически проверит DNS и продолжит работу. Возможна плата за трафик.");
         page.addView(cellularOnly);
+        checks = new CheckPanel(this);
+        check = button("Проверить пул без VPN", () -> {
+            if (vault != null && pending < 0 && TunnelService.active < 0)
+                checks.open(vault, cellularOnly.isChecked(), index -> options.check(index + 1));
+        });
         connect = button("Подключить", this::request);
         stop = button("Отключить", () -> startService(
             new Intent(this, TunnelService.class).setAction(TunnelService.STOP)));
@@ -130,6 +136,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        checks.stop();
         mobile.stop();
         super.onPause();
     }
@@ -140,6 +147,7 @@ public final class MainActivity extends Activity {
     }
 
     private void load() {
+        checks.stop();
         vault = null;
         backup.setChecked(false);
         cellularOnly.setChecked(false);
@@ -162,6 +170,9 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         boolean up = TunnelService.active >= 0;
+        check.setVisibility(!up && vault != null ? View.VISIBLE : View.GONE);
+        check.setEnabled(pending < 0);
+        if (up || pending >= 0) checks.stop();
         usb.setEnabled(!up && pending < 0);
         if (!usb.isEnabled()) mobile.stop();
         backup.setVisibility(vault != null && vault.pool.nodes.size() > 1 ? View.VISIBLE : View.GONE);
@@ -247,6 +258,7 @@ public final class MainActivity extends Activity {
 
     private void review(Pool pool) {
         if (isFinishing() || isDestroyed() || TunnelService.active >= 0) return;
+        checks.stop();
         StringBuilder text = new StringBuilder("Подтверждаю право использовать эти серверы и DNS. "
             + "Сохранённый пул будет заменён.\n");
         for (Pool.Node n : pool.nodes) text.append("\n").append(n.label());

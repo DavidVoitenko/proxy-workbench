@@ -119,13 +119,13 @@ Read `reasons` for screening failures and `route_reasons` for the separate conne
 
 #### Verify an approved reference
 
-For a repeatable CLI review, record the SHA-256 of the approved `reference.json` in a separate trusted location at approval time. Enter that saved value as `APPROVED_SHA256` before running the following command. Never derive it from a candidate reference at review time or take it from a measurement provider.
+For a repeatable review, record the SHA-256 of the approved `reference.json` in a separate trusted location at approval time. Enter that saved value as `APPROVED_SHA256` before running the following command. Never derive it from a candidate reference at review time or take it from a measurement provider.
 
 ```sh
 python -m proxy_workbench vpn-policy admission https://api.example.test --file ci.json --app ci-build --reference reference.json --reference-sha256 "$APPROVED_SHA256" --measurements checks.json
 ```
 
-Supply one digest of 64 lowercase hexadecimal characters. It covers the exact reference file bytes, including the network ID, both captures and screening snapshot. Even a formatting change requires a new approval. Every exit in the current batch and earlier files uses that same reference. A different digest stops the whole comparison with status 2 and `reference_digest_mismatch`. A matching digest gives `reference_pinned: true`. The measurement files themselves remain unauthenticated. Omitting the option or using Desktop gives `reference_pinned: false`.
+Supply one digest of 64 lowercase hexadecimal characters. It covers the exact reference file bytes, including the network ID, both captures and screening snapshot. Even a formatting change requires a new approval. Every exit in the current batch and earlier files uses that same reference. A different digest stops the whole comparison with status 2 and `reference_digest_mismatch`. A matching digest gives `reference_pinned: true`. The measurement files themselves remain unauthenticated. Omitting the digest in either the CLI or Desktop gives `reference_pinned: false`.
 
 #### Read the quarantine deadline
 
@@ -146,7 +146,10 @@ For example, a changed page at 10:00 UTC on Monday followed by a replaced certif
 1. Open **Sources**. If the VPN tools are hidden, choose **Show VPN setup for this session** and confirm the reload. Open **Check exit trust** on the same page.
 2. For the example above, enter `ci-build` and `https://api.example.test`. Leave **Transport** on TCP. Select `ci.json` as the policy, `reference.json` as the independent reference and `checks.json` as the current measurements. Select a compiled blocklist if your policy uses one.
 3. For a split batch, replace `checks.json` with `current.json` and select `earlier.json` under **Earlier measurements**. See [how to split the example](#include-earlier-measurements-in-a-review). Include up to eight disjoint earlier files each time. Including both a full file and its parts repeats checks and invalidates the report.
-4. Choose **Check saved measurements**. Select an exit by its position in the current file. Compare the history count, full matches in the last day, age of the latest check and reasons under all three classes. A mismatch from history excludes the exit even after a clean latest check. **Needs separate review** still leaves traffic blocked. No exit is assigned and no direct fallback is enabled.
+4. If you saved a trusted digest at approval time, paste it into **Approved reference SHA-256**. A mismatch stops the comparison for every exit. With the field empty, the report states that no SHA-256 was supplied.
+5. Choose **Check saved measurements**. Select an exit by its position in the current file. Compare the history count, full matches in the last day, age of the latest check and reasons under all three classes. A mismatch from history excludes the exit even after a clean latest check. **Needs separate review** still leaves traffic blocked. No exit is assigned and no direct fallback is enabled.
+
+For an excluded exit, **Quarantine** shows the number of affected checks and what changed in the latest mismatch. The remaining wait (hours, minutes, seconds) is a snapshot at review time. Use the UTC deadline to plan new measurements. Run the review again with the updated files and full history to see how many recent matches qualify after the wait. Even with two matches, a stale or incomplete latest check still calls for a repeat. Investigate every discrepancy separately. Desktop never lifts the exclusion.
 
 Keep logins, passwords, banking, email, government, health, wallet and work data off third-party exits. A node operator can see destinations. An untrusted proxy can also change cleartext traffic. A missing protected-name match is no guarantee that a service is safe.
 

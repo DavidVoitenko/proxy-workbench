@@ -60,6 +60,27 @@ func controlPair(t *testing.T) (*net.UnixConn, *net.UnixConn) {
 	return conn, client
 }
 
+func TestCheckOnly(t *testing.T) {
+	parent, child := controlPair(t)
+	if _, err := parent.Write([]byte{2}); err != nil {
+		t.Fatal(err)
+	}
+	fd, err := receive(child)
+	if err != nil || fd != checkOnly {
+		t.Fatal("check-only handoff failed")
+	}
+	n := node{Server: "127.0.0.1", Port: 443, SNI: "localhost", Password: "Example-Key1"}
+	cfg, err := n.config(fd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := cfg.General
+	if g.Tun.Enable || g.Port != 0 || g.SocksPort != 0 || g.MixedPort != 0 ||
+		cfg.DNS.Enable || len(cfg.Listeners) != 0 || cfg.Proxies["Owned"] == nil {
+		t.Fatal("unexpected preflight configuration")
+	}
+}
+
 func TestHandoff(t *testing.T) {
 	conn, client := controlPair(t)
 	reader, writer, err := os.Pipe()
@@ -197,15 +218,17 @@ func TestEncryptedCheck(t *testing.T) {
 		{"example.com", "Example-Key1", true},
 	} {
 		n := node{Server: "127.0.0.1", Port: server.Addr().(*net.TCPAddr).Port, SNI: tc.sni, Password: tc.password}
-		c, err := n.config(42)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		ok := check(ctx, c.Proxies["Owned"], netip.MustParseAddr("127.0.0.1"))
-		cancel()
-		if ok != tc.ok {
-			t.Fatal("incorrect TLS or credential result")
+		for _, fd := range []int{42, checkOnly} {
+			c, err := n.config(fd)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			ok := check(ctx, c.Proxies["Owned"], netip.MustParseAddr("127.0.0.1"))
+			cancel()
+			if ok != tc.ok {
+				t.Fatal("incorrect TLS or credential result")
+			}
 		}
 	}
 }

@@ -20,6 +20,50 @@ final class Pool {
     final List<Node> nodes = new ArrayList<>();
     final String text;
 
+    enum Check { PASSED, FAILED, ERROR }
+
+    /** One ordered, foreground-only pass. Results never grant backup or connection consent. */
+    static final class Checks {
+        static final long LIMIT_MS = 5 * 60_000L;
+        private final long deadline;
+        private final Check[] results;
+        private int next;
+        private boolean stopped;
+
+        Checks(int size, long now) {
+            require(size > 0 && size <= 8);
+            results = new Check[size];
+            deadline = now + LIMIT_MS;
+        }
+
+        boolean valid(long now) { return !stopped && now < deadline; }
+        void stop() { stopped = true; }
+        int pending() { return stopped || next == results.length ? -1 : next; }
+        boolean record(int index, Check result, long now) {
+            if (!valid(now) || index < 0 || index != pending() || result == null) return false;
+            results[next++] = result;
+            return true;
+        }
+
+        int firstPassed(long now) {
+            if (valid(now) && next == results.length)
+                for (int i = 0; i < next; i++) if (results[i] == Check.PASSED) return i;
+            return -1;
+        }
+
+        String report() {
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < results.length; i++) {
+                if (i > 0) text.append("\n");
+                text.append("№").append(i + 1).append("  ·  ");
+                text.append(i == next ? "Проверка…" : i > next ? "В очереди" :
+                    results[i] == Check.PASSED ? "DNS работает" :
+                    results[i] == Check.FAILED ? "DNS не подтверждён" : "Ошибка проверки");
+            }
+            return text.toString();
+        }
+    }
+
     /** Advance only on a failed path measurement and only for this approved session. */
     static final class Selection {
         final int index;

@@ -1,9 +1,12 @@
 """Review both owner plans and prepare verified local caches without installing anything."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import asdict
 import os
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 
 from . import asset_catalog_bundles as bundles, asset_catalog_core as core
@@ -22,6 +25,8 @@ def add_parser(commands):
     parser.add_argument('--core', action='store_true', help='include the pinned Mihomo archive for this host')
     parser.add_argument('--data-set', action='store_true', help='include source and check bundles and GeoIP')
     parser.add_argument('--with-filter', action='store_true', help='also require the domain filter with --data-set')
+    parser.add_argument('--parallel', action='store_true',
+                        help='plan and download Desktop alongside --data-set or --core')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--download', action='append', metavar='SHA256',
                       help='allow requests for the exact reviewed plan, resuming interrupted transfers')
@@ -31,6 +36,7 @@ def add_parser(commands):
 def _plan(args):
     _require(args.desktop or args.core or args.data_set, 'component_required')
     _require(not args.with_filter or args.data_set, 'data_set_required')
+    _require(not args.parallel or args.desktop and (args.core or args.data_set), 'parallel_components_required')
     data = dist._local(args.data)
     identity = _stamp(data, folder=True)
     _require(identity, 'data_required')
@@ -45,6 +51,8 @@ def _plan(args):
             plan['core'] = asdict(next(iter(dist._pins(dist._target()).values())))
     if args.desktop:
         plan['desktop'], _ = installers._desktop_plan(data)
+    if args.parallel:
+        plan['parallel'] = True
     # The public summary omits local paths. Bind the approval to the
     # actual workspace, Desktop cache and all selected publishers.
     storage = str(installers._desktop_cache()) if args.desktop else None
@@ -91,6 +99,27 @@ def _assets(data, plan, kind, *, download, guard):
     return dict(report, code=result['code'], expires_at=result['expires_at'])
 
 
+@contextmanager
+def _parallel_desktop(data, plan, guard):
+    stopped = Event()
+
+    def active():
+        _require(not stopped.is_set(), 'download_cancelled')
+        guard()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(_desktop, data, plan, download=True, guard=active)
+        try:
+            yield pending
+        except BaseException:
+            # Stop at the next request guard and drain the worker before returning
+            # the foreground error. Interrupts in either branch must propagate.
+            stopped.set()
+            with suppress(Exception):
+                pending.result()
+            raise
+
+
 def run(args):
     """A failed preparation never releases a partial set of installation approvals."""
     phase = 'plan'
@@ -105,18 +134,31 @@ def run(args):
         def guard():
             _require(_plan(args)[1] == digest, 'download_plan_mismatch')
 
+        def asset_guard():
+            nonlocal kind
+            # Stop before another asset request if the installer was refused.
+            if pending is not None and pending.done() and pending.exception() is not None:
+                kind = 'desktop'
+                pending.result()
+            guard()
+
         selected = [name for name in ('data_set', 'core', 'desktop') if name in plan]
-        # Each component keeps its normal writer lock, recovery files,
-        # history and timeout. Never hold a lock while acquiring another.
+        # Data and core share a cache and must keep their original order.
+        # Join the separate Desktop writer before the offline pass.
         for download in ([True, False] if args.download else [False]):
             phase = 'download' if download else 'verify'
             reports = {}
-            for kind in selected:
-                if kind == 'desktop':
-                    report = _desktop(args.data, plan[kind], download=download, guard=guard)
-                else:
-                    report = _assets(args.data, plan, kind, download=download, guard=guard)
-                reports[kind] = report
+            job = (_parallel_desktop(args.data, plan['desktop'], guard)
+                   if download and args.parallel else nullcontext())
+            with job as pending:
+                for kind in selected:
+                    if kind == 'desktop' and pending is not None:
+                        report = pending.result()
+                    elif kind == 'desktop':
+                        report = _desktop(args.data, plan[kind], download=download, guard=guard)
+                    else:
+                        report = _assets(args.data, plan, kind, download=download, guard=asset_guard)
+                    reports[kind] = report
             guard()
         return dict(ok=True, code='updates_cached', applied=False, plan=plan, verified=reports)
     except (check.Refusal, VpnError) as exc:

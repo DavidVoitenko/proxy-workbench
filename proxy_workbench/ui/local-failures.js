@@ -442,6 +442,25 @@
       block.open = rows.some(info => info.failed_paths > 0 || info.review?.event || info.review?.finding === 'direct_only');
     return block;
   }
+  function followUpSection(review) {
+    const steps = ['wait_for_pause', 'confirm_before_retry', 'check_network', 'inspect_path', 'review_service'];
+    const step = steps.includes(review.next_step) ? review.next_step : 'review_gaps';
+    const block = node('details', 'advanced-accordion',
+      node('summary', '', batchLabel('attention', {items:fmt(review.items), checks:fmt(review.checks)})),
+      node('p', '', batchLabel(step)));
+    block.dataset.followUp = step;
+    block.open = true;
+    const list = node('ul', '');
+    for (const [reason, group] of Object.entries(review.reasons)) {
+      const counts = [];
+      group.by_target.forEach((count, index) => {
+        if (count) counts.push(t('targetHealth.service', {number:fmt(index + 1)}) + ' × ' + fmt(count));
+      });
+      list.append(node('li', '', node('strong', '', diagnosisReason(reason)), ' · ', counts.join(' · ')));
+    }
+    block.append(list);
+    return block;
+  }
   function batchSummary(report, recovery, offer) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
@@ -471,6 +490,7 @@
       section.dataset.servicePause = pause.delay;
       summary.prepend(section);
     }
+    if (report.follow_up?.items) summary.append(followUpSection(report.follow_up));
     const https = httpsSummary(report.https_comparison);
     if (https) summary.append(https);
     for (const row of report.https_comparisons || []) {

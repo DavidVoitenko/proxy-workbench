@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Speed up private job ranking, merging distinct matches and restoring a partially filled check queue. Show missing checks by service in Desktop and in the batch report.
+- Export a checked mix of private files and pinned subscriptions to Android and check each imported server before starting the VPN.
+- Select a verified backup strictly before a UTC time, preview regional settings by country and optionally download Desktop and signed assets in parallel.
+- Compare approved reference hashes and read quarantine details in Desktop.
 - Request compact group results in `watch-jobs`, review one approved HTTP exchange offline and report the quarantine deadline for a changed certificate or body.
 - Restore a database from a read-only workspace and validate saved installer bytes before resuming.
 - Add signed invitation guides, compare consecutive port checks and review unsupported URI rows individually.

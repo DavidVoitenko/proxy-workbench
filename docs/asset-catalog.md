@@ -54,7 +54,17 @@ retry and download limits. The local plans supply the allowed origins.
 Changing a version, digest, publisher, mirror order, workspace or component
 selection invalidates the approval.
 
-The order is data, core, Desktop. A shared asset release is fetched once.
+By default Workbench downloads data, then core, then Desktop. To download
+Desktop alongside the signed assets, append `--parallel` to the `set --`
+line above **before review**. Select `--desktop` and at least one of
+`--data-set` or `--core`. Check for `"parallel": true` in the plan and
+keep the flag for `--download`. Switching modes requires a new approval.
+Data and core still run in order and fetch their shared release once.
+The two mirror services may receive requests at the same time. A request
+already in progress can finish even if another component fails. Workbench
+waits for the Desktop task before returning or starting the sequential
+offline verification. `--verify-cache` always runs offline in the same order.
+
 An interrupted operation can leave verified files and private partial
 downloads. To continue, repeat the download with the same approval.
 A cached installer must still match the reviewed Desktop version and

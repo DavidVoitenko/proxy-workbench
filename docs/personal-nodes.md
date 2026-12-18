@@ -1001,6 +1001,42 @@ files, target and a new private output folder. Follow the
 The file contains plaintext credentials for a device VPN. It carries
 no per-service restrictions. Reordering the rows requires a new preview.
 
+### Export a checked mix of files and subscriptions from the CLI
+
+Complete the [mixed CLI check](#mix-files-and-subscriptions-in-the-cli)
+for one HTTPS service you operate. Keep the same `"$@"` arguments,
+save `checked_receipt` privately as `CHECKED` and choose compatible Trojan
+rows from `available_rows`. Replace `2,1` with their combined numbers in
+the order you want on Android. Choose a new private output directory.
+
+```sh
+set -- "$@" --from-check "${CHECKED:?}" --android-pool 2,1 --output ./private-android
+proxy-workbench "$@"
+```
+
+Verify the sources, target and `pool_rows`. Save the offline preview's
+`confirm` as `GET_APPROVAL`. Approve one direct GET per subscription.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
+```
+
+Check the selected rows, their source locations and duplicates. Save the
+new `confirm` as `POOL_APPROVAL`. Only proceed if you approve saving
+plaintext VPN credentials without destination restrictions.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-credentials \
+  --confirm-device-pool --confirm "${POOL_APPROVAL:?}"
+```
+
+Workbench reads all sources again, checks every response digest and
+retests the selected rows in order against the approved service. Only
+if all pass does it write `private-android/pool.txt`. The file contains
+only the selected node links. The first new probe consumes the receipt
+for export, continuation and port selection. The original five-minute
+deadline applies through publication.
+
 ## Export a local port for Mihomo or sing-box
 
 Use this CLI option when a separate client should run the port. It needs

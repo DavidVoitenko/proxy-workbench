@@ -21,7 +21,11 @@ selected headers and a tunnel identifier. Keep the file private even after
 redaction. [Signed invitation guides](device-invite.md) are read locally.
 Opening an installation link contacts its destination. In the
 [Android cellular-only mode](personal-vpn-android.md) the app does not
-identify Wi-Fi by name. Metered data charges can apply when the VPN resumes.
+identify Wi-Fi by name. An optional pool check before connection sends
+one DNS query through each server to the selected resolver. It uses
+the current network and can incur mobile data charges. A [mixed pool
+export](personal-nodes.md) saves plaintext credentials for the selected
+servers without the original destination restrictions.
 
 [Combined update preparation](asset-catalog.md) reads the local plans.
 Only an approved download contacts mirrors. They see your IP, object paths

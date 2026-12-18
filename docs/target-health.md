@@ -182,6 +182,55 @@ verdict. Completed observations remain visible. The checkpoint supplies
 no direct control, and the overall diagnosis remains `unknown`. Reading
 the report never resumes the job or retries a request.
 
+#### Decide which checks need attention
+
+In Desktop, open **Results**, select a saved job and choose **Compare
+the whole job**. If rows need review, expand **Rows needing review** to
+see the next step and the counts per service for each reason. A single
+row can appear under several reasons. Reading the report never retries
+a request.
+
+Read `follow_up` in the `--batch` JSON for the selected queue. It covers
+every interval, including those omitted from `windows`. Earlier jobs can
+support the diagnosis but add no checks. A second comparison of the same
+interval adds no checks either.
+
+- `items` counts distinct queue positions with at least one gap or
+  non-passing series. `checks` counts those position and service pairs.
+  Each pair has exactly one reason, regardless of the number of attempts.
+- Each entry in `reasons` gives the affected `items` for that reason and a
+  `by_target` array in profile order. For example, if one position saw 502
+  for the first two services and 504 for the third, `items` is 1 and
+  `checks` is 3. The arrays are `[1, 1, 0]` for `http_502` and `[0, 0, 1]`
+  for `http_504`. Adding the two item counts would count that position twice.
+- A verified stop assigns `pending` to each service at unfinished positions.
+  Other gaps without a usable time are `untimed`. Invalid timed records
+  are `unavailable`. A repeated link to a timed observation contributes
+  `duplicate_observation` at each extra position. These gaps carry no
+  service verdict.
+- `incomplete` can mean missing or duplicate attempts. A complete series
+  with only one planned attempt gives `insufficient_attempts`. The other
+  reasons describe the observed series, including `unstable`, `connection`,
+  `conflict`, `repeated_interruption` and HTTP refusals. A missing direct
+  control alone leaves a passing proxy series out of the counts. Check
+  `diagnosis` for evidence about the cause.
+
+Read `next_step` together with `retry`. A verified pause takes priority.
+
+| Next step | How to proceed |
+| --- | --- |
+| `wait_for_pause` | Wait at least `service_pause.remaining_s` seconds and review again. `after_pause_and_confirmation` also requires confirmation before any retry. |
+| `confirm_before_retry` | Check service guidance, current limits and authorization. `confirmation_required` means the recorded wait ended. If the wait was unspecified, retry timing remains `unknown`. |
+| `check_network` | Review device connectivity and DNS for the period in `diagnosis`. |
+| `inspect_path` | Open the saved history for `diagnosis.failed_item`. |
+| `review_service` | Check the logs for `diagnosis.target` and the reported status. |
+| `unknown` | Review gaps and conflicting evidence before drawing conclusions. |
+| `none` | The comparison passed and a retry is `not_indicated` by these observations. |
+
+Outside a verified wait, failures alone give no safe retry time. A retry
+value of `unknown` supplies no deadline. No value authorizes a request,
+schedules a retry or confirms current availability.
+
 #### Locate an HTTPS failure in a saved job
 
 In Desktop open **Results → Local check failures → Compare the whole job**.

@@ -1080,47 +1080,90 @@ class JobStore:
             self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': total})
             return total
 
+    def _run_member_scope(self, conn, job_id):
+        job, _, sealed, limit = self._run_batch_scope(conn, job_id)
+        if sealed:
+            raise StateConflict('the run queue is sealed')
+        queued = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
+        return job, queued, None if limit is None else max(0, limit - queued)
+
+    def resume_run_queue(self, job_id):
+        """Recover the membership cursor and free slots from one journal snapshot."""
+        from .proxytool import collection_queue
+
+        with self._write() as conn:
+            job, queued, slots = self._run_member_scope(conn, job_id)
+            if slots == 0:
+                return None, 0
+            end = conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+            if slots is not None and slots < 1024 and end < 1024:
+                # Keep the ordinary small batch path for a small database.
+                members = collection_queue(conn, job.collection_id, protocol=job.scope.filters.get('protocol', 'all'),
+                                           exclude_job_id=job_id, limit=slots)
+                added = len(self.append_run_batch(job_id, members)) if members else 0
+            else:
+                added = self._append_run_members(conn, job, queued, slots, None)
+            return end, None if slots is None else slots - added
+
     def append_run_members(self, job_id, *, rowid_window=None):
         """Add unqueued members of a resumed or growing run without a Python item list."""
+        with self._write() as conn:
+            job, queued, slots = self._run_member_scope(conn, job_id)
+            if slots == 0:
+                return 0
+            return self._append_run_members(conn, job, queued, slots, rowid_window)
+
+    def _append_run_members(self, conn, job, queued, slots, rowid_window):
         from .db import PUBLIC_ACCESS_ID
         from .proxytool import _ordered_member_query, _queue_protocols
 
-        with self._write() as conn:
-            job, _, sealed, limit = self._run_batch_scope(conn, job_id)
-            if sealed:
-                raise StateConflict('the run queue is sealed')
-            queued = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
-            if limit is not None and queued >= limit:
-                return 0
-            # Read one extra member to distinguish an exact fit from an
-            # overflow. The job's explicit limit always takes precedence.
-            available = max(0, self.max_queue_items - queued)
-            maximum = min(available + 1, 2**63 - 1)
-            if limit is not None:
-                maximum = min(maximum, limit - queued)
-            patterns = _queue_protocols(job.scope.filters.get('protocol', 'all'))
-            query, params = _ordered_member_query(conn, job.collection_id, patterns, maximum, job_id, rowid_window)
-            # Use one statement so no appends can change a live selection
-            # cursor. The outer SELECT keeps the order of the limited rows.
-            last = conn.execute('SELECT coalesce(max(rowid),0) FROM job_item').fetchone()[0]
-            added = conn.execute(
+        # Read one extra member to distinguish an exact fit from an
+        # overflow. The job's explicit limit always takes precedence.
+        available = max(0, self.max_queue_items - queued)
+        maximum = min(available + 1, 2**63 - 1)
+        if slots is not None:
+            maximum = min(maximum, slots)
+        patterns = _queue_protocols(job.scope.filters.get('protocol', 'all'))
+        last = conn.execute('SELECT coalesce(max(rowid),0) FROM job_item').fetchone()[0]
+
+        def insert(query, params):
+            # Finish the SELECT before opening another cursor on the journal.
+            return conn.execute(
                 'INSERT INTO job_item(job_id,item_id,endpoint_id,access_id,access_revision,state) '
                 "SELECT ?,endpoint_id,endpoint_id,?,1,'pending' FROM (" + query + ')',
-                (job_id, PUBLIC_ACCESS_ID, *params)).rowcount
-            if added > available:
-                raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
-            if added:
-                # Check the same invariant as QueueItem before committing,
-                # without rereading any of the old job or its observations.
-                count = 0
-                for key, in conn.execute('SELECT endpoint_id FROM job_item NOT INDEXED '
-                                         'WHERE rowid>? AND job_id=?', (last, job_id)):
-                    _validate_queue_identity(key, key, 1)
-                    count += 1
-                if count != added:
-                    raise StateConflict('incomplete run queue batch')
-                self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': added})
-            return added
+                (job.id, PUBLIC_ACCESS_ID, *params)).rowcount
+
+        added = 0
+        if rowid_window is None and maximum < 1024:
+            # A dense collection can fill the remaining slots from the
+            # canonical index alone. Allow for an already queued prefix.
+            prefix = 'SELECT id, canonical FROM endpoints'
+            if patterns:
+                prefix = ' UNION ALL '.join([prefix + ' WHERE canonical GLOB ?'] * len(patterns))
+            added = insert(
+                f'SELECT e.id AS endpoint_id FROM ({prefix} ORDER BY canonical LIMIT ?) e '
+                'CROSS JOIN membership m ON m.endpoint_id=e.id WHERE m.collection_id=? '
+                'AND NOT EXISTS (SELECT 1 FROM job_item j WHERE j.job_id=? AND j.item_id=e.id) '
+                'ORDER BY e.canonical LIMIT ?',
+                (*patterns, queued + max(32, 2 * maximum), job.collection_id, job.id, maximum))
+        if added < maximum:
+            # A sparse prefix still comes first. The journal now excludes
+            # those rows as well, and both statements roll back together.
+            added += insert(*_ordered_member_query(conn, job.collection_id, patterns, maximum - added,
+                                                   job.id, rowid_window))
+        if added > available:
+            raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
+        if added:
+            # Validate new identities without rereading old observations.
+            count = 0
+            for key, in conn.execute('SELECT endpoint_id FROM job_item NOT INDEXED '
+                                     'WHERE rowid>? AND job_id=?', (last, job.id)):
+                _validate_queue_identity(key, key, 1)
+                count += 1
+            if count != added:
+                raise StateConflict('incomplete run queue batch')
+            self._emit(conn, job.id, 'job.progress', CODE_OK, {'queued': added})
+        return added
 
     def append_run_batch(self, job_id: str, items: Iterable[QueueItem], *, seal: bool = False) -> list[QueueItem]:
         """Admit public members once while an opted-in API run is collecting.

@@ -18,7 +18,8 @@ def _capture_bytes(value, code):
 
 def handler(app, payload):
     fields = {'target', 'app', 'transport', 'policy', 'blocklist', 'reference', 'measurements', 'history'}
-    if (type(payload) is not dict or payload.keys() != fields
+    if (type(payload) is not dict or payload.keys() not in (fields, fields | {'reference_sha256'})
+            or ('reference_sha256' in payload and type(payload['reference_sha256']) is not str)
             or type(payload['policy']) is not str
             or (payload['blocklist'] is not None and type(payload['blocklist']) is not str)
             or type(payload['target']) is not str or not 1 <= len(payload['target']) <= 4096
@@ -30,6 +31,7 @@ def handler(app, payload):
     return vpn_admission.report(
         policy, payload['target'], app=payload['app'], transport=payload['transport'],
         reference=_capture_bytes(payload['reference'], 'invalid_reference'),
+        reference_sha256=payload.get('reference_sha256'),
         measurements=_capture_bytes(payload['measurements'], 'invalid_measurements'),
         history=[_capture_bytes(entry, 'invalid_measurements') for entry in payload['history']],
     )

@@ -252,6 +252,15 @@ def _install_lock(folder, *, blocking):
     return exclusive_lock(lock, blocking=blocking)
 
 
+def _check_revision(payload, previous, *, updating):
+    """An expired release still sets the revision floor."""
+    if updating and payload['revision'] == previous['revision']:
+        if payload != previous:
+            raise PresetError('revision_conflict')
+    elif payload['revision'] <= previous['revision']:
+        raise PresetError('revision_not_newer')
+
+
 def _publish(data, raw, payload, public_key, now, *, updating=False, expected_previous=None):
     try:
         folder = _directory(data, create=True)
@@ -260,14 +269,10 @@ def _publish(data, raw, payload, public_key, now, *, updating=False, expected_pr
             if expected_previous is not None and (current.name if current else '') != expected_previous:
                 raise PresetError('plan_changed')
             if current is not None:
-                # An expired release still sets the revision floor.
                 previous = _stored(current, public_key)
-                if updating and payload['revision'] == previous['revision']:
-                    if payload != previous:
-                        raise PresetError('revision_conflict')
+                _check_revision(payload, previous, updating=updating)
+                if payload == previous:
                     return dict(status='unchanged', **_summary(_current(previous, _clock(now))))
-                if payload['revision'] <= previous['revision']:
-                    raise PresetError('revision_not_newer')
             fd, temp = tempfile.mkstemp(dir=folder)
             try:
                 with os.fdopen(fd, 'wb') as pending:
@@ -373,13 +378,60 @@ def _remote(mirrors, public_key, required, now):
     return raw, payload, 0
 
 
+def _installed_path(data):
+    try:
+        return _latest(_directory(data))
+    except PresetError as error:
+        if error.code != 'not_installed':
+            raise
+        return None
+
+
+def _country_changes(before, after):
+    return dict(added=sorted(after.keys() - before.keys()), removed=sorted(before.keys() - after.keys()),
+                changed=sorted(code for code in before.keys() & after.keys() if before[code] != after[code]))
+
+
+def _preview_update(data, raw, payload, public_key, required, now):
+    """Read the revision floor without creating a directory or taking a writable lock."""
+    try:
+        current = _installed_path(data)
+        previous = _stored(current, public_key) if current else None
+        if previous:
+            _check_revision(payload, previous, updating=True)
+        if current != _installed_path(data):
+            raise PresetError('revision_changed')
+    except PresetError:
+        raise
+    except (OSError, ValueError, TypeError, RuntimeError):
+        raise PresetError('storage_error') from None
+    before = previous['countries'] if previous else {}
+    after = payload['countries']
+    changes = _country_changes(before, after)
+    details = {}
+    for code in changes['added'] + changes['removed'] + changes['changed']:
+        old, new = before.get(code, {}), after.get(code, {})
+        # Include only the bounded check options. Warnings and DNS profile names are operator text.
+        details[code] = dict(before=old.get('options'), after=new.get('options'),
+                             warning_changed=old.get('warning') != new.get('warning'),
+                             dns_lab_changed=old.get('dns_lab') != new.get('dns_lab'))
+    return dict(status='preview', previous_revision=previous and previous['revision'],
+                required_countries=sorted(required), release_sha256=hashlib.sha256(raw).hexdigest(),
+                changes=details, **changes, **_summary(_current(payload, _clock(now))))
+
+
 def update(data, source, public_key, *, country=None, confirmed=False, now=None,
-           mirrors=None, allow_download=False):
-    """Import a signed local release or explicitly opt in to an operator's mirrors."""
+           mirrors=None, allow_download=False, preview=False, release_sha256=None):
+    """Review or install a signed local release or explicitly opt in to an operator's mirrors."""
     from .corporate_bundle import local_path
 
-    if confirmed is not True:
+    if preview is True and (confirmed or release_sha256 is not None):
+        raise PresetError('invalid_arguments')
+    if preview is not True and confirmed is not True:
         raise PresetError('confirmation_required')
+    if release_sha256 is not None and (type(release_sha256) is not str
+                                       or not re.fullmatch('[0-9a-fA-F]{64}', release_sha256)):
+        raise PresetError('release_digest_mismatch')
     _check_public_key(public_key)
     required = _required_countries(country)
     try:
@@ -396,13 +448,19 @@ def update(data, source, public_key, *, country=None, confirmed=False, now=None,
         if allow_download is not True:
             raise PresetError('download_confirmation_required')
         raw, payload, rejected = _remote(mirrors, public_key, required, now)
-    result = _publish(data, raw, payload, public_key, now, updating=True)
+    if preview is True:
+        result = _preview_update(data, raw, payload, public_key, required, now)
+    else:
+        if release_sha256 is not None and hashlib.sha256(raw).hexdigest() != release_sha256.lower():
+            raise PresetError('release_digest_mismatch')
+        result = _publish(data, raw, payload, public_key, now, updating=True)
     return dict(result, rejected=rejected)
 
 
 def _update_once(args):
     return update(args.data, args.source, args.public_key, country=args.country, confirmed=args.confirm,
-                  mirrors=args.mirror, allow_download=args.allow_download)
+                  mirrors=args.mirror, allow_download=args.allow_download, preview=args.preview,
+                  release_sha256=args.sha256)
 
 
 def _watch(args):
@@ -524,12 +582,7 @@ def _import_dns(args, data):
         raise PresetError('release_digest_mismatch')
     payload = _current(_verified(raw, args.public_key), _clock(None))
     result = _dns_details(payload, raw, args.country, args.public_key)
-    try:
-        current = _latest(_directory(data))
-    except PresetError as error:
-        if error.code != 'not_installed':
-            raise
-        current = None
+    current = _installed_path(data)
     previous = _stored(current, args.public_key) if current else None
     if previous:
         if payload['revision'] < previous['revision']:
@@ -543,8 +596,7 @@ def _import_dns(args, data):
     after = payload['countries']
     result.update(previous_revision=previous and previous['revision'],
                   previous_dns_lab=before.get(result['country'], {}).get('dns_lab'),
-                  added=sorted(after.keys() - before.keys()), removed=sorted(before.keys() - after.keys()),
-                  changed=sorted(code for code in before.keys() & after.keys() if before[code] != after[code]))
+                  **_country_changes(before, after))
     baseline = current.name if current else ''
     plan = json.dumps(['region-dns-import-v1', str(data), baseline, result], sort_keys=True).encode()
     preview = hashlib.sha256(plan).hexdigest()
@@ -642,7 +694,10 @@ def _parser() -> argparse.ArgumentParser:
                                  help='Allow HTTPS downloads from the specified mirrors for this command')
             command.add_argument('--country', action='append', metavar='CC',
                                  help='Repeat to require all listed countries in one signed release')
-            command.add_argument('--watch', type=int, metavar='SECONDS', help='Repeat every 1..86400 seconds')
+            mode = command.add_mutually_exclusive_group()
+            mode.add_argument('--preview', action='store_true', help='Review all country changes without installing')
+            mode.add_argument('--sha256', metavar='HEX', help='With --confirm, require the reviewed release_sha256')
+            mode.add_argument('--watch', type=int, metavar='SECONDS', help='Repeat every 1..86400 seconds')
         if name in ('install', 'select', 'update'):
             command.add_argument('--confirm', action='store_true')
     return parser

@@ -13,7 +13,41 @@ public class PoolTest {
         } catch (IllegalArgumentException expected) { }
     }
 
+    private static void checks() {
+        for (int size = 1; size <= 8; size++) {
+            for (int mask = 0; mask < (1 << size); mask++) {
+                Pool.Checks pass = new Pool.Checks(size, 100);
+                for (int i = 0; i < size; i++) {
+                    Pool.Check outcome = (mask & (1 << i)) != 0 ? Pool.Check.PASSED :
+                        i % 2 == 0 ? Pool.Check.FAILED : Pool.Check.ERROR;
+                    if (pass.pending() != i || pass.firstPassed(101) >= 0
+                            || pass.record(i + 1, outcome, 101) || !pass.record(i, outcome, 101)
+                            || pass.record(i, Pool.Check.PASSED, 102))
+                        throw new AssertionError("Out-of-order, duplicate or partial result accepted");
+                }
+                int expected = mask == 0 ? -1 : Integer.numberOfTrailingZeros(mask);
+                if (pass.firstPassed(103) != expected || pass.pending() >= 0
+                        || pass.firstPassed(100 + Pool.Checks.LIMIT_MS) >= 0)
+                    throw new AssertionError("Wrong first server or expired selection");
+                pass.stop();
+                if (pass.firstPassed(104) >= 0) throw new AssertionError("Cancelled selection");
+            }
+        }
+        Pool.Checks partial = new Pool.Checks(3, 0);
+        partial.record(0, Pool.Check.PASSED, 1);
+        partial.record(1, Pool.Check.ERROR, 2);
+        if (!partial.report().equals("№1  ·  DNS работает\n№2  ·  Ошибка проверки\n№3  ·  Проверка…"))
+            throw new AssertionError("Unexpected report");
+        partial.stop();
+        if (partial.record(2, Pool.Check.PASSED, 3) || partial.pending() >= 0 || partial.firstPassed(3) >= 0)
+            throw new AssertionError("Accepted a result after stop");
+        if (new Pool.Checks(1, 0).record(0, Pool.Check.PASSED, Pool.Checks.LIMIT_MS))
+            throw new AssertionError("Accepted an expired result");
+        System.out.println("Foreground pool checks OK");
+    }
+
     public static void main(String[] args) throws Exception {
+        checks();
         // A failure probes each consented exit once. A local process
         // failure must not move traffic to another endpoint.
         for (int size = 1; size <= 8; size++) {

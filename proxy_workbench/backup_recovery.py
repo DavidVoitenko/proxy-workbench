@@ -100,7 +100,7 @@ def _pair(artifact):
     return manifest, hashlib.sha256(raw).hexdigest()
 
 
-def select(directory):
+def select(directory, *, before=None):
     """Inspect local pairs in manifest time order, with deterministic ties."""
     directory = Path(directory)
     if directory.is_symlink() or directory.resolve() != directory:
@@ -136,6 +136,9 @@ def select(directory):
             continue
         skipped.append(dict(name=name, reason=reason))
     for candidate in sorted(candidates, key=lambda m: -m.created_at):
+        if before is not None and candidate.created_at >= before:
+            skipped.append(dict(name=Path(candidate.path).name, reason='at_or_after_cutoff'))
+            continue
         try:
             reason = _check(candidate)
         except OSError:
@@ -173,7 +176,7 @@ def recovery_space(manifest, parent):
     return manifest.bytes + (rebuild + 2) * page, shutil.disk_usage(parent).free
 
 
-def plan_digest(manifest, target, parent):
+def plan_digest(manifest, target, parent, *, before=None):
     """Bind approval to the local artifact, its metadata and the output path."""
     current, metadata = _pair(Path(manifest.path))
     if current != manifest:
@@ -181,12 +184,14 @@ def plan_digest(manifest, target, parent):
     info = parent.lstat()
     payload = ['last-good-v2', manifest.path, manifest.sha256, metadata,
                str(target), str(parent), info.st_dev, info.st_ino]
+    if before is not None:
+        payload.append({'before': before})
     return hashlib.sha256(json.dumps(payload).encode()).hexdigest()
 
 
-def restore(manifest, target, confirmation, anchor):
+def restore(manifest, target, confirmation, anchor, *, before=None):
     """Rebuild from private, checksum-pinned bytes before publishing the result."""
-    if plan_digest(manifest, target, anchor) != confirmation:
+    if plan_digest(manifest, target, anchor, before=before) != confirmation:
         raise ValueError('backup changed')
     target.parent.mkdir(parents=True, exist_ok=True)
     parent = target.parent.lstat()
@@ -211,8 +216,8 @@ def restore(manifest, target, confirmation, anchor):
         db.write_json(db.manifest_path(rebuilt.path), result.to_dict())
         # Scan again immediately before publication. A newer valid copy may
         # have appeared, or the original may have changed during the rebuild.
-        latest, _ = select(Path(manifest.path).parent)
-        if latest != manifest or plan_digest(manifest, target, anchor) != confirmation:
+        latest, _ = select(Path(manifest.path).parent, before=before)
+        if latest != manifest or plan_digest(manifest, target, anchor, before=before) != confirmation:
             raise ValueError('backup changed')
         # Verify the actual pair left on disk after rewriting the paths.
         if (db.as_manifest(rebuilt.path) != result

@@ -32,24 +32,30 @@ type node struct {
 	CellularOnly               bool
 }
 
+// A check-only request carries no descriptor and never applies a configuration.
+const checkOnly = -1
+
 func (n node) config(fd int) (*config.Config, error) {
-	if fd < 3 {
+	if fd != checkOnly && fd < 3 {
 		return nil, errors.New("invalid descriptor")
 	}
 	// Only the app's fixed schema reaches the core. Never parse an
 	// imported file as a Mihomo profile or allow direct fallback.
-	cfg, err := json.Marshal(map[string]any{
+	profile := map[string]any{
 		"mode": "rule", "log-level": "silent", "ipv6": true, "find-process-mode": "off",
 		"profile": map[string]any{"store-selected": false, "store-fake-ip": false},
 		"dns":     map[string]any{"enable": false},
-		"tun": map[string]any{"enable": true, "file-descriptor": fd, "mtu": 1280,
-			"stack": "gvisor", "auto-route": false, "auto-detect-interface": false,
-			"dns-hijack": []string{}, "dns-mode": "disabled", "disable-icmp-forwarding": true},
 		"proxies": []any{map[string]any{"name": "Owned", "type": "trojan", "network": "tcp",
 			"server": n.Server, "port": n.Port, "sni": n.SNI, "password": n.Password,
 			"udp": true, "skip-cert-verify": false}},
 		"rules": []string{"MATCH,Owned"},
-	})
+	}
+	if fd != checkOnly {
+		profile["tun"] = map[string]any{"enable": true, "file-descriptor": fd, "mtu": 1280,
+			"stack": "gvisor", "auto-route": false, "auto-detect-interface": false,
+			"dns-hijack": []string{}, "dns-mode": "disabled", "disable-icmp-forwarding": true}
+	}
+	cfg, err := json.Marshal(profile)
 	if err != nil {
 		return nil, err
 	}
@@ -88,6 +94,9 @@ func receive(conn *net.UnixConn) (int, error) {
 	ancillary := make([]byte, syscall.CmsgSpace(4))
 	n, k, flags, _, err := conn.ReadMsgUnix(b[:], ancillary)
 	invalid := errors.New("invalid VPN handoff")
+	if err == nil && n == 1 && b[0] == 2 && k == 0 && flags&syscall.MSG_CTRUNC == 0 {
+		return checkOnly, nil
+	}
 	if err != nil || n != 1 || b[0] != 1 || flags&syscall.MSG_CTRUNC != 0 {
 		return -1, invalid
 	}
@@ -166,7 +175,7 @@ func run(conn *net.UnixConn) {
 	// Close the process and every copy of the fd even if the parent is killed
 	// during initialization or a network operation.
 	var bound chan struct{}
-	if n.CellularOnly {
+	if n.CellularOnly || fd == checkOnly {
 		bound = make(chan struct{}, 1)
 		dialer.DefaultSocketHook = cellularHook(conn, bound)
 	}
@@ -186,6 +195,10 @@ func run(conn *net.UnixConn) {
 		if !ok {
 			// A refused or unreachable node cannot read the device tunnel.
 			_, _ = conn.Write([]byte{'!'})
+			return
+		}
+		if fd == checkOnly {
+			_, _ = conn.Write([]byte{'+'})
 			return
 		}
 		if !ready {
