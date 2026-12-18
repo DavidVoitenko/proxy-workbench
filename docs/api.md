@@ -296,6 +296,14 @@ without an ETag. Use the single GET for conditional polling. To use the
 same JSON body in a file without an API server, see
 [quick-find --cached-batch](quick-find.md#сравнить-несколько-фильтров-из-файла).
 
+Simultaneous requests with the same key, grants, collection, profile and
+ordered groups can reuse a scan while it is running. Each caller still uses
+its own quota and validates the snapshot and remaining lifetimes before
+delivery. A database write, a changed access grant, local exclusion rules,
+GeoIP fallback or a future-dated observation can require a separate scan.
+The response carries no ETag. After the last reader leaves, a new request
+cannot retrieve the earlier result from an in-memory cache.
+
 ### Find matches in an approved private collection
 
 Use the helper shown above and set `COLLECTION_ID`, `PROFILE_ID` and

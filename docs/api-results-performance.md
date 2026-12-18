@@ -18,6 +18,26 @@ Repeated pages can reuse two kinds of work.
   positions. Scans over temporary lists and masks containing access checks
   are evaluated again.
 
+## Simultaneous private batches
+
+The [batch endpoint](api.md#compare-saved-matches-from-one-collection) can share
+one scan across concurrent identical requests. In a local HTTP comparison on
+macOS ARM64, a private collection had 5,000 synthetic readings from two
+countries. Each batch requested eight overlapping groups of 20 results,
+sorted by latency with ceilings from 50 to 57 ms. A barrier started the
+clients together. The table shows median wall time in milliseconds for all
+responses, using five paired runs after warm-up. All selected groups and
+their order matched the original implementation.
+
+| Concurrent batches | Earlier implementation | Shared scan |
+| ---: | ---: | ---: |
+| 1 | 68.53 | 68.71 |
+| 4 | 465.37 | 74.05 |
+
+This comparison covers simultaneous reads of one unchanged snapshot.
+Different grants, changed data or expiration can prevent reuse. The
+[concurrency tests](../tests/test_parallel_batch155.py) cover those cases.
+
 ## Reproduce the local timing
 
 The table shows median CPU milliseconds per call to the list handler on

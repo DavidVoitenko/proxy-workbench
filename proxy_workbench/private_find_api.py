@@ -170,8 +170,9 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
 class _MatchPoll:
     """Keep only an opaque validator, the selection digest and its time bounds."""
 
-    def __init__(self, service, call, *, batch=None):
+    def __init__(self, service, call, *, batch=None, transient=None):
         self.batch = batch
+        self.transient = transient
         self.service = service
         self.call = call
         # Sample before opening the snapshot. A racing commit invalidates
@@ -195,13 +196,17 @@ class _MatchPoll:
         else:
             return False
         p = self.call.principal
-        selection = {k: v for k, v in self.call.query.items() if k != 'wait_s'}
+        grouped = self.call.operation == 'collections.matches_batch'
+        selection = self.call.body if grouped else {k: v for k, v in self.call.query.items() if k != 'wait_s'}
         self.key = apiv1.digest_of((self.call.operation, self.call.params, selection, p.key_id, p.kind,
                                     p.collections, p.pools, sorted(p.permissions), p.expires_at,
                                     p.revoked_at, identity.network_id, policy.strict, minimum))
         self.stable = True
-        with self.service._lock:
-            previous = self.service._match_tags.get(self.call.offered)
+        if grouped:
+            previous = self.transient
+        else:
+            with self.service._lock:
+                previous = self.service._match_tags.get(self.call.offered)
         if previous is None:
             return False
         version, key, at, until = previous
@@ -267,10 +272,25 @@ def cached_batch(service, call):
     collection = call.params['id']
     apiv1.require_saved_matches(call.principal, collection, service.clock())
     groups = private_match_batch.selections(collection, call.body)
-    with _saved_workbench(service) as wb:
-        result = private_match_batch.read(wb, groups, timeout=call.deadline_s or 15)
-    apiv1.require_saved_matches(call.principal, collection, service.clock())
-    return result
+    def read(request, previous):
+        poll = _MatchPoll(service, request, transient=previous[0] if previous else None)
+        with _saved_workbench(service) as wb:
+            result = private_match_batch.read(wb, groups, timeout=request.deadline_s or 15, poll=poll)
+        apiv1.require_saved_matches(request.principal, collection, service.clock())
+        if result is None:
+            # A waiting reader owns its response and the time of its own
+            # validation. Do not retain a POST validator in the GET tag cache.
+            rows = [dict(g, countries=list(g['countries']), items=[row.copy() for row in g['items']])
+                    for g in previous[1]['groups']]
+            return dict(previous[1], groups=rows, as_of=poll.checked_at), None
+        if not poll.stable:
+            return result, None
+        until = min((item['valid_until'] - group['min_valid_seconds']
+                     for group in result['groups'] for item in group['items']), default=float('inf'))
+        proof = (poll.version, poll.key, result['as_of'], until)
+        return result, (proof, result)
+
+    return _simultaneous(service, call, call.body, read)
 
 
 def cached(service, call):
@@ -292,9 +312,20 @@ def cached(service, call):
 
 
 def _parallel_read(service, call, read):
+    def conditional(request, previous):
+        if previous is not None:
+            request = replace(request, offered=previous.tag)
+        response = read(request, previous)
+        reusable = type(response) is apiv1.MatchRead and not response.not_modified
+        return response, response if reusable else None
+
+    return _simultaneous(service, call, call.query, conditional)
+
+
+def _simultaneous(service, call, selection, read):
     """Temporarily share a selection only while its first reader is still running."""
     p = call.principal
-    key = apiv1.digest_of((call.operation, call.params, call.query, p.key_id, p.kind, p.collections, p.pools,
+    key = apiv1.digest_of((call.operation, call.params, selection, p.key_id, p.kind, p.collections, p.pools,
                             sorted(p.permissions), p.expires_at, p.revoked_at, p.rotation_grace_until))
     started = time.monotonic()
     end = started + (call.deadline_s or 15)
@@ -306,11 +337,10 @@ def _parallel_read(service, call, read):
     if owner:
         shared = None
         try:
-            response = read(call)
+            response, candidate = read(call, None)
             if time.monotonic() >= end:
                 raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
-            if type(response) is apiv1.MatchRead and not response.not_modified:
-                shared = response
+            shared = candidate
             return response
         finally:
             # Do not retain private addresses after the in-flight read, or
@@ -329,12 +359,11 @@ def _parallel_read(service, call, read):
     # Wait outside the DB transaction. Give this request a fresh connection
     # and its own authorization, profile, policy, network and expiry check.
     # The ordinary validator rereads on a commit or an uncacheable snapshot.
-    request = replace(call, offered=previous.tag if previous is not None else '', deadline_s=remaining)
-    result = read(request, previous)
+    result, _ = read(replace(call, deadline_s=remaining), previous)
     elapsed = time.monotonic() - started
     if elapsed >= (call.deadline_s or 15):
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
-    if call.operation == 'collections.matches':
+    if call.operation in ('collections.matches', 'collections.matches_batch'):
         result['elapsed_s'] = round(elapsed, 3)
     return result
 

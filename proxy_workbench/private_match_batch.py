@@ -70,15 +70,15 @@ def _prefixes(wb, groups, geo, deadline):
     return members, selections
 
 
-def _hints(conn, identity, members, now, started, timeout):
+def _hints(conn, identity, members, now, started, timeout, *, poll_at=None):
     """Scan only the union of approved prefixes. A hint can never admit a row."""
     if len(members) < 32 or sqlite3.sqlite_version_info < (3, 38):
         return None
     rows = quick_find._hint_rows(conn, identity, members, started, timeout,
-                                 quick_find._latency_fields(None), poll_at=None, valid_after=now)
+                                 quick_find._latency_fields(poll_at), poll_at=poll_at, valid_after=now)
     hints = {}
     for endpoint, token, timing, observed in rows:
-        bound = quick_find._latency_bound(token, timing, observed, now, None, None)
+        bound = quick_find._latency_bound(token, timing, observed, now, poll_at, None)
         if bound is not None:
             hints[endpoint] = bound
     return hints
@@ -129,7 +129,7 @@ def _group_result(group, eligible, countries, items):
     return result
 
 
-def read(wb, groups, *, timeout):
+def read(wb, groups, *, timeout, poll=None):
     """Read one authorized profile, one policy and one snapshot for the whole request."""
     started = time.monotonic()
     deadline = started + timeout
@@ -142,10 +142,15 @@ def read(wb, groups, *, timeout):
         identity = core.Scope(first.collection, first.profile, first.profile_revision, engine.snapshot_network(config))
         policy, denylist = quick_find._policy(wb, config, minimum)
         geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if any(g.countries for g in groups) else None
+        unique = tuple(db.primary_key(conn, 'results')) == db.RESULTS_KEY
+        if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, 0, current=unique):
+            return None
         members, selections = _prefixes(wb, groups, geo, deadline)
         now = wb.clock()
-        unique = tuple(db.primary_key(conn, 'results')) == db.RESULTS_KEY
-        hints = _hints(conn, identity, members, now, started, timeout) if unique else None
+        # A future-dated observation can become eligible while another
+        # request waits. Make sure ordinary admission gets to see it.
+        poll_at = now if poll is not None and poll.stable else None
+        hints = _hints(conn, identity, members, now, started, timeout, poll_at=poll_at) if unique else None
         admitted = {}
 
         def admit(ids, countries):
@@ -158,7 +163,7 @@ def read(wb, groups, *, timeout):
                 admitted[members[endpoint]] = None
             for window in quick_find._saved_windows(conn, pending):
                 for item in quick_find._matches(wb, identity, countries, policy, denylist, minimum, now, window,
-                                                members=members if unique else None, include_latency=True):
+                                                members=members if unique else None, include_latency=True, poll=poll):
                     admitted[item['proxy']] = item
             for endpoint in ids:
                 item = admitted[members[endpoint]]
