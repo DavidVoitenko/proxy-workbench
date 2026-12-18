@@ -20,7 +20,7 @@ class ClientMatrixTests(unittest.TestCase):
     def test_required_job_fetches_pinned_archives_then_runs_the_isolated_cli(self):
         self.assertIn('client-matrix', NEEDS)
         job = JOBS['client-matrix']
-        self.assertIn('runs-on: macos-15', job)
+        self.assertIn('runs-on: macos-26', job)
         self.assertIn('persist-credentials: false', job)
         for forbidden in ('secrets.', 'continue-on-error', 'sudo ', 'token:', 'upload-artifact'):
             self.assertNotIn(forbidden, job)
