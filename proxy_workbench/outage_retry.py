@@ -245,7 +245,7 @@ def protected_run(workbench, job, cfg, options, previous):
                                           previous=windows, created=job.created_at, queue=queue)
 
 
-def _continuation(conn, job, execution, rules, data, *, observation_only=False):
+def _continuation(conn, job, execution, rules, data, *, observation_only=False, at=None):
     cfg, digest = _profile(conn, job)
     windows = target_health_pause.history(execution, digest, len(cfg['targets']))
     store = jobs.JobStore(conn)
@@ -309,7 +309,7 @@ def _continuation(conn, job, execution, rules, data, *, observation_only=False):
         report['reason'] = 'changed'
     elif any(value <= 0 for value in balance.values()):
         report['reason'] = 'spent'
-    elif max(until or 0, execution['interruption']['earliest']) > time.time():
+    elif max(until or 0, execution['interruption']['earliest']) > (time.time() if at is None else at):
         report.update(reason='wait', until=max(until or 0, execution['interruption']['earliest']))
     elif not observation_only:
         report['resume_seq'] = progress['last_seq']
@@ -325,7 +325,7 @@ def resume_ready(workbench, job, previous):
         return False
 
 
-def recovery_summary(service, store, job):
+def recovery_summary(service, store, job, *, at=None):
     """Project only validated, per-service observations for this scoped job."""
     if (job.protected_cli_search or job.state not in ('paused', 'succeeded', 'partial')
             or job.kind not in ('run', 'check', 'recheck')):
@@ -336,14 +336,22 @@ def recovery_summary(service, store, job):
             if job.kind == 'run' and store.has_search_pause(job.id):
                 return {'status': 'changed'}
             return {'status': 'not_recorded'}
-        report = _continuation(store._conn, job, execution, _rules(service), service.data)
+        at = time.time() if at is None else at
+        report = _continuation(store._conn, job, execution, _rules(service), service.data, at=at)
     except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
             OSError, RuntimeError, OverflowError, RecursionError):
         return {'status': 'changed'}
     status = report.get('reason') or ('eligible' if 'resume_seq' in report else 'history')
-    return {'status': status, 'finished': report['finished'], 'total': report['total'],
-            'remaining': report['remaining'], 'services': report['service_history'],
-            **({'until': report['until']} if 'until' in report else {})}
+    result = {'status': status, 'finished': report['finished'], 'total': report['total'],
+              'remaining': report['remaining'], 'services': report['service_history'],
+              'stop_reason': report['windows'][-1]['reason']}
+    if status == 'wait':
+        # The worker must honor the shared delay. A scoped reader may see
+        # only this job's own deadline, even when another job extends it.
+        own = max(execution.get('next_attempt_at') or 0, execution['interruption']['earliest'])
+        if own > at:
+            result['until'] = own
+    return result
 
 
 def _observations(conn, job, cfg, denylist, counts):

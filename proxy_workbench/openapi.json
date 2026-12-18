@@ -8623,6 +8623,14 @@
             "in": "query"
           },
           {
+            "name": "recovery",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query"
+          },
+          {
             "name": "matches",
             "required": false,
             "schema": {
@@ -8886,6 +8894,115 @@
                           "staged": {
                             "$ref": "#/components/schemas/StagedProgress"
                           },
+                          "pause_reason": {
+                            "enum": [
+                              "paused_by_user",
+                              "heartbeat_timeout"
+                            ]
+                          },
+                          "recovery": {
+                            "type": "object",
+                            "required": [
+                              "status"
+                            ],
+                            "properties": {
+                              "status": {
+                                "enum": [
+                                  "not_recorded",
+                                  "changed",
+                                  "eligible",
+                                  "history",
+                                  "rate",
+                                  "spent",
+                                  "wait"
+                                ]
+                              },
+                              "until": {
+                                "type": "number",
+                                "description": "Own wait deadline in Unix seconds, if available. Read again before resuming. A wait can persist."
+                              },
+                              "stop_reason": {
+                                "enum": [
+                                  "NETWORK_UNCERTAIN",
+                                  "LOCAL_NETWORK_UNAVAILABLE",
+                                  "TARGET_UNAVAILABLE",
+                                  "INCONCLUSIVE",
+                                  "RATE_LIMITED",
+                                  "complete",
+                                  "partial"
+                                ]
+                              },
+                              "finished": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "remaining": {
+                                "type": "object",
+                                "properties": {
+                                  "requests": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "bytes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "seconds": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  }
+                                }
+                              },
+                              "services": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "incidents",
+                                    "recoveries",
+                                    "windows"
+                                  ],
+                                  "properties": {
+                                    "incidents": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "recoveries": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "windows": {
+                                      "type": "array",
+                                      "maxItems": 20,
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "finding",
+                                          "event"
+                                        ],
+                                        "properties": {
+                                          "finding": {
+                                            "type": "string"
+                                          },
+                                          "event": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "eta": {
                             "type": "object",
                             "description": "Run forecasts in seconds with eta=true. Goal and queue estimates refer to checks. A null estimate has a reason. Staged TXT reading may overlap checks.",
@@ -9098,7 +9215,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. extra permission needed: matches requires read.results, matches requires read.results.detail"
+        "description": "With recovery=true, include each visible job’s saved interruption report. Use only with ids and optional wait_s. Conditional reads recheck cooldowns. No checks or control actions are sent. With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. extra permission needed: matches requires read.results, matches requires read.results.detail"
       }
     },
     "/v1/jobs/{id}": {
@@ -9262,6 +9379,12 @@
                     "staged": {
                       "$ref": "#/components/schemas/StagedProgress"
                     },
+                    "pause_reason": {
+                      "enum": [
+                        "paused_by_user",
+                        "heartbeat_timeout"
+                      ]
+                    },
                     "recovery": {
                       "type": "object",
                       "required": [
@@ -9280,7 +9403,19 @@
                           ]
                         },
                         "until": {
-                          "type": "number"
+                          "type": "number",
+                          "description": "Own wait deadline in Unix seconds, if available. Read again before resuming. A wait can persist."
+                        },
+                        "stop_reason": {
+                          "enum": [
+                            "NETWORK_UNCERTAIN",
+                            "LOCAL_NETWORK_UNAVAILABLE",
+                            "TARGET_UNAVAILABLE",
+                            "INCONCLUSIVE",
+                            "RATE_LIMITED",
+                            "complete",
+                            "partial"
+                          ]
                         },
                         "finished": {
                           "type": "integer",

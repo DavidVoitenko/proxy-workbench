@@ -240,6 +240,21 @@ def progress_summary(ids, visible):
     return dict(requested=len(ids), visible=len(visible), totals=totals, items=items)
 
 
+def add_recovery(service, call, store, visible):
+    """Read only scoped jobs inside the batch transaction, at one common time."""
+    from . import outage_retry
+
+    deadline = time.monotonic() + call.deadline_s if call.deadline_s else None
+    at = time.time()
+    for key, row in visible.items():
+        job = service._read_job(store, call, key)
+        row['recovery'] = outage_retry.recovery_summary(service, store, job, at=at)
+        if job.state == 'paused' and (reason := store.pause_reason(job)):
+            row['pause_reason'] = reason
+        if deadline is not None and time.monotonic() >= deadline:
+            raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+
+
 def progress_matches(service, call, ids, collections, pools):
     """One scoped database snapshot for progress and the selected private results."""
     from . import private_find_api
