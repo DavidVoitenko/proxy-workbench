@@ -914,10 +914,16 @@ refused on loopback HTTP, other formats and country-routed profiles.
 ## Compare core versions for all active subscriptions offline
 
 Use this check before upgrading clients or changing the server minimum.
-Both Desktop and the CLI compare the versions you enter with a reviewed
+Desktop and the CLI compare each device with a reviewed
 [server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
-Neither runs a client, contacts the server, changes delivery settings
-or verifies an import or a connection.
+Enter the version from the app or select a local copy of its **unpacked
+Mihomo or sing-box executable** (up to 256 MiB). Workbench recognizes
+exact SHA-256 matches in its current client catalog, even if the file was
+renamed. Archives, modified files and uncatalogued builds cannot identify
+a release. A match identifies the selected bytes. It cannot confirm which
+build is installed or running on the device. Neither check runs a client,
+contacts the server, changes delivery settings or verifies an import or
+a connection.
 
 ### In Desktop
 
@@ -930,17 +936,21 @@ or verifies an import or a connection.
    Desktop checks the file contents. The browser cannot verify filesystem
    permissions, the file’s origin or later changes to the server.
 3. Match each row to the subscription by the last eight characters of its
-   ID. Check the core on the device and enter its **X.Y.Z** version.
-   Leave unknown versions blank. Saved declarations, pinned releases
-   and DNS approvals are requirements, so Desktop never fills them in
-   as evidence of the installed version.
-4. Choose **Check all versions**. Each row shows the required minimum and
-   any discrepancies. A dash means the server minimum is missing. Plain
-   links and Base64 appear with an explanation and prevent an all-clear.
+   ID. Select **Core file** on that row or enter the program and **X.Y.Z**
+   version manually. Leave unknown versions blank. A file selection clears
+   the manual entry. Use **Enter manually** to remove the file.
+4. Choose **Check all versions**. For a recognized file the row shows the
+   program, release and platform. If a file is unknown or changes during
+   the check, choose a fresh copy or enter a version you verified separately.
+   Each row shows the required minimum and any discrepancies. A dash means
+   the server minimum is missing. Plain links and Base64 appear with an
+   explanation and prevent an all-clear.
 
-Use only the requirements file. Keep profiles, links and passwords out
-of this check. The browser sends the checked policy text and version entries
-to the local Desktop endpoint with the current list and session revisions.
+Keep profiles, links and passwords out of this check. The browser hashes
+each core locally and repeats the check before showing the result. It
+sends the reviewed policy text, manual entries or known catalog hashes,
+and list and session revisions to the local Desktop endpoint. Core bytes,
+paths, filenames and unknown hashes stay in the browser.
 Desktop reads the active subscriptions again before and after comparison.
 While the panel is open it periodically checks the list. If a subscription
 is revoked, expires or changes, refresh the list and enter the versions again.
@@ -948,7 +958,7 @@ Select a fresh file whenever the server policy changes.
 
 ### With the CLI
 
-The CLI reads two private local files and makes no network requests.
+The CLI reads two private snapshots and any selected core files offline.
 
 1. Open **Sources → VPN setup → Device access** and select
    **Download active client requirements**. Desktop requests fresh owner
@@ -967,20 +977,31 @@ The CLI reads two private local files and makes no network requests.
 2. Obtain the current reviewed [server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
    Include the server minimum for every relevant core in `minClientVer`.
 3. Match each full grant ID with its device in the owner's status.
-   Read the core version inside the app. Supply one `--client` per grant
-   in any order, including separate entries for devices using the same
-   program. For example, to check one Clash and two sing-box profiles, run
+   Use `--client-file GRANT_ID FILE` for a local executable or
+   `--client GRANT_ID PROGRAM VERSION` for a version read inside the app.
+   Supply one entry per grant in any order, including separate entries
+   for devices using the same program. For example, to check one Clash
+   and two sing-box profiles, run
 
 ```sh
 proxy-workbench vpn-compat \
   --devices ./client-requirements.json --server-requirements ./server.json \
-  --client "$LAPTOP_ID" mihomo 1.19.35 \
+  --client-file "$LAPTOP_ID" ./mihomo \
   --client "$PHONE_ID" sing-box 1.14.9 \
   --client "$TABLET_ID" sing-box 1.13.0
 ```
 
+Use regular local core files without links. For `invalid_client_file`,
+check the file type, size and release against the current catalog. For
+`selection_changed`, refresh the inputs and rerun the whole check.
+
 The JSON result lists each `id`, `format`, settings `revision`, saved
-`client` and proposed release. `minimum_version` is the highest of the
+`client`, `proposed_program` and `proposed_version`. Recognized files also
+show `proposed_platform`. Both checks compare a pinned release by version.
+The owner snapshot omits the original executable hash, so they cannot
+confirm a byte-for-byte match to that earlier file.
+
+`minimum_version` is the highest of the
 profile minimum, the owner's minimum on that link and the server minimum.
 Clash requires Mihomo. A sing-box profile with measured DNS requires
 at least 1.12.0 and the exact release approved for that DNS revision.
@@ -991,8 +1012,8 @@ supported version check and always return `unversioned_format`.
 Exit 0 with `versions_match` means every proposed version met these
 snapshot requirements. **Import remains unverified** even on success.
 For exit 2, inspect each row's `reasons` or the input error `code`.
-Omitting all `--client` arguments lists the requirements with missing
-versions. Duplicate or unrelated IDs are rejected. An unknown saved
+Omitting both client options lists requirements with missing versions.
+Duplicate or unrelated IDs are rejected. An unknown saved
 declaration still pauses delivery. A proposed upgrade cannot replace
 a [saved declaration](#require-a-compatible-core-on-an-activated-device),
 a [pinned release](#verify-a-core-upgrade-on-the-same-https-link) or DNS
@@ -1000,7 +1021,7 @@ approval. Review those settings separately before repeating the check.
 
 Refresh both snapshots after any change. The CLI checks expiry but
 cannot authenticate either file, discover later activations or revocations,
-inspect a pinned executable or confirm delivery to the device.
+check a remote installation or confirm delivery to the device.
 
 ## Require a compatible core on an activated device
 

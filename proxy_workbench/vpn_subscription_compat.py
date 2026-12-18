@@ -1,10 +1,12 @@
-"""Compare declared core versions with every subscription in an offline owner snapshot."""
+"""Compare declared or locally identified core versions with every subscription in an offline owner snapshot."""
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 
-from . import device_bundle, device_bundle_check, route_policy, vpn_grants, vpn_subscription
+from . import corporate_bundle, device_bundle, device_bundle_check, device_bundle_panel
+from . import route_policy, vpn_core, vpn_distribution, vpn_grants, vpn_subscription
 from .vpn_exits import VpnError
 
 
@@ -62,9 +64,12 @@ def _check_policy(row):
 
 
 def _compare(row, proposed, limits, now):
-    program, version = proposed or (None, None)
+    proposed = proposed or {}
+    program, version = proposed.get('program'), proposed.get('version')
     result = dict(row, proposed_program=program, proposed_version=version,
                   server_minimum_version=None, minimum_version=None, reasons=[])
+    if 'platform' in proposed:
+        result['proposed_platform'] = proposed['platform']
     reasons = result['reasons']
     if row['expires_at'] <= now:
         reasons.append('expired')
@@ -124,19 +129,47 @@ def compare_active(requirements, server_json, proposals, now):
     if type(proposals) is not list or len(proposals) != len(devices):
         raise VpnError('invalid_client')
     clients = {}
+    releases = None
     for key, item in zip(devices, proposals):
         if item is None:
             continue
-        if (type(item) is not dict or set(item) != {'program', 'version'}
-                or item['program'] not in device_bundle_check.PROGRAMS.values()
-                or devices[key]['client'] is None):
+        if type(item) is not dict or devices[key]['client'] is None:
+            raise VpnError('invalid_client')
+        if set(item) == {'observed_sha256'}:
+            # Browser reports a catalog digest, never evidence of installation.
+            if releases is None:
+                releases = device_bundle_panel._releases()
+            digest = item['observed_sha256']
+            if type(digest) is not str or digest not in releases:
+                raise VpnError('invalid_client')
+            clients[key] = releases[digest]
+            continue
+        if set(item) != {'program', 'version'} or item['program'] not in device_bundle_check.PROGRAMS.values():
             raise VpnError('invalid_client')
         try:
             device_bundle_check.release(item['version'])
         except VpnError:
             raise VpnError('invalid_client') from None
-        clients[key] = (item['program'], item['version'])
+        clients[key] = item
     return _report(devices, clients, server, now)
+
+
+def _client_file(path, releases):
+    """Read an unpacked executable as bounded data, without requiring execute permission."""
+    with vpn_distribution._read(path, private=False) as (stream, info):
+        remaining = info.st_size
+        if not 0 < remaining <= vpn_core._MAX_BINARY:
+            raise ValueError
+        digest = hashlib.sha256()
+        while remaining:
+            block = stream.read(min(remaining, 1024 * 1024))
+            if not block:
+                raise ValueError
+            remaining -= len(block)
+            digest.update(block)
+        if stream.read(1):
+            raise ValueError
+    return releases[digest.hexdigest()]
 
 
 def main(argv=None):
@@ -148,22 +181,42 @@ def main(argv=None):
                         help='reviewed device-bundle server.json')
     parser.add_argument('--client', action='append', nargs=3, metavar=('GRANT_ID', 'PROGRAM', 'VERSION'),
                         help='repeat for each grant, using mihomo or sing-box and an X.Y.Z release')
+    parser.add_argument('--client-file', action='append', nargs=2, metavar=('GRANT_ID', 'FILE'),
+                        help='identify an unpacked core by packaged SHA-256 without running it, instead of --client')
     error = 'invalid_arguments'
     try:
         args = parser.parse_args(argv)
         if len(args.devices) != 1 or len(args.server_requirements) != 1:
             raise ValueError
         error = 'invalid_subscription_requirements'
-        devices = _devices(args.devices[0])
+        source = corporate_bundle.local_path(args.devices[0])
+        stamp = device_bundle._stamp(source)
+        devices = _devices(source)
         error = 'invalid_server_requirements'
-        _, _, server, _ = device_bundle._server_requirements(args.server_requirements[0])
+        policy, _, server, policy_stamp = device_bundle._server_requirements(args.server_requirements[0])
         error = 'invalid_client'
         clients = {}
         for key, program, version in args.client or ():
             if key not in devices or key in clients or program not in device_bundle_check.PROGRAMS.values():
                 raise ValueError
             device_bundle_check.release(version)
-            clients[key] = (program, version)
+            clients[key] = dict(program=program, version=version)
+        if args.client_file:
+            files = dict(args.client_file)
+            if len(files) != len(args.client_file) or any(
+                    key not in devices or key in clients or devices[key]['client'] is None for key in files):
+                raise ValueError
+            error = 'invalid_client_file'
+            releases = device_bundle_panel._releases()
+            paths = {key: corporate_bundle.local_path(name) for key, name in files.items()}
+            stamps = {path: device_bundle._stamp(path) for path in paths.values()}
+            identified = {path: _client_file(path, releases) for path in stamps}
+            clients.update((key, identified[path]) for key, path in paths.items())
+            # Hashing can take time. Invalidate the entire batch on replacement.
+            error = 'selection_changed'
+            for path, before in [*stamps.items(), (source, stamp), (policy, policy_stamp)]:
+                if device_bundle._stamp(corporate_bundle.local_path(path)) != before:
+                    raise ValueError
     except (ValueError, OSError, TypeError, KeyError, IndexError, RecursionError, OverflowError):
         print(json.dumps(dict(ok=False, code=error)))
         return 2
