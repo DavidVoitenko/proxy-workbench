@@ -486,6 +486,13 @@ refreshes, conditional reads and refusal paths without a physical phone.
    The server cannot tell whether an app imported or used the file.
    For the last complete write of each file, [compare the settings revision in VPN setup](#check-which-file-was-sent).
 
+If Desktop is busy, **Refresh devices**, **VPN setup** and **Check activation**
+retry the local status read up to three times while the view stays open
+and visible. These reads never fetch the subscription URL or repeat a
+save, issue or revocation. If the panel still reports a conflict, wait for
+the check to finish and refresh the list. If a save could not be confirmed,
+check the current settings for that ID before making another change.
+
 The new settings belong to that activated URL in this session. They
 preserve the grant, original approvals, expiry, format, credential
 decision, limits and site rules. Country routes require the entire
