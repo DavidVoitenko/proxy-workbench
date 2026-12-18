@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from contextlib import ExitStack
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import secrets
-import sys
 import tempfile
 import time
 
@@ -23,7 +23,7 @@ def _stamp(paths):
     # a potentially large export for each client connection.
     stamps = []
     for path in paths:
-        info = corporate_bundle.local_path(path).lstat()
+        info = dns_lab._local_path(path).lstat()
         vpn_distribution._safe(info, private=path.name == 'gateway.json')
         stamps.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
     return tuple(stamps)
@@ -99,11 +99,9 @@ def _import_files(desk, body, item, identity, directory, review):
     files = _uploads(body)
     pin = identity[2]
     try:
-        target = corporate_bundle.local_path(directory)
+        target = dns_lab._local_path(directory)
         parent = target.parent.lstat()
         if os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022):
-            raise ValueError
-        if os.name == 'nt' and sys.version_info < (3, 13):
             raise ValueError
         if os.path.lexists(target):
             raise FileExistsError
@@ -118,8 +116,14 @@ def _import_files(desk, body, item, identity, directory, review):
 
         # Use the normal file-based DNS validators unchanged. No uploaded
         # filenames, paths, or resolver settings are accepted from the browser.
-        with tempfile.TemporaryDirectory(prefix='pwb-dns-') as temp:
-            paths = tuple(Path(temp) / name for name in files)
+        with tempfile.TemporaryDirectory(prefix='pwb-dns-') as temp, ExitStack() as review_files:
+            directory = Path(temp)
+            if os.name == 'nt':
+                from .private_storage_windows import _Windows
+                directory = dns_lab._local_path(directory / 'review')
+                api = _Windows(directory)
+                api.directory(review_files, directory, create=True, private=True, staged=True)
+            paths = tuple(directory / name for name in files)
             for path, raw in zip(paths, files.values()):
                 corporate_bundle._write(None, path, raw, {})
             _, details, _ = _prepare(desk, item, paths, pin)
@@ -134,10 +138,14 @@ def _import_files(desk, body, item, identity, directory, review):
             if (not _fresh(current) or _account(current) != identity[0] or time.monotonic() >= review[2]):
                 raise personal.PersonalError('preview_expired')
 
-        device_bundle._publish(target, parent, files, recheck)
+        if os.name == 'nt':
+            from . import dns_lab_windows
+            dns_lab_windows.publish_bundle(target, parent, files, recheck)
+        else:
+            device_bundle._publish(target, parent, files, recheck)
         vpn_distribution._safe(target.lstat(), directory=True)
         for name, raw in files.items():
-            with vpn_distribution._read(corporate_bundle.local_path(target / name)) as (stream, info):
+            with vpn_distribution._read(dns_lab._local_path(target / name)) as (stream, info):
                 if info.st_size != len(raw) or stream.read(len(raw) + 1) != raw:
                     raise ValueError
     except FileExistsError:

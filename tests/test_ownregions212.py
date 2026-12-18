@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from proxy_workbench import __main__, corporate_bundle, dns_lab_profile, vpn_devices, vpn_exits
+from proxy_workbench import __main__, dns_lab_profile, region_presets, vpn_devices, vpn_exits
 from tests import test_dns_lab_encrypted as tls, test_region_dns185 as desktop
 
 
@@ -127,13 +127,14 @@ class RegionalSingBox(unittest.TestCase):
         with patch.object(os, 'replace', side_effect=OSError):
             self.assertEqual(self.cli(confirmed, 2)['reason'], 'output_unwritable')
         self.unchanged()
-        write = corporate_bundle._write
+        lock = region_presets._install_lock
 
-        def supersede(*args):
-            write(*args)
-            self.install(9, 'doh', 'branch')
+        def supersede(folder, *, blocking):
+            if not blocking:  # Both Windows and POSIX have completed staging here.
+                self.install(9, 'doh', 'branch')
+            return lock(folder, blocking=blocking)
 
-        with patch.object(corporate_bundle, '_write', side_effect=supersede):
+        with patch.object(region_presets, '_install_lock', side_effect=supersede):
             self.assertEqual(self.cli(confirmed, 2)['reason'], 'release_digest_mismatch')
         self.unchanged()
 

@@ -236,7 +236,8 @@ class DnsLabTests(unittest.TestCase):
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
         probe.close()
-        report = lab.run_lab(f'127.0.0.1:{port}', cases(case()), transport='tcp', timeout=0.5)
+        # Windows can retry a refused loopback SYN for about two seconds.
+        report = lab.run_lab(f'127.0.0.1:{port}', cases(case()), transport='tcp', timeout=5)
         self.assertEqual((report['verdict'], report['summary']['outcomes']), ('fail', {'unreachable': 1}))
         zone = self.zone()
         with patch.object(lab, 'RUN_BUDGET_S', 0):

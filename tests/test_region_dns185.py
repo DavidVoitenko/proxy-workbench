@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 import hashlib
 from io import StringIO
 import json
+import os
 import sys
 import time
 import unittest
@@ -28,6 +29,24 @@ class RegionalDesktopPair(unittest.TestCase):
     def setUp(self):
         desktop.DesktopDNS.setUp(self)  # temporary vault, loopback guard, no system DNS
         self.folder.rmdir()
+        if os.name == 'nt':
+            from proxy_workbench import dns_lab, dns_lab_windows as win, ssh_port_windows
+            from proxy_workbench.export_events_live_windows import current_user_sid
+            # A hosted runner may have a full administrator token. First prove
+            # the real guard denies it. For the positive case model only token
+            # elevation, retaining the actual user SID, ACLs and sharing flags.
+            if win.c.WinDLL('shell32.dll', winmode=0x800).IsUserAnAdmin():
+                with self.assertRaisesRegex(ValueError, '^ordinary_user_required$'):
+                    ssh_port_windows._user(win.c.WinDLL('advapi32.dll', winmode=0x800),
+                                           win.c.WinDLL('kernel32.dll', winmode=0x800))
+                with self.assertRaisesRegex(dns_lab.LabInputError, '^unsafe_storage$'):
+                    with win._pin(self.data):
+                        self.fail('accepted elevated user')
+                self.enterContext(patch.object(ssh_port_windows, '_user',
+                                               lambda security, kernel: current_user_sid(kernel, security)))
+            with win._pin(self.data):
+                with self.assertRaises(PermissionError):
+                    self.data.rename(self.data.with_suffix('.moved'))
         self.signer = Ed25519PrivateKey.generate()
         self.key = self.signer.public_key().public_bytes_raw().hex()
         self.now = int(time.time())
@@ -148,12 +167,24 @@ class RegionalDesktopPair(unittest.TestCase):
                 self.assertEqual(self.cli(command, 2)['reason'], reason)
             self.assertFalse(self.folder.exists())
             self.assertFalse(list(self.data.glob('.pwb-device-*')))
+            self.assertFalse(list(self.data.glob('.pwb-dns-*')))
 
         for path, replacement, code in ((self.source, self.source.read_bytes() + b'\n', 'invalid_lab_profile'),
                                         (self.saved, b'{}', 'invalid_lab_profile'),
                                         (self.ca_file, b'bad', 'invalid_ca')):
             previous = path.read_bytes()
-            staged(lambda: path.write_bytes(replacement), code)
+            if os.name == 'nt':
+                # Windows holds the input against writes for the whole operation.
+                # A sharing violation during the injected edit must abort staging.
+                def blocked_edit():
+                    with self.assertRaises(PermissionError) as caught:
+                        path.write_bytes(replacement)
+                    raise caught.exception
+
+                staged(blocked_edit, 'output_unwritable')
+                self.assertEqual(path.read_bytes(), previous)
+            else:
+                staged(lambda: path.write_bytes(replacement), code)
             path.write_bytes(previous)
 
         clock = [self.now]
@@ -162,8 +193,6 @@ class RegionalDesktopPair(unittest.TestCase):
         staged(lambda: self.install(8, 'dot'), 'revision_changed')
 
     def refresh_args(self):
-        if not (sys.platform == 'darwin' or sys.platform.startswith('linux')):
-            self.skipTest('atomic exchange requires Darwin or Linux')
         self.cli(self.prepare('dot'))
         first_server = self.server
         self.addCleanup(self.assertEqual, first_server.received, first_server.received.copy())
@@ -181,6 +210,7 @@ class RegionalDesktopPair(unittest.TestCase):
         self.assertEqual(self.before, {path.name: path.read_bytes() for path in self.folder.iterdir()})
         self.assertFalse(list(self.data.glob('.pwb-dns-*')))
 
+    @unittest.skipUnless(sys.platform == 'darwin' or sys.platform.startswith('linux'), 'atomic exchange')
     def test_signed_refresh_switches_both_clients_together(self):
         command = self.refresh_args()
         original = self.folder.stat().st_ino
@@ -211,6 +241,7 @@ class RegionalDesktopPair(unittest.TestCase):
         self.assertEqual(self.cli(command, 2)['reason'], 'lab_binding_mismatch')
         self.assertEqual(len(self.server.received), 2)
 
+    @unittest.skipUnless(sys.platform == 'darwin' or sys.platform.startswith('linux'), 'atomic exchange')
     def test_refresh_requires_signed_history_owner_and_intact_pair_before_queries(self):
         command = self.refresh_args()
         for args, reason in (
@@ -247,6 +278,7 @@ class RegionalDesktopPair(unittest.TestCase):
         self.assert_original()
         self.assertEqual(self.server.received, [])
 
+    @unittest.skipUnless(sys.platform == 'darwin' or sys.platform.startswith('linux'), 'atomic exchange')
     def test_refresh_fails_closed_during_measurement_and_publication(self):
         command = self.refresh_args()
         self.server.zone = self.answers(A=[])

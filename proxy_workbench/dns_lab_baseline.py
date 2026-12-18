@@ -6,7 +6,6 @@ import math
 import os
 from pathlib import Path
 import re
-import stat
 import statistics
 
 
@@ -797,19 +796,12 @@ def load_baseline_file(path):
     raw_path = os.fspath(path)
     if type(raw_path) is not str or not raw_path or raw_path == '-' or raw_path.startswith(('//', '\\\\')):
         raise lab.LabInputError('baseline_unreadable')
-    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+    from . import vpn_distribution
     try:
-        fd = os.open(raw_path, flags)
-    except OSError:
-        raise lab.LabInputError('baseline_unreadable') from None
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise lab.LabInputError('baseline_unreadable')
-        with os.fdopen(fd, 'rb') as handle:
+        path = lab._local_path(raw_path)
+        with vpn_distribution._read(path, private=False) as (handle, _):
             raw = handle.read(MAX_BASELINE_BYTES + 1)
-    except lab.LabInputError:
-        raise
-    except OSError:
+    except (OSError, ValueError):
         raise lab.LabInputError('baseline_unreadable') from None
     return load_baseline_json(raw)
 
@@ -1030,7 +1022,10 @@ def validate_output_path(path, *, disallow=()):
     raw_path = os.fspath(path)
     if type(raw_path) is not str or not raw_path or raw_path == '-' or raw_path.startswith(('//', '\\\\')):
         raise lab.LabInputError('output_unwritable')
-    target = Path(raw_path)
+    try:
+        target = lab._local_path(raw_path)
+    except (OSError, ValueError):
+        raise lab.LabInputError('output_unwritable') from None
     if not target.parent.is_dir():
         raise lab.LabInputError('output_unwritable')
     if os.path.lexists(target):
@@ -1042,14 +1037,26 @@ def validate_output_path(path, *, disallow=()):
         other_str = os.fspath(other)
         if not other_str or other_str == '-':
             continue
-        if Path(other_str).resolve() == resolved_target:
+        try:
+            other = lab._local_path(other_str)
+        except (OSError, ValueError):
+            raise lab.LabInputError('output_unwritable') from None
+        if other.parent.resolve() / other.name == resolved_target:
             raise lab.LabInputError('output_unwritable')
     return target
 
 
 def write_report_file(path, report):
-    """Create ``path`` exclusively with mode 0600 and write the JSON report."""
+    """Create a private JSON report without replacing any existing path."""
     text = json.dumps(report, sort_keys=True, allow_nan=False) + '\n'
+    if os.name == 'nt':
+        from . import dns_lab_windows
+        try:
+            target = _lab()._local_path(path)
+            dns_lab_windows.publish_file(target, target.parent.lstat(), text.encode('utf-8'), lambda: None)
+        except ValueError:
+            raise OSError('private report unavailable') from None
+        return target
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
     fd = os.open(path, flags, 0o600)
     with os.fdopen(fd, 'w', encoding='utf-8') as handle:

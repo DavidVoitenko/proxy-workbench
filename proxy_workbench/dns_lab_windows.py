@@ -1,21 +1,147 @@
 """Publish a reviewed regional DNS pair on Windows, with a resumable directory swap."""
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
 import ctypes as c
-from ctypes import wintypes as w
-from dataclasses import dataclass
 import hashlib
 import os
-from pathlib import Path
 import re
-import sys
+import stat
+from contextlib import ExitStack, contextmanager
+from ctypes import wintypes as w
+from dataclasses import dataclass
+from pathlib import Path
 
-from . import dns_lab as lab, dns_lab_refresh, vpn_distribution, workspace_transfer as transfer
-
+from . import dns_lab as lab
+from . import dns_lab_refresh, vpn_distribution
+from . import workspace_transfer as transfer
 
 _PENDING = '.pwb-dns-previous-'
 _NAMES = ('device.yaml', 'gateway.json', 'lab-ca.pem', 'mihomo.json')
+
+
+def fixed_path(value):
+    """Reject drive-relative paths, device names, streams and remote drives before any stat."""
+    from .private_storage_windows import _local
+
+    path = Path(value)
+    if (not str(value) or not str(value).isprintable() or '..' in path.parts
+            or (path.drive or path.root) and not path.is_absolute()):
+        raise ValueError
+    path = path.absolute()
+    if not path.name or not _local(path):
+        raise ValueError
+    kernel = c.WinDLL('kernel32.dll', winmode=0x800)
+    if kernel.GetDriveTypeW(path.anchor) != 3:
+        raise ValueError
+    return path
+
+
+@contextmanager
+def _parent(target, parent):
+    from .private_storage_windows import _Windows
+
+    api = _Windows(target)
+    with ExitStack() as stack:
+        for directory in reversed(target.parents[:-1]):
+            api.directory(stack, directory, create=False, private=False)
+        if not os.path.samestat(parent, target.parent.lstat()):
+            raise ValueError
+        yield api
+
+
+def publish_bundle(target, parent, files, recheck):
+    """Use a protected inheritable DACL even where mkdir ignores mode 0700."""
+    from . import corporate_bundle
+
+    stage = target.with_name('.pwb-device-' + os.urandom(16).hex())
+    with _parent(target, parent) as api:
+        with api._attributes(directory=True) as attributes:
+            if not api.kernel.CreateDirectoryW(str(stage), attributes):
+                raise OSError('private directory creation failed')
+        made, created = stage.lstat(), {}
+        try:
+            with ExitStack() as stack:
+                folder = api.directory(stack, stage, create=False, private=True)
+                api._inspect(folder, directory=True, private=True, staged=True)
+                for name, content in files.items():
+                    transfer._write_exclusive(None, stage, name, content, created)
+                recheck()
+                if not os.path.samestat(made, stage.lstat()) or set(os.listdir(stage)) != set(files):
+                    raise ValueError
+                api._inspect(folder, directory=True, private=True, staged=True)
+                for name, content in files.items():
+                    path = stage / name
+                    reader = api._open(path, directory=False, private=True, staged=True)
+                    # These files inherit the protected directory's current-user grant.
+                    api._verify(stack, reader, directory=False, private=True)
+                    with vpn_distribution._read(path) as (stream, info):
+                        if (transfer._stat_stamp(info) != transfer._stat_stamp(created[name])
+                                or stream.read(len(content) + 1) != content):
+                            raise ValueError
+            corporate_bundle._publish(None, stage, target)
+        except transfer.WorkspaceTransferError:
+            raise OSError('private bundle write failed') from None
+        finally:
+            transfer._cleanup_stage(None, stage, stage, made, created)
+
+
+def publish_file(target, parent, content, recheck, *, previous_stamp=None):
+    """Verify a protected sibling. Only a reviewed sing-box refresh may replace a file."""
+    import msvcrt
+
+    from . import corporate_bundle
+
+    stage = target.with_name('.pwb-write-' + os.urandom(16).hex())
+    with _parent(target, parent) as api:
+        with api._attributes(directory=False) as attributes:
+            # GENERIC_READ | GENERIC_WRITE, no sharing, CREATE_NEW, OPEN_REPARSE_POINT.
+            handle = w.HANDLE(api.kernel.CreateFileW(
+                str(stage), 0xC0000000, 0, attributes, 1, 0x00200000, None))
+        if not handle.value or handle.value == w.HANDLE(-1).value:
+            raise OSError('private file creation failed')
+        try:
+            fd = msvcrt.open_osfhandle(handle.value, os.O_RDWR | os.O_BINARY)
+        except BaseException:
+            api.kernel.CloseHandle(handle)
+            raise
+        made = None
+        try:
+            with os.fdopen(fd, 'w+b') as stream:
+                made = os.fstat(fd)
+                api._inspect(handle, directory=False, private=True, staged=True)
+                if stream.write(content) != len(content):
+                    raise OSError('private file write failed')
+                stream.flush()
+                os.fsync(fd)
+            # Check the final on-disk bytes after Windows has closed the writer.
+            with ExitStack() as check:
+                reader = api._open(stage, directory=False, private=True, staged=True)
+                api._verify(check, reader, directory=False, private=True, staged=True)
+                with vpn_distribution._read(stage) as (stream, current):
+                    if (not os.path.samestat(made, current) or current.st_size != len(content)
+                            or stream.read(len(content) + 1) != content):
+                        raise ValueError
+                    recheck()
+                api._inspect(reader, directory=False, private=True, staged=True)
+            if previous_stamp is None:
+                corporate_bundle._publish(None, stage, target)
+            else:
+                if transfer._stat_stamp(target.lstat()) != previous_stamp:
+                    raise lab.LabInputError('plan_changed')
+                os.replace(stage, target)
+        finally:
+            if made is not None and os.path.lexists(stage) and os.path.samestat(made, stage.lstat()):
+                stage.unlink()
+
+
+def _canonical(path, kernel):
+    """TEMP may use DOS short names. Only expand them after pinning every component."""
+    resolved = path.resolve(strict=True)
+    if path == resolved:
+        return True
+    expanded = c.create_unicode_buffer(32768)
+    length = kernel.GetLongPathNameW(str(path), expanded, len(expanded))
+    return 0 < length < len(expanded) and Path(expanded.value) == resolved
 
 
 def _private(descriptor, sid):
@@ -33,29 +159,35 @@ def _pin(path, *, directory=True):
 
     with ExitStack() as stack:
         try:
-            path = Path(win._path(str(path)))
+            path = Path(win._path(str(fixed_path(path))))
             kernel = c.WinDLL('kernel32.dll', winmode=0x800)
             advapi = c.WinDLL('advapi32.dll', winmode=0x800)
-            if sys.version_info < (3, 13) or kernel.GetDriveTypeW(path.anchor) != 3:
+            flags = w.DWORD()
+            if (not kernel.GetVolumeInformationW(path.anchor, None, 0, None, None, c.byref(flags), None, 0)
+                    or not flags.value & 8):  # FILE_PERSISTENT_ACLS
                 raise ValueError
             sid = win._user(advapi, kernel)
             kernel.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]
             kernel.CreateFileW.restype = w.HANDLE
             for entry in (*reversed(path.parents[:-1]), path):
                 folder = entry != path or directory
-                access = 0x80 if entry != path else (0x20080 if directory else 0x80000000)
+                # Metadata-only opens do not reliably deny a concurrent rename.
+                # Request FILE_TRAVERSE on directories as well as attributes.
+                access = 0xA0 if entry != path else (0x200A0 if directory else 0x80000000)
                 handle = w.HANDLE(kernel.CreateFileW(
                     str(entry), access, 3 if folder else 1, None, 3,
                     0x02200000 if folder else 0x00200000, None))
                 if not handle.value or handle.value == w.HANDLE(-1).value:
                     raise ValueError
                 stack.callback(kernel.CloseHandle, handle)
+                if kernel.GetFileAttributesW(str(entry)) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                    raise ValueError
                 info = entry.lstat()
                 vpn_distribution._safe(info, directory=folder, private=False)
                 if not info.st_ino:
                     raise ValueError
             acl = win._descriptor(advapi, kernel, handle)
-            if not _private(acl, sid) or path.resolve(strict=True) != path:
+            if not _private(acl, sid) or not _canonical(path, kernel):
                 raise ValueError
         except (AttributeError, c.ArgumentError, TypeError, OSError, ValueError, OverflowError):
             raise lab.LabInputError('unsafe_storage') from None
@@ -64,12 +196,12 @@ def _pin(path, *, directory=True):
 
 @contextmanager
 def storage(data, *, desktop=False, inputs=()):
-    data = Path(data).absolute()
+    data = Path(data)
     with ExitStack() as stack:
         stack.enter_context(_pin(data))
         stack.enter_context(_pin(data / 'region-presets'))
         for path in inputs:
-            stack.enter_context(_pin(Path(path).absolute(), directory=False))
+            stack.enter_context(_pin(Path(path), directory=False))
         if desktop:
             folder = data / 'dns-region'
             stack.enter_context(_pin(folder))
@@ -116,7 +248,8 @@ class _Previous:
 
 
 def review(args, target, document, inputs, ca, candidate):
-    from . import dns_lab_profile as profile, region_presets
+    from . import dns_lab_profile as profile
+    from . import region_presets
 
     revision, binding = args.refresh_desktop_pair[0]
     if (not args.region_sha256 or not re.fullmatch('[1-9][0-9]{0,15}', revision)
@@ -219,6 +352,12 @@ def publish(target, parent, files, recheck, previous):
                     _check(previous.backup, previous.old)
                     _move(previous.backup, target)
                 raise
+            # Keep the verified original available for recovery until the
+            # published directory and all four private files pass readback.
+            active = _check(target, files)
+            # Moving a directory can update the directory's own metadata.
+            if active[0][:2] != staged[0][:2] or active[1:] != staged[1:]:
+                raise lab.LabInputError('pair_changed')
             if previous:
                 return _retire(target, previous)
             return []

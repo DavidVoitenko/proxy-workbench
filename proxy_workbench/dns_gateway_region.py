@@ -11,7 +11,7 @@ import secrets
 import time
 from types import SimpleNamespace
 
-from . import corporate_bundle, dns_gateway_desktop as gateway, dns_lab, dns_lab_profile
+from . import dns_gateway_desktop as gateway, dns_lab, dns_lab_profile
 from . import personal, region_presets, vpn_distribution
 from .proxybroker_serve import _fresh
 from .workspace_transfer import _stat_stamp
@@ -51,7 +51,7 @@ def _read(path, limit):
 
 
 def _snapshot(data):
-    folder = corporate_bundle.local_path(data / 'dns-region')
+    folder = dns_lab._local_path(data / 'dns-region')
     info = folder.lstat()
     vpn_distribution._safe(info, directory=True)
     names = ('approval.json', 'cases.json', 'device.yaml', 'gateway.json', 'lab-ca.pem')

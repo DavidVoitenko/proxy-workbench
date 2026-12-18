@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import sys
 
 from . import corporate_bundle, corporate_ca, device_policy_review, dns_lab as lab, router_profile
 from . import vpn_core, vpn_distribution
@@ -19,7 +18,7 @@ _WINDOWS = os.name == 'nt'
 
 def _profile(source, confirm_credentials):
     try:
-        path = corporate_bundle.local_path(source)
+        path = lab._local_path(source)
         with vpn_distribution._read(path, private=confirm_credentials) as (stream, info):
             if not 0 < info.st_size <= device_policy_review._MAX_BYTES:
                 raise ValueError
@@ -36,7 +35,7 @@ def _profile(source, confirm_credentials):
 
 def _pin(ca_file):
     try:
-        path = corporate_bundle.local_path(ca_file)
+        path = lab._local_path(ca_file)
         return lab._PinnedCA(path, corporate_ca.preview(path)['sha256'])
     except (OSError, ValueError):
         raise lab.LabInputError('invalid_ca') from None
@@ -56,7 +55,7 @@ def _load_selection(profile, ca_file, *, confirm_credentials, expected_binding=N
     document, source_hash = _profile(source, confirm_credentials)
     ca = _pin(ca_file)
     try:
-        path = corporate_bundle.local_path(selection)
+        path = lab._local_path(selection)
         with vpn_distribution._read(path) as (stream, info):
             if not 0 < info.st_size <= 1024:
                 raise ValueError
@@ -82,7 +81,11 @@ def _region_choice(args):
     from . import region_presets
 
     try:
-        preset = region_presets.select(args.data, args.region_preset, args.region_key,
+        data = lab._local_path(args.data)
+    except (OSError, ValueError):
+        raise lab.LabInputError('unsafe_storage') from None
+    try:
+        preset = region_presets.select(data, args.region_preset, args.region_key,
                                        confirmed=args.confirm_region, release_sha256=args.region_sha256)
     except region_presets.PresetError as error:
         raise lab.LabInputError(error.code) from None
@@ -261,12 +264,11 @@ def _require_mihomo_trust(approved, ca):
 
 def _output_target(args, destination, *, desktop, existing=False):
     try:
-        target = corporate_bundle.local_path(destination)
+        target = lab._local_path(destination)
         if desktop:
-            target = corporate_bundle.local_path(target / 'dns-lab')
+            target = lab._local_path(target / 'dns-lab')
         parent = target.parent.lstat()
-        if desktop and ((os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022))
-                        or (os.name == 'nt' and sys.version_info < (3, 13))):
+        if desktop and os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022):
             raise ValueError
     except (OSError, ValueError):
         raise lab.LabInputError('output_unwritable') from None
@@ -376,9 +378,15 @@ def _write_profile(target, parent, document, endpoint, transport, ca, recheck, *
             elif previous:
                 from . import dns_lab_refresh
                 warnings = dns_lab_refresh.replace(target, parent, files, recheck, previous)
+            elif os.name == 'nt':
+                from . import dns_lab_windows
+                dns_lab_windows.publish_bundle(target, parent, files, recheck)
             else:
                 from . import device_bundle
                 device_bundle._publish(target, parent, files, recheck)
+        elif os.name == 'nt':
+            from . import dns_lab_windows
+            dns_lab_windows.publish_file(target, parent, content, recheck)
         else:
             corporate_bundle.publish_private_file(target, content, expected_parent=parent)
     except lab.LabInputError:
