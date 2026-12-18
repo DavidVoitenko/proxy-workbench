@@ -226,7 +226,7 @@ class _ClientBinding:
 
 @dataclass(slots=True)
 class RefreshReport:
-    """One owner-only observation per claimed link, independent of the live token."""
+    """One owner-only observation per link, independent of the live token."""
     kind: str
     last: dict | None = None
     checked_version: str | None = None
@@ -514,6 +514,9 @@ class Subscriptions:
         self._served = {}
         self._https_only = set()
         self._refresh_reports = {}
+        # Local links must never appear as claimed invitations or acquire
+        # the HTTPS refresh editor. Keep their bounded reports separate.
+        self._dns_reports = {}
         self._approval_key = secrets.token_bytes(32)
         self._failures = deque()
         self._server = None
@@ -578,17 +581,29 @@ class Subscriptions:
     def bind_regional_dns(self, grant_id, approval, *, confirm):
         """Opt one local device grant into one already measured revision."""
         key = vpn_grants._grant_id(grant_id)
-        measured = self._bind_dns({key: (None, None, approval)}, confirm)
+        measured, _ = self._bind_dns({key: (None, None, approval)}, confirm)
         return dict(id=key, dns_revision=measured.revision, transport=measured.transport)
 
-    def bind_regional_dns_batch(self, devices, approval, *, confirm):
+    def bind_regional_dns_batch(self, devices, approval, *, confirm, observe=False):
         """Apply one reviewed DNS publication to all named local grants or none."""
         from . import vpn_subscription_dns
         choices = vpn_subscription_dns.batch_choices(devices, approval)
-        measured = self._bind_dns(choices, confirm)
-        return dict(ids=list(choices), dns_revision=measured.revision, transport=measured.transport)
+        if type(observe) is not bool:
+            raise VpnError('invalid_request')
+        measured, points = self._bind_dns(choices, confirm, observe=observe)
+        result = dict(ids=list(choices), dns_revision=measured.revision, transport=measured.transport)
+        if observe:
+            result['wait'] = dict(action='wait-profiles', devices=points, timeout=3,
+                                  dns_revision=measured.revision, dns_batch=self._dns_batch(measured.revision, points))
+        return result
 
-    def _bind_dns(self, choices, confirm):
+    def _dns_batch(self, revision, points):
+        # Bind order and starting counters to this listener, without keeping
+        # an unbounded list of batches. The owner may vary only the timeout.
+        scope = json.dumps([revision, points], sort_keys=True, separators=(',', ':')).encode()
+        return hmac.digest(self._approval_key, b'dns-batch\0' + scope, 'sha256').hex()
+
+    def _bind_dns(self, choices, confirm, *, observe=False):
         from . import vpn_subscription_dns
         with self._lock, self._desk.lock, ExitStack() as publication:
             if self._closed or self._desk.closed or not self._permits_delivery():
@@ -639,11 +654,17 @@ class Subscriptions:
                         raise VpnError('not_active')
             if not self._permits_delivery():
                 raise VpnError('preview_expired')
+            # Snapshot under the same lock as GET start and the revision
+            # change. A client can refresh before the owner receives our reply.
+            points = []
             for served, binding, refresh, _, _ in planned:
+                if observe:
+                    report = self._track(self._dns_reports, served)
+                    points.append(dict(id=served.grant_id, revision=refresh.revision, after=report.profile_number))
                 served.regional_dns = binding
                 served.refresh = refresh
                 served.sealed = None
-            return measured
+            return measured, points
 
     def _profile_proof(self, rows, body):
         # Different accounts can have the same redacted wire representation.
@@ -834,8 +855,8 @@ class Subscriptions:
             # waking this process. Recheck the live store between short sleeps.
             time.sleep(min(remaining, 0.2))
 
-    def wait_for_profiles(self, devices, *, timeout=0) -> dict:
-        """Observe activated HTTPS links together, with one monotonic deadline."""
+    def wait_for_profiles(self, devices, *, timeout=0, dns_revision=None, dns_batch=None) -> dict:
+        """Observe activated HTTPS links or one approved local DNS batch."""
         if (type(devices) is not list or not 2 <= len(devices) <= vpn_grants.MAX_ACTIVE
                 or type(timeout) not in (int, float) or not 0 <= timeout <= 30):
             raise VpnError('invalid_request')
@@ -848,13 +869,20 @@ class Subscriptions:
                 raise VpnError('invalid_request')
             checkpoints[row['id']] = row['revision'], row['after']
 
+        if dns_revision is not None or dns_batch is not None:
+            if (type(dns_revision) is not int or dns_revision < 1 or type(dns_batch) is not str
+                    or not re.fullmatch('[0-9a-f]{64}', dns_batch)):
+                raise VpnError('invalid_request')
+            if not hmac.compare_digest(dns_batch, self._dns_batch(dns_revision, devices)):
+                raise VpnError('plan_changed')
+
         deadline = time.monotonic() + timeout
         numbers = {}
         while True:
             if not self._lock.acquire(timeout=max(0, deadline - time.monotonic())):
                 raise VpnError('busy')
             try:
-                rows = self._profile_batch(checkpoints, numbers)
+                rows = self._profile_batch(checkpoints, numbers, dns_revision)
             except VpnError as error:
                 if error.code != 'busy' or time.monotonic() >= deadline:
                     raise
@@ -868,16 +896,21 @@ class Subscriptions:
                     counts = dict(total=len(rows), pending=pending,
                                   full=sum(row['full'] is not None for row in rows),
                                   by_result=dict(Counter(row['result'] for row in rows)))
-                    return dict(devices=rows, counts=counts)
+                    result = dict(devices=rows, counts=counts)
+                    if dns_revision is not None:
+                        result['dns_revision'] = dns_revision
+                    return result
             # Recheck completed rows too. A later edit, revoke or expiry must
             # invalidate an earlier write while another link is still pending.
             time.sleep(max(0, min(remaining, 0.2)))
 
-    def _profile_batch(self, checkpoints, numbers):
+    def _profile_batch(self, checkpoints, numbers, dns_revision=None):
         # Under the listener lock. Remember only counters, so a wait that
         # outlives revoke-all can still report the end of known links.
+        local = dns_revision is not None
+        reports = self._dns_reports if local else self._refresh_reports
         for key in checkpoints:
-            report = self._refresh_reports.get(key)
+            report = reports.get(key)
             if report is not None:
                 numbers[key] = report.profile_number
             elif key not in numbers:
@@ -885,6 +918,9 @@ class Subscriptions:
         grants, now, rolled = _profile_grants(self._store, checkpoints)
         served = {item.grant_id: item for item in self._served.values()}
         rows = []
+        if local:
+            from . import vpn_subscription_dns
+            measured = vpn_subscription_dns.current_measurement(self._desk, dns_revision)
         for key, (revision, after) in checkpoints.items():
             grant, item = grants.get(key), served.get(key)
             if not grant or grant['state'] != 'active':
@@ -892,14 +928,15 @@ class Subscriptions:
             elif now >= grant['expires_at']:
                 result = 'expired'
             elif (rolled or self._closed or self._desk.closed or not self._permits_delivery()
-                  or item is None or key not in self._https_only or key not in self._refresh_reports):
+                  or item is None or (key in self._https_only) == local or key not in reports):
                 raise VpnError('not_active')
             elif revision > item.refresh.revision or after > numbers[key]:
                 raise VpnError('plan_changed')
-            elif revision < item.refresh.revision:
+            elif revision < item.refresh.revision or local and (
+                    item.regional_dns is None or item.regional_dns.measured != measured):
                 result = 'superseded'
             else:
-                status = self._refresh_reports[key].profile_status(item, after)
+                status = reports[key].profile_status(item, after)
                 rows.append(dict(id=key, **status))
                 continue
             rows.append(dict(id=key, revision=revision, result=result, number=numbers[key], full=None))
@@ -940,6 +977,7 @@ class Subscriptions:
             served, self._served = list(self._served.values()), {}
             self._https_only.clear()
             self._refresh_reports.clear()
+            self._dns_reports.clear()
             self._pin_review = None
             self._closed = True
             # Every approval has its own finally. Revoking the pool here
@@ -1039,14 +1077,20 @@ class Subscriptions:
         return row, members
 
     def _claimed(self, served):
+        self._track(self._refresh_reports, served)
+
+    def _track(self, reports, served):
+        if served.grant_id in reports:
+            return reports[served.grant_id]
         # Keep recent ended links without retaining their digests, account proofs or cache.
-        if len(self._refresh_reports) >= 2 * vpn_grants.MAX_ACTIVE:
+        if len(reports) >= 2 * vpn_grants.MAX_ACTIVE:
             live = {item.grant_id for item in self._served.values()}
-            for key in tuple(self._refresh_reports):
+            for key in tuple(reports):
                 if key not in live:
-                    del self._refresh_reports[key]
+                    del reports[key]
                     break
-        self._refresh_reports[served.grant_id] = RefreshReport(served.kind)
+        reports[served.grant_id] = RefreshReport(served.kind)
+        return reports[served.grant_id]
 
     def _resolve_profile(self, served, rows, document):
         try:
@@ -1222,7 +1266,7 @@ class Subscriptions:
     def _deny(self, handler, digest, served, error, observe):
         with self._lock:
             self._fail()
-            if served.grant_id in self._refresh_reports:
+            if served.grant_id in self._refresh_reports or served.grant_id in self._dns_reports:
                 observe(404, self._refusal_reason(served, error))
             served.sealed = None
             self._served.pop(digest, None)
@@ -1335,6 +1379,8 @@ class Subscriptions:
                 return handler._reply(404)
             refresh, client = served.refresh, served.client
             report = self._refresh_reports.get(served.grant_id)
+            if share is None and served.kind in ('clash', 'sing-box') and served.country_plan is None:
+                report = self._track(self._dns_reports, served)
 
             variant = 'startup' if startup else 'profile'
             if 'X-PWB-Invite-Check' in handler.headers:

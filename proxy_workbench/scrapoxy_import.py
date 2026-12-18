@@ -371,6 +371,12 @@ def selection(desk, payload):
 def _rotate(desk, payload):
     """Use one verified difference and keep the preview for a fresh comparison."""
     selected = selection(desk, {k: payload[k] for k in ('ticket', 'storage', 'comparison', 'line')})
+    if selected['storage'] == 'file':
+        # File rotations and their recovery markers must reach disk together.
+        plan = dict(payload, lines=[payload['line']])
+        plan['rotation'] = _rotation_plan(desk, plan)[0]
+        _rotate_batch(desk, plan)
+        return dict(changed=1, line=payload['line'])
     entry = desk.ticket[2][desk.scrapoxy_lines.index(payload['line'])]
     # Ordinary rotation checks the pinned revision again, rejects managed or
     # connected accounts, invalidates the old check and saves an unlocked file.
@@ -503,6 +509,9 @@ def _rotate_batch(desk, payload):
             if created:
                 conn.executemany("INSERT INTO personal(id,revision,provider,note,expires,limit_mb) "
                                  "VALUES(?,?,'Scrapoxy','','',0)", created.values())
+            if storage == 'file':
+                from . import scrapoxy_saved
+                scrapoxy_saved.record_rotations(conn, selected)
             if storage == 'system':
                 conn.executemany('DELETE FROM provider_cleanup WHERE ref=?', ((ref,) for ref in refs))
                 conn.executemany('INSERT INTO provider_cleanup VALUES(?)', ((ref,) for ref in old))
@@ -544,7 +553,7 @@ def handler(app, payload):
         with app.personal.lock:
             return apply(app.personal, payload)
     if action in ('review-group', 'check-group', 'group-progress', 'stop-group',
-                  'save-group', 'open-group', 'forget-group'):
+                  'save-group', 'open-group', 'forget-group', 'restore-clients'):
         with app.personal.lock:
             return group_action(app.personal, payload)
     if action == 'preview' and payload.keys() == {'action', 'text'}:

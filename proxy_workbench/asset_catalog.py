@@ -628,6 +628,8 @@ def _parser():
                 choice.add_argument('--install-core', metavar='SHA256',
                                     help='install the verified Mihomo archive offline with install_sha256')
             elif action == 'update-set':
+                cmd.add_argument('--with-filter', action='store_true',
+                                 help='require and select the signed domain filter in this same set')
                 cmd.add_argument('--recover-set', metavar='ORIGINAL_SHA256',
                                  help='offline only, recover lost bundle history from an interrupted set with '
                                       'the original set_sha256, then approve the new plan')

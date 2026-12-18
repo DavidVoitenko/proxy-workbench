@@ -12,6 +12,7 @@ import sys
 import httpx
 
 from . import har_report_compare, owner_fetch, owner_fetch_har, owner_fetch_receipts, web_bot_keys
+from . import owner_fetch_har_series as series
 from .route_policy import unique_fields
 
 
@@ -42,10 +43,17 @@ def _parser():
                         help='offline only, check private receipts from the first request in order')
     parser.add_argument('--diagnostics', action='store_true',
                         help='record one GET or refused CONNECT with observation time and normalized Retry-After')
+    monitor = parser.add_mutually_exclusive_group()
+    monitor.add_argument('--monitor', action='store_true',
+                         help='add this confirmed diagnostic to the Desktop journal, optional --output for this row')
+    monitor.add_argument('--export-monitor', action='store_true',
+                         help='save the Desktop diagnostic journal to --output without a GET')
+    monitor.add_argument('--clear-monitor', action='store_true',
+                         help='discard the in-memory Desktop journal without a GET')
     parser.add_argument('--review-failures', metavar='HAR', nargs='+', action=_Selection,
-                        help='offline only, compare diagnostic HARs in order and estimate the longest wait')
+                        help='offline only, review a journal or ordered diagnostic HARs and estimate the longest wait')
     parser.add_argument('--series-before', metavar='HAR', nargs='+', action=_Selection,
-                        help='offline baseline, one timeline or ordered diagnostic HARs, with --series-after')
+                        help='offline baseline, one timeline, one journal or ordered diagnostic HARs, with --series-after')
     parser.add_argument('--series-after', metavar='HAR', nargs='+', action=_Selection,
                         help='offline later series of the same kind and scope, with --series-before')
     parser.add_argument('--max-success-drop-pp', metavar='N', action=_Selection,
@@ -54,7 +62,7 @@ def _parser():
                         help='allowed increase in median successful transfer time for series, in ms (default 0)')
     parser.add_argument('--preset', help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
-    parser.add_argument('--output', help='new private HAR file, required for a GET')
+    parser.add_argument('--output', help='new private HAR file, required for a GET unless using --monitor')
     parser.add_argument('--save-session', metavar='FILE', action=_Selection,
                         help='save a new private session file alongside one successful HAR')
     parser.add_argument('--session-file', metavar='FILE', action=_Selection,
@@ -100,8 +108,8 @@ def _parser():
 
 
 def _request(args):
-    if not args.confirm_get or not args.preset or not args.output:
-        raise _Error('recording requires --confirm-get, --preset and --output')
+    if not args.confirm_get or not args.preset or not (args.output or args.monitor):
+        raise _Error('recording requires --confirm-get, --preset and either --output or --monitor')
     url = os.getenv('PROXY_WORKBENCH_FETCH_URL', '')
     group = os.getenv('PROXY_WORKBENCH_FETCH_GROUP', '')
     if (not 1 <= args.port <= 65535 or not owner_fetch._LABEL.fullmatch(args.preset)
@@ -118,6 +126,8 @@ def _request(args):
     body = dict(url=url, group=group, preset=args.preset, record_har=True, retries=0)
     if args.diagnostics:
         body['har_diagnostics'] = True
+    if args.monitor:
+        body['har_monitor'] = 'append'
     if args.fixture_sha256 is not None:
         if (args.compare_group is not None or args.timeline
                 or not re.fullmatch('[0-9a-f]{64}', args.fixture_sha256)):
@@ -173,6 +183,9 @@ def _header_token(path):
 def _post(port, token, body):
     headers = {'X-Workbench-Fetch-Token': token, 'Accept-Encoding': 'identity'}
     url = f'http://127.0.0.1:{port}/api/fetch'
+    limit = owner_fetch_har.MAX_HAR_BYTES
+    if body.get('har_monitor') == 'export':
+        limit *= owner_fetch_har.MAX_TIMELINE_ENTRIES
     with httpx.stream('POST', url, headers=headers, json=body, timeout=15,
                       trust_env=False, follow_redirects=False) as response:
         delay = response.headers.get('retry-after')
@@ -194,6 +207,8 @@ def _post(port, token, body):
                           'Check disk space and permissions and wait the full Retry-After even after restart')
             if response.status_code == 502 and ('fixture_sha256' in body or 'text_sha256' in body):
                 reason = 'check transfer, fixture consent, headers, body and SHA-256'
+            if response.status_code == 403 and 'har_monitor' in body:
+                reason = 'check access, HAR and monitor permission, matching scope and journal capacity or contents'
             if response.status_code == 403 and ('client_session' in body or 'save_session' in body):
                 reason = 'check access, HAR and feedback permission, scope and session expiry or reuse'
             if body.get('include_exit_ip') and response.status_code in (403, 409):
@@ -208,7 +223,7 @@ def _post(port, token, body):
             raise _Error('expected an uncompressed Desktop JSON response')
         raw = bytearray()
         for chunk in response.iter_raw():
-            if len(raw) + len(chunk) > owner_fetch_har.MAX_HAR_BYTES:
+            if len(raw) + len(chunk) > limit:
                 raise _Error('Desktop recording too large')
             raw.extend(chunk)
         return raw, int(delay or 0)
@@ -399,8 +414,6 @@ def _destination(stack, path):
 
 
 def _compare_series(args):
-    from . import owner_fetch_har_series as series
-
     allowed = {'series_before', 'series_after', 'max_success_drop_pp', 'max_median_rise_ms'}
     if (not args.series_before or not args.series_after or any(
             value is not None and value is not False for name, value in vars(args).items() if name not in allowed)):
@@ -418,6 +431,54 @@ def _compare_series(args):
     return int(report['review_required'])
 
 
+def _monitor_control(args):
+    allowed = {'port', 'header_file', 'export_monitor', 'clear_monitor', 'output'}
+    group = os.getenv('PROXY_WORKBENCH_FETCH_GROUP', '')
+    if (not args.header_file or not args.port or not 1 <= args.port <= 65535 or not owner_fetch._GROUP.fullmatch(group)
+            or args.export_monitor != (args.output is not None)
+            or any(value is not None and value is not False for key, value in vars(args).items() if key not in allowed)):
+        raise _Error('check the group, use --port and --header-file with --export-monitor --output or --clear-monitor')
+    body = dict(group=group, record_har=True, har_monitor='export' if args.export_monitor else 'clear')
+    token = _header_token(args.header_file)
+    with ExitStack() as stack:
+        if args.export_monitor:
+            destination = _destination(stack, args.output)
+        try:
+            raw, delay = _post(args.port, token, body)
+        except (httpx.HTTPError, OSError, ValueError):
+            raise _Error('Desktop connection failed, check the journal before continuing') from None
+        try:
+            document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+            if delay or type(document) is not dict:
+                raise ValueError
+            if args.clear_monitor:
+                if (set(document) != {'cleared'} or type(document['cleared']) is not int
+                        or not 0 <= document['cleared'] <= owner_fetch_har.MAX_TIMELINE_ENTRIES):
+                    raise ValueError
+                report = document
+            else:
+                series.review_monitor(document)
+                report = dict(monitor_entries=len(document['log']['entries']))
+        except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+            raise _Error('invalid Desktop journal, check the Desktop version') from None
+        if args.export_monitor:
+            web_bot_keys._publish(*destination, json.dumps(document, allow_nan=False).encode('ascii'))
+    print(json.dumps(report))
+    return 0
+
+
+def _review_recordings(paths):
+    if len(paths) == 1:
+        raw = _read(paths[0], owner_fetch_har.MAX_HAR_BYTES * owner_fetch_har.MAX_TIMELINE_ENTRIES)
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+        if doc['log']['comment'] == owner_fetch_har.MONITOR_COMMENT:
+            return series.review_monitor(doc)
+        if len(raw) > owner_fetch_har.MAX_HAR_BYTES:
+            raise ValueError
+        return owner_fetch_har.review_failures([_sample(raw, diagnostics=True)[0]])
+    return owner_fetch_har.review_failures(_sample(_read(path), diagnostics=True)[0] for path in paths)
+
+
 def _run(args):
     if any(value is not None for value in (args.series_before, args.series_after,
                                            args.max_success_drop_pp, args.max_median_rise_ms)):
@@ -428,14 +489,20 @@ def _run(args):
                 if name != 'review_failures')):
             raise _Error('use --review-failures alone with 1 to 100 private diagnostic HARs')
         try:
-            report = owner_fetch_har.review_failures(
-                _sample(_read(path), diagnostics=True)[0] for path in args.review_failures)
-        except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            report = _review_recordings(args.review_failures)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
             raise _Error('check private 0600 diagnostic HARs, order, duplicates and matching scope') from None
         print(json.dumps(report))
         return int(report['review_required'])
+    if args.export_monitor or args.clear_monitor:
+        try:
+            return _monitor_control(args)
+        except (OSError, ValueError, NotImplementedError):
+            raise _Error('check the private journal destination and available space') from None
+    if args.monitor:
+        args.diagnostics = True
     if args.diagnostics and any(value is not None and value is not False for name, value in vars(args).items()
-                                if name not in {'diagnostics', 'port', 'header_file', 'preset', 'country',
+                                if name not in {'diagnostics', 'monitor', 'port', 'header_file', 'preset', 'country',
                                                 'confirm_get', 'output'}):
         raise _Error('use --diagnostics with a single recording only')
     if args.review_session is not None:
@@ -535,7 +602,8 @@ def _run(args):
                 raise _Error('expected a private 0600 --timeline file for --before') from None
             raise _Error('expected a private 0600 signed GET recording for --before') from None
     with ExitStack() as stack:
-        parent, name = _destination(stack, args.output)
+        if args.output is not None:
+            parent, name = _destination(stack, args.output)
         if args.save_session is not None:
             folder, filename = _destination(stack, args.save_session)
             if name.casefold() == filename.casefold() and os.path.samestat(os.fstat(parent), os.fstat(folder)):
@@ -564,6 +632,13 @@ def _run(args):
                 envelope = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
                 if (type(envelope) is not dict or set(envelope) != {'recording', 'fixture_seal'}
                         or not re.fullmatch('[a-f0-9]{64}', envelope['fixture_seal'])):
+                    raise ValueError
+                raw = json.dumps(envelope['recording']).encode('ascii')
+            if args.monitor:
+                envelope = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+                if (type(envelope) is not dict or set(envelope) != {'recording', 'monitor_entries'}
+                        or type(envelope['monitor_entries']) is not int
+                        or not 1 <= envelope['monitor_entries'] <= owner_fetch_har.MAX_TIMELINE_ENTRIES):
                     raise ValueError
                 raw = json.dumps(envelope['recording']).encode('ascii')
             session = None
@@ -595,6 +670,8 @@ def _run(args):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None
         item = document['log']['entries'][0]
         report = _summary(item)
+        if args.monitor:
+            report['monitor_entries'] = envelope['monitor_entries']
         if args.diagnostics:
             report.update(owner_fetch_har.diagnosis(item))
             if report['retry_after'] != delay:
@@ -639,7 +716,8 @@ def _run(args):
             item['startedDateTime'] = started
             document['log'].update(comment=owner_fetch_har.TIMELINE_COMMENT, entries=[*history, item])
             report['timeline_entries'] = len(history) + 1
-        web_bot_keys._publish(parent, name, json.dumps(document, allow_nan=False).encode('ascii'))
+        if args.output is not None:
+            web_bot_keys._publish(parent, name, json.dumps(document, allow_nan=False).encode('ascii'))
         if session is not None:
             web_bot_keys._publish(folder, filename, json.dumps(session).encode('ascii'))
         if args.save_receipt is not None:

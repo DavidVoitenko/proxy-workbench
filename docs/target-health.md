@@ -161,8 +161,8 @@ requests and changes no results or selections.
 #### Locate an HTTPS failure in a saved job
 
 In Desktop open **Results → Local check failures → Compare the whole job**.
-When the evidence below is sufficient, **HTTPS check for the first
-service** shows the stage and which routes failed. The panel uses only
+When the evidence below is sufficient, the HTTPS comparison shows the
+stage and which routes failed for the checked service. The panel uses only
 saved observations and flags an expired comparison. It never disables
 certificate verification or sends another request.
 
@@ -181,7 +181,7 @@ queue position 4. The direct check and other proxy paths passed. Review the
 hostname and certificate chain for that service and the local clock.
 Keep verification enabled.
 
-| Finding | Observations for target 0 |
+| Finding | Observations for the directly checked service |
 | --- | --- |
 | `path` | One path failed. The one-based `failed_item` identifies it. Every other path and the direct check passed. |
 | `proxy_paths` | All proxy paths had the same failure. The direct check passed. |
@@ -225,10 +225,11 @@ identify the faulty component, establish filtering or show current availability.
 ##### Compare HTTPS paths for each service
 
 In Desktop choose **Results → Local check failures → Compare the whole job**.
-Expand **HTTPS by service, proxy paths only** to see the counts, failure
+Expand the HTTPS service list to see the counts, failure
 stage and the original row number for a single failing path. The panel
-opens automatically when it finds a comparable failure. The first service's
-direct comparison stays separate. This view uses only saved measurements.
+opens automatically when it finds a comparable failure. A direct
+comparison covers just the [selected service](#check-one-selected-service).
+This view uses only saved measurements.
 
 Read `https_comparisons` in profile order. Each entry compares the proxy
 paths for one zero-based `target`, even when there is no direct check.
@@ -255,11 +256,13 @@ service, all successes must agree on status and all failures must agree on
 stage and any HTTP status. Different services can fail at different stages
 in the same job.
 
-For target 0, `direct_comparison` repeats `https_comparison` with its
-stricter control requirements. For every later service, the nested finding
-is `unknown` with reason `first_target_only`. The saved direct GET covers
-only target 0. A matching status or TLS failure on another service does
-not extend that control to it.
+Each entry's `direct_comparison` applies the stricter control requirements
+above. For target 0 it always repeats `https_comparison`. Older snapshots
+and the default direct check cover target 0, so later services keep
+`unknown` with reason `first_target_only`. If you check a later service,
+only that entry can show a paired finding. The other entries report
+`control_missing`. The first-service windows, including `first_target_pairs`
+and body comparisons, never borrow the later service's result.
 
 #### Compare a service with its controls and follow recovery
 
@@ -591,6 +594,35 @@ The Desktop history and all `service-evidence --data` modes automatically
 use a matching direct control saved in the job database. No extra file
 is required. Old jobs without a recorded control remain unconfirmed.
 
+#### Check one selected service
+
+For a service you own and are authorized to test, choose a recently
+finished public job and a row with a complete series that failed on that
+service. Use its position in the saved profile (`--service`, starting at 1)
+and the original queue position (`--item`, also starting at 1). Supply the
+exact saved URL, including the path. A mismatch stops the check before DNS.
+
+**The first command exposes your direct IP.** It resolves the selected
+host and `example.com`, checks TCP to `1.1.1.1:443` and sends one verified
+HTTPS GET to the selected host. It reads the status only. It never follows
+redirects, retries or contacts another profile service. The same
+[destination and time limits as Desktop](#check-your-own-endpoint-once-in-desktop)
+apply. Choose one direct check per job. A saved check prevents another
+one, even for a different service.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --item 4 --service 2 --direct-service https://service.example/health --confirm-owner --confirm-direct
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --batch
+```
+
+The first command returns `saved`, `service` and `http_status` (null when
+there was no HTTP reply). The second reads the job offline. For service 2
+look at `https_comparisons[1].direct_comparison`. For example, `shared`
+with `stage: certificate_verification` means verification failed directly
+and through every measured proxy for service 2. Keep verification enabled.
+If another service also failed or the control did not cover all measurements,
+the paired finding stays `unknown`. The proxy counts remain separate.
+
 #### Measure a direct response body once
 
 After a public job finishes, choose a failed row for the **first service**
@@ -648,9 +680,10 @@ or identify the cause of a failure.
 
 1. Open **Results → Local check failures** immediately after a public check.
    Choose the job, then **Check recovery** on the failed row. Choose
-   **Preview a direct check** for status only or **Preview a direct body check**
-   to compare response lengths. Both previews and the history work offline.
-2. Check the first target's exact URL and the profile revision. Continue only
+   the service for a status check and **Preview a direct check**, or use
+   **Preview a direct body check** to compare response lengths on the first
+   service. Both previews and the history work offline.
+2. Check the selected target's exact URL and the profile revision. Continue only
    for a target you own and are authorized to test. **The check uses network
    traffic outside the proxy and exposes your direct IP.** It resolves the
    target and `example.com`, opens TCP to `1.1.1.1:443` and sends one direct
@@ -677,7 +710,13 @@ or identify the cause of a failure.
    and `service-evidence` use the same direct check. A second check for that
    job is refused, even if the first one measured only the status.
 
-Desktop requires a complete series with a failure for the profile's first
+For a status check, authenticated `POST /api/results/direct-control`
+accepts an optional one-based `service` in both `preview` and `run`.
+Omitting it selects the first service. Use the same service, job and row
+with the single-use preview token. Only the preview returns the exact URL.
+Body actions always use service 1 and omit `service`.
+
+Desktop requires a complete series with a failure for the selected
 target, a unique GET without custom headers, a public HTTPS domain on port
 443 and a simple path without credentials, query or fragment. IP literals,
 internal names, suspicious paths and ambiguous destinations are refused.

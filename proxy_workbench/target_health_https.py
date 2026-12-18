@@ -1,4 +1,4 @@
-"""Compare saved HTTPS paths per service. Only the first has a direct check."""
+"""Compare saved HTTPS paths per service and pair one exact direct control."""
 
 from urllib.parse import urlsplit
 
@@ -22,7 +22,7 @@ _SCOPE = {
 
 
 def _unknown(reason, target=0):
-    advice = ('Saved direct checks cover only the first service. Review the proxy paths for this service.'
+    advice = ('No direct check covers this service. Review its saved proxy paths.'
               if reason == 'first_target_only' else
               'Review the saved attempts and paired control before attributing a failure.')
     return dict(target=target, finding='unknown', stage='unknown', reason=reason, recommendation=advice)
@@ -172,11 +172,13 @@ class _Paths:
 
 class Comparison:
     """Compare one complete queue without pooling controls or selecting a subset."""
-    def __init__(self, config, now):
+    def __init__(self, config, now, index=0):
         self.config = config
         self.now = now
         self.paths = [_Paths() for _ in config['targets']]
         self.first = self.latest = self.expires = None
+        self.index = index
+        self.paired_rows = 0
         self.reason = self.direct_reason = self.direct = None
 
     def add(self, position, row, reports, pair, signals, finished, started):
@@ -209,17 +211,22 @@ class Comparison:
 
         if self.direct_reason or not pair:
             return
+        index = self.index
+        if pair.get('target', 0) != index:
+            self.direct_reason = 'control_conflict'
+            return
+        self.paired_rows += 1
         if not health._timestamp(started) or finished > started:
             self.direct_reason = 'inconsistent_times'
-        elif not all(r['complete'] for r in reports) or any(s != 'passed' for s in signals[1:]):
+        elif not all(r['complete'] for r in reports) or any(s != 'passed' for i, s in enumerate(signals) if i != index):
             self.direct_reason = 'incomplete_or_failed_sibling'
         else:
             try:
-                self.direct = _direct(pair, targets[0])
+                self.direct = _direct(pair, targets[index])
                 # Siblings need only be successful 2xx controls. Different
                 # accepted statuses need not match for this older comparison.
                 for sample in row['samples']:
-                    if sample['target']:
+                    if sample['target'] != index:
                         _check_tunnel(sample, row['proxy'], targets[sample['target']])
                         if not 200 <= sample['status'] < 300:
                             raise ValueError
@@ -243,46 +250,48 @@ class Comparison:
 
     def result(self, report):
         reason = self._coverage(report)
-        direct = self._paired(report, reason)
-        reason = reason or self.reason
-        if not reason and (self.latest - self.first > TARGET_OUTAGE_WINDOW_S or self.latest >= self.expires):
-            reason = 'inconsistent_times'
-        fresh = not reason and self.now - self.first <= TARGET_OUTAGE_WINDOW_S and self.now < self.expires
+        path_reason = reason or self.reason
+        if not path_reason and (self.latest - self.first > TARGET_OUTAGE_WINDOW_S or self.latest >= self.expires):
+            path_reason = 'inconsistent_times'
+        fresh = not path_reason and self.now - self.first <= TARGET_OUTAGE_WINDOW_S and self.now < self.expires
+        direct = self._paired(report, reason, fresh)
         services = []
         for i, path in enumerate(self.paths):
-            result = path.result(i, report['total'], fresh, reason)
-            result['direct_comparison'] = direct if not i else _unknown('first_target_only', i)
+            result = path.result(i, report['total'], fresh, path_reason)
+            missing = 'control_missing' if self.index else 'first_target_only'
+            result['direct_comparison'] = direct if i == self.index else _unknown(missing, i)
             services.append(result)
-        return direct, services
+        return services[0]['direct_comparison'], services
 
-    def _paired(self, report, reason):
+    def _paired(self, report, reason, fresh):
+        index = self.index
         if reason:
-            return _unknown(reason)
+            return _unknown(reason, index)
         window, = report['windows']
         total = report['total']
-        if 'missing' in window['first_target_pairs']:
+        if not index and 'missing' in window['first_target_pairs']:
             return _unknown('control_missing')
-        if 'unusable' in window['first_target_pairs']:
+        if not index and 'unusable' in window['first_target_pairs']:
             return _unknown('control_unusable')
-        path = self.paths[0]
+        path = self.paths[index]
         reason = self.direct_reason or self.reason or path.reason
-        if reason or not self.direct:
-            return _unknown(reason or 'control_unusable')
+        if reason or not self.direct or self.paired_rows != total:
+            return _unknown(reason or 'control_unusable', index)
         if self.direct[0] == 'none':
             if (path.success and path.success != self.direct) or path.failed not in (0, 1, total):
-                return _unknown('conflicting_paths')
+                return _unknown('conflicting_paths', index)
             finding = 'passed' if not path.failed else 'path' if path.failed == 1 else 'proxy_paths'
         elif not path.failed:
             finding = 'direct_only'
         elif path.failed == total and path.failure == self.direct:
             finding = 'shared'
         else:
-            return _unknown('control_conflict')
+            return _unknown('control_conflict', index)
         stage, status = path.failure or self.direct
-        result = dict(target=0, finding=finding, stage=stage, http_status=status,
+        result = dict(target=index, finding=finding, stage=stage, http_status=status,
                       direct_stage=self.direct[0], direct_status=self.direct[1],
                       passed_paths=total - path.failed, failed_paths=path.failed,
-                      latest_window_fresh=report['diagnosis']['latest_window_fresh'],
+                      latest_window_fresh=fresh,
                       summary=_SCOPE[finding], recommendation=_ADVICE[stage])
         if finding == 'path':
             result['failed_item'] = path.position

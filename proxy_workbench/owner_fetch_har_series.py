@@ -22,6 +22,21 @@ def limit(value, maximum):
     return number
 
 
+def review_monitor(document):
+    """Rebuild and validate each diagnostic, including shared HAR metadata."""
+    log = document['log']
+    rows = log['entries']
+    if (set(document) != {'log'} or log['comment'] != har.MONITOR_COMMENT or type(rows) is not list
+            or not 1 <= len(rows) <= har.MAX_TIMELINE_ENTRIES):
+        raise ValueError
+    samples = []
+    for row in rows:
+        sample = dict(log=dict(log, comment=har.DIAGNOSTIC_COMMENT, entries=[row]))
+        har_report_compare.analyze(sample, 'journal', {'owner.invalid'})
+        samples.append(sample)
+    return har.review_failures(samples)
+
+
 def _load(paths, read):
     if not 1 <= len(paths) <= har.MAX_TIMELINE_ENTRIES:
         raise ValueError
@@ -33,6 +48,11 @@ def _load(paths, read):
         raw = read(path, size)
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
         log = doc['log']
+        if log['comment'] == har.MONITOR_COMMENT:
+            if len(paths) != 1:
+                raise ValueError
+            review_monitor(doc)
+            return log[har.SCOPE_FIELD], False, log['entries']
         timeline = log['comment'] == har.TIMELINE_COMMENT
         if timeline:
             if len(paths) != 1:

@@ -5,6 +5,7 @@ import asyncio
 import base64
 from collections import deque
 from contextlib import AsyncExitStack, contextmanager
+from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import partial
 import hashlib
@@ -405,6 +406,7 @@ class OwnerFetch:
                    allow_route_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_ROUTE_FEEDBACK') == '1',
                    allow_failover=os.environ.get('PROXY_WORKBENCH_FETCH_FAILOVER') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
+                   allow_monitor=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_MONITOR') == '1',
                    fixture_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256'),
                    text_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_TEXT_SHA256'),
                    compare_group=os.environ.get('PROXY_WORKBENCH_FETCH_COMPARE_GROUP'))
@@ -412,7 +414,7 @@ class OwnerFetch:
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
                  allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
                  compare_group=None, fixture_sha256=None, text_sha256=None, allow_upstream=False,
-                 allow_failover=False, allow_route_feedback=False):
+                 allow_failover=False, allow_route_feedback=False, allow_monitor=False):
         self._text_sha256 = text_sha256
         self._text_started = False
         self._fixture_sha256 = fixture_sha256
@@ -424,6 +426,8 @@ class OwnerFetch:
         self._presets = _presets(presets)
         self._memory_key = os.urandom(32) if data is None and allow_har is True else None
         self._allow_har = allow_har is True
+        self._allow_monitor = allow_monitor is True
+        self._monitor = None
         self._allow_feedback = allow_feedback is True
         self._allow_exit_tag = allow_exit_tag is True
         self._allow_upstream = allow_upstream is True
@@ -712,12 +716,58 @@ class OwnerFetch:
         finally:
             self._lock.release()
 
+    def _monitor_control(self, body):
+        """Read or discard a snapshot without consulting the listener or signing key."""
+        if (set(body) != {'group', 'record_har', 'har_monitor'} or body['record_har'] is not True
+                or body['har_monitor'] not in ('export', 'clear')):
+            raise OwnerFetchError('invalid_request')
+        if (not self._allow_har or not self._allow_monitor or body['group'] != self._group
+                or not _GROUP.fullmatch(self._group)):
+            raise OwnerFetchError('scope_refused')
+        if not self._lock.acquire(blocking=False):
+            raise OwnerFetchError('busy')
+        try:
+            if body['har_monitor'] == 'clear':
+                count = len(self._monitor['entries']) if self._monitor else 0
+                self._monitor = None
+                return dict(cleared=count), None
+            if self._monitor is None:
+                raise OwnerFetchError('scope_refused')
+            return dict(log=deepcopy(self._monitor)), None
+        finally:
+            self._lock.release()
+
+    def _recording(self, document, delay, monitor):
+        # Called under _lock after the final binding check, only for a complete
+        # trace. Retain the redacted diagnostic row, never a raw fetch result.
+        if not monitor:
+            return document, delay
+        log = document['log']
+        row, = log['entries']
+        if self._monitor is None:
+            self._monitor = deepcopy(dict(log, comment=owner_fetch_har.MONITOR_COMMENT, entries=[]))
+        rows = self._monitor['entries']
+        if rows and (row['_observedAt'] < rows[-1]['_observedAt'] or row in rows):
+            raise OwnerFetchError('har_unavailable', retry_after=delay)
+        rows.append(deepcopy(row))
+        return dict(recording=document, monitor_entries=len(rows)), delay
+
     def submit(self, body, groups):
         reply, _ = self.submit_http(body, groups)
         return reply
 
     def submit_http(self, body, groups):
         """Return the local Retry-After alongside the reply, also normalized in diagnostic HARs."""
+        monitor = type(body) is dict and 'har_monitor' in body
+        if monitor:
+            if body['har_monitor'] != 'append':
+                return self._monitor_control(body)
+            if (body.get('har_diagnostics') is not True or body.get('record_har') is not True
+                    or set(body) - {'url', 'group', 'country', 'retries', 'preset', 'record_har',
+                                    'har_diagnostics', 'har_monitor'}):
+                raise OwnerFetchError('invalid_request')
+            if not self._allow_monitor:
+                raise OwnerFetchError('scope_refused')
         if type(body) is dict and (
                 'feedback' in body or 'include_upstream' in body or 'pause_upstream' in body
                 or 'client_session' in body and ('include_exit_ip' in body or len(body) == 1)):
@@ -726,7 +776,7 @@ class OwnerFetch:
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
                 'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256', 'text_sha256',
                 'save_session', 'client_session', 'delivery_id', 'compare_exit', 'fixture_log', 'repeat_entry',
-                'har_diagnostics', 'failover_group', 'remember_exit_ip', 'route_headers'}
+                'har_diagnostics', 'har_monitor', 'failover_group', 'remember_exit_ip', 'route_headers'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -906,6 +956,10 @@ class OwnerFetch:
                 capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256,
                                         fixture_log=fixture_log, repeat_entry=repeat_entry, text_role=text_role)
                 capture.diagnostics = diagnostics
+                if monitor and self._monitor is not None and (
+                        len(self._monitor['entries']) >= owner_fetch_har.MAX_TIMELINE_ENTRIES
+                        or self._monitor[owner_fetch_har.SCOPE_FIELD] != capture.scope):
+                    raise OwnerFetchError('scope_refused')
                 # Compare the approved request before opening a tunnel. Never derive it from a HAR.
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
                     raise OwnerFetchError('scope_refused')
@@ -978,8 +1032,9 @@ class OwnerFetch:
                 _check_bound(current)
                 capture.finish()
                 if capture.proxy_refused:
-                    return capture.document(retry_after=capture.proxy_delay), capture.proxy_delay
-                return capture.document(exc.code, retry_after=retry_after), retry_after
+                    delay = capture.proxy_delay
+                    return self._recording(capture.document(retry_after=delay), delay, monitor)
+                return self._recording(capture.document(exc.code, retry_after=retry_after), retry_after, monitor)
             if failover:
                 result['failover_used'] = result['attempts'] > 1
             if receipt and retry_after is None:
@@ -991,6 +1046,8 @@ class OwnerFetch:
             if capture is not None:
                 tag = result.get('exit_tag')
                 result = capture.document(retry_after=retry_after)
+                if monitor:
+                    return self._recording(result, retry_after, monitor)
                 if fixture_log is not None:
                     digest = owner_fetch_har.recording_digest(result)
                     result = dict(recording=result, fixture_seal=capture.seal_recording(digest))

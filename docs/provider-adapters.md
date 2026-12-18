@@ -36,6 +36,29 @@ Changing a provider password for the same provider ID invalidates old results, k
 
 The implementation has been exercised against synthetic responses through the desktop API, both with an in-memory vault and the encrypted file. No production account was used.
 
+## Retrying Proxy-Cheap and Proxy-Seller after a pause
+
+Unlock the same encrypted file after restarting Desktop. Wait until the
+provider pause ends, then choose **Refresh Proxy-Cheap** or **Refresh
+Proxy-Seller**. An enabled schedule can also retry when due. A short
+HTTP 503 pause can end before the next scheduled refresh.
+
+For a connected account, Workbench saves a check of the file, account,
+API credentials and managed entry revisions alongside the HTTP 429 or
+503 deadline. A mismatch clears the stale check and stops that attempt
+before sending a request. Check the connection before refreshing again.
+The check survives an interrupted download or a closed review. Applying
+the complete list or disconnecting the account clears it.
+
+Each attempt requests one fresh, complete list. Workbench keeps no partial
+response or ETag for these providers and rejects a `Link` header, a range,
+or an unexpected HTTP 304 or 412. The saved entries stay available during
+recovery. Review missing IDs and changes to an existing ID's endpoint,
+login or password with **Apply changes**. This includes Proxy-Cheap access
+changes when recovering from a pause in an encrypted file. Additions alone
+can proceed automatically. Replacing an access retains its local traffic
+limit, recorded usage and outstanding reservations.
+
 ## Review a provider list before applying it
 
 When a refresh needs approval, check the counts above **Apply changes**.

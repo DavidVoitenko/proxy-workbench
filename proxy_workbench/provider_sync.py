@@ -385,6 +385,8 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
                              (now, next_sync, source))
                 if _has_reviews(conn):
                     conn.execute('DELETE FROM provider_review WHERE source=?', (source,))
+                if source in ('proxycheap', 'proxyseller') and vault.name == 'file':
+                    provider_sync_pages.clear_list_retry(conn, source)
             if plan.usage_gb is not None:
                 # The last successful reading shares the account transaction.
                 # No name, credential, provider ID or response is persisted here.
@@ -921,7 +923,8 @@ class Sync:
             self.busy = True
         pause_key = pause_until = None
         contacted = False
-        pages = decodo_retry = None
+        pages = decodo_retry = list_proof = None
+        resuming_list = False
         try:
             with self.desk.lock:
                 if self.desk.closed:
@@ -937,6 +940,10 @@ class Sync:
                     if payload.username != source or not payload.matches(payload.password):
                         raise personal.PersonalError('provider_conflict')
                     key = payload.password
+                    if storage == 'file' and source in ('proxycheap', 'proxyseller'):
+                        if _account(conn, source) != account:
+                            raise personal.PersonalError('provider_conflict')
+                        list_proof, resuming_list = provider_sync_pages.begin_list(store, account, payload)
                 # Share the hold across proxy logins using the same API key.
                 api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo') else key
                 pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
@@ -1055,7 +1062,10 @@ class Sync:
                     or source in ('proxycheap', 'proxyseller', 'iproyal') or summary['removed'] > summary['added'])
                 # A reused ID can point to a new endpoint or login. Those
                 # changes replace local accesses even with zero missing IDs.
-                if account and source in ('proxyseller', 'decodo') and summary['changed']:
+                if account and summary['changed'] and (
+                        source in ('proxyseller', 'decodo')
+                        or (source == 'proxycheap' and storage == 'file'
+                            and (resuming_list or account['failure'] == 'provider_rate' or _awaiting_review(conn, account)))):
                     review = True
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
@@ -1151,6 +1161,8 @@ class Sync:
                             if saved.rowcount and current['failure'] == 'provider_reduced' and code != 'provider_reduced':
                                 _require_review(conn, source)
                             if saved.rowcount and code == 'provider_rate':
+                                if list_proof is not None:
+                                    provider_sync_pages.save_list_retry(conn, source, list_proof)
                                 # Even the default interval can outlast a short
                                 # outage. A locally blocked attempt starts no new period.
                                 minutes = current['interval_minutes']

@@ -6,7 +6,8 @@ import os
 from types import SimpleNamespace
 
 from . import asset_catalog as catalog, asset_catalog_bundles as bundles, asset_catalog_geoip as country
-from . import corporate_bundle as files, geo, geoip, offline_kit as kit, pipx_mirror, vpn_distribution as dist
+from . import asset_catalog_filter as filters, corporate_bundle as files, geo, geoip, offline_kit as kit
+from . import pipx_mirror, vpn_distribution as dist
 from .asset_catalog_geoip import _stamp
 from .offline_delivery import _read_bounded
 from .pipx_update import _json, _require, _sha
@@ -15,6 +16,17 @@ from .vpn_exits import VpnError
 
 def _commit(active, status):
     return _json(dict(active=active, status_sha256=_sha(status)))
+
+
+def _check_newer(target, public, pin, kinds, watched):
+    """A version number alone cannot establish an independent forward selection."""
+    root = dist._local(target.parent.parent / 'signed-assets' / f"v{pin['version']}")
+    dist._safe(root.lstat(), directory=True)
+    if watched is not None:
+        watched.update(_watch((root, root / catalog._CATALOG, root / catalog._SIGNATURE)))
+    doc = catalog._catalog(root, public, pin['version'], current=False)
+    catalog._confirm(doc, pin['catalog_sha256'])
+    _require(any(kind in doc['assets'] for kind in kinds), 'incomplete_set')
 
 
 def _restored_digest(target, folder, public, selection, *, current, watched=None):
@@ -29,7 +41,16 @@ def _restored_digest(target, folder, public, selection, *, current, watched=None
     latest = catalog._catalog(folder, public, highest, current=False)
     plan, saved = bundles._checkpoint(target.parent.parent / 'signed-bundles.json', public, checkpoint,
                                       original.decode('ascii'), _sha(_json(latest)))
+    _require(saved, issue)
     active = saved['active']
+    if plan['action'] == 'update-set-v3':
+        _require(country._filter_plan(folder) == original and plan['filter_before'] == active, issue)
+        current_filter = filters._active(target.parent.parent / 'signed-filter.json', public)
+        _require(current_filter and (current_filter == active or current_filter['version'] > highest), issue)
+        if current_filter != active:
+            _check_newer(target, public, current_filter, ('filter',), watched)
+        if selection and selection['active']['version'] > highest:
+            _check_newer(target, public, selection['active'], bundles._KINDS, watched)
     # An independently selected newer pair may have superseded the restored pair.
     _require(selection and (selection == dict(saved, highest=highest, previous=None)
                             or selection['active']['version'] > highest), issue)
@@ -47,6 +68,32 @@ def _restored_digest(target, folder, public, selection, *, current, watched=None
     catalog._confirm(previous, active['catalog_sha256'])
     _require('geoip' in previous['assets'] and before['sha256'] == previous['assets']['geoip']['sha256'], issue)
     return before['sha256']
+
+
+def _installed_digest(target, folder, public, selection, *, watched=None):
+    """Bind each managed reader to the committed generation, including the live metadata."""
+    version = int(folder.name[1:])
+    doc = catalog._catalog(folder, public, version, current=False)
+    active = dict(version=version, catalog_sha256=_sha(_json(doc)))
+    _require(all(kind in doc['assets'] for kind in (*bundles._KINDS, 'geoip', 'filter')), 'incomplete_set')
+    original = country._filter_plan(folder)
+    _require(original, 'set_history_mismatch')
+    plan, _ = bundles._checkpoint(target.parent.parent / 'signed-bundles.json', public, folder / 'set-plan.json',
+                                  original.decode(), active['catalog_sha256'])
+    _require(plan['action'] == 'update-set-v3', 'set_history_mismatch')
+    selected = filters._active(target.parent.parent / 'signed-filter.json', public)
+    _require(selected and (selected == active or selected['version'] > version), 'filter_selection_changed')
+    _require(selection and (selection['active'] == active or selection['active']['version'] > version),
+             'bundle_selection_changed')
+    if selected != active:
+        _check_newer(target, public, selected, ('filter',), watched)
+    if selection['active'] != active:
+        _check_newer(target, public, selection['active'], bundles._KINDS, watched)
+    status = _read_bounded(geo.meta_path(target), 4096, 'geoip_changed')
+    _require(_stamp(folder / 'applied') and not _stamp(folder / 'restored')
+             and country._installed_status(status, version)
+             and _read_bounded(folder / 'set-status', 4096, 'geoip_changed') == status, 'geoip_changed')
+    return doc['assets']['geoip']['sha256']
 
 
 # A single process-local hint for Desktop's existing in-memory country index.
@@ -73,10 +120,11 @@ def _restore_inputs(target, folder, cache, key, selection):
     history = folder.parent
     watched = _watch((target.parent.parent, target.parent, history))
     watched.update(_watch(path for path in history.iterdir() if path.name.startswith('v')))
-    watched.update(_watch((cache, key, selection, target, geo.meta_path(target))))
+    watched.update(_watch((cache, key, selection, target, geo.meta_path(target),
+                           selection.parent / 'signed-filter.json')))
     watched.update(_watch(folder / name for name in (
         catalog._CATALOG, catalog._SIGNATURE, 'before.json', 'set-plan.json',
-        'restored', 'set-restore', 'set-restored')))
+        'restored', 'set-restore', 'set-restored', 'set-filter', 'set-applied', 'set-status', 'applied')))
     return watched
 
 
@@ -99,13 +147,16 @@ def country_revision(path, *, revalidate=False):
         folder = history / f'v{highest}'
         committed = _stamp(folder / 'set-restored') if highest else None
         digest = watched = None
-        if committed:
+        if committed or highest and country._filter_plan(folder):
             cache, key, selection = bundles._locations(target.parent.parent, allow_missing_cache=True)
             if os.name == 'posix':
                 watched = _restore_inputs(target, folder, cache, key, selection)
             public = pipx_mirror._key(cache, key)
-            digest = _restored_digest(target, folder, public, bundles._read(selection, public),
-                                      current=False, watched=watched)
+            selected = bundles._read(selection, public)
+            if committed:
+                digest = _restored_digest(target, folder, public, selected, current=False, watched=watched)
+            else:
+                digest = _installed_digest(target, folder, public, selected, watched=watched)
         country._check(target, state)
         _require(state['database'], 'geoip_changed')
         revision = state['database'], (highest, committed, state['metadata']), digest
@@ -126,10 +177,15 @@ def check_active(data, public, selection):
         return
     folder = history / f'v{highest}'
     active = selection['active']
-    if _stamp(folder / 'set-restored') and active['version'] <= highest:
+    combined = country._filter_plan(folder)
+    if _stamp(folder / 'set-restored') and (combined or active['version'] <= highest):
         state, _, _ = country._snapshot(target)
         _require(state['sha256'] == _restored_digest(target, folder, public, selection, current=True),
                  'set_restore_changed')
+        country._check(target, state)
+    elif combined:
+        state, _, _ = country._snapshot(target)
+        _require(state['sha256'] == _installed_digest(target, folder, public, selection), 'geoip_changed')
         country._check(target, state)
     elif _stamp(folder / 'set-plan.json') and not _stamp(folder / 'restored'):
         if active['version'] == highest:
@@ -180,7 +236,13 @@ def _restore(args, cache, key, selection, target, history, writer):
     checkpoint = folder / 'set-plan.json'
     _require(_stamp(checkpoint), 'set_recovery_unavailable')
     plan, saved = bundles._checkpoint(selection, public, checkpoint, args.original_sha256, args.confirm_sha256)
+    _require(saved, 'set_recovery_unavailable')
     previous = saved['active']
+    combined = plan['action'] == 'update-set-v3'
+    filter_path = selection.parent / 'signed-filter.json'
+    if combined:
+        _require(country._filter_plan(folder) == args.original_sha256.encode(), 'set_history_mismatch')
+        _require(plan['filter_before'] == previous, 'set_recovery_unavailable')
     current = dict(version=highest, catalog_sha256=args.confirm_sha256)
     old_folder = history / f"v{previous['version']}"
     meta = geo.meta_path(target)
@@ -188,6 +250,8 @@ def _restore(args, cache, key, selection, target, history, writer):
              *(folder / name for name in ('catalog.json', 'catalog.sig', 'applied', 'restored', 'set-applied',
                                           'set-status', 'before.json', 'previous.gz', 'previous.meta.json')),
              *(old_folder / name for name in ('catalog.json', 'catalog.sig', 'applied', 'restored'))]
+    if combined:
+        paths.extend((filter_path, folder / 'set-filter'))
     revisions = {path: _stamp(path) for path in paths}
     identity = _stamp(selection.parent, folder=True)
     if revisions[committed]:
@@ -204,6 +268,8 @@ def _restore(args, cache, key, selection, target, history, writer):
              'set_recovery_unavailable')
     releases = [_release(cache, key, public, pin) for pin in (current, previous)]
     old = releases[1][1]
+    if combined:
+        _require('filter' in old['assets'] and 'filter' in latest['assets'], 'incomplete_set')
     _require(latest == releases[0][1] and old == catalog._catalog(old_folder, public, previous['version']),
              'set_history_mismatch')
     before = country._receipt(folder)
@@ -228,6 +294,12 @@ def _restore(args, cache, key, selection, target, history, writer):
     installed = dict(saved, highest=highest, active=current, previous=previous)
     restored = dict(saved, highest=highest, previous=None)
     applied = bool(revisions[folder / 'set-applied'])
+    if combined:
+        live_filter = filters._active(filter_path, public)
+        prior = (live_filter == previous and revisions[filter_path]
+                 and list(revisions[filter_path]) == plan.get('filter_stamp'))
+        _require(live_filter == current or (resume and live_filter == previous) or (not applied and prior),
+                 'filter_selection_changed')
     original = selected == saved and revisions[selection] and list(revisions[selection]) == plan.get('selection')
     missing = selected is None and revisions[folder / 'applied']
     _require(selected == installed or (resume and selected == restored) or (not applied and (original or missing)),
@@ -263,6 +335,8 @@ def _restore(args, cache, key, selection, target, history, writer):
                   publisher=latest['publisher'], highest_version=highest, current=selected and selected['active'],
                   previous=previous, expires_at=old['expires_at'], assets=old['assets'], preview=releases[1][3],
                   geoip=dict(current_sha256=state['sha256'], previous_sha256=before['sha256']))
+    if combined:
+        report['filter'] = dict(current=live_filter, previous=previous)
     if args.preview:
         return report
     _require(args.restore_sha256 == digest, 'install_plan_mismatch')
@@ -286,6 +360,8 @@ def _restore(args, cache, key, selection, target, history, writer):
             write(meta, status, writer)
         if selected != restored:
             write(selection, _json(restored), (data_fd, identity))
+        if combined and live_filter != previous:
+            write(filter_path, filters._state(public, previous), (data_fd, identity))
         if not revisions[folder / 'restored']:
             write(folder / 'restored', b'1', receipt_writer)
         if fd is not None:

@@ -257,20 +257,28 @@ _KEEP_POSSIBLY_PASSING = """
 
 
 def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False):
-    """Use the same indexed scope for deadline hints and full measurements."""
-    marks, ids = window
-    sql = f"""SELECT {fields} FROM results r
+    """Use the same result scope for deadline hints and full measurements."""
+    # Only a bounded table whose entire matching key range was verified
+    # in this transaction can be read in storage order.
+    scan = 'NOT INDEXED' if window is None else ''
+    sql = f"""SELECT {fields} FROM results r {scan}
               WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
-              AND r.access_id=? AND r.access_revision=? AND r.endpoint_id IN ({marks})"""
+              AND r.access_id=? AND r.access_revision=?"""
     params = (identity.profile_id, identity.profile_id, identity.profile_revision,
-              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision, *ids)
+              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision)
+    if window is not None:
+        marks, ids = window
+        sql += f' AND r.endpoint_id IN ({marks})'
+        params += tuple(ids)
     if valid_after is not None:
         sql += engine._KEEP_POSSIBLY_FRESH
         params += (valid_after - 1,)
     # Polls still need the time state of future observations on rejected rows.
     if skip_failed:
         sql += _KEEP_POSSIBLY_PASSING
-    return conn.execute(sql, params)
+    rows = conn.execute(sql, params)
+    rows.row_factory = None
+    return rows
 
 
 def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed):
@@ -279,19 +287,31 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed
     if len(ids) >= 2 * page_size:
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
-        # Only the first four result key columns are fixed. Probe that
-        # index without touching payloads, including those in other collections.
-        # A complete page can narrow the approved prefix, never extend it.
-        rows = conn.execute("""SELECT CAST(endpoint_id AS BLOB) FROM results
+        # Check keys only, never unrelated payloads. If the entire table
+        # fits within the prefix budget, probe the whole profile range.
+        bounded = conn.in_transaction and not conn.execute(
+            'SELECT 1 FROM results LIMIT 1 OFFSET ?', (len(ids),)).fetchone()
+        rows = conn.execute("""SELECT CASE WHEN typeof(endpoint_id)='text'
+                                           THEN CAST(endpoint_id AS BLOB) END FROM results
                                WHERE profile_id=? AND profile_revision=?
                                  AND access_id=? AND access_revision=? LIMIT ?""",
                             (identity.profile_id, identity.profile_revision, engine.PUBLIC_ACCESS.access_id,
-                             engine.PUBLIC_ACCESS.access_revision, page_size + 1)).fetchall()
-        if len(rows) <= page_size:
-            # Member IDs are ASCII hashes. A damaged key outside the
-            # approved set must not cause a text decoding failure.
-            measured = (raw.decode('ascii', 'replace') for raw, in rows if raw is not None)
+                             engine.PUBLIC_ACCESS.access_revision, len(ids) if bounded else page_size + 1))
+        rows.row_factory = None
+        measured = [raw.decode('ascii', 'replace') if raw is not None else None for raw, in rows]
+        if len(measured) <= page_size:
             ids = [endpoint for endpoint in measured if endpoint in members]
+        elif bounded and all(endpoint in members for endpoint in measured):
+            # No extra key can contribute a hint, even beyond --max-items.
+            # Keep one cursor for all pages instead of rebuilding IN lists.
+            if time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            rows = _cached_rows(conn, identity, None, fields, skip_failed=skip_failed)
+            for count, row in enumerate(rows, 1):
+                if count % page_size == 0 and time.monotonic() - started >= timeout:
+                    raise Refusal('deadline')
+                yield row
+            return
     for start in range(0, len(ids), page_size):
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
@@ -303,7 +323,8 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed
 def _time_hint(token, raw=None, key=None):
     if (token and len(token) <= 32 and token[:1].isdigit()
             and (raw is None or (b'\\' not in raw and raw.count(key) == 1))):
-        return core._number(float(token))
+        value = float(token)
+        return value if value > 0 and math.isfinite(value) else None
     return None
 
 

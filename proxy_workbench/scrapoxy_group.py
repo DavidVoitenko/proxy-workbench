@@ -249,8 +249,10 @@ def group_action(desk, payload):
                 fields.update(('approval', 'confirm', 'profile', 'resume'))
             else:
                 fields.update(('approval', 'confirm', 'profile' if 'profile' in payload else 'target'))
-        elif action == 'save-group':
+        elif action in ('save-group', 'restore-clients'):
             fields.update(('slot', 'approval', 'confirm'))
+            if action == 'restore-clients':
+                fields.add('proof')
         elif action != 'review-group':
             fields.add('run')
         if payload.keys() != fields:
@@ -259,7 +261,7 @@ def group_action(desk, payload):
         if not batch or not batch.group or batch.token != payload['batch']:
             _stale()
     group = batch.group
-    if action == 'save-group':
+    if action in ('save-group', 'restore-clients'):
         return scrapoxy_saved.write(desk, payload, batch)
     if action in ('review-group', 'open-group'):
         from .scrapoxy_port import choices
@@ -279,6 +281,10 @@ def group_action(desk, payload):
         if batch.storage == 'file':
             if action != 'open-group':
                 matches, slot, clients = scrapoxy_saved.read(desk)
+                recovery = scrapoxy_saved.recovery(desk, group, rows, matches, clients)
+                if recovery:
+                    proof = group._tag('restore', group.approval, slot, recovery).hex()
+                    extra.update(restore=dict(recovery, proof=proof))
             extra.update(slot=slot, reopened=group.reopened)
             if group.reopened and clients and group.matches == matches:
                 group.finish_clients(desk)

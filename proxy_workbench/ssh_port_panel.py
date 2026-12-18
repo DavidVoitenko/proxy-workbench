@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import secrets
@@ -306,6 +307,24 @@ class _Batch(threading.Thread):
                     'total': len(self.results), 'results': [r for r in self.results.values() if r], **self.progress}
 
 
+def _batch_quote(payload):
+    if 'quote_base64' not in payload:
+        return None
+    from .ssh_port_cost import MAX_QUOTE_BYTES
+
+    value = payload['quote_base64']
+    if type(value) is not str or not 0 < len(value) <= 4 * ((MAX_QUOTE_BYTES + 2) // 3):
+        raise VpnError('invalid_quote')
+    try:
+        return base64.b64decode(value, validate=True)
+    except ValueError:
+        raise VpnError('invalid_quote') from None
+
+
+def _refusal(row):
+    return {'ok': False, 'code': 'review_changed', **row}
+
+
 class Panel(wireguard_port_panel.Panel):
     """Share the Desktop shutdown lock, child ownership and cleanup protocol."""
 
@@ -343,7 +362,7 @@ class Panel(wireguard_port_panel.Panel):
         bookmarks = self.bookmarks
         if payload['action'] == 'batch-preview':
             fields = {'action', 'profiles', 'deadline'}
-            extra = set(payload) - fields
+            extra = set(payload) - fields - {'quote_base64'}
             if (not fields <= payload.keys() or extra not in (set(), {'checkpoint'}, {'resume'})
                     or not ssh_port_batch.valid_selection(payload['profiles'], payload['deadline'])):
                 raise VpnError('invalid_request')
@@ -356,10 +375,11 @@ class Panel(wireguard_port_panel.Panel):
                 if type(name) is not str or not _NAME.fullmatch(name):
                     raise VpnError('invalid_request')
                 checkpoint = Checkpoint(bookmarks.path.parent, name, 'resume' in payload, names)
-            row = ssh_port_batch.review(names, deadline, bookmarks, checkpoint=checkpoint)
+            row = ssh_port_batch.review(names, deadline, bookmarks, checkpoint=checkpoint,
+                                        quote=_batch_quote(payload))
             self.batch = None
             if row['state'] == 'refused':
-                return dict(ok=False, code='review_changed', **row)
+                return _refusal(row)
             pending = wireguard_port_panel._Review(
                 (names, deadline, checkpoint), row.pop('confirm'), secrets.token_urlsafe(32),
                 time.monotonic() + 60, gateway, generation)
@@ -368,7 +388,8 @@ class Panel(wireguard_port_panel.Panel):
             return dict(ok=True, confirmation=pending.handle, **row)
 
         handle = payload.get('confirmation')
-        if (set(payload) != {'action', 'confirmation', 'confirm'} or not pending or payload['confirm'] is not True
+        if (set(payload) - {'quote_base64'} != {'action', 'confirmation', 'confirm'}
+                or not pending or payload['confirm'] is not True
                 or type(handle) is not str or not handle.isascii()
                 or not secrets.compare_digest(pending.handle, handle) or time.monotonic() >= pending.expires):
             raise VpnError('stale_review')
@@ -381,9 +402,10 @@ class Panel(wireguard_port_panel.Panel):
             cleanup.callback(lease.close)
             if checkpoint:
                 lease.enter_context(checkpoint.exclusive())
-            reviews = ssh_port_batch.review(names, deadline, bookmarks, pending.token, checkpoint=checkpoint)
+            reviews = ssh_port_batch.review(names, deadline, bookmarks, pending.token, checkpoint=checkpoint,
+                                            quote=_batch_quote(payload))
             if isinstance(reviews, dict):
-                return dict(ok=False, code='review_changed', **reviews)
+                return _refusal(reviews)
             self._owner(app, pending)
             batch = _Batch(reviews, bookmarks, deadline, lambda: self._owner(app, pending), checkpoint, lease)
             batch.start()
@@ -557,8 +579,10 @@ def handler(app, payload):
             return dict(row, windows=True)
         return row
     except VpnError as exc:
-        if exc.code in ('invalid_request', 'disabled', 'stale_review', 'busy', 'lan_enabled', 'review_changed',
-                        'review_expired', 'cleanup_unconfirmed', 'listener_unverified', 'ordinary_user_required',
+        if exc.code.startswith('invalid_quote'):
+            return {'ok': False, 'code': 'invalid_quote'}
+        if exc.code in ('invalid_request', 'quote_profiles', 'disabled', 'stale_review', 'busy', 'lan_enabled',
+                        'review_changed', 'review_expired', 'cleanup_unconfirmed', 'listener_unverified', 'ordinary_user_required',
                         'openssh_required', 'ssh_unavailable', 'ssh_storage', 'checkpoint_busy',
                         'checkpoint_missing', 'checkpoint_exists', 'checkpoint_changed', 'checkpoint_complete'):
             return {'ok': False, 'code': exc.code}

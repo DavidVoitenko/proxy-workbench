@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Read a single scoped snapshot across private search jobs through the API or CLI. Reuse an unchanged group tag and limit results per job. Speed up dense collections of saved measurements.
+- Choose the service for a direct HTTPS comparison. Preview monthly SSH costs in Desktop and keep an optional diagnostic HAR journal for authorized requests.
+- Restore saved client assignments after importing replacement passwords. Verify the original account and entries when retrying encrypted provider lists.
+- Export selected nodes from several files and track delivery of an approved DNS revision. Update a signed domain filter alongside sources, check profiles and GeoIP. Verify original profile contents and collection membership after installation.
 - Follow several authorized searches in one CLI process with shared budgets and per-job snapshots. Skip unambiguous failures and over-limit timings earlier when selecting saved matches.
 - Check several local node files from Desktop. Compare HTTPS outcomes separately for each service and inspect credential changes before a provider update.
 - Review saved SSH progress offline, check several device bundles together, compare saved HAR series and filter completed IPv6 checks by site or exit.

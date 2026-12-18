@@ -65,15 +65,16 @@ async def count_response(response, body):
         body['state'] = 'complete'
 
 
-def measure(directory, job, item, approved_url):
+def measure(directory, job, item, approved_url, *, service=None):
     """Use Desktop's exact target, expiry, address and TLS checks without a GUI."""
+    index = 0 if service is None else service - 1
     path = Path(directory).absolute() / db.DB_FILENAME
     try:
         with history.snapshot(directory, job) as (conn, *_):
-            scope, config, binding, until = history.desktop_target(conn, job, item, time.time())
-        if approved_url != config['targets'][0]['url']:
+            scope, config, binding, until = history.desktop_target(conn, job, item, time.time(), index)
+        if approved_url != config['targets'][index]['url']:
             raise local_failures.LocalFailureError('control_target')
-        body = counter(config)
+        body = counter(config) if service is None else None
         started = time.time()
         clock = time.monotonic()
 
@@ -86,14 +87,16 @@ def measure(directory, job, item, approved_url):
 
         def verify():
             with history.snapshot(directory, job) as (current, *_):
-                if history.desktop_target(current, job, item, time.time())[2] != binding:
+                if history.desktop_target(current, job, item, time.time(), index)[2] != binding:
                     raise local_failures.LocalFailureError('control_changed')
 
-        control = history.run_desktop_control(config, remaining, verify, body=body)
+        control = history.run_desktop_control(config, remaining, verify, body=body, index=index)
         finished = time.time()
         remaining()
         probe = control['probes'][-1]
-        facts = dict(history._facts(config, control), started=started, direct_body=validate(config, probe, body))
+        facts = dict(history._facts(config, control, index), started=started)
+        if body is not None:
+            facts['direct_body'] = validate(config, probe, body)
         # Never create or upgrade a missing database, or hold a write transaction over I/O.
         if path.parent.is_symlink() or path.is_symlink():
             raise ValueError
@@ -102,10 +105,15 @@ def measure(directory, job, item, approved_url):
             conn.row_factory = sqlite3.Row
             conn.execute('PRAGMA foreign_keys=ON')
             conn.execute('BEGIN IMMEDIATE')
-            if history.desktop_target(conn, job, item, finished)[2] != binding:
+            if history.desktop_target(conn, job, item, finished, index)[2] != binding:
                 raise local_failures.LocalFailureError('control_changed')
             history._write_control(conn, scope, config, finished, facts)
-        return dict(saved=True, http_status=probe.get('status'), direct_body=body)
+        result = dict(saved=True, http_status=probe.get('status'))
+        if body is not None:
+            result['direct_body'] = body
+        else:
+            result['service'] = service
+        return result
     except local_failures.LocalFailureError:
         raise
     except (ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError, RecursionError,

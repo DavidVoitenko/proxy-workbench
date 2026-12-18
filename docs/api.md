@@ -665,6 +665,42 @@ commit triggers a fresh read, even if it leaves the response unchanged.
 The server retains only validators for these polls, never response bodies.
 Use the individual job endpoint for detailed counters or ETA.
 
+### Read private matches for several jobs together
+
+Use one GET to compare results at one point in time. With `matches=true`,
+`GET /v1/jobs/progress` requires an API key with `jobs.read`, `read.results`
+and `read.results.detail`. Supply your own approved private search job IDs.
+The key's collection and pool restrictions still apply. A missing or hidden
+job has status 404 with no `matches`. A visible job of the wrong kind rejects
+the whole request. With no `matches` option the response stays address-free.
+
+```sh
+workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true&match_limit=10&sort=latency&max_latency_ms=150&min_valid_seconds=60" |
+  jq '.items[] | {id, status, state, matches}'
+```
+
+- Keep the response private. The credentials for using the API are not
+  included. Each visible item has the usual progress and a [current
+  private selection](#poll-the-results-of-a-private-job) from the same
+  SQLite snapshot. Entries follow the input order. A shared `as_of`
+  records the final validity check. Check `valid_until` again before use.
+- `match_limit` is optional and accepts 1–1000. It caps each job's
+  requested goal. With `want=30`, `match_limit=10` and eight matches,
+  `missing` is 2. This never changes the worker, starts a check or spends
+  more of the job's quota. Sorting and timing filters work independently
+  for each job and its earlier approved queues.
+- The response holds at most 1000 addresses across the group. If the
+  selection exceeds that size, the server rejects the whole request
+  with HTTP 400. Request fewer jobs or a smaller `match_limit`.
+- A weak ETag can validate the whole selection. Send it back with the
+  same IDs in the same order and unchanged filters. An optional `wait_s`
+  allows a conditional request to wait up to 15 seconds while a job is
+  active. A write, changed access or the first lifetime cutoff can force
+  a new read. A 304 retains the original `as_of`. An untagged response
+  requires a fresh read. Do not reuse cached results after an access error.
+
+For a command-line client see [one private snapshot](watch-jobs.md#take-one-private-snapshot).
+
 ### Wait for selected jobs to change
 
 For a live dashboard, first fetch the snapshot and retain its quoted

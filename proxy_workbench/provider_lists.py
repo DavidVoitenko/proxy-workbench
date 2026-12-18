@@ -163,6 +163,19 @@ def _list_length(response):
     return length
 
 
+def _full_list_length(response):
+    # Neither single-response endpoint has a saved validator or a
+    # continuation contract. Never follow an advertised page.
+    if response.status_code in (401, 403):
+        raise personal.PersonalError('provider_key')
+    check_rate_limit(response)
+    if response.status_code in (304, 412) or (response.status_code == 200 and 'link' in response.headers):
+        raise _invalid()
+    if response.status_code != 200:
+        raise personal.PersonalError('provider_unavailable')
+    return _list_length(response)
+
+
 def proxycheap(token, *, transport=None, cancelled=None):
     if not isinstance(token, str):
         raise personal.PersonalError('provider_key')
@@ -175,12 +188,7 @@ def proxycheap(token, *, transport=None, cancelled=None):
             if cancelled and cancelled():
                 raise personal.PersonalError('unavailable')
             with client.stream('GET', CHEAP_LIST, headers=headers) as reply:
-                if reply.status_code in (401, 403):
-                    raise personal.PersonalError('provider_key')
-                check_rate_limit(reply)
-                if reply.status_code != 200:
-                    raise personal.PersonalError('provider_unavailable')
-                declared = _list_length(reply)
+                declared = _full_list_length(reply)
                 raw = bytearray()
                 for chunk in reply.iter_bytes():
                     if cancelled and cancelled():
@@ -194,8 +202,9 @@ def proxycheap(token, *, transport=None, cancelled=None):
                     raise _invalid()
         result = _cheap(_decode(raw.decode('utf-8-sig')))
         for item in result:
-            if any(value in (item.entry.username, item.entry.password, item.entry.endpoint.host)
-                   for value in (key, secret)):
+            if any(value == field or (len(value) >= 8 and value in field)
+                   for value in (key, secret)
+                   for field in (item.entry.username, item.entry.password, item.entry.endpoint.host)):
                 raise _invalid()
         return result
     except (httpx.HTTPError, httpx.StreamError, OSError):
@@ -277,16 +286,7 @@ def proxyseller(token, *, transport=None, cancelled=None):
         with manager as wire:
             response = wire.handle_request(request)
             try:
-                if response.status_code in (401, 403):
-                    raise personal.PersonalError('provider_key')
-                check_rate_limit(response)
-                if response.status_code in (304, 412) or (response.status_code == 200 and 'link' in response.headers):
-                    # This endpoint has neither a saved validator nor a
-                    # continuation contract. Never follow an advertised page.
-                    raise _invalid()
-                if response.status_code != 200:
-                    raise personal.PersonalError('provider_unavailable')
-                declared = _list_length(response)
+                declared = _full_list_length(response)
                 raw = bytearray()
                 for chunk in response.iter_bytes():
                     if cancelled and cancelled():

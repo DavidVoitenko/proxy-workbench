@@ -49,10 +49,13 @@
   const androidRows = el('input');
   Object.assign(androidRows, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
   androidRows.addEventListener('input', reset);
-  const selection = () => android ? {path:path.value, target:target.value, batch:android.batch, rows:androidRows.value} : tun ? {path:path.value, target:target.value, ...tun,
-    route_ip:address.value, platform:platform.value} : {path:path.value, target:target.value,
-    ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional()),
-    serve:ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
+  function selection() {
+    const source = {path:path.value, target:target.value,
+      ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional())};
+    if (android) return {...source, ...android, rows:androidRows.value};
+    if (tun) return {...source, ...tun, route_ip:address.value, platform:platform.value};
+    return {...source, serve:ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
+  }
   const form = el('div', 'button-row', ...fields.map((field, i) => {
     field.autocomplete = 'off';
     field.spellcheck = false;
@@ -145,7 +148,7 @@
     table.querySelector('thead').after(privateRows);
   }
   let latest = null;
-  const canExport = () => !latest?.files && !latest?.subscription && !moreFiles.value;
+  const canExport = () => !latest?.subscription && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
   include.addEventListener('change', () => {
     renderResultsRows();
     if (include.checked && !busy) request('status');
@@ -284,8 +287,8 @@
       if (field.parentElement.hidden) field.disabled = true;
     }
     const exporting = !!(tun || android);
-    const conflict = (subscription() || exporting) && !!moreFiles.value;
-    fileField.hidden = (subscription() || exporting) && !conflict;
+    const conflict = subscription() && !!moreFiles.value;
+    fileField.hidden = subscription() && !conflict;
     moreFiles.disabled = busy || running();
     filesLabel.textContent = text('moreFiles');
     filesHint.hidden = fileField.hidden;
@@ -316,6 +319,7 @@
     closeTun.textContent = t('common.cancel');
     closeTun.hidden = previewTun.hidden = !!token;
     address.disabled = platform.disabled = previewTun.disabled = closeTun.disabled = busy || running();
+    if (!canExport()) androidReview.disabled = previewTun.disabled = true;
     routeText.textContent = text(android ? 'androidScope' : multiple() ? 'groupRoute' : 'tunRoute');
     keyText.textContent = text('tunCredentials');
     extra.hidden = !exporting;
@@ -376,7 +380,8 @@
   }
   async function request(action) {
     if (busy) return;
-    if (moreFiles.value && ['subscription_preview', 'android_preview', 'tun_preview'].includes(action)) return;
+    if (moreFiles.value && action === 'subscription_preview') return;
+    if ((action === 'android_preview' || action === 'tun_preview') && !canExport()) return;
     const selected = selection();
     const body = {action};
     if (action === 'android_preview') {

@@ -124,19 +124,57 @@ def save_gateway(conn, retry):
     conn.execute("INSERT OR REPLACE INTO provider_decodo_gateway VALUES('decodo', ?, ?)", (nonce, sealed))
 
 
+def _account_binding(store, account, payload, purpose):
+    store.vault.require_current(store.vault.unlock_id)
+    binding = hmac.new(payload.password.encode(), purpose + store.vault.header, 'sha256')
+    binding.update(repr((payload.verifier, payload.revision, account['ref'], account['last_sync'])).encode())
+    for record in store.conn.execute("""SELECT l.row_key,l.access_id,p.revision,a.access_revision,
+            a.endpoint_id,a.secret_ref FROM provider_link l JOIN personal p ON p.id=l.access_id
+            JOIN accesses a ON a.id=l.access_id WHERE l.row_key GLOB ? ORDER BY l.row_key""",
+            (account['source'] + ':*',)):
+        binding.update(repr(tuple(record)).encode())
+    return binding.digest()
+
+
+def _has_list_retry(conn):
+    return conn.execute("""SELECT 1 FROM sqlite_master
+        WHERE type='table' AND name='provider_list_retry'""").fetchone() is not None
+
+
+def clear_list_retry(conn, source):
+    if _has_list_retry(conn):
+        conn.execute('DELETE FROM provider_list_retry WHERE source=?', (source,))
+
+
+def save_list_retry(conn, source, proof):
+    # The account already holds the deadline. A full-list retry needs only
+    # proof of the pre-request revisions, never a response body or an ETag.
+    conn.execute("""CREATE TABLE IF NOT EXISTS provider_list_retry(
+        source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
+        proof BLOB NOT NULL)""")
+    conn.execute('INSERT OR REPLACE INTO provider_list_retry VALUES(?, ?)', (source, proof))
+
+
+def begin_list(store, account, payload):
+    source = account['source']
+    proof = _account_binding(store, account, payload, source.encode() + b'/list/1')
+    conn = store.conn
+    if _has_list_retry(conn):
+        row = conn.execute('SELECT proof FROM provider_list_retry WHERE source=?', (source,)).fetchone()
+        if row is not None:
+            if type(row[0]) is not bytes or not hmac.compare_digest(row[0], proof):
+                clear_list_retry(conn, source)
+                raise personal.PersonalError('provider_conflict')
+            return proof, True
+    return proof, False
+
+
 def restore_gateway(store, account, payload):
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
     conn = store.conn
-    store.vault.require_current(store.vault.unlock_id)
-    binding = hmac.new(payload.password.encode(), b'decodo/gateway/1' + store.vault.header, 'sha256')
-    binding.update(repr((payload.verifier, payload.revision, account['ref'], account['last_sync'])).encode())
-    for record in conn.execute("""SELECT l.row_key,l.access_id,p.revision,a.access_revision,
-            a.endpoint_id,a.secret_ref FROM provider_link l JOIN personal p ON p.id=l.access_id
-            JOIN accesses a ON a.id=l.access_id WHERE l.row_key GLOB 'decodo:*' ORDER BY l.row_key"""):
-        binding.update(repr(tuple(record)).encode())
-    retry = provider_decodo.GatewayRetry(binding.digest())
+    retry = provider_decodo.GatewayRetry(_account_binding(store, account, payload, b'decodo/gateway/1'))
     if _has_gateway(conn):
         row = conn.execute("SELECT nonce,sealed FROM provider_decodo_gateway WHERE source='decodo'").fetchone()
         if row is not None:

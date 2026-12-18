@@ -126,6 +126,33 @@ and measurement events still cover all rows. This option does not extend
 the original job or its deadlines. For a saved wait use the same value
 when resuming. In Python pass `min_valid_seconds=120` with `matches=True`.
 
+## Take one private snapshot
+
+For one or more approved jobs, use [one HTTP snapshot](api.md#read-private-matches-for-several-jobs-together)
+to get the current lists and exit. This prints private proxy addresses.
+Keep output away from shared logs.
+
+```sh
+./run.sh watch-jobs --snapshot-matches --job "${first_id:?}" --job "${second_id:?}" \
+  --match-limit 20 --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --max-requests 1
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+match_limit=20, max_requests=1)`. The client writes one `matches.snapshot`
+JSON line with a common `as_of` and a `jobs` array in request order.
+Each job has its `job_id`, current `items`, `found`, `missing`, `reused`
+and `progress`. A short list is valid. Inspect `missing` for each job.
+The client validates all rows before printing. An unavailable job,
+malformed response or lack of access stops the request without partial output.
+
+The optional `--match-limit` sets a smaller goal for each read. The API
+allows up to 50 IDs and 1000 addresses in total. The client's response
+limit of 256 KiB also applies. Lower the goal or split large requests if
+needed. There are no event pages or cursor updates in this mode. Omit
+`--resume`, `--until-matches` and the two match checkpoint options.
+For continuous updates use `--batch-matches` instead.
+
 ## Follow several private searches
 
 Use `--batch-matches` for 2–50 distinct private search jobs of your own.

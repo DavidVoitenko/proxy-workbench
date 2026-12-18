@@ -15,6 +15,8 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
+**Рабочая ветка.** Для общего обновления источников, профилей проверок, GeoIP и фильтра доменов используйте [`asset-catalog update-set --with-filter`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#include-the-signed-domain-filter). Сверьте все четыре компонента перед подтверждением.
+
 **Рабочая ветка.** Перед обновлением [подписанной переносимой сборки Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade) сохраните пакет и профиль командой `backup`. Для восстановления в новую папку укажите сохранённый хеш и идентификатор копии в `restore`. Испытания в Windows ещё предстоят.
 
 **Рабочая ветка.** Для проверки нескольких [файлов одного выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) повторите `--file ПУТЬ` в автономной команде. Держите файлы и `SHA256SUMS` в одной папке. После перезапуска [проверьте состояние базы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Сравнение количества записей не исключает замену данных. Для проверки папки укажите `--platform` для каждой ожидаемой платформы.
@@ -119,6 +121,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В разделе **Результаты** откройте историю неудачной проверки и [выберите сервис](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-one-selected-service). Перед прямым запросом сверьте точный адрес. Сервис увидит ваш IP. В разделе **Мои SSH-серверы** можно добавить в предпросмотр [расчёт расходов за месяц](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#from-desktop). Программа ничего не покупает.
 
 **Рабочая ветка.** Для проверки своих узлов из нескольких файлов укажите [`node-port --conf ФАЙЛ --add-conf ФАЙЛ`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-the-cli). Совпадающие подключения проверяются один раз. В **Результатах** для завершённого задания с прямой проверкой можно сравнить [ошибки сертификатов, соединения TLS и ответы HTTP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#locate-an-https-failure-in-a-saved-job). В [Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-desktop) введите каждый дополнительный путь с новой строки. [Сравнение HTTPS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-https-paths-for-each-service) показывает результаты по каждому сервису и номер записи при сбое на одном пути.
 
@@ -299,6 +303,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**Рабочая ветка.** После замены паролей из импортированного списка [восстановите привязки клиентов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#восстановление-привязок-после-замены-паролей) и заново проверьте клиентов перед открытием порта. Для локальных подписок [проверка доставки настроек DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-delivery-of-the-approved-dns-revision) показывает, какие профили сервер отправил целиком с одобренной редакцией.
+
 **Рабочая ветка.** В настройках VPN можно [проверить сразу несколько профилей устройств](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Выберите от 2 до 32 активированных ссылок и обновите подписки на устройствах. Владелец увидит, какие файлы отправлены целиком. Импорт проверьте на самом устройстве. Для проверки нескольких комплектов перед передачей повторите [`--recheck-bundle КАТАЛОГ SHA256`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#recheck-several-saved-bundles-offline) с утверждённой контрольной суммой каждого каталога.
 
 **Рабочая ветка.** Чтобы заново открыть [сохранённый порт Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#возобновление-работы-клиентов-после-перезапуска), выберите сохранённый профиль HTTPS с определением страны. Нажмите **Перепроверить сохранённых клиентов**. Подтвердите порт и выдачу новых паролей отдельно после успешной проверки всех назначенных записей и стран.
@@ -461,6 +467,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**Рабочая ветка.** Для сравнения личных заданий на один момент времени используйте [`GET /v1/jobs/progress?ids=A,B&matches=true`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-private-matches-for-several-jobs-together). В терминале подставьте свои ID в [`watch-jobs --job A --job B --snapshot-matches --match-limit 20`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#take-one-private-snapshot). Команда выводит личные адреса и завершается. Для непрерывного наблюдения есть `--batch-matches`.
+
 **Рабочая ветка.** Чтобы получить свежие результаты во время поиска, добавьте [`min_valid_seconds=60`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) к `matches=true`. Сначала сервер исключит адреса, действующие не дольше минуты, затем выберет первые результаты. В [watch-jobs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-remaining-lifetime) вместе с `--matches` можно указать `--min-valid-seconds 60`, в том числе для непрерывного вывода. Для 2–50 личных заданий повторите `--job ID` с [`--batch-matches`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#follow-several-private-searches). Обновляйте каждый список отдельно по ID задания. В выводе есть личные адреса.
 
 **Рабочая ветка.** В [`wait-profile`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) передайте ревизию подписки и прежнее значение счётчика. Поле `full` показывает новую полную запись. Ни 304, ни успешная отправка не подтверждают импорт файла на телефоне.
@@ -585,6 +593,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**Рабочая ветка.** Для [выгрузки выбранных личных узлов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-selected-rows-from-several-files) сохраните те же файлы и их порядок. Выгрузка может содержать реквизиты доступа. Для собственных подписанных запросов можно включить [журнал HAR в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#keep-a-diagnostic-journal-in-desktop). Он хранит в памяти до 100 отдельно одобренных измерений. Сохраните их перед выходом.
 
 **Рабочая ветка.** Для сохранённой [проверки IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-completed-site-and-echo-matches) задайте `--require exit` для адреса выхода или `--require site` для сайта. По умолчанию нужны оба подтверждения. В [`owner-har`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-stability-and-speed-offline) можно сравнить доли успеха и медианы времени для двух серий без новых запросов.
 
@@ -717,6 +727,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** После паузы [Proxy-Cheap и Proxy-Seller](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#retrying-proxy-cheap-and-proxy-seller-after-a-pause) сверяют аккаунт и записи перед повторным запросом из зашифрованного файла. После обновления [проверьте сохранённые профили и состав коллекций](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update) перед удалением резервной копии.
 
 **Рабочая ветка.** После обрыва откройте прежний зашифрованный файл для [продолжения обновления Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh). Для [Proxy-Seller](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#proxy-seller) подтвердите замену реквизитов перед применением. Число записей при такой замене может не измениться. В [сводке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#review-a-provider-list-before-applying-it) видны смена паролей, адресов и логинов, правки страны и конфликты. Чтобы узнать остаток серии SSH, укажите исходные профили и [`--status ИМЯ`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#inspect-saved-progress-offline).
 

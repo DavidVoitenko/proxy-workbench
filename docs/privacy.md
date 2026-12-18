@@ -221,6 +221,19 @@ This sends package SHA-256 digests and an API key to `www.virustotal.com`.
 The site sees the caller's IP address. The offline mode reads local JSON
 only. Neither mode uploads binaries.
 
+With `PROXY_WORKBENCH_FETCH_HAR_MONITOR=1` and HAR enabled, an
+[explicit Desktop journal](owner-fetch.md)
+retains up to 100 diagnostic entries in memory for the approved scope.
+Each append requires consent. Clients authorized for that group can
+export or clear the same history. Timestamps, outcome, duration, size
+and an opaque scope tag may identify activity. No bodies, addresses or
+credentials are stored in it. Closing Desktop clears the journal, not
+exported files. Keep exports private.
+
+A [multi-job snapshot](watch-jobs.md) can
+return several lists of private addresses at once. Protect the output
+and keep it out of shared terminal or automation logs.
+
 The optional `/api/fetch` HAR contains one request summary. It uses
 `owner.invalid` in place of the real URL. No request goes to that name.
 The original signed GET still goes to your approved service. Keep the

@@ -31,6 +31,7 @@ FIXTURE_SCOPE_FIELD = '_workbenchFixtureScope'
 COMMENT = 'Signed GET. URL and date are placeholders. Wait includes response headers.'
 DIAGNOSTIC_COMMENT = ('Signed GET or refused CONNECT. URL and start date are placeholders. '
                       'Retry-After is the normalized wait in seconds.')
+MONITOR_COMMENT = 'Desktop diagnostic journal. ' + DIAGNOSTIC_COMMENT
 TRANSFER_ERRORS = frozenset({'timeout', 'fetch_failed', 'unsupported_encoding',
                              'incomplete_body', 'invalid_length', 'too_large'})
 

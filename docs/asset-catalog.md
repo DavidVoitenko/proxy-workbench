@@ -12,7 +12,8 @@ or [the CLI](#install-the-mihomo-core-from-signed-mirrors).
 For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
 You can also [select a signed domain blocklist](#select-a-signed-domain-blocklist)
 or [select signed sources and checks](#select-signed-sources-and-checks)
-for explicit use in later commands. The `asset-catalog` commands never activate
+for explicit use in later commands. To approve all three files and GeoIP
+together, use [update-set with a domain filter](#include-the-signed-domain-filter). The `asset-catalog` commands never activate
 filters, add a trusted key, contact addresses declared inside data files,
 import source lists or run checks.
 
@@ -435,7 +436,9 @@ files directly or replace a published version with it.
 Use `update-set` for one release containing **all three** of
 `source_bundle`, `check_bundle` and `geoip`. The checks contain the
 declarative rules for your HTTPS targets. Additional signed files are
-verified and cached. The command leaves profiles and domain filters alone.
+verified and cached. Gallery profiles stay unchanged. To change the
+domain filter too, [add `--with-filter`](#include-the-signed-domain-filter)
+to both steps. Without the option, the current filter stays in place.
 
 1. Pause checks and other updates. Set `DATA` to your existing Workbench
    directory and put the trusted public key in `$DATA/asset-publisher.pub`
@@ -491,6 +494,63 @@ before making separate changes. Independent [bundle rollback](#roll-back-a-bundl
 and [GeoIP restore](#restore-the-previous-country-database) remain available
 for individual changes. Both version histories remain in force.
 
+### Include the signed domain filter
+
+Use `update-set --with-filter` to approve `source_bundle`, `check_bundle`,
+`geoip` and `filter` from one signed release. Choose a new version above
+the installed and restored versions and use the highest cached release.
+A release previously installed as a three-file set needs a newer version
+for this workflow. To select just its filter, use
+[separate selection](#select-a-signed-domain-blocklist).
+
+1. Pause checks and programs that open the country CSV directly. Use the
+   same trusted key, version and independently obtained manifest digest
+   as above. For an offline review run the first command below. To download,
+   append the approved `--mirror` options and optionally `--resume` to the
+   preview only. A missing filter stops the download before any data files.
+
+   ```sh
+   proxy-workbench asset-catalog update-set --with-filter --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --preview
+   ```
+
+2. Expect `set_planned`. Review the bundle and GeoIP details above, the
+   outgoing choice in `filter.current`, the new rules and exceptions in
+   `preview.filter`, and `assets.filter.sha256`. Inspect the local rules.
+   Save the **first** `set_sha256` outside the workspace. Use that reviewed
+   digest for `SET_SHA256`. A three-file approval or a file digest cannot
+   approve this plan.
+
+   ```sh
+   proxy-workbench asset-catalog update-set --with-filter --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --apply-set "$SET_SHA256"
+   ```
+
+3. Expect `set_applied` and the same release in `filter.current` and
+   `bundles.current`. Restart clients that already loaded GeoIP. The
+   filter is selected for explicit use only. Check your own test domain
+   and review both bundles offline.
+
+   ```sh
+   proxy-workbench domain-blocklist check ads.example.test --signed-filter "$DATA"
+   proxy-workbench source-bundle preview @signed --data "$DATA"
+   proxy-workbench check-bundle preview @signed --data "$DATA"
+   ```
+
+If interrupted, keep the cache, both selection files and signed country
+history in place. During the switch, new Workbench reads of the database,
+`@signed` and `--signed-filter` cannot use a partial set. External CSV
+readers and already loaded copies need to stay paused. Repeat the offline
+preview with `--with-filter`. For `set_planned` review and confirm the
+fresh `set_sha256`, even if all component files are already current.
+The last step commits the set. `set_current` means it is complete.
+
+If a previous selection file was lost or damaged during this update,
+use [recovery](#recover-lost-bundle-history) with `--with-filter` in both
+commands and the original digest. To undo a four-file update, use
+[restore-set](#restore-the-previous-complete-set) for the whole set.
+Separate bundle rollback and GeoIP restore cannot undo this generation.
+
 ### Restore the previous complete set
 
 Use `restore-set` offline to undo the latest confirmed `update-set`,
@@ -498,6 +558,13 @@ including an installation interrupted after it saved the GeoIP backup
 and original plan. The previous selection and GeoIP must belong to one
 signed release. A first installation, mixed versions or subsequent
 individual changes can leave no eligible set.
+
+For an update made with `--with-filter`, keep `signed-filter.json` too.
+The original approval tells `restore-set` to include the filter automatically.
+The previous signed filter must belong to the same release as the previous
+pair and database. Review `filter.current` and `filter.previous` before
+confirming. Afterward repeat the domain check. The filter also retains
+the highest accepted version across the restore.
 
 1. Pause checks and updates. Keep both complete release directories,
    `asset-publisher.pub`, `signed-bundles.json` and `geoip/.signed-country`

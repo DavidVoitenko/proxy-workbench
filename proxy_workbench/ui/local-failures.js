@@ -150,15 +150,26 @@
     parts.push(controlLabel(read.direct_comparison || 'direct_unconfirmed'));
     return node('p', '', parts.join(' · '));
   }
-  function directCheck(selection, current, refresh) {
+  function directCheck(selection, current, refresh, targets) {
     const route = '/api/results/direct-control';
     const panel = node('section');
     const status = node('div');
     status.setAttribute('role', 'status');
+    const service = node('select');
+    for (const target of targets) {
+      service.add(new Option(t('targetHealth.service', {number:fmt(target.target)}), String(target.target)));
+    }
+    const number = () => Number(service.value || 1);
     let timer;
     function busy(value) {
-      preview.disabled = bodyPreview.disabled = value;
+      service.disabled = preview.disabled = value;
+      bodyPreview.disabled = value || number() !== 1;
     }
+    service.addEventListener('change', () => {
+      clearTimeout(timer);
+      status.replaceChildren();
+      busy(false);
+    });
     function failed(error) {
       if (!current()) return;
       const code = error?.code;
@@ -168,14 +179,17 @@
       busy(false);
     }
     async function openPreview(measure) {
-      if (!current() || preview.disabled) return;
+      if (!current() || preview.disabled || (measure && number() !== 1)) return;
+      const chosen = number();
+      const request = chosen === 1 ? selection : {...selection, service:chosen};
       clearTimeout(timer);
       busy(true);
       status.textContent = uiLabel('provider.loading');
       try {
         const start = performance.now();
-        const data = await api(route, {...selection, action:measure ? 'preview_body' : 'preview'});
+        const data = await api(route, {...request, action:measure ? 'preview_body' : 'preview'});
         if (!current()) return;
+        if (chosen !== number() || (data.service ?? 1) !== chosen) return failed({code:'control_changed'});
         const remaining = data.expires_ms - (performance.now() - start);
         if (!(remaining > 0 && remaining <= 30000)) return failed({code:'control_preview'});
         if (measure && !(Number.isSafeInteger(data.limit_bytes) && data.limit_bytes > 0))
@@ -183,7 +197,7 @@
         const owner = node('input'), consent = node('input');
         const approved = () => owner.checked && (!measure || consent.checked);
         const run = button(controlLabel(measure ? 'runBody' : 'run'), async () => {
-          if (!current() || !approved() || run.disabled || !status.contains(run)) return;
+          if (!current() || !approved() || run.disabled || !status.contains(run) || chosen !== number()) return;
           run.disabled = true;
           busy(true);
           clearTimeout(timer);
@@ -192,10 +206,10 @@
             const action = measure
               ? {action:'run_body', confirm_body:consent.checked, limit_bytes:data.limit_bytes}
               : {action:'run'};
-            const result = await api(route, {...selection, ...action, preview_token:data.preview_token,
+            const result = await api(route, {...request, ...action, preview_token:data.preview_token,
               owner:owner.checked, confirm:true});
             if (!current()) return;
-            if (result.saved !== true) throw new Error();
+            if (result.saved !== true || (result.service ?? 1) !== chosen) throw new Error();
             await refresh(result);
           } catch (error) { failed(error); }
         });
@@ -206,7 +220,8 @@
           input.addEventListener('change', () => { run.disabled = !approved(); });
         }
         timer = setTimeout(() => failed({code:'control_preview'}), remaining);
-        const info = controlLabel('target', {revision:fmt(data.revision), seconds:fmt(Math.ceil(remaining / 1000))});
+        const info = controlLabel(chosen === 1 ? 'target' : 'serviceReview',
+          {number:fmt(chosen), revision:fmt(data.revision), seconds:fmt(Math.ceil(remaining / 1000))});
         const actions = node('div', 'button-row', node('label', '', owner, controlLabel('owner')));
         if (measure) actions.append(node('label', '', consent, controlLabel('bodyConsent', {limit:fmt(data.limit_bytes)})));
         actions.append(run);
@@ -217,6 +232,10 @@
     }
     const preview = button(controlLabel('preview'), () => openPreview(false));
     const bodyPreview = button(controlLabel('previewBody'), () => openPreview(true));
+    if (targets.length > 1) {
+      panel.append(node('label', '', controlLabel('serviceChoice'), service),
+        node('p', 'hint', controlLabel('oneOnly')));
+    }
     panel.append(node('div', 'button-row', preview, bodyPreview), status);
     return panel;
   }
@@ -334,7 +353,8 @@
     const labels = {path:'httpsPath', proxy_paths:'httpsProxies', direct_only:'httpsDirect',
       shared:'httpsShared', passed:'httpsPassed'};
     if (!info || !Object.hasOwn(labels, info.finding)) return null;
-    const section = node('section', '', node('h4', '', batchLabel('httpsTitle')),
+    const title = info.target ? batchLabel('httpsSelected', {number:fmt(info.target + 1)}) : batchLabel('httpsTitle');
+    const section = node('section', '', node('h4', '', title),
       node('p', '', batchLabel(labels[info.finding], {item:info.failed_item})));
     section.dataset.httpsComparison = info.finding;
     addHttpsStage(section, info);
@@ -387,6 +407,11 @@
     }
     const https = httpsSummary(report.https_comparison);
     if (https) summary.append(https);
+    for (const row of report.https_comparisons || []) {
+      if (!row.target) continue;
+      const selected = httpsSummary(row.direct_comparison);
+      if (selected) summary.append(selected);
+    }
     if (report.https_comparisons?.length && (report.https_comparisons.length > 1 || !https))
       summary.append(httpsByService(report.https_comparisons));
     if (report.connectivity) summary.append(timeline(report.connectivity));
@@ -554,7 +579,7 @@
               const result = direct.status == null ? controlLabel('noStatus') : 'HTTP ' + direct.status;
               content.append(node('p', '', result + ' · ' + controlLabel('saved')));
             } else if (!returnFocus && !report.selected_read) {
-              content.append(directCheck({job_id, item:row.item}, current, refresh));
+              content.append(directCheck({job_id, item:row.item}, current, refresh, report.targets));
             }
             if (report.selected_read) content.append(directRead(report.selected_read, true));
             for (const target of report.targets) {

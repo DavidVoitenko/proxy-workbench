@@ -6,6 +6,7 @@ for each batch and release it before yielding any events to the caller.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from concurrent.futures import Future
 import json
 import os
@@ -169,6 +170,106 @@ def _reused_sources(answer, checkpoint):
     done, total = checkpoint.get('sources_done'), checkpoint.get('sources_total')
     if all(type(n) is int for n in (reused, done, total)) and 0 < reused <= done <= total:
         answer['sources_reused'] = reused
+
+
+def progress_summary(ids, visible):
+    totals = dict(total=0, finished=0, unfinished=0)
+    items = []
+    for job_id in ids:
+        row = visible.get(job_id)
+        if row is None:
+            items.append(dict(id=job_id, status=404, code='E_STATE_NOT_FOUND'))
+            continue
+        for name in totals:
+            totals[name] += row['progress'][name]
+        items.append(dict(row, status=200))
+    return dict(requested=len(ids), visible=len(visible), totals=totals, items=items)
+
+
+def progress_matches(service, call, ids, collections, pools):
+    """One scoped database snapshot for progress and the selected private results."""
+    from . import collection_find, private_find_api
+
+    if call.principal.kind != 'api_key':
+        raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
+    for permission in ('jobs.read', 'read.results', 'read.results.detail'):
+        apiv1.require_permission(call.principal, permission, service.clock())
+    options = {key: call.query[key] for key in ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit')
+               if key in call.query}
+    minimum = options.get('min_valid_seconds', 0)
+    batch = private_find_api._MatchPoll(service, call) if type(call) is apiv1._MatchCall else None
+    deadline = time.monotonic() + call.deadline_s if call.deadline_s else None
+
+    def check_deadline():
+        if deadline is not None and time.monotonic() >= deadline:
+            raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+
+    with service._job_reader(stream=True) as store:
+        visible = {} if store is None else store.progress_many(ids, collection_ids=collections, pool_ids=pools)
+        result = progress_summary(ids, visible)
+        if not visible:
+            return result
+        selected = []
+        keys = []
+        unchanged = []
+        total = 0
+        for index, row in enumerate(result['items']):
+            if row['status'] != 200:
+                keys.append(None)
+                continue
+            check_deadline()
+            job = service._read_job(store, call, row['id'])
+            poll = None
+            if batch is not None:
+                request = replace(call, params={'id': job.id})
+                poll = private_find_api._MatchPoll(service, request, batch=(batch.version, index))
+            matches = private_find_api.matches(service, store, job, poll=poll, **options)
+            keys.append(poll.key if poll is not None and poll.stable else None)
+            if matches is None:
+                unchanged.append((row, job, poll.recheck_at))
+            else:
+                total += matches['found']
+                if total > 1000:
+                    raise apiv1.field_error('match_limit', 'request at most 1000 matches across all jobs')
+                row['matches'] = matches
+            selected.append((row, job))
+
+        # An early member may have reached its deadline while later queues
+        # were checked. A partial tag hit is never a partial response.
+        if len(unchanged) == len(selected):
+            due = min(entry[2] for entry in unchanged)
+            if time.monotonic() < due:
+                recheck = due if any(not job.terminal for _, job in selected) else 0
+                return apiv1.MatchRead(None, call.offered, recheck_at=recheck)
+        stable = batch is not None and all(keys) and not unchanged
+        at = service.clock()
+        for row, job in selected:
+            check_deadline()
+            saved = row.get('matches')
+            if saved is not None:
+                if saved['as_of'] > at:
+                    raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
+                if all(entry['valid_until'] > at + minimum for entry in saved['items']):
+                    continue
+            stable = False
+            row['matches'] = private_find_api.matches(service, store, job, **options)
+        check_deadline()
+        at = service.clock()
+        until = float('inf')
+        total = 0
+        for row, _ in selected:
+            saved = row['matches']
+            if saved['as_of'] > at:
+                raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
+            collection_find._current(saved, at, min_valid_seconds=minimum)
+            total += saved['found']
+            for item in saved['items']:
+                until = min(until, item['valid_until'])
+        if total > 1000:
+            raise apiv1.field_error('match_limit', 'request at most 1000 matches across all jobs')
+        if stable:
+            return batch.tagged(result, tuple(keys), at, until)
+        return result
 
 
 def detail(service, call, version=None):

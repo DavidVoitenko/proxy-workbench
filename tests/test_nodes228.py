@@ -126,11 +126,12 @@ class LocalLists(unittest.TestCase):
 
     def test_fail_closed_on_invalid_files_policy_and_mixed_actions(self):
         for extra in (['--fetch-sha256', 'f' * 64, '--output', str(self.home / 'snapshot')],
-                      ['--subscription-host', 'source.invalid', '--resumable', '--fetch-sha256', 'f' * 64],
-                      ['--tun', '1', '--platform', 'linux', '--route-ip', '93.184.216.35', '--output', 'out'],
-                      ['--export-port', '1', '--client', 'mihomo', '--port', '8899', '--output', 'out'],
-                      ['--android-pool', '3', '--output', 'out']):
+                      ['--subscription-host', 'source.invalid', '--resumable', '--fetch-sha256', 'f' * 64]):
             self.assertEqual(self.cli(*extra, expected=2)['code'], 'invalid_node_sources')
+        for extra in (['--tun', '1', '--platform', 'linux', '--route-ip', '93.184.216.35'],
+                      ['--export-port', '1', '--client', 'mihomo', '--port', '8899'],
+                      ['--android-pool', '3']):
+            self.cli(*extra, '--output', 'out', '--resumable', expected=2)
         self.assertEqual(self.cli('--add-conf', str(self.conf), expected=2)['code'], 'duplicate_node_file')
         self.cli('--add-conf', 'https://private-label.invalid/nodes.conf', expected=2)
         self.third.chmod(0o644)

@@ -104,8 +104,9 @@
    и нажмите **Открыть сохранённую группу Scrapoxy**. Выбирать выгрузку
    не нужно. Номера относятся к исходному списку. Новые доступы в группу
    автоматически не попадают. Если запись удалена, изменилась её ревизия
-   или метка, сверка всей группы остановится. Откройте свежую выгрузку
-   и сохраните группу заново.
+   или метка, сверка всей группы остановится. После замены паролей из файла
+   можно [восстановить привязки](#восстановление-привязок-после-замены-паролей).
+   Сохранение новой группы удаляет старые привязки.
 3. Открытие даёт две минуты на запуск. Сетевых запросов при открытии нет.
    Подтвердите повторную проверку или выберите для шлюза одну или
    несколько строк со свежим подтверждением страны по правилам ниже. Когда срок сверки
@@ -210,6 +211,30 @@
    и обновите его в соответствующем клиенте. Порт и логины прежние.
 6. Для замены привязок остановите шлюз и запустите новый состав с тем же
    флажком. Замена или удаление сохранённой группы сбрасывает привязки.
+
+### Восстановление привязок после замены паролей
+
+1. Остановите шлюз. В том же зашифрованном файле [замените пароли из
+   обновлённого списка](#сверка-и-повторный-перенос) по одному или вместе.
+   Для каждого такого изменения Desktop запоминает в файле номер исходной
+   строки группы и новую ревизию доступа. После перезапуска откройте
+   обновлённый список ещё раз.
+2. Нажмите **Сверить все совпавшие записи**. Список должен содержать
+   ровно те же доступы, что и сохранённая группа, включая строки без
+   клиентов. Порядок может отличаться. Изменение адреса, протокола,
+   порта или логина, неоднозначное совпадение, ручная замена пароля
+   либо несовпадение паролей с выгрузкой исключают восстановление.
+3. Сверьте исходные строки с заменёнными паролями, локальный порт, логины
+   клиентов, страны и номера строк в обновлённом файле. Нажмите
+   **Восстановить привязки клиентов после замены паролей** и подтвердите.
+   Отмена оставит пароли провайдера обновлёнными, а группу заблокированной.
+   **Сохранить группу в зашифрованном файле** сбросит все привязки.
+4. Группа откроется без сетевых запросов. Выполните шаги 3–5 из раздела
+   [о возобновлении](#возобновление-работы-клиентов-после-перезапуска).
+   Обязательно перепроверьте всех сохранённых клиентов за один запуск.
+   Если страна изменилась, возобновить работу нельзя. После успешной
+   проверки отдельно подтвердите запуск и обновите пароли в клиентах.
+   Порт и локальные логины соответствуют исходному списку.
 
 ### Проверка новых записей
 
@@ -515,7 +540,9 @@ the protocol.
    and choose **Open saved Scrapoxy group**. No export is needed.
    Numbers refer to the original list. Later additions stay outside the
    group. A missing account, changed revision or different label blocks
-   the whole group. Review a fresh export and save a new selection.
+   the whole group. After password replacements from a file you can
+   [restore assignments](#restore-assignments-after-password-changes).
+   Saving a new group clears existing assignments.
 3. Opening the group starts a two-minute review without network requests.
    Confirm a fresh check or select one or more accounts with recent
    verified exit country evidence for the gateway as described below. If the review
@@ -621,6 +648,29 @@ the protocol.
 6. To replace assignments, stop the gateway and start a new selection
    with the same option enabled. Replacing or forgetting the saved group
    clears its assignments.
+
+### Restore assignments after password changes
+
+1. Stop the gateway. In the same encrypted file, [replace passwords from
+   the updated list](#compare-and-reimport-a-fresh-list) individually or
+   together. Desktop records the original group line and the new account
+   revision in the file for each replacement. After a restart, review the
+   updated list again.
+2. Choose **Review all matching accounts**. Include exactly the saved
+   group, including accounts with no client assigned. Order can change.
+   A changed address, protocol, port or username, an ambiguous match,
+   a manual password change or a password that still differs from the
+   export prevents recovery.
+3. Review the original lines with password changes, local port, client
+   usernames, countries and corresponding lines in the updated list.
+   Choose **Restore client assignments after password changes** and
+   confirm. Canceling keeps the new provider passwords and leaves the
+   group blocked. **Save group in encrypted file** clears all assignments.
+4. Desktop opens the group without sending requests. Follow steps 3–5
+   under [resuming clients](#resume-saved-clients-after-a-restart).
+   All saved clients must pass together. A changed country blocks resume.
+   Confirm startup separately and update each client's password. The port
+   and local usernames stay as originally saved.
 
 ### Check the newly added accounts
 

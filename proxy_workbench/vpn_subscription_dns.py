@@ -1,6 +1,7 @@
 """Reproduce the exact measured Desktop pair for a local device subscription."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 from dataclasses import dataclass
 import json
 
@@ -63,6 +64,36 @@ def lock_publication(desk, publication):
         raise VpnError('invalid_lab_profile') from None
 
 
+def _check_release(data, measured):
+    preset = region_presets.select(data, measured.country, measured.public_key, confirmed=True,
+                                   release_sha256=measured.release_sha256)
+    if (preset['revision'] != measured.revision
+            or preset.get('dns_lab') != dict(profile=measured.profile, transport=measured.transport)):
+        raise ValueError
+
+
+def current_measurement(desk, revision):
+    """Recheck once per batch without rendering, querying DNS or opening credentials."""
+    if not desk.lock.acquire(blocking=False):
+        raise VpnError('busy')
+    try:
+        measured = getattr(desk, '_dns_measured', None)
+        if (not measured or measured.revision != revision or desk._file is None
+                or measured.unlock != desk._file.unlock_id):
+            return None
+        with ExitStack() as publication:
+            lock_publication(desk, publication)
+            _check_release(desk.path.parent, measured)
+            if dns_gateway_region._snapshot(desk.path.parent) == measured.stamp:
+                return measured
+    except VpnError:
+        raise VpnError('busy') from None
+    except (OSError, ValueError, RuntimeError):
+        return None
+    finally:
+        desk.lock.release()
+
+
 def render(desk, binding, body, publication, *, credentials):
     """Caller owns the desk lock. Keep the release locked through handoff."""
     lock_publication(desk, publication)
@@ -108,11 +139,7 @@ def render_locked(desk, binding, body, *, credentials):
             confirm_credentials=False, expected_binding=measured.binding_sha256)
         if saved_transport != transport or dns_gateway_region._snapshot(data) != measured.stamp:
             raise ValueError
-        preset = region_presets.select(data, measured.country, measured.public_key, confirmed=True,
-                                       release_sha256=measured.release_sha256)
-        if (preset['revision'] != measured.revision
-                or preset.get('dns_lab') != dict(profile=measured.profile, transport=transport)):
-            raise ValueError
+        _check_release(data, measured)
         if version is not None:
             return dns_lab_sing_box.with_dns(json.loads(body), version, port, transport, ca)
         return dns_lab_profile._client_bytes(document, endpoint, transport)

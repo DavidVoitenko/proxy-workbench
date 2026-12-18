@@ -11,6 +11,7 @@ from . import backup_guard, integrity, ssh_port, ssh_port_saved
 from .ssh_port import _require
 from .vpn_exits import VpnError
 
+MAX_QUOTE_BYTES = 65536
 _AMOUNTS = {'monthly', 'hourly', 'hours', 'ip_monthly', 'fees_monthly',
             'projected_gb', 'included_gb', 'extra_per_gb'}
 _FIELDS = _AMOUNTS | {'provider', 'currency', 'count', 'profiles'}
@@ -67,11 +68,19 @@ def _price(item):
 
 def estimate(paths, profiles=None):
     """Bind even unused rates and assumptions to this review, without storing the quote."""
-    _require(len(paths) == 1, 'invalid_arguments')
+    if type(paths) is bytes:
+        # Desktop supplies the bytes selected in the browser, never a server-side path.
+        raw = paths
+        _require(0 < len(raw) <= MAX_QUOTE_BYTES, 'invalid_quote')
+    else:
+        _require(len(paths) == 1, 'invalid_arguments')
+        try:
+            raw = integrity._read_stable(paths[0], MAX_QUOTE_BYTES)
+        except (ValueError, OSError):
+            raise VpnError('invalid_quote') from None
     try:
-        raw = integrity._read_stable(paths[0], 65536)
         quote = json.loads(raw.decode('utf-8'), object_pairs_hook=backup_guard.unique_members)
-    except (ValueError, RecursionError, OSError):
+    except (ValueError, RecursionError):
         raise VpnError('invalid_quote') from None
     _require(type(quote) is dict and set(quote) == {'schema', 'items'} and quote['schema'] == 'ssh-vps-quote/1'
              and type(quote['items']) is list and 1 <= len(quote['items']) <= 128, 'invalid_quote')

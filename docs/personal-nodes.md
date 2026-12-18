@@ -229,13 +229,19 @@ file 2 repeats the first node from file 1, that node appears once and
 is checked once per service. Use combined row numbers when opening a
 port for one node or [choosing an order](#choose-an-available-node-before-opening-one-port).
 
-Keep **all paths in the same order** to continue a check or review a
-passed row from Results. Re-enter them after a reload. The results
-show only file and row numbers for the sources. Editing or replacing
-even a file containing only duplicates invalidates the review and
-stops a running port. For a split TUN or Android export, clear the
-additional paths and check a single file again. A subscription also
-requires a single source file.
+Keep **all paths in the same order** to continue a check, review a
+passed row from Results or export a profile. Re-enter the paths and
+hostnames in Gateway after a reload. The results show only file and
+row numbers for the sources. Editing or replacing even a file containing
+only duplicates invalidates the review and stops a running port.
+A subscription requires a single source file.
+
+For **Android pool**, enter the combined row numbers of passed Trojan
+nodes in import order. For **Split TUN**, choose one passed row. Check
+the numbered paths and row locations again before approving the
+download. Changing a path clears your approval. If a source file or
+its permissions changed, run the check again. Desktop rechecks only
+the selected rows before returning the file to the requesting tab.
 
 ## Check several services on the same node
 
@@ -381,9 +387,38 @@ any file invalidates the review and receipts. Workbench also monitors
 every file during a check or live port session. Start a fresh review
 after any change.
 
-You can omit `--resumable` for an ordinary check or preview a separate
-`--serve` operation. Combining files is limited to checks and local ports
-in Desktop and the CLI. Use one file for subscriptions and profile exports.
+Omit `--resumable` for an ordinary check, a separate `--serve` operation
+or a profile export. Subscriptions still require one source file.
+
+### Export selected rows from several files
+
+Keep the same `--conf`, ordered `--add-conf` paths and `--target` as in
+the combined preview. Choose one export and a new private output
+directory. Use combined row numbers, including for a row that occurs
+in more than one file. For example, if rows 3 and 1 are compatible
+Trojan nodes, the following selection puts row 3 first on Android.
+
+```sh
+set -- node-port --data ./data --conf ./office.conf \
+  --add-conf ./lab.conf --add-conf ./home.conf --target status.example.test \
+  --android-pool 3,1 --output ./private-android
+proxy-workbench "$@"
+```
+
+Check the source locations, order and request count. **Android receives
+plaintext passwords and no per-service restrictions.** Set `APPROVAL`
+to this export preview's `confirm` value and run within five minutes.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm-device-pool --confirm "${APPROVAL:?}"
+```
+
+For a [local client profile](#export-a-local-port-for-mihomo-or-sing-box)
+or a [split tunnel](#export-a-split-tunnel), include the same additional
+paths in the corresponding example below and select one combined row.
+Obtain a fresh approval for each export. Workbench rechecks the chosen
+rows against all listed services and verifies every input file before
+saving. A failed check or a changed source prevents the entire export.
 
 ### Choose an available node before opening one port
 
@@ -718,7 +753,7 @@ This check cannot export a tunnel.
 Select **Android pool** after checking your private nodes in Desktop.
 Only passed Trojan rows can be selected. To prepare the same transfer
 in a terminal use `node-port --android-pool 2,1` with your existing
-file, target and a new private output folder. Follow the
+files, target and a new private output folder. Follow the
 [preview and approval steps](personal-vpn-android.md#export-from-workbench).
 The file contains plaintext credentials for a device VPN. It carries
 no per-service restrictions. Reordering the rows requires a new preview.
@@ -784,10 +819,10 @@ or `windows` for the external client and review the exact IP and row.
 2. After checking your list, choose **Split TUN** next to a passed row
    in **Gateway → Personal nodes**. In **Results**, enable **Include
    my latest node checks** to get the same action. Keep the original
-   file path and hostname in Gateway, or re-enter both after a reload.
+   paths and hostnames in Gateway, or re-enter them after a reload.
 3. Enter the public IPv4 of your own HTTPS service, choose the client
    platform and select **Review split TUN**. Check the row and protocol,
-   file path, service name, core version, /32 route and platform.
+   file paths, service name, core version, /32 route and platform.
    Preview sends no traffic. Editing a field cancels approval.
 4. Within one minute, confirm ownership, the route and the private
    credential export. Choose **Recheck and download profile**. Desktop
@@ -825,6 +860,12 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [multi-file export tests](../tests/test_node230.py) check Android
+pool order, both local client formats and split routes through the CLI.
+Chrome downloads a pool and a split profile from the same batch. The
+tests simulate the core and HTTPS checks, including a refusal and a
+change to a file containing only duplicates. They do not start a VPN.
 
 The [Desktop multi-file tests](../tests/test_profile229.py) exercise
 review in Chrome, duplicate locations, consent reset, results after

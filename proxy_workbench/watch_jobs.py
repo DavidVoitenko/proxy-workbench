@@ -49,14 +49,18 @@ def _parser():
                        help='also print current private addresses for one private_find job')
     views.add_argument('--batch-matches', action='store_true',
                        help='also print private addresses separately for 2 to 50 private_find jobs')
+    views.add_argument('--snapshot-matches', action='store_true',
+                       help='print one private snapshot for all selected jobs in a single GET and exit')
+    parser.add_argument('--match-limit', type=int, metavar='N',
+                        help='with --snapshot-matches, cap each job at N selections (1 to 1000)')
     parser.add_argument('--sort', choices=('latency',),
-                        help='with either matches mode, show lower measured latencies first and unknown timings last')
+                        help='with a matches mode, show lower measured latencies first and unknown timings last')
     parser.add_argument('--max-latency-ms', type=float, metavar='MS',
-                        help='with either matches mode, require measured latency at or below MS (0 < MS <= 600000)')
+                        help='with a matches mode, require measured latency at or below MS (0 < MS <= 600000)')
     parser.add_argument('--until-matches', type=int, metavar='N',
                         help='with --matches, print only the first N current matches and exit (1 to 1000)')
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
-                        help='with either matches mode, require more than S seconds left (0 to 86400)')
+                        help='with a matches mode, require more than S seconds left (0 to 86400)')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--resume', metavar='FILE', help='private measurement cursor for this set of jobs')
@@ -220,8 +224,6 @@ def _timestamp(value):
 
 def _matches(detail, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
     """Validate a private snapshot before emitting any part of it."""
-    from .proxytool import normalize_custom
-
     _require(detail.get('id') == job and detail.get('kind') in ('run', 'recheck'))
     scope = detail.get('scope')
     _require(isinstance(scope, dict) and isinstance(scope.get('filters'), dict))
@@ -230,7 +232,13 @@ def _matches(detail, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0
              and flags['find_request'], 'unsupported_job')
     _require(all(detail.get(k) and detail[k] == scope.get(k)
                  for k in ('collection_id', 'profile_id', 'profile_revision')))
-    snapshot = detail.get('matches')
+    return _selection(detail.get('matches'), job, sort=sort, max_latency_ms=max_latency_ms,
+                      min_valid_seconds=min_valid_seconds)
+
+
+def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
+    from .proxytool import normalize_custom
+
     _require(isinstance(snapshot, dict))
     rows, at = snapshot.get('items'), snapshot.get('as_of')
     found, missing, reused = (snapshot.get(k) for k in ('found', 'missing', 'reused'))
@@ -655,6 +663,45 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                 await asyncio.sleep(delay)
 
 
+async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline):
+    """Validate the entire response before writing a single private JSON line."""
+    query = dict(filters, ids=','.join(ids), matches='true')
+    if minimum:
+        query['min_valid_seconds'] = minimum
+    if limit is not None:
+        query['match_limit'] = limit
+    raw, _ = await reader.get('jobs/progress', query)
+    page = _decode(raw)
+    rows = page.get('items')
+    _require(type(rows) is list and len(ids) == page.get('requested') == len(rows))
+    batch = []
+    for job, row in zip(ids, rows, strict=True):
+        _require(type(row) is dict and row.get('id') == job)
+        _require(row.get('status') == 200, 'job_unavailable')
+        _require(row.get('kind') in ('run', 'recheck'), 'unsupported_job')
+        info = _counts(row)
+        selection = _selection(row.get('matches'), job, min_valid_seconds=minimum, **filters)
+        _require(selection['found'] + selection['missing'] <= (limit or 1000))
+        batch.append(dict(selection, progress=info))
+    stamp = batch[0]['as_of']
+    _require(all(item['as_of'] == stamp for item in batch))
+    _require(sum(item['found'] for item in batch) <= 1000)
+    while True:
+        line = _line(dict(type='matches.snapshot', as_of=stamp, jobs=batch))
+        now = time.time()
+        _require(now >= stamp, 'clock_rollback')
+        _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+        expired = False
+        for item in batch:
+            live = [row for row in item['items'] if row['valid_until'] > now + minimum]
+            if len(live) != item['found']:
+                expired = True
+                item.update(items=live, found=len(live), missing=item['missing'] + item['found'] - len(live),
+                            reused=sum(row['reused'] for row in live))
+        if not expired:
+            return _write(sink, line)
+
+
 async def _batch_watch(reader, ids, positions, save, output, mode, wait_s, minimum, deadline, filters):
     # Each job owns its validator, selection digest and replay state. Output and
     # cursor updates never suspend, so one completed page cannot interleave
@@ -683,15 +730,20 @@ async def _batch_watch(reader, ids, positions, save, output, mode, wait_s, minim
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
-                     match_checkpoint=None, resume_matches=None, batch_matches=False):
-    """Stream results, opting into private addresses with matches (one job) or batch_matches (2–50)."""
+                     match_checkpoint=None, resume_matches=None, batch_matches=False,
+                     snapshot_matches=False, match_limit=None):
+    """Stream events or explicitly select private addresses in one snapshot or a live watch."""
     _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
              and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
                      and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
              and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
     _require(type(matches) is bool and (not matches or len(job_ids) == 1), 'invalid_jobs')
     _require(type(batch_matches) is bool and (not batch_matches or len(job_ids) >= 2), 'invalid_jobs')
-    private = matches or batch_matches
+    _require(type(snapshot_matches) is bool and not (snapshot_matches and (batch_matches or matches or resume is not None)),
+             'invalid_arguments')
+    if match_limit is not None:
+        _require(snapshot_matches and type(match_limit) is int and 1 <= match_limit <= 1000, 'invalid_limit')
+    private = matches or batch_matches or snapshot_matches
     filters = {}
     if sort is not None:
         _require(private and type(sort) is str and sort == 'latency', 'invalid_arguments')
@@ -736,6 +788,9 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                     reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
                                      events=max_events, active=len(ids) if batch_matches else 1)
                     sink = output if output is not None else sys.stdout
+                    if snapshot_matches:
+                        return await _snapshot_matches(reader, ids, sink, filters, min_valid_seconds or 0,
+                                                       match_limit, timer.when())
                     if batch_matches:
                         return await _batch_watch(reader, ids, positions, save, sink, format, wait_s,
                                                   min_valid_seconds or 0, timer.when(), filters)

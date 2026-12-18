@@ -203,6 +203,30 @@
             ? text('savedExpired') : failure(error);
           if (plan.slot) {
             const forget = !!opened;
+            if (plan.restore) {
+              const {port, profiles, rotated, proof} = plan.restore;
+              const details = [text('restoreChanged') + ' ' + rotated.join(', '), '127.0.0.1:' + port,
+                ...profiles.map(p => 'workbench-' + p.line + ' · ' + p.country + ' · ' +
+                  text('restoreSource') + ' ' + p.source), text('restoreHelp')];
+              const restore = button(text('restoreClients'), async () => {
+                if (!active() || file.disabled || !confirm([restore.textContent, store, lines,
+                    ...details, text('own')].join('\n'))) return;
+                summary.inert = file.disabled = true;
+                try {
+                  await post({action:'restore-clients', batch:plan.batch, slot:plan.slot,
+                    approval:plan.approval, proof, confirm:true});
+                  if (!active()) return;
+                  ticket = null;
+                } catch (error) {
+                  if (active()) notice.textContent = problem(error);
+                  return;
+                } finally {
+                  summary.inert = file.disabled = false;
+                }
+                await reopen();
+              });
+              panel.append(...details.map(hint), restore);
+            }
             const change = button(text(forget ? 'savedForget' : 'savedSave'), async () => {
               if (!active() || file.disabled || !confirm([change.textContent, store, lines,
                   text(forget ? 'savedForgetConfirm' : 'savedHelp')].join('\n'))) return;
@@ -228,7 +252,7 @@
             panel.append(change);
             if (plan.changed) {
               notice.textContent = text('savedChanged');
-              panel.append(hint(store + ' · ' + lines));
+              panel.append(hint(store + ' · ' + lines), hint(text('restoreHint')));
               return;
             }
           }
@@ -389,6 +413,7 @@
               saved.profiles.forEach((p, i) => gateway.append(hint(assignment(p) +
                 (ready[i] ? '' : ' · ' + text('resumeBlocked')))));
               clientCheck = button(text('recheckClients'), () => launchCheck(saved));
+              if (plan.resume_blocked) gateway.append(hint(text('restoreBlocked')));
               gateway.append(resume, hint(text('recheckClientsHelp')), clientCheck);
               describe();
             }

@@ -8229,6 +8229,57 @@
               "type": "string"
             },
             "description": "Quoted ETag of the previous snapshot"
+          },
+          {
+            "name": "matches",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query"
+          },
+          {
+            "name": "match_limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "in": "query"
+          },
+          {
+            "name": "min_valid_seconds",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400
+            },
+            "in": "query"
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "latency"
+              ],
+              "maxLength": 4096
+            },
+            "in": "query"
+          },
+          {
+            "name": "max_latency_ms",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 600000,
+              "exclusiveMinimum": 0
+            },
+            "in": "query"
           }
         ],
         "responses": {
@@ -8339,6 +8390,71 @@
                                 }
                               }
                             }
+                          },
+                          "matches": {
+                            "type": "object",
+                            "required": [
+                              "as_of",
+                              "found",
+                              "missing",
+                              "reused",
+                              "items"
+                            ],
+                            "properties": {
+                              "as_of": {
+                                "type": "number"
+                              },
+                              "found": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "missing": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reused": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "items": {
+                                "type": "array",
+                                "maxItems": 1000,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "proxy",
+                                    "country",
+                                    "checked_at",
+                                    "valid_until",
+                                    "reused"
+                                  ],
+                                  "properties": {
+                                    "proxy": {
+                                      "type": "string"
+                                    },
+                                    "country": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "checked_at": {
+                                      "type": "number"
+                                    },
+                                    "valid_until": {
+                                      "type": "number"
+                                    },
+                                    "reused": {
+                                      "type": "boolean"
+                                    },
+                                    "latency_ms": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    }
+                                  }
+                                }
+                              }
+                            }
                           }
                         }
                       }
@@ -8400,13 +8516,34 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerKey": []
           }
-        ]
+        ],
+        "description": "With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. extra permission needed: matches requires read.results, matches requires read.results.detail"
       }
     },
     "/v1/jobs/{id}": {

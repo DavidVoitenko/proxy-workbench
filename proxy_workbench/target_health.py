@@ -664,7 +664,7 @@ def _check_control(control):
             raise ValueError
 
 
-def _review_row(row, config, now, control, control_at, *, engine=False):
+def _review_row(row, config, now, control, control_at, *, engine=False, control_target=None):
     if (type(row) is not dict or type(row.get('samples')) is not list or len(row['samples']) > 2020
             or not _timestamp(row.get('checked_at'))
             or row.get('valid_until') is not None and not _timestamp(row['valid_until'])):
@@ -700,7 +700,8 @@ def _review_row(row, config, now, control, control_at, *, engine=False):
             size = max((s['target'] for s in row['samples']), default=-1) + 1
         unbound = dict(targets=targets or [{} for _ in range(size)], mode=row.get('mode'))
         return [_series(row, unbound, index, 'missing') for index in range(size)]
-    return [_series(row, config, index, _control_result(control, profile['url'], row, control_at, now),
+    return [_series(row, config, index, _control_result(control, profile['url'], row, control_at, now)
+                    if control_target in (None, index) else 'missing',
                     engine=engine) for index, profile in enumerate(targets)]
 
 
@@ -1133,7 +1134,7 @@ class _Once(argparse.Action):
 
 def _parser():
     parser = _Parser(prog='proxy-workbench service-evidence', allow_abbrev=False,
-                     description='Review saved attempts offline or explicitly authorize one direct body check.')
+                     description='Review saved attempts offline or explicitly authorize one direct HTTPS check.')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--file', action=_Once, metavar='PATH',
                         help='one local JSON file (version 2 includes connectivity history)')
@@ -1151,8 +1152,13 @@ def _parser():
     parser.add_argument('--controls', action=_Once, metavar='PATH', help='saved controls by job for --recovery')
     parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
     parser.add_argument('--control-at', action=_Once, type=_number, help='original control time in Unix seconds')
-    parser.add_argument('--direct-body', action=_Once, metavar='URL',
-                        help='confirm the exact saved HTTPS URL for a bounded GET on a failed --job-id and --item')
+    direct = parser.add_mutually_exclusive_group()
+    direct.add_argument('--direct-body', action=_Once, metavar='URL',
+                        help='confirm the exact first HTTPS URL for a bounded body check on a failed --job-id and --item')
+    direct.add_argument('--direct-service', action=_Once, metavar='URL',
+                        help='confirm the exact saved HTTPS URL for one status check on a failed --job-id and --item')
+    parser.add_argument('--service', action=_Once, type=int, metavar='N',
+                        help='profile service number, starting at 1 (required only with --direct-service)')
     parser.add_argument('--confirm-owner', action=_Once, nargs=0,
                         help='confirm you own this service and authorize the check')
     parser.add_argument('--confirm-direct', action=_Once, nargs=0,
@@ -1188,7 +1194,8 @@ def _saved_observation(record, scope, config, pair, now):
                     scope, config, row, direct_at, payload, now, finished)
                 at_control = evidence.get('control_at')
                 reports = _review_row(row, config, max(at, at_control or at),
-                                      evidence.get('control'), at_control, engine=True)
+                                      evidence.get('control'), at_control, engine=True,
+                                      control_target=evidence.get('target'))
                 return row, reports, evidence
         except (ValueError, TypeError, RecursionError, OverflowError):
             pass  # An unreadable observation cannot displace the next position.
@@ -1392,14 +1399,18 @@ def main(argv=None):
                 or (args.control is None) != (args.control_at is None)
                 or args.control is not None and not (args.item and args.job_id and _timestamp(args.control_at))):
             raise ValueError
-        if args.direct_body is not None or args.confirm_owner or args.confirm_direct:
+        if (args.direct_body is not None or args.direct_service is not None or args.service is not None
+                or args.confirm_owner or args.confirm_direct):
             from . import local_failures, target_health_direct
-            if (not (args.data and args.job_id and args.item and args.direct_body
+            if (not (args.data and args.job_id and args.item and (args.direct_body or args.direct_service)
                      and args.confirm_owner and args.confirm_direct)
+                    or (args.direct_service is None) != (args.service is None)
+                    or args.service is not None and not 1 <= args.service <= 20
                     or args.recovery or args.batch or args.control is not None):
                 raise ValueError
             try:
-                report = target_health_direct.measure(_local_path(args.data), args.job_id, args.item, args.direct_body)
+                report = target_health_direct.measure(_local_path(args.data), args.job_id, args.item,
+                                                      args.direct_body or args.direct_service, service=args.service)
             except local_failures.LocalFailureError as exc:
                 error = exc.code
                 raise

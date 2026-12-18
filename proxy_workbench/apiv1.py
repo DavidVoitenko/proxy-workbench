@@ -1262,6 +1262,18 @@ class Route:
                         }}},
                 })
         notes = []
+        if self.operation == 'jobs.progress':
+            for option in self.query:
+                if option.name not in ('ids', 'wait_s'):
+                    schema = option.spec()
+                    if option.name == 'max_latency_ms':
+                        schema['exclusiveMinimum'] = 0
+                    out['parameters'].append(dict(name=option.name, required=False, schema=schema,
+                                                  **{'in': 'query'}))
+            notes.append('With matches=true, read current private search matches from one database snapshot. '
+                         'Each visible job must be a private search. Sort and time filters apply to each '
+                         'queue before its goal. Optional match_limit caps each returned goal. '
+                         'At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s')
         if self.operation == 'jobs.get':
             out['parameters'].append({
                 'name': 'If-None-Match', 'in': 'header', 'required': False,
@@ -1277,6 +1289,7 @@ class Route:
                          'remaining validity. All three apply before each queue and overall goal')
             filters = next(p for p in parameters if p['name'] == 'filter')['schema']['properties']
             filters['max_latency_ms']['exclusiveMinimum'] = 0
+        if self.operation in ('jobs.get', 'jobs.progress'):
             count = {'type': 'integer', 'minimum': 0}
             fields = dict(proxy={'type': 'string'}, country={'type': ['string', 'null']},
                           checked_at={'type': 'number'}, valid_until={'type': 'number'}, reused={'type': 'boolean'})
@@ -1284,8 +1297,11 @@ class Route:
                     'properties': dict(fields, latency_ms={'type': 'number', 'minimum': 0})}
             snapshot = dict(as_of={'type': 'number'}, found=count, missing=count, reused=count,
                             items={'type': 'array', 'maxItems': 1000, 'items': item})
-            out['responses']['200']['content']['application/json']['schema']['properties'] = {
-                'matches': {'type': 'object', 'required': list(snapshot), 'properties': snapshot}}
+            answer = out['responses']['200']['content']['application/json']['schema']
+            if self.operation == 'jobs.progress':
+                answer = answer['properties']['items']['items']
+            answer.setdefault('properties', {})['matches'] = {
+                'type': 'object', 'required': list(snapshot), 'properties': snapshot}
         if self.operation == 'collections.matches':
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request')
@@ -1335,6 +1351,8 @@ class Route:
     def responses(self):
         codes = ['400', '401', '403', '404', '429'] if not self.mutating else [
             '400', '401', '403', '404', '409', '413', '429']
+        if self.operation == 'jobs.progress':
+            codes.extend(('409', '503'))
         if self.operation == 'collections.matches':
             codes.append('503')
         if self.operation == 'checks.plan':
@@ -1752,7 +1770,11 @@ ROUTES = (
           'pause, resume or cancel an explicit list of jobs', mutating=True, body=JOB_BATCH_BODY, tags=('jobs',)),
     Route('GET', '/v1/jobs/progress', 'jobs.progress', 'jobs.read',
           'one compact progress snapshot for selected jobs',
+          sensitive=(('matches', 'read.results'), ('matches', 'read.results.detail')),
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
+                 Field('matches', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
+                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400),
+                 Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
@@ -2590,14 +2612,14 @@ class ApiV1:
         expected = self._expected_revision(request, body, route)
         call_type = Call
         options = {}
-        job_matches = route.operation == 'jobs.get' and query.get('matches') and not query.get('eta')
+        job_matches = route.operation in ('jobs.get', 'jobs.progress') and query.get('matches') and not query.get('eta')
         if (route.operation == 'collections.matches' or job_matches) and _can_validate_page(principal):
             call_type = _MatchCall
             options['offered'] = (request.header('If-None-Match') or '').strip()
         elif (route.operation == 'results.list' and request.header('If-None-Match')
                 and _can_validate_page(principal)):
             call_type = _ConditionalResultsCall
-        elif (route.operation == 'jobs.progress' or
+        elif ((route.operation == 'jobs.progress' and not job_matches) or
               (route.operation == 'jobs.get' and query.get('progress') and not query.get('matches'))):
             # Private match validity depends on the clock as well as commits.
             if _can_validate_page(principal):
@@ -2620,7 +2642,7 @@ class ApiV1:
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
-            if route.operation == 'jobs.get' and query.get('matches'):
+            if route.operation in ('jobs.get', 'jobs.progress') and query.get('matches'):
                 # Both a scan and a wait for another reader can outlive the
                 # grants checked at entry. Verify this request's secret again.
                 self._check_job_grants(request, route, principal)
@@ -2669,12 +2691,12 @@ class ApiV1:
             self.stats['jobs_submitted'] += 1
         return response
 
-    def _check_job_grants(self, request, route, original, *, same_scope=True):
+    def _check_job_grants(self, request, route, original, *, same_scope=True, private=True):
         latest, _ = self._authenticate(request, route)
         require_permission(latest, route.permission, self.clock())
         if latest.key_id != original.key_id:
             raise ApiError('E_AUTH_INVALID', status=401)
-        if route.operation == 'jobs.get':
+        if private:
             for permission in ('read.results', 'read.results.detail'):
                 require_permission(latest, permission, self.clock())
         if same_scope and (latest.kind, latest.collections, latest.pools) != (
@@ -2686,7 +2708,7 @@ class ApiV1:
         """One bounded conditional GET. Every snapshot owns a short read transaction."""
         deadline = time.monotonic() + min(call.query['wait_s'], self.config.request_timeout_s)
         stamp = getattr(self.service, 'progress_stamp', None)
-        private = route.operation == 'jobs.get'
+        private = bool(call.query.get('matches'))
 
         def snapshot():
             result = self.service.invoke(route.operation, call)
@@ -2705,7 +2727,7 @@ class ApiV1:
         def checked(response):
             # A read may outlive its grants. Discard these bytes if access
             # changed mid-read, including on an initial private ETag miss.
-            self._check_job_grants(request, route, call.principal)
+            self._check_job_grants(request, route, call.principal, private=private)
             return response
 
         # Sample before reading to avoid sleeping through a commit made
@@ -2732,7 +2754,7 @@ class ApiV1:
                     continue
                 previous = current
                 # Never reuse the first caller's collection or pool grants.
-                latest = self._check_job_grants(request, route, call.principal, same_scope=False)
+                latest = self._check_job_grants(request, route, call.principal, same_scope=False, private=private)
                 call = replace(call, principal=latest)
                 response, recheck = snapshot()
                 if response.status != 304:
@@ -2835,13 +2857,14 @@ class ApiV1:
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
-        if route.operation == 'jobs.get' and query.keys() & {'sort', 'max_latency_ms', 'min_valid_seconds'}:
+        if route.operation in ('jobs.get', 'jobs.progress'):
+            selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit')
             values = parse_qs(request.query, keep_blank_values=True)
-            for name in ('sort', 'max_latency_ms', 'min_valid_seconds', 'matches'):
+            for name in (*selection, 'matches'):
                 if len(values.get(name, ())) > 1:
                     raise field_error(name, 'supply at most once')
-            if not query.get('matches'):
-                raise field_error('matches', 'sort, max_latency_ms and min_valid_seconds require matches=true')
+            if query.keys() & set(selection) and not query.get('matches'):
+                raise field_error('matches', 'match filters require matches=true')
             if query.get('max_latency_ms') == 0:
                 raise field_error('max_latency_ms', 'must be positive')
         if route.operation == 'jobs.progress' or (route.operation == 'jobs.get' and 'wait_s' in query):
@@ -2971,7 +2994,7 @@ class ApiV1:
             return Response(200, bytes(data),
                             str(result.get('content_type') or 'application/octet-stream'),
                             tuple(headers))
-        if route.operation in ('collections.matches', 'jobs.get') and type(result) is MatchRead:
+        if route.operation in ('collections.matches', 'jobs.get', 'jobs.progress') and type(result) is MatchRead:
             headers.append(('ETag', result.tag))
             if result.not_modified:
                 headers.extend(self._cors_headers(request))
@@ -3036,7 +3059,8 @@ class ApiV1:
                                          'a long operation must return a job id'))
             headers.append(('Location', f'{API_PREFIX}/jobs/{body["job_id"]}'))
         payload = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
-        if route.operation == 'collections.matches' or (route.operation == 'jobs.get' and (query or {}).get('matches')):
+        if route.operation == 'collections.matches' or (
+                route.operation in ('jobs.get', 'jobs.progress') and (query or {}).get('matches')):
             # Only the private reader can prove that the time window is stable.
             headers.extend(self._cors_headers(request))
         elif route.method == 'GET':

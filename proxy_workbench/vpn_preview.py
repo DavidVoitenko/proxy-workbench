@@ -275,6 +275,12 @@ class Preview:
         # particular the same owner must be able to revoke a link meanwhile.
         batch = body['action'] == 'wait-profiles'
         fields = {'action', 'devices', 'timeout'} if batch else {'action', 'id', 'revision', 'after', 'timeout'}
+        dns = {}
+        if batch and 'dns_revision' in body:
+            fields.update(('dns_revision', 'dns_batch'))
+            if body['dns_revision'] is None:
+                raise personal.PersonalError('invalid_request')
+            dns = dict(dns_revision=body['dns_revision'], dns_batch=body.get('dns_batch'))
         if (set(body) != fields
                 or type(body['timeout']) is not int or not 0 <= body['timeout'] <= 10):
             raise personal.PersonalError('invalid_request')
@@ -286,7 +292,7 @@ class Preview:
             owner = self.subscriptions
             revision = self.delivery.state()['revision']
             if batch:
-                result = owner.wait_for_profiles(body['devices'], timeout=body['timeout'])
+                result = owner.wait_for_profiles(body['devices'], timeout=body['timeout'], **dns)
                 rows = result['devices']
             else:
                 result = owner.wait_for_profile(body['id'], revision=body['revision'],
@@ -445,12 +451,12 @@ class Preview:
     def _action(self, body):
         action = body.get('action')
         if action == 'subscription-dns-batch':
-            if set(body) != {'action', 'devices', 'approval', 'confirm', 'delivery_revision'}:
+            if set(body) - {'observe'} != {'action', 'devices', 'approval', 'confirm', 'delivery_revision'}:
                 raise VpnError('invalid_request')
             if not self.delivery.matches_revision(body['delivery_revision']):
                 raise VpnError('preview_expired')
             result = self.subscriptions.bind_regional_dns_batch(
-                body['devices'], body['approval'], confirm=body['confirm'])
+                body['devices'], body['approval'], confirm=body['confirm'], observe=body.get('observe', False))
             for key in result['ids']:
                 self.restore.forget_active(key)
             return result

@@ -53,6 +53,13 @@ def recheck_pending(conn):
     return conn.execute('SELECT 1 FROM scrapoxy_recheck LIMIT 1').fetchone() is not None
 
 
+def _require_recheck(conn):
+    # Replacing or forgetting the assignments removes their marker.
+    conn.execute('''CREATE TABLE IF NOT EXISTS scrapoxy_recheck(
+        line INTEGER PRIMARY KEY REFERENCES scrapoxy_clients(line) ON DELETE CASCADE)''')
+    conn.execute('INSERT OR IGNORE INTO scrapoxy_recheck SELECT line FROM scrapoxy_clients')
+
+
 def set_recheck(desk, pending):
     """Keep interrupted runs fail-closed across unlocks, without saving any credentials or proofs."""
     conn = current(desk)
@@ -62,15 +69,53 @@ def set_recheck(desk, pending):
         with conn:
             conn.execute('BEGIN IMMEDIATE')
             if pending:
-                # Replacing or forgetting the assignments removes their marker.
-                conn.execute('''CREATE TABLE IF NOT EXISTS scrapoxy_recheck(
-                    line INTEGER PRIMARY KEY REFERENCES scrapoxy_clients(line) ON DELETE CASCADE)''')
-                conn.execute('INSERT INTO scrapoxy_recheck SELECT line FROM scrapoxy_clients')
+                _require_recheck(conn)
             else:
                 conn.execute('DELETE FROM scrapoxy_recheck')
     except sqlite3.Error:
         raise personal.PersonalError('vault_write') from None
     desk._save_file()
+
+
+def record_rotations(conn, selected):
+    """In the password transaction, track only uninterrupted file-approved rotations."""
+    if (not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='scrapoxy_clients'").fetchone()
+            or not conn.execute('SELECT 1 FROM scrapoxy_clients').fetchone()):
+        return
+    conn.execute('''CREATE TABLE IF NOT EXISTS scrapoxy_rotations(
+        line INTEGER PRIMARY KEY REFERENCES scrapoxy_group(line) ON DELETE CASCADE,
+        revision INTEGER NOT NULL)''')
+    # The access ID identifies an immutable endpoint and login. A manual edit
+    # breaks the revision chain even if the next change comes from an export.
+    conn.executemany('''INSERT OR REPLACE INTO scrapoxy_rotations(line, revision)
+        SELECT g.line, ? + 1 FROM scrapoxy_group g LEFT JOIN scrapoxy_rotations r USING(line)
+        WHERE g.id=? AND coalesce(r.revision,g.revision)=?''',
+        ((r['revision'], r['id'], r['revision']) for r in selected))
+
+
+def recovery(desk, group, rows, previous, clients):
+    """Require the complete export. Reordering cannot change a local username."""
+    if (not clients or group.reopened or not desk.ticket or len(desk.scrapoxy_lines) != len(previous)
+            or len(group.matches) != len(previous)):
+        return
+    conn = current(desk)
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='scrapoxy_rotations'").fetchone():
+        return
+    changes = dict(conn.execute('SELECT line,revision FROM scrapoxy_rotations ORDER BY line'))
+    if (not changes or not changes.keys() <= previous.keys()
+            or any(type(r) is not int or r <= previous[n][1] for n, r in changes.items())):
+        return
+    by_id = {r['id']: (n, r) for n, r in zip(group.matches, rows, strict=True)}
+    for line, (key, revision) in previous.items():
+        if key not in by_id or by_id[key][1]['revision'] != changes.get(line, revision):
+            return
+    profiles = []
+    for p in clients['profiles']:
+        source, row = by_id[previous[p['line']][0]]
+        if not row['auth'] or row['country'] not in (None, p['country']):
+            return
+        profiles.append(dict(p, source=source))
+    return dict(port=clients['port'], profiles=profiles, rotated=list(changes))
 
 
 def remember_clients(desk, port, selected):
@@ -103,7 +148,26 @@ def write(desk, payload, batch=None):
         if (batch.storage != 'file' or group.reopened or not group.approval
                 or group.approval != payload['approval']):
             raise personal.PersonalError('scrapoxy_stale')
-        group.rows(desk, batch)
+        rows = group.rows(desk, batch)
+        if payload['action'] == 'restore-clients':
+            plan = recovery(desk, group, rows, previous, clients)
+            proof = payload['proof']
+            if (not plan or type(proof) is not str or not re.fullmatch('[a-f0-9]{64}', proof)
+                    or not hmac.compare_digest(proof, group._tag('restore', group.approval, slot, plan).hex())):
+                raise personal.PersonalError('scrapoxy_stale')
+            conn = current(desk)
+            try:
+                with conn:
+                    conn.execute('BEGIN IMMEDIATE')
+                    conn.executemany('UPDATE scrapoxy_group SET revision=? WHERE id=?',
+                                     ((r['revision'], r['id']) for r in rows))
+                    _require_recheck(conn)
+                    conn.execute('DELETE FROM scrapoxy_rotations')
+            except sqlite3.Error:
+                raise personal.PersonalError('vault_write') from None
+            desk._save_file()
+            desk._forget()
+            return dict(restored=True)
     elif not previous:
         raise personal.PersonalError('scrapoxy_empty')
     conn = current(desk)

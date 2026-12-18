@@ -398,6 +398,78 @@ use [har-compare](#record-one-private-har) with two diagnostic HARs.
 It treats a switch between CONNECT and GET as a removed and an added request.
 For two periods, [compare stability and speed offline](#compare-stability-and-speed-offline).
 
+## Keep a diagnostic journal in Desktop
+
+To collect separate checks in one file, follow the [private client setup](#record-and-compare-with-the-local-client).
+Before starting Desktop, enable both permissions in its shell.
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_HAR=1
+export PROXY_WORKBENCH_FETCH_HAR_MONITOR=1
+~~~
+
+In the client shell, start with the same page and group settings as
+Desktop. Run the following command once for each check you authorize.
+Read the response before deciding whether to make another request.
+
+~~~sh
+header="$HOME/wba-private/fetch.header"
+proxy-workbench owner-har --port 8765 --header-file "$header" \
+  --preset health --country DE --monitor --confirm-get
+~~~
+
+`--monitor` includes [diagnostics](#review-http-failures-offline). It
+adds one row to Desktop memory and prints the current `monitor_entries`
+count. An optional `--output single.har` saves just the new row separately.
+Exit 0 means success. Exit 1 includes recorded failures such as an
+interrupted response or a refused CONNECT. Honor the full `Retry-After`
+even if a file could not be saved. On exit 2, check the journal before
+sending anything else. The request may already have reached your service.
+
+Export the current series to a new private 0600 file. You can do this
+during a service pause or with the group stopped. Export leaves the
+journal intact. Check the saved file before clearing Desktop memory.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$header" --export-monitor --output morning.har
+proxy-workbench owner-har --review-failures morning.har
+~~~
+
+Once you have saved all the observations you want to keep, clear the
+journal to start a separate series. Coordinate with other authorized
+clients because they share this Desktop journal.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$header" --clear-monitor
+~~~
+
+After the last recorded second and any required wait, collect and export
+the next series as `evening.har`. [Compare the two files offline](#compare-stability-and-speed-offline).
+
+~~~sh
+proxy-workbench owner-har --series-before morning.har --series-after evening.har
+~~~
+
+- Only explicit journal requests contribute. Ordinary GETs, standalone
+  `--diagnostics`, browser traffic, TLS handshake failures and local
+  refusals stay out. No background requests run. The journal keeps the
+  same redacted HAR fields as a single diagnostic, including the
+  observation second, opaque scope tag and any normalized wait. It
+  stores no addresses, bodies, cookies, credentials or signatures.
+- Each journal holds up to 100 observations for one page, group, country
+  selection, signer and preset. A full journal or a scope mismatch blocks
+  a new addition before the GET. Empty exports are refused. Clearing or
+  restarting Desktop drops all rows. Neither changes a service pause.
+  To disable the feature, unset `PROXY_WORKBENCH_FETCH_HAR_MONITOR`
+  and restart Desktop.
+- Scripts use the same authenticated `POST /api/fetch`. For one check
+  add `"har_monitor":"append"` to a diagnostic request with
+  `"record_har":true`, `"har_diagnostics":true` and a named preset. The
+  response contains `recording` and `monitor_entries`. For export or
+  clear send only `group`, `"record_har":true` and `"har_monitor":"export"`
+  or `"har_monitor":"clear"`. These operations return the HAR or the
+  `cleared` count without a GET.
+
 ## Look up the latest delivery in a private session
 
 Use a session to check which running group listener delivered your last
@@ -1003,6 +1075,7 @@ proxy-workbench owner-har --series-before morning.har --series-after evening.har
 
 To distinguish a refused CONNECT from a service response, supply two
 ordered lists of [diagnostic recordings](#review-http-failures-offline).
+Either list can be replaced by one [exported Desktop journal](#keep-a-diagnostic-journal-in-desktop).
 
 ~~~sh
 proxy-workbench owner-har --series-before a1.har a2.har --series-after b1.har b2.har b3.har

@@ -17,9 +17,11 @@ def _binding(scope, config, at, facts):
                                    config, float(at), facts])
 
 
-def _expected(config):
+def _expected(config, index=0):
     from . import branding
-    target = config['targets'][0]
+    if type(index) is not int or not 0 <= index < len(config['targets']):
+        raise ValueError
+    target = config['targets'][index]
     url = target['url']
     if (target.get('method') != 'GET' or target.get('headers') != {} or '***' in url
             or sum(t['url'] == url for t in config['targets']) != 1
@@ -28,15 +30,17 @@ def _expected(config):
     return [(p.kind, p.target) for p in diagnostics.CONTROL_CHECKS] + [('http', url)]
 
 
-def _facts(config, control):
-    """Only store the fixed device checks and first direct GET from CLI or Desktop."""
+def _facts(config, control, index=0):
+    """Store only the fixed device checks and one profile-bound direct GET."""
     from . import target_health as health
     health._check_control(control)
-    expected = _expected(config)
+    expected = _expected(config, index)
     if ([(p['kind'], p['target']) for p in control['probes']] != expected
             or control['limit'] != len(expected)):
         raise ValueError
     facts = dict(state=control['state'], code=control.get('code'), probes=[])
+    if index:  # Original snapshots implicitly cover target zero.
+        facts['target'] = index
     for probe in control['probes']:
         if probe.keys() - {'kind', 'target', 'ok', 'status', 'code', 'ms'}:
             raise ValueError
@@ -152,21 +156,27 @@ def _write_control(conn, scope, config, finished, facts):
                  (scope['job_id'], _CONTROL, finished, payload))
 
 
-def control_interval(conn, key, now):
-    """Bounds only. A window still requires at least one fully validated saved_control pair."""
+def control_interval(conn, scope, config, now):
+    """Identify the bound service even if no row is in time. Pair each row separately."""
     from . import target_health as health
     from .proxytool import TARGET_OUTAGE_WINDOW_S
 
     saved = conn.execute("""SELECT at, CAST(state_json AS BLOB) FROM checkpoint
-        WHERE job_id=? AND name=? AND length(CAST(state_json AS BLOB))<=1024""", (key, _CONTROL)).fetchone()
+        WHERE job_id=? AND name=? AND length(CAST(state_json AS BLOB))<=1024""",
+        (scope['job_id'], _CONTROL)).fetchone()
     if saved and health._timestamp(saved[0]) and saved[0] <= now:
         try:
-            started = health._decode(saved[1])['facts']['started']
-            if health._timestamp(started) and 0 <= saved[0] - started <= TARGET_OUTAGE_WINDOW_S:
-                return started, saved[0]
+            payload = health._decode(saved[1])
+            facts = payload['facts']
+            started = facts['started']
+            index = facts.get('target', 0)
+            if (health._timestamp(started) and 0 <= saved[0] - started <= TARGET_OUTAGE_WINDOW_S
+                    and type(index) is int and 0 <= index < len(config['targets'])
+                    and payload['binding'] == _binding(scope, config, saved[0], facts)):
+                return started, saved[0], index
         except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
             pass
-    return None, None
+    return None, None, 0
 
 
 def saved_control(scope, config, row, at, payload, now, measured_until=None):
@@ -187,16 +197,22 @@ def saved_control(scope, config, row, at, payload, now, measured_until=None):
                 or row.get('mode') != config.get('mode', 'services')
                 or saved['binding'] != _binding(scope, config, at, facts)):
             return {}
+        index = facts.get('target', 0)
         probes = [dict(p, kind=kind, target=target)
-                  for p, (kind, target) in zip(facts['probes'], _expected(config), strict=True)]
+                  for p, (kind, target) in zip(facts['probes'], _expected(config, index), strict=True)]
         control = dict(probes=probes, checked=len(probes), limit=len(probes),
                        state=facts['state'], code=facts['code'])
-        expected = dict(_facts(config, control), started=facts['started'])
-        if facts.get('live') is True:
+        expected = dict(_facts(config, control, index), started=facts['started'])
+        if facts.get('live') is True or index:
             if not health._timestamp(measured_until) or not row['checked_at'] <= measured_until <= facts['started']:
                 return {}
-            expected['live'] = True
         pair = dict(control=control, control_at=at)
+        if index:
+            if 'direct_body' in facts or 'live' in facts:
+                return {}
+            pair['target'] = index
+        elif facts.get('live') is True:
+            expected['live'] = True
         if 'direct_body' in facts:
             from . import target_health_direct
             if 'live' in facts:
@@ -315,7 +331,7 @@ def read(directory, job_id, position, *, recovery=False):
         return scope, profile, total, records
 
 
-def desktop_target(conn, key, position, now):
+def desktop_target(conn, key, position, now, index=0):
     """Select one recent measured failure. Never accept a destination from the UI."""
     from urllib.parse import urlsplit
     from . import browser_check, proxytool, target_health as health
@@ -330,23 +346,27 @@ def desktop_target(conn, key, position, now):
     scope, raw = _profile(conn, key)
     config = health._decode(raw)
     health._check_profile(config)
+    if type(index) is not int or not 0 <= index < len(config['targets']):
+        raise local_failures.LocalFailureError('control_target')
     selected, = _records(conn, scope, position)
     row, reports, _ = health._saved_observation(selected, scope, config, {}, now)
-    if (not row or row.get('network_id') != proxytool.snapshot_network(config)
+    if (not row or selected[4] != scope['access_revision']
+            or row.get('network_id') != proxytool.snapshot_network(config)
             or row.get('mode') != config.get('mode', 'services')
             or not health._timestamp(row.get('valid_until'))):
         raise local_failures.LocalFailureError('control_unavailable')
     finished, = conn.execute('SELECT finished_at FROM job WHERE id=?', (key,)).fetchone()
     until = min(row['valid_until'], row['checked_at'] + proxytool.TARGET_OUTAGE_WINDOW_S)
-    if not health._timestamp(finished) or not row['checked_at'] <= finished <= now < until:
+    if (not health._timestamp(finished) or not health._timestamp(selected[8])
+            or not row['checked_at'] <= selected[8] <= finished <= now < until):
         raise local_failures.LocalFailureError('control_expired')
-    if (not reports[0]['complete'] or not any(s['target'] == 0 and not s['ok']
-                                             and local_failures._eligible(s) for s in row['samples'])):
+    if (not reports[index]['complete'] or not any(s['target'] == index and not s['ok']
+                                                 and local_failures._eligible(s) for s in row['samples'])):
         raise local_failures.LocalFailureError('control_first')
     try:
-        # Match the CLI's unique first GET and allow only an unambiguous,
+        # Match the CLI's selected GET and allow only an unambiguous,
         # displayable HTTPS path without credentials or hidden parameters.
-        url = _expected(config)[-1][1]
+        url = _expected(config, index)[-1][1]
         parts = urlsplit(url)
         host = browser_check.normalize_domain(parts.hostname)
         normalized, (_, _, port) = browser_check.parse_target_url(url, host)
@@ -355,11 +375,11 @@ def desktop_target(conn, key, position, now):
                 or normalized.lower() != url.lower() or browser_check._safe_path(path) != path
                 or path == browser_check._HIDDEN_PATH
                 or any((other.hostname, other.path or '/') == (host, path)
-                       for other in (urlsplit(t['url']) for t in config['targets'][1:]))):
+                       for other in (urlsplit(t['url']) for i, t in enumerate(config['targets']) if i != index))):
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise local_failures.LocalFailureError('control_target') from None
-    binding = _sample_profile_digest([scope, position, finished, config, row])
+    binding = _sample_profile_digest([scope, position, index, finished, selected[3], selected[8], config, row])
     return scope, config, binding, until
 
 
@@ -416,7 +436,7 @@ async def _direct_status(url, address, limits, remaining, body):
     return status
 
 
-def run_desktop_control(config, remaining, verify, *, body=None):
+def run_desktop_control(config, remaining, verify, *, body=None, index=0):
     from dataclasses import replace
     from urllib.parse import urlsplit
     from .allowlist_from_usage_limits import _public_address
@@ -424,7 +444,8 @@ def run_desktop_control(config, remaining, verify, *, body=None):
     from .workload_proxy import FORBIDDEN_HOSTS
 
     limits = diagnostics.ControlLimits(max_redirects=0, request_profile=config['request_profile'])
-    host = urlsplit(config['targets'][0]['url']).hostname
+    target = config['targets'][index]
+    host = urlsplit(target['url']).hostname
     rows = _lookup(host, min(remaining(), limits.connect_timeout_s))
     if not rows:
         raise local_failures.LocalFailureError('control_dns')
@@ -460,7 +481,7 @@ def run_desktop_control(config, remaining, verify, *, body=None):
         status = _run(_direct_status(probe.target, address, limits, remaining, body))
         return diagnostics._control_http_status(status)
 
-    verdict = diagnostics.check_control(targets=config['targets'], limits=limits, checker=check)
+    verdict = diagnostics.check_control(targets=[target], limits=limits, checker=check)
     if refusal:
         raise refusal
     return verdict.to_dict()

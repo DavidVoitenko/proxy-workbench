@@ -60,13 +60,30 @@
   batchName.spellcheck = false;
   batchName.addEventListener('input', updateSelection);
   nameField.append(nameText, batchName);
+  const quoteField = node('label'), quoteText = node('span'), quote = node('input');
+  quote.id = 'ssh-batch-quote';
+  quote.type = 'file';
+  quote.accept = '.json,application/json';
+  quote.autocomplete = 'off';
+  quoteField.append(quoteText, quote);
+  const clearQuote = button(() => { quote.value = ''; quoteChanged(); });
+  const quoteHint = node('p', 'hint');
+  quoteHint.id = 'ssh-quote-hint';
+  quote.setAttribute('aria-describedby', quoteHint.id);
+  quote.addEventListener('change', quoteChanged);
+  function quoteChanged() {
+    dismiss();
+    if (batch?.code === 'incomplete_quote') batch = null;
+    note = '';
+    render();
+  }
   const progressHint = node('p', 'hint'), order = node('p', 'hint');
   progressHint.id = 'ssh-batch-hint';
   batchName.setAttribute('aria-describedby', progressHint.id);
   const batchReview = button(() => request('batch-preview')), batchStop = button(() => request('batch-stop'));
   batchReview.id = 'ssh-batch-review';
   batchStop.id = 'ssh-batch-stop';
-  batchControls.append(limit, modeField, nameField, batchReview, batchStop);
+  batchControls.append(limit, modeField, nameField, quoteField, clearQuote, batchReview, batchStop);
   const batchReport = node('div'), batchFacts = node('div');
   batchReport.id = 'ssh-batch-report';
   batchReport.setAttribute('role', 'status');
@@ -90,7 +107,7 @@
   actions.append(cancel, start);
   dialog.append(batchFacts, scope, approval, actions);
   panel.append(title, intro, savedHint, warning, option, batchHint, savedList, batchControls,
-    progressHint, order, batchReport, controls, status, verify, result, dialog);
+    quoteHint, progressHint, order, batchReport, controls, status, verify, result, dialog);
 
   let personal = false, saved = [], storageError = false, reload = false;
   function place() {
@@ -136,7 +153,8 @@
   });
   function matchesSelection(row) {
     const names = [...selected];
-    return row.deadline === Number(deadline.value) && row.profiles.length === names.length &&
+    return Boolean(row.monthly_cost) === Boolean(quote.files.length) &&
+      row.deadline === Number(deadline.value) && row.profiles.length === names.length &&
       row.profiles.every((r, i) => r.profile === names[i]) &&
       row.checkpoint === (mode.value === 'checkpoint' ? batchName.value : undefined) &&
       row.resume === (mode.value === 'resume' ? batchName.value : undefined);
@@ -156,7 +174,13 @@
     batchHint.hidden = !personal || lan() || saved.length < 2 || live;
     batchHint.textContent = label('batchHint');
     batchControls.hidden = lan() || (!live && (!personal || saved.length < 2));
-    limit.hidden = modeField.hidden = batchReview.hidden = live;
+    limit.hidden = modeField.hidden = batchReview.hidden = quoteField.hidden = live;
+    clearQuote.hidden = live || !quote.files.length;
+    quoteHint.hidden = batchControls.hidden || live;
+    quoteText.textContent = label('quoteFile');
+    quoteHint.textContent = label('quoteHint');
+    clearQuote.textContent = label('quoteClear');
+    quote.disabled = clearQuote.disabled = Boolean(busy || live || active);
     modeText.textContent = label('progressMode');
     modes[0].textContent = label('progressOff');
     modes[1].textContent = label('progressSave');
@@ -172,6 +196,10 @@
     batchReport.replaceChildren();
     batchReport.hidden = (!personal && !live) || lan() || !batch;
     if (batchReport.hidden) return;
+    if (batch.code === 'incomplete_quote') {
+      showQuote(batchReport, batch.monthly_cost);
+      return;
+    }
     const {state, results, total} = batch;
     const heading = node('p');
     const key = {running: 'batchRunning', stopping: 'batchStopping', refused: 'batchRefused', finished: 'batchFinished'};
@@ -200,6 +228,32 @@
       batchReport.append(line);
     }
   }
+  function showQuote(container, cost) {
+    const heading = node('p');
+    heading.textContent = label(cost.complete ? 'quoteTitle' : 'quoteIncomplete');
+    container.append(heading);
+    for (const item of cost.items) {
+      const title = node('strong'), detail = node('p', 'hint');
+      title.textContent = [item.provider, item.profiles.join(', '), item.count + ' × VPS',
+        item.monthly_total === null ? '—' : item.monthly_total + ' ' + item.currency].join(' · ');
+      if (item.missing.length) {
+        detail.textContent = label('quoteMissing', {fields: item.missing.join(', ')});
+      } else {
+        detail.textContent = [
+          label('quoteUnit', {...item.per_vps, currency: item.currency}),
+          item.monthly && label('quoteMonthly', item),
+          item.hourly && label('quoteHourly', item),
+          label('quoteUsage', item),
+          item.extra_per_gb && label('quoteOverage', item)
+        ].filter(Boolean).join(' · ');
+      }
+      container.append(title, detail);
+    }
+    const total = node('p');
+    total.textContent = label('quoteTotal', {count: cost.count, totals: Object.entries(cost.monthly_by_currency)
+      .map(([currency, amount]) => (amount ?? '—') + ' ' + currency).join(' · ')});
+    container.append(total);
+  }
   function renderReview() {
     const many = Boolean(review.profiles);
     heading.textContent = many ? label('batchHeading', {count: review.profiles.length}) : label('heading', review);
@@ -217,6 +271,7 @@
           row.allow, 'Ed25519 · ' + row.fingerprint].join('\n');
         batchFacts.append(name, detail);
       }
+      if (review.monthly_cost) showQuote(batchFacts, review.monthly_cost);
       const progress = review.resume || review.checkpoint;
       scope.textContent = [progress && label(review.resume ? 'progressResume' : 'progressSave'), progress,
         label(review.resume ? 'progressScope' : 'batchScope', {seconds: review.deadline})].filter(Boolean).join(' · ');
@@ -228,7 +283,8 @@
       });
       scope.textContent = [label('scope', review), review.check_https && label('checkOnOpen')].filter(Boolean).join(' ');
     }
-    consent.textContent = label(many ? 'batchApprove' : 'approve');
+    consent.textContent = label(many ? 'batchApprove' : 'approve') +
+      (review.monthly_cost ? ' ' + label('quoteApprove') : '');
     start.disabled = !check.checked || busy || lan();
     start.textContent = many ? label('batchStart') : [label('start'), review.saving && label('save')].filter(Boolean).join(' · ');
     cancel.textContent = uiLabel('hostVpn.cancel');
@@ -316,6 +372,20 @@
     }
     if (review) renderReview();
   }
+  async function readQuote(file) {
+    // Read again on approval. An unreadable selection must invalidate the
+    // pending handle, never fall back to a review without a quote.
+    if (!file.size || file.size > 65536) return '';
+    try {
+      const data = new Uint8Array(await file.arrayBuffer());
+      if (data.length !== file.size) return '';
+      let binary = '';
+      for (let offset = 0; offset < data.length; offset += 8192) {
+        binary += String.fromCharCode(...data.subarray(offset, offset + 8192));
+      }
+      return btoa(binary);
+    } catch { return ''; }
+  }
   async function request(action, profile) {
     if (busy) return;
     if (action === 'batch-poll') action = 'status';
@@ -349,6 +419,12 @@
     busy = true;
     render();
     try {
+      if (action === 'batch-preview' || action === 'batch-apply') {
+        batch = null;
+        const file = quote.files[0];
+        if (file) payload.quote_base64 = await readQuote(file);
+        if (generation !== epoch || reload || !personal || lan() || file !== quote.files[0]) return;
+      }
       const row = await api('/api/ssh-port', payload, {timeoutMs: 65000});
       if (generation !== epoch) return;
       if (row?.state === 'refused') {
@@ -361,7 +437,7 @@
       if (row.batch || ['status', 'saved', 'forget', 'batch-preview', 'save-preview', 'preview'].includes(action)) {
         batch = row.batch;
       }
-      if (action === 'batch-apply') selected.clear();
+      if (action === 'batch-apply') { selected.clear(); quote.value = ''; }
       if (row.saved) {
         saved = row.saved;
         for (const name of selected) if (!saved.some(r => r.profile === name && !r.changed)) selected.delete(name);
@@ -399,7 +475,8 @@
       dismiss();
       forget();
       if (action === 'saved') saved = [];
-      const progressError = {checkpoint_changed: 'progressChanged', checkpoint_complete: 'progressComplete',
+      const progressError = {invalid_quote: 'quoteInvalid', quote_profiles: 'quoteProfiles',
+        checkpoint_changed: 'progressChanged', checkpoint_complete: 'progressComplete',
         checkpoint_exists: 'progressExists', checkpoint_missing: 'progressMissing', checkpoint_busy: 'batchBusy',
         cleanup_unconfirmed: 'batchCleanup'}[error.code];
       if (progressError) note = 'sshPort.' + progressError;
@@ -443,7 +520,7 @@
     select.replaceChildren();
     saved = [];
     selected.clear();
-    mode.value = batchName.value = '';
+    mode.value = batchName.value = quote.value = '';
     batch = null;
     render();
   });

@@ -2994,6 +2994,9 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         """A single read transaction for a dashboard's explicit job selection."""
         apiv1.require_permission(call.principal, 'jobs.read', self.clock())
         ids = apiv1.progress_ids(call.query.get('ids'))
+        if call.query.get('matches'):
+            return api_job_reads.progress_matches(self, call, ids, _scope_values(call.principal, 'collections'),
+                                                  _scope_values(call.principal, 'pools'))
         return self._progress_read(call, lambda version: self._progress_snapshot(call, ids, version))
 
     def _progress_snapshot(self, call, ids, version):
@@ -3006,17 +3009,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                     ids, collection_ids=collections, pool_ids=pools)
 
         visible = self._progress_version.queues(version, ids, collections, pools, read)
-        totals = dict(total=0, finished=0, unfinished=0)
-        items = []
-        for job_id in ids:
-            row = visible.get(job_id)
-            if row is None:
-                items.append(dict(id=job_id, status=404, code='E_STATE_NOT_FOUND'))
-                continue
-            for name in totals:
-                totals[name] += row['progress'][name]
-            items.append(dict(row, status=200))
-        return dict(requested=len(ids), visible=len(visible), totals=totals, items=items)
+        return api_job_reads.progress_summary(ids, visible)
 
     def _op_jobs_list(self, call):
         limit = min(int(call.query.get('limit') or 50), 500)

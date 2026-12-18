@@ -211,8 +211,10 @@ A folder without a saved bookmark is ineligible.
 1. Close any interactive SSH port and disable Gateway LAN access. In
    **Sources → My proxies → My SSH servers**, tick the saved profiles.
    A changed profile needs a separate review and save before selection.
-2. Set **Total time limit** (1–180 seconds, default 60) and choose
-   **Review selected profiles**. This step is offline. Verify every login,
+2. Set **Total time limit** (1–180 seconds, default 60). To include
+   [monthly VPS costs](#estimate-monthly-vps-costs), select your local
+   JSON file under **Monthly VPS quote (optional)**. Choose **Review
+   selected profiles**. This step is offline. Verify every login,
    server, port, Ed25519 fingerprint, destination and lifetime. Cancel to
    change the selection or time limit.
 3. Tick the permission box and choose **Start HTTPS checks** within 60 seconds.
@@ -297,9 +299,9 @@ the profile in Desktop before reviewing again. Other valid rows in a refused bat
 
 ### Estimate monthly VPS costs
 
-Use your own current provider quote and expected monthly usage. The CLI
-reads a local file offline. It never looks up prices, provisions a VPS,
-requests billing credentials or changes your provider account. Estimates
+Use your own current provider quote and expected monthly usage. Desktop
+and the CLI read a local file offline. Neither looks up prices, provisions
+a VPS, requests billing credentials or changes your provider account. Estimates
 cover the quoted month of service. Checking a profile does not incur the
 displayed monthly charge by itself.
 
@@ -367,11 +369,27 @@ credentials and extra fields.
 
 #### Include costs in a saved-profile review
 
-Add `--quote` to both [batch commands](#from-the-command-line). In each
-item list the relevant saved names in `profiles`. Cover every selected
+In each item list the relevant saved names in `profiles`. Cover every selected
 name exactly once across all items, including earlier passes on resume.
 Several profiles may share a VPS. Enter the billed fleet size yourself
 in `count` and verify it against your inventory.
+
+**Desktop.** Select the JSON file in [My SSH servers](#from-desktop).
+Check each provider, profile group, server count, per-server charges,
+usage and totals by currency in the review. Tick the permission box
+to acknowledge the estimate and approve the listed HTTPS checks.
+**Start HTTPS checks** reads the selected file again and recalculates
+the estimate. An unreadable or changed file, even a whitespace edit,
+blocks that approval. For incomplete costs, fill in the listed fields.
+Select the corrected file again and start a fresh review.
+
+The browser sends the selected bytes to the local Desktop service without
+the file path. The file selection clears after a successful start or page
+reload. For a [resumed check](#save-and-resume-in-desktop), select the
+current quote again to include costs for the entire original group. To
+review without costs, choose **Remove quote** before a new review.
+
+**CLI.** Add `--quote` to both [batch commands](#from-the-command-line).
 
 ```sh
 proxy-workbench ssh-port check-saved files archive --quote quote.json
@@ -629,6 +647,11 @@ results, closed ports, supervisor cleanup and unchanged bookmarks.
 CLI and Desktop resume tests verify that only the earlier HTTP 403
 service receives a second request, including after a Desktop restart. Simulated interruptions and cleanup failures exercise
 the progress file and the fresh confirmation requirement.
+
+A separate Desktop test uses Chrome, synthetic saved profiles and simulated
+check results. It edits a selected quote after review, verifies that no
+check starts, then approves a two-currency estimate and resumes the single
+unfinished check. The saved profiles and progress contain no rates.
 
 A four-profile `--exact` run in a loopback-only Linux ARM64 guest used
 OpenSSH, temporary keys and four local HTTPS services. After 200 and 403,

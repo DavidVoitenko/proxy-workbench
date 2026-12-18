@@ -284,6 +284,11 @@ class DirectControl:
         base = {'job_id', 'item', 'action'}
         action = body.get('action')
         measure = action in ('preview_body', 'run_body')
+        service = body.get('service', 1)
+        if type(service) is not int or not 1 <= service <= 20:
+            raise LocalFailureError('invalid_request')
+        if not measure and 'service' in body:
+            base.add('service')
         preview = action in ('preview', 'preview_body') and set(body) == base
         fields = base | {'preview_token', 'owner', 'confirm'}
         if measure:
@@ -299,11 +304,15 @@ class DirectControl:
         if not self._lock.acquire(blocking=False):
             raise LocalFailureError('control_busy')
         try:
-            return self._action(app, key, item, body.get('preview_token'), measure, body.get('limit_bytes'))
+            result = self._action(app, key, item, body.get('preview_token'), measure, body.get('limit_bytes'),
+                                  service - 1)
+            if 'service' in body:
+                result['service'] = service
+            return result
         finally:
             self._lock.release()
 
-    def _action(self, app, key, item, token, measure, approved_limit):
+    def _action(self, app, key, item, token, measure, approved_limit, index):
         from . import target_health_direct, target_health_history as history
 
         pending, self._pending = self._pending, None
@@ -321,7 +330,7 @@ class DirectControl:
                     raise LocalFailureError('control_busy')
                 conn = app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
-                    selection = history.desktop_target(conn, key, item, time.time())
+                    selection = history.desktop_target(conn, key, item, time.time(), index)
                     if token is not None and selection[2] != expected:
                         raise LocalFailureError('control_changed')
                     return selection
@@ -341,7 +350,7 @@ class DirectControl:
                 raise LocalFailureError('control_expired')
             preview_token = secrets.token_hex(32)
             self._pending = preview_token, binding, limit, started, clock + seconds
-            result = dict(preview_token=preview_token, target=config['targets'][0]['url'],
+            result = dict(preview_token=preview_token, target=config['targets'][index]['url'],
                           revision=scope['profile_revision'], expires_ms=int(seconds * 1000))
             if measure:
                 result['limit_bytes'] = limit
@@ -356,16 +365,16 @@ class DirectControl:
                 raise LocalFailureError('control_expired')
             return left
 
-        control = history.run_desktop_control(config, remaining, read, body=counter)
+        control = history.run_desktop_control(config, remaining, read, body=counter, index=index)
         finished = time.time()
         remaining()
         try:
-            facts = dict(history._facts(config, control), started=started)
+            facts = dict(history._facts(config, control, index), started=started)
             if measure:
                 facts['direct_body'] = target_health_direct.validate(config, control['probes'][-1], counter)
             with app.collection_write() as conn, conn:
                 conn.execute('BEGIN IMMEDIATE')
-                if history.desktop_target(conn, key, item, finished)[2] != binding:
+                if history.desktop_target(conn, key, item, finished, index)[2] != binding:
                     raise LocalFailureError('control_changed')
                 history._write_control(conn, scope, config, finished, facts)
         except (OSError, RuntimeError, sqlite3.Error, ValueError, TypeError, KeyError, OverflowError):

@@ -75,12 +75,15 @@ def _parse_selection(raw, public):
 def update(args):
     """Fetch only for preview. Confirm the exact local pair or full set offline."""
     full = args.command == 'update-set'
+    with_filter = full and args.with_filter
     approval = args.apply_set if full else args.select_bundles
     recovery = args.recover_set if full else None
     if recovery is not None:
         _require(_digest(recovery), 'invalid_digest')
         _require(not args.mirror and not args.resume, 'recovery_offline_only')
     required = (*_KINDS, 'geoip') if full else _KINDS
+    if with_filter:
+        required += ('filter',)
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
     if args.resume:
         _require(args.preview, 'preview_required')
@@ -106,7 +109,8 @@ def update(args):
     dist._safe(cache.lstat(), directory=True)
     dist._safe(dist._local(root).lstat(), directory=True)
     verify = SimpleNamespace(command='update-set' if full else 'verify', directory=root,
-                             bundles=target.parent, pair=True, preview=args.preview, recover_set=recovery,
+                             with_filter=with_filter, bundles=target.parent, pair=True,
+                             preview=args.preview, recover_set=recovery,
                              select_bundles=None if full else approval, apply_set=approval if full else None,
                              data=target.parent if full else None, db=None, country=None, target=None, **pins)
     result = catalog._verify(root, public, verify)
@@ -134,10 +138,17 @@ def _checkpoint(path, public, checkpoint, digest, catalog_pin):
     _require(_sha(raw) == digest, 'set_history_mismatch')
     try:
         plan = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
-        _require(type(plan) is dict and _json(plan) == raw and plan.get('action') == 'update-set-v2'
+        _require(type(plan) is dict and _json(plan) == raw
+                 and plan.get('action') in ('update-set-v2', 'update-set-v3')
                  and plan.get('catalog') == catalog_pin and plan.get('publisher') == _sha(public)
                  and plan.get('workspace') == list(_stamp(path.parent, folder=True)), 'set_history_mismatch')
-        saved = _parse_selection(_json(plan.get('before')), public)
+        saved = plan.get('before')
+        if plan['action'] == 'update-set-v3':
+            active = plan.get('filter_before')
+            _require('before' in plan and 'filter_before' in plan and (active is None or _release(active)),
+                     'set_history_mismatch')
+        if saved is not None or plan['action'] == 'update-set-v2':
+            saved = _parse_selection(_json(saved), public)
     except VpnError:
         raise
     except (ValueError, RecursionError):
@@ -171,6 +182,7 @@ def update_set(args, public, doc, signature, raw, unchanged):
     target, history = country_db._paths(args.data)
     folder = history / f'v{args.version}'
     review = SimpleNamespace(**dict(vars(args), preview=True))
+    updating = args.version if args.with_filter else None
 
     def load(path, key):
         return _set_selection(path, key, folder, args)
@@ -179,20 +191,34 @@ def update_set(args, public, doc, signature, raw, unchanged):
         # Before reserving a newer floor, authenticate the restored status,
         # selection and history. install() already hashes the live database.
         unchanged()
-        highest = country_db._history_version(history)
+        if filters:
+            filters.load(selection, public)
+        highest = country_db._history_version(history, updating=updating)
         if highest and highest < args.version and _stamp(history / f'v{highest}' / 'set-restored'):
             from .asset_catalog_restore import country_revision
             country_revision(target, revalidate=True)
 
     with (nullcontext() if args.preview else dist._writer(cache)):
+        filters = None
+        if args.with_filter:
+            from .asset_catalog_filter import SetFilter
+            filters = SetFilter(args, public, doc, selection, folder)
+            load = filters.load
         geo = country_db.install(review, public, doc, signature, raw, check_install, allow_current=True)
-        if args.recover_set is not None:
+        if args.recover_set is not None and not filters:
             _require(geo['code'] == 'geoip_current' or geo.get('metadata_only'), 'set_recovery_unavailable')
         pair = select(review, public, doc, unchanged, load=load)
         pair_pin = pair.pop('select_sha256', None)
         geo_pin = geo.pop('install_sha256', None)
         report = dict(code='set_planned', applied=False, bundles=pair, geoip=geo)
-        if pair_pin is None and geo_pin is None:
+        if filters:
+            report['filter'] = filters.report
+            if filters.pending:
+                report['resume'] = True
+        if pair_pin is None and geo_pin is None and not (filters and filters.pending):
+            if filters:
+                from .asset_catalog_restore import check_active
+                check_active(selection.parent, public, filters.before)
             _require(args.preview, 'version_not_newer')
             return dict(report, code='set_current')
         before = load(selection, public)
@@ -200,10 +226,11 @@ def update_set(args, public, doc, signature, raw, unchanged):
             meta = country_db.geo.meta_path(target)
             geo['previous_status_sha256'] = _sha(_read_bounded(meta, 4096, 'invalid_geoip_metadata')
                                                  if _stamp(meta) else b'{}')
-        plan = _json(dict(action='update-set-v2', catalog=args.confirm_sha256, publisher=_sha(public),
+        plan = _json(dict(action='update-set-v3' if filters else 'update-set-v2',
+                          catalog=args.confirm_sha256, publisher=_sha(public),
                           workspace=_stamp(selection.parent, folder=True), recovery=args.recover_set,
                           selection=_stamp(selection), before=before, pair=pair, pair_pin=pair_pin,
-                          geoip=geo, geoip_pin=geo_pin))
+                          geoip=geo, geoip_pin=geo_pin, **(filters.fields if filters else {})))
         pin = _sha(plan)
         if args.recover_set is not None:
             report['recovered_from'] = args.recover_set
@@ -219,7 +246,7 @@ def update_set(args, public, doc, signature, raw, unchanged):
                 _require(current == geo, 'changed_file')
             else:
                 args.install_geoip = geo_pin
-                checkpoint = plan if before is not None and pair_pin is not None else None
+                checkpoint = plan if filters or before is not None and pair_pin is not None else None
                 geo = country_db.install(args, public, doc, signature, raw, check_install, writer=writer,
                                          set_plan=checkpoint)
                 geo.pop('install_sha256')
@@ -228,7 +255,12 @@ def update_set(args, public, doc, signature, raw, unchanged):
             def still_installed():
                 country_db._check(target, installed)
                 _require(_stamp(folder / 'applied') and not _stamp(folder / 'restored')
-                         and country_db._latest(history, public) == (args.version, doc), 'changed_file')
+                         and country_db._latest(history, public, updating=updating) == (args.version, doc),
+                         'changed_file')
+                if filters:
+                    filters.guard()
+                    _require(_read_bounded(country_db.geo.meta_path(target), 4096, 'geoip_changed')
+                             == _read_bounded(folder / 'set-status', 4096, 'geoip_changed'), 'geoip_changed')
                 unchanged()
 
             if pair_pin is not None:
@@ -237,7 +269,9 @@ def update_set(args, public, doc, signature, raw, unchanged):
                 pair.pop('select_sha256')
             else:
                 _require(select(review, public, doc, still_installed, load=load) == pair, 'changed_file')
-            if _stamp(folder / 'set-plan.json') and not _stamp(folder / 'set-applied'):
+            if filters:
+                filters.finish(pin, writer, still_installed)
+            elif _stamp(folder / 'set-plan.json') and not _stamp(folder / 'set-applied'):
                 files.publish_private_file(folder / 'set-applied', b'1')
         return dict(report, code='set_applied', applied=True, bundles=pair, geoip=geo, set_sha256=pin)
 
@@ -245,7 +279,8 @@ def update_set(args, public, doc, signature, raw, unchanged):
 def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
     cache, key, target = _locations(args.bundles)
     _, history = country_db._paths(target.parent)
-    country_db._history_version(history)
+    updating = args.version if getattr(args, 'with_filter', False) else None
+    highest = country_db._history_version(history, updating=updating)
     root = cache / f'v{args.version}'
     _require(dist._local(args.directory) == root and dist._local(args.public_key_file) == key,
              'bundle_location_mismatch')
@@ -264,7 +299,7 @@ def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
     candidate = dict(version=args.version, catalog_sha256=args.confirm_sha256)
 
     def recheck():
-        country_db._history_version(history)
+        country_db._history_version(history, updating=updating)
         _require((cache, key, target) == _locations(target.parent)
                  and _stamp(target.parent, folder=True) == identity and before == _stamp(target)
                  and state == load(target, public), 'changed_file')
@@ -277,6 +312,8 @@ def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
                     previous=state['previous'])
 
     restore = not pair and state is not None and candidate == state['previous']
+    if restore and highest and high == highest:
+        _require(not country_db._filter_plan(history / f'v{highest}'), 'restore_set_required')
     _require(restore or args.version > high, 'version_not_newer')
     after = dict(format=_FORMAT, publisher=_sha(public), highest=max(high, args.version),
                  active=candidate, previous=None if restore else active)

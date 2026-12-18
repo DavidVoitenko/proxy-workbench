@@ -247,23 +247,24 @@ class Panel:
                 self.status = dict(state='closed', ok=True)
                 return dict(self.status)
             gateway, generation = self._current(app)
-            fields = {'action', 'path', 'target', 'serve', 'seconds'}
+            fields = {'action', 'path', 'target'}
             add_conf = ()
             if 'add_conf' in body:
                 extra = body['add_conf']
-                if (action not in ('preview', 'resume', 'from_row') or type(extra) is not list
-                        or not 1 <= len(extra) < node_port.vpn_nodes.MAX_NODES):
+                if (action not in ('preview', 'resume', 'from_row', 'tun_preview', 'android_preview')
+                        or type(extra) is not list or not 1 <= len(extra) < node_port.vpn_nodes.MAX_NODES):
                     raise VpnError('invalid_request')
                 add_conf = tuple(extra)
                 fields.add('add_conf')
             tun = action == 'tun_preview'
             android = action == 'android_preview'
             subscription = action == 'subscription_preview'
-            if ((android and set(body) == {'action', 'path', 'target', 'rows', 'batch'})
-                    or (tun and set(body) == {'action', 'path', 'target', 'row', 'batch', 'route_ip', 'platform'})
-                    or (subscription and set(body) == fields | {'subscription_host', 'fetch_sha256'})
-                    or (action == 'preview' and set(body) == fields)
-                    or (action in ('resume', 'from_row') and set(body) == fields | {'batch'})):
+            check_fields = fields | {'serve', 'seconds'}
+            if ((android and set(body) == fields | {'rows', 'batch'})
+                    or (tun and set(body) == fields | {'row', 'batch', 'route_ip', 'platform'})
+                    or (subscription and set(body) == check_fields | {'subscription_host', 'fetch_sha256'})
+                    or (action == 'preview' and set(body) == check_fields)
+                    or (action in ('resume', 'from_row') and set(body) == check_fields | {'batch'})):
                 path, target = body['path'], body['target']
                 if android:
                     numbers = node_port.android_pool.numbers(body['rows'])

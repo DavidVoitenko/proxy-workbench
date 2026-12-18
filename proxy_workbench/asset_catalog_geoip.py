@@ -36,7 +36,20 @@ def _paths(data):
     return target, target.parent / '.signed-country'
 
 
-def _history_version(history, *, allow_pending=False):
+def _filter_plan(folder):
+    """The reservation and the original approval must survive together."""
+    marker, checkpoint = folder / 'set-filter', folder / 'set-plan.json'
+    issue = 'set_history_mismatch'
+    if not _stamp(marker):
+        if _stamp(checkpoint):
+            _require(b'"action":"update-set-v3"' not in _read_bounded(checkpoint, 8192, issue), issue)
+        return None
+    digest = _read_bounded(marker, 64, issue)
+    _require(_stamp(checkpoint) and _sha(_read_bounded(checkpoint, 8192, issue)).encode() == digest, issue)
+    return digest
+
+
+def _history_version(history, *, allow_pending=False, updating=None):
     """Use a separate installation floor even for a release supplied without fetch."""
     if not _stamp(history, folder=True):
         return 0
@@ -51,11 +64,18 @@ def _history_version(history, *, allow_pending=False):
     if highest and not allow_pending:
         folder = history / f'v{highest}'
         _require(not _stamp(folder / 'set-restore') or _stamp(folder / 'set-restored'), 'set_restore_pending')
+        digest = _filter_plan(folder)
+        if digest and not _stamp(folder / 'set-restored'):
+            if _stamp(folder / 'set-applied'):
+                _require(_read_bounded(folder / 'set-applied', 64, 'set_history_mismatch') == digest,
+                         'set_history_mismatch')
+            else:
+                _require(updating == highest, 'set_update_pending')
     return highest
 
 
-def _latest(history, public, *, allow_pending=False):
-    highest = _history_version(history, allow_pending=allow_pending)
+def _latest(history, public, *, allow_pending=False, updating=None):
+    highest = _history_version(history, allow_pending=allow_pending, updating=updating)
     if not highest:
         return 0, None
     doc = catalog._catalog(history / f'v{highest}', public, highest, current=False)
@@ -142,6 +162,8 @@ def _reserve(history, folder, doc, signature, before, previous, status, recheck,
     content = {'catalog.json': _json(doc), 'catalog.sig': signature, 'before.json': _json(before)}
     if set_plan is not None:
         content['set-plan.json'] = set_plan
+        if json.loads(set_plan)['action'] == 'update-set-v3':
+            content['set-filter'] = _sha(set_plan).encode()
     if previous is not None:
         content.update({'previous.gz': previous, 'previous.meta.json': status})
     with kit._staged_folder(folder, history.lstat(), 'changed_file') as (root, stage):
@@ -175,7 +197,8 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
     _require(not target.is_relative_to(root) and not root.is_relative_to(target.parent), 'unsafe_path')
     _require(public == pipx_mirror._key(target.parent, args.public_key_file), 'changed_file')
     state, previous, status = _snapshot(target)
-    highest, latest = _latest(history, public)
+    updating = args.version if getattr(args, 'with_filter', False) else None
+    highest, latest = _latest(history, public, updating=updating)
     folder = history / f'v{args.version}'
     before = dict(sha256=state['sha256'], meta_sha256=state['meta_sha256'])
     resume = highest == args.version
@@ -220,12 +243,12 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
 
     def check_previous():
         _check(target, state)
-        _require(_latest(history, public) == (highest, latest), 'changed_file')
+        _require(_latest(history, public, updating=updating) == (highest, latest), 'changed_file')
         unchanged()
 
     def check_reserved():
         _check(target, state)
-        _require(_latest(history, public) == (args.version, doc) and before == _receipt(folder)
+        _require(_latest(history, public, updating=updating) == (args.version, doc) and before == _receipt(folder)
                  and not _stamp(folder / 'applied'), 'changed_file')
         unchanged()
 
@@ -233,6 +256,13 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
         check_previous()
         if not resume:
             _reserve(history, folder, doc, signature, before, previous, status, check_previous, set_plan)
+        if updating:
+            # Make the reader gate durable before the first visible replacement,
+            # including on a retry after a failed directory flush.
+            for directory in (folder, history, target.parent):
+                with files._directory(directory) as fd:
+                    if fd is not None:
+                        os.fsync(fd)
         if not finish_status:
             _replace(writer, target, raw, state['database'], check_reserved)
         stamp = _stamp(target)
@@ -242,7 +272,7 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
 
         def check_live():
             _require(_stamp(target) == stamp and not _stamp(folder / 'restored')
-                     and _latest(history, public) == (args.version, doc)
+                     and _latest(history, public, updating=updating) == (args.version, doc)
                      and _receipt(folder) == (original if finish_status else before), 'changed_file')
 
         check_live()
@@ -269,6 +299,7 @@ def restore(args, *, guard=None, require_signed_live=False):
     _require(highest and highest == args.version, 'version_mismatch')
     digest = catalog._confirm(doc, args.confirm_sha256)
     folder = history / f'v{highest}'
+    _require(not _filter_plan(folder), 'restore_set_required')
     before = _receipt(folder)
     _require(before['sha256'], 'geoip_backup_unavailable')
     raw = _read_bounded(folder / 'previous.gz', geoip.MAX_DOWNLOAD_BYTES, 'geoip_backup_mismatch')

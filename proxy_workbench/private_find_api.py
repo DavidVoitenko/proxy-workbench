@@ -144,7 +144,8 @@ def submit(workbench, call, *, service=None):
     return receipt
 
 
-def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0):
+def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0,
+            match_limit=None):
     """The response is a current verdict, never a copy of a stale job result."""
     if (job.kind not in ('run', 'recheck') or not job.scope.filters.get('find_request')
             or job.scope.filters.get('no_sources') is not True):
@@ -154,7 +155,7 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
         robots = job.scope.filters.get('require_robots')
         result = private_find_advance.matches(service, store, job, poll=None if robots else poll,
                                               sort=sort, max_latency_ms=max_latency_ms,
-                                              min_valid_seconds=min_valid_seconds)
+                                              min_valid_seconds=min_valid_seconds, match_limit=match_limit)
         if robots:
             from . import mcp_robots
             wb = engine.Workbench(service.data, conn=store._conn)
@@ -169,12 +170,13 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
 class _MatchPoll:
     """Keep only an opaque validator, the selection digest and its time bounds."""
 
-    def __init__(self, service, call):
+    def __init__(self, service, call, *, batch=None):
+        self.batch = batch
         self.service = service
         self.call = call
         # Sample before opening the snapshot. A racing commit invalidates
         # this stamp even when the initial response still sees the old rows.
-        self.version = service._progress_version.sample(service.db_path)
+        self.version = batch[0] if batch is not None else service._progress_version.sample(service.db_path)
         self.stable = False
 
     def unchanged(self, wb, identity, policy, minimum, geo, denylist, min_valid_seconds, *, current=None):
@@ -203,6 +205,11 @@ class _MatchPoll:
         if previous is None:
             return False
         version, key, at, until = previous
+        if self.batch is not None:
+            # The shared tag contains only digests, in the requested order.
+            if not isinstance(key, tuple) or self.batch[1] >= len(key):
+                return False
+            key = key[self.batch[1]]
         if (version != self.version or key != self.key
                 or self.service._progress_version.sample(self.service.db_path) != version):
             return False
@@ -221,10 +228,13 @@ class _MatchPoll:
         # the first deadline in the actual answer, regardless of its order.
         selection = result['matches'] if nested else result
         until = min((item['valid_until'] for item in selection['items']), default=float('inf'))
+        return self.tagged(result, self.key, selection['as_of'], until)
+
+    def tagged(self, result, key, at, until):
         tag = 'W/"' + secrets.token_hex(16) + '"'
         with self.service._lock:
             tags = self.service._match_tags
-            tags[tag] = self.version, self.key, selection['as_of'], until
+            tags[tag] = self.version, key, at, until
             if len(tags) > 32:
                 tags.pop(next(iter(tags)))
         return apiv1.MatchRead(result, tag)

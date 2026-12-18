@@ -46,7 +46,7 @@ def _parser():
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
     add('--conf', required=True, action=once, help='Private .conf with up to eight encrypted nodes (links or Clash/Mihomo JSON or YAML proxies) or one approved HTTPS source URL')
     add('--add-conf', action='append', metavar='PATH',
-        help='Append a private local .conf for checks or --serve. Repeat for up to eight input rows total')
+        help='Append a private local .conf for checks, --serve or exports. Repeat for up to eight input rows total')
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
@@ -331,7 +331,7 @@ def _subscription(args, emit, cancelled):
              confirm=confirm, **details)
         return None
     args.series = series
-    return path, stamp, pin, pending, token, None, policy
+    return path, stamp, pin, pending, token, None, policy, nodes
 
 
 def _review(args):
@@ -419,7 +419,7 @@ def _review(args):
     token = _approval(args, raw, scope)
     if series:
         series.bind(token)
-    return path, stamp, core, selected, token, export, policy
+    return path, stamp, core, selected, token, export, policy, nodes
 
 
 @contextmanager
@@ -509,8 +509,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
     with platform:
         if getattr(args, 'add_conf', None):
             if (len(args.add_conf) >= vpn_nodes.MAX_NODES
-                    or any(getattr(args, name, None) is not None for name in
-                           ('fetch_sha256', 'subscription_host', 'android_pool', 'export_port', 'tun', 'output'))):
+                    or args.fetch_sha256 is not None or getattr(args, 'subscription_host', None) is not None):
                 raise VpnError('invalid_node_sources')
             if sys.platform == 'win32':
                 for value in args.add_conf:
@@ -547,7 +546,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
         review = _review(args)
     if review is None:
         return 0
-    path, stamp, pin, selected, token, export, policy = review
+    path, stamp, pin, selected, token, export, policy, nodes = review
     series = getattr(args, 'series', None)
     exporting_port = getattr(args, 'export_port', None) is not None
     android = getattr(args, 'android_pool', None)
@@ -673,19 +672,19 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     total = series.total if series and not args.serve else len(selected)
     success = (rows[-1]['result'] == 'passed' if ordered else
                len(rows) == total and all(row['result'] == 'passed' for row in rows))
-    if android is not None and success:
-        # Revalidate the exact source, order, platform and destination at
-        # handoff. No untested row or earlier partial result can be exported.
-        def recheck():
-            current()
-            if _review(args)[3] != selected:
-                raise VpnError('review_changed')
 
-        recheck()
-        raw, reviewed = _private(path)
-        if reviewed != stamp:
-            raise VpnError('profile_changed')
-        profile = android_pool.render(android, vpn_nodes.parse(raw))
+    def recheck():
+        # Bind the final handoff to every input file, the pinned core,
+        # destination, policy and ordered selection approved before probing.
+        current()
+        if _review(args)[3] != selected:
+            raise VpnError('review_changed')
+        current()
+
+    if android is not None and success:
+        current()
+        # Use the same combined row numbers as the successful checks.
+        profile = android_pool.render(android, nodes)
         if export is None:
             recheck()
             return profile
@@ -698,7 +697,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
         profile = vpn_nodes.client_profile(selected[0][1], args.target, args.port, args.client,
                                            secrets.token_urlsafe(32))
         filename = 'personal-node.json' if args.client == 'sing-box' else 'personal-node.yaml'
-        device_bundle._publish(*export, {filename: profile.to_bytes()}, current)
+        device_bundle._publish(*export, {filename: profile.to_bytes()}, recheck)
         emit(ok=True, state='exported', rows=rows, client=args.client, filename=filename,
              host=_LOCAL, port=args.port, username='workbench', system_routes_changed=False)
         return 0
@@ -707,12 +706,9 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
         profile = vpn_nodes.render(selected[0][1], args.target, None, None, address=args.route_ip,
                                    platform=args.platform)
         if export is None:
-            # Reopen the private source, policy and pinned core after the
-            # numeric check. Never include the profile in a progress event.
-            _review(args)
-            current()
+            recheck()
             return profile
-        device_bundle._publish(*export, {'personal-node.yaml':profile.to_bytes()}, current)
+        device_bundle._publish(*export, {'personal-node.yaml':profile.to_bytes()}, recheck)
         emit(ok=True, state='exported', rows=rows, platform=args.platform, system_routes_changed=False)
         return 0
     if secret and success:

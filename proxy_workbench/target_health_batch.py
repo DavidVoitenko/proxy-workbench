@@ -234,13 +234,16 @@ class _Window:
             host = health._comparison_host(normalize_custom(row['proxy']))
             if host is None:
                 raise ValueError
-            signals, paired = _signals(row, reports, pair, config['targets'])
+            # The legacy windows, device and transfer diagnoses describe the first service.
+            first_pair = {} if pair.get('target') else pair
+            signals, paired = _signals(row, reports, first_pair, config['targets'])
             if https is not None:
                 https.add(position, row, reports, pair, signals, record[8], started)
             for window in windows:
-                if not pair or now - at > TARGET_OUTAGE_WINDOW_S or not row_fresh(row, now):
+                if not first_pair or now - at > TARGET_OUTAGE_WINDOW_S or not row_fresh(row, now):
                     window.fresh = False
-                window.add(position, record, config, row, reports, pair, host, signals, paired)
+                window.add(position, record, config, row, reports, first_pair, host, signals,
+                           'missing' if pair.get('target') else paired)
         except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
             for window in windows:
                 window.fresh = False
@@ -418,7 +421,7 @@ class _Window:
             self.reasons.add('inconsistent_observations')
 
 
-def _job(conn, scope, config, now, *, https=None):
+def _job(conn, scope, config, now, *, compare_https=False):
     """Stream the entire queue. Keep recent details and totals over all windows."""
     health._check_profile(config)
     targets = config['targets']
@@ -428,7 +431,10 @@ def _job(conn, scope, config, now, *, https=None):
     diagnosis = target_health_diagnosis.Diagnosis()
     # Independently anchor one 60-second comparison at the saved control.
     # Include every row in that span, even an invalid, late or conflicting one.
-    started, anchor = history.control_interval(conn, scope['job_id'], now)
+    started, anchor, control_target = history.control_interval(conn, scope, config, now)
+    https = target_health_https.Comparison(config, now, control_target) if compare_https else None
+    if control_target:
+        anchor = None  # Only a direct check of the first service can anchor a legacy window.
     origin = window = observed = None
     before = after = 0
     last_before = first_after = None
@@ -519,14 +525,14 @@ def _job(conn, scope, config, now, *, https=None):
             evidence['observed'] = dict(start=observed.start, end=anchor, gaps=gaps, diagnosis=verdict,
                                         dns_only=observed.dns_only,
                                         direct=anchor if verdict.get('control_times') else None)
+    if https is not None:
+        report['https_comparison'], report['https_comparisons'] = https.result(report)
     return report, evidence
 
 
 def review(conn, scope, config, now, *, keys=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
-    https = target_health_https.Comparison(config, now)
-    report, selected = _job(conn, scope, config, now, https=https)
-    report['https_comparison'], report['https_comparisons'] = https.result(report)
+    report, selected = _job(conn, scope, config, now, compare_https=True)
     if not selected:
         report['service_review'] = dict(report['diagnosis'], windows=[])
         return report

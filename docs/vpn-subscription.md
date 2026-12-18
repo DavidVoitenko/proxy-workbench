@@ -146,6 +146,7 @@ excluded. For one link, keep using `subscription-dns` above.
 ```json
 {
   "action": "subscription-dns-batch",
+  "observe": true,
   "delivery_revision": null,
   "confirm": true,
   "approval": {
@@ -174,6 +175,50 @@ confirm that a client imported the profile. A newer release needs fresh
 measurement and approval. Previously bound links awaiting review return
 an empty `503` even with a matching ETag. Revoking one link returns an
 empty `404` on its next GET and leaves the other approvals intact.
+
+### Check delivery of the approved DNS revision
+
+With `"observe": true`, save the **`wait` object** in the approval response.
+Omitting the flag keeps the original response. The server takes the
+starting counters when it switches the selected profiles to the new
+revision. This includes a GET that starts before the approval response
+reaches you and excludes one already in progress at the switch.
+
+Refresh each local subscription. POST the saved object itself to
+`/api/personal/vpn-preview` with the same owner's `X-Workbench-Token`.
+Its shape is shown below. Keep the values from your response.
+
+```json
+{
+  "action": "wait-profiles",
+  "dns_revision": 8,
+  "dns_batch": "<batch proof from the approval response>",
+  "devices": [
+    {"id": "<Mihomo grant ID>", "revision": 2, "after": 4},
+    {"id": "<sing-box grant ID>", "revision": 1, "after": 0}
+  ],
+  "timeout": 3
+}
+```
+
+`dns_revision` names the signed release. Each device has its own profile
+`revision` and starting request counter `after`. The proof binds those
+values and the ordered list to this session. You can change `timeout`
+to 0–10 whole seconds for the group. Zero reads once. For `busy` or
+pending devices, repeat the saved request with the same counters.
+
+Check the returned `dns_revision` and compare `counts.full` with
+`counts.total`. When equal, every selected URL had a complete HTTP 200
+write of the approved profile. A 304 or broken write alone leaves
+`full` empty. A later 304 preserves a previous complete write. Check
+[per-device results](#watch-several-device-refreshes-together) to find
+missing writes. A replaced, expired or changed DNS publication makes
+the old observation `superseded`. Revoked and expired grants also lose
+their writes from the count. Repeat measurement and approval for a new
+release. Verify import in each app separately.
+
+Run `python -m unittest -v tests.test_dns230` for the offline owner API
+and loopback delivery checks.
 
 ### Repeat the two-client test
 
@@ -414,8 +459,10 @@ rechecks earlier results while other links are pending.
   revision. A subsequent 304 can leave that write visible. A 304 alone or
   an interrupted body cannot add to this count. Verify import on each device.
 
-Duplicate IDs and malformed fields invalidate the request. Unknown links,
-local HTTP subscriptions and pending invitations return `not_active`.
+Duplicate IDs and malformed fields invalidate the request. Unknown links
+and pending invitations return `not_active`. Local HTTP subscriptions
+require the [saved DNS batch request](#check-delivery-of-the-approved-dns-revision).
+They return `not_active` in an ordinary HTTPS batch.
 A future revision or counter on a live link returns `plan_changed`.
 Read status again after a session or network change. Retry a `busy`
 request with the same checkpoints. Monitoring consumes no downloads
