@@ -17,6 +17,7 @@ import warnings
 
 from cryptography.exceptions import InvalidTag
 
+from .paths import snapshot_time_ns
 from . import corporate_bundle, db, file_vault, gui, personal, workspace_records as records
 from .workspace_records import WorkspaceTransferError
 
@@ -60,7 +61,7 @@ def _real_directory(info: os.stat_result) -> bool:
 
 
 def _stat_stamp(info: os.stat_result) -> tuple:
-    return (info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    return (info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, snapshot_time_ns(info))
 
 
 def _local_path(value, *, missing_code: str = 'invalid_path') -> Path:
@@ -123,7 +124,7 @@ def _read_regular_file(path: Path, limit: int) -> tuple[bytes, os.stat_result]:
                 raise WorkspaceTransferError('too_large')
             after_fd = os.fstat(handle.fileno())
             after_path = path.lstat()
-            if (_stat_stamp(before) != _stat_stamp(after_fd)
+            if (after_fd.st_ctime_ns != opened.st_ctime_ns or _stat_stamp(before) != _stat_stamp(after_fd)
                     or _stat_stamp(before) != _stat_stamp(after_path)):
                 raise WorkspaceTransferError('source_changed')
             return data, before

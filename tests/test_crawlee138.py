@@ -130,7 +130,8 @@ class CrawleeMonitor(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'Node unavailable')
     def test_js_one_route_no_network_even_in_proxy_agent_check(self):
         node = shutil.which('node')
-        version = subprocess.check_output([node, '-p', 'process.versions.node'], text=True, env={})
+        env = {'SystemRoot': os.environ['SystemRoot']} if os.name == 'nt' else {}
+        version = subprocess.check_output([node, '-p', 'process.versions.node'], text=True, env=env)
         if tuple(map(int, version.strip().split('.')[:2])) < (24, 5):
             self.skipTest('Node 24.5+ required')
         script = r"""
@@ -214,5 +215,5 @@ await assert.rejects(monitor(input), /test stopped before connecting|Health chec
 assert.deepEqual(attempted, [['127.0.0.1', 19876]]);
 """
         result = subprocess.run([node, '--input-type=module', '-'], input=script, cwd=ROOT,
-                                env={'NO_PROXY': '*'}, text=True, capture_output=True, timeout=12)
+                                env=dict(env, NO_PROXY='*'), text=True, capture_output=True, timeout=12)
         self.assertEqual(result.returncode, 0, result.stderr)

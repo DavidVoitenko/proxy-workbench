@@ -23,6 +23,7 @@ class ProgressCost(unittest.TestCase):
         self.enterContext(closing(self.conn))
         self.store = jobs.JobStore(self.conn, clock=lambda: 12345.)
         self.service = api.WorkbenchService(home)
+        self.addCleanup(self.service._progress_version.close)
         other = apiv1.Principal('other', collections=('elsewhere',), permissions=ADMIN.permissions)
         self.api = apiv1.ApiV1(self.service, FakeKeys([ADMIN, other]))
         self.scope = jobs.Scope(db.PUBLIC_COLLECTION_ID, 'fixture', 1, filters={'check_as_collected': True})

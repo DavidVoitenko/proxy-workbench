@@ -20,6 +20,7 @@ class ProgressReadCost(unittest.TestCase):
         self.store = jobs.JobStore(self.conn, clock=lambda: 12345.)
         self.scope = jobs.Scope(db.PUBLIC_COLLECTION_ID, 'fixture', 1)
         self.service = api.WorkbenchService(home)
+        self.addCleanup(self.service._progress_version.close)
         self.api = apiv1.ApiV1(self.service, FakeKeys([ADMIN]))
         self.sql = []
         original = self.service.connection

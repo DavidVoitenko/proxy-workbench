@@ -1,5 +1,5 @@
 """One conservative, read-only recommendation over saved service comparisons."""
-from . import target_health as health, target_health_transfer as transfer
+from . import target_health as health, target_health_connectivity as connectivity, target_health_transfer as transfer
 from .proxytool import normalize_custom
 
 
@@ -182,7 +182,7 @@ def _selected(selected, window):
             details.update(event=window['event'], control_times=window['supporting_control_times'])
         review.add(None, window['finding'], window['reasons'][0], **details)
         return review.result()
-    if window['finding'] in ('target', 'gateway_response'):
+    if window['finding'] in ('target', 'gateway_response', 'path'):
         return dict(selected, control_times=window['control_times'])
     if window.get('event') == 'recovery':
         return dict(selected, event='recovery', reason='all_paths_recovered',
@@ -190,6 +190,10 @@ def _selected(selected, window):
     if window['finding'] == 'unknown' and (
             len(window['rows']) > 1 or 'unpaired_observations' in window['reasons']):
         reason = window['reasons'][0]
+        if reason == 'different_path' and 'failed_items' in window:
+            return dict(finding='unstable', reason=reason,
+                        summary='Different proxy paths failed across services in the same window.',
+                        recommendation='Compare the failed queue items in each job before changing any proxy.')
         if reason != 'insufficient_control_times':
             review = Diagnosis()
             review.add(None, 'unstable' if reason == 'inconsistent_observations' else 'unknown', reason)
@@ -206,15 +210,10 @@ def _read_range(jobs):
                 tolerance_bytes=min(1024, low // 100), attempts=sum(r['attempts'] for r in reads))
 
 
-def _same_paths(group):
-    paths = group[0].get('endpoints')
-    return bool(paths) and all(r.get('endpoints') == paths for r in group)
-
-
-def _path_gap(group, bounds):
+def _transfer_path_gap(group, bounds):
     # Queue positions can change between jobs. Compare private endpoint IDs
     # and require every peer to have read beyond the entire observed range.
-    if not _same_paths(group):
+    if not connectivity.same_paths(group):
         return 'paths_not_comparable'
     if 'cut_path' not in group[0]:
         return
@@ -274,7 +273,7 @@ def _transfer_window(window, group):
     elif any('cut_path' in r for r in group):
         if not all('cut_path' in r for r in group):
             return
-        gap = _path_gap(group, bounds)
+        gap = _transfer_path_gap(group, bounds)
         if gap:
             window.update(reasons=[gap], **bounds)
             return
@@ -301,12 +300,23 @@ def _sequence(windows, jobs, seconds):
             break
         first -= 1
     group = [jobs[i - 1] for w in windows[first:] for i in w['rows']]
+    times = len({r['direct'] for r in group})
+    if last['finding'] == 'path':
+        if len(group) < 2:
+            return
+        failures = len({r['failed_at'] for r in group})
+        finding = connectivity.path_gap(group)
+        if not finding:
+            finding = ('insufficient_control_times' if times < 2 else
+                       'insufficient_failure_times' if failures < 2 else 'repeated_path')
+        last['sequence'] = dict(finding=finding, jobs=len(group), control_times=times, failure_times=failures,
+                                start_offset_s=windows[first]['start_offset_s'])
+        return
     single_path = last['finding'] == 'path_interruption'
     if single_path and len(group) == 1:
         return
     bounds = _read_range(group)
-    times = len({r['direct'] for r in group})
-    gap = _path_gap(group, bounds)
+    gap = _transfer_path_gap(group, bounds)
     if times < 2:
         finding = 'insufficient_control_times'
     elif gap:
@@ -333,11 +343,14 @@ def _transition(previous, current, jobs):
         # Service responses confirmed directly and device controls do not
         # depend on which proxies happened to be present in a later queue.
         group = [jobs[i - 1] for i in previous['rows'] + current['rows']]
-        if not _same_paths(group) or series['finding'] == 'paths_not_comparable':
+        if not connectivity.same_paths(group) or series['finding'] == 'paths_not_comparable':
             current.update(event='unconfirmed', reasons=['paths_not_comparable'])
             return
+        if series['finding'] == 'different_path':
+            current.update(event='unconfirmed', reasons=['different_path'])
+            return
     if failure in ('interrupted_transfer', 'path_interruption'):
-        if series['finding'] in ('different_path', 'peer_progress_unconfirmed'):
+        if series['finding'] == 'peer_progress_unconfirmed':
             current.update(event='unconfirmed', reasons=[series['finding']])
             return
         shortest = min(jobs[i - 1]['shortest'] or 0 for i in current['rows'])
@@ -395,8 +408,6 @@ def _transfer_result(latest):
 
 def service_review(records, seconds, stopped):
     """Use one independent control per whole queue. Keep source times relative."""
-    from . import target_health_connectivity
-
     # A status-only control can time an interrupted read, but cannot vote
     # for a service outage. Include its full span in this comparison only.
     jobs = []
@@ -407,7 +418,7 @@ def service_review(records, seconds, stopped):
             stopped = 'later_observation'
             continue
         jobs.append(dict(record, direct=record.get('control_at')))
-    timeline = target_health_connectivity.from_jobs(jobs, seconds)
+    timeline = connectivity.from_jobs(jobs, seconds)
     origin = min(r['start'] for r in jobs)
     windows = []
     for base in timeline['windows']:
@@ -424,7 +435,7 @@ def service_review(records, seconds, stopped):
         if windows:
             _transition(windows[-1], window, jobs)
         windows.append(window)
-        if window['finding'] in ('interrupted_transfer', 'path_interruption'):
+        if window['finding'] in ('interrupted_transfer', 'path_interruption', 'path'):
             _sequence(windows, jobs, seconds)
 
     latest = windows[-1]
@@ -436,6 +447,16 @@ def service_review(records, seconds, stopped):
     result = dict(result, latest_window_fresh=latest['latest_window_fresh'])
     if latest['finding'] in ('interrupted_transfer', 'client_limit', 'path_interruption'):
         result = _transfer_result(latest)
+    elif latest['finding'] == 'path' and 'sequence' in latest:
+        series = latest['sequence']
+        message = {
+            'repeated_path': f"The same proxy path failed across {series['jobs']} checks.",
+            'different_path': 'The failing proxy path changed between checks.',
+            'paths_not_comparable': 'The proxy lists could not be matched across checks.',
+            'insufficient_control_times': 'The checks share one direct control time. A repeat is unconfirmed.',
+            'insufficient_failure_times': 'The failed measurements share one time. A repeat is unconfirmed.',
+        }[series['finding']]
+        result.update(sequence=series, summary=result['summary'] + ' ' + message)
     elif latest.get('transfer_unconfirmed'):
         reason = latest['reasons'][0]
         message = {
@@ -447,7 +468,7 @@ def service_review(records, seconds, stopped):
         }[reason]
         result.update(finding='unknown', reason=reason, summary='Service 1 reads were interrupted. ' + message,
                       recommendation='Compare the saved checks and service logs. The cause remains unknown.')
-    elif latest['finding'] == 'unknown' and latest['reasons'] == ['different_path']:
+    elif latest['finding'] == 'unknown' and latest['reasons'] == ['different_path'] and 'failed_items' not in latest:
         result.update(finding='unstable', reason='different_path',
                       summary='Different proxy paths had interrupted reads in the same window.',
                       recommendation='Compare the individual paths and service logs.')

@@ -158,6 +158,20 @@ def from_history(config, history, comparisons, seconds):
     return timeline(windows, blockers, [e.get('control_at') for e in history], seconds)
 
 
+def same_paths(group):
+    paths = group[0].get('endpoints')
+    return bool(paths) and all(r.get('endpoints') == paths for r in group)
+
+
+def path_gap(group):
+    """Positions identify rows within a queue only, never paths across queues."""
+    failed = {r.get('failed_endpoint') for r in group}
+    if len(failed) > 1 and None not in failed:
+        return 'different_path'
+    if None in failed or not same_paths(group):
+        return 'paths_not_comparable'
+
+
 def from_jobs(records, seconds):
     """One vote per whole job. Preserve gaps and overlap with other jobs' controls."""
     intervals = []
@@ -206,6 +220,12 @@ def from_jobs(records, seconds):
     result = timeline(windows, [None] * len(records), controls, seconds, whole_jobs=True)
     result['jobs'] = len(records)
     for window in result['windows']:
+        if window['finding'] == 'path':
+            group = [records[i - 1] for i in window['rows']]
+            window['failed_items'] = [dict(job=i, item=r['diagnosis']['failed_item'])
+                                      for i, r in zip(window['rows'], group)]
+            if len(group) > 1 and (gap := path_gap(group)):
+                window.update(finding='unknown', reasons=[gap])
         if window['finding'] == 'target':
             # Equal status codes alone cannot merge errors from different
             # services or transfer a direct confirmation to an untested URL.

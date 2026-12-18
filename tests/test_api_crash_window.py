@@ -84,6 +84,7 @@ class CrashWindow(unittest.TestCase):
         store_profile(self.conn, 'fixture', config)
         self.conn.commit()
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.group = group
 
     def submit(self, cap=3):
@@ -103,6 +104,7 @@ class CrashWindow(unittest.TestCase):
 
     def resume(self):
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.post(self.path + '/resume')
         report, calls = worker(self.home, self.job)
         detail = get(self.api, self.path, key=ADMIN.key_id, query='progress=true').json()

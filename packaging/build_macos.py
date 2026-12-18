@@ -23,6 +23,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -88,6 +89,40 @@ def build_tray_helper(root):
     both steps agree on the same binary.
     """
     return tray_helper.build(Path(root) / 'build' / 'tray')
+
+
+def _cryptography_imports():
+    from cryptography.hazmat.bindings import _rust
+    from PyInstaller.depend import bindepend
+    return bindepend.get_imports(_rust.__file__)
+
+
+def cryptography_binaries():
+    """Keep the OpenSSL 3 pair used to build a dynamic cryptography extension.
+
+    On Intel, pip builds cryptography against Homebrew while python.org's
+    _ssl and _hashlib use older dylibs with identical names. PyInstaller
+    keeps the first dependency per destination, which can even mix the two
+    installations. Explicit binaries take precedence over those discoveries.
+    A statically linked wheel needs no override.
+    """
+    names = ('libssl.3.dylib', 'libcrypto.3.dylib')
+    directories = set()
+    for name, source in _cryptography_imports():
+        if Path(name).name in names:
+            if not source:
+                raise SystemExit(f'Cannot resolve cryptography dependency: {name}')
+            directories.add(Path(source).resolve().parent)
+    if not directories:
+        return
+    if len(directories) != 1:
+        raise SystemExit('cryptography links to multiple OpenSSL 3 installations.')
+    folder = directories.pop()
+    for name in names:
+        library = folder / name
+        if not library.is_file():
+            raise SystemExit(f'The OpenSSL 3 pair used by cryptography is incomplete: {library}')
+        yield str(library), '.'
 
 
 def build_app(root, dist, *, arch, pyinstaller=None, identity=None):
@@ -288,6 +323,18 @@ def verify_local_explanation(bundle):
         raise BuildError('The packaged local explanation helper returned an invalid status.')
 
 
+def _launch_error(path):
+    """Expose the native failure without copying arbitrary stderr into CI."""
+    with path.open('rb') as stream:
+        stream.seek(max(0, stream.seek(0, os.SEEK_END) - 8192))
+        tail = stream.read(8192).decode('utf-8', errors='replace')
+    symbol = re.search(r'Symbol not found: ([_A-Za-z0-9]{1,128})', tail)
+    if symbol:
+        return f' (missing symbol {symbol[1]})'
+    errors = re.findall(r'^(\w{1,64}Error):', tail, re.MULTILINE)
+    return f' ({errors[-1]})' if errors else ''
+
+
 def verify_launch(bundle, *, timeout=120, want_tray=True):
     """Start the built app and confirm what a user would see.
 
@@ -310,7 +357,9 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
     if not want_tray:
         command.append('--no-tray')
     # Leave the environment otherwise alone: a real launch is what is verified.
-    process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    stderr = home / 'launch.stderr'
+    with stderr.open('wb') as stream:
+        process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=stream)
     data = home / 'Library' / 'Application Support' / 'proxy-workbench'
     logs = home / 'Library' / 'Logs' / 'proxy-workbench'
     try:
@@ -319,7 +368,7 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
             address = f'http://127.0.0.1:{port}/'
             services = verify_service_catalog(address, page)
         except CheckError as exc:
-            raise BuildError(str(exc)) from exc
+            raise BuildError(str(exc) + _launch_error(stderr)) from exc
         tray = None
         if want_tray:
             tray = _wait_for_tray(logs / 'tray.log', process, TRAY_READY_TIMEOUT_S)

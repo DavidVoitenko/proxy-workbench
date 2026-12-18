@@ -13,6 +13,7 @@ import threading
 import time
 import weakref
 
+from .paths import snapshot_time_ns
 from . import domain_blocklist, route_policy
 
 
@@ -134,7 +135,7 @@ def _stat_stamp(info):
         raise _Unavailable('invalid_file', cacheable=False)
     if info.st_size > MAX_BYTES:
         raise _Unavailable('file_too_large', cacheable=False)
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
 
 def _lstat_stamp(path):

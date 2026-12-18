@@ -57,6 +57,8 @@ def check_storage(directory):
 
 
 def _code(exc):
+    if isinstance(exc, sp.RecoveryReadError):
+        return exc.reason
     if isinstance(exc, sp.ProxyError) and str(exc) in (
             'gateway_unavailable', 'gateway_changed', 'settings_changed', 'scope_changed',
             'unsupported_settings', 'read_failed', 'write_failed', 'restore_unverified',

@@ -17,11 +17,15 @@
   anchor.after(root);
   let epoch = 0;
 
-  function quarantine(row) {
+  function quarantine(row, evidence) {
     const q = row.quarantine;
     const box = node('fieldset', '', node('legend', '', text('quarantine', row)),
       node('p', '', text('lastMismatch', {mismatched_attempts:q.mismatched_attempts,
         reasons:q.last_reasons.map(code => text(code)).join(' ')})));
+    if (evidence?.next_step) {
+      const step = {wait:'waiting', repeat_page_and_file:'rowRepeat', investigate_mismatch:'investigation'};
+      box.append(hint(text(step[evidence.next_step.before]) + ' → ' + text(step[q.next_step])));
+    }
     if (q.next_step === 'wait') {
       const seconds = q.remaining_seconds;
       const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -29,7 +33,9 @@
       const deadline = new Date(q.until * 1000).toISOString().slice(0, 19).replace('T', ' ');
       box.append(node('strong', '', text('wait', {time, deadline})));
     } else {
-      box.append(node('p', '', text('rechecks', q)),
+      const matches = evidence?.recheck_matches_24h;
+      box.append(node('p', '', text('rechecks', matches ?
+        {...q, recheck_matches_24h:matches.before + ' → ' + matches.after} : q)),
         node('strong', '', q.next_step === 'investigate_mismatch' ? text('investigate') :
           text('repeat', {minutes:q.max_age_seconds_exclusive / 60})));
     }
@@ -46,6 +52,8 @@
     if (report.comparison) {
       const previous = report.comparison;
       box.append(node('strong', '', text(previous.expired ? 'reviewExpired' : 'reproduced', previous)));
+      if (previous.expiry_reasons.includes('review_age')) box.append(hint(text('reviewLimit')));
+      if (previous.expiry_reasons.includes('screening_expired')) box.append(hint(text('screeningExpired')));
       if (previous.changed_exits.length) {
         box.append(hint(text('changedRows', {rows:numbers(previous.changed_exits)})));
       }
@@ -95,16 +103,33 @@
     }
     function render() {
       const row = exits[choose.selectedIndex];
-      detail.replaceChildren(hint(text('counts', row)),
-        hint(text(row.latest_age_seconds === null ? 'missing' : 'latest', row)));
+      const change = report.comparison?.changes.find(item => item.number === row.number);
+      const evidence = change?.evidence;
+      detail.replaceChildren();
+      if (change) detail.append(node('strong', '', text('savedToCurrent')));
+      if (evidence?.checks_24h) {
+        const old = {...row, checks_24h:evidence.checks_24h.before,
+          matches_24h:evidence.matches_24h?.before ?? row.matches_24h};
+        detail.append(hint(text('counts', old) + ' → ' + text('counts', row)));
+      } else {
+        detail.append(hint(text('counts', row)));
+      }
+      detail.append(hint(text(row.latest_age_seconds === null ? 'missing' : 'latest', row)));
       if (row.history_excluded) detail.append(node('strong', '', text('historyExcluded')));
-      if (row.quarantine) detail.append(quarantine(row));
+      if (row.quarantine) detail.append(quarantine(row, evidence));
       for (const name of classes) {
         const entry = row.classes[name];
+        const delta = change?.classes[name];
         const more = entry.route_reasons.filter(code => !entry.reasons.includes(code));
-        const group = node('section', '', node('h4', '', text(name) + ' · ' + text(entry.next_check)));
+        const status = delta && delta.before !== delta.after ?
+          text(delta.before) + ' → ' + text(delta.after) : text(entry.next_check);
+        const group = node('section', '', node('h4', '', text(name) + ' · ' + status));
         if (entry.reasons.length) group.append(node('ul', '',
-          ...entry.reasons.map(code => node('li', '', text(code)))));
+          ...entry.reasons.map(code => node('li', '', delta?.added_reasons.includes(code) ?
+            text('newReason') + ' · ' + text(code) : text(code)))));
+        if (delta?.removed_reasons.length) {
+          group.append(hint(text('previousReasons') + ' · ' + delta.removed_reasons.map(code => text(code)).join(' ')));
+        }
         if (more.length) group.append(hint(text('restrictions') + ' ' + more.map(code => text(code)).join(' ')));
         detail.append(group);
       }

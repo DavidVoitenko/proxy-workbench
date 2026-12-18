@@ -9,6 +9,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from types import SimpleNamespace
@@ -161,7 +162,16 @@ class PoolNotifyTests(base.PoolAlertsTests):
         self.enterContext(patch.object(native.i18n, 'LANG', 'en'))
 
     def titles(self):
-        return [argv[-2] for argv, _ in self.shown.calls]
+        titles = []
+        for argv, _ in self.shown.calls:
+            if argv[-2] == '-EncodedCommand':
+                script = base64.b64decode(argv[-1], validate=True).decode('utf-16-le')
+                title = re.search(r"^\$t = .*FromBase64String\('([^']+)'\)", script, re.M)
+                self.assertIsNotNone(title)
+                titles.append(base64.b64decode(title[1], validate=True).decode('utf-8'))
+            else:
+                titles.append(argv[-2])
+        return titles
 
     def test_threshold_crossing_recovery_and_dedup(self):
         self.publish(10, 10, 600)

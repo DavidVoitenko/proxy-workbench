@@ -68,6 +68,20 @@ class _ThresholdMask:
         self.ordered = ordered
         self.recent = []
 
+    @classmethod
+    def latency_page(cls, view, rows, column, bound):
+        """One unordered latency column per window, independent of caller scope.
+
+        A new country union can replace the column even within a window.
+        Compare by identity so equal-sized partitions never share positions.
+        """
+        with view._rank_lock:
+            cached = view._latency_masks
+            if cached is None or cached[0] is not column:
+                cached = view._latency_masks = column, cls()
+            mask = cached[1].match(column, bound)
+        return _MaskedRows(rows, mask, None)
+
     def match(self, column, bound):
         if self.ordered:
             return (1 << bisect_right(column, bound)) - 1
@@ -138,6 +152,13 @@ class _MaskedRows(Sequence):
 
     def __len__(self):
         return self.mask.bit_count()
+
+    def __iter__(self):
+        # A full pass (e.g. stable_only) must not seek afresh for every
+        # position. compress stops at the last set bit. Only zero must be
+        # translated, as the byte for '1' is already truthy.
+        digits = format(self.mask, 'b')[::-1].encode('ascii')
+        return compress(self.rows, digits.replace(b'0', b'\0'))
 
     def __getitem__(self, index):
         if not isinstance(index, slice):

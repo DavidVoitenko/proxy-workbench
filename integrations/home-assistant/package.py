@@ -23,7 +23,8 @@ def package(events):
             source = HERE / 'config-events.yaml.example' if events and name == 'config.yaml' else app / name
             if source.is_symlink() or not source.is_file():
                 raise ValueError(f'Expected a regular release file: {source}')
-            data = source.read_bytes()
+            # All release files are text. Keep the ZIP stable across Git checkouts.
+            data = source.read_bytes().replace(b'\r\n', b'\n')
             if name == 'config.yaml':
                 manifest = data.decode('utf-8')
                 version, = re.findall(r'^version: "([0-9]+\.[0-9]+\.[0-9]+)"$', manifest, re.M)

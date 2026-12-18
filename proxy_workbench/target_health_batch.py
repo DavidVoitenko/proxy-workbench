@@ -279,6 +279,7 @@ class _Window:
         self.reasons = set()
         self.failed_item = None
         self.failed_host = None
+        self.failed_endpoint = self.failed_at = None
 
     def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None, https=None,
                 started=None, follow_up=None, repeated=False):
@@ -382,12 +383,19 @@ class _Window:
             if self.failed_item is not None or host in self.hosts:
                 self.reasons.add('multiple_or_inconsistent_paths')
             self.failed_item, self.failed_host = position, host
+            self.failed_endpoint, self.failed_at = record[0], row['checked_at']
         elif host == self.failed_host:
             self.reasons.add('multiple_or_inconsistent_paths')
         if len(self.hosts) < _MAX_HOSTS:
             self.hosts.add(host)
         elif host not in self.hosts:
             self.capped = True
+
+    def path_evidence(self, evidence):
+        """Keep the original path and measurement time private to the history comparison."""
+        evidence['endpoints'] = self.endpoints.keys() if len(self.endpoints) == self.rows else None
+        if evidence['diagnosis']['finding'] == 'path':
+            evidence.update(failed_endpoint=self.failed_endpoint, failed_at=self.failed_at)
 
     def transfer_evidence(self, evidence, summary):
         """Keep whole-queue comparisons separate from connectivity verdicts."""
@@ -575,6 +583,7 @@ def _job(conn, scope, config, now, *, follow_up=None):
         summary = windows[-1]
         if window.rows == total:
             window.transfer_evidence(evidence, summary)
+            window.path_evidence(evidence)
         # Keep the paired device checks visible even when only TCP failed,
         # or when the direct status disagreed with a partial HTTP 200.
         # A single interrupted path and its peers use different pair labels
@@ -584,8 +593,7 @@ def _job(conn, scope, config, now, *, follow_up=None):
         if direct or (window.rows == total and window.direct_at and not window.dns_only and (
                 transfer_pair or any(window.pairs[k] == total for k in
                                      ('device_network', 'http_200', 'http_429', 'http_502', 'http_503', 'http_504')))):
-            evidence.update(control=window.control, control_at=window.direct_at, shortest=window.shortest,
-                            endpoints=window.endpoints.keys() if len(window.endpoints) == total else None)
+            evidence.update(control=window.control, control_at=window.direct_at, shortest=window.shortest)
         if (window.families and window.rows == total == len(window.hosts)
                 and len(hosts) == len(targets) >= 2 and None not in hosts
                 and config['attempts'] >= 2 and window.direct_at):
@@ -607,6 +615,7 @@ def _job(conn, scope, config, now, *, follow_up=None):
             evidence['observed'] = dict(start=observed.start, end=anchor, gaps=gaps, diagnosis=verdict,
                                         dns_only=observed.dns_only,
                                         direct=anchor if verdict.get('control_times') else None)
+            observed.path_evidence(evidence['observed'])
     report['https_comparison'], services = https.result(report)
     report['https_comparisons'] = services
     if evidence:

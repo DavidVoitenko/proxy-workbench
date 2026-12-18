@@ -14,6 +14,7 @@ import sqlite3
 import stat
 import time
 
+from .paths import snapshot_time_ns
 from . import network_facts, reputation
 
 
@@ -77,7 +78,7 @@ def _lstat_stamp(path):
         return None, 'corrupt', 'invalid_file'
     if info.st_size > MAX_BYTES:
         return None, 'corrupt', 'file_limit'
-    stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info))
     return stamp, 'ok', None
 
 
@@ -111,7 +112,7 @@ def _read_file(path, deadline):
             return None, None, 'corrupt', 'invalid_file'
         if finfo.st_size > MAX_BYTES:
             return None, None, 'corrupt', 'file_limit'
-        fstamp = (finfo.st_dev, finfo.st_ino, finfo.st_size, finfo.st_mtime_ns, finfo.st_ctime_ns)
+        fstamp = (finfo.st_dev, finfo.st_ino, finfo.st_size, finfo.st_mtime_ns, snapshot_time_ns(finfo))
         if fstamp[:2] != before[:2]:
             return None, None, 'corrupt', 'file_changed'
         while True:

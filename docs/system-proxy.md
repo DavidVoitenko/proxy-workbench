@@ -96,6 +96,12 @@ On macOS, if the original fields were saved during shutdown but applying
 them failed, Workbench leaves them saved. The next check can offer to
 apply them without saving the stopped gateway again.
 
+If Workbench reports a different proxy, check both the saved settings and
+the route currently in use. A conflict in either view stops recovery, even
+if the other view still shows the session gateway. Keep the journal. Once
+you have resolved the conflict, choose **Check recovery** again and review
+the new plan. You can do this even if new sessions are disabled.
+
 ### How the recovery checks work
 
 - Workbench holds a session lock through restoration. Before switching it
@@ -109,11 +115,17 @@ apply them without saving the stopped gateway again.
   and retires the journal. If the session route remains in the same scope,
   it attempts to restore the previous fields, including absent keys.
   A lost acknowledgement triggers a read-back instead of a blind retry.
+- After a crash the watcher can wait briefly for macOS preferences or a
+  Windows registry transaction to become available. Once the native read
+  begins, a conflicting observation ends that attempt. Neither the watcher
+  nor the desktop retries the restore after seeing a different route.
 - On Windows, WinINet can briefly report a different manual proxy address
   or enable flag from the registry. Workbench allows up to three extra
   checks per read, reopening the registry transaction each time. It stops
-  the check if the account, proxy fields or safeguards change. No write
-  is retried while waiting for the two views to agree.
+  the check if the account, proxy fields or safeguards change. During
+  recovery, delayed agreement is accepted only if the earlier active route
+  also belonged to the session or the original settings. No write is
+  retried while waiting for the two views to agree.
 - A crash can occur between saving the proxy and making it active. On macOS
   and Windows, recovery can finish that step only when one view matches
   the original route and the other matches this session's local gateway.
@@ -210,6 +222,7 @@ separate verification on each platform.
 ```sh
 python -m unittest tests.test_system_proxy_watch150 tests.test_system_proxy_linux177
 python -m unittest tests.test_sysrestore199 tests.test_recovery246
+python -m unittest tests.test_systemrestore321
 ```
 
 The following tests use temporary directories, fake native operations

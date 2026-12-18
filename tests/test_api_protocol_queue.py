@@ -41,6 +41,7 @@ class ApiProtocolQueue(unittest.TestCase):
         add_candidate(self.conn, 'socks5://192.0.2.1:1080')
         self.conn.commit()
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.worker = jobrunner.JobRunner(self.home)
         self.calls = []
         self.enterContext(patch.object(p, 'proxy_client', self.client))

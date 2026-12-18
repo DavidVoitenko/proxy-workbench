@@ -39,6 +39,7 @@ class PausedCheckStats(unittest.TestCase):
         wb.conn.commit()
         other = apiv1.Principal('other', collections=('elsewhere',), permissions=ADMIN.permissions)
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN, other]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.calls = []
         self.enterContext(patch.object(p, 'proxy_client', self.client))
 

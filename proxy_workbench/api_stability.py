@@ -1,5 +1,6 @@
 """Public result stability, bound to one publication and one local read snapshot."""
 from contextlib import closing
+from dataclasses import dataclass
 import hashlib
 from itertools import compress
 import json
@@ -7,7 +8,19 @@ import sqlite3
 from types import SimpleNamespace
 
 from . import apiv1, db, proxytool, result_stability
-from .api_page_rows import _MaskedRows
+from .api_page_rows import _LatencyBound, _MaskedRows
+
+
+_MAX_CACHED_ROWS = 131_072
+
+
+@dataclass
+class _History:
+    key: tuple
+    since: float
+    until: float
+    members: set
+    selection: tuple | None = None
 
 
 def candidates(records, status):
@@ -72,40 +85,67 @@ def _read(service, view, now, collections, pools):
             and row['checked_at'] == members[row['proxy']][0]}, until
 
 
-def _members(service, view, now, collections, pools):
+def _history(service, view, now, collections, pools):
     """One bounded entry per view. The observer compares versions on the same connection."""
     if (not view.stability_candidates or collections is not None
             and view.status.get('collection_id') not in collections):
-        return set()
+        return None
     version = service._progress_version.sample(service.db_path)
     key = version, apiv1.digest_of((sorted(collections or ()), sorted(pools or ())))
     with view._lock:
         cached = view.stability_cache
-    if cached is not None and cached[0] == key and cached[1] <= now < cached[2]:
-        return cached[3]
+    if cached is not None and cached.key == key and cached.since <= now < cached.until:
+        return cached
     try:
         members, until = _read(service, view, now, collections, pools)
     except (sqlite3.Error, ValueError, TypeError, KeyError, AttributeError, RecursionError, OverflowError):
-        return set()
-    if version is not None and now < until and len(members) <= 131_072:
+        return None
+    history = _History(key, now, until, members)
+    if version is not None and now < until and len(members) <= _MAX_CACHED_ROWS:
         with view._lock:
-            view.stability_cache = key, now, until, members
-    return members
+            view.stability_cache = history
+    return history
+
+
+def _partition(rows):
+    """Only reuse the same immutable input order and exact surviving positions."""
+    if isinstance(rows, tuple):
+        return rows, None
+    if isinstance(rows, _MaskedRows) and rows.groups is None:
+        return rows.rows, rows.mask
+    if isinstance(rows, _LatencyBound) and rows._ordered:
+        return rows._rows, ('prefix', len(rows))
+    # Lists, moving scans and masks carrying an access intersection stay local.
+    return None, None
 
 
 def select(service, view, rows, now, collections, pools):
     """Bind the cursor and validator to every selected address, even on later pages."""
+    history = _history(service, view, now, collections, pools) if rows else None
+    if history is None or not history.members:
+        return (), hashlib.sha256().hexdigest()[:32]
+    source, positions = _partition(rows)
+    reusable = isinstance(source, tuple) and len(source) <= _MAX_CACHED_ROWS
+    if reusable:
+        with view._lock:
+            cached = history.selection
+        if cached is not None and cached[0] is source and cached[1] == positions:
+            return cached[2]
+
     selected = []
     order = hashlib.sha256()
-    if rows:
-        members = _members(service, view, now, collections, pools)
-        if members:
-            # A mask supports slicing by block. Sequence iteration would
-            # locate every matching position afresh from the start.
-            if isinstance(rows, _MaskedRows):
-                rows = rows[:]
-            for row in rows:
-                if id(row) in members:
-                    selected.append(row)
-                    order.update(row['proxy'].encode('ascii') + b'\0')
-    return selected, order.hexdigest()[:32]
+    members = history.members
+    for row in rows:
+        if id(row) in members:
+            selected.append(row)
+            order.update(row['proxy'].encode('ascii') + b'\0')
+    digest = order.hexdigest()[:32]
+    if not reusable:
+        return selected, digest
+    result = tuple(selected), digest
+    # A concurrent scope change replaces the entire history. Never insert
+    # a slow reader's selection into another reader's entry.
+    with view._lock:
+        if view.stability_cache is history:
+            history.selection = source, positions, result
+    return result

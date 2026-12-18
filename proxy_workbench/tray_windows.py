@@ -82,6 +82,20 @@ class WindowsRegistration:
             self._timer = None
             self._register()
 
+    def check_registration(self):
+        """Recover even if Explorer missed TaskbarCreated and the GUI is idle."""
+        with self._lock:
+            if self._closed or not self._fields or self._timer is not None:
+                return
+            if self._registered:
+                # Check membership without replacing the image or the menu.
+                if self._send(self._win32.NIM_MODIFY, self._win32.NIF_TIP,
+                              szTip=self._fields['szTip']):
+                    return
+                self._attempt = 0
+            # After the fast retries run out, make a single attempt per poll.
+            self._register()
+
     def _message(self, code, flags=0, **fields):
         win32 = self._win32
         with self._lock:

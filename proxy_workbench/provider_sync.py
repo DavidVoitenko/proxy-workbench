@@ -474,6 +474,7 @@ class _Batch:
 class _ScheduledReads:
     deadline: float
     stamps: dict
+    failures: dict = field(default_factory=dict, repr=False)
 
     def check_time(self):
         # Use the adapters' transport timeout path so interrupted encrypted
@@ -490,6 +491,10 @@ class Sync:
         self.busy = False
         self._batch = None
         self._scheduled_reads = None
+        # A timer can contribute failures without replacing the last manual
+        # batch in the calendar. Keep only the latest offer per account.
+        self._retry_run = 0
+        self._failures = {}
         self._selection_nonce = secrets.token_bytes(32)
         self._pages = {}
         self._decodo_retries = {}
@@ -519,6 +524,7 @@ class Sync:
             self._discard_pages(storage)
         self._forget()
         self._pauses.clear()
+        self._failures.clear()
         self._decodo_retries.clear()
         if self.timer:
             self.timer.cancel()
@@ -577,12 +583,8 @@ class Sync:
             for at, mode, name, account in sorted(self._scheduled(now)):
                 if at <= now:
                     due.setdefault(name, (mode, account))
-            group = None
-            if len(due) > 1 and not self.desk.running:
-                stores = {self.desk._db[mode] for mode, _ in due.values()}
-                group = _ScheduledReads(time.monotonic() + 30, {conn: _stamp(conn) for conn in stores})
-                self._scheduled_reads = group
-                self.busy = True
+            queue = [(mode, name, account) for name, (mode, account) in due.items()]
+            group = self._begin_parallel(queue)
 
         def refresh(mode, name, account):
             try:
@@ -591,31 +593,51 @@ class Sync:
                 # No exception from the HTTP stack or vault may reach stderr.
                 pass
 
-        workers = []
         try:
-            if not due:
-                return
-            name = next(iter(due))
-            mode, account = due.pop(name)
             if group:
-                for other, (store, expected) in due.items():
-                    worker = threading.Thread(target=refresh, args=(store, other, expected), daemon=True)
-                    try:
-                        worker.start()
-                    except RuntimeError:
-                        # Leave the untouched account due for the next tick.
-                        continue
-                    workers.append(worker)
-            refresh(mode, name, account)
+                self._read_parallel(queue, refresh)
+            elif queue:
+                refresh(*queue[0])
         finally:
-            for worker in workers:
-                worker.join()
             with self.desk.lock:
                 if group:
+                    if group.failures and not self.desk.closed:
+                        self._retry_run += 1
+                        self._failures.update(group.failures)
                     self._scheduled_reads = None
                     self.busy = False
                 if not self.desk.closed and not self.timer:
                     self._schedule()
+
+    def _begin_parallel(self, queue):
+        # Called under the desk lock. Keep same-provider accounts serial
+        # even across storage modes, since they can share a provider hold.
+        if (len(queue) < 2 or self.desk.running or self.desk.closed
+                or len({source for _, source, _ in queue}) != len(queue)):
+            return None
+        stores = {self.desk._db[mode] for mode, _, _ in queue if mode in self.desk._db}
+        group = _ScheduledReads(time.monotonic() + 30, {conn: _stamp(conn) for conn in stores})
+        self._scheduled_reads = group
+        self.busy = True
+        return group
+
+    @staticmethod
+    def _read_parallel(queue, refresh):
+        """One worker per distinct provider, including this thread."""
+        workers = []
+        try:
+            for item in queue[1:]:
+                worker = threading.Thread(target=refresh, args=item, daemon=True)
+                try:
+                    worker.start()
+                except RuntimeError:
+                    # The untouched account keeps its existing schedule.
+                    continue
+                workers.append(worker)
+            refresh(*queue[0])
+        finally:
+            for worker in workers:
+                worker.join()
 
     @contextmanager
     def _writing(self, storage):
@@ -713,8 +735,7 @@ class Sync:
             if storage == 'file':
                 provider_sync_pages.clear(self.desk._db[storage])
                 self.desk._save_file()
-            if self._batch:
-                self._batch.failures.pop((storage, source), None)
+            self._failures.pop((storage, source), None)
             return dict(reset=True)
 
     def _status(self, storage, source=SOURCE):
@@ -829,21 +850,21 @@ class Sync:
 
     def _retry_queue(self, connections, now):
         queue = []
-        if self._batch and self._batch.state == 'completed':
-            for (storage, source), previous in self._batch.failures.items():
-                account = _account(connections.get(storage), source)
-                if self._retryable(account, storage, now) and previous == (
-                        _account_id(storage, source, account['ref']), account['last_sync'],
-                        account['next_sync'], account['failure']):
-                    queue.append((storage, source, account))
+        for (storage, source), previous in self._failures.items():
+            conn = connections.get(storage)
+            account = _account(conn, source)
+            if (self._retryable(account, storage, now) and previous == (
+                    _account_id(storage, source, account['ref']), account['last_sync'],
+                    account['next_sync'], account['failure']) and not _awaiting_review(conn, account)):
+                queue.append((storage, source, account))
         return queue
 
     def _retry_offer(self, queue):
         if not queue:
             return None
-        ids = [self._batch.failures[storage, source][0] for storage, source, _ in queue]
-        return dict(run=self._batch.run, account_ids=ids,
-                    retry_id=self._selection_id((key, 'retry') for key in ids))
+        ids = [self._failures[storage, source][0] for storage, source, _ in queue]
+        return dict(run=self._retry_run, account_ids=ids,
+                    retry_id=self._selection_id((key, ('retry', self._retry_run)) for key in ids))
 
     def _overdue(self, account, storage, now):
         return (account is not None and account['automatic'] == 1
@@ -922,7 +943,8 @@ class Sync:
         """Start under the desk lock, consuming either kind of confirmation."""
         queue.sort(key=lambda item: (_scheduled_at(item[2]), item[0], item[1]))
         self._selection_nonce = secrets.token_bytes(32)
-        batch = self._batch = _Batch(1 if not self._batch else self._batch.run + 1, len(queue), retry=retry)
+        self._retry_run += 1
+        batch = self._batch = _Batch(self._retry_run, len(queue), retry=retry)
         if not queue:
             batch.state = 'completed'
             return batch.public()
@@ -938,22 +960,38 @@ class Sync:
         return batch.public()
 
     def _refresh_overdue(self, batch, queue):
+        group = None
+
+        def refresh(storage, source, account):
+            try:
+                result = self._fetch(storage, None, scheduled=True, source=source, batch=batch,
+                                     expected=account, group=group)
+                outcome = 'updated' if result is not None else 'skipped'
+            except Exception as exc:
+                code = _failure(exc)
+                outcome = 'review' if code == 'provider_reduced' else 'failed'
+            with self.desk.lock:
+                setattr(batch, outcome, getattr(batch, outcome) + 1)
+
         try:
-            for storage, source, account in queue:
-                if batch.cancel.is_set():
-                    break
-                try:
-                    result = self._fetch(storage, None, scheduled=True, source=source, batch=batch, expected=account)
-                    outcome = 'updated' if result is not None else 'skipped'
-                except Exception as exc:
-                    code = _failure(exc)
-                    outcome = 'review' if code == 'provider_reduced' else 'failed'
+            if batch.retry:
                 with self.desk.lock:
-                    setattr(batch, outcome, getattr(batch, outcome) + 1)
+                    group = self._begin_parallel(queue)
+            if group:
+                self._read_parallel(queue, refresh)
+            else:
+                for item in queue:
+                    if batch.cancel.is_set():
+                        break
+                    refresh(*item)
         finally:
             with self.desk.lock:
+                if group:
+                    self._scheduled_reads = None
                 batch.skipped = batch.total - batch.updated - batch.review - batch.failed
                 batch.state = 'cancelled' if batch.cancel.is_set() else 'completed'
+                if batch.state == 'completed' and not self.desk.closed:
+                    self._failures.update(batch.failures)
                 self.busy = False
                 self._schedule()
 
@@ -973,16 +1011,19 @@ class Sync:
             # A running fetch re-arms the timer in its finally block. Updating
             # next_sync here would make its own database snapshot stale.
             now = time.time()
+            if group:
+                if conn not in group.stamps or _stamp(conn) != group.stamps[conn]:
+                    return
+                group.check_time()
             if batch is not None:
                 eligible = self._retryable if batch.retry else self._overdue
                 if (batch is not self._batch or batch.cancel.is_set() or self.desk.running
-                        or account != expected or not eligible(account, storage, now)):
+                        or account != expected or not eligible(account, storage, now)
+                        or (batch.retry and _awaiting_review(conn, account))):
                     return
             elif group:
-                if (self.desk.running or account != expected or self._due(account, storage, now) > now
-                        or conn not in group.stamps or _stamp(conn) != group.stamps[conn]):
+                if self.desk.running or account != expected or self._due(account, storage, now) > now:
                     return
-                group.check_time()
             elif scheduled and (self.busy or not account or not account['automatic']
                                 or self._due(account, storage, now) > now):
                 return
@@ -1005,10 +1046,10 @@ class Sync:
             if until is not None:
                 raise _rate_error(until)
             period = _minutes(account['interval_minutes']) * 60 if account else INTERVAL
-            if batch is None and account and self._batch:
+            if account:
                 # A subsequent manual or scheduled attempt supersedes the
                 # old failure even if its own result has the same timestamp.
-                self._batch.failures.pop((storage, source), None)
+                self._failures.pop((storage, source), None)
             self.busy = True
         pause_key = pause_until = None
         contacted = False
@@ -1046,7 +1087,7 @@ class Sync:
                     if not account and preview_storage is None:
                         self._pauses[pause_key] = (pause_until, storage)
                     raise personal.PersonalError('provider_rate')
-                if group and (_account(conn, source) != expected or self._due(account, storage, now) > now):
+                if group and not batch and (_account(conn, source) != expected or self._due(account, storage, now) > now):
                     return
                 if batch and (batch.cancel.is_set() or _account(conn, source) != expected
                               or not eligible(account, storage, time.time())):
@@ -1308,11 +1349,13 @@ class Sync:
                         if (storage != 'file' and decodo_retry and decodo_retry.pending and saved.rowcount and not cancelled
                                 and current == account and code in ('provider_unavailable', 'provider_rate')):
                             self._decodo_retries[storage] = decodo_retry
-                        if (batch and not cancelled and contacted and saved.rowcount and code in _RETRY_CODES
+                        if ((batch or group) and not cancelled and contacted and saved.rowcount and current == account
+                                and code in _RETRY_CODES
                                 and not _awaiting_review(conn, account)):
                             key_id = _account_id(storage, source, account['ref'])
                             if key_id:
-                                batch.failures[storage, source] = (key_id, account['last_sync'], next_sync, code)
+                                failures = batch.failures if batch else group.failures
+                                failures[storage, source] = (key_id, account['last_sync'], next_sync, code)
                         if not saved.rowcount and pause_key is not None:
                             current = _account(conn, source)
                             until = _rate_deadline(current, time.time())
@@ -1355,8 +1398,7 @@ class Sync:
             if automatic != bool(account['automatic']):
                 conn.execute('UPDATE provider_account SET automatic=? WHERE source=?', (automatic, source))
         self._selection_nonce = secrets.token_bytes(32)
-        if self._batch:
-            self._batch.failures.pop((body['storage'], source), None)
+        self._failures.pop((body['storage'], source), None)
 
     def handle(self, action, body):
         if 'interval_minutes' in body:
@@ -1482,6 +1524,7 @@ class Sync:
                     conn.executemany('DELETE FROM provider_link WHERE access_id=?',
                                      ((access,) for access, _ in _links(conn, source).values()))
                     conn.execute('DELETE FROM provider_account WHERE source=?', (source,))
+                self._failures.pop((storage, source), None)
                 if source == SOURCE:
                     self._discard_pages(storage)
                 if source == 'decodo':

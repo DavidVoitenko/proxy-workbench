@@ -54,8 +54,14 @@ at the same time.
 The client requests routing through the VPN with `includeAllNetworks`
 enabled and does not request a local network exception. Actual routes,
 DNS handling and operating system exceptions need to be tested on the
-target computer. A change to the saved account or connection state
-invalidates a pending approval. Refresh before trying again.
+target computer.
+
+If you see **Confirmation expired**, choose **Refresh** and review the
+installed server, username and connection state before confirming again.
+The app drops a pending command if it observes a configuration or status
+notification, sleep or wake during the dialog or the final preferences
+check. This includes a change followed by a return to the same details.
+For **Connect**, enter the password again.
 
 ## Switching connections
 
@@ -108,6 +114,8 @@ tunnel running. Choosing **Disconnect** cancels the retry immediately, even
 if you then dismiss the confirmation. Quitting, a profile change, an observed
 **Disconnecting** state, an unknown cause, or an authentication or certificate
 error also cancels it. Use **Connect** again for a fresh attempt.
+If macOS starts reconnecting while the app is waiting to retry, the app
+also drops its permission, even if the new connection immediately fails.
 
 ## Build and inspect offline
 
@@ -125,11 +133,15 @@ python3 -m proxy_workbench host-vpn personal --app "$out/Proxy Workbench VPN.app
 
 The build checks both architectures, verifies the bundle seal and calls
 `--preflight` without opening a session or loading system preferences.
-The ad hoc build must report `capability: false`. Use the following test to
-exercise the native configuration and state changes without access to the
-system VPN manager.
+The ad hoc build must report `capability: false`.
+
+Both tests below simulate VPN operations without accessing the system VPN
+manager. The first type-checks the Swift window code and runs the simulated
+sessions without packaging or signing the app. The second also builds and
+inspects the ad hoc app.
 
 ```sh
+PWB_TEST_SWIFT_PERSONAL=1 python3 -m unittest tests.test_macpersonal321
 PWB_TEST_SWIFT_PERSONAL=1 python3 -m unittest tests.test_personalvpn214
 ```
 
@@ -163,7 +175,9 @@ of the preferences and connection operations. A temporary local list covered
 saving and forgetting entries, duplicate and malformed data, preservation
 of an older account and switching with an outstanding retry. Simulated sleep, wake, path
 changes and disconnect errors covered the one-retry limit, cancellation
-during a preference read and refusal after profile changes. The live path
+during a preference read and refusal after profile changes. The tests
+also simulated expired confirmations for all six commands, including
+removal of a profile whose visible details stayed the same. The live path
 monitor and system notifications still need a provisioned Mac test.
 [CLI tests](../tests/test_personalvpn214.py)
 covered publisher and path checks, a changed executable, missing capability

@@ -54,6 +54,9 @@ class PipxSmoke(unittest.TestCase):
         wheel.write_bytes(b'wrong input')
         with patch.object(subprocess, 'run', side_effect=AssertionError('unexpected process')):
             with self.assertRaisesRegex(RuntimeError, 'wheel digest mismatch'):
+                smoke._wheel(wheel, '0' * 64)
+            reason = 'wheel digest mismatch' if os.name == 'posix' else 'POSIX process and symlink checks required'
+            with self.assertRaisesRegex(RuntimeError, reason):
                 smoke.check('pipx', self.temp, '0' * 64, wheel, '0' * 64)
 
     @unittest.skipUnless(os.name == 'posix' and all(os.environ.get(PREFIX + k.upper()) for k in REQUIRED),

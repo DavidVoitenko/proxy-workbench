@@ -33,6 +33,7 @@ class ApiTargetOutage(unittest.TestCase):
         add_candidates(self.conn, PROXIES)
         self.conn.commit()
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.worker = jobrunner.JobRunner(self.home)
         self.enterContext(patch.object(p, 'proxy_client', self.client))
 

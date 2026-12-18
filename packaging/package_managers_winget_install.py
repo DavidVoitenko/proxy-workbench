@@ -114,7 +114,7 @@ def check(win, plan_data, run_tool):
         # forward command files, tokens, inherited PATH or proxy variables.
         env = {key: os.environ[key] for key in ('SystemRoot', 'ProgramFiles', 'ComSpec', 'PATHEXT',
                                                 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA')}
-        env.update(PATH=str(Path(env['SystemRoot']) / 'System32'), TEMP=temp, TMP=temp,
+        env.update(PATH=str(Path(env['SystemRoot']) / 'System32'), TEMP=str(root), TMP=str(root),
                    PROXY_WORKBENCH_DATA=str(root / 'data'))
 
         def run(exe, *args):

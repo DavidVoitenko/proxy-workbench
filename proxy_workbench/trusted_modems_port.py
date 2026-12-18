@@ -512,6 +512,9 @@ async def _serve(data, slots, report, group):
     loop = asyncio.get_running_loop()
     interrupted = None
 
+    async def read_routes():
+        return await asyncio.gather(*(asyncio.to_thread(_route, p.slot, p.address) for p in ports))
+
     def stop(number, frame):
         nonlocal interrupted
         interrupted = number
@@ -523,7 +526,7 @@ async def _serve(data, slots, report, group):
             for sig in (signal.SIGINT, signal.SIGTERM):
                 previous = signal.signal(sig, stop)
                 stack.callback(signal.signal, sig, previous)
-        routes = await asyncio.gather(*(asyncio.to_thread(_route, p.slot, p.address) for p in ports))
+        routes = await read_routes()
         if interrupted:
             return 128 + interrupted
         observed = set()
@@ -545,6 +548,15 @@ async def _serve(data, slots, report, group):
             # them. A partially started group cannot accept a single client.
             for port in sorted(ports, key=lambda p: p.number == 0):
                 await port.reserve()
+            # A modem can be replaced while another slot is still being
+            # checked or reserved. A successful bind alone cannot prove its
+            # identity. Compare every slot with the exact reviewed route.
+            if interrupted:
+                return 128 + interrupted
+            if group and await read_routes() != routes:
+                raise VpnError('mobile_path_mismatch')
+            if interrupted:
+                return 128 + interrupted
             for port in ports:
                 await port.server.start_serving()
             if interrupted:

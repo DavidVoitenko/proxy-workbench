@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections.abc import AsyncGenerator
-from contextlib import ExitStack, contextmanager, nullcontext
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import ExitStack, aclosing, contextmanager, nullcontext
 from dataclasses import dataclass, field
 import hashlib
 import hmac
@@ -38,6 +38,7 @@ _SCHEMA = 'workbench-result-cursors/1'
 _WAIT_SCHEMA = 'workbench-match-wait/1'
 _GROUP_WAIT_SCHEMA = 'workbench-match-group-wait/1'
 _UNION_WAIT_SCHEMA = 'workbench-match-union-watch/1'
+_CONSUMER_SCHEMA = 'workbench-match-union-consumer/1'
 
 
 class WatchError(Exception):
@@ -391,8 +392,10 @@ def _wait_header(saved):
     schema = saved.get('schema')
     if schema == _GROUP_WAIT_SCHEMA:
         fields.update(('as_of', 'refilled'))
-    elif schema == _UNION_WAIT_SCHEMA:
+    elif schema in (_UNION_WAIT_SCHEMA, _CONSUMER_SCHEMA):
         fields.update(('as_of', 'found'))
+        if schema == _CONSUMER_SCHEMA:
+            fields.add('pending')
     else:
         _require(schema == _WAIT_SCHEMA, 'invalid_checkpoint')
     _require(saved.keys() == fields and _digest(saved['mac']), 'invalid_checkpoint')
@@ -424,9 +427,15 @@ def _inspect_matches(path):
         _require(isinstance(seq, list) and len(seq) <= apiv1.BATCH_LIMIT and all(map(_number, seq))
                  and bool(seq) == bound and _timestamp(saved['as_of']) and saved['as_of'] <= updated
                  and (bound or not saved['as_of']), 'invalid_checkpoint')
-        if schema == _UNION_WAIT_SCHEMA:
+        if schema in (_UNION_WAIT_SCHEMA, _CONSUMER_SCHEMA):
             found = saved['found']
             _require(found is None or bound and _number(found) and found <= 1000, 'invalid_checkpoint')
+            if schema == _CONSUMER_SCHEMA:
+                pending = saved['pending']
+                _require(pending is None or bound and (
+                    pending == 'final' or isinstance(pending, list) and len(pending) == 2
+                    and _number(pending[0]) and pending[0] <= 1000
+                    and _timestamp(pending[1]) and pending[1] <= saved['as_of']), 'invalid_checkpoint')
         else:
             _require(type(saved['refilled']) is bool and (bound or not saved['refilled']), 'invalid_checkpoint')
     else:
@@ -459,6 +468,9 @@ def _inspect_matches(path):
         report['refilled'] = saved['refilled']
     elif schema == _UNION_WAIT_SCHEMA:
         report['mode'] = 'watch-match-union'
+    elif schema == _CONSUMER_SCHEMA:
+        report['mode'] = 'consume-match-union'
+        report['pending'] = saved['pending'] is not None
     return report
 
 
@@ -476,8 +488,10 @@ class _MatchWait:
                           budget=budget, retries=retries, retry_at=0, delay=1, scope=None, seq=0, closed=False)
         if schema == _GROUP_WAIT_SCHEMA:
             self.state.update(seq=[], as_of=0, refilled=False)
-        elif schema == _UNION_WAIT_SCHEMA:
+        elif schema in (_UNION_WAIT_SCHEMA, _CONSUMER_SCHEMA):
             self.state.update(seq=[], as_of=0, found=None)
+            if schema == _CONSUMER_SCHEMA:
+                self.state.update(pending=None)
         if not resuming:
             _require(saved is None, 'checkpoint_exists')
             return
@@ -520,7 +534,7 @@ class _MatchWait:
         if self.state['scope'] is None or seq != self.state['seq']:
             self.save(scope=scope, seq=seq)
 
-    def bind_group(self, identity, batch):
+    def bind_group(self, identity, batch, result=None):
         _require(isinstance(identity, str) and re.fullmatch('[0-9a-f]{64}', identity))
         scope = self._sign(identity)
         _require(self.state['scope'] in (None, scope), 'checkpoint_mismatch')
@@ -530,8 +544,22 @@ class _MatchWait:
             _require(all(new >= old for new, old in zip(seq, previous, strict=True)), 'cursor_ahead')
         stamp = batch[0]['as_of']
         _require(stamp >= self.state['as_of'], 'clock_rollback')
+        changes = {}
         if previous != seq or stamp != self.state['as_of']:
-            self.save(scope=scope, seq=seq, as_of=stamp)
+            changes.update(scope=scope, seq=seq, as_of=stamp)
+        if self.state['schema'] == _CONSUMER_SCHEMA:
+            # Record the observed count alongside the journal positions. An
+            # earlier count awaiting acknowledgement must be delivered first.
+            pending = self.state['pending']
+            if pending == 'final' or pending is None and (result.final or result.found != self.state['found']):
+                changes['pending'] = _pending_update(result)
+        if changes:
+            self.save(**changes)
+
+
+def _pending_update(result):
+    # Private selections can only be obtained from a fresh authorized GET.
+    return 'final' if result.final else [result.found, result.as_of]
 
 
 class _LegacyMatches(Exception):
@@ -1180,7 +1208,7 @@ async def _read_union(reader, ids, filters, query, etag, wait_s):
                         all_terminal=terminal)
     if reader.checkpoint:
         _check_union_time(result, minimum)
-        reader.checkpoint.bind_group(page['match_scope'], batch)
+        reader.checkpoint.bind_group(page['match_scope'], batch, result)
     return result
 
 
@@ -1219,7 +1247,39 @@ async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_uniqu
     Use match_checkpoint for a new private file or resume_matches for a fresh
     authorized read with the same options and remaining limits. Close the
     iterator before restarting. No task or request runs between yields.
+    Use consume_match_union to acknowledge updates after processing.
     """
+    stream = _union_updates(job_ids, acknowledge=False, until_unique=until_unique, min_per_job=min_per_job,
+                            match_limit=match_limit, min_valid_seconds=min_valid_seconds, max_latency_ms=max_latency_ms,
+                            sort=sort, wait_s=wait_s, max_seconds=max_seconds, max_requests=max_requests,
+                            api_port=api_port, match_checkpoint=match_checkpoint, resume_matches=resume_matches,
+                            max_bytes=max_bytes, retries=retries)
+    async with aclosing(stream):
+        async for result in stream:
+            yield result
+
+
+async def consume_match_union(job_ids: list[str] | tuple[str, ...], handler: Callable[[MatchUnion], Awaitable[bool]],
+                              *, until_unique: int, **options) -> None:
+    """Await handler(update) serially and commit each update only on True.
+
+    Pass watch_match_union options including match_checkpoint or resume_matches.
+    Resume replays an unacknowledged count after a fresh authorized read.
+    A final selection always comes from a fresh read. Make the handler idempotent.
+    """
+    _require(callable(handler), 'invalid_arguments')
+    stream = _union_updates(job_ids, acknowledge=True, until_unique=until_unique, **options)
+    async with aclosing(stream):
+        async for result in stream:
+            # Run outside the reader's error translation. On failure aclose()
+            # injects GeneratorExit at yield, skipping the acknowledgement.
+            _require(await handler(result) is True, 'ack_required')
+
+
+async def _union_updates(job_ids, *, acknowledge, until_unique, min_per_job=None, match_limit=None,
+                         min_valid_seconds=0, max_latency_ms=None, sort=None, wait_s=12, max_seconds=300,
+                         max_requests=120, api_port=8765, match_checkpoint=None, resume_matches=None,
+                         max_bytes=None, retries=None):
     ids = _job_ids(job_ids)
     filters, query = _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_ms,
                                   min_valid_seconds, api_port, wait_s)
@@ -1227,6 +1287,7 @@ async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_uniqu
     _require(type(max_requests) is int and 1 <= max_requests <= 1000, 'invalid_limit')
     _require(match_checkpoint is None or resume_matches is None, 'invalid_arguments')
     path = resume_matches if resume_matches is not None else match_checkpoint
+    _require(not acknowledge or path is not None, 'invalid_arguments')
     # Without a file or explicit limits keep the original per-response budget
     # and propagate the first transport failure.
     if max_bytes is None:
@@ -1243,8 +1304,9 @@ async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_uniqu
             checkpoint = None
             if file is not None:
                 options = [api_port, float(wait_s), query]
+                schema = _CONSUMER_SCHEMA if acknowledge else _UNION_WAIT_SCHEMA
                 checkpoint = _MatchWait(file, resume_matches is not None, key, options,
-                                        float(max_seconds), max_requests, max_bytes, retries, schema=_UNION_WAIT_SCHEMA)
+                                        float(max_seconds), max_requests, max_bytes, retries, schema=schema)
             deadline = loop.time() + (checkpoint.remaining() if checkpoint else max_seconds)
             found = checkpoint.state['found'] if checkpoint else None
             next_read, tag = 0, None
@@ -1267,6 +1329,31 @@ async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_uniqu
                     tag = result.etag
                     next_read = start + .5
                     if isinstance(result, NotModified):
+                        continue
+                    if acknowledge:
+                        pending = checkpoint.state['pending']
+                        if pending is None:
+                            continue
+                        if tag:
+                            next_read = 0
+                        if isinstance(pending, list) and pending != _pending_update(result):
+                            # The authorized read may already show a different count
+                            # or a final result. Commit the replay and stage its
+                            # successor in the same atomic replacement.
+                            count, stamp = pending
+                            yield MatchUnion(False, stamp, count, until_unique - count, 0, (), None)
+                            changed = result.final or count != result.found
+                            checkpoint.save(found=count, pending=_pending_update(result) if changed else None)
+                            if not changed:
+                                continue
+                        _require(loop.time() < deadline, 'time_limit')
+                        _require(_api_key() == key, 'access_denied')
+                        checkpoint.remaining()
+                        _check_union_time(result, min_valid_seconds)
+                        yield result
+                        checkpoint.save(found=result.found, pending=None, closed=result.final)
+                        if result.final:
+                            return
                         continue
                     if result.final:
                         break

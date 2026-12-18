@@ -343,7 +343,9 @@ class DnsServersTests(unittest.TestCase):
                 self.assertEqual(json.loads(run(z1, 2))['reason'], 'duplicate_server')
                 out_file = out_dir / (module[0] + '.json')
                 self.assertEqual(run(z_ok, 0, '--output', str(out_file)), b'')
-                self.assertEqual(out_file.stat().st_mode & 0o777, 0o600)
+                self.assertTrue(out_file.is_file() and not out_file.is_symlink())
+                if os.name == 'posix':
+                    self.assertEqual(out_file.stat().st_mode & 0o777, 0o600)
                 saved = out_file.read_bytes()
                 self._assert_private(saved, ports=(z1.port, z_ok.port), extra=(str(out_dir).encode(),))
                 self.assertEqual(json.loads(saved)['verdict'], 'pass')

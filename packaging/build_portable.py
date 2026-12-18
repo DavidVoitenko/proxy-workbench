@@ -81,7 +81,7 @@ sys.path.insert(0, str(ROOT))
 # by path rather than as a package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop
+from proxy_workbench import desktop, portable_profile
 from package_managers import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PORTABLE_README, PRODUCT,
                               SHA256_RE, VERSION_RE as STABLE_VERSION_RE, pe_info)
 
@@ -551,7 +551,7 @@ LEGACY_NAME_RE = re.compile(r'proxy-workbench-(.+)-windows-x64-portable\.zip')
 LEGACY_MEMBERS = (CLI_EXE, GUI_EXE, PORTABLE_README)
 DATA_DIRS = ('data', 'cache', 'logs')
 INSTALL_RECEIPT = 'proxy-workbench-install.json'
-STAGE_PREFIX = '.pw-install-'
+STAGE_PREFIX = portable_profile.INSTALL_STAGE_PREFIX
 _REPARSE_POINT = 0x400
 
 
@@ -664,8 +664,8 @@ def _inspect_target(target, update):
     known = {name.casefold(): name for name in MEMBERS + DATA_DIRS + (INSTALL_RECEIPT,)}
     files, folders = {}, []
     for entry in entries:
-        if entry.name.startswith(STAGE_PREFIX):
-            raise PortableError(f'{entry.name} is left from an interrupted install; check and remove it first')
+        if entry.name.casefold().startswith(STAGE_PREFIX):
+            raise PortableError('interrupted install detected; preserve this folder and recover in a new one')
         if known.get(entry.name.casefold()) != entry.name:
             raise PortableError(f'unexpected entry {entry.name!r} in {target}; nothing was changed')
         info = entry.stat(follow_symlinks=False)
@@ -792,15 +792,19 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
             if _hash_regular(target / name, name) != installed[name]['sha256']:
                 raise PortableError(f'{name} does not hold the verified bytes after the install')
     except BaseException as exc:
+        restored = True
         for final in reversed(placed):
             _remove_own(final, None)
         for final, backup in reversed(backups):
             try:
                 os.rename(backup, final)
             except OSError:
-                pass
+                restored = False
         for temporary in staged.values():
             _remove_own(temporary, None)
+        if (not restored or any(os.path.lexists(p) for p in staged.values())
+                or any(p.name not in state['files'] and os.path.lexists(p) for p in placed)):
+            raise PortableError('rollback incomplete; preserve this folder and recover in a new one') from exc
         if created:
             try:
                 os.rmdir(target)
@@ -811,6 +815,8 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
         raise
     for _, backup in backups:
         _remove_own(backup, None)
+    if any(os.path.lexists(backup) for _, backup in backups):
+        raise PortableError('update cleanup incomplete; preserve this folder and recover in a new one')
     return plan
 
 

@@ -491,13 +491,14 @@ class DashboardWidgetsTests(unittest.TestCase):
         self.assertEqual(json.loads(out_missing)['result'], 'invalid_key')
         self.assertFalse(missing_key.exists())
 
-        # Permissive permissions (0644), symlink key, and short key are refused.
-        os.chmod(self.key_file, 0o644)
-        self.assertEqual(
-            json.loads(self.cli('--data', str(self.home), '--key-file', str(self.key_file), status=2)[0])['result'],
-            'invalid_key',
-        )
-        os.chmod(self.key_file, 0o600)
+        # Windows chmod cannot set group or other access bits.
+        if os.name == 'posix':
+            os.chmod(self.key_file, 0o644)
+            self.assertEqual(
+                json.loads(self.cli('--data', str(self.home), '--key-file', str(self.key_file), status=2)[0])['result'],
+                'invalid_key',
+            )
+            os.chmod(self.key_file, 0o600)
         link_key = self.root / 'link.key'
         link_key.symlink_to(self.key_file)
         self.assertEqual(

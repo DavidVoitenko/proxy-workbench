@@ -36,6 +36,7 @@ class ResumeFeeds(unittest.TestCase):
         store_profile(self.wb.conn, 'fixture', {'targets': [{'url': 'https://service.invalid/'}]})
         self.wb.conn.commit()
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.first_url = FIRST
         self.calls = []
         self.waiting = asyncio.Event()

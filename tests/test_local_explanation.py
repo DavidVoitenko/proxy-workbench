@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import redirect_stderr, redirect_stdout
+import errno
 import io
 import json
 import os
@@ -12,6 +13,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -25,7 +27,7 @@ SWIFT_SOURCE = ROOT / 'native' / 'local-explanation' / 'main.swift'
 def _write_mock_helper(folder: Path, name: str, script_body: str, *, mode: int = 0o755) -> tuple[Path, str]:
     path = folder / name
     path.write_text(f'#!{sys.executable}\n{script_body}\n', encoding='utf-8')
-    os.chmod(path, mode)
+    le.os.chmod(path, mode)
     sha = le.helper_fingerprint(path) if (mode & 0o111) and not (mode & 0o002) else ''
     return path, sha
 
@@ -46,6 +48,44 @@ class LocalExplanationTests(unittest.TestCase):
         self.addCleanup(self.assertEqual, self.attempts, [])
         self.tmp = self.enterContext(tempfile.TemporaryDirectory(prefix='pwb-local-exp-'))
         self.tmpdir = Path(self.tmp)
+        if os.name == 'nt':
+            self._emulate_posix_helpers()
+
+    def _emulate_posix_helpers(self):
+        """Supply POSIX modes and shebang handling for the simulated macOS helper."""
+        modes = {}
+        paths = {}
+        host = SimpleNamespace(**vars(os))
+        host.getuid = lambda: 1000
+        host.chmod = modes.__setitem__
+
+        def metadata(path):
+            st = os.lstat(path)
+            return SimpleNamespace(
+                st_mode=stat.S_IFMT(st.st_mode) | modes.get(path, 0o700 if stat.S_ISDIR(st.st_mode) else 0o600),
+                st_uid=1000, st_dev=st.st_dev, st_ino=st.st_ino,
+                st_size=st.st_size, st_mtime_ns=st.st_mtime_ns,
+            )
+
+        def open_helper(path, flags):
+            if path.is_symlink():
+                raise OSError(errno.ELOOP, 'symlink')
+            fd = os.open(path, flags | os.O_BINARY)
+            paths[fd] = path
+            return fd
+
+        def run_helper(argv, **kwargs):
+            self.assertTrue(Path(argv[0]).is_relative_to(self.tmpdir))
+            self.assertEqual(kwargs['env'], {'LC_ALL': 'C', 'LANG': 'C', 'PATH': ''})
+            kwargs['env'] = dict(kwargs['env'], SystemRoot=os.environ['SystemRoot'])
+            return subprocess.run([sys.executable, '-I', '-B', *argv], **kwargs)
+
+        host.lstat = metadata
+        host.open = open_helper
+        host.fstat = lambda fd: metadata(paths[fd])
+        self.enterContext(patch.object(le, 'os', host))
+        self.enterContext(patch.object(le, 'subprocess', SimpleNamespace(
+            run=run_helper, TimeoutExpired=subprocess.TimeoutExpired)))
 
     def _safe_mock(self, *, marker_file: Path | None = None) -> tuple[Path, str]:
         marker_line = (
@@ -185,8 +225,9 @@ class LocalExplanationTests(unittest.TestCase):
         helper, sha = self._safe_mock()
 
         # Non-macOS refused without invoking helper.
-        res = le.status(lang='en', helper=helper, helper_sha256=sha, platform_name='linux', is_frozen=False)
-        self.assertEqual((res['ok'], res['available'], res['reason']), (False, False, 'unsupported_platform'))
+        for system in ('linux', 'win32'):
+            res = le.status(lang='en', helper=helper, helper_sha256=sha, platform_name=system, is_frozen=False)
+            self.assertEqual((res['ok'], res['available'], res['reason']), (False, False, 'unsupported_platform'))
 
         # Frozen build rejects caller-provided helper or fingerprint overrides.
         res = le.status(lang='en', helper=helper, helper_sha256=sha, platform_name='darwin', is_frozen=True)
@@ -201,7 +242,7 @@ class LocalExplanationTests(unittest.TestCase):
         bundle_dir.mkdir(parents=True)
         bundled_bin = bundle_dir / le.HELPER_NAME
         shutil.copy2(helper, bundled_bin)
-        os.chmod(bundled_bin, 0o755)
+        le.os.chmod(bundled_bin, 0o755)
         with patch.object(le._desktop, 'frozen', return_value=True), \
              patch.object(le._desktop, 'macos_bundle', return_value=self.tmpdir / 'Test.app'):
             exp = le.explain('HTTP_403', lang='ru', platform_name='darwin')

@@ -4,6 +4,7 @@ import http.client
 import io
 import json
 import logging
+import os
 from pathlib import Path
 import pickle
 import socket
@@ -366,9 +367,18 @@ class SubscriptionTests(unittest.TestCase):
     def test_grant_store_failure_ends_the_grant(self):
         answer = self.issue()
         target = self.home / 'vpn-grants' / 'grants.sqlite3'
-        target.chmod(0o644)  # unsafe permissions: the store refuses every call
+        # Windows chmod cannot make a file world-readable. A second link
+        # also makes this real store unsafe until the link is removed.
+        if os.name == 'nt':
+            alias = self.home / 'grant-store-link'
+            alias.hardlink_to(target)
+        else:
+            target.chmod(0o644)
         self.assertEqual(self.request(answer['url'])[0], 404)
-        target.chmod(0o600)
+        if os.name == 'nt':
+            alias.unlink()
+        else:
+            target.chmod(0o600)
         self.assertEqual(self.request(answer['url'])[0], 404)
         self.assertEqual(self.subs.status()['served'], [])
 

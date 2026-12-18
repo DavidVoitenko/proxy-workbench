@@ -9,6 +9,7 @@ from contextlib import ExitStack, asynccontextmanager, closing, contextmanager
 from dataclasses import dataclass, replace
 import hashlib
 import io
+import ipaddress
 import json
 import logging
 import os
@@ -36,6 +37,7 @@ _HTTP_LEVELS = {'transparent': 'Transparent', 'anonymous': 'Anonymous', 'elite':
 _REPORT_HTTP_LABELS = frozenset(f'HTTP: {level}' for level in _HTTP_LEVELS.values())
 _STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
 _COUNTRY = re.compile('[A-Z]{2}')
+_IPV4_COLUMNS = re.compile(r'((?:[0-9]{1,3}\.){3}[0-9]{1,3})(?:[ \t]+|[,;][ \t]*)([1-9][0-9]{1,4})')
 _REPORT_LINE = re.compile(
     r'<Proxy (?:[A-Z]{2}|--|\?) (?:[0-9]+\.[0-9]{2}s|\?) '
     r'\[(?P<types>[A-Za-z0-9:, ]*)\] (?P<address>[^<>\s/]+)>'
@@ -734,7 +736,7 @@ def _addresses(data, *, required=None, verified=False, launch=False):
                 raise BrokerError('invalid_filter') from None
         else:
             # A scalar is inline text, never a path or a URL to fetch.
-            if data and ':' not in data:
+            if data and ':' not in data and not re.search(r'[ \t,;]', data):
                 raise BrokerError('unsupported_mode')
             data = data.replace('\r\n', '\n').removesuffix('\n').split('\n', personal.MAX_ROWS) if data else []
     if type(data) not in (list, tuple, set, frozenset):
@@ -778,6 +780,15 @@ def _addresses(data, *, required=None, verified=False, launch=False):
             if len(set(names)) != len(names) or any(name not in _REPORT_TYPES for name in names):
                 raise BrokerError('invalid_filter')
             item = report['address']
+        elif columns := _IPV4_COLUMNS.fullmatch(item):
+            # 0.3.2 extracts an IP and port from arbitrary text. Accept only
+            # complete two-column rows, never discard credentials or metadata.
+            host, port = columns.groups()
+            try:
+                ipaddress.IPv4Address(host)
+            except ValueError:
+                raise BrokerError('invalid_filter') from None
+            item = f'{host}:{port}'
         uri = item if '://' in item else 'http://' + item
         try:
             entry = personal.parse_entry(uri)
@@ -2190,7 +2201,8 @@ def _source_options(command, *, launch=False):
     mode.add_argument('--data', action='store' if launch else 'append',
                       help='Local Workbench directory' + ('' if launch else ' or, with --file, one address list'))
     command.add_argument('-i', '--input-file', action='append', metavar='FILE',
-                         help='Filter by a local address list or ProxyBroker JSON report, or - for redirected stdin')
+                         help='Filter by a local list (host:port or IPv4 and port columns), '
+                              'ProxyBroker report or - for redirected stdin')
     command.add_argument('--collection', help='Private collection ID from proxybroker scopes')
     command.add_argument('--collection-revision', type=int, help='Approved collection revision')
     command.add_argument('--profile', help='Saved profile ID without revision suffix')

@@ -13,6 +13,7 @@ import java.net.SocketException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
@@ -111,7 +112,90 @@ public class UsbProxyTest {
         }
     }
 
+    private static void waitForMobile() {
+        for (String event : new String[]{"blocked", "changed", "lost", "timeout", "stop", "error"}) {
+            try (UsbProxy proxy = new UsbProxy(TARGET, (socket, pin) -> {
+                throw new AssertionError("Unexpected connection");
+            }, 15, 65536)) {
+                AtomicInteger clock = new AtomicInteger(100);
+                UsbSession<Integer> session = new UsbSession<>(proxy, 1, () -> {
+                    if (event.equals("error")) throw new SecurityException();
+                    return true;
+                }, clock::get);
+                session.available(1);
+                session.capabilities(1, true);
+                session.tick();
+                check(!session.starting() && proxy.port == 0 && proxy.closed == event.equals("error"));
+                switch (event) {
+                    case "blocked": session.blocked(1, true); break;
+                    case "changed": session.available(2); break;
+                    case "lost": session.lost(1); break;
+                    case "timeout": clock.addAndGet(10_000); session.tick(); break;
+                    case "stop": proxy.close(); break;
+                }
+                check(proxy.closed);
+                session.blocked(1, false);
+                session.tick();
+                check(proxy.port == 0 && !session.starting());
+                if (event.equals("stop")) check(session.failure() == null);
+                else check(session.failure() == (event.equals("timeout")
+                    ? UsbSession.Failure.TIMEOUT : UsbSession.Failure.NETWORK));
+            }
+        }
+    }
+
+    private static void mobileLoss(byte[] hello) throws Exception {
+        for (String event : new String[]{"blocked", "changed", "lost", "suspended", "missed", "stop"}) {
+            try (ServerSocket service = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
+                 UsbProxy proxy = new UsbProxy(TARGET, (socket, pin) ->
+                     socket.connect(service.getLocalSocketAddress(), 2000), 15, 65536)) {
+                service.setSoTimeout(3000);
+                AtomicBoolean current = new AtomicBoolean(true);
+                UsbSession<Integer> session = new UsbSession<>(proxy, 1, current::get, () -> 0);
+                session.blocked(1, false);
+                session.tick();
+                check(!session.starting() && proxy.port == 0 && !proxy.closed);
+                session.capabilities(1, true);
+                session.tick();
+                try (Socket client = open(proxy)) {
+                    int port = proxy.port;
+                    session.blocked(1, false);
+                    session.lost(2);
+                    session.tick();
+                    request(client, valid(proxy), 200);
+                    client.getOutputStream().write(hello);
+                    try (Socket peer = service.accept()) {
+                        peer.setSoTimeout(3000);
+                        receive(peer, hello);
+                        switch (event) {
+                            case "blocked": session.blocked(1, true); break;
+                            case "changed": session.available(2); break;
+                            case "lost": session.lost(1); break;
+                            case "suspended": session.capabilities(1, false); break;
+                            case "missed": current.set(false); session.tick(); break;
+                            case "stop": proxy.close(); break;
+                        }
+                        check(proxy.closed);
+                        ended(client);
+                        ended(peer);
+                        current.set(true);
+                        session.available(1);
+                        session.capabilities(1, true);
+                        session.blocked(1, false);
+                        session.tick();
+                        try (Socket stale = new Socket(Proxy.NO_PROXY)) {
+                            stale.connect(new InetSocketAddress("127.0.0.1", port), 2000);
+                            throw new AssertionError("Stopped port accepted a client");
+                        } catch (java.net.ConnectException expected) { }
+                    }
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        waitForMobile();
+        mobileLoss(hello(HOST));
         rejectReflectedProof();
         for (String name : new String[]{"host", "127.0.0.1", "bad.local", "bad.lan", "a.internal",
                 "metadata.azure.com", "other.private", "https://owned.example", "owned.example:443"})

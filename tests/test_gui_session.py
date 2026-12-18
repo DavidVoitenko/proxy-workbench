@@ -50,7 +50,7 @@ class GuiSessionTests(unittest.TestCase):
                 if route in ('/', '/demo.html'):
                     self.assertNotRegex(reply.text, r'<script(?![^>]*\bsrc=)|<style\b|\s(?:style|on\w+)=', route)
                 if route in ('/quality-report.js', '/share-report.js'):
-                    css = re.search('<style>(.*?)</style>', reply.text, re.S)[1].replace('\\r\\n', '\\n')
+                    css = re.search('<style>(.*?)</style>', reply.text, re.S)[1].replace('\r\n', '\n').replace('\\r\\n', '\\n')
                     digest = base64.b64encode(hashlib.sha256(css.encode()).digest()).decode()
                     self.assertIn('sha256-' + digest, reply.text)
                     self.assertIn('sha256-' + digest, policy)

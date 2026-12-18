@@ -32,6 +32,7 @@ class LocalFindPlanTests(unittest.TestCase):
                          profile_revision=1, protocol='socks5', countries='NL', want=2, budget=dict(max_items=3))
         owner = apiv1.Principal('owner', permissions=frozenset({'jobs.submit', 'read.results'}), collections=(group,))
         self.client = apiv1.ApiV1(api.WorkbenchService(home, clock=lambda: 1800000000), FakeKeys([owner]))
+        self.addCleanup(self.client.service._progress_version.close)
 
     def post(self, path, status, *, request_id=None, **extra):
         headers = {'Host': '127.0.0.1:8766', 'Authorization': 'Bearer owner', 'Content-Type': 'application/json'}

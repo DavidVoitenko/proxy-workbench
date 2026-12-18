@@ -1,0 +1,12 @@
+f678c75da2a7db9e1a1985ff91ab7f9185517410fdd78bd56bc6f3181cf2ce04  Proxy-Workbench-3.2.0-portable-source.zip
+bdd223616c2f907bed322f9be2f768ae6ff6420d29d83904b458976878c0dfad  SHA256SUMS
+34c138b9df7882d3291c5e85c3c8d3476816beb4006253f10b0102d5e2e4efde  proxy-workbench-3.2.0-macos-arm64.dmg
+e7e335d017c1190182cdb03e3873aeca80dee4ecc9ffa87379e4654277f7e1c6  proxy-workbench-3.2.0-macos-arm64.manifest.json
+dea29231e3cff2d115e79b1cac9c7ead0a9380b004492a9698a8bdad5f31b653  proxy-workbench-3.2.0-macos-arm64.zip
+1a976b00673453eee0f310bd65cb8b7e12cc3a2b95b7f76b55eb99cd09883fb6  proxy-workbench-3.2.0-source.tar.gz
+79cf14c470d70f5bd8588c99164e2f660d2bbc4503ba0366d784d021ff0cec0a  proxy-workbench-3.2.0-windows-x64-portable.zip
+bd48bf9a85ef648fcc16b81da84032827ec7721993b73034484a5b1fff1ee68c  proxy-workbench-3.2.0-windows-x64-setup.exe
+7340913ed09e5e995557e83a81ef62160064806559fbc69574005444388ffed8  proxy-workbench-3.2.0-windows-x64.manifest.json
+b8c4d9ff350917f09485590bcd90e93f3aaed943e985efe812f54a1233b820ef  proxy-workbench-cli.exe
+f5c101ee119224ebe756b27255065a0fef93660d461d7e6ee1fcf349026372a5  proxy-workbench-gui.exe
+62280b23bfaf543b8df7e8b9adc43f4e86326da1af22b2b68c123d0bca06fea3  proxy_workbench-3.2.0-py3-none-any.whl

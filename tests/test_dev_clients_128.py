@@ -19,7 +19,8 @@ class ProjectTests(unittest.TestCase):
         self.home.mkdir()
         self.project = self.base / "it's a $(false) project"
         self.project.mkdir()
-        self.enterContext(patch.dict(os.environ, HOME=str(self.home), PROXY_WORKBENCH_GATEWAY_TOKEN=''))
+        self.enterContext(patch.dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
+                                     PROXY_WORKBENCH_GATEWAY_TOKEN=''))
 
     @unittest.skipUnless(os.name == 'posix', 'POSIX shell command')
     def test_preview_and_restore_after_success_and_error(self):

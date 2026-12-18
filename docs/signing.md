@@ -2,7 +2,7 @@
 
 ## Verify a download
 
-For a release with a common `SHA256SUMS`, first [verify the build origin](#verify-the-build-origin) using an independently trusted installation. Do this before extracting archives or running an installer.
+For [3.2.0](#release-320) and [3.1.0](#release-310), use the offline checksum lists below. For releases with an attested `SHA256SUMS`, first [verify the build origin](#verify-the-build-origin) using an independently trusted installation. Do this before extracting archives or running an installer.
 
 Download the files and checksums for the same version and architecture. Run the checksum commands in that directory. The source archive, wheel, Windows executables, portable ZIP and Windows manifest each have a sibling `.sha256` file. macOS has one checksum list per architecture. These instructions describe the release workflow in this checkout. Older releases may have fewer checksum files.
 
@@ -32,6 +32,18 @@ For a signed Windows release, [require the expected publisher](#sign-a-windows-r
 
 For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The [offline download check](download-warnings.md) explains how to respond to a warning.
 
+## Release 3.2.0
+
+The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) has no GitHub build attestation for the complete release. The attached `SHA256SUMS` covers 11 files. The [separate checksum list](checksums-v3.2.0.txt) also covers `SHA256SUMS` itself. All 12 file sizes and SHA-256 digests matched the [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.2.0) saved on 18 December 2026.
+
+Use an independently trusted checkout containing the separate list. Put all 12 attachments with their original names in an otherwise empty `./downloads` directory. Include both project source archives. Exclude GitHub’s two automatic “Source code” archives and keep the separate list in `docs`. Run from the checkout root before opening any file.
+
+```sh
+python3 packaging/check_download.py --all ./downloads docs/checksums-v3.2.0.txt --json
+```
+
+Expect exit 0, `code: all_match` and `matched_files: 12`. Missing, extra, renamed or altered files fail the check. To check just one download, omit `--all` and replace `./downloads` with its file path. A match confirms the recorded bytes only. The offline check cannot establish build origin, verify the publisher or scan for malware.
+
 ## Release 3.1.0
 
 The [3.1.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) predates the attestation step. On 16 December 2026 the 20 attached files were compared with the SHA-256 digests in [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.1.0). Their digests are recorded in [checksums-v3.1.0.txt](checksums-v3.1.0.txt), including the Windows manifest and Python wheel which lack adjacent checksum files. This is a digest snapshot from that date. It does not establish how the binaries were built.
@@ -47,7 +59,7 @@ The check is offline. Missing or extra files, ambiguous names, mismatches and fi
 
 ## Verify the build origin
 
-This checkout's release workflow uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It separately attests the digest of the tested multi-platform container index. No proof is implied for previous releases, including 3.1.0, or for local builds.
+This checkout's release workflow uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It separately attests the digest of the tested multi-platform container index. No proof is implied for previous releases, including 3.2.0 and 3.1.0, or for local builds.
 
 Use an authenticated [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on PATH and a trusted copy of Proxy Workbench. Keep the download unopened. Copy the release tag in place of `vVERSION`. Supply the original filename or its path in place of `FILE`, with the release's `SHA256SUMS` alongside. For `--all`, `DIR` must contain exactly the attested build assets, including every platform, manifest and checksum file. Keep the optional, separately signed update catalog `updates.json` outside this directory. Exclude GitHub's automatically generated source links. Include the project's own `proxy-workbench-vVERSION.tar.gz`.
 
@@ -140,7 +152,7 @@ The directory check rehashes the complete inventory and reruns `gh attestation v
 
 For all directory checks, keep the original names and exclude every extra entry, including hidden files, subdirectories and `updates.json`. Use regular, nonempty files with no hard links. Avoid symbolic links and junctions in the download and proof paths. With a valid proof, the initial directory comparison reports missing names (`missing_files`), unexpected entries (`extra_files`), SHA-256 differences (`mismatched_files`) and required files that cannot be read safely (`unsafe_files`) together. Resolve every difference and repeat the check before opening anything. Treat the listed extra names as untrusted text.
 
-Exit 0 means the requested checks passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
+Exit 0 means the requested checks passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Releases 3.2.0 and 3.1.0 lack the attestations required for this check.
 
 Add `--json` for a structured report. On success it includes `proof_sha256`, `commit`, `verified_files` and `offline`. The `scope` is `file` for a single `--file`, `files` for multiple selections, `subset` for automatic folder selection, `platforms` for one or more platform sets and `release` for a complete directory. A platform check also lists the selected names in `platforms`. On success `verified_files` lists the checked names in sorted order, including `SHA256SUMS` once. A failed check returns an empty list and no proof hash. Only `check` reports `offline: true`. From a trusted checkout, `python3 packaging/verify_release_offline.py` accepts the same `save` and `check` arguments and proof files.
 

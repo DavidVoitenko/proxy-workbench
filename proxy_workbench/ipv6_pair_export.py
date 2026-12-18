@@ -49,6 +49,21 @@ def _parser():
     return parser
 
 
+def _history_parser():
+    parser = reference_store._Parser(
+        prog='proxy-workbench ipv6-pair history', allow_abbrev=False,
+        description='Review the latest saved IPv6 site and exit observations offline. '
+                    'Separate profiles do not establish the same route.')
+    parser.add_argument('--data', required=True, help='Directory containing personal.pwv')
+    parser.add_argument('--passphrase-stdin', action='store_true', help='Read the vault password from a pipe')
+    parser.add_argument('--site-profile', required=True, help='Saved IPv6 HTTPS profile code (8 or 24 hex digits)')
+    parser.add_argument('--echo-profile', help='Separate IPv6 HTTPS echo profile code (default: site profile)')
+    parser.add_argument('--window', choices=('24h', '7d'), default='24h', help='Maximum observation age (default 24h)')
+    parser.add_argument('--require', choices=personal_history_family.HISTORY_FILTERS, default='all',
+                        help='Filter file rows. Both requires measurements at most one hour apart.')
+    return parser
+
+
 def _profiles(desk, args):
     profiles = set()
     for entry in personal_profiles.entries(desk._db):
@@ -371,24 +386,31 @@ def _validate_source(args):
         raise ReferenceError('vault_unsupported')
 
 
-def _run(args, *, password=None):
-    if (bool(args.select) != (args.output is not None) or args.confirm_credentials and not args.select
-            or len(args.select) > MAX_ROWS or len(set(args.select)) != len(args.select)
-            or any(not re.fullmatch('[a-f0-9]{32}', token) for token in args.select)):
-        raise ReferenceError('invalid_selection')
-    _validate_source(args)
+def _run(args, *, password=None, history=False):
+    if history:
+        for code in (args.site_profile, args.echo_profile):
+            if code is not None and not re.fullmatch('[a-f0-9]{8}(?:[a-f0-9]{16})?', code):
+                raise ReferenceError('invalid_arguments')
+        if not file_vault.supported():
+            raise ReferenceError('vault_unsupported')
+    else:
+        if (bool(args.select) != (args.output is not None) or args.confirm_credentials and not args.select
+                or len(args.select) > MAX_ROWS or len(set(args.select)) != len(args.select)
+                or any(not re.fullmatch('[a-f0-9]{32}', token) for token in args.select)):
+            raise ReferenceError('invalid_selection')
+        _validate_source(args)
     from . import proxybroker_serve as vault_cli, workspace_transfer as transfer
     try:
         data = group_plan._check_folder(transfer._local_path(args.data))
         output = None
-        if args.output is not None:
+        if not history and args.output is not None:
             output = transfer._local_path(args.output)
             if output.suffix.lower() != '.txt' or output.is_relative_to(data) or ':' in output.name:
                 raise ReferenceError('invalid_output')
             group_plan._check_folder(output.parent)
             if output.exists():
                 raise ReferenceError('output_exists')
-        if args.checkpoint is not None:
+        if not history and args.checkpoint is not None:
             from . import ipv6_pair_checkpoint
             with ipv6_pair_checkpoint.locked(data, args.checkpoint) as path:
                 return _export_site(args, path, transfer, output)
@@ -405,6 +427,11 @@ def _run(args, *, password=None):
                 vault_cli._unlock(desk, args.passphrase_stdin)
             else:
                 desk.handle('vault-unlock', dict(password=password))
+            if history:
+                report = personal_history_family.site_exit_report(
+                    desk._db, desk._items(), args.site_profile, args.echo_profile, args.window, args.require)
+                desk._file.require_current(desk._file.unlock_id)
+                return report
             return _export(desk, args, transfer, output)
     except (group_plan.PlanError, transfer.WorkspaceTransferError) as exc:
         raise ReferenceError(exc.code) from None
@@ -435,9 +462,10 @@ def export_dual(data, *, password: str, target: str, ipv4: str, ipv6: str,
         raise ReferenceError('unavailable') from None
 
 
-def main(argv):
+def main(argv, *, history=False):
     try:
-        report = _run(_parser().parse_args(argv))
+        parser = _history_parser() if history else _parser()
+        report = _run(parser.parse_args(argv), history=history)
     except _EXPORT_ERRORS as exc:
         code = str(exc) if isinstance(exc, ReferenceError) else 'unavailable'
         print(json.dumps(dict(error=code)), file=sys.stderr)

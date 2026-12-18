@@ -87,8 +87,11 @@ class DeviceUsageUnitTests(unittest.TestCase):
     def test_storage_isolation_permissions_and_serialization_safety(self):
         root = self.data / 'vpn-device-usage'
         db = root / 'device_usage.sqlite3'
-        self.assertEqual(os.stat(root).st_mode & 0o777, 0o700)
-        self.assertEqual(os.stat(db).st_mode & 0o777, 0o600)
+        self.assertTrue(root.is_dir() and not root.is_symlink())
+        self.assertTrue(db.is_file() and not db.is_symlink())
+        if os.name == 'posix':
+            self.assertEqual(os.stat(root).st_mode & 0o777, 0o700)
+            self.assertEqual(os.stat(db).st_mode & 0o777, 0o600)
         self.assertEqual(repr(self.store), 'DeviceUsageStore(<private>)')
         with self.assertRaises(TypeError):
             pickle.dumps(self.store)

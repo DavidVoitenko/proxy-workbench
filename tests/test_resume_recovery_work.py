@@ -222,6 +222,7 @@ class RunSealAfterSpentBudget(_Fixture):
         store_profile(self.conn, 'fixture', config)
         self.conn.commit()
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.checks = []
         self.enterContext(patch.object(p, 'proxy_client', self.client))
 

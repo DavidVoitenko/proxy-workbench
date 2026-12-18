@@ -576,7 +576,9 @@ reply is lost, only read-only removal verification remains available.
 If a home run reports `removal_unconfirmed` or stops during the final
 check, Webshare may already have completed the move. Stop the run, check
 the dashboard and wait out any `wait_seconds`. Keep the original plan,
-private state and claim in place. Check from the approved new IP.
+private state and claim in place. Check from the approved new IP. If your
+connection has already changed again, see
+[verification after a home network switch](#verify-after-a-home-network-switch).
 
 **In Desktop**, open **Sources → Providers → Webshare → Webshare home IP
 authorization**. Refresh the local status after any wait. The panel offers
@@ -609,6 +611,32 @@ revoked, or any row changed, verification cannot settle the move.
 applies to lost creation replies, earlier versions without the fingerprint
 and moves already counted. Keep the files and review the dashboard. Never
 repeat a write to find out whether it succeeded.
+
+### Verify after a home network switch
+
+Suppose Webshare moved access from home A to home B, the removal reply
+was lost and you are now at home C. Check in the dashboard that A is gone
+and B has the expected new record ID. If C was already approved in the
+same home plan and is still exclusively yours, you can verify the past
+move in a private terminal from C. This also works after a return to A.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --reconcile-ip --after-switch
+```
+
+After entering your key, check the plan ID, old ID and new ID in the
+prompt. Type the displayed `VERIFY` phrase followed by a space and your
+**current public IPv4**. Enter the address only at the prompt. Webshare
+must observe that exact address on both reads. If you add `--retry-reads`,
+the same address is required on every attempt. All checks on the saved
+claim, plan, new authorization and complete final list still apply.
+
+`verified` with `authorized_here: false` counts the move to B once.
+**Access stays at B.** The command sends only GET requests and exits.
+It cannot recover an addition or start another move. To move access to C,
+start maintenance separately, confirm both phrases and wait for fresh
+matching checks. If you are connected through B, use ordinary
+`--reconcile-ip` without `--after-switch`.
 
 ### Retry verification on an unstable connection
 

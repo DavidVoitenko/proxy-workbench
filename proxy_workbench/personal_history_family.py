@@ -13,6 +13,7 @@ _WINDOWS = {'24h': history.DAY, '7d': history.WEEK}
 _MAX_GAP = 3600
 # The separate IPv6 echo has its own slot. Never store it as an IPv4 measurement.
 ECHO_SIDE = 0
+HISTORY_FILTERS = ('all', 'both', 'exit', 'site', 'ipv4', 'missing', 'exit-unknown', 'site-unknown', 'apart')
 
 
 def _profiles(connections, keys):
@@ -189,6 +190,78 @@ def report(connections, items, body):
                          truncated=cut is not None and cut >= since))
     return dict(as_of=now, window=body['window'], max_gap_s=_MAX_GAP,
                 counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)
+
+
+def _ipv6_profile(entries, code):
+    matches = [entry for entry in entries if entry['id'].startswith(code)]
+    if not matches:
+        raise PersonalError('profile_not_found')
+    if len(matches) != 1:
+        raise PersonalError('ambiguous_profile')
+    spec = matches[0]['spec']
+    if 'ipv6_pin' not in spec:
+        parsed, host, _ = _parse_source_url(spec['target'])
+        if parsed.scheme != 'https':
+            raise PersonalError('invalid_target')
+        try:
+            personal_check_ipv6.public_address(host, 6)
+        except ValueError:
+            raise PersonalError('invalid_target') from None
+    return matches[0]['id']
+
+
+def _history_side(summary, key, since, now):
+    # Keep an older check's time visible without using it as current evidence.
+    side = _attempt(summary, key, 6, now - history.WEEK, now)
+    at = side['checked_at']
+    side['fresh'] = None if at is None else since <= at <= now
+    if side['fresh'] is False:
+        return dict(result='stale', exit_family=None, checked_at=at, fresh=False)
+    return side
+
+
+def site_exit_report(connections, items, site_code, echo_code, window, require):
+    """Compare the latest observations for one access revision, without assuming a shared route."""
+    entries = personal_profiles.entries(connections)
+    target = _ipv6_profile(entries, site_code)
+    echo = _ipv6_profile(entries, echo_code) if echo_code else target
+    now = time.time()
+    since = now - _WINDOWS[window]
+    counts = dict.fromkeys(HISTORY_FILTERS, 0)
+    rows = []
+    for position, item in enumerate(items, 1):
+        if item['status'] in ('delete_pending', 'unavailable'):
+            continue
+        summary = item.get('history')
+        if not summary or summary['revision'] != item['revision']:
+            raise PersonalError('check_selection_changed')
+        site = _history_side(summary, target, since, now)
+        peer = _history_side(summary, echo, since, now)
+        del site['exit_family']
+        site['target_family'] = 6 if site['result'] == 'passed' else None
+        gap = None
+        if site['fresh'] and peer['fresh']:
+            gap = abs(site['checked_at'] - peer['checked_at'])
+        flags = ['all']
+        if site['target_family'] == 6:
+            flags.append('site')
+        elif site['result'] not in ('site_failure', 'proxy_failure'):
+            flags.append('site-unknown')
+        flags.append({6: 'exit', 4: 'ipv4'}.get(peer['exit_family'], 'exit-unknown'))
+        if 'missing' in (site['result'], peer['result']):
+            flags.append('missing')
+        if gap is not None and gap > _MAX_GAP:
+            flags.append('apart')
+        elif gap is not None and 'site' in flags and 'exit' in flags:
+            flags.append('both')
+        for flag in flags:
+            counts[flag] += 1
+        if require in flags:
+            cut = summary['trimmed_at']
+            rows.append(dict(file_row=position, site=site, echo=peer, gap_s=gap, matches=flags[1:],
+                             truncated=cut is not None and cut >= since))
+    return dict(as_of=now, window=window, require=require, same_profile=target == echo,
+                max_gap_s=_MAX_GAP, counts=counts, rows=rows)
 
 
 def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None, binding=None,

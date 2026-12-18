@@ -71,15 +71,16 @@ whether the icon is visible, including any rules for hiding icons.
 Desktop keeps the same tray menu and restores the current icon, tooltip and
 click actions when Windows Explorer recreates the taskbar. If the taskbar is
 unavailable at login or during a restart, Desktop retries after delays of
-0.5, 1, 2, 4 and 6 seconds. If these attempts fail, the application stays open.
-Check `--status` for the Explorer diagnostic. While **Help** is open, it
-checks the Windows tray every five seconds and updates the message when
-Explorer reconnects. Unsaved checkbox changes stay in the form. Desktop
-can still recover on a later taskbar notification. If a previously working
-icon disappears and the notification never arrives, each new icon or
-tooltip update makes one more registration attempt. You can also click
-**Apply** in **Help → The background layer** to try again. Turning off
-the tray or quitting cancels pending retries. Windows may put the restored icon under **Show hidden icons**.
+0.5, 1, 2, 4 and 6 seconds. After that, each regular status check (normally
+every five seconds) tries again. The same check detects a missing icon even
+when Explorer sends no restart notification and the gateway stays idle.
+Recovery leaves the gateway and existing connections alone.
+
+Check `--status` for the Explorer diagnostic. **Help** refreshes the message
+every five seconds and keeps unsaved checkbox changes. You can also click
+**Apply** in **Help → The background layer** to retry. Turning off the tray
+or quitting cancels pending retries. Windows may put the restored icon
+under **Show hidden icons**.
 
 ## The icon
 
@@ -164,8 +165,13 @@ browser requests and selects a free loopback gateway port before running
 `desktop.py`. The worker checks its actual arguments against the saved
 command, verifies a quiet launch and reads the authenticated Help settings.
 
-Both modes use the Win32 pystray window and native menu. The check removes
-only its own icon and directs `TaskbarCreated` to its window. In simulated
+Both modes use the Win32 pystray window and native menu. The worker calls
+the Desktop entry point twice more in the same process, each time with a
+fresh lock handle. A second background launch must stay quiet. A normal
+launch must request the existing interface exactly once. The check removes
+only its own icon and waits for recovery without a taskbar notification,
+with the gateway still in its initial state. It then tests recovery with a
+running gateway by directing `TaskbarCreated` to its window. In simulated
 mode it also delays notification-area availability, checks the Explorer
 diagnostic and verifies the restored icon handle, tooltip and callback.
 The check sends a left-click message, loads the requested interface over
@@ -179,6 +185,32 @@ Explorer, opens a real browser or checks notification-area pixels. Windows
 may place the registered icon in the overflow panel. The offline regression
 in `tests/test_wintray203.py` exercises the flow with Win32 and pystray
 stand-ins, a real Desktop control channel and loopback HTTP.
+`tests/test_wintray321.py` also covers a late taskbar, a lost notification
+with the gateway on or off, and quitting during a pending retry.
+
+### Windows sign-in check
+
+Use a disposable Windows account with Explorer, a non-portable installation
+and an unused loopback gateway port. Save work before signing out.
+
+1. In **Help**, enable the tray and **Start when I log in**. Leave the
+   gateway unchecked. Apply, quit Desktop, sign out and sign back in.
+2. Verify that no browser opened. Check the tray, including **Show hidden
+   icons**, for the idle icon and **Start local gateway**. Run the CLI with
+   `--status` for the same data folder and note the process ID and GUI URL.
+3. Launch Desktop normally. Verify one browser request to that URL and
+   the same process ID, gateway state and single icon. Close the page.
+4. In the disposable session, restart Windows Explorer from Task Manager.
+   Wait for the icon to return without interacting with Desktop. Check that
+   the icon opens the same interface and the gateway state is unchanged.
+5. In **Help**, enable **Start the local gateway at login**. Apply, quit
+   and repeat the sign-in and checks. Expect a green icon, **Pause gateway**
+   and a listener on `127.0.0.1` this time. Verify the port stays the same
+   through the second launch and Explorer restart.
+6. Pause and resume the gateway from the tray. Check that the listener
+   closes and reopens and the icon changes accordingly. Clear **Start at
+   login** and choose **Quit**. Verify that the icon and process disappear,
+   both ports close and `--autostart-status` reports a disabled login item.
 
 ### Linux graphical acceptance
 

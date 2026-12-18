@@ -21,6 +21,8 @@ import re
 import zlib
 from pathlib import Path
 
+from .paths import snapshot_time_ns
+
 DB_NAME = 'dbip-country-lite.csv.gz'
 DOWNLOAD_URL = 'https://download.db-ip.com/free/dbip-country-lite-{month}.csv.gz'
 MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024
@@ -58,7 +60,7 @@ def _has_history(path):
 
 
 def _file_revision(info):
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
 
 def country_revision(path, *, revalidate=False):

@@ -648,6 +648,7 @@ class _HomePlan:
 
     def __init__(self, path):
         self.verify_on_poll = False
+        self.switched_ip = None
         self.stable_polls = None
         self.resume_count = None
         self.last_clock = None
@@ -1027,8 +1028,20 @@ class _HomePlan:
         print(f'Connection interrupted. Restarting read-only verification in {interval}s.', file=sys.stderr)
         time.sleep(interval)
 
-    def reconcile(self, api, progress, *, retry_reads=None, interval=None):
+    def confirm_switch(self):
+        prefix = f"VERIFY {self.doc['plan_id']} {self.ids[-1]} {self.pending['id']}"
+        print("Check the plan and the old and new IDs in Webshare. A match updates local records only. "
+              "Access stays at the move destination.\n"
+              f"Type {prefix} followed by a space and your current approved home IPv4.", file=sys.stderr)
+        phrase, _, ip = sys.stdin.readline(128).rstrip('\r\n').rpartition(' ')
+        _require(phrase == prefix and ip in self.doc['exclusive_ips'], 'cancelled')
+        self.check_claim()
+        return ip
+
+    def reconcile(self, api, progress, *, retry_reads=None, interval=None, after_switch=False):
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
+        # Pin the manually selected network across all GET attempts in this invocation.
+        self.switched_ip = self.confirm_switch() if after_switch else None
         limit = retry_reads or 0
         for attempt in range(limit + 1):
             if retry_reads is not None:
@@ -1048,6 +1061,8 @@ class _HomePlan:
         # Local publication is never retried, even if the last read succeeded.
         self.check_claim()
         self.finish(added, records, progress)
+        if after_switch:
+            progress['authorized_here'] = False
         if self.verify_on_poll:
             progress['reconciled'] = progress.get('reconciled', 0) + 1
         return attempt + 1
@@ -1068,10 +1083,14 @@ class _HomePlan:
                  and all(r['ip_address'] not in self.doc['exclusive_ips'] for i, r in records.items()
                          if i != added['id'])
                  and _exact_list(records) == self.pending['final'], 'state_changed')
-        _require(api.public_ip() == added['ip_address'], 'authorization_changed')
+        expected_ip = added['ip_address']
+        if self.switched_ip is not None:
+            _require(self.switched_ip != expected_ip, 'ip_changed')
+            expected_ip = self.switched_ip
+        _require(api.public_ip() == expected_ip, 'authorization_changed')
         api.check_owned(added)
         _require(api.plan_revision() == revision and api.authorization_list() == records
-                 and api.public_ip() == added['ip_address'], 'state_changed')
+                 and api.public_ip() == expected_ip, 'state_changed')
         return added, records
 
     def finish(self, added, final, progress):
@@ -1105,7 +1124,8 @@ def _maintain(args, progress):
         api = _Webshare(wire, key, home.doc)
         try:
             if args.reconcile_ip:
-                return home.reconcile(api, progress, retry_reads=args.retry_reads, interval=args.interval)
+                return home.reconcile(api, progress, retry_reads=args.retry_reads, interval=args.interval,
+                                      after_switch=args.after_switch)
             if args.recover_add_ip:
                 return home.recover_add(api, progress, args.apply)
             previous = None
@@ -1183,6 +1203,8 @@ def _parser():
                         help='with --maintain-ip --apply, verify saved removals by GET on restart or next poll')
     parser.add_argument('--reconcile-ip', action='count', default=0,
                         help='verify a pending home removal using GET only and update the local move count')
+    parser.add_argument('--after-switch', action='count', default=0,
+                        help='with --reconcile-ip, manually verify from a different approved home IPv4')
     parser.add_argument('--retry-reads', action='append', type=int, metavar='N',
                         help='with --reconcile-ip or --verify-on-poll, allow 1–9 extra removal checks after a disconnect')
     parser.add_argument('--recover-add-ip', action='count', default=0,
@@ -1206,6 +1228,7 @@ def main(argv=None):
         _require(len(args.snapshot) == 1 and args.sync_ip <= args.apply <= 1, 'invalid_arguments')
         _require(args.verify_on_poll <= args.maintain_ip and args.verify_on_poll <= args.apply,
                  'invalid_arguments')
+        _require(args.after_switch <= args.reconcile_ip, 'invalid_arguments')
         args.snapshot = args.snapshot[0]
         for name in ('interval', 'checks', 'stable_polls', 'retry_reads'):
             values = getattr(args, name)

@@ -11,7 +11,7 @@ from ctypes import wintypes as w
 import sys
 import time
 
-from .system_proxy import ProxyError, Snapshot, Windows, pending_peer
+from .system_proxy import ProxyError, RecoveryReadError, Snapshot, Windows, pending_peer
 
 
 _SETTINGS = r'Software\Microsoft\Windows\CurrentVersion\Internet Settings'
@@ -94,6 +94,7 @@ class Operations:
         return self._read((before, Windows.target(port)))
 
     def _read(self, recovery=None):
+        entered = False
         try:
             native = _Native()
             previous = None
@@ -104,17 +105,33 @@ class Operations:
                 if delay:
                     time.sleep(delay)
                 with native.transaction(write=False) as tx:
+                    entered = True
                     state, active = _views(tx)
-                _require(previous is None or state == previous[0])
+                if previous is not None:
+                    prior, live = previous
+                    if state.scope != prior.scope:
+                        raise ProxyError('scope_changed')
+                    if state.fields != prior.fields:
+                        raise ProxyError('settings_changed')
+                    _require(state == prior)
+                    # WinINet can catch up with the registry. Accept that
+                    # transition only from the other side of this session.
+                    if recovery is not None and live != _active(pending_peer(prior.fields, *recovery)):
+                        raise ProxyError('settings_changed')
                 if state.pac or state.auto_detect or active == _active(state.fields):
                     return state, False
                 _require(_supported(state))
-                _require(previous is None or active == previous[1])
+                if previous is not None and active != previous[1]:
+                    raise ProxyError('settings_changed')
                 previous = state, active
-            if recovery is not None and active == _active(pending_peer(state.fields, *recovery)):
+            if recovery is not None:
+                if active != _active(pending_peer(state.fields, *recovery)):
+                    raise ProxyError('settings_changed')
                 return state, True
             raise ProxyError('read_failed')
-        except Exception:
+        except Exception as exc:
+            if recovery is not None and entered:
+                raise RecoveryReadError(exc) from None
             raise ProxyError('read_failed') from None
 
     def compare_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None) -> bool:

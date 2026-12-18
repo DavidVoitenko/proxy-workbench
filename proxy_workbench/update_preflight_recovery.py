@@ -367,9 +367,56 @@ def _publish(target, files, recheck, digest, *, resume):
     return 'resumed' if resume else 'restored'
 
 
+def _compare_database(path, saved, schema):
+    """Compare logical data. The recovery database was rebuilt by VACUUM."""
+    from .update_preflight_rehearsal import require_passive_schema
+
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        raise Refusal('database_required') from None
+    if info.st_nlink != 1:
+        raise Refusal('hardlink_refused')
+    if info.st_size > records.MAX_DB_BYTES:
+        raise Refusal('too_large')
+    uri = path.as_uri() + '?mode=ro&immutable=1'
+    with check._checked_open(path, check._file_stamp(info)), closing(sqlite3.connect(uri, uri=True)) as live:
+        live.execute('PRAGMA trusted_schema=OFF')
+        current, identity = db.read_header(live)
+        if identity != db.APPLICATION_ID or current < 1:
+            raise Refusal('database_not_verified')
+        # A newer schema must never be scanned with the old program.
+        if current != schema:
+            return current, False
+        require_passive_schema(live)
+        _check_database(live)
+        with closing(sqlite3.connect(':memory:')) as original:
+            original.deserialize(saved)
+            original.execute('PRAGMA temp_store=MEMORY')
+            require_passive_schema(original)
+            return current, db._matching_snapshot(live, original)
+
+
+def _compare(data, files, schema):
+    source = transfer._local_path(data)
+    with transfer._stopped_source_guard(source) as (_, unchanged):
+        if os.path.lexists(source / (desktop.UPDATE_STATE_NAME + '.pending')):
+            raise Refusal('pending_update')
+        settings = _read_settings(source)
+        changed = [name for name in _LIMITS if name != db.DB_FILENAME and settings.get(name) != files.get(name)]
+        current, matches = _compare_database(source / db.DB_FILENAME, files[db.DB_FILENAME], schema)
+        if not matches:
+            changed.append(db.DB_FILENAME)
+        unchanged()
+    return dict(ok=not changed, code='workspace_changed' if changed else 'workspace_matches_recovery',
+                workspace_schema=current, changed_files=sorted(changed),
+                next_action='preserve_data_and_restore_separately' if changed else 'verify_installed_version_and_publisher')
+
+
 def _recover(args):
     rehearse = bool(args.rehearse_recovery)
-    archive = transfer._local_path(args.verify_recovery or args.restore_recovery or args.rehearse_recovery)
+    archive = transfer._local_path(args.verify_recovery or args.restore_recovery or args.rehearse_recovery
+                                   or args.compare_recovery)
     target = transfer._local_path(args.restore_to) if args.restore_to else None
     if target:
         if os.path.lexists(target) and not args.resume_restore:
@@ -378,10 +425,11 @@ def _recover(args):
             raise Refusal('reserved_output')
     raw, info = transfer._read_regular_file(archive, _MAX_POINT)
     digest = hashlib.sha256(raw).hexdigest()
-    if (target or rehearse) and args.confirm_sha256.lower() != digest:
+    if (target or rehearse or args.compare_recovery) and args.confirm_sha256.lower() != digest:
         raise Refusal('pin_mismatch')
     password = transfer._read_passphrase(confirm=False, use_stdin=args.passphrase_stdin)
     files, schema, version = _open(raw, password, args.publisher_key, rehearse=rehearse)
+    del raw
 
     def recheck():
         if transfer._stat_stamp(info) != transfer._stat_stamp(transfer._local_path(archive).lstat()):
@@ -393,6 +441,9 @@ def _recover(args):
               'applied': False, 'publisher_verified': True, 'package_verified': False, 'backup_created': False}
     if target:
         result['restore_status'] = _publish(target, files, recheck, digest, resume=args.resume_restore)
+    if args.compare_recovery:
+        result.update(_compare(args.data, files, schema))
+        recheck()
     if rehearse:
         from .update_preflight_rehearsal import rehearse_open
         result.update(rehearse_open(files, schema), code='recovery_rehearsed',
@@ -427,4 +478,6 @@ def run(args):
     result = {'ok': False, 'code': code, 'applied': False, 'backup_created': False}
     if args.rehearse_recovery:
         result['ready'] = False
+    if args.compare_recovery:
+        result['next_action'] = 'keep_apps_closed_and_review'
     return result

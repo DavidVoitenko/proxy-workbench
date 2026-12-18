@@ -87,7 +87,7 @@ class CommunityGallery(unittest.TestCase):
         # Only the temporary index changes. No commit, checkout, or remote.
         self.command('git', 'add', '--', '.')
         base = self.command('git', 'write-tree').strip()
-        checker = (sys.executable, '-I', '-B', '-S', 'packaging/review_pr.py', base)
+        checker = (sys.executable, '-I', '-B', '-S', '-X', 'utf8', 'packaging/review_pr.py', base)
 
         def propose(filename, content, status, mode='100644'):
             self.command('git', 'read-tree', base)

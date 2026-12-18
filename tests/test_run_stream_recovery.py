@@ -58,6 +58,7 @@ class RunStreamRecovery(unittest.TestCase):
     def restart(self):
         # A new service object, as after a worker or desktop restart.
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
 
     def post(self, path, **body):
         response = self.api.handle(apiv1.Request(

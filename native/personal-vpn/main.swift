@@ -279,7 +279,7 @@ private func statusText(_ status: NEVPNStatus) -> String {
     }
 
     @objc private func configurationChanged(_ notification: Notification) {
-        session?.cancelRetry()
+        session?.configurationChanged()
         observed()
     }
 
@@ -293,28 +293,34 @@ private func statusText(_ status: NEVPNStatus) -> String {
     }
     @objc private func refresh() { perform(nil, populate: true) }
 
-    private func perform(_ action: Operation?, password: String? = nil, populate: Bool = false,
+    private func perform(_ command: (action: Operation, review: PersonalSession.Review)?,
+                         password: String? = nil, populate: Bool = false,
                          retryOnce: Bool = false, ticket: Int? = nil) {
         guard let session, !busy else { return }
-        let reviewed = current
+        let previous = current
         busy = true
-        show(reviewed, message: text("Waiting for macOS…", "Ожидание macOS…"))
+        show(previous, message: text("Waiting for macOS…", "Ожидание macOS…"))
         Task { @MainActor in
             do {
                 let snapshot: Snapshot
-                if let action {
-                    guard let reviewed else { throw VPNProblem.changed }
-                    snapshot = try await session.apply(action, reviewed: reviewed, password: password,
+                if let command {
+                    snapshot = try await session.apply(command.action, reviewed: command.review, password: password,
                                                        retryOnce: retryOnce)
                 } else {
                     snapshot = try await session.refresh(retryTicket: ticket)
                 }
                 busy = false
-                if case .keep(let profile, _) = action {
+                if case .keep(let profile, _) = command?.action {
                     show(snapshot, populate: true, selecting: profile)
                 } else {
-                    show(snapshot, populate: populate || snapshot.account != reviewed?.account)
+                    show(snapshot, populate: populate || snapshot.account != previous?.account)
                 }
+            } catch VPNProblem.expiredReview {
+                // A notification during load also queues a refresh. Keep
+                // the explanation visible until the user acknowledges it.
+                explainExpiredReview()
+                busy = false
+                deferredRefresh = true
             } catch {
                 busy = false
                 show(nil, message: text(
@@ -328,8 +334,19 @@ private func statusText(_ status: NEVPNStatus) -> String {
         }
     }
 
-    private func ask(_ title: String, _ details: String, input: NSSecureTextField? = nil,
-                     retry: NSButton? = nil) -> Bool {
+    private func explainExpiredReview() {
+        let alert = NSAlert()
+        alert.messageText = text("Confirmation expired", "Подтверждение устарело")
+        alert.informativeText = text(
+            "No action was taken. Refresh and check the system VPN before trying again.",
+            "Действие отменено. Обновите данные и проверьте системный VPN перед повтором.")
+        alert.beginSheetModal(for: window)
+    }
+
+    private func ask(_ title: String, _ details: String, action: Operation, populate: Bool = false,
+                     input: NSSecureTextField? = nil, retry: NSButton? = nil) {
+        guard let session, let snapshot = current, !busy else { return }
+        let review = session.review(snapshot)
         let prompt = NSAlert()
         prompt.messageText = title
         prompt.informativeText = details
@@ -345,9 +362,14 @@ private func statusText(_ status: NEVPNStatus) -> String {
             prompt.accessoryView = accessory
             prompt.window.initialFirstResponder = input
         }
-        let reviewed = current
-        let approved = prompt.runModal() == .alertSecondButtonReturn
-        return approved && !busy && current == reviewed
+        guard prompt.runModal() == .alertSecondButtonReturn else { return }
+        guard !busy, current == snapshot else {
+            input?.stringValue = ""
+            explainExpiredReview()
+            return
+        }
+        if input?.stringValue.isEmpty == true { return }
+        perform((action, review), password: input?.stringValue, populate: populate, retryOnce: retry?.state == .on)
     }
 
     @objc private func saveProfile() {
@@ -365,14 +387,14 @@ private func statusText(_ status: NEVPNStatus) -> String {
         let details = "\(profile.name)\n\(account.host) · \(account.user)\n\n" + text(
             "Save these details locally without a password. Apply separately to change the system VPN.",
             "Сведения сохранятся на этом Mac без пароля. Примените запись отдельно для изменения системного VPN.")
-        if ask(text("Save to list", "Сохранить в список"), details) { perform(.keep(profile, list)) }
+        ask(text("Save to list", "Сохранить в список"), details, action: .keep(profile, list))
     }
 
     @objc private func forgetProfile() {
         guard let list, let entry = selected else { return }
         let details = "\(entry.name)\n\(entry.account.host) · \(entry.account.user)\n\n" + text(
             "The installed VPN will stay in macOS.", "Установленный VPN останется в macOS.")
-        if ask(text("Forget", "Забыть"), details) { perform(.forget(entry, list), populate: true) }
+        ask(text("Forget", "Забыть"), details, action: .forget(entry, list), populate: true)
     }
 
     @objc private func installProfile() {
@@ -386,7 +408,7 @@ private func statusText(_ status: NEVPNStatus) -> String {
         let details = previous + "\(entry.name)\n\(entry.account.host) · \(entry.account.user)\n\n" + text(
             "macOS will store the server and username. Choose Connect separately to enter the password.",
             "macOS сохранит сервер и логин. Чтобы ввести пароль, отдельно выберите «Подключить».")
-        if ask(text("Apply to macOS", "Применить в macOS"), details) { perform(.install(entry, list), populate: true) }
+        ask(text("Apply to macOS", "Применить в macOS"), details, action: .install(entry, list), populate: true)
     }
 
     @objc private func connect() {
@@ -406,27 +428,22 @@ private func statusText(_ status: NEVPNStatus) -> String {
             + "\n\n" + text(
                 "Optional retry keeps the password in app memory until the attempt, cancellation or exit. The VPN can restart automatically on another network.",
                 "Для повтора пароль останется в памяти приложения до попытки, отмены или выхода. VPN может подключиться автоматически в другой сети.")
-        if ask(text("Connect", "Подключить"), details, input: field, retry: retry), !field.stringValue.isEmpty {
-            perform(.connect, password: field.stringValue, retryOnce: retry.state == .on)
-        }
+        ask(text("Connect", "Подключить"), details, action: .connect, input: field, retry: retry)
     }
 
     @objc private func disconnect() {
         guard let account = current?.account else { return }
         if session?.retryEnabled == true { disarm() }
-        if ask(text("Disconnect", "Отключить"), account.host + "\n" + text(
-            "Traffic may resume over the ordinary connection.", "Трафик может пойти через обычное подключение.")) {
-            perform(.disconnect)
-        }
+        ask(text("Disconnect", "Отключить"), account.host + "\n" + text(
+            "Traffic may resume over the ordinary connection.", "Трафик может пойти через обычное подключение."),
+            action: .disconnect)
     }
 
     @objc private func removeProfile() {
         guard let account = current?.account else { return }
         let details = "\(account.host) · \(account.user)\n\n" + text(
             "Saved list entries will stay on this Mac.", "Записи в списке останутся на этом Mac.")
-        if ask(text("Remove from macOS", "Удалить из macOS"), details) {
-            perform(.remove, populate: true)
-        }
+        ask(text("Remove from macOS", "Удалить из macOS"), details, action: .remove, populate: true)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

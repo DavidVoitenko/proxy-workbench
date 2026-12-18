@@ -234,7 +234,9 @@ class RedirectCompareTests(unittest.TestCase):
                 '--output', str(target)]
         code, out, err = self.cli(*argv)
         self.assertEqual((code, out, err), (rc.EXIT_PROBLEMS, '', ''))
-        self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
+        self.assertTrue(stat.S_ISREG(target.lstat().st_mode))
+        if os.name == 'posix':
+            self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
         report = json.loads(target.read_text())
         self.assertEqual(report['kind'], 'redirect_compare')
         before = target.read_bytes()

@@ -25,6 +25,7 @@ class GatewayOutageJobs(unittest.TestCase):
         wb = self.enterContext(p.Workbench(self.home))
         self.conn, self.store = wb.conn, wb.jobs()
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.worker = jobrunner.JobRunner(self.home)
         self.enterContext(patch.object(p, 'proxy_client', self.client))
         self.enterContext(patch.object(p, 'resolve_collect_sources', return_value=[]))

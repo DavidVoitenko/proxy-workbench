@@ -23,7 +23,7 @@ func authorizedApp() -> Bool {
 }
 
 enum VPNProblem: Error {
-    case invalidInput, differentProfile, changed, busy, invalidPassword, inactive
+    case invalidInput, differentProfile, changed, expiredReview, busy, invalidPassword, inactive
 }
 
 struct Account: Equatable {
@@ -233,6 +233,23 @@ enum Operation {
     private var busy = false
     init(_ store: PersonalStore) { self.store = store }
 
+    // The modal dialog runs a nested event loop. An equal snapshot after it
+    // closes may belong to a replacement profile or a different connection.
+    struct Review {
+        fileprivate let snapshot: Snapshot
+        fileprivate let generation: Int
+    }
+    private var generation = 0
+
+    func review(_ snapshot: Snapshot) -> Review {
+        Review(snapshot: snapshot, generation: generation)
+    }
+
+    func configurationChanged() {
+        generation += 1
+        cancelRetry()
+    }
+
     // Only an explicit manual start can arm this. A path change or wake by
     // itself never grants permission, nor does observing an existing tunnel.
     private struct Retry {
@@ -261,16 +278,23 @@ enum Operation {
     }
 
     func sleeping(_ value: Bool) {
+        generation += 1
         asleep = value
         online = false
         revision += 1
     }
 
     func statusChanged(_ status: NEVPNStatus?) {
-        if status == .disconnecting || status == .invalid {
+        generation += 1
+        // A restart observed during the delay ends our permission, even
+        // when macOS is disconnected again by the next preferences read.
+        if status == nil || status == .disconnecting || status == .invalid
+            || (waiting && status != .disconnected)
+            || (retry?.phase == .connected && status == .connecting) {
             cancelRetry()
             return
         }
+        if retry?.phase == .connected && status == .disconnected { retry?.phase = .waiting }
         // Invalidate pending checks even if the next snapshot looks identical.
         if waiting { revision += 1 }
     }
@@ -329,15 +353,19 @@ enum Operation {
 
     // Every command is bound to the exact profile the user just reviewed.
     // The password is supplied only at connect time, never serialized.
-    func apply(_ action: Operation, reviewed: Snapshot, password: String? = nil,
+    func apply(_ action: Operation, reviewed: Review, password: String? = nil,
                retryOnce: Bool = false) async throws -> Snapshot {
-        cancelRetry()
         guard !busy else { throw VPNProblem.busy }
+        guard !asleep, reviewed.generation == generation else { throw VPNProblem.expiredReview }
+        generation += 1
+        let accepted = generation
+        cancelRetry()
         busy = true
         defer { busy = false }
         let consent = revision
         let current = try await store.load()
-        guard current == reviewed else { throw VPNProblem.changed }
+        guard generation == accepted else { throw VPNProblem.expiredReview }
+        guard current == reviewed.snapshot else { throw VPNProblem.changed }
         switch action {
         case .keep(let profile, let list):
             guard current.idle, consent == revision else { throw VPNProblem.busy }

@@ -40,6 +40,7 @@ class StreamResilience(unittest.TestCase):
 
     def restart(self):
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
 
     def post(self, path, **body):
         response = self.api.handle(apiv1.Request(

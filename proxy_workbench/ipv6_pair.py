@@ -28,7 +28,8 @@ def _parser():
     parser = reference_store._Parser(prog='proxy-workbench ipv6-pair', description=__doc__, allow_abbrev=False,
                                      epilog='See ipv6-pair site --help for a site and a separate IPv6 echo, '
                                             'ipv6-pair domain --help to choose one IPv6 address from local DNS, '
-                                            'ipv6-pair serve-echo --help for a peer-family endpoint or '
+                                            'ipv6-pair serve-echo --help for a peer-family endpoint, '
+                                            'ipv6-pair history --help to compare saved site and exit results or '
                                             'ipv6-pair export --help for offline selection from saved checks.')
     parser.add_argument('--data', required=True, help='Existing local data directory for denylist.txt')
     parser.add_argument('--input', required=True, help=f'Private proxy file, one access per line (1–{MAX_ROWS})')
@@ -207,9 +208,9 @@ def main(argv=None):
     if argv and argv[0] == 'serve-echo':
         from . import ipv6_pair_echo
         return ipv6_pair_echo.main(argv[1:])
-    if argv and argv[0] == 'export':
+    if argv and argv[0] in ('export', 'history'):
         from . import ipv6_pair_export
-        return ipv6_pair_export.main(argv[1:])
+        return ipv6_pair_export.main(argv[1:], history=argv[0] == 'history')
     try:
         if argv and argv[0] == 'site':
             from . import ipv6_pair_site

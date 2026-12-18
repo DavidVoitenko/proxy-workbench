@@ -29,6 +29,11 @@ def zip_bytes(files):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         for name, data in files.items():
+            if isinstance(name, str) and '\\' in name:
+                # ZipInfo normalizes backslashes on Windows before writing.
+                info = zipfile.ZipInfo()
+                info.filename = name
+                name = info
             archive.writestr(name, data)
     return stream.getvalue()
 

@@ -480,7 +480,8 @@ review_queue
    connection, check the issued entries and [match each verified pair](#match-a-completed-replacement-in-the-cli).
 
 After an interruption run `review_queue` without any action first. For
-`stopped`, use the latest `history[].code` with
+`preview_unknown`, check `blocked_item` and [verify the lost estimate](#recover-a-lost-estimate-in-the-cli).
+For `stopped`, use the latest `history[].code` with
 [`--webshare-status`](#check-the-recorded-webshare-job). Only a confirmed
 pair unlocks the next item. A lost POST reply without a saved job ID
 leaves `unknown`. Never resend it. Verify the outcome directly with
@@ -494,6 +495,47 @@ or synced entries can invalidate the queue. An unexpected balance, changed
 plan terms or an unverified fee also stops progress. Recheck the archive and
 provider balance before starting another review. No item is skipped, added
 or retried automatically.
+
+### Recover a lost estimate in the CLI
+
+Use this only for `preview_unknown`, when the reply to a dry run was lost
+before Workbench saved the job ID. For an actual submission, follow
+[Recover a lost queue reply](#recover-a-lost-queue-reply).
+
+1. Check the original IP, plan and request time with Webshare. Set
+   `JOB_ID` to the decimal ID of that exact dry run. If you cannot
+   identify the calculation, leave the address blocked.
+2. Keep the original data directory, policy, plan, revision and item.
+   For a queue, keep the same order and use the `blocked_item` shown by
+   [the queue command](#work-through-a-webshare-queue), here 3.
+
+```sh
+review_queue --item 3 --webshare-recover-preview "$JOB_ID"
+```
+
+For an individual estimate, use the original selection without queue flags.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data --policy review.json \
+  --webshare-recover-preview "$JOB_ID" --plan-id 123 --item 1 --revision "$REVISION"
+```
+
+Recovery uses GET only. Workbench checks the account, plan, balance,
+direct entry and original review. It requires a matching dry run created
+within the original 30-second window. A queued estimate also has to match
+its exact queue and position. Recovery spends no slots and issues no approval.
+
+- `validated` saves the estimate. Continue with `--webshare-prepare` for
+  that item. If the recovery reply was lost, check the queue again or
+  use preparation to check for a saved estimate. A replacement still
+  requires separate approval.
+- `preview_pending` or an interrupted GET leaves the calculation unresolved.
+  Repeat the recovery command after waiting for completion and any provider pause.
+- `preview_failed` saves a failed calculation and blocks preparation.
+- `preview_conflict` or `preview_mismatch` can indicate a different job,
+  changed terms or missing evidence. Older attempts without a recorded
+  start time cannot be recovered. Check with Webshare and keep the original
+  index. Never remove the marker to retry.
 
 ### Recover a lost queue reply
 
@@ -595,10 +637,12 @@ The estimate cannot submit a real replacement, buy anything or change plan setti
   dry run. `preview_unknown` means a POST may still be in progress or its
   reply was lost before a trustworthy ID was saved. Check Webshare directly.
   Workbench blocks another POST for that address in this data directory
-  while the result is unknown, even after a new review.
+  while the result is unknown, even after a new review. If you know the
+  original dry-run job ID, [verify it with GET](#recover-a-lost-estimate-in-the-cli).
 
-The private index keeps the address and approval digests, the numeric
-Webshare job ID when known, the calculation state and any provider pause.
+The private index keeps the address and approval digests, the attempt
+time and account-bound plan fingerprint, the numeric Webshare job ID when
+known, the calculation state and any provider pause.
 Keep this directory private and use the same one when resuming.
 
 ## Submit one included Webshare replacement

@@ -46,6 +46,7 @@ class CachedPrivate(unittest.TestCase):
                          apiv1.Principal('noresults', permissions=read - {'read.results'}),
                          apiv1.Principal('noaccess', permissions=read - {'collections.read'})])
         self.client = apiv1.ApiV1(api.WorkbenchService(self.home), keys)
+        self.addCleanup(self.client.service._progress_version.close)
 
     def get(self, key='owner', **overrides):
         fields = dict(profile_id='personal', profile_revision=1, want=5)

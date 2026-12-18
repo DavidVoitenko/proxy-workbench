@@ -47,6 +47,7 @@ class CombinedRun(unittest.TestCase):
 
     def restart_api(self):
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), self.keys)
+        self.addCleanup(self.api.service._progress_version.close)
 
     def post(self, path, key, *, principal=ADMIN.key_id, **body):
         return self.api.handle(apiv1.Request(

@@ -186,8 +186,11 @@ def _read(path, *, private=True):
             raise VpnError('changed_file')
         yield stream, info
         after = path.lstat()
+        # Compare change times within the same API on Windows.
+        closing_info = os.fstat(stream.fileno())
         if (not os.path.samestat(info, after) or info.st_size != after.st_size
-                or info.st_mtime_ns != after.st_mtime_ns or info.st_ctime_ns != after.st_ctime_ns):
+                or info.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns
+                or info.st_ctime_ns != closing_info.st_ctime_ns):
             raise VpnError('changed_file')
 
 

@@ -90,14 +90,14 @@ def pause_home(child):
         return token or False
 
 
-def restore_home(session, sharing, network, child):
+def restore_home(session, sharing, network, child, woke_up):
     with (BASE / 'core.sha256').open('rb') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if any(path.read_text().strip() != '0' for path in (LAN_FLAG, TUN_FLAG)):
             raise ValueError
         token = invocation(HOME)
         if not token:
-            return
+            return child.poll() is None and not woke_up()
         if token != sharing:
             raise ValueError
         for client in CLIENTS:
@@ -108,15 +108,19 @@ def restore_home(session, sharing, network, child):
         if (not tun_routes() or home_network(uplink()) != network
                 or invocation(HOME) != token or child.poll() is not None):
             raise ValueError
+        if woke_up():
+            return False
         try:
-            set_flag(TUN_FLAG, '1')
-            if invocation(HOME) != token or child.poll() is not None:
-                raise ValueError
-            set_flag(LAN_FLAG, '1')
-            if invocation(HOME) != token or child.poll() is not None:
-                raise ValueError
+            for flag in (TUN_FLAG, LAN_FLAG):
+                set_flag(flag, '1')
+                if invocation(HOME) != token or child.poll() is not None:
+                    raise ValueError
+                if woke_up():
+                    close_gate()
+                    return False
         except BaseException:
             close_gate()
             raise
         print('Home forwarding recovered', flush=True)
+        return True
 '''

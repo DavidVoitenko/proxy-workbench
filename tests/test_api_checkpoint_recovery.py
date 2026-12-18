@@ -37,6 +37,7 @@ class CheckpointRecovery(unittest.TestCase):
         store_profile(self.conn, 'fixture', config)
         self.conn.commit()
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.reads, self.checks = [], []
         self.enterContext(patch.object(p, 'resolve_collect_sources', return_value=[FIRST, SECOND]))
         self.enterContext(patch.object(p, '_source_stream', self.feed))

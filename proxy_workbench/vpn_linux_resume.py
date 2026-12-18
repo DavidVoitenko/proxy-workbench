@@ -267,9 +267,24 @@ def network():
 
 def supervise():
     history.clear()
+    suspends = suspend_count()
+    sleep_offset = now() - awake()
+
+    def woke_up():
+        # A suspend can split any blocking check, even on an unchanged
+        # interface. Keep the last readable counter across sysfs failures.
+        nonlocal suspends, sleep_offset
+        offset = now() - awake()
+        completed = suspend_count()
+        woke = offset - sleep_offset >= 1 or (
+                completed is not None and suspends is not None and completed != suspends)
+        if completed is not None:
+            suspends = completed
+        sleep_offset = offset
+        return woke
+
     session = installed(), guard_id()
     check(session, initial=True)
-    suspends = suspend_count()
     previous = network()
     if not previous:
         if PORTAL:
@@ -281,43 +296,57 @@ def supervise():
         # and guard checked only before that observation.
         check(session, initial=True)
     sharing = None
+    healthy = now()
+    if woke_up():
+        raise SystemExit('TUN start blocked by suspend. Review and start locally.')
     child = subprocess.Popen(START)
     if HOME:
         query('/usr/bin/python3', '-I', '-S', '-B', BASE / 'ready.py', timeout=15)
     outage = False
     event('started')
     attempts = 0
-    healthy = now()
     pending = None
-    disconnected = False
-    # Keep the clock comparison for systems without a usable counter.
-    # A resumed radio can have exactly the old name, index and gateway.
-    sleep_offset = healthy - awake()
+
+    def fence():
+        nonlocal sharing
+        status = child.poll()
+        if HOME:
+            sharing = pause_home(child)
+        else:
+            stop(child)
+        return status
+
     while True:
         time.sleep(1)
+        woke = woke_up()
+        if woke and not outage:
+            # Do not keep the old core live through slow route or bus
+            # queries once the wake is already known.
+            exit_status = fence()
         current = network()
-        offset = now() - awake()
-        completed = suspend_count()
-        woke = offset - sleep_offset >= 1 or (
-                completed is not None and suspends is not None and completed != suspends)
-        if woke:
-            disconnected, pending = True, None
-        if completed is not None:
-            suspends = completed
-        sleep_offset = offset
-        if current == previous and not disconnected and pending is None and child.poll() is None and (
-                not HOME or tun_routes()):
-            healthy = now()
+        stable = (not woke and not outage and current == previous
+                  and child.poll() is None and (not HOME or tun_routes()))
+        observed = now()
+        interrupted = woke_up()
+        if interrupted:
+            # A sample spanning suspend cannot count as the first one
+            # after wake, even if the cached connectivity still says FULL.
+            current = None
+        if woke or interrupted:
+            pending = None
+        elif stable:
+            healthy = observed
             continue
         # Fence the old core on the first observation. Waiting for the
         # new route to settle first could leave it running on a portal.
         if not outage:
-            exit_status = child.poll()
+            if not woke:
+                exit_status = fence()
             if exit_status is not None:
                 cause = 'core_crash' if exit_status else 'core_exit'
             elif portal_detected:
                 cause = 'portal'
-            elif woke:
+            elif woke or interrupted:
                 cause = 'wake'
             elif current is None:
                 cause = 'network_unavailable'
@@ -325,14 +354,8 @@ def supervise():
                 cause = 'network_change'
             else:
                 cause = 'route_loss'
-        if not HOME:
-            running = child.poll() is None
-            stop(child)
-            if PORTAL and running and current is None:
+            if PORTAL and exit_status is None and current is None:
                 print('TUN paused. Waiting for full NetworkManager connectivity.', flush=True)
-        elif sharing is None:
-            sharing = pause_home(child)
-        if not outage:
             event(cause)
             outage = True
         if HOME and current is not None and current != previous:
@@ -342,7 +365,7 @@ def supervise():
             raise SystemExit('TUN recovery expired or exhausted. Review and start locally.')
         # Never replace the core on a single observation.
         if current is None:
-            disconnected, pending = True, None
+            pending = None
             continue
         if pending != current:
             pending = current
@@ -351,12 +374,18 @@ def supervise():
         if network() != current:
             if HOME:
                 raise ValueError
-            disconnected, pending = True, None
+            pending = None
             continue
         if PORTAL:
             check(session)
-        if now() - healthy > 120 or (NET / 'pwbtun0').exists():
+        if now() - healthy > 120:
+            event('expired')
+            raise SystemExit('TUN recovery expired. Review and start locally.')
+        if (NET / 'pwbtun0').exists():
             raise ValueError
+        if woke_up():
+            pending = None
+            continue
         attempts += 1
         child = subprocess.Popen(START)
         try:
@@ -365,19 +394,34 @@ def supervise():
             stop(child)
             pending = None
             continue
-        check(session)
-        if child.poll() is not None or current != network():
+        if woke_up():
+            stop(child)
+            pending = None
+            continue
+        try:
+            check(session)
+            confirmed = not woke_up() and current == network()
+            if confirmed and PORTAL:
+                # The operator can stop the service while busctl is
+                # reading the last sample, even after ready.py passed.
+                check(session)
+            observed = now()
+            confirmed = confirmed and child.poll() is None and not woke_up()
+            if confirmed and HOME:
+                confirmed = restore_home(session, sharing, current, child, woke_up)
+        except (OSError, ValueError, SubprocessError):
+            stop(child)
+            raise
+        if not confirmed:
             stop(child)
             pending = None
             continue
         if HOME:
-            restore_home(session, sharing, current, child)
             sharing = None
         event('recovered_changed' if previous != current else 'recovered')
         outage = False
         print('TUN recovered after uplink change' if previous != current else 'TUN recovered', flush=True)
-        previous, pending, healthy = current, None, now()
-        disconnected = False
+        previous, pending, healthy = current, None, observed
 '''
 
 _MAIN = r'''

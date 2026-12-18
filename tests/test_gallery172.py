@@ -46,7 +46,7 @@ class GalleryPullRequest(unittest.TestCase):
         run('git', 'add', '--', '.')
         run('git', 'update-index', '--force-remove', '--', new)
         base = run('git', 'write-tree')
-        review = (sys.executable, '-I', '-B', '-S', 'packaging/review_pr.py', base)
+        review = (sys.executable, '-I', '-B', '-S', '-X', 'utf8', 'packaging/review_pr.py', base)
         stage(edited, valid)
         stage(new, (repo / new).read_bytes())
         head = run('git', 'write-tree')
@@ -67,7 +67,9 @@ class GalleryPullRequest(unittest.TestCase):
         stage(prefix + 'bad-json.json', b'{')
         run('git', 'update-index', '--force-remove', '--', prefix + 'service-basic.json')
         stage('packaging/check_gallery.py', b'raise SystemExit(0)')
-        stage(prefix + 'bad\n::warning::private_marker', b'')
+        # Git for Windows refuses colons and control bytes even in an index-only entry.
+        bad_name = 'bad private_marker' if os.name == 'nt' else 'bad\n::warning::private_marker'
+        stage(prefix + bad_name, b'')
         rejected = run('git', 'write-tree')
         output = run(*review, rejected, '--json', status=1)
         report = json.loads(output)

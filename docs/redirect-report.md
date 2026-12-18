@@ -155,7 +155,9 @@ python -m proxy_workbench.har_report_compare --domain example.test \
     --output changes.json
 ```
 
-Omit `--output` to print JSON. The output file must be new and is created with
+Omit `--output` to print the report. JSON is the default. Use
+[`--format text` for a timing and failure table](#finding-slowdowns-and-failures).
+The output file must be new and is created with
 mode `0600` on POSIX. You can repeat `--domain` up to 16 times. Each UTF-8 HAR
 1.1 or 1.2 file can contain up to 200,000 entries and 64 MiB. Use `--max-bytes`
 to lower the per-file limit. The redirect chain limit is `--max-steps` (1–50,
@@ -198,6 +200,47 @@ Exit `0` means no observed changes or warnings. Exit `1` writes a report with
 `review_required` set for any change, failure, broken chain, malformed entry,
 missing total duration or capture with no in-scope requests. Exit `2` signals an
 input or output error.
+
+### Finding slowdowns and failures
+
+Run this comparison on two saved captures of the same workflow.
+
+```sh
+proxy-workbench har-compare --domain example.test --before morning.har \
+    --after evening.har --format text --max-rows 10
+```
+
+The table and the JSON `diagnostics` section cover **all** in-scope pairs,
+including unchanged requests and changes beyond `--max-rows`. Both formats
+use the same input checks, private output and exit codes.
+
+1. Look at **Failures** first. For example, `new 1  #7 200 -> #4 503` means
+   the seventh entry in the earlier file matched the fourth in the later
+   file. That request now returns 503. `persistent` counts failures on both
+   sides, even if the status changed. `recovered` counts failures only on
+   the earlier side of a pair. Unmatched failed requests appear separately
+   under `added` or `removed`. Each group in `diagnostics.failures` gives a
+   count and the first example in comparison order, or `null` if empty.
+   Matched examples show phase changes in milliseconds.
+2. Read **Timing** for the largest increase in total duration and each
+   phase. Each row in `diagnostics.timings` counts pairs with both readings
+   (`measured`), at least one unavailable reading (`unknown`), increases
+   (`slower`) and decreases (`faster`). A measured zero counts. The
+   `largest_increase` gives both entry numbers, durations and the positive
+   difference. Ties keep the first pair. A dash (`null` in JSON) means
+   there was no measured increase. Failed requests also count when timed.
+3. Check **Largest total increase** for the phase differences of that
+   specific pair (`total.largest_increase.phase_delta_ms`). For example,
+   `connect +13.000`, `ssl +10.000` and `connect_without_ssl +3.000`
+   mean the connection took 13 ms longer, including 10 ms more for TLS.
+   The remainder is unknown when either reading is missing or SSL exceeds
+   connect on either side. A question mark (`null`) marks an unknown
+   difference. A phase's largest increase can belong to a different
+   request. Never sum the maxima or add SSL to connect.
+
+The durations describe the recorded exchange. For example, a longer
+`wait` can include network and service time. A missing phase or a short
+failed request cannot establish where the failure occurred.
 
 ### Signed desktop GET recordings
 

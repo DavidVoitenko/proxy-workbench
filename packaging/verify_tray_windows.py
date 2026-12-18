@@ -159,10 +159,16 @@ class NativeTray:
     def post(self, message, wparam=0, lparam=0):
         require(self.win32.PostMessage(self.hwnd, message, wparam, lparam), 'PostMessageW failed')
 
-    def recover(self, status):
+    def recover(self, status, *, broadcast=True):
         w = self.win32
         require(self.shell(w.NIM_DELETE), 'Explorer did not contain the test icon')
-        require(not self.shell(w.NIM_MODIFY), 'test icon was not removed')
+        if not broadcast:
+            # Keep the gateway and title unchanged. Only the normal tray poll
+            # can detect that the shell has forgotten this icon.
+            wait('lost icon without TaskbarCreated', lambda: self.shell(w.NIM_MODIFY))
+            return
+        # A concurrent status poll can already have re-added the icon. The
+        # directed notification must work for that duplicate case as well.
         if self.area:
             self.area.online = False
         self.post(w.WM_TASKBARCREATED)
@@ -298,6 +304,21 @@ def exercise(home, enabled, simulated):
         state = wait('wrong initial gateway or icon', lambda: gateway_state(enabled))
         settings(state['url'], enabled)
         require(not opened, 'quiet login tried to open a browser')
+        owner = desktop.read_instance(layout)
+        listener = state['gateway'].get('address')
+        # Enter Desktop again with a fresh host and lock handle. A failed
+        # forward must not start another GUI or listener in this test session.
+        with patch.object(desktop.DesktopHost, 'start_platform',
+                          side_effect=RuntimeError('duplicate Desktop owner')):
+            require(desktop.main(sys.argv[1:]) == 0 and not opened, 'duplicate login was not quiet')
+            require(desktop.main(['--data', str(layout.data)]) == 0 and opened == [state['url']],
+                    'second launch did not open the existing GUI once')
+        opened.clear()
+        native.recover(request, broadcast=False)
+        state = wait('unchanged tray did not recover', lambda: gateway_state(enabled))
+        require(desktop.read_instance(layout) == owner and state['gateway'].get('address') == listener
+                and list(pystray.Icon._HWND_TO_ICON.values()) == [native.icon],
+                'Desktop, gateway or tray changed after relaunch or recovery')
         if not enabled:
             idle_pixels = native.icon.icon.tobytes()
             native.choose(state, 'gateway-resume')
@@ -404,7 +425,8 @@ def main():
                     log.seek(0)
                     raise RuntimeError(log.read().decode(errors='replace') or 'login worker failed')
             require((home / 'passed').is_file(), 'worker exited without verifying shutdown')
-            print(f'Windows login gateway={enabled}, HMENU, TaskbarCreated, HTTP, pause and quit passed')
+            print(f'Windows login gateway={enabled}, relaunch, HMENU, recovery with and without '
+                  'TaskbarCreated, HTTP, pause and quit passed')
     print('WINDOWS_TRAY_SIMULATED_SHELL_PASS' if args.simulate_shell else 'WINDOWS_TRAY_PASS')
 
 

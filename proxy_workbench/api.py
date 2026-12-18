@@ -327,6 +327,7 @@ class _ExportView:
         # Not carried into the next window: a column is rebuilt from the
         # retained row order at most once per window, never once per page.
         self._latencies = {}
+        self._latency_masks = None
         self._measurements = None
         self._checked_at = None
         self._rank_lock = threading.Lock()
@@ -2394,6 +2395,8 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
                 if column is None:
                     return None
             if checked is None:
+                if not scoped and sort != 'speed' and _MIN_RANK_ROWS <= len(rows) <= _MAX_MEASUREMENT_ROWS:
+                    return _ThresholdMask.latency_page(view, rows, column, bound)
                 return _LatencyBound(rows, column, bound, ordered=sort == 'speed')
             if sort == 'speed':
                 return _AgeBound(rows, islice(checked, bisect_right(column, bound)), cutoff)

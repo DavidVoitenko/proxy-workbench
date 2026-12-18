@@ -244,7 +244,7 @@ class RedirectReportTests(unittest.TestCase):
         self.assertIn('larger than --max-bytes', err)
         for argv, expected in (
                 (['--input', str(self.dir / 'absent.har')], 'cannot open'),
-                (['--input', str(self.dir)], 'not a regular file'),
+                (['--input', str(self.dir)], 'cannot open the HAR file' if os.name == 'nt' else 'not a regular file'),
                 ([], 'at least one local HAR'),
                 (['--run', 'bad label!', big], 'region label'),
                 (['--input', big, '--max-steps', '0'], '--max-steps'),

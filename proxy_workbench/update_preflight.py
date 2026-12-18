@@ -17,6 +17,7 @@ import sys
 from . import db, desktop
 from .branding import PRODUCT_VERSION, PROJECT_URL
 from .i18n import utf8_output
+from .paths import snapshot_time_ns
 
 
 # Set only in the staging tree for an operator-pinned build. The Desktop
@@ -62,7 +63,7 @@ def _file_stamp(info):
     if (not stat.S_ISREG(info.st_mode) or not info.st_size
             or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
         raise Refusal('local_file_required')
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
 
 def _require_unchanged(path, before):
@@ -79,10 +80,12 @@ def _checked_open(path, before):
     """Check the opened object too. Path checks alone can miss temporary substitutions."""
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
     with os.fdopen(os.open(path, flags), 'rb') as stream:
-        if _file_stamp(os.fstat(stream.fileno())) != before:
+        opened = os.fstat(stream.fileno())
+        if _file_stamp(opened) != before:
             raise Refusal('changed_during_check')
         yield stream
-        if _file_stamp(os.fstat(stream.fileno())) != before:
+        after = os.fstat(stream.fileno())
+        if after.st_ctime_ns != opened.st_ctime_ns or _file_stamp(after) != before:
             raise Refusal('changed_during_check')
         _require_unchanged(path, before)
 
@@ -405,19 +408,21 @@ def _parser():
                              'jsdelivr:OWNER/REPO@COMMIT (40 lowercase hex digits) in priority order')
     parser.add_argument('--cache', type=Path, help='dedicated private release cache for fetch or staging')
     source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
+    source.add_argument('--compare-recovery', type=Path, metavar='FILE',
+                        help='compare stopped --data with a pinned recovery point before reopening Desktop')
     source.add_argument('--restore-recovery', type=Path, metavar='FILE', help='recover into a new data directory')
     source.add_argument('--rehearse-recovery', type=Path, metavar='FILE',
                         help='test opening and migrating a disposable restore with this build')
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--artifact', type=Path)
     files.add_argument('--release-dir', type=Path, help='directory containing the local package for this host')
-    parser.add_argument('--data', type=Path, help='stopped data directory for preview, staging or backup')
+    parser.add_argument('--data', type=Path, help='stopped data directory for preview, staging, backup or comparison')
     parser.add_argument('--create-recovery', type=Path, metavar='FILE', help='save an encrypted point after preview')
     parser.add_argument('--restore-to', type=Path, metavar='NEW_DIR', help='new directory for --restore-recovery')
     parser.add_argument('--resume-restore', action='store_true',
                         help='resume an interrupted restore or verify an already published result')
     parser.add_argument('--confirm-sha256',
-                        help='SHA-256 of updates.json for fetch/staging, or of the recovery point for restore/rehearsal')
+                        help='SHA-256 of updates.json for fetch/staging, or of the recovery point for comparison/restore/rehearsal')
     parser.add_argument('--passphrase-stdin', action='store_true', help='read recovery passphrase from non-TTY stdin')
     parser.add_argument('--publisher-key', help='trusted Ed25519 public key, 64 hex digits. Must match the built-in Desktop key if present')
     return parser
@@ -433,7 +438,8 @@ def main(argv=None):
         except Refusal as exc:
             print(json.dumps(dict(ok=False, applied=False, code=str(exc))))
             return 1
-    recovering = args.restore_recovery or args.verify_recovery or args.rehearse_recovery
+    pinned_recovery = args.restore_recovery or args.rehearse_recovery or args.compare_recovery
+    recovering = args.verify_recovery or pinned_recovery
     if args.fetch_target and args.fetch_version is None:
         parser.error('target selection is for fetch only')
     if args.resume_restore and not args.restore_recovery:
@@ -451,9 +457,9 @@ def main(argv=None):
     elif args.cache is not None or args.mirror:
         parser.error('invalid mirror options')
     elif recovering:
-        if (args.data or args.artifact or args.release_dir or args.create_recovery
+        if (bool(args.data) != bool(args.compare_recovery) or args.artifact or args.release_dir or args.create_recovery
                 or bool(args.restore_recovery) != bool(args.restore_to)
-                or bool(args.restore_recovery or args.rehearse_recovery) != (args.confirm_sha256 is not None)):
+                or bool(pinned_recovery) != (args.confirm_sha256 is not None)):
             parser.error('invalid recovery options')
     elif (not args.data or not (args.catalog and args.release_dir or args.manifest and args.artifact)
           or args.restore_to or args.confirm_sha256 is not None or args.passphrase_stdin and not args.create_recovery):

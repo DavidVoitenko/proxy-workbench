@@ -22,6 +22,7 @@ class LastCheckResume(unittest.TestCase):
         self.assertFalse(case.store.checkpoint(case.job, 'collection')['state'].get('queue_ready'))
         case.conn.execute('DROP TRIGGER lose_seal')
         case.api = apiv1.ApiV1(api.WorkbenchService(case.home), fixture.FakeKeys([fixture.ADMIN]))
+        case.addCleanup(case.api.service._progress_version.close)
         return case, paused
 
     def resume(self, case, expected):

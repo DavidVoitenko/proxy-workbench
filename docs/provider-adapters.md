@@ -269,6 +269,11 @@ Concurrent reads share a 30-second budget. A request already in progress
 can take longer to return. A late list cannot replace saved entries.
 Closing Workbench stops further pages and discards uncommitted results.
 
+If only some lists arrive, wait for the other requests to finish and
+choose [**Retry failed accounts**](#retry-failed-accounts) in the calendar.
+You can retry eligible failures before the next scheduled check. Completed
+lists stay in place and their providers receive no repeat requests.
+
 ## Provider refresh calendar
 
 Open **Sources → Provider refresh calendar** to compare the next manual and scheduled refreshes across providers and storage modes. **Refresh** rereads the local schedule. It sends no requests to providers, opens no password store and leaves approvals and timers alone. The calendar uses local time. Unlock the encrypted file separately to include its accounts.
@@ -339,17 +344,27 @@ Other downloads restart from the beginning. The last successful list remains ava
 until the full response passes validation. Removing a managed ID still
 requires separate review.
 
-The button covers eligible failures from the last completed batch in this
-session. Network, format, size, timeout and empty-list failures can be
+**Source checkout.** The button includes eligible failures from completed
+manual batches and parallel scheduled reads in this session. Check the
+account names in the confirmation even if the last manual batch succeeded.
+When all accounts in a retry have different providers, Workbench reads them
+in parallel with a shared 30-second budget. If a provider appears more than
+once, the retry runs one account at a time. **Stop batch refresh** stops
+all outstanding reads and keeps any changes already applied.
+
+Network, format, size, timeout and empty-list failures can be
 retried manually before the next scheduled run. A provider pause after HTTP 429 or 503
 must expire first. Refresh the calendar to see which accounts are ready.
+Retrying other accounts during a pause keeps the delayed account eligible
+once its pause expires.
 Successful accounts, pending reviews, rejected credentials and cancelled
 batches are excluded. A later manual or automatic attempt supersedes the
 failure. Turning off automatic refresh or locking a store removes its
 accounts from the offer while unavailable.
 
 When a retry is available, `provider-calendar` returns `retry` with the
-previous `run`, a one-time `retry_id` and the eligible `account_ids`.
+offer's `run`, a one-time `retry_id` and the eligible `account_ids`.
+Use `retry.run` even if `batch` is absent or has a different run number.
 Send only `run`, `retry_id` and `confirm` set to `true` to
 `POST /api/personal/provider-retry-failed`. If eligibility changes, reload
 the calendar and review the list again. Use the usual **Stop batch refresh**
@@ -474,4 +489,4 @@ list and check the added, changed and removed counts before confirming.
 3. Register the adapter in `ADAPTERS`. Also register the stable source ID and display label in [provider_sync.py](../proxy_workbench/provider_sync.py) and the desktop picker. Link keys include the source prefix. Existing unprefixed keys belong only to Webshare. Keep the provider hostname fixed in code. The storage and one-time preview must refer to the same account. Do not repurpose the Webshare key.
 4. Exercise the new adapter with `httpx.MockTransport`. Cover a failed second page, invalid credentials, quota limits, changed passwords, manual collisions, a locked vault and an active gateway. Include the provider's host and opt-out controls in both privacy guides.
 
-Run `python -m unittest tests.test_provider_sync tests.test_provider_sync_recovery tests.test_provider_lists tests.test_sync240 tests.test_file_vault` for the shared behavior. These tests use synthetic credentials and temporary indexes.
+Run `python -m unittest tests.test_provider_sync tests.test_provider_sync_recovery tests.test_provider_lists tests.test_sync240 tests.test_sync245 tests.test_sync321 tests.test_file_vault` for the shared behavior. These tests use synthetic credentials and temporary indexes.

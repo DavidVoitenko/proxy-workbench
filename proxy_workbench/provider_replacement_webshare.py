@@ -52,6 +52,9 @@ _POLLS = 10
 _PREVIEWS = """CREATE TABLE IF NOT EXISTS provider_webshare_preview(
     address_key TEXT PRIMARY KEY, binding TEXT NOT NULL, review TEXT NOT NULL,
     request_id INTEGER, state TEXT NOT NULL CHECK(state IN ('unknown','validating','validated','failed')))"""
+# Keep older indexes readable. Never guess a start time for an old unknown POST.
+_ATTEMPTS = """CREATE TABLE IF NOT EXISTS provider_webshare_preview_attempt(
+    address_key TEXT PRIMARY KEY, started_at REAL NOT NULL, proof TEXT NOT NULL)"""
 _PAUSE = """CREATE TABLE IF NOT EXISTS provider_webshare_pause(
     source TEXT PRIMARY KEY, retry_at REAL NOT NULL)"""
 
@@ -221,6 +224,11 @@ def _result(item, state, cached=False):
     return result
 
 
+def _attempt_proof(token, binding, revision, plan, started):
+    digest = _digest(['webshare-preview/1', binding, revision, plan, started])
+    return hmac.new(token.encode(), digest.encode(), 'sha256').hexdigest()
+
+
 def _run(conn, path, plan_id, item, revision, *, step=None):
     selection = _selection(conn, path, item, revision, plan_id)
     address, binding, ref, identity, entry, endpoint = selection
@@ -262,6 +270,10 @@ def _run(conn, path, plan_id, item, revision, *, step=None):
             # Webshare created a job. Never automatically repeat this POST.
             conn.execute("INSERT OR REPLACE INTO provider_webshare_preview VALUES(?,?,?,NULL,'unknown')",
                          (address, binding, revision))
+            started = float(time.time())
+            conn.execute(_ATTEMPTS)
+            conn.execute('INSERT OR REPLACE INTO provider_webshare_preview_attempt VALUES(?,?,?)',
+                         (address, started, _attempt_proof(credentials[0], binding, revision, plan, started)))
         conn.commit()
         body = _body(endpoint, dry_run=True)
         for poll in range(_POLLS + 1):
@@ -298,6 +310,54 @@ def _online(data):
 def preview(data, path, plan_id, item, revision):
     with _online(data) as conn:
         return _run(conn, path, plan_id, item, revision)
+
+
+def _lost_preview(conn, address, revision, request_id):
+    _require(_has_ledger(conn, 'provider_webshare_preview_attempt'), 'preview_conflict')
+    attempt = conn.execute("""SELECT binding,started_at,proof FROM provider_webshare_preview
+        JOIN provider_webshare_preview_attempt USING(address_key)
+        WHERE address_key=? AND review=? AND state='unknown' AND request_id IS NULL""",
+        (address, revision)).fetchone()
+    _require(attempt and not conn.execute('SELECT 1 FROM provider_webshare_preview WHERE request_id=?',
+                                          (request_id,)).fetchone(), 'preview_conflict')
+    if _has_ledger(conn, 'provider_webshare_job'):
+        _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE request_id=? OR preview_id=?',
+                                  (request_id, request_id)).fetchone(), 'preview_conflict')
+    return attempt
+
+
+def recover_preview(data, path, plan_id, item, revision, request_id, *, step=None):
+    """Verify one terminal estimate by GET. Never enter the preview creation path."""
+    with _online(data) as conn:
+        selection = _selection(conn, path, item, revision, plan_id)
+        address, binding, ref, identity, entry, endpoint = selection
+        attempt = _lost_preview(conn, address, revision, request_id)
+        _allowed(conn)
+        conn.commit()
+        credentials = _credentials(conn, ref, entry)
+        deadline = time.monotonic() + 30
+        with _client(credentials[0]) as client:
+            plan, row = _verify(conn, client, deadline, plan_id, identity, endpoint, *credentials[1:])
+            if step:
+                binding = _queue_binding(step, binding, plan, row, credentials[0])
+            started = attempt['started_at']
+            proof = _attempt_proof(credentials[0], binding, revision, plan, started)
+            _require(binding == attempt['binding'] and hmac.compare_digest(attempt['proof'], proof),
+                     'preview_conflict')
+            reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params={'plan_id': plan_id})
+            _, state = _validate(reply, _body(endpoint, dry_run=True), request_id, plan_id)
+            created = _job_time(reply.get('created_at'), 'preview_mismatch')
+            _require(started <= created <= min(started + 30, time.time()), 'preview_mismatch')
+            _require(state != 'validating', 'preview_pending')
+        conn.execute('BEGIN IMMEDIATE')
+        _require(selection == _selection(conn, path, item, revision, plan_id), 'revision_conflict')
+        _require(attempt == _lost_preview(conn, address, revision, request_id), 'preview_conflict')
+        _require(credentials == _credentials(conn, ref, entry), 'account_unavailable')
+        _allowed(conn)
+        updated = conn.execute("""UPDATE provider_webshare_preview SET request_id=?, state=?
+            WHERE address_key=? AND state='unknown' AND request_id IS NULL""", (request_id, state, address))
+        _require(updated.rowcount == 1, 'preview_conflict')
+        return _result(item, state)
 
 
 # One committed local decision consumes one slot, including on an interrupted
@@ -673,7 +733,7 @@ def _queue_clear(conn, plan_id):
         _require(not pending, 'queue_pending')
 
 
-def _queue_step(conn, path, plan_id, revision, order, *, inspect=False):
+def _queue_step(conn, path, plan_id, revision, order, *, inspect=False, allow_stale=False):
     key = _digest(['webshare-queue/1', plan_id, revision, order])
     history = []
     terms = available = None
@@ -700,7 +760,7 @@ def _queue_step(conn, path, plan_id, revision, order, *, inspect=False):
         _require(set(remaining) <= set(report['proposals']), 'not_eligible')
     except _Refused:
         # Keep confirmed receipts visible after checks expire, without authorizing another step.
-        if inspect:
+        if allow_stale:
             return 'stale', history, None
         raise
     if inspect and _has_ledger(conn, 'provider_webshare_preview'):
@@ -784,14 +844,14 @@ def _recovery_snapshot(conn, code, request_id, desktop):
     return decision, context, job, history, account, endpoint, inventory
 
 
-def _job_time(value):
+def _job_time(value, reason='submission_mismatch'):
     try:
         stamp = datetime.fromisoformat(value)
         if stamp.tzinfo is not None:
             return stamp.timestamp()
     except (TypeError, ValueError, OverflowError, OSError):
         pass
-    raise _Refused('submission_mismatch')
+    raise _Refused(reason)
 
 
 def recover(data, code, request_id, *, desktop=None):
@@ -850,21 +910,25 @@ def _reserve_step(conn, policy, step, plan, token):
                  (step['key'], step['position'], step['revision'], next_revision, _terms(plan, token)))
 
 
-def queue(data, path, plan_id, revision, items, item, estimate, approval):
+def queue(data, path, plan_id, revision, items, item, estimate, approval, *, preview_id=None):
     _require(re.fullmatch(r'[1-9][0-9]{0,2}(?:,[1-9][0-9]{0,2}){0,9}', items), 'invalid_arguments')
     order = [int(value) for value in items.split(',')]
     _require(len(set(order)) == len(order), 'invalid_arguments')
     with _index(data, write=False) as conn:
-        state, history, step = _queue_step(conn, path, plan_id, revision, order)
+        state, history, step = _queue_step(conn, path, plan_id, revision, order, inspect=item is None)
     if item is None:
         return dict(schema='provider-webshare-queue/1', state=state, order=order, history=history,
-                    next_item=step['item'] if step else None, dry_run=True, provider_changes=0)
-    return _queue_action(data, path, plan_id, revision, order, step, item, estimate, approval)
+                    next_item=step['item'] if step else None, dry_run=True, provider_changes=0,
+                    **({'blocked_item': order[len(history)]} if state == 'preview_unknown' else {}))
+    return _queue_action(data, path, plan_id, revision, order, step, item, estimate, approval,
+                         preview_id=preview_id)
 
 
-def _queue_action(data, path, plan_id, revision, order, step, item, estimate, approval):
+def _queue_action(data, path, plan_id, revision, order, step, item, estimate, approval, *, preview_id=None):
     _require(step and item == step['item'], 'queue_out_of_order')
-    if estimate:
+    if preview_id is not None:
+        result = recover_preview(data, path, plan_id, item, step['revision'], preview_id, step=step)
+    elif estimate:
         with _online(data) as conn:
             result = _run(conn, path, plan_id, item, step['revision'], step=step)
     else:
@@ -967,7 +1031,8 @@ def desktop_queue(data, payload):
             return dict(state='empty')
         _require(saved and (opening or saved['queue_key'] == payload['queue_key']), 'queue_conflict')
         policy, plan_id, revision, order = _desktop_selection(json.loads(saved['selection']))
-        state, history, step = _queue_step(conn, policy, plan_id, revision, order, inspect=opening)
+        state, history, step = _queue_step(conn, policy, plan_id, revision, order,
+                                           inspect=opening, allow_stale=opening)
         _require(not step or step['key'] == saved['queue_key'], 'queue_conflict')
         if opening:
             # Bind display positions to exact revisions in the owner's current list.

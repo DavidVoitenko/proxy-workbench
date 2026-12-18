@@ -132,9 +132,10 @@ and replace the pair with a reviewed version generated without both flags.
   duplicate and deprecated addresses cannot establish a usable source.
   An interrupted address read also resets the stability check.
   Regenerate, review and install the complete pair to update an older
-  supervisor. The supervisor compares the boot and awake clocks to notice
-  suspension of at least one second even if the device and gateway stay
-  the same. On the first observed loss or change the supervisor stops
+  supervisor. The supervisor compares the boot and awake clocks and,
+  when available, the kernel's count of successful suspends. Without the
+  counter, a sleep that adds less than one second to the clock difference
+  may go unnoticed. On the first observed loss or change the supervisor stops
   the old core while the guard stays active. It waits for the new route
   to settle before starting another core.
 - After two matching uplink observations the service checks the same
@@ -143,6 +144,14 @@ and replace the pair with a reviewed version generated without both flags.
   both TUN routes with `ready.py`. The supervisor remains the unit's main
   process. Stopping the unit also ends recovery. No timer starts a stopped
   tunnel after a reboot or after an operator stop.
+- If the machine sleeps during the initial checks, review the connection
+  and start the service again. During recovery a detected sleep invalidates
+  earlier observations, even on the same network. If a replacement is
+  already being checked, the supervisor stops it and waits for two fresh
+  matching observations. That launch still counts as an attempt, and an
+  interrupted check cannot reset the recovery window. When the supervisor
+  detects a wake before polling the network, it stops the old core before
+  waiting for route or NetworkManager replies.
 - Each manual start permits **three replacement attempts total**, including
   core crashes. A new attempt must begin within **120 seconds** of the
   last healthy observation, including suspended time. A stale session,
@@ -196,7 +205,9 @@ review and install the newly generated files to update `resume.py`.
 
 Recovery requires two matching full observations on the same activation,
 device and, for Wi-Fi, access point. The supervisor rechecks the service,
-guard and connectivity before and after launching the replacement. The
+guard and connectivity before and after launching the replacement. It
+checks the service, guard and running core again after the last
+NetworkManager read, before reporting recovery. The
 same three-attempt and 120-second limits apply, including Wi-Fi roaming.
 The supervisor never visits a login page,
 triggers a connectivity probe, submits credentials or opens a direct
@@ -295,7 +306,9 @@ The supervisor checks the installed set, live firewall, new TUN routes,
 direct return path for every client and the running home service invocation.
 It enables forwarding on the new TUN first and the LAN last. Stopping
 sharing during the outage leaves it off when the host recovers. No system
-unit is started by the supervisor. If the service account cannot update
+unit is started by the supervisor. If a suspend is detected while restoring
+sharing, the supervisor keeps forwarding off or closes it again before
+retrying. If the service account cannot update
 per-interface forwarding, keep the guard and review the local service log.
 Do not enable global forwarding to compensate.
 
@@ -537,7 +550,9 @@ tests do not change host routes or exercise a physical network.
 [Portal recovery tests](../tests/test_vpsroute211.py) exercise the
 generated supervisor with simulated system bus replies, including a
 portal that returns during recovery. They do not run NetworkManager or
-sign in to a portal.
+sign in to a portal. [Wake tests](../tests/test_wake321.py) simulate sleep
+during route, portal and home forwarding checks, a core exit and a local
+stop during the final observation.
 
 The manual service pair ran on Debian ARM64 with systemd 257 in a disposable
 Linux guest without an external network adapter. A veth link connected

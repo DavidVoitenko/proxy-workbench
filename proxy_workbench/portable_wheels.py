@@ -71,9 +71,12 @@ def _read(path, limit):
             raise WheelError('wheel_kit_size')
         raw = stream.read(info.st_size + 1)
         after = path.lstat()
+        # Compare change times within the same API on Windows.
+        closing_info = os.fstat(stream.fileno())
         if (len(raw) != info.st_size or not os.path.samestat(after, info)
                 or after.st_mtime_ns != info.st_mtime_ns or after.st_size != info.st_size
-                or after.st_ctime_ns != info.st_ctime_ns):
+                or before.st_ctime_ns != after.st_ctime_ns
+                or info.st_ctime_ns != closing_info.st_ctime_ns):
             raise WheelError('changed_file')
         return raw
 

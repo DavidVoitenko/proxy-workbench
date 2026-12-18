@@ -47,6 +47,22 @@ def _app():
     return _process_path(os.getpid()).name
 
 
+def _connection_field(field, port):
+    """A different connection is negative evidence only if lsof reported it in full."""
+    try:
+        endpoints = field[1:].decode('ascii').split('->')
+        if len(endpoints) != 2 or f'{_HOST}:{port}' not in endpoints:
+            return False
+        for endpoint in endpoints:
+            address, number = endpoint.split(':')
+            IPv4Address(address)
+            if not re.fullmatch(r'[1-9][0-9]{0,4}', number) or int(number) > 65535:
+                return False
+    except ValueError:
+        return False
+    return True
+
+
 def _owns(pid, port, peer=None, *, strict=False):
     state = 'LISTEN' if peer is None else 'ESTABLISHED'
     result = subprocess.run(
@@ -62,7 +78,9 @@ def _owns(pid, port, peer=None, *, strict=False):
     if (result.returncode or result.stderr or lines[:1] != [f'p{pid}'.encode()]
             or len(lines) < 3 or len(lines) % 2 != 1 or matches > 1
             or any(not re.fullmatch(rb'f[0-9]+', field) for field in lines[1::2])
-            or any(not field.startswith(b'n') for field in lines[2::2])):
+            or any(not field.startswith(b'n') for field in lines[2::2])
+            or (strict and not result.stdout.endswith(b'\n'))
+            or (strict and peer is not None and any(not _connection_field(field, port) for field in lines[2::2]))):
         if strict:
             raise VpnError('unverified_client')
         return False

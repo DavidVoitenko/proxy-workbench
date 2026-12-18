@@ -37,6 +37,7 @@ class ApiCancelOnGoalTests(unittest.TestCase):
             add_candidate(self.conn, proxy)
         self.conn.commit()
         self.api = apiv1.ApiV1(api.WorkbenchService(home), FakeKeys([ADMIN]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.worker = jobrunner.JobRunner(home)
         self.enterContext(patch.object(p, 'proxy_client', self.client))
         self.enterContext(patch.object(p, 'export', return_value={}))

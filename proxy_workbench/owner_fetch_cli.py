@@ -12,6 +12,7 @@ import sys
 
 import httpx
 
+from .paths import snapshot_time_ns
 from . import har_report_compare, owner_fetch, owner_fetch_har, owner_fetch_receipts, web_bot_keys
 from . import owner_fetch_har_series as series
 from .route_policy import unique_fields
@@ -171,7 +172,7 @@ def _read(path, limit=owner_fetch_har.MAX_HAR_BYTES):
         web_bot_keys._private_file(info)
         if not 0 < info.st_size <= limit:
             raise ValueError
-        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
     with web_bot_keys._parent(path) as (parent, name):
         before = snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False))

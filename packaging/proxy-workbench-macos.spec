@@ -33,6 +33,7 @@ package = root / 'proxy_workbench'
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(Path(SPECPATH)))
 import tray_helper
+from build_macos import cryptography_binaries
 from proxy_workbench import local_explanation
 
 arch = os.environ.get('PROXY_WORKBENCH_BUILD_ARCH', platform.machine().lower())
@@ -61,6 +62,7 @@ os.chmod(staged_local_explanation, 0o755)
 analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
+    binaries=cryptography_binaries(),
     datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
            (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
            (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),

@@ -49,11 +49,17 @@ class ServerPlan(unittest.TestCase):
                 raise subprocess.TimeoutExpired(cmd, 1)
             return Result()
 
-        with patch.object(services, '_docker', return_value='/usr/bin/docker'), \
+        # This fixture represents a Linux Docker host even on Windows.
+        if os.name == 'nt':
+            fchmod = self.enterContext(patch.object(services, 'os')).fchmod
+        with patch.object(services.platform, 'machine', return_value='x86_64'), \
+                patch.object(services, '_docker', return_value='/usr/bin/docker'), \
                 patch.object(subprocess, 'run', side_effect=invoke) as calls:
             with self.assertRaisesRegex(change_monitor.MonitorError, 'compose_server_unavailable'):
                 with services.worker('firecrawl'):
                     self.fail('server refused readiness')
+            if os.name == 'nt':
+                self.assertEqual(fchmod.call_args.args[1], 0o600)
             self.assertIn('down', calls.call_args.args[0])
             self.assertIn('--volumes', calls.call_args.args[0])
             self.assertFalse(Path(calls.call_args.kwargs['cwd']).exists())

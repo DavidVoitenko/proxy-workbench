@@ -7,6 +7,7 @@ import re
 import secrets
 import stat
 
+from .paths import snapshot_time_ns
 from . import corporate_bundle, personal, provider_lists, providers
 
 
@@ -32,7 +33,7 @@ def _snapshot(info):
     _private(info)
     if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
         raise ValueError
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
 
 def _windows_owner_only(acl, sid):

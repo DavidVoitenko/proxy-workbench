@@ -40,6 +40,7 @@ class LiveCheckCost(unittest.TestCase):
             wb.conn.commit()
         other = apiv1.Principal('other', collections=('elsewhere',), permissions=ADMIN.permissions)
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN, other]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.enterContext(patch.object(p, 'proxy_client', self.client))
         self.enterContext(patch.object(p, 'export', return_value={}))
         self.started = [threading.Event() for _ in PROXIES]

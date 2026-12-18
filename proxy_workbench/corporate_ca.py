@@ -47,12 +47,13 @@ def _read(path):
             raise CorporateCAError('pem_too_large')
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(path, flags), 'rb') as stream:
-            if not os.path.samestat(before, os.fstat(stream.fileno())):
+            opened = os.fstat(stream.fileno())
+            if not os.path.samestat(before, opened):
                 raise CorporateCAError('pem_changed')
             raw = stream.read(MAX_PEM_BYTES + 1)
             after = os.fstat(stream.fileno())
             if (len(raw) != before.st_size or after.st_size != before.st_size
-                    or before.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns
+                    or before.st_mtime_ns != after.st_mtime_ns or opened.st_ctime_ns != after.st_ctime_ns
                     or not os.path.samestat(before, path.lstat())):
                 raise CorporateCAError('pem_changed')
             return raw

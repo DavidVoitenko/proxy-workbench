@@ -881,6 +881,8 @@ def _parser():
                       help='read-only preview (default). Set proposal_hours in the policy for a ranked batch')
     mode.add_argument('--webshare-preview', action='append_const', const=True,
                       help='approve one online dry run for this Webshare plan, item and revision')
+    mode.add_argument('--webshare-recover-preview', action='append', metavar='JOB_ID',
+                      help='verify a lost dry-run reply for this exact Webshare selection (GET only)')
     mode.add_argument('--webshare-prepare', action='append_const', const=True,
                       help='check the included quota and prepare an approval after a validated Webshare dry run')
     mode.add_argument('--webshare-submit', action='append', metavar='APPROVAL',
@@ -908,12 +910,15 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id',
                      'webshare_prepare', 'webshare_submit', 'webshare_status', 'webshare_queue', 'confirm_zero_cost',
-                     'webshare_status_batch', 'webshare_recover', 'archive', 'reconcile', 'confirm_replacement'):
+                     'webshare_status_batch', 'webshare_recover', 'webshare_recover_preview',
+                     'archive', 'reconcile', 'confirm_replacement'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
                 setattr(args, name, values[0])
-        online = bool(args.webshare_preview or args.webshare_prepare or args.webshare_submit is not None)
+        preview_id = (None if args.webshare_recover_preview is None
+                      else _plan_id(args.webshare_recover_preview, 'invalid_arguments'))
+        online = bool(args.webshare_preview or preview_id or args.webshare_prepare or args.webshare_submit is not None)
         queued = args.webshare_queue is not None
         _require(not queued or online or not (args.record or args.follow_up or args.archive or args.reconcile
                                               or args.list_periods or args.webshare_status or args.webshare_recover
@@ -953,11 +958,13 @@ def main(argv=None):
             from . import provider_replacement_webshare as webshare
             result = webshare.queue(args.data, args.policy, _plan_id(args.plan_id, 'invalid_arguments'),
                                     args.revision, args.webshare_queue, args.item, args.webshare_preview,
-                                    args.webshare_submit)
+                                    args.webshare_submit, preview_id=preview_id)
         elif online:
             from . import provider_replacement_webshare as webshare
             plan_id = _plan_id(args.plan_id, 'invalid_arguments')
-            if args.webshare_preview:
+            if preview_id is not None:
+                result = webshare.recover_preview(args.data, args.policy, plan_id, args.item, args.revision, preview_id)
+            elif args.webshare_preview:
                 result = webshare.preview(args.data, args.policy, plan_id, args.item, args.revision)
             else:
                 result = webshare.prepare_or_submit(args.data, args.policy, plan_id, args.item,

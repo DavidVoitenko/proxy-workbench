@@ -48,7 +48,10 @@ class Inventory(unittest.TestCase):
         self.record()
         for path, body in ((self.current, self.new), (self.older, self.old)):
             path.write_bytes(body)
-            path.chmod(0o500)
+            # Match the installer. On Windows 0500 sets the read-only
+            # attribute and prevents simulated removal or replacement.
+            if os.name == 'posix':
+                path.chmod(0o500)
 
     def record(self, **overrides):
         state = dict(platform=UNIX, version='v2.0.0', previous='v1.0.0')
@@ -120,7 +123,8 @@ class Inventory(unittest.TestCase):
         self.fixture()
         self.current.chmod(0o600)
         self.current.write_bytes(self.old)
-        self.current.chmod(0o500)
+        if os.name == 'posix':
+            self.current.chmod(0o500)
         report = self.command()
         self.assertEqual(report['active'], dict(version='v2.0.0', verified=False, code='binary_mismatch',
                                                 recommendation='repair_archive'))
@@ -133,7 +137,8 @@ class Inventory(unittest.TestCase):
         self.fixture()
         self.older.chmod(0o600)
         self.older.write_bytes(self.new)
-        self.older.chmod(0o500)
+        if os.name == 'posix':
+            self.older.chmod(0o500)
         for expected in ('binary_mismatch', 'binary_missing', 'retired_version'):
             if expected == 'binary_missing':
                 self.older.unlink()
@@ -198,7 +203,8 @@ class Inventory(unittest.TestCase):
             if path == self.older:
                 temp = self.home / 'replacement'
                 temp.write_bytes(self.new)
-                temp.chmod(0o500)
+                if os.name == 'posix':
+                    temp.chmod(0o500)
                 temp.replace(self.current)
             return path
 

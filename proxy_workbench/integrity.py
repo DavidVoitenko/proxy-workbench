@@ -40,6 +40,7 @@ import zlib
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlsplit
 
+from .paths import snapshot_time_ns
 from .i18n import tr
 
 
@@ -108,7 +109,7 @@ def _read_stable(path, limit):
             for after in (os.fstat(handle.fileno()), os.lstat(path)):
                 if (not os.path.samestat(before, after) or len(data) != before.st_size
                         or after.st_size != before.st_size or before.st_mtime_ns != after.st_mtime_ns
-                        or before.st_ctime_ns != after.st_ctime_ns):
+                        or snapshot_time_ns(before) != snapshot_time_ns(after)):
                     raise OSError
         return data
     except OSError:
@@ -185,7 +186,7 @@ def _read_bundle_reference(path, *, max_bytes, remaining_total, index):
             for after in (os.fstat(handle.fileno()), os.lstat(path)):
                 if (not os.path.samestat(before, after) or len(data) != before.st_size
                         or after.st_size != before.st_size or before.st_mtime_ns != after.st_mtime_ns
-                        or before.st_ctime_ns != after.st_ctime_ns):
+                        or snapshot_time_ns(before) != snapshot_time_ns(after)):
                     raise IntegrityError(tr(f'пара #{index}: файл изменился во время чтения',
                                             f'pair #{index}: file changed during reading'))
     except IntegrityError:

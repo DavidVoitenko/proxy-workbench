@@ -27,6 +27,7 @@ class PrivateJobMatches(unittest.TestCase):
                          apiv1.Principal('other', permissions=read, collections=('another',)),
                          apiv1.Principal('limited', permissions=read - {'read.results.detail'})])
         self.client = apiv1.ApiV1(api.WorkbenchService(home, clock=lambda: self.now), keys)
+        self.addCleanup(self.client.service._progress_version.close)
 
     def prepare(self, count, reused_from=0, *, desktop=False):
         self.addresses = [f'http://192.0.2.1:{10000+i}' for i in range(count)]

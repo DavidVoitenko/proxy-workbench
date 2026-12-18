@@ -30,6 +30,7 @@ class ResumeReachedGoal(unittest.TestCase):
         self.assertEqual(case.store.checkpoint(case.job, 'execution')['state']['found'], 1)
         case.conn.execute('DROP TRIGGER lose_seal')
         case.api = apiv1.ApiV1(api.WorkbenchService(case.home), fixture.FakeKeys([fixture.ADMIN]))
+        case.addCleanup(case.api.service._progress_version.close)
         case.stall = False
         return case, paused
 

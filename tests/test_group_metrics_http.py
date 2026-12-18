@@ -565,8 +565,21 @@ class GroupMetricsHttpTests(unittest.TestCase):
             sys.executable, '-B', '-m', 'proxy_workbench', 'group-metrics',
             '--data', str(self.home), '--serve-port', '0',
         ]
+        if os.name == 'nt':
+            # Windows cannot send SIGINT to a child with Popen. Trigger the
+            # same Python signal handler from a thread inside the child.
+            launcher = (
+                'import _thread, runpy, sys, threading\n'
+                'def interrupt():\n'
+                '    if sys.stdin.readline().strip() == "stop":\n'
+                '        _thread.interrupt_main()\n'
+                'threading.Thread(target=interrupt, daemon=True).start()\n'
+                'runpy.run_module("proxy_workbench", run_name="__main__", alter_sys=True)\n'
+            )
+            cmd[2:4] = ['-c', launcher]
         proc = subprocess.Popen(
             cmd,
+            stdin=subprocess.PIPE if os.name == 'nt' else subprocess.DEVNULL,
             cwd=Path(__file__).resolve().parents[1],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -597,8 +610,11 @@ class GroupMetricsHttpTests(unittest.TestCase):
             self.assertEqual(json.loads(body)['configured'], 1)
             self.assertEqual(self.request(port, f"/shields/{self.name['spent']}.json")[0], 404)
 
-            proc.send_signal(signal.SIGINT)
-            rest_out, rest_err = proc.communicate(timeout=10)
+            if os.name == 'nt':
+                rest_out, rest_err = proc.communicate('stop\n', timeout=10)
+            else:
+                proc.send_signal(signal.SIGINT)
+                rest_out, rest_err = proc.communicate(timeout=10)
             self.assertEqual(proc.returncode, 130)
             self.assertEqual(rest_out, '')
             self.assertEqual(rest_err, '')

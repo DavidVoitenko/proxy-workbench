@@ -37,6 +37,7 @@ class JobPolling(unittest.TestCase):
         self.assertEqual(store.job(self.job.id).state, 'queued')
 
         service = api.WorkbenchService(home)
+        self.addCleanup(service._progress_version.close)
         other = apiv1.Principal('other', collections=('other-collection',), permissions=ADMIN.permissions)
         self.api = apiv1.ApiV1(service, FakeKeys([ADMIN, other]))
         self.writable = self.enterContext(patch.object(service, 'writable_connection',

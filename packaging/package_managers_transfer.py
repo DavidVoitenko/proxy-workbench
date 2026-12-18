@@ -12,6 +12,7 @@ from pathlib import Path
 import package_managers as pm
 import package_managers_catalog as catalog
 import package_managers_native as native
+import package_managers_winget as manifests
 
 from proxy_workbench import release_proof
 from proxy_workbench import release_provenance as origin
@@ -325,11 +326,14 @@ class Batch:
 
 
 def transfer(validated, native_sha256, version, commit, tap, bucket, winget, previous, apply,
-             recover=False, check_applied=False, dist=None, proof=None):
+             recover=False, check_applied=False, dist=None, proof=None,
+             previous_review=None, previous_report_sha256=None):
     if not (tap or bucket or winget):
         raise pm.PackageManagerError('Choose --tap, --bucket or --winget')
     if check_applied and (recover or apply):
         raise pm.PackageManagerError('--check-applied must run alone')
+    if winget is None and (previous_review is not None or previous_report_sha256 is not None):
+        raise pm.PackageManagerError('Supply --winget to check a WinGet upgrade')
     roots = []
 
     def checkout(path):
@@ -346,6 +350,7 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
         return root
 
     validated, previous, tap, bucket, winget = map(checkout, (validated, previous, tap, bucket, winget))
+    previous_review = checkout(previous_review)
     win, tap_kit, checks, digests = verified_catalogs(validated, native_sha256, version, commit)
     if dist is not None:
         release_proof.check_folder(dist)
@@ -373,22 +378,14 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
         _, folder, name = catalog.LAYOUT[target]
         relative = f'{folder}/{name}'
         add(root, name, f'tap-and-bucket/{relative}', baseline.get(relative))
+    upgrade = None
     if winget:
         if checks['winget_install']['status'] != 'passed':
             raise pm.PackageManagerError('WinGet installation was not checked')
         for name in win['files']:
             add(winget, name, f'winget/{name}')
-        parent = (winget / win['manifest_dir']).parent
-        if parent.exists():
-            for child in parent.iterdir():
-                if (recover or check_applied) and child.name == version:
-                    local._require_release_dir(child)
-                    if {p.name for p in child.iterdir()} - {Path(f).name for f in win['files']}:
-                        raise pm.PackageManagerError(f'Unexpected WinGet files: {child}')
-                    continue
-                if not pm.VERSION_RE.fullmatch(child.name) or pm.desktop.compare_versions(version, child.name) <= 0:
-                    raise pm.PackageManagerError(f'Unexpected or non-older WinGet entry: {child}')
-                local._require_release_dir(child)
+        upgrade = manifests.check_checkout(winget, win, previous_review, previous_report_sha256,
+                                           applied=check_applied, recovering=recover)
     plan = {
         'release': win['release'], 'previous_version': old, 'native_sha256': native_sha256,
         'submitted': False, 'checks': checks,
@@ -396,6 +393,8 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
     }
     if assets is not None:
         plan['verified_files'] = assets
+    if upgrade is not None:
+        plan['winget_upgrade'] = upgrade
 
     batch = Batch(changes, plan, winget)
     if recover:
@@ -425,6 +424,8 @@ def main(argv=None):
     parser.add_argument('--bucket', type=Path)
     parser.add_argument('--winget', type=Path)
     parser.add_argument('--previous', type=Path, help='trusted previous tap-and-bucket kit')
+    parser.add_argument('--previous-review', type=Path, help='previous Actions review for the WinGet checkout')
+    parser.add_argument('--previous-report-sha256', help='previous Review report SHA-256 from the prepare job log')
     parser.add_argument('--recover', action='store_true', help='preview interrupted batch recovery, add --apply to run')
     parser.add_argument('--check-applied', action='store_true', help='verify the full transfer without writing')
     parser.add_argument('--apply', action='store_true', help='write the files after checking all selected roots')

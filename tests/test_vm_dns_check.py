@@ -490,7 +490,11 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
         self.assertFalse(default_cfg['dns']['enable'])
         self.assertEqual(default_cfg['tun']['dns-hijack'], [])
 
-    def test_cross_build_helper_and_prepare_overlay(self):
+    @unittest.skipUnless(
+        os.path.exists('/usr/bin/clang') and os.path.exists('/opt/homebrew/bin/ld.lld'),
+        'cross-build tools required',
+    )
+    def test_cross_build_helper(self):
         helper = prepare.dns_check_helper()
         self.assertGreater(len(helper), 64)
         self.assertEqual(helper[:4], b'\x7fELF')
@@ -500,6 +504,7 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
         self.assertEqual(e_type, 2)      # ET_EXEC
         self.assertEqual(e_machine, 183) # EM_AARCH64
 
+    def test_prepare_overlay(self):
         boot = self.root / 'boot'
         boot.mkdir()
         out_parent = self.root / 'out'
@@ -547,11 +552,14 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
                 return core_pin
             return orig_read_text(self_path, *args, **kwargs)
 
-        with patch.object(prepare, 'PINS', pins_override), patch.object(Path, 'read_text', fake_read_text):
+        helper = b'synthetic-dns-check-helper'
+        with (patch.object(prepare, 'PINS', pins_override), patch.object(Path, 'read_text', fake_read_text),
+              patch.object(prepare, 'dns_check_helper', return_value=helper)):
             guest = prepare.prepare(boot, archive, out_parent, dns_check=True)
 
         blob = gzip.decompress((guest / 'tests.cpio.gz').read_bytes())
         for name in (
+            helper,
             b'run/pwb/dns-check-lab',
             b'run/pwb/dns-check-helper',
             b'run/pwb/config.json',
@@ -559,6 +567,26 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
         ):
             self.assertIn(name, blob)
 
+    def _guest_guard(self):
+        # Do not execute the guest script on the host. Exercise only its
+        # preliminary rejection before any setup or teardown definitions.
+        guard = self.lab_src.split('dns_teardown() {', 1)[0].strip()
+        self.assertIn('[ "$$" = 1 ]', guard)
+        self.assertIn('[ "$PWD" = /run/pwb ]', guard)
+        self.assertIn('[ "$(ls /sys/class/net)" = lo ]', guard)
+        self.assertTrue(guard.endswith('|| exit 64'))
+        return guard
+
+    def test_guest_script_guards_and_hooks(self):
+        self._guest_guard()
+        self.assertIn('elif [ -f ./dns-check-lab ]; then', self.init_src)
+        self.assertIn('if [ "$dns_check_lab" = 1 ]; then\n    dns_run', self.init_src)
+        self.assertIn('sys_getppid() != 1', self.c_src)
+        self.assertIn('/run/pwb/dns-check-lab', self.c_src)
+        self.assertIn('192, 0, 2, 53', self.c_src)
+        self.assertIn('127, 0, 0, 1', self.c_src)
+
+    @unittest.skipUnless(os.name == 'posix', 'guest parsers require a POSIX shell')
     def test_shell_syntax_host_guard_and_parsers(self):
         for name in ('guest-init', 'dns-check-lab'):
             proc = subprocess.run(
@@ -568,23 +596,9 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, name)
             self.assertEqual(proc.stdout + proc.stderr, b'', name)
 
-        # Do not execute the guest script on the host. Exercise only its
-        # preliminary rejection before any setup or teardown definitions.
-        guard = self.lab_src.split('dns_teardown() {', 1)[0].strip()
-        self.assertIn('[ "$$" = 1 ]', guard)
-        self.assertIn('[ "$PWD" = /run/pwb ]', guard)
-        self.assertIn('[ "$(ls /sys/class/net)" = lo ]', guard)
-        self.assertTrue(guard.endswith('|| exit 64'))
-        rejected = subprocess.run(['/bin/sh', '-c', guard], cwd=self.root, capture_output=True,
+        rejected = subprocess.run(['/bin/sh', '-c', self._guest_guard()], cwd=self.root, capture_output=True,
                                   stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT)
         self.assertEqual(rejected.returncode, 64)
-
-        self.assertIn('elif [ -f ./dns-check-lab ]; then', self.init_src)
-        self.assertIn('if [ "$dns_check_lab" = 1 ]; then\n    dns_run', self.init_src)
-        self.assertIn('sys_getppid() != 1', self.c_src)
-        self.assertIn('/run/pwb/dns-check-lab', self.c_src)
-        self.assertIn('192, 0, 2, 53', self.c_src)
-        self.assertIn('127, 0, 0, 1', self.c_src)
 
         fn_target = self.lab_src[self.lab_src.index('dns_no_direct_target() {'):self.lab_src.index('dns_no_listeners() {')]
         fn_target = (

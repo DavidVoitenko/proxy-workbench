@@ -23,6 +23,17 @@ class ProxyError(Exception):
     """Fixed codes only. Do not expose configuration data or backend errors."""
 
 
+class RecoveryReadError(ProxyError):
+    """A read failed after entering the native session. Never restart this check."""
+
+    def __init__(self, cause):
+        # Keep the adapter's read_failed contract. Only pass known reasons
+        # to the desktop, never native exceptions or configuration values.
+        super().__init__('read_failed')
+        code = str(cause) if isinstance(cause, ProxyError) else ''
+        self.reason = code if code in ('settings_changed', 'scope_changed', 'unsupported_settings') else 'read_failed'
+
+
 def _port(value):
     if type(value) is not int or not 1 <= value <= 65535:
         raise ProxyError('invalid_port')
@@ -199,6 +210,8 @@ class Switch:
                     raise ValueError
             else:
                 state, pending = self.operations.read(), False
+        except RecoveryReadError:
+            raise
         except Exception:
             raise ProxyError('read_failed') from None
         if (not isinstance(state, Snapshot) or type(state.scope) is not str or not state.scope
@@ -285,6 +298,9 @@ class Switch:
             try:
                 state, pending = self._read_views(record)
                 break
+            except RecoveryReadError:
+                # Another attempt could erase evidence of a conflicting edit.
+                raise
             except ProxyError as exc:
                 if str(exc) != 'read_failed' or attempt + 1 == attempts:
                     raise

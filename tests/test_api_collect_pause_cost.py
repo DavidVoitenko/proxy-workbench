@@ -41,6 +41,7 @@ class CollectPauseCost(unittest.TestCase):
         self.conn.commit()
         other = apiv1.Principal('other', collections=(db.PUBLIC_COLLECTION_ID,), permissions=ADMIN.permissions)
         self.api = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN, other]))
+        self.addCleanup(self.api.service._progress_version.close)
         self.enterContext(patch.object(p, 'resolve_collect_sources', return_value=[FIRST, SLOW]))
         self.enterContext(patch.object(p, '_source_stream', self.feed))
         self.enterContext(patch.object(p, 'normalize', p.normalize_custom))

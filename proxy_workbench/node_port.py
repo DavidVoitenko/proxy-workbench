@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager, nullcontext
 import base64
 import errno
-from functools import cache
+from functools import cache, lru_cache
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
@@ -20,7 +20,7 @@ import time
 from types import SimpleNamespace
 
 from . import android_pool, corporate_bundle, device_bundle, proxytool, vpn_distribution, vpn_nodes
-from . import wireguard_nm, wireguard_port, wireguard_profile
+from . import reputation, wireguard_nm, wireguard_port, wireguard_profile
 from .doctor_connectivity import _context
 from .vpn_exits import VpnError
 
@@ -53,7 +53,7 @@ def _parser():
     add('--checkpoint', action=once, metavar='NAME',
         help='Save signed progress under --data after each service for --resume NAME')
     add('--resume', action=once, metavar='RECEIPT_OR_NAME',
-        help='Review only unfinished services and rows of an interrupted check')
+        help='Review unfinished services and rows, or read the results of a completed named check')
     add('--from-check', action=once, metavar='RECEIPT_OR_NAME',
         help='Use a fresh checked_receipt with --serve N or a mixed-source --android-pool')
     add('--serve', metavar='ROWS', action=once,
@@ -140,8 +140,19 @@ def _with_origins(args, emit):
     return report
 
 
-def _policy(data, selected, target, address, publishers=()):
-    deny = proxytool.load_local_denylist(Path(data))
+def _policy(data, selected, target, address, publishers=(), *, parse_rules=None):
+    if parse_rules is None:
+        deny = proxytool.load_local_denylist(Path(data))
+    else:
+        # Match Denylist.from_file: read the actual contents at every
+        # boundary. Neither size nor mtime can prove rules are unchanged.
+        try:
+            rules = (Path(data) / 'denylist.txt').read_text(encoding='utf-8')
+        except FileNotFoundError:
+            rules = ''
+        except (OSError, UnicodeError):
+            raise VpnError('local_policy') from None
+        deny = parse_rules(rules)
     peers = [(n.server, n.port) for _, n in selected] + [(n.sni, n.port) for _, n in selected if n.sni]
     peers.extend((name, 443) for name in vpn_nodes.hostnames(target))
     peers.extend(_publisher(host) for host in publishers)
@@ -460,6 +471,9 @@ def _subscription(args, sources, emit, cancelled):
                        max_tcp_checks=sum(node.kind not in _QUIC for _, node in selected))
     pending = selected[len(series.previous):]
     if review:
+        if series.restore_complete:
+            emit(**series.restored(), target=target, core=pin[2], direct_gets=len(locations))
+            return None
         if getattr(args, 'panel_restore', False):
             args.series = series
         # Keep the first preview's clock. A GET approval must never start a node.
@@ -552,7 +566,8 @@ def _review(args, *, claimed=None):
         args.resume_after = len(series.previous)
     after = getattr(args, 'resume_after', 0)
     if after:
-        if row is not None or after > len(selected) or (after == len(selected) and not getattr(args, 'panel_restore', False)):
+        restoring = getattr(args, 'panel_restore', False) or series and series.restore_complete
+        if row is not None or after > len(selected) or (after == len(selected) and not restoring):
             raise VpnError('stale_review')
         selected = selected[after:]
     if hasattr(args, 'panel_source'):
@@ -727,6 +742,9 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
     if args.confirm is None:
         if args.password_stdin:
             raise VpnError('review_required')
+        if series and series.restore_complete:
+            emit(**series.restored(), target=args.target, core=pin[2])
+            return 0
         requests = 1 if ordered else len(selected) * len(names) - (len(series.prefix) if series else 0)
         emit(ok=True, state='preview', core=pin[2], target=args.target, requests=requests,
              **(series.preview() if series else {}),
@@ -756,6 +774,11 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
     if not publishers:
         still_running = launcher_alive()
 
+    @lru_cache(maxsize=1)
+    def parse_rules(text):
+        # One parsed copy per execution, never shared across approvals.
+        return reputation.Denylist.from_text(text, normalizer=proxytool.normalize_custom)
+
     def verify_inputs(*, listening=False):
         if series:
             # The five-minute approval window bounds opening the port. The
@@ -766,7 +789,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 series.check()
         current_stamp = _source_stamp(path, extra_files)
         if (current_stamp != stamp
-                or _policy(args.data, selected, args.target, args.route_ip, publishers) != policy):
+                or _policy(args.data, selected, args.target, args.route_ip, publishers, parse_rules=parse_rules) != policy):
             raise VpnError('profile_changed')
 
     def current(*, listening=False):
@@ -941,6 +964,9 @@ def main(argv=None):
                 raise VpnError('invalid_arguments')
             args.resumable = True
         continuing = args.resumable or args.resume is not None
+        # Only a preview (possibly including an approved list download)
+        # can restore finished rows. Never accept a node execution token.
+        args.restore_completed = args.resume is not None and (args.confirm is None or args.confirm.startswith('ng1.'))
         if args.from_check is not None and args.android_pool is None and (continuing or type(args.serve) is not int
                                             or args.tun is not None or args.output is not None):
             raise VpnError('single_checked_row_required')

@@ -123,8 +123,11 @@ def verify_zip(path, expected=None):
             raise ValueError('invalid ZIP file or size')
         result = inspect_zip(stream.read(MAX_ARCHIVE + 1), expected)
         after = path.lstat()
+        # Compare change times within the same API on Windows.
+        closing_info = os.fstat(stream.fileno())
         if (not os.path.samestat(info, after) or info.st_size != after.st_size
-                or info.st_mtime_ns != after.st_mtime_ns or info.st_ctime_ns != after.st_ctime_ns):
+                or info.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns
+                or info.st_ctime_ns != closing_info.st_ctime_ns):
             raise ValueError('ZIP changed during verification')
         return result
 

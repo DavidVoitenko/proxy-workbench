@@ -18,6 +18,7 @@ import stat
 import sys
 import tempfile
 
+from .paths import snapshot_time_ns
 from . import db, network_overlap, quality, sourcedesk
 from .branding import PRODUCT_VERSION
 
@@ -56,7 +57,7 @@ VERIFY_BLOCK = 64 * 1024
 
 
 def _identity(info):
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
 
 def _is_link(info):

@@ -421,8 +421,13 @@ lifetime of 1–900 seconds and a combined traffic allowance of 1–67,108,864
 bytes. Configure these values only in the input for a group.
 
 Workbench verifies every review and device binding, then reserves the
-loopback ports. If any step fails, it releases the whole group and exits
-with code 3. Wait for a single JSON line with `state: listening`,
+loopback ports. Before any port starts listening, it checks all selected
+slots again. A replaced modem, a new activation or a changed route during
+setup invalidates the group even if the interface name and address match.
+A change of primary modem alone is fine. If any check or reservation fails,
+Workbench releases the whole group and exits with code 3. Review the
+current slots and repeat preflight after a change. Wait for a single JSON
+line with `state: listening`,
 `host: 127.0.0.1`, `username: workbench` and a `slots` array. Each row
 shows the original `slot`, assigned `port`, `seconds` and `max_bytes`
 in request order. Use the password you supplied for that slot.
@@ -499,8 +504,9 @@ a modem, manages SIMs, requests an address change or switches to another
 interface. An unsupported binding fails with `mobile_bind_unavailable`.
 Do not elevate privileges.
 
-The selected slot is resolved twice at startup. The port then follows
-the original USB device and activation, even if another slot disappears.
+Each startup check requires two matching readings of the selected slot.
+The port then follows the original USB device and activation, even if
+another slot disappears.
 It checks for changes before and after dialing, during forwarding and
 periodically while idle. Checks pause forwarding. This is polling, so
 changes can take time to detect. Loss of evidence or a changed activation,

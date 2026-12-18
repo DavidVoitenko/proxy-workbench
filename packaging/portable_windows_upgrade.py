@@ -146,6 +146,8 @@ def _prepare(args):
     with ExitStack() as stack:
         paths = {source: True, target.parent: True, old: False, archive: False}
         pins = {str(p): stack.enter_context(storage._pin(p, directory=d)) for p, d in paths.items()}
+        if profile._incomplete_windows_copy(source):
+            raise Refusal('incomplete_installation')
         parent = target.parent.lstat()
         archives = {str(p): check._stamp(p) for p in (old, archive)}
         release = kit.inspect_archive(archive, sha256=args.sha256)
@@ -222,7 +224,7 @@ def _prepare(args):
         if args.confirm != plan:
             raise Refusal('stale_plan')
         with store._open_directory_fd(target.parent) as fd, tempfile.TemporaryDirectory(
-                dir=target.parent, prefix='.pwb-upgrade-') as tmp:
+                dir=target.parent, prefix=profile.UPGRADE_STAGE_PREFIX) as tmp:
             stage = Path(tmp) / 'copy'
             stage.mkdir(mode=0o700)
             with storage._pin(stage), ExitStack() as staged:
@@ -233,6 +235,13 @@ def _prepare(args):
                     kit.install_kit(archive, stage, sha256=release['sha256'])
                     _programs(staged, stage, release, publisher)
                     expected = {*kit.MEMBERS, kit.INSTALL_RECEIPT}
+                    # Preserve the refusal across a move of an interrupted
+                    # stage, even if its temporary parent is left behind.
+                    pending = stage / profile.INCOMPLETE_PROFILE
+                    with pending.open('xb') as flag:
+                        os.fsync(flag.fileno())
+                        flag_stat = os.fstat(flag.fileno())
+                    expected.add(pending.name)
                 _copy(source, stage, trees)
                 if check._database(stage / 'data') != schema:
                     raise Refusal('verification_failed')
@@ -247,6 +256,10 @@ def _prepare(args):
                     with storage._pin(stage / name):
                         if _tree(stage / name)['contents'] != tree['contents']:
                             raise Refusal('verification_failed')
+                if args.command != 'backup':
+                    if not os.path.samestat(flag_stat, pending.lstat()):
+                        raise Refusal('verification_failed')
+                    pending.unlink()
             store._publish_dir_noreplace(fd, str(stage.relative_to(target.parent)), target.name, target.parent)
         return dict(report, status='ready', plan_id=plan)
 

@@ -13,6 +13,7 @@ from proxy_workbench.redirect_compare import write_new_file
 
 
 PHASES = ('blocked', 'dns', 'connect', 'ssl', 'send', 'wait', 'receive')
+TIMINGS = ('total', *PHASES, 'connect_without_ssl')
 MAX_ROWS = 5000
 DEFAULT_ROWS = 200
 
@@ -48,6 +49,12 @@ class _Sample:
     def public(self):
         return {'entry': self.index, 'status': self.status, 'failure': self.failure,
                 'chain_outcome': self.chain, 'time_ms': self.time, **(self.owner_metrics or {})}
+
+    def timings(self):
+        # HAR connect already includes SSL. An unmeasured handshake is not a zero.
+        connect, ssl = self.phases[PHASES.index('connect')], self.phases[PHASES.index('ssl')]
+        rest = round(connect - ssl, 3) if connect is not None and ssl is not None and ssl <= connect else None
+        return (self.time, *self.phases, rest)
 
 
 def _owner_capture(document, entries, domains, name):
@@ -159,11 +166,57 @@ def analyze(document, name, domains, max_steps=rr.DEFAULT_MAX_STEPS):
     return summary, samples, namespace, scope
 
 
+def _diagnostics():
+    return {
+        'timings': {name: dict(measured=0, unknown=0, slower=0, faster=0, largest_increase=None)
+                    for name in TIMINGS},
+        'failures': {name: dict(count=0, first=None)
+                     for name in ('new', 'persistent', 'recovered', 'added', 'removed')},
+    }
+
+
+def _phase_deltas(earlier, later):
+    return {phase: round(b - a, 3) if a is not None and b is not None else None
+            for phase, a, b in zip(TIMINGS[1:], earlier[1:], later[1:])}
+
+
+def _observe_timings(timings, left, right):
+    """Track independent maxima over all matched pairs, even beyond the detail limit."""
+    earlier, later = left.timings(), right.timings()
+    for name, old, new in zip(TIMINGS, earlier, later):
+        row = timings[name]
+        if old is None or new is None:
+            row['unknown'] += 1
+            continue
+        row['measured'] += 1
+        if new < old:
+            row['faster'] += 1
+        elif new > old:
+            row['slower'] += 1
+            delta = round(new - old, 3)
+            peak = row['largest_increase']
+            if peak is None or delta > peak['delta_ms']:
+                peak = dict(before_entry=left.index, after_entry=right.index,
+                            before_ms=old, after_ms=new, delta_ms=delta)
+                if name == 'total':
+                    # Individual phase maxima may be from completely different requests.
+                    peak['phase_delta_ms'] = _phase_deltas(earlier, later)
+                row['largest_increase'] = peak
+
+
 def _changes(before, after, max_rows):
     """Match the nth occurrence across captures, keeping bounded detail."""
-    totals = dict(added=0, removed=0, changed=0, unchanged=0, status_changes=0, redirect_changes=0,
-                  new_failures=0, recovered=0, slower=0, faster=0, missing_time_pairs=0)
+    totals = dict(added=0, removed=0, changed=0, unchanged=0, status_changes=0, redirect_changes=0)
     main_rows, timing_rows = [], []
+    diagnostics = _diagnostics()
+
+    def failure(kind, left, right):
+        row = diagnostics['failures'][kind]
+        row['count'] += 1
+        if row['first'] is None:
+            row['first'] = {'before': left.public() if left else None, 'after': right.public() if right else None}
+            if left and right:
+                row['first']['phase_delta_ms'] = _phase_deltas(left.timings(), right.timings())
 
     def record(left, right, fields):
         bucket = timing_rows if fields[0] in ('time', 'phases') else main_rows
@@ -185,6 +238,8 @@ def _changes(before, after, max_rows):
     for key, left in before.items():
         right = after.pop(key, None)
         if right is None:
+            if left.failure:
+                failure('removed', left, None)
             totals['removed'] += 1
             record(left, None, ['removed'])
             continue
@@ -198,14 +253,11 @@ def _changes(before, after, max_rows):
             totals['redirect_changes'] += 1
         if left.owner_metrics:
             fields.extend(key for key, old in left.owner_metrics.items() if old != right.owner_metrics[key])
-        if not left.failure and right.failure:
-            totals['new_failures'] += 1
-        elif left.failure and not right.failure:
-            totals['recovered'] += 1
-        if left.time is None or right.time is None:
-            totals['missing_time_pairs'] += 1
-        elif left.time != right.time:
-            totals['slower' if right.time > left.time else 'faster'] += 1
+        if right.failure:
+            failure('persistent' if left.failure else 'new', left, right)
+        elif left.failure:
+            failure('recovered', left, right)
+        _observe_timings(diagnostics['timings'], left, right)
         if left.time != right.time:
             fields.append('time')
         if left.phases != right.phases:
@@ -217,10 +269,16 @@ def _changes(before, after, max_rows):
             totals['unchanged'] += 1
     totals['added'] = len(after)
     for right in after.values():
+        if right.failure:
+            failure('added', None, right)
         record(None, right, ['added'])
+    time = diagnostics['timings']['total']
+    totals.update(new_failures=diagnostics['failures']['new']['count'],
+                  recovered=diagnostics['failures']['recovered']['count'],
+                  slower=time['slower'], faster=time['faster'], missing_time_pairs=time['unknown'])
     rows = main_rows + timing_rows[:max_rows - len(main_rows)]
     totals['omitted'] = totals['removed'] + totals['added'] + totals['changed'] - len(rows)
-    return totals, rows
+    return totals, rows, diagnostics
 
 
 def compare(before, after, domains, *, max_bytes=rr.DEFAULT_MAX_BYTES, max_steps=rr.DEFAULT_MAX_STEPS,
@@ -249,14 +307,83 @@ def compare_samples(earlier, later, max_rows=DEFAULT_ROWS):
         raise rr.InputError('incompatible signed GET recording modes')
     if before_set != after_set:
         raise rr.InputError('incompatible aliases, export both regional runs together using har-export --after')
-    totals, rows = _changes(left, right, max_rows)
+    totals, rows, diagnostics = _changes(left, right, max_rows)
     review = any(totals[key] for key in ('changed', 'added', 'removed'))
     warnings = ('malformed', 'broken_chains', 'no_response', 'http_error', 'missing_time')
     for side in (first, last):
         if not side['in_scope'] or side.get('transfer_errors') or any(side[key] for key in warnings):
             review = True
     return {'schema': 1, 'kind': 'har_report_compare', 'review_required': review,
-            'before': first, 'after': last, 'totals': totals, 'changes': rows}
+            'before': first, 'after': last, 'totals': totals, 'diagnostics': diagnostics, 'changes': rows}
+
+
+def _entry_label(side):
+    if side is None:
+        return '-'
+    parts = [f"#{side['entry']}", str(side['status'] or 'no_response')]
+    if side.get('source'):
+        parts.append(side['source'])
+    if side['failure'] == 'transfer_error':
+        parts.append('transfer_error')
+    if side.get('result') in owner.TRANSFER_ERRORS:
+        parts.append(side['result'])
+    if side['chain_outcome']:
+        parts.append(side['chain_outcome'])
+    return ' '.join(parts)
+
+
+def _pair_label(pair):
+    return f"{_entry_label(pair['before'])} -> {_entry_label(pair['after'])}"
+
+
+def _signed(ms):
+    return '?' if ms is None else f'{ms:+.3f}'
+
+
+def _phase_text(pair):
+    return '  '.join(f'{key} {_signed(value)}' for key, value in pair['phase_delta_ms'].items())
+
+
+def format_text(report):
+    """Render only the public comparison, using the original 1-based entry positions."""
+    lines = ['HAR comparison | ' + ('review required' if report['review_required'] else 'clean')]
+    for name in ('before', 'after'):
+        side = report[name]
+        lines.append(f"{name:6}  in scope {side['in_scope']}  malformed {side['malformed']}  "
+                     f"broken chains {side['broken_chains']}  missing time {side['missing_time']}")
+    counts = report['totals']
+    lines.append('  '.join(f'{key} {counts[key]}' for key in ('changed', 'unchanged', 'added', 'removed')))
+    diagnostics = report['diagnostics']
+    lines.extend(['', 'Failures (first example, before -> after, phase changes in ms, ? = unknown)'])
+    for name, row in diagnostics['failures'].items():
+        example = '  ' + _pair_label(row['first']) if row['first'] else ''
+        lines.append(f"{name:12} {row['count']:6}{example}")
+        if row['first'] and 'phase_delta_ms' in row['first']:
+            lines.append('  ' + _phase_text(row['first']))
+    lines.extend(['', 'Timing (ms)           measured  unknown   slower   faster  largest increase'])
+    for name, row in diagnostics['timings'].items():
+        peak = row['largest_increase']
+        label = (f"{_signed(peak['delta_ms'])}  #{peak['before_entry']} -> #{peak['after_entry']}"
+                 if peak else '-')
+        lines.append(f"{name:21} {row['measured']:8} {row['unknown']:8} {row['slower']:8} {row['faster']:8}  {label}")
+    lines.append('connect includes ssl. Each row has its own maximum.')
+    worst = diagnostics['timings']['total']['largest_increase']
+    if worst:
+        lines.append(f"Largest total increase (#{worst['before_entry']} -> #{worst['after_entry']}, ms)")
+        lines.append(_phase_text(worst))
+    lines.extend(['', 'Changes (before -> after, ? = unknown, - = absent)'])
+    for row in report['changes']:
+        detail = ', '.join(row['fields'])
+        if row['before'] and row['after']:
+            detail += f"  total {_signed(row['delta_ms'])} ms"
+        lines.append(f"{_pair_label(row)}  {detail}")
+        if row['phase_changes_ms']:
+            lines.append('  ' + '  '.join(
+                f"{key} {values['before'] if values['before'] is not None else '?'}"
+                f" -> {values['after'] if values['after'] is not None else '?'} ms"
+                for key, values in row['phase_changes_ms'].items()))
+    lines.append(f"Changes omitted {counts['omitted']}")
+    return '\n'.join(lines) + '\n'
 
 
 class _Parser(argparse.ArgumentParser):
@@ -278,7 +405,9 @@ def _parser():
                         help=f'redirects followed per chain (default {rr.DEFAULT_MAX_STEPS})')
     parser.add_argument('--max-bytes', type=int, default=rr.DEFAULT_MAX_BYTES,
                         help=f'lower the per-file byte limit (default {rr.DEFAULT_MAX_BYTES})')
-    parser.add_argument('--output', metavar='FILE', help='save JSON to a new private file instead of stdout')
+    parser.add_argument('--format', choices=('json', 'text'), default='json',
+                        help='JSON (default) or a text table of timing changes and failures')
+    parser.add_argument('--output', metavar='FILE', help='save report to a new private file instead of stdout')
     return parser
 
 
@@ -288,7 +417,7 @@ def main(argv=None):
         args = parser.parse_args(argv)
         report = compare(args.before, args.after, args.domain, max_bytes=args.max_bytes,
                          max_steps=args.max_steps, max_rows=args.max_rows)
-        text = json.dumps(report, indent=2, allow_nan=False) + '\n'
+        text = format_text(report) if args.format == 'text' else json.dumps(report, indent=2, allow_nan=False) + '\n'
         if args.output is None:
             sys.stdout.write(text)
         else:

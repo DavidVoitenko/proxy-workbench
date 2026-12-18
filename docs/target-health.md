@@ -483,6 +483,39 @@ A status alone cannot confirm body length. If you requested a
 [direct body check](#measure-a-direct-response-body-once), read the byte count
 in `controls[].direct_body` and the comparison in `service_review.direct_comparison`.
 
+##### Did the same proxy path fail again?
+
+Run `python -m proxy_workbench service-evidence --data ./data --batch`.
+When one proxy fails to connect to every service while its peers and
+the direct check pass, look for `path` in `service_review.finding`.
+In each window, `failed_items` pairs the one-based `job` number from
+`rows` with the original one-based queue `item`. For example, item 1
+in the first job and item 3 in the second can be the same proxy after
+the queue was reordered. The comparison uses the saved endpoint identity.
+Addresses and endpoint IDs stay private.
+
+If different proxies failed within one 60-second window, the window
+reports `unknown` with `different_path`. The overall diagnosis is
+`unstable`, even when both failures were at item 1. The selected job's
+own `windows` still show its original result. A control covering only
+part of a job contributes to `control_history` alone.
+
+For two or more comparable checks, read `service_review.sequence`.
+The finding `repeated_path` requires the same failing endpoint and the
+same set of peers throughout, at least two distinct failure times
+(`failure_times`) and two distinct direct check times (`control_times`).
+Repeated timestamps alone give `insufficient_failure_times` or
+`insufficient_control_times`. Consecutive path windows can join the
+sequence when both their start times and the nearest direct checks
+are at most 120 seconds apart. A missing control breaks the sequence.
+
+Across separate windows, `different_path` means the failing endpoint
+changed. A changed or unverifiable set of peers gives
+`paths_not_comparable`. In either case the latest window can still
+identify its own failure, but a subsequent passing window cannot confirm
+recovery of one path across the series. These observations cannot tell
+which component along the path failed.
+
 ##### Did the same download stop at the same byte count again?
 
 Run `python -m proxy_workbench service-evidence --data ./data --batch`

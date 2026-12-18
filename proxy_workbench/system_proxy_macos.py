@@ -9,7 +9,7 @@ import sys
 import time
 from types import SimpleNamespace
 
-from .system_proxy import MacOS, ProxyError, Snapshot, pending_peer
+from .system_proxy import MacOS, ProxyError, RecoveryReadError, Snapshot, pending_peer
 
 
 _OWNED = frozenset(MacOS.target(1))
@@ -285,14 +285,19 @@ class Operations:
             raise ProxyError('read_failed') from None
 
     def read_for_restore(self, before, port):
+        entered = False
         try:
             with _session() as session:
+                entered = True
                 state, live = _views(session)
                 if live == _active(state.fields):
                     return state, False
-                _require(live == _active(pending_peer(state.fields, before, MacOS.target(port))))
+                if live != _active(pending_peer(state.fields, before, MacOS.target(port))):
+                    raise ProxyError('settings_changed')
                 return state, True
-        except Exception:
+        except Exception as exc:
+            if entered:
+                raise RecoveryReadError(exc) from None
             raise ProxyError('read_failed') from None
 
     def restore_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None) -> bool:

@@ -230,8 +230,11 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
 2. Tap **Мобильный прокси по USB**, enter the lowercase ASCII certificate
    name and a public IPv4 you have independently verified for that service.
    Tap **Проверить**, review both values and TCP port 443, then tap
-   **Подтверждаю и запускаю**. Keep the app open. It displays the phone's
-   temporary port and a fresh session password. Keep the password private.
+   **Подтверждаю и запускаю**. Keep the app open. It waits up to ten seconds
+   for Android to confirm mobile data and allow the app to use it. Only then
+   does the phone open a temporary port and show a fresh session password.
+   Keep the password private. If confirmation times out, check mobile data
+   and start again.
 3. For one HTTPS check, use [a temporary forward](#check-with-a-temporary-usb-forward)
    and skip the manual ADB commands below. To manage your own forward
    instead, replace `SERIAL` and `PHONE_PORT` with the USB serial and
@@ -264,9 +267,11 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
 The phone listens only on IPv4 loopback. Other local apps could try that port.
 ADB handles the USB transport. The app cannot identify a USB cable from a
 loopback connection, so unplugging alone does not stop the listener. Closing
-the panel, leaving the app, a default network change, loss of mobile service,
-five minutes or 8 MiB of combined TLS traffic ends the session. A forward can
-outlive the session. Remove it to avoid forwarding to a reused phone port.
+the panel, leaving the app, a default network change, blocked or suspended
+mobile service, five minutes or 8 MiB of combined TLS traffic ends the
+session and closes active connections. Returning to the same network
+does not reopen the port. Remove the old ADB forward even after the phone
+stops listening. To try again, confirm a new session and use its new details.
 
 The app accepts one authenticated CONNECT at a time, checks the first TLS
 ClientHello for the exact visible SNI and dials the approved IP directly.

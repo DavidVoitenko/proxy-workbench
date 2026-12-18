@@ -90,6 +90,7 @@ _PAGE = """<!doctype html>
   </details>
   <button id="claim" type="button" class="primary" data-text="activate" disabled></button>
 </section>
+<button id="resumeFile" type="button" data-text="resumeFile" hidden></button>
 <button id="stopWait" type="button" data-text="stopWait" hidden></button>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="actions" hidden>
@@ -192,6 +193,8 @@ _SCRIPT = r"""(() => {
       retry: 'Retry activation', stopWait: 'Stop waiting',
       stopped: 'Stopped waiting. Activation may already have succeeded. Retry once in this tab on the same network within 30 seconds of the first tap.',
       checkStopped: 'Check stopped. Check the subscription again before importing.',
+      resumeFile: 'Retry the same file',
+      reconnect: 'Connection interrupted. Reconnect to the same network and tap Retry the same file within 30 seconds of starting the download. Keep this tab open.',
       recovering: 'Connection interrupted. Requesting the same file once more…',
       fileStopped: 'Download stopped. Tap Download again to start over.',
       interrupted: 'Connection interrupted. Stay on this network and retry once here within 30 seconds of the first tap. Do not reload.',
@@ -265,6 +268,8 @@ _SCRIPT = r"""(() => {
       retry: 'Повторить активацию', stopWait: 'Остановить ожидание',
       stopped: 'Ожидание остановлено. Сервер уже мог принять приглашение. В этой вкладке в той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия.',
       checkStopped: 'Проверка остановлена. Перед импортом снова проверьте подписку.',
+      resumeFile: 'Запросить тот же файл',
+      reconnect: 'Связь прервалась. Вернитесь в ту же сеть и нажмите «Запросить тот же файл» в течение 30 секунд с начала загрузки. Оставьте вкладку открытой.',
       recovering: 'Связь прервалась. Ещё раз запрашиваем тот же файл…',
       fileStopped: 'Загрузка остановлена. Нажмите кнопку скачивания ещё раз, чтобы загрузить файл заново.',
       interrupted: 'Связь прервалась. В той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия. Не обновляйте страницу.',
@@ -410,6 +415,7 @@ _SCRIPT = r"""(() => {
     if (!section) return;
     section.hidden = !canDownload();
     if (section.hidden) {
+      if (fileStatus === 'reconnect') waiting?.abort();
       section.open = false;
       fileStatus = '';
     }
@@ -451,7 +457,7 @@ _SCRIPT = r"""(() => {
     } finally {
       finishWait();
       button.disabled = id('check').disabled = false;
-      if (fileStatus === 'downloading' || fileStatus === 'recovering') fileStatus = '';
+      if (['downloading', 'reconnect', 'recovering'].includes(fileStatus)) fileStatus = '';
       updateDownload();
     }
   }
@@ -566,6 +572,31 @@ _SCRIPT = r"""(() => {
     if (error instanceof TypeError) throw new Interrupted();
     throw error;
   }
+  function waitForRetry(signal, remaining) {
+    const button = id('resumeFile');
+    id('stopWait').before(button);
+    button.hidden = false;
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(cancel, remaining);
+      function finish() {
+        clearTimeout(timeout);
+        signal.removeEventListener('abort', cancel);
+        button.removeEventListener('click', resume);
+        button.hidden = true;
+      }
+      function cancel() {
+        finish();
+        reject(new Error());
+      }
+      function resume(event) {
+        if (!event.isTrusted || document.hidden || navigator.userActivation?.isActive === false) return;
+        finish();
+        resolve();
+      }
+      signal.addEventListener('abort', cancel);
+      button.addEventListener('click', resume);
+    });
+  }
   async function loadProfile(signal, startup = false) {
     const started = Date.now();
     const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -580,16 +611,28 @@ _SCRIPT = r"""(() => {
     try {
       return await attempt('start');
     } catch (error) {
-      const elapsed = Date.now() - started;
-      if (!(error instanceof Interrupted) || signal.aborted || !active() || document.hidden ||
-          elapsed < 0 || elapsed >= 30000) throw error;
-      if (startup) {
-        if (!canDownload() || !id('startup').open) throw error;
-        fileStatus = 'recovering';
-        updateDownload();
-      } else {
-        show('recovering');
+      function remaining() {
+        const elapsed = Date.now() - started;
+        if (signal.aborted || !active() || elapsed < 0 || elapsed >= 30000 ||
+            (startup && (!canDownload() || !id('startup').open))) throw error;
+        return 30000 - elapsed;
       }
+      function progress(message) {
+        if (!startup) return show(message);
+        fileStatus = message;
+        updateDownload();
+      }
+      if (!(error instanceof Interrupted)) throw error;
+      const left = remaining();
+      // Save the only retry when the phone has lost its network or the
+      // browser is in the background. Coming online alone never sends it.
+      if (navigator.onLine === false || document.hidden) {
+        progress('reconnect');
+        await waitForRetry(signal, left);
+        remaining();
+      }
+      if (document.hidden) throw error;
+      progress('recovering');
       return attempt('retry');
     }
   }
@@ -752,6 +795,9 @@ _SCRIPT = r"""(() => {
     id('stopWait')?.addEventListener('click', () => waiting?.abort());
     id('clear').addEventListener('click', clear);
     id('download')?.addEventListener('click', download);
+    id('startup')?.addEventListener('toggle', () => {
+      if (!id('startup').open && fileStatus === 'reconnect') waiting?.abort();
+    });
     id('review')?.addEventListener('click', async () => {
       if (delivery === 'checking') return;
       id('reviewSteps').hidden = false;
@@ -884,7 +930,7 @@ button:disabled { opacity: .58; cursor: default }
 #transfer summary, #startup summary { cursor: pointer; font-weight: 600 }
 #code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
 @media print {
-  #transfer button, #claim, #stopWait, #actions, #connection, header select { display: none !important }
+  #transfer button, #claim, #stopWait, #resumeFile, #actions, #connection, header select { display: none !important }
   #transfer { break-inside: avoid }
 }
 """

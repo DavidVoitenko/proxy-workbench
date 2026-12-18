@@ -26,7 +26,7 @@ BASE = f'proxy-workbench-{PRODUCT_VERSION}-windows-x64'
 
 class WindowsSigningTests(unittest.TestCase):
     def setUp(self):
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())) / "build's files [1]"
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve() / "build's files [1]"
         self.home.mkdir()
         self.gui = self.home / build.GUI_EXE
         self.cli = self.home / build.CLI_EXE

@@ -92,6 +92,9 @@ copy and an independent backup.
 
 ### If startup is refused
 
+* **Installation or update is incomplete on Windows.** Wait for the updater
+  to finish. If it stopped, leave the folder and any temporary files intact.
+  Follow [recovery after interruption](#after-an-interrupted-windows-install).
 * **Read-only, full drive, locking or permissions error.** Copy the program
   and profile together to a private, writable filesystem with free space.
   Check that your account can write to `data/proxies.sqlite3` and any
@@ -839,9 +842,35 @@ Two archive formats are accepted, chosen by file name and then checked strictly:
 | `...-portable-kit.zip` (this kit) | the four files in one folder, checked as by `verify` | installed, so portable mode is on |
 | `...-portable.zip` (the older Scoop zip) | exactly the two programs and `portable-README.txt` at the root | none, so portable mode stays opt-in as before |
 
-New files are written next to their final names with exclusive creates and are checked against the archive's member hashes. Only then are they renamed into place. The old files are kept under temporary names until the last file is placed. If any step fails, the previous files come back, and a folder created by this run is removed. Each installed file is hashed again at the end. `proxy-workbench-install.json` records the version, the format, the archive's SHA-256 and each installed file's hash.
+New files are written next to their final names with exclusive creates and are checked against the archive's member hashes. Only then are they renamed into place. The old files are kept under temporary names until the last file is placed. On failure, the installer tries to restore the previous files and remove any empty folder it created. It reports an incomplete rollback or leftover backup files as a failure. Each installed file is hashed again at the end. `proxy-workbench-install.json` records the version, the format, the archive's SHA-256 and each installed file's hash.
 
 Exit codes: `0` installed, updated or planned, with the JSON plan on stdout; `2` refused, with the reason on stderr.
+
+### After an interrupted Windows install
+
+The Windows launchers stop before opening a profile if the program folder
+contains any `.pw-install-*` entry or is a `.pwb-upgrade-*\copy` staging
+directory. This applies even before a fresh install has its portable marker.
+Signed upgrades and restores also keep a `.pw-install-profile` flag while
+copying and verifying the profile so that a moved partial copy stays blocked.
+Older executables may lack this check. Never start a staged EXE, delete a
+flag to bypass the check or combine programs from different versions.
+
+* **Signed `upgrade` or `restore`.** Leave the temporary copy alone. Return
+  to the original folder or repeat the [restore from your verified backup](#recover-a-signed-windows-kit-after-a-failed-upgrade)
+  into a new private folder. Use a fresh preview and wait for `ready`.
+* **Fresh `install`.** Repeat the verified installation in a different empty
+  folder.
+* **In-place `install --update` of a marked kit.** Stop all writers. Keep
+  the interrupted folder intact and prefer your pre-update backup. If only
+  the program replacement was interrupted and the original profile is intact,
+  install the intended verified kit into a new private folder. Before first
+  launch, copy the complete original `data`, `cache` and `logs` directories,
+  including hidden files and SQLite sidecars. Keep the new program files,
+  receipt and marker. Check `--print-paths` and `profile list --json` in the
+  new copy. Keep the original until you verify your profiles and vault.
+  For a deliberately unmarked installation, preserve that choice and keep
+  using the same per-user data location.
 
 ### Signing and publishing
 
@@ -854,6 +883,10 @@ POSIX user with the project dependencies installed. This offline test uses
 synthetic Windows executables and a simulated AppImage mount. It runs the
 packaged Python launchers and CLI, copies a saved profile between private
 folders and checks the no-argument launch up to desktop host creation.
+The [Windows interruption tests](../tests/test_portable321.py) terminate
+the Python installer between EXE replacements and check both launcher
+routes, relocation and recovery from a clean kit. Windows ACLs and
+signature checks are simulated on POSIX. No physical drive is involved.
 A separate offline check ran the real arm64 AppImage with
 `--appimage-extract-and-run` on Ubuntu Base 24.04.5 without an installed
 Python. It verified the bundled resources, moved a saved profile and

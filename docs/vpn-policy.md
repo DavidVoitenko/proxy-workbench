@@ -144,6 +144,17 @@ The saved JSON contains row numbers, the calculation time, input fingerprints an
 - `--check-review` reconstructs the earlier simulation at its recorded time using the supplied files, then shows the current result. `comparison.age_seconds` is the age of the saved decision. `comparison.expired` becomes true at 900 seconds or earlier if screening freshness, the 24-hour counts, a class result or a quarantine step changes. Examine `comparison.changed_exits` in the current report. An expired decision can be reproduced for inspection. It never replaces a fresh calculation.
 - A different application, exact target including path, transport, policy, filter, reference, current measurements or history invalidates the comparison. The error indicates which input to check. A malformed, future-dated or irreproducible decision also stops the check with status 2. Compare the original files and trusted digest, then run a separate review for changed inputs. Status 0 includes expired and fully blocked results.
 
+#### Understand a change on replay
+
+Read `comparison.expiry_reasons` first. The saved calculation can reach its 15-minute limit (`review_age`), the independent reputation snapshot can reach 24 hours (`screening_expired`), or one or more exit results can change (`exit_changed`). Several reasons can apply together. The first two can expire a decision even if no row changed.
+
+Find an exit by its current file position in `comparison.changes[].number`. Only changed rows appear. Each row has two sections.
+
+- `classes` lists only affected classes. Compare `before` and `after` for the separate review step, then inspect `added_reasons` and `removed_reasons`. A blocked class can gain a new reason. A reason can also disappear when evidence expires. For example, a stale reputation snapshot can replace `xbl_listed` with `fresh_screening_required`. Verify the listing independently before drawing any conclusion.
+- `evidence` gives the previous and current values of changed fields. A latest check reaching 900 seconds changes `canary_fresh` to false. As attempts leave the 24-hour window, `checks_24h` and `matches_24h` can fall. For an excluded exit, check `next_step`, `recheck_matches_24h` and `fresh_current_match` for changes in quarantine. A ticking countdown alone leaves the result unchanged.
+
+For example, when the reputation snapshot expires but two recent checks still match, `verified` and `untrusted` can move from `review` to `blocked` while `own` stays at `review`. All three still block traffic. The comparison never assigns a class, lifts an exclusion or modifies the saved decision.
+
 #### Read the quarantine deadline
 
 Each exit has `quarantine: null` until the supplied records show a difference. A missing part alone fails that attempt. An observed difference in any available part, even on an incomplete transfer, excludes the exit for all three classes. `mismatched_attempts` counts each affected attempt once. `last_reasons` describes the most recent difference. Each class retains all mismatch reasons across the supplied files.
@@ -168,7 +179,11 @@ For example, a changed page at 10:00 UTC on Monday followed by a replaced certif
 
 The three totals cover the whole batch. An exit can appear under more than one class. For example, two fresh matches may warrant a personal ownership check while both third-party classes lack enough observations. Even if every row needs separate review, traffic stays blocked.
 
-With the approved digest supplied, choose **Save current batch decision** and keep the downloaded `exit-review.json` private. To verify it, select **Saved batch decision** along with every original file and enter the same application, target, transport and approved digest. Choose **Check saved measurements**. Desktop shows the age of the saved calculation, flags expired results and lists the first 20 affected exit numbers per notice. The exit selector marks every changed result and every row needing repeat checks, including those beyond the first 20. Select a number for its current reasons. If a file changed, restore it from an independent copy. **Remove saved decision** clears only that selection so you can start a new review. Refresh old page and file checks after any quarantine wait. For expired reputation data, obtain an updated independent snapshot and approve the new reference separately. The decision file limit is 64 KiB.
+With the approved digest supplied, choose **Save current batch decision** and keep the downloaded `exit-review.json` private. To verify it, select **Saved batch decision** along with every original file and enter the same application, target, transport and approved digest. Choose **Check saved measurements**. Desktop shows the age of the saved calculation, flags expired results and lists the first 20 affected exit numbers per notice. The exit selector marks every changed result and every row needing repeat checks, including those beyond the first 20.
+
+Select a changed exit and read **Saved review → Current review**. Arrows show changes to counts, quarantine steps and eligibility for separate checks. Look for **New reason** under each class and verify any previous reasons that disappeared. See [how to interpret the comparison](#understand-a-change-on-replay).
+
+If a file changed, restore it from an independent copy. **Remove saved decision** clears only that selection so you can start a new review. Refresh old page and file checks after any quarantine wait. For expired reputation data, obtain an updated independent snapshot and approve the new reference separately. The decision file limit is 64 KiB.
 
 For an excluded exit, **Quarantine** shows the number of affected checks and what changed in the latest mismatch. The remaining wait (hours, minutes, seconds) is a snapshot at review time. Use the UTC deadline to plan new measurements. Run the review again with the updated files and full history to see how many recent matches qualify after the wait. Even with two matches, a stale or incomplete latest check still calls for a repeat. Investigate every discrepancy separately. Desktop never lifts the exclusion.
 

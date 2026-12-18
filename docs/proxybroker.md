@@ -110,7 +110,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -123,7 +123,8 @@ The custom report tests also compare parsed options with the release parser
 and run its unchanged `handle` with Workbench's `outformat`. To also compare
 `--data -` with the original parser and queue loader, place the unmodified
 0.3.2 source distribution at `release.tar.gz` in the test directory. The
-pipe and text report tests verify its SHA-256 before reading those functions.
+pipe, [two-column list](#read-a-two-column-ipv4-list) and text report tests
+verify its SHA-256 before reading those functions.
 The text report tests also compare the address selection for a line
 with an HTTP level and CONNECT labels, then run the unchanged `basic.py`
 with that line as its address filter.
@@ -550,6 +551,35 @@ python -m proxy_workbench proxybroker run "$@" -i addresses.txt examples/proxybr
 - `run -i` and `local_proxybroker(data=...)` apply the selection before
   the script starts. The script can narrow the queue further on each call.
   This filter only affects the adapter. Run trusted scripts only.
+
+### Read a two-column IPv4 list
+
+If your old script reads a list with separate IPv4 and port columns,
+keep the file and pass it to `find(data=...)` or `grab(data=...)`.
+Use an open file in Python or `-i` on the command line.
+
+```python
+with open("owned.csv", encoding="ascii") as addresses:
+    await broker.find(types=["HTTP", "HTTPS"], data=addresses)
+```
+
+```sh
+python -m proxy_workbench proxybroker find --file fresh.json --data owned.csv --types HTTP HTTPS
+python -m proxy_workbench proxybroker run "$@" -i owned.csv examples/proxybroker/queue_app.py
+```
+
+For example, `192.0.2.1,8080` and `192.0.2.1 8080` select the same
+saved results as `192.0.2.1:8080`. Use spaces, tabs, a comma or a
+semicolon between fields. A comma or semicolon can be followed by spaces
+or tabs. The port must have 2–5 digits, no leading zero and a maximum
+value of 65535. Use the usual `host:port` form for a single-digit port,
+a hostname or a bracketed IPv6 address.
+
+Use plain rows without headers, quotes, comments, credentials or extra
+columns. One malformed row rejects the whole list, even with `--limit 1`.
+The same rules apply to inline text, redirected input and
+[local provider files](#select-from-several-local-provider-lists)
+with their usual `.txt` or `.list` extension.
 
 ### Reuse a saved text report
 

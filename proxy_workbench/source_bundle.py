@@ -11,6 +11,7 @@ import sys
 import stat
 import tempfile
 
+from .paths import snapshot_time_ns
 from . import issue_report, proxytool, source_catalog
 
 
@@ -134,7 +135,7 @@ def load_bundle(value, *, options=None):
             for info in (os.fstat(handle.fileno()), os.lstat(path)):
                 if (not os.path.samestat(before, info) or len(data) != info.st_size
                         or before.st_size != info.st_size or before.st_mtime_ns != info.st_mtime_ns
-                        or before.st_ctime_ns != info.st_ctime_ns):
+                        or snapshot_time_ns(before) != snapshot_time_ns(info)):
                     raise BundleError('Source bundle changed.')
     except OSError:
         raise BundleError('Cannot read the local source bundle.') from None

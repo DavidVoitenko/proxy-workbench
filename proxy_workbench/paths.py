@@ -21,3 +21,17 @@ def worker_command(*args):
     if FROZEN:
         return [sys.executable, *args]
     return [sys.executable, '-u', '-m', 'proxy_workbench', *args]
+
+
+def snapshot_time_ns(info: os.stat_result) -> int:
+    """Timestamp comparable across lstat(path) and fstat(handle) of the same file.
+
+    Windows can return creation time for a path's ctime and metadata change
+    time for the open handle. Use the explicit creation field there (3.12+).
+    On 3.11 Windows both calls already use creation time. Keep POSIX ctime,
+    including metadata-only changes, and always check identity, size and mtime
+    separately. For two handle-only samples retain their real change times.
+    """
+    if os.name == 'nt' and hasattr(info, 'st_birthtime_ns'):
+        return info.st_birthtime_ns
+    return info.st_ctime_ns

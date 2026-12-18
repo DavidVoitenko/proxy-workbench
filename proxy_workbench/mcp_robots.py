@@ -9,6 +9,7 @@ import time
 
 import httpx
 
+from .paths import snapshot_time_ns
 from . import apiv1, branding, route_policy, web_bot_auth
 from .corporate_bundle import local_path
 
@@ -22,7 +23,7 @@ _INVALID_TEXT = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ud
 
 
 def _stamp(info):
-    return info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
 
 def _policy(data):

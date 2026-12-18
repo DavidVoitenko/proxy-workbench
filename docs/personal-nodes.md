@@ -684,7 +684,8 @@ proxy-workbench "$@" --checkpoint morning --confirm-owner --confirm "${APPROVAL:
 
 After Ctrl+C or a restart, repeat the same `set --` command and preview
 `--resume morning`. Check `completed`, `partial.next_service` if present,
-and the remaining `requests`. Use the new `confirm` as `RESUME_APPROVAL`.
+and the remaining `requests`. If work remains, use the new `confirm`
+as `RESUME_APPROVAL`.
 The original five-minute deadline still applies.
 
 ```sh
@@ -694,9 +695,21 @@ proxy-workbench "$@" --resume morning --confirm-owner --confirm "${RESUME_APPROV
 
 For [subscriptions](#combine-private-https-subscriptions-in-the-cli) or
 [mixed sources](#mix-files-and-subscriptions-in-the-cli), make the same
-substitution in **all three commands**. Approve both downloads again
-on resume. Keep every original file, URL, publisher, SHA-256, service
-and their order. Each response must match its pin before checks continue.
+substitution in each command. Approve the first download round to verify
+the lists, then approve the second round only if checks remain. Keep
+every original file, URL, publisher, SHA-256, service and their order.
+Each response must match its pin before checks continue.
+
+If the last result was saved before you lost the terminal output,
+`--resume morning` returns `state` set to `restored`, with zero `requests`
+and no `confirm`. Stop there. Read each verdict in `completed`. A successful
+restore can include failed rows. Reading the results starts no core,
+contacts no nodes and leaves the one-use selection available. A list
+download still consumes its own approval.
+
+During a check Workbench rereads the local denylist at each policy
+check. It reuses the parsed rules only while the text stays identical
+within that run. Resuming starts with a fresh policy check.
 
 The `resume` and `checked_receipt` fields, when present, contain the label.
 To [open a passed row](#open-one-passed-row-from-a-fresh-cli-check), use
@@ -1367,6 +1380,12 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [CLI recovery tests](../tests/test_nodes321.py) interrupt a simulated
+eight-node, eight-service check and count the remaining probes and rule
+parses. They also cover a same-size denylist edit with an unchanged file
+timestamp, completed checks, failed rows, subscription pins and one-use
+selection after restoring results.
 
 The [named Desktop tests](../tests/test_checkpoint245.py) cover a CLI
 handoff, changed inputs, expiry, replay, an uncertain result, four

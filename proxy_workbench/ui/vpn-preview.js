@@ -572,13 +572,24 @@
     if (!byCountry || restoring) return {box, field, policy};
 
     const base = node('input'), sample = hint(''), preview = node('div');
-    Object.assign(base, {autocomplete:'off', spellcheck:false, placeholder:'site.invalid'});
+    Object.assign(base, {autocomplete:'off', spellcheck:false, placeholder:'site.invalid, second.invalid'});
     preview.id = 'vpn-country-preview';
     preview.setAttribute('role', 'status');
     function preset() {
-      const domain = base.value.trim().toLowerCase().replace(/\.$/, '');
-      return /^[\x00-\x7f]+$/.test(base.value) && !domain.startsWith('www.') &&
-        valid(domain) && valid('www.' + domain) ? [domain, 'www.' + domain] : [];
+      // Check the whole paste before adding any names. A truncated entry may
+      // still be a valid domain but no longer the one the user approved.
+      if (base.value.length > 128 * 264 || /[^\x00-\x7f]/.test(base.value)) return [];
+      const domains = base.value.split(',');
+      if (domains.length > 128) return [];
+      const names = new Set();
+      for (const part of domains) {
+        const domain = part.trim().toLowerCase().replace(/\.$/, '');
+        if (domain.startsWith('www.') || !valid(domain) || !valid('www.' + domain) ||
+            names.has(domain)) return [];
+        names.add(domain);
+        names.add('www.' + domain);
+      }
+      return [...names];
     }
     const add = button(title('directAdd'), () => {
       const names = preset(), previous = field.value;

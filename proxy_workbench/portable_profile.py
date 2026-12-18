@@ -16,6 +16,9 @@ from .i18n import tr
 
 PROFILE_CONTENT = b'proxy-workbench portable profile 1\n'
 ADOPT = '--adopt-portable-profile'
+INSTALL_STAGE_PREFIX = '.pw-install-'
+UPGRADE_STAGE_PREFIX = '.pwb-upgrade-'
+INCOMPLETE_PROFILE = INSTALL_STAGE_PREFIX + 'profile'
 
 
 def _plain(info):
@@ -207,7 +210,10 @@ def failure(exc, base, *, linux=False):
                  'Не запускайте от имени администратора.',
                  'Move the whole program folder to a private writable NTFS location. '
                  'Do not run as administrator.'))
-    text = f'{detail}\n{base}\n{action}'
+    return _display_failure(f'{detail}\n{base}\n{action}', linux=linux)
+
+
+def _display_failure(text, *, linux=False):
     if sys.stderr is not None:
         print(text, file=sys.stderr, flush=True)
     if sys.stderr is None and not linux:
@@ -226,11 +232,31 @@ def failure(exc, base, *, linux=False):
     return 2
 
 
+def _incomplete_windows_copy(root):
+    # A signed upgrade can already have both EXEs while data is being copied.
+    # Older stages have only the temporary parent name to distinguish them.
+    if root.name.casefold() == 'copy' and root.parent.name.casefold().startswith(UPGRADE_STAGE_PREFIX):
+        return True
+    with os.scandir(root) as entries:
+        return any(entry.name.casefold().startswith(INSTALL_STAGE_PREFIX) for entry in entries)
+
+
 def prepare_windows(argv):
     """Return an exit code for adoption or refusal, None for normal routing."""
     root = desktop.portable_root()
     marker = desktop.portable_marker(root)
     try:
+        # A fresh install can be interrupted before its marker is published.
+        # Do not fall through to the per-user profile or dispatch a transfer.
+        if _incomplete_windows_copy(root):
+            message = tr(
+                'Установка или обновление не завершено. Дождитесь окончания операции. '
+                'Если она прервалась, сохраните эту папку без изменений и откройте прежнюю копию '
+                'или восстановите резервную копию в новой папке.',
+                'Installation or update is incomplete. Wait for it to finish. '
+                'If interrupted, keep this folder intact and use the previous copy '
+                'or restore a backup into a new folder.')
+            return _display_failure(f'{message}\n{root}')
         try:
             raw = _regular(marker, 65536)
         except FileNotFoundError:

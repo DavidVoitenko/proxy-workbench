@@ -138,6 +138,7 @@ class Continuation:
         selection = getattr(args, 'from_check', None)
         self.receipt = selection if selection is not None else args.resume
         self.checkpoint = None
+        self.restore_complete = False
         if self.epoch is None:
             name = getattr(args, 'checkpoint', None) or self.receipt
             if name and CHECKPOINT_NAME.fullmatch(name):
@@ -147,7 +148,11 @@ class Continuation:
                     self.receipt = self.checkpoint.saved[0]
         if self.receipt is not None:
             match = _RECEIPT.fullmatch(self.receipt)
-            restoring = self.checkpoint and getattr(args, 'panel_restore', False)
+            # A completed named check can be read back, never executed as a
+            # continuation. Raw receipts remain selection-only on completion.
+            self.restore_complete = bool(self.checkpoint and selection is None and self.receipt.startswith('nc1.')
+                                         and getattr(args, 'restore_completed', False))
+            restoring = self.restore_complete or self.checkpoint and getattr(args, 'panel_restore', False)
             if (not match or selection is None and not restoring and self.receipt.startswith('nc1.')
                     or not hmac.compare_digest(self._sign(self.receipt.rsplit('.', 1)[0]), match[4])):
                 raise VpnError('resume_changed')
@@ -215,8 +220,22 @@ class Continuation:
         # Concurrent approvals of the same receipt share a single marker.
         # A new preview must never revive a refused or completed tail.
         self.marker = self._marker(self.receipt or approval)
+        self.require_unused()
+
+    def require_unused(self):
         if os.path.lexists(self.marker):
             raise VpnError('confirmation_used')
+
+    def restored(self):
+        # A competing selection may have used this receipt during the GETs.
+        self.check()
+        self.require_unused()
+        available = [row['row'] for row in self.previous if row['result'] == 'passed']
+        result = dict(state='restored', ok=True, completed=self.previous, rows=[], requests=0,
+                      expires_at=self.issued + 300, available_rows=available)
+        if available:
+            result.update(checked_receipt=self.checkpoint.name)
+        return result
 
     def check(self):
         if not 0 <= int(time.time()) - self.issued < 300:

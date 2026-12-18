@@ -371,13 +371,60 @@ byte budget (1 byte through 64 MiB) and retry count (0–10). Exhaustion
 raises `WatchError` with `byte_limit` or `retry_limit`. Exhausted retries
 close the file.
 
-The SDK records the intermediate count immediately before yielding and
+`watch_match_union` records the intermediate count immediately before yielding and
 closes the checkpoint before yielding the final result. A crash between
-that write and processing the update can lose the update. The file stores
-no addresses, job IDs, keys, ETags or response bodies. You can
+that write and processing the update can lose the update. For recovery
+after a handler failure, [acknowledge processed updates](#acknowledge-processed-updates-in-python).
+The file stores no addresses, job IDs, keys, ETags or response bodies. You can
 [inspect it offline](#inspect-a-saved-wait-offline) with the CLI.
 Only `watch_match_union` can resume this file. After completion, choose
 a new file for a separate watch.
+
+### Acknowledge processed updates in Python
+
+Use `consume_match_union` when you need to finish handling each update
+before the reader records it as delivered. Pass an async handler that
+returns `True` only after its work is durable. The example assumes
+`save_update` can safely process the same update more than once.
+
+```python
+from proxy_workbench.watch_jobs import consume_match_union
+
+async def consume_pair(ids, path, save_update, *, restart=False):
+    async def handle(update):
+        await save_update(update)
+        return True
+
+    await consume_match_union(
+        ids, handle, until_unique=2, min_per_job=1, max_requests=40,
+        match_checkpoint=None if restart else path,
+        resume_matches=path if restart else None,
+    )
+```
+
+The handler receives one `MatchUnion` at a time, including the final
+success or terminal shortfall. No read runs while it works. Any return
+value other than `True` raises `WatchError('ack_required')`. Handler
+exceptions and cancellation propagate. The reader releases the lock and
+leaves the update pending. After the final acknowledgement the reader
+closes the checkpoint and returns `None`.
+
+Use a new private file on the first call. To restart, call the example
+with `restart=True` and the same options. Only `consume_match_union` can
+resume this file. The [iterator's budgets and identity checks](#resume-a-typed-union-watch-in-python)
+apply. Leave time, requests and bytes for a fresh authorized read on
+restart. Without that read the handler receives nothing.
+
+* An unacknowledged intermediate count is delivered with its original
+  `as_of` and no addresses. A newer count or a final snapshot follows
+  after acknowledgement. Counts that changed between reads can be missed.
+* For an unacknowledged final result the file stores only a pending
+  marker alongside the usual checkpoint data. The reader delivers the
+  current selection on restart. Addresses may have changed, and the watch
+  may continue if the jobs are active and the selection now falls short.
+  Recheck `valid_until` before using private addresses.
+* A crash after the handler saves its work but before the acknowledgement
+  reaches disk can cause a repeat. Make writes idempotent.
 
 ### Require a minimum contribution from each job
 
@@ -601,8 +648,11 @@ has a different format.
 Exit 0 means the command printed one `matches.checkpoint` JSON line,
 even for a closed or expired wait. Check the following fields.
 
-* `mode` is `matches`, `snapshot-matches` or `watch-match-union` (the
-  [Python iterator](#resume-a-typed-union-watch-in-python)). `bound`
+* `mode` is `matches`, `snapshot-matches`, `watch-match-union` (the
+  [Python iterator](#resume-a-typed-union-watch-in-python)) or
+  `consume-match-union` (the [Python handler](#acknowledge-processed-updates-in-python)).
+  Only the handler reports `pending`, a boolean indicating whether an
+  update awaits acknowledgement. `bound`
   indicates whether the reader recorded job identity from a validated
   reply. `job_count` is 1 for a single wait. For a group it stays `null`
   until that first reply. Only `snapshot-matches` reports include

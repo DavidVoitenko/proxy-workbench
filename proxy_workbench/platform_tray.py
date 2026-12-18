@@ -429,6 +429,10 @@ class PystrayBackend:
         icon.title = title
         icon.update_menu()
 
+    def check_registration(self):
+        if self._windows is not None:
+            self._windows.check_registration()
+
     def stop(self):
         self._stopping.set()
         if self._windows is not None:
@@ -665,8 +669,9 @@ class PlatformTray:
         while not self._stopped.is_set():
             self._wake_poll.wait(self.poll_s)
             self._wake_poll.clear()
-            if not self._stopped.is_set():
-                self.refresh()
+            if not self._stopped.is_set() and self.refresh():
+                if self.platform == 'win32' and hasattr(self.backend, 'check_registration'):
+                    self.backend.check_registration()
 
     def reap(self, previous=None):
         """``desktop.Tray`` parity: an in-process icon leaves no helper to reap."""

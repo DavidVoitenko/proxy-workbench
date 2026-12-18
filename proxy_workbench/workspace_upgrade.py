@@ -21,6 +21,7 @@ import stat
 import sys
 from typing import Any
 
+from .paths import snapshot_time_ns
 from . import (
     backup_guard,
     db,
@@ -103,7 +104,7 @@ def _is_reparse_point(info: os.stat_result) -> bool:
 
 
 def _stat_stamp(info: os.stat_result) -> tuple[Any, ...]:
-    return (info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    return (info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, snapshot_time_ns(info))
 
 
 def _normalize_local_path(raw_path: Any, *, err_cls: type[Exception] = WorkspaceStoreError) -> Path:
@@ -360,7 +361,8 @@ def _read_regular_file_checked(
                 raise WorkspaceStoreError('source_changed')
             after_fd = os.fstat(handle.fileno())
             after_path = path.lstat()
-            if _stat_stamp(after_fd) != expected_stamp or _stat_stamp(after_path) != expected_stamp:
+            if (after_fd.st_ctime_ns != opened.st_ctime_ns or _stat_stamp(after_fd) != expected_stamp
+                    or _stat_stamp(after_path) != expected_stamp):
                 raise WorkspaceStoreError('source_changed')
             return data, hashlib.sha256(data).hexdigest()
     except WorkspaceStoreError:
@@ -400,7 +402,8 @@ def _hash_file_checked(path: Path, expected_stamp: tuple[Any, ...], max_bytes: i
                 raise WorkspaceStoreError('source_changed')
             after_fd = os.fstat(handle.fileno())
             after_path = path.lstat()
-            if _stat_stamp(after_fd) != expected_stamp or _stat_stamp(after_path) != expected_stamp:
+            if (after_fd.st_ctime_ns != opened.st_ctime_ns or _stat_stamp(after_fd) != expected_stamp
+                    or _stat_stamp(after_path) != expected_stamp):
                 raise WorkspaceStoreError('source_changed')
             return digest.hexdigest()
     except WorkspaceStoreError:

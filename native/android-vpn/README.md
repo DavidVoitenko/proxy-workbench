@@ -50,6 +50,10 @@ authenticated CONNECT, refusal before dialing, bidirectional bytes, stop,
 traffic limits and expiration against a local TCP fixture. It checks the
 numeric destination before substituting the fixture. No external server,
 test certificate or Android device is required for that test.
+Simulated network callbacks cover blocked or missing startup confirmation,
+late events after stop, suspension, default network replacement and loss
+during a transfer. The test checks that both sockets close and the old
+listener refuses reconnection even when the network returns.
 The build verifies the APK archive, manifest, native architecture and alignment.
 These checks don't establish that Android has routed device traffic.
 
@@ -295,7 +299,11 @@ for **Мобильный прокси по USB**. This is a separate, manually c
 mode in MainActivity. Keep the panel visible, VPN disconnected and your
 own validated cellular connection as the default. No pool is required.
 `ACCESS_NETWORK_STATE` allows the app to inspect the active network and
-monitor changes. It binds each outgoing socket to that one Android Network.
+monitor changes. The listener waits up to ten seconds for Android to report
+both eligible capabilities and unblocked access on the selected network.
+It rechecks the default network during panel updates as well as before
+and after socket binding and connection. A failed check ends the session.
+It binds each outgoing socket to that one Android Network.
 There is no fallback to Wi-Fi, network reconfiguration or background proxy.
 The one allowed destination is a reviewed domain and public IPv4 on port
 443. A random 32-byte session password protects the IPv4 loopback listener.

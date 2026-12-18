@@ -107,6 +107,7 @@ class PrivateAdvance(unittest.TestCase):
         self.approve(competing, 'different', 409)
         self.post('plan', 409, advance_from=root)
         self.client = apiv1.ApiV1(api.WorkbenchService(self.work.data, clock=lambda: self.now), self.keys)
+        self.addCleanup(self.client.service._progress_version.close)
         self.assertEqual(self.approve(plan, 'next')['job_id'], receipt['job_id'])
         self.approve(competing, 'next', 409)
         self.assertEqual(self.conn.execute('SELECT count(*) FROM job').fetchone()[0], 2)

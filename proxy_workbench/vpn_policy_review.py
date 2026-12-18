@@ -58,12 +58,45 @@ def _reproduce(raw, inputs, now, calculate):
     return earlier, at
 
 
-def _outcome(row):
-    # Countdown and age vary continuously. Compare only changes that affect the decision.
-    quarantine = row['quarantine']
-    return (row['classes'], row['checks_24h'], row['matches_24h'],
-            quarantine and (quarantine['next_step'], quarantine['recheck_matches_24h'],
-                            quarantine['fresh_current_match']))
+def _evidence(row):
+    # Compare thresholds, not continuously changing ages or countdowns.
+    result = {key: row[key] for key in ('checks_24h', 'matches_24h')}
+    if row['latest_age_seconds'] is not None:
+        result['canary_fresh'] = row['latest_age_seconds'] < vpn_admission._FRESH
+    if row['quarantine']:
+        for key in ('next_step', 'recheck_matches_24h', 'fresh_current_match'):
+            result[key] = row['quarantine'][key]
+    return result
+
+
+def _compare(earlier, current, at, now):
+    # Both reports are reproduced from the same verified inputs. Only the clock differs.
+    changes = []
+    for old, row in zip(earlier['exits'], current['exits'], strict=True):
+        before, after = _evidence(old), _evidence(row)
+        evidence = {key: dict(before=value, after=after[key])
+                    for key, value in before.items() if value != after[key]}
+        classes = {}
+        for name, previous in old['classes'].items():
+            latest = row['classes'][name]
+            if previous != latest:
+                classes[name] = dict(
+                    before=previous['next_check'], after=latest['next_check'],
+                    added_reasons=[r for r in latest['reasons'] if r not in previous['reasons']],
+                    removed_reasons=[r for r in previous['reasons'] if r not in latest['reasons']])
+        if evidence or classes:
+            changes.append(dict(number=row['number'], evidence=evidence, classes=classes))
+
+    age = (now - at) // 1000
+    reasons = []
+    if age >= vpn_admission._FRESH:
+        reasons.append('review_age')
+    if earlier['screening_fresh'] != current['screening_fresh']:
+        reasons.append('screening_expired')
+    if changes:
+        reasons.append('exit_changed')
+    return dict(age_seconds=age, checked_at_ms=at, expired=bool(reasons), expiry_reasons=reasons,
+                changed_exits=[row['number'] for row in changes], changes=changes)
 
 
 def evaluate(*, policy, blocklist, target, app, transport, reference, reference_sha256,
@@ -97,13 +130,7 @@ def evaluate(*, policy, blocklist, target, app, transport, reference, reference_
     record = _record(current, now, inputs)
     if review is not None:
         earlier, at = _reproduce(review, inputs, now, calculate)
-        changed = [row['number'] for row, old in zip(current['exits'], earlier['exits'], strict=True)
-                   if _outcome(row) != _outcome(old)]
-        age = (now - at) // 1000
-        expired = (age >= vpn_admission._FRESH or bool(changed)
-                   or earlier['screening_fresh'] != current['screening_fresh'])
-        current['comparison'] = dict(age_seconds=age, expired=expired, changed_exits=changed,
-                                     checked_at_ms=at)
+        current['comparison'] = _compare(earlier, current, at, now)
     current['review'] = record
     return current
 

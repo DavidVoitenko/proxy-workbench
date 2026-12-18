@@ -41,9 +41,9 @@ class Providers(unittest.TestCase):
         self.assertEqual(self.cli('find', *args), 'http://one.invalid:8080\nhttps://two.invalid:8443\n')
         cmd = [sys.executable, '-B', '-m', 'proxy_workbench', 'proxybroker', '--provider', self.east,
                'grab', '--provider', self.west, '--file', self.file, '--data', '-', '-f', 'txt']
-        run = subprocess.run(cmd, input=b'two.invalid:8443\nfour.invalid:8080\n', capture_output=True,
+        run = subprocess.run(cmd, text=True, input='two.invalid:8443\nfour.invalid:8080\n', capture_output=True,
                              cwd=files.ROOT, timeout=15)
-        self.assertEqual((run.returncode, run.stderr, run.stdout), (0, b'', b'two.invalid:8443\n'))
+        self.assertEqual((run.returncode, run.stderr, run.stdout), (0, '', 'two.invalid:8443\n'))
         page = json.loads(self.cli('find', *args, '--page-size', 1))
         resume = ['--page-size', 1, '--cursor', page['next_cursor']]
         self.assertEqual(json.loads(self.cli('grab', *args, *resume))['items'][0]['host'], 'two.invalid')

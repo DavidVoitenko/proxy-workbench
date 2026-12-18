@@ -141,7 +141,7 @@ Use a signed, user-owned **Proxy Workbench.app** directly in `~/Applications` or
 2. At **Replace app**, compare both versions, the team and the installation path. Record the second path for recovery. **Cancel** leaves the installed app unchanged and the image open. Approval copies the new app into a fresh private folder beside the installed app, repeats signature checks and atomically exchanges the two bundles. After successful verification the previous app is at the recorded second path. The encrypted data backup stays beside the data folder.
 3. **Start** asks macOS to launch the verified installed app with the same data folder. **Cancel** here keeps the new app installed and closed. Eject the image after the handoff and [check the running app](#check-the-running-app-after-an-update). A launch request alone cannot confirm successful startup.
 
-If an operation stops before the exchange, the installed app stays in place. A partial or rejected copy can remain in the private folder. After an interruption check **both** versions before using either app. Never run a partial copy. Keep the previous signed app and the encrypted point for the [recovery plan](#recovery-plan). Use compatible restored data with the old version if the new one has already migrated the database.
+If an operation stops before the exchange, the installed app stays in place. A partial or rejected copy can remain in the private folder. After an interruption check **both** versions before using either app. Never run a partial copy. Keep the previous signed app and the encrypted point for the [recovery plan](#recovery-plan). If the new app may have started, [compare the stopped data](#compare-data-after-an-interrupted-update) before reopening Desktop.
 
 | Result | Next step |
 | --- | --- |
@@ -206,9 +206,47 @@ If setup has stopped and the installed GUI is missing or damaged, find `pre-upda
    ```
 
 2. Require the previous GUI SHA-256, `Valid`, `Authenticode` and the saved signing certificate SHA-256. Stop on any error or mismatch. Keep incomplete folders separate. Never run temporary files or bypass Windows warnings.
-3. If the newer app may already have migrated the database, **leave the saved GUI closed**. Use the [matching previous CLI](#check-the-saved-point-and-rehearse-a-restore) to restore into a fresh folder. Otherwise open the verified copy yourself with the same original data folder. Check for **Previous version**, then [restore a separate copy](#restore-a-separate-copy-in-desktop) if necessary.
+3. If the newer app may already have migrated the database, **leave the saved GUI closed**. [Compare the stopped data](#compare-data-after-an-interrupted-update) or use the [matching previous CLI](#check-the-saved-point-and-rehearse-a-restore) to restore into a fresh folder. Otherwise open the verified copy yourself with the same original data folder. Check for **Previous version**, then [restore a separate copy](#restore-a-separate-copy-in-desktop) if necessary.
 
 Desktop checks the running GUI's signature and SHA-256 against the handoff receipt before offering recovery. It also compares that SHA-256 with the value inside the encrypted recovery point during restore. Earlier points and receipts without this value remain readable and have no matching saved GUI from this step. Keep the independent records until you have verified the new app and data. Tests simulated a lost setup response and a damaged installed file using inert executables, a local Desktop session and simulated Windows signature tools.
+
+### Compare data after an interrupted update
+
+If setup or restart gave no clear result, **do not run setup again**. Wait for
+the installer to finish and stop Desktop and all database writers. Keep both
+app copies, the original data and your encrypted point. With the trusted
+**previous version** of the CLI on the same platform and architecture, use
+the point and SHA-256 you recorded at approval and the independent publisher
+key. Replace the sample paths with your own.
+
+```sh
+proxy-workbench update-preflight --compare-recovery /private-backups/before.pwr \
+  --data /local/offline-data \
+  --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
+  --confirm-sha256 "${RECOVERY_SHA256:?saved digest required}"
+```
+
+Enter the recovery passphrase at the hidden prompt. This offline check
+authenticates the point and signed package description, then compares the
+stopped database with the backup by schema, table values, row IDs and
+sequence counters. It checks the presence and exact bytes of
+`gui-settings.json`, `gui-views.json` and `denylist.txt`. It leaves both
+copies in place. No setup file, app launch, restore or migration is needed.
+
+* **`workspace_matches_recovery`** (exit 0) means the covered data matches.
+  Verify the installed version and publisher independently before
+  [checking the running app](#check-the-running-app-after-an-update).
+  This comparison cannot tell which program ran, whether installation
+  finished or whether excluded files such as vaults changed.
+* **`workspace_changed`** (exit 1) lists the affected files in `changed_files`.
+  Compare the stopped database's `workspace_schema` with the backup's
+  `data_schema`. A different schema stops comparison at the database header.
+  Keep later changes separate. To return to the previous version,
+  [restore to a fresh folder](#check-the-saved-point-and-rehearse-a-restore).
+  Never open a newer database with the old app.
+* **Other errors** leave the comparison unconfirmed. Keep the apps closed,
+  preserve any journal files and [check the recovery errors](#resume-an-interrupted-restore).
+  You can repeat the comparison after resolving the error.
 
 ### Check the running app after an update
 
@@ -436,7 +474,7 @@ proxy-workbench update-preflight \
   --create-recovery /private-backups/before.pwr
 ```
 
-Enter a unique recovery passphrase of 12 to 1,024 characters twice at the hidden prompt. For automation, `--passphrase-stdin` reads one line from a non-interactive pipe in all four recovery modes. Never put the passphrase in command arguments. Keep it separately. A lost passphrase cannot be recovered.
+Enter a unique recovery passphrase of 12 to 1,024 characters twice at the hidden prompt. For automation, `--passphrase-stdin` reads one line from a non-interactive pipe in all recovery modes. Never put the passphrase in command arguments. Keep it separately. A lost passphrase cannot be recovered.
 
 On `recovery_created`, save the printed `recovery_sha256` separately. Check the `files` list. The tool rebuilds the required `proxies.sqlite3` in memory and checks tables, rows, row IDs, sequence counters and integrity against the original. It includes `gui-settings.json`, `gui-views.json` and `denylist.txt` if present. Recognized plaintext credentials stop the operation. Other files, keychains, personal vaults, private indexes, logs and programs are excluded. Back up those separately as needed. A reference to a credential still requires the original vault.
 

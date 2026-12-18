@@ -73,8 +73,16 @@ async def _body(client, url, *, ip=None):
         return bytes(data)
 
 
-def _listed(history):
-    """Check explicit expiry in both the v3 console and OpenAPI history formats."""
+def _current_evidence(history, last_seen):
+    """Reject inconsistent observation times and expiry in either v3 history format."""
+    now = datetime.now(timezone.utc)
+    if last_seen is not None:
+        try:
+            seen = datetime.fromisoformat(last_seen)
+        except (TypeError, ValueError):
+            return False
+        if seen.tzinfo is None or seen > now:
+            return False
     if history is None:
         return True
     if type(history) is not dict:
@@ -93,7 +101,7 @@ def _listed(history):
                 stamp = datetime.fromisoformat(deadline)
             except ValueError:
                 return False
-            if stamp.tzinfo is None or stamp <= datetime.now(timezone.utc):
+            if stamp.tzinfo is None or stamp <= now:
                 return False
     return True
 
@@ -117,9 +125,9 @@ def _classify(raw, ip):
         raise ValueError
     # A list override is policy, not observation. A recent last_updated timestamp
     # can accompany a detection that has already reached its delist date.
-    if result.get('detections_modified_by'):
+    if result.get('detections_modified_by') not in (None, {}, []):
         return 'unknown'
-    if (proxy or compromised) and not _listed(row.get('detection_history')):
+    if not _current_evidence(row.get('detection_history'), result.get('last_seen')):
         return 'unknown'
     if proxy and compromised:
         return 'flagged'
@@ -214,12 +222,23 @@ class Screen:
                 cursor = index
                 break
             token = secrets.token_hex(16)
-            self._pending[token] = (time.monotonic() + 60, weakref.ref(view), index, ip)
+            self._pending[token] = (time.monotonic() + 60, row, index, ip)
             items.append(dict(position=index + 1, proxy=row['proxy'], token=token,
                               family=6 if ':' in ip else 4, paused=ip in blocked))
             entries.append((ip, items[-1]))
         exit_ip2proxy.annotate(app.data, entries)
         return dict(ok=True, page=page, next=cursor, items=items)
+
+    def _verify_selection(self, app, row, index, ip):
+        # Exports replaces the view whenever any measurement expires. A still
+        # fresh row keeps its identity even if it moves. Reloaded rows never do.
+        view = self._current(app)
+        if view is None or _ip(row.get('exit_ip')) != ip:
+            raise ValueError
+        if index < len(view.fresh) and view.fresh[index] is row:
+            return
+        if not any(item is row for item in view.fresh):
+            raise ValueError
 
     def _check(self, app, payload):
         if payload['action'] == 'risk-page' and payload.keys() == {'action', 'page'}:
@@ -236,9 +255,9 @@ class Screen:
             pending = self._pending.pop(payload['token'], None)
             if not pending or pending[0] <= time.monotonic():
                 raise ValueError
-            _, ref, index, ip = pending
-            view = self._current(app)
-            if view is None or ref() is not view or _ip(view.fresh[index].get('exit_ip')) != ip:
+            expires, row, index, ip = pending
+            self._verify_selection(app, row, index, ip)
+            if expires <= time.monotonic():
                 raise ValueError
         now = time.monotonic()
         while self._attempts and now - self._attempts[0] >= 86400:
@@ -248,12 +267,13 @@ class Screen:
         self._attempts.append(now)
         verdict, ip = asyncio.run(_lookup(ip))
         if not own:
-            if self._current(app) is not view:
-                raise ValueError
+            self._verify_selection(app, row, index, ip)
             if verdict == 'flagged':
                 self._pause(ip)
-        result = dict(ok=True, finding=verdict, family=6 if ':' in ip else 4,
-                      paused=not own and ip in self.snapshot())
+        paused = not own and ip in self.snapshot()
+        if paused and verdict == 'clear':
+            verdict = 'unknown'
+        result = dict(ok=True, finding=verdict, family=6 if ':' in ip else 4, paused=paused)
         exit_ip2proxy.annotate(app.data, [(ip, result)])
         return result
 

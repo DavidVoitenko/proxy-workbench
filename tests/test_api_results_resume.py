@@ -41,6 +41,7 @@ class ResultsResume(unittest.TestCase):
     def two_jobs(self):
         case = self.case
         case.api = apiv1.ApiV1(api.WorkbenchService(case.home), case.keys, apiv1.ApiConfig(max_event_history=2))
+        case.addCleanup(case.api.service._progress_version.close)
         case.submit()
         case.execute('succeeded')
         first = case.path

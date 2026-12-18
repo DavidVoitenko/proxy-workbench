@@ -21,6 +21,7 @@ class BatchProgressCost(unittest.TestCase):
         reader = apiv1.Principal('reader', permissions=frozenset({'jobs.read'}),
                                  collections=('visible',), pools=('first',))
         self.service = api.WorkbenchService(home)
+        self.addCleanup(self.service._progress_version.close)
         self.client = apiv1.ApiV1(self.service, FakeKeys([reader]))
 
     def job(self, size, collection='visible', pool='first'):

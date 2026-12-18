@@ -175,6 +175,7 @@ timestamp, the last exit is unknown. You can combine this filter with the
 target filter. For example, an IPv6 echo from another service can establish
 the last exit family while the selected target remains unverified.
 To test both now on distinct URLs, use [the site and echo command](#check-a-site-and-a-separate-ipv6-echo).
+To compare checks already saved under two profiles, use [the offline history command](#compare-saved-site-and-exit-checks).
 
 The local list returns `history.sites[].target_family` as `4`, `6` or `null`.
 The corresponding `exit_family` belongs to that attempt. The optional
@@ -263,6 +264,60 @@ For `/api/personal/check`, `/api/personal/check-resume` and
 `confirm_owned`. The latter must contain exactly `target` and
 `address`, repeating the full target URL and the IPv6 address being approved.
 Do not submit an earlier confirmation after changing either value.
+
+### Compare saved site and exit checks
+
+Use `ipv6-pair history` to find which private accesses reached your service
+over IPv6 and which showed an IPv6 exit. The command reads ordinary saved
+profile checks from the encrypted file. It makes no requests or DNS lookups
+and prints no proxy URLs, credentials or export tokens.
+
+1. In **My proxies**, note the eight-character code beside each saved
+   profile name. Both profiles must use HTTPS and a fixed public IPv6
+   address, either in the URL or pinned to the domain. For an exit
+   observation, the check must have read a valid IP from your echo.
+2. Close Workbench. Substitute the codes below and enter your vault password
+   at the prompt. For automation, `--passphrase-stdin` reads one line from
+   a private pipe. If a short code is ambiguous, use the full 24-character
+   profile ID from the local list.
+
+```sh
+proxy-workbench ipv6-pair history --data ./workbench-data \
+  --site-profile 1234abcd --echo-profile abcd1234 --window 24h --require both
+```
+
+Omit `--echo-profile` when the service itself returns the caller's IP.
+In that case both measurements must come from the same attempt. With
+separate profiles, each side uses its own latest attempt on the same
+access revision. Even two successes close together cannot establish that
+the site saw the same exit as the echo or that the network stayed the same.
+For measurements together on a verified network, use [a paired run](#check-a-site-and-a-separate-ipv6-echo).
+
+| `--require` | Rows shown |
+| --- | --- |
+| `all` (default) | Every current file row except unavailable accesses and pending deletions |
+| `site` | The site passed over IPv6, regardless of the exit |
+| `exit` or `ipv4` | The echo measured IPv6 or IPv4, respectively, regardless of the site |
+| `both` | Both IPv6 conditions hold and the observations are at most one hour apart |
+| `apart` | Both attempts are in the window, more than one hour apart |
+| `missing` | At least one profile has no retained attempt in the last seven days |
+| `exit-unknown` | No current echo family, including a successful response without a usable IP |
+| `site-unknown` | No current definite site check outcome, including a timeout or conflicting observations |
+
+Choose `24h` (default) or `7d`. An attempt exactly at the start counts.
+An older retained attempt is `stale` and keeps its timestamp alone as
+evidence of when the check ran. A missing attempt has a null time.
+Neither establishes a family. A newer failure or inconclusive result
+always supersedes an earlier pass. Check `truncated` for discarded history.
+
+Read `rows` by one-based `file_row`. Each row shows `site` and `echo`
+results, their `checked_at` times in Unix seconds, freshness and matching
+filters. A successful echo can still have `exit_family: null`.
+`gap_s` is available only for two fresh observations. The `counts`
+cover all rows before filtering and can overlap. Code 0 means at least
+one row matched, 3 means no rows matched, and 2 signals an error.
+This report includes historical observations even for expired accesses.
+It does not establish eligibility for export.
 
 ### Export IPv6 matches for your program
 

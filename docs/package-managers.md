@@ -217,6 +217,16 @@ absent from the kit requires an empty destination path. WinGet keeps the
 old manifests and adds a new version directory only when all existing
 entries for this identifier are older stable version directories.
 
+For WinGet upgrades, also pass `--previous-review older-review` and
+`--previous-report-sha256 "$older_review_hash"` to preview, apply,
+`--check-applied` and any recovery command. Use the extracted **review**
+artifact and the **Review report SHA-256** from the previous release's
+**prepare** log. These options enable [checks against the last WinGet
+release](#check-a-winget-upgrade-in-a-local-checkout). They are independent
+of `--previous`, which covers only the tap and bucket. Omitting both keeps
+the earlier directory and version checks, without verifying the prior YAML
+or installer identity.
+
 The command verifies the log digest, both kit reports, their common review
 and release identity, every file and checksum list, and native receipts
 against the local templates. It requires the current report format with
@@ -384,6 +394,48 @@ winget validate --manifest build/winget-3.2.0/manifests/e/Example/ProxyWorkbench
 The offline check covers the exact YAML generated here. It cannot determine
 identifier availability or validate arbitrary YAML against Microsoft's
 schemas. The command never installs, commits, submits or publishes.
+
+### Check a WinGet upgrade in a local checkout
+
+Use the `$release` arguments above and an existing checkout in a separate
+directory. For the first version, add just `--checkout ../winget-pkgs`.
+For an upgrade, extract the **package-managers** review artifact for the
+latest version already in that checkout into `older-review`. Set
+`$olderReviewHash` to **Review report SHA-256** from that version's
+**prepare** job log. Keep the report and log digest for each release before
+the artifacts expire. Use a fresh output directory.
+
+```powershell
+$catalog = @(
+  '--checkout', '../winget-pkgs',
+  '--previous-review', 'older-review',
+  '--previous-report-sha256', $olderReviewHash
+)
+python packaging/package_managers_winget.py @release @catalog --out build/next-winget
+python packaging/package_managers_winget.py @release @catalog --check build/next-winget
+```
+
+Inspect `winget_upgrade` in the command output. The tool regenerates the
+previous release's three YAML files for the chosen identifier and compares
+them byte for byte with the latest version in the checkout. This checks
+the x64 architecture, per-user Inno setup, product code, installer URL and
+hash, locale and version. Older folders may remain. A different product
+code, reused installer hash, downgrade from signed to unsigned, case
+conflict or occupied new version blocks staging. Signing flags come from
+the pinned reviews. This check cannot establish certificate continuity
+or prove a successful upgrade on Windows.
+
+Run native validation on Windows as above. Copy only the folder named in
+`manifest_dir` under the same relative path in the checkout, keeping the
+old version. Check both versions after copying with
+
+```powershell
+python packaging/package_managers_winget.py @release @catalog --check build/next-winget --check-applied
+```
+
+A successful comparison prints `"checkout_verified": true`. The command
+leaves the checkout untouched. Local comparison results appear only in
+the command output, so the same kit can be reviewed elsewhere.
 
 ## Stage a local Homebrew tap or Scoop bucket offline
 

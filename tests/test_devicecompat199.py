@@ -29,8 +29,11 @@ class GuardTests(unittest.TestCase):
                     loopback._expect(left, b'reply')
 
     def test_no_fallback_without_isolation(self):
-        with patch.object(loopback.sys, 'platform', 'linux'), patch('subprocess.Popen', side_effect=AssertionError):
+        with patch('subprocess.Popen', side_effect=AssertionError):
             self.assertEqual(loopback.check('clash', None, None), 'loopback_unavailable')
+            with (patch.object(loopback.sys, 'platform', 'linux'),
+                  patch.object(os, 'geteuid', return_value=1000, create=True)):
+                self.assertEqual(loopback.check('clash', None, None), 'loopback_unavailable')
 
 
 @unittest.skipUnless(sys.platform == 'darwin' and os.environ.get(_ARCHIVE) and os.environ.get(_SING),

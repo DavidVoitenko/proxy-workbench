@@ -32,6 +32,10 @@ separate from the port and WebRTC observations described below.
   to proxycheck.io. The request sends the IP in the body. The proxy URL,
   credentials, other records and service names are not sent. Review again
   if the publication changes, the selection expires or you navigate away.
+  Start the check within 60 seconds of loading the list. Workbench checks
+  that the selected measurement is still current before sending the request
+  and again when the reply arrives. If another row expires and the selected
+  proxy moves up the list, the result still applies to your original choice.
 
 Workbench reads two separate flags in the [provider's v3 specification](https://proxycheck.io/resources/proxycheck-openapi.yaml).
 `proxy` indicates a detected proxy. **Possible compromise** corresponds to
@@ -42,11 +46,13 @@ appeared in this report.
 
 Workbench accepts a matching single-address response with status `ok` or
 a [successful `warning` with a message](https://proxycheck.io/api/#status_codes_v3).
-It ignores the message text. List overrides, an explicitly delisted positive
-result or an invalid or expired [delisting date](https://proxycheck.io/api/#api_responses_v3)
-on a positive result give **Insufficient information**. A recent record
-update alone cannot renew a detection. If the provider supplies no expiry,
-Workbench relies on its current flags.
+It ignores the message text. List overrides, an explicit delisting or an
+invalid or expired [delisting date](https://proxycheck.io/api/#api_responses_v3)
+give **Insufficient information**, even with two negative flags. The same
+applies when the supplied `last_seen` time is invalid, lacks a time zone
+or falls in the future. A recent record update alone cannot renew a
+detection. If the provider supplies no expiry, Workbench relies on its
+current flags.
 
 Only a positive result for **both** flags on a selected exit triggers a
 one-hour local pause. It covers new connections through all published entries
@@ -57,10 +63,12 @@ seconds). New listeners check before opening, including after an application
 restart. A group with no remaining eligible entry cannot start.
 
 An existing connection stays open. Personal ports, exported files and other
-data folders are unaffected. A later clear or failed check cannot cancel a
-pause. Each confirmed dual finding starts a new hour. The next refresh after
-that hour restores otherwise eligible entries. For a lasting exclusion use
-your local denylist.
+data folders are unaffected. If a repeat check of the selected exit returns
+two negative flags during a pause, the panel shows **Insufficient information**
+alongside the active pause. A failed, inconclusive or single-signal check
+leaves the deadline unchanged. Only a new confirmed dual finding starts
+another hour. The next refresh after that hour restores otherwise eligible
+entries. For a lasting exclusion use your local denylist.
 
 The private `.exit-pauses` directory holds a writer lock and two bounded
 snapshots, `active` and `backup`. Each file contains the full set of up to
@@ -144,6 +152,11 @@ on 12 RES and one PUB entry in that comparison. They cover different
 subsets from the same vendor. Agreement cannot establish current accuracy.
 
 ### What the offline check covers
+
+Run `python -m unittest -v tests.test_ipcheck321` to exercise the Desktop
+handler and gateway selection with simulated replies and no network traffic.
+This covers changes in row order during a check, expired selections,
+conflicting reports and the exact deadline after a repeat check.
 
 Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208 tests.test_exitscreen220 tests.test_exitscreen223`
 with the project test dependencies. Set `PROXY_WORKBENCH_TEST_CHROME=1`
