@@ -15,7 +15,7 @@ import time
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from . import asset_catalog_mirrors
+from . import asset_catalog_mirrors, asset_catalog_resume
 from . import check_bundle, delivery_signature, domain_blocklist, offline_delivery, offline_kit as kit
 from . import corporate_bundle as files, db, gallery_bundle, geoip, servicecatalog
 from . import pipx_mirror, profile_gallery, source_bundle, vpn_distribution as dist
@@ -562,6 +562,8 @@ def _seed_set(cache, public, doc, versions, reused, save):
 def _saved_assets(root, doc, *, repair):
     """Authenticate a private snapshot without creating files or approving any requests."""
     names = {_CATALOG, _SIGNATURE, *(_asset_name(kind) for kind in doc['assets'])}
+    parts = {kind: asset_catalog_resume.part_name(kind) for kind in doc['assets']}
+    names.update(parts.values())
     # A single writer can die between fsync of one object and its exclusive rename.
     # Accept at most one private temporary file of the writer's exact shape.
     residue = None
@@ -602,12 +604,13 @@ def _saved_assets(root, doc, *, repair):
                 reused.append(kind)
                 break
         orphan = (residue, stamp, target)
+    checkpoints = {kind: dist._destination(root / name) for kind, name in parts.items() if name in present}
     _require(kit._inventory(root, names) == (present, False), 'changed_file')
-    return reused, damaged, orphan
+    return reused, damaged, orphan, checkpoints
 
 
 def _resume(args, mirrors, target, parent, public, highest, required, versions):
-    """Under the cache writer lock, keep only signed metadata and complete objects."""
+    """Under the cache writer lock, isolate byte checkpoints until full verification."""
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
     cache = target.parent
     root = dist._local(cache / ('.pwb-resume-' + args.confirm_sha256))
@@ -618,13 +621,19 @@ def _resume(args, mirrors, target, parent, public, highest, required, versions):
     original = root.lstat()
     dist._safe(original, directory=True)
     doc = _manifest(root, public, args, required)
+    signature = offline_delivery._read_bounded(root / _SIGNATURE, 64, 'invalid_catalog_signature')
+    release = [args.confirm_sha256, _sha(signature)]
 
     def guard():
         _require(os.path.samestat(parent, dist._local(cache).lstat())
                  and os.path.samestat(original, dist._local(root).lstat())
-                 and highest == _history(cache, public, args.version), 'changed_file')
+                 and highest == _history(cache, public, args.version)
+                 and public == _key(cache, args.public_key_file)
+                 and _manifest(root, public, args, required) == doc
+                 and offline_delivery._read_bounded(root / _SIGNATURE, 64, 'invalid_catalog_signature') == signature,
+                 'changed_file')
 
-    reused, damaged, orphan = _saved_assets(root, doc, repair=versions is not None)
+    reused, damaged, orphan, checkpoints = _saved_assets(root, doc, repair=versions is not None)
     if orphan:
         residue, stamp, target_name = orphan
         with files._directory(root) as fd:
@@ -650,11 +659,17 @@ def _resume(args, mirrors, target, parent, public, highest, required, versions):
 
     _seed_set(cache, public, doc, versions, reused, save)
     for kind, pin in doc['assets'].items():
-        if kind not in reused:
-            name = _asset_name(kind)
-            raw = mirrors.get(name, pin['size'])
-            _checked_asset(kind, pin, raw)
-            save(name, raw)
+        part = root / asset_catalog_resume.part_name(kind)
+        stamp = checkpoints.get(kind)
+        if kind in reused:
+            if stamp:
+                guard()
+                asset_catalog_resume.discard(part, original, stamp)
+            continue
+        name = _asset_name(kind)
+        raw = asset_catalog_resume.download(mirrors, part, original, stamp, name, pin, release, guard)
+        _checked_asset(kind, pin, raw)
+        save(name, raw)
 
     with files._directory(cache) as fd:
         if fd is not None:
@@ -764,9 +779,7 @@ def _parser():
             cmd.add_argument('--mirror', action='append',
                              help=mirror_help + ' for --preview')
             cmd.add_argument('--resume', action='store_true',
-                             help=('keep interrupted archive bytes and recheck the complete download'
-                                   if action == 'update-core' else
-                                   'with --preview and --mirror, save and recheck complete files between attempts'))
+                             help='with --preview and --mirror, resume interrupted files and verify complete downloads')
             choice = cmd.add_mutually_exclusive_group(required=True)
             choice.add_argument('--preview', action='store_true', help='review the update with --confirm-sha256')
             if action == 'update-core':

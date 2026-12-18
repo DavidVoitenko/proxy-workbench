@@ -77,7 +77,7 @@ def _asset_progress(data, plan):
         required.append('mihomo')
     pins = SimpleNamespace(version=assets['version'], confirm_sha256=assets['catalog_sha256'])
     doc = catalog._manifest(root, public, pins, required)
-    saved, _, _ = catalog._saved_assets(root, doc, repair='filter' in required)
+    saved, _, _, _ = catalog._saved_assets(root, doc, repair='filter' in required)
     _require(os.path.samestat(original, dist._local(root).lstat())
              and catalog._manifest(root, public, pins, required) == doc, 'changed_file')
     return dict(saved=sorted(saved), remaining=sorted(doc['assets'].keys() - set(saved)))
