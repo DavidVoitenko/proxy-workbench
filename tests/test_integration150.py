@@ -122,8 +122,15 @@ class IntegratedCommands(unittest.TestCase):
 
     def test_completion_keeps_values_in_their_parser_scope(self):
         _, table = completion._grammar(dict(profiles=['Fast'], collections=['Public'], pools=['Europe']))
-        self.assertEqual(table['after/asset-catalog'], ['create', 'fetch', 'restore-geoip', 'verify'])
-        self.assertEqual(table['value/asset-catalog/create/--asset'], ['check_bundle', 'filter', 'geodata', 'geoip', 'profile', 'source_bundle'])
+        self.assertEqual(table['after/asset-catalog'], [
+            'create', 'fetch', 'restore-geoip', 'update-bundles', 'update-core', 'update-set', 'verify'])
+        self.assertEqual(table['value/asset-catalog/create/--asset'], [
+            'check_bundle', 'filter', 'geodata', 'geoip', 'mihomo', 'profile', 'profile_bundle', 'source_bundle'])
+        actions = {'update-bundles': '--select-bundles', 'update-core': '--install-core', 'update-set': '--apply-set'}
+        for action, flag in actions.items():
+            flags = table[f'flags/asset-catalog/{action}']
+            self.assertEqual(set(actions.values()).intersection(flags), {flag})
+            self.assertNotIn('--asset', flags)
         self.assertTrue({'--cached-only', '--min-valid-seconds', '--resume'}.issubset(table['flags/quick-find']))
         for command in ('quick-find', 'source-sample', 'proxy-pool'):
             self.assertEqual(table[f'value/{command}/--collection'], ['Public'])

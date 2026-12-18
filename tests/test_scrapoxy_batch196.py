@@ -1,6 +1,7 @@
 """One exact password replacement approval, synthetic accounts and loopback only."""
 import unittest
-from unittest.mock import Mock, patch
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from proxy_workbench import provider_sync, secrets as vaults
 from tests import test_scrapoxy_reimport as migration
@@ -84,8 +85,7 @@ class BatchRotation(unittest.TestCase):
         before = self.state()
         with patch.object(provider_sync, 'linked', return_value={self.ids[4]: ('US', 'Demo')}):
             self.assertEqual(self.post('rotate-batch', 409, **request)['code'], 'provider_conflict')
-        listener = Mock(access_id=self.ids[4], accounted_bytes=0)
-        listener.total_bytes.return_value = 0
+        listener = SimpleNamespace(access_id=self.ids[4], accounted_bytes=0, total_bytes=lambda: 0)
         with patch.object(self.desk, 'listener', listener):
             self.assertEqual(self.post('rotate-batch', 409, **request)['code'], 'disconnect_first')
         with patch.object(self.desk.sync, 'busy', True):

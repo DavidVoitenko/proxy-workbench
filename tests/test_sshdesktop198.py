@@ -151,6 +151,7 @@ class WindowsDesktop(unittest.TestCase):
             _defer_gateway=False,
             observer=None,
             instance=None,
+            tray=None,
             layout=None,
         )
         for module in (desktop, gui, panel):
