@@ -192,14 +192,14 @@
   <main id="main">
     <div class="shell">
       <section class="hero" aria-labelledby="hero-title">
-        <p class="eyebrow">Version 3.2.0 · Open source · Runs locally</p>
+        <p class="eyebrow">Prerelease 3.2.0 · Open source · Runs locally</p>
         <h1 id="hero-title">Find public proxies.<br><span>Verify the ones you use.</span></h1>
         <p class="hero-lead">Choose public lists or import your own. Test each proxy against the services you use, review individual attempts and export the matches. You can also connect through a local rotating gateway.</p>
         <p class="fine-print" lang="en"><strong>The 3.2.0 installers have no publisher signature.</strong> Windows or macOS may show a warning. Before opening the file, run the command below in the download folder. Replace <code>FILE</code> with the exact filename. Compare all 64 characters with the SHA-256 from a trusted source for that file and release. <strong>Do not open the file</strong> if the checksum is missing or differs, or if the warning persists. A match does not verify the publisher. <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#if-your-system-warns-about-a-download">Verification steps</a></p>
         <p class="fine-print" lang="ru"><strong>Установщики 3.2.0 выпущены без подписи издателя.</strong> Windows или macOS могут показать предупреждение. До запуска выполните команду ниже в папке загрузки. Замените <code>FILE</code> точным именем файла. Сверьте все 64 символа SHA-256 с суммой из доверенного источника для этого файла и версии. <strong>Не открывайте файл</strong>, если суммы нет, она отличается или предупреждение осталось. Совпадение не подтверждает издателя. <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md">Как проверить загрузку</a></p>
         <p class="fine-print">Windows PowerShell · <code>(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code><br>macOS Terminal · <code>shasum -a 256 'FILE'</code></p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0">Download 3.2.0 <span aria-hidden="true">↗</span></a>
+          <a class="button primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0">Download 3.2.0 preview <span aria-hidden="true">↗</span></a>
           <a class="button" href="demo.html">Try the offline demo <span aria-hidden="true">→</span></a>
           <a class="button" href="https://github.com/DavidVoitenko/proxy-workbench#-quick-start">Read the quick start <span aria-hidden="true">→</span></a>
         </div>
@@ -299,8 +299,8 @@
         <p class="fine-print" lang="ru"><strong>Установщики 3.2.0 выпущены без подписи издателя.</strong> Windows или macOS могут показать предупреждение. До запуска выполните команду ниже в папке загрузки. Замените <code>FILE</code> точным именем файла. Сверьте все 64 символа SHA-256 с суммой из доверенного источника для этого файла и версии. <strong>Не открывайте файл</strong>, если суммы нет, она отличается или предупреждение осталось. Совпадение не подтверждает издателя. <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md">Как проверить загрузку</a></p>
         <p class="fine-print">Windows PowerShell · <code>(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code><br>macOS Terminal · <code>shasum -a 256 'FILE'</code></p>
         <div class="install-grid">
-          <article class="card install-card"><span class="platform">Desktop</span><h3>macOS</h3><p>Download the DMG for Apple Silicon or Intel and move the app into Applications.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0">Get the macOS build ↗</a></article>
-          <article class="card install-card"><span class="platform">Desktop</span><h3>Windows</h3><p>Choose the installer or portable ZIP. A separate CLI executable is also available.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0">Get the Windows build ↗</a></article>
+          <article class="card install-card"><span class="platform">Desktop</span><h3>macOS</h3><p>Download the Apple Silicon ZIP. The Intel Mac build is unavailable for this prerelease.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0">Get the macOS build ↗</a></article>
+          <article class="card install-card"><span class="platform">Desktop</span><h3>Windows</h3><p>Choose the installer or portable ZIP. A separate CLI executable is also available.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0">Get the Windows build ↗</a></article>
           <article class="card install-card"><span class="platform">Python 3.11+</span><h3>Linux &amp; other systems</h3><p>Install with <code>pipx</code> or run from a source checkout. Start proxy-workbench without arguments to open the interface.</p><a href="https://github.com/DavidVoitenko/proxy-workbench#-quick-start">Read install steps ↗</a></article>
           <article class="card install-card"><span class="platform">Server &amp; NAS</span><h3>Docker</h3><p>Use the bundled Compose setup for the checker, API, and rotating gateway.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/docker.md">Read Docker steps ↗</a></article>
         </div>
