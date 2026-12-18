@@ -410,6 +410,10 @@ def _pause_lost_batch(conn, store, job, failure):
             # A rolled-back verdict is uncommitted. A received Retry-After
             # remains binding even if it arrived during a manual pause.
             saved.update(service_stop(failure.counters))
+            if (failure.counters.get('interruption') or {}).get('goal'):
+                # The durable item set may predate this service hold. Never
+                # treat a lost first pause as a brand-new private search.
+                store.save_checkpoint(job.id, 'find_pause', {'incomplete': True}, emit=False)
         saved['active_requests'] = 0
         balance = dict(failure.counters.get('budget_remaining') or {})
         if 'items' in balance:
@@ -837,20 +841,30 @@ class JobRunner:
             # A recovered or retried job has no live proof of that selection.
             stopped = store.cancel(job.id, reason_code='E_CONFLICT_REVISION')
             return {'job_id': job.id, 'state': stopped.state}
-        execution = store.checkpoint(job.id, 'execution')
+        search_pause = job.kind == 'run' and store.has_search_pause(job.id)
+        try:
+            execution = store.checkpoint(job.id, 'execution')
+        except (ValueError, TypeError, RecursionError):
+            if not search_pause:
+                raise
+            execution = None  # The receipt below still requires an intact recorded balance.
         previous_cost = (execution or {}).get('state') or {}
         stored_check = (job.kind == 'run' and filters.get('no_sources') is True
                         and filters.get('reuse_fresh') is False and not job.cli_owned)
-        protected = ((job.kind in ('check', 'recheck') or stored_check) and not sample and not private_find
+        search = (job.private_search and filters.get('no_sources') is True
+                  and filters.get('reuse_fresh') is True and not filters.get('require_robots'))
+        ordinary = (job.kind in ('check', 'recheck') or stored_check) and not private_find
+        protected = ((ordinary or search) and not sample
                      and job.collection_id not in (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)
                      and 'schedule_id' not in filters and self.scan is None)
         recovery = None
-        continuing = protected and 'interruption' in previous_cost
+        continuing = search_pause or 'interruption' in previous_cost
         if continuing:
             from . import outage_retry
             # A resume can also arrive from the general Jobs view or API.
             # Recheck the delay and pinned inputs before changing any costs.
-            if not outage_retry.resume_ready(workbench, job, previous_cost):
+            if (not protected or search_pause and not search
+                    or not outage_retry.resume_ready(workbench, job, previous_cost)):
                 paused = store.pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
                 return {'job_id': job.id, 'state': paused.state}
         interleaved = (job.kind == 'run' and not filters.get('no_sources')
@@ -1142,10 +1156,10 @@ class JobRunner:
                     from . import outage_retry, target_health_pause
                     if continuing or target_health_pause.enabled(self.data):
                         try:
-                            recovery = outage_retry.protected_run(workbench.conn, job, config, kwargs, previous_cost)
+                            recovery = outage_retry.protected_run(workbench, job, config, kwargs, previous_cost)
                             kwargs['_recovery_run'] = recovery
-                        except outage_retry.RetryError:
-                            if continuing:
+                        except outage_retry.RetryError as exc:
+                            if continuing or search and exc.code == 'changed':
                                 raise jobs.Validation('interrupted check changed') from None
                 if interleaved:
                     from .run_stream import RunStream
@@ -1214,13 +1228,18 @@ class JobRunner:
                 'scope_candidates', 'passed', 'exported', 'requests', 'bytes', 'seconds'
             ) if key in state}
         try:
-            if (recovery and not failure_detail and checkpoint.get('pending')
-                    and checkpoint.get('stop_reason') in target_health_pause.STOPS and not recovery.limited
-                    and all(n > 0 for n in checkpoint.get('budget_remaining', {}).values())):
+            pause = (recovery and not failure_detail and checkpoint.get('pending')
+                     and checkpoint.get('stop_reason') in target_health_pause.STOPS and not recovery.limited
+                     and (not recovery.goal or checkpoint['found'] < recovery.goal)
+                     and all(n > 0 for n in checkpoint.get('budget_remaining', {}).values()))
+            record_search = recovery and search and 'interruption' in checkpoint and not failure_detail
+            if pause or record_search:
                 with store._write():
-                    if store.job(job.id).state == 'running':
+                    if pause and store.job(job.id).state == 'running':
                         store.pause(job.id, reason_code=checkpoint['stop_reason'])
                     current = store.record_execution(job.id, checkpoint)
+                    if record_search:
+                        outage_retry.save_search_receipt(store, job, checkpoint)
             else:
                 current = store.record_execution(job.id, checkpoint, failure_detail=failure_detail)
         except jobs.Validation:
