@@ -246,7 +246,7 @@ def _installer(sources, candidate, pin, artifact, stage, deadline, guard):
                           guard=guard, prefix=prefix)
             except (VpnError, KeyboardInterrupt) as exc:
                 if (0 < output.tell() < candidate.size and (isinstance(exc, KeyboardInterrupt)
-                        or exc.code in ('download_failed', 'download_timeout'))):
+                        or exc.code in ('download_failed', 'download_timeout', 'download_cancelled'))):
                     prefix.save(checkpoint, stage, identity, partial, opened, output)
                     keep = True
                 raise

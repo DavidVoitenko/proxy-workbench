@@ -110,6 +110,14 @@ or request missing data. An empty list of missing data can still require
 a final cache check or an archive download. Verify the publisher and
 version again if the plan or the reported files differ from expectations.
 
+If a mirror goes offline, keep the same release numbers, publishers,
+catalog digests and caches. You can reorder or replace approved mirrors
+in either plan. Review the new lists and confirm again. Workbench tries
+the new order for missing files. If you cancel between mirror attempts,
+the private caches can retain the interrupted Mihomo and Desktop transfers.
+The new attempt rechecks saved bytes before resuming and verifies each
+complete file against its own signed catalog.
+
 For a separate installation review, use the [Desktop cache check](update-mirrors.md#check-the-cache-in-desktop),
 [core panel](#install-mihomo-in-desktop) or [four-part data panel](#apply-a-signed-data-set-in-desktop).
 For a set without a domain filter, use the [three-part CLI workflow](#update-sources-checks-and-geoip-together).
@@ -169,7 +177,8 @@ authorize requests. To continue, repeat the download with the same
 approval if the plan is unchanged. A cached installer must still match
 the reviewed Desktop version and digest. Workbench refuses a conflicting or corrupt cache. Check the
 `phase`, `component` and `code` on failure. Review the plans again if
-they changed.
+they changed. After editing a mirror list, omit `--download` to review
+the new plan and use its new `download_sha256` for the next attempt.
 
 For `updates_cached` Workbench has verified every requested component
 again offline. Each selected item appears under `verified`. A failure
@@ -1381,16 +1390,23 @@ refused destination or invalid certificate stops the operation with
 `download_refused`. Mirrors see the requesting IP and object paths.
 Workbench sends no cookies, credentials or local file paths.
 
-A connection failure, timeout or unavailable object can advance the request
-to the next approved mirror. Workbench retries the same object there and
-continues with that mirror for the rest of the attempt. A new invocation
-starts with the first approved mirror again. All requests in one attempt
-share a 120-second download budget.
-A blocking DNS lookup may delay return. The first authenticated manifest
-continues to govern every file, including those from a backup. Redirects,
-unsolicited partial content, invalid signatures, unexpected file types, wrong versions,
-size or SHA-256 mismatches stop the operation. Only a fully verified release
-becomes visible at its final path.
+A connection failure, timeout or unavailable object can advance the
+request to the next approved mirror. Workbench starts the next file on
+the last working mirror. If necessary it continues through the list and
+returns to earlier mirrors, with one pass per file. For example,
+the backup can supply GeoIP and the first mirror can supply a filter missing
+from the backup. A new invocation starts at the top of the list. All requests
+in one attempt share a 120-second download budget. A blocking DNS lookup
+may delay return.
+
+If a data transfer ends early after the server advertised the exact signed
+size, Workbench discards the partial bytes and requests that file from byte
+zero on the next mirror. [Mihomo archives](#install-the-mihomo-core-from-signed-mirrors)
+can resume by byte range. The first authenticated manifest governs every
+file, including those from a backup. Redirects, unsolicited partial content,
+invalid signatures, unexpected file types, wrong versions, conflicting
+sizes or SHA-256 mismatches stop the operation. Only a fully
+verified release becomes visible at its final path.
 
 ### Use a pinned GitHub tree through jsDelivr
 
