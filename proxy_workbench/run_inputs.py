@@ -185,15 +185,19 @@ def _read(data, identifier, size):
         return stream.read(size + 1)
 
 
-@contextmanager
-def open_input(data, item):
+def _verified_bytes(data, item):
     identifier, size, expected, _ = item
     # Parse only the exact bytes verified here. Even a concurrent
     # in-place edit after this point cannot change the approved input.
     content = _read(data, identifier, size)
     if len(content) != size or hashlib.sha256(content).hexdigest() != expected:
         raise jobs.Validation('private input changed')
-    with io.TextIOWrapper(io.BytesIO(content), encoding='utf-8', newline='') as handle:
+    return content
+
+
+@contextmanager
+def open_input(data, item):
+    with io.TextIOWrapper(io.BytesIO(_verified_bytes(data, item)), encoding='utf-8', newline='') as handle:
         yield handle
 
 
@@ -315,9 +319,7 @@ def settled(data, job, saved):
     for index, item in enumerate(inputs, 1):
         digest = engine._input_fingerprint(index, denylist, item[3], False, engine.DEFAULT_SOURCE_MAX_LINE_BYTES,
                                            engine.DEFAULT_SOURCE_MAX_CANDIDATES)
-        with open_input(data, item) as stream:
-            while chunk := stream.buffer.read(256 * 1024):
-                digest.update(chunk)
+        digest.update(_verified_bytes(data, item))
         if proofs.get(str(index)) != [item[1], digest.hexdigest()]:
             return False
     return True

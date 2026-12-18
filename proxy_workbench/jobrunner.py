@@ -627,7 +627,7 @@ class JobRunner:
                                               name=name, want=want))
 
     async def _collect_into(self, workbench, job, store, state, limits, previous_cost, started, *, name, want,
-                            batches=None, save_batch=None):
+                            batches=None, save_batch=None, settled=None):
         """Use the same collector and cumulative checkpoints for both job types."""
         from . import proxytool
         from .feed_cursor import CompletedFeeds
@@ -662,8 +662,11 @@ class JobRunner:
             save_batch(with_feeds(counters, live=True))
 
         if _budget_spent(limits) or limits.get('max_items') == 0:
-            settled = (run_inputs.settled(self.data, job, previous_cost) if inputs
-                       else self._feeds_settled(completed_feeds))
+            # A stream may already have verified this exact checkpoint just
+            # before calling us. Never retain that answer across a yield.
+            if settled is None:
+                settled = (run_inputs.settled(self.data, job, previous_cost) if inputs
+                           else self._feeds_settled(completed_feeds))
             if not settled:
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
             size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
