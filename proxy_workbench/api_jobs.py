@@ -148,6 +148,10 @@ class JobOperationsMixin:
         """A single read transaction for a dashboard's explicit job selection."""
         apiv1.require_permission(call.principal, 'jobs.read', self.clock())
         ids = apiv1.progress_ids(call.query.get('ids'))
+        if call.query.get('recovery'):
+            # Recovery can change with time or local policy alone. Never
+            # validate or share these rows using the SQLite commit version.
+            return self._progress_snapshot(call, ids, None)
         if call.query.get('matches'):
             return api_job_reads.progress_matches(self, call, ids, _scope_values(call.principal, 'collections'),
                                                   _scope_values(call.principal, 'pools'))
@@ -167,6 +171,8 @@ class JobOperationsMixin:
                     store.eta_progress(visible)
                 else:
                     store.staged_progress(visible)
+                    if call.query.get('recovery'):
+                        api_job_reads.add_recovery(self, call, store, visible)
                 return visible
 
         visible = self._progress_version.queues(version, ids, collections, pools, read, eta=eta)

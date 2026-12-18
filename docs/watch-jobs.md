@@ -8,7 +8,8 @@ only need the private checkpoint file.
 
 Use a trusted Workbench listener on `127.0.0.1` and supply its scoped API
 key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read` for the relevant
-collections and pools to [follow forecasts](#follow-run-forecasts).
+collections and pools to [inspect recovery](#inspect-recovery-for-several-jobs)
+or [follow forecasts](#follow-run-forecasts).
 All modes that read results also require `read.results` and
 `read.results.detail`. There is
 no key argument, host override, redirect handling or environment proxy.
@@ -56,6 +57,56 @@ the result cursor.
 By default both formats discard addresses, credentials, item IDs and free text.
 Treat job IDs and timestamps as private. A cursor advances in either
 format. Use separate files if you want both views of the same history.
+
+## Inspect recovery for several jobs
+
+To see why a protected private search, check, recheck or stored-only run
+paused, request one report with a key that has `jobs.read`.
+
+```sh
+./run.sh watch-jobs --job job-001 --job job-002 --snapshot-recovery --max-requests 1
+```
+
+This prints one `recovery.snapshot` line and exits. Its `jobs` array keeps
+the requested order. Each entry has a `job_id`, `kind`, `state`, queue
+counts and a `recovery` object. Exit 0 means the read succeeded, even if a
+job is blocked. A missing, hidden or malformed job stops the entire read
+before output. For long service histories, split the IDs into smaller
+groups if the [response size limit](#limits-and-exit-status) is reached.
+
+To follow changes, run
+
+```sh
+./run.sh watch-jobs --job job-001 --job job-002 --recovery --wait-s 5 --max-seconds 120
+```
+
+The watch prints a `progress` line for each changed job. It keeps reading
+through pauses until every job ends, a limit is reached or you stop it.
+Both commands use one `GET /v1/jobs/progress?ids=job-001,job-002&recovery=true`
+snapshot per poll. A wait can expire without a new queue event. A
+conditional 304 produces no output. In Python, call
+`await watch_jobs(ids, snapshot_recovery=True)` or
+`await watch_jobs(ids, recovery=True)`.
+
+| `recovery.status` | `recovery.can_resume` | How to read the report |
+| --- | --- | --- |
+| `eligible` | `true` | The paused job passed the latest review. A separate authorized resume still requires the worker to check again. |
+| `wait` | `false` | Wait and read again. If present, `until` is this job’s deadline in Unix seconds. A shared delay can keep the job waiting after that time or without a visible deadline. |
+| `changed` | `false` | The original queue, evidence, profile or local rules could not be verified. |
+| `rate`, `spent` | `false` | A service rate limit or exhausted budget blocks continuation. |
+| `history` | `false` | The job ended. A search can reach its goal with unfinished queue entries. |
+| `not_recorded` | `null` | There is no protected interruption report for this job and state. |
+
+Where available, `pause_reason` identifies a user pause or heartbeat
+timeout. `recovery.stop_reason` describes the latest recorded interval.
+Read `unfinished` for the queue count and `recovery.remaining` for known
+request, byte and active-second balances. `recovery.services` follows
+target order and shows the saved findings, incidents and recoveries
+[for each service](target-health.md#follow-one-service-across-continuations).
+
+Both modes use summary output only. They never fetch measurements or
+addresses, start checks, retry jobs or lift pauses. Use them separately
+from `--eta`, cursor files and private match options.
 
 ## Follow run forecasts
 

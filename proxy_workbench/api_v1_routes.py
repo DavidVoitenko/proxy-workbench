@@ -140,6 +140,9 @@ class Route:
                         schema['exclusiveMinimum'] = 0
                     out['parameters'].append(dict(name=option.name, required=False, schema=schema,
                                                   **{'in': 'query'}))
+            notes.append('With recovery=true, include each visible job’s saved interruption report. '
+                         'Use only with ids and optional wait_s. Conditional reads recheck cooldowns. '
+                         'No checks or control actions are sent')
             notes.append('With eta=true, include a forecast for each visible run in this snapshot. '
                          'Other items are unchanged. Supports If-None-Match and wait_s. '
                          'Incompatible with matches=true')
@@ -199,20 +202,24 @@ class Route:
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': dict(snapshot, **stability)}
             answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
-            if self.operation == 'jobs.get':
-                samples = {'type': 'object', 'required': ['finding', 'event'], 'properties': {
-                    'finding': {'type': 'string'}, 'event': {'type': ['string', 'null']}}}
-                history = {'type': 'object', 'required': ['incidents', 'recoveries', 'windows'], 'properties': {
-                    'incidents': count, 'recoveries': count,
-                    'windows': {'type': 'array', 'maxItems': 20, 'items': samples}}}
-                answer['properties']['recovery'] = {
-                    'type': 'object', 'required': ['status'],
-                    'properties': {
-                        'status': {'enum': ['not_recorded', 'changed', 'eligible', 'history', 'rate', 'spent', 'wait']},
-                        'until': {'type': 'number'}, 'finished': count, 'total': count,
-                        'remaining': {'type': 'object', 'properties': {
-                            'requests': count, 'bytes': count, 'seconds': {'type': 'number', 'minimum': 0}}},
-                        'services': {'type': 'array', 'maxItems': 20, 'items': history}}}
+            answer['properties']['pause_reason'] = {'enum': ['paused_by_user', 'heartbeat_timeout']}
+            samples = {'type': 'object', 'required': ['finding', 'event'], 'properties': {
+                'finding': {'type': 'string'}, 'event': {'type': ['string', 'null']}}}
+            history = {'type': 'object', 'required': ['incidents', 'recoveries', 'windows'], 'properties': {
+                'incidents': count, 'recoveries': count,
+                'windows': {'type': 'array', 'maxItems': 20, 'items': samples}}}
+            answer['properties']['recovery'] = {
+                'type': 'object', 'required': ['status'],
+                'properties': {
+                    'status': {'enum': ['not_recorded', 'changed', 'eligible', 'history', 'rate', 'spent', 'wait']},
+                    'until': {'type': 'number', 'description': 'Own wait deadline in Unix seconds, if available. '
+                                                              'Read again before resuming. A wait can persist.'},
+                    'stop_reason': {'enum': ['NETWORK_UNCERTAIN', 'LOCAL_NETWORK_UNAVAILABLE', 'TARGET_UNAVAILABLE',
+                                             'INCONCLUSIVE', 'RATE_LIMITED', 'complete', 'partial']},
+                    'finished': count, 'total': count,
+                    'remaining': {'type': 'object', 'properties': {
+                        'requests': count, 'bytes': count, 'seconds': {'type': 'number', 'minimum': 0}}},
+                    'services': {'type': 'array', 'maxItems': 20, 'items': history}}}
             seconds = {'type': ['number', 'null'], 'minimum': 0}
             reason = {'type': ['string', 'null']}
             answer['properties']['eta'] = {
@@ -564,7 +571,8 @@ ROUTES = (
           'one compact progress snapshot for selected jobs',
           sensitive=(('matches', 'read.results'), ('matches', 'read.results.detail')),
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
-                 Field('eta', 'bool'), Field('matches', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
+                 Field('eta', 'bool'), Field('recovery', 'bool'), Field('matches', 'bool'),
+                 Field('match_limit', 'int', minimum=1, maximum=1000),
                  Field('until_unique', 'int', minimum=1, maximum=1000),
                  Field('min_per_job', 'int', minimum=1, maximum=1000),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,

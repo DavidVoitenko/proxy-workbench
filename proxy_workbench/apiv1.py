@@ -477,6 +477,8 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         if body.get('stage_for_run') or 'local_input_ids' in body:
             self._require_local_input(request)
         query = self._parse_query(route, request)
+        if query.get('recovery'):
+            extra_headers += (('Cache-Control', 'no-store'),)
         self._check_field_scope(route, principal, params, body, query)
         self._check_sensitive(route, principal, body, query)
         self._apply_guard(route, body)
@@ -513,6 +515,8 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
+            if query.get('recovery'):
+                self._check_job_grants(request, route, principal, private=False)
             if (route.operation in ('jobs.get', 'jobs.progress') and query.get('matches')
                     or query.get('stable_only') and route.operation != 'collections.matches'):
                 # Both a scan and a wait for another reader can outlive the
@@ -586,6 +590,10 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         def snapshot():
             result = self.service.invoke(route.operation, call)
             response = self._response(route, request, result, call.principal, headers, call.query)
+            if call.query.get('recovery'):
+                # A cooldown may expire with no change to the database.
+                self._check_job_grants(request, route, call.principal, private=False)
+                return response, time.monotonic() + 1
             if not private:
                 return response, time.monotonic() + 4
             # A matching tag knows the first expiry even without a DB commit.
@@ -690,8 +698,8 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
             selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job',
                          'stable_only')
             values = parse_qs(request.query, keep_blank_values=True)
-            if route.operation == 'jobs.get' and (len(values.get('recovery', ())) > 1
-                    or query.get('recovery') and set(query) != {'recovery'}):
+            allowed = {'recovery'} if route.operation == 'jobs.get' else {'recovery', 'ids', 'wait_s'}
+            if len(values.get('recovery', ())) > 1 or query.get('recovery') and query.keys() - allowed:
                 raise field_error('recovery', 'request the recovery report separately')
             for name in (*selection, 'matches'):
                 if len(values.get(name, ())) > 1:

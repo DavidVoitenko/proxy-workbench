@@ -99,6 +99,10 @@ def _parser():
     views = parser.add_mutually_exclusive_group()
     views.add_argument('--eta', action='store_true',
                        help='watch only summary progress and run forecasts, without fetching results')
+    views.add_argument('--recovery', action='store_true',
+                       help='watch saved interruptions and remaining budgets without resuming jobs')
+    views.add_argument('--snapshot-recovery', action='store_true',
+                       help='print one recovery report for all selected jobs and exit')
     views.add_argument('--matches', action='store_true',
                        help='also print current private addresses for one private_find job')
     views.add_argument('--batch-matches', action='store_true',
@@ -262,7 +266,67 @@ def _positions(resume, ids, port):
         yield positions, save
 
 
-def _progress(raw, ids, *, eta=False):
+def _recovery(data, counts):
+    """Project fixed codes and bounded numeric evidence only. Never infer readiness from the clock."""
+    _require(isinstance(data, dict))
+    status = data.get('status')
+    state = counts['state']
+    _require(status in ('eligible', 'wait', 'rate', 'spent', 'changed', 'history', 'not_recorded'))
+    result = dict(status=status, can_resume=None if status == 'not_recorded' else status == 'eligible')
+    if 'until' in data:
+        _require(status == 'wait' and _timestamp(data['until']) and 0 < data['until'] <= 253402300799)
+        result['until'] = data['until']
+    if status == 'not_recorded' or status == 'changed' and 'services' not in data:
+        _require(not (data.keys() & {'stop_reason', 'remaining', 'finished', 'total', 'services'}))
+        return result
+
+    _require(state in ('paused', 'succeeded', 'partial'))
+    if status in ('eligible', 'wait'):
+        _require(state == 'paused' and counts['unfinished'] > 0)
+    if status == 'history':
+        _require(state != 'paused')
+    reason = data.get('stop_reason')
+    _require(reason in ('NETWORK_UNCERTAIN', 'LOCAL_NETWORK_UNAVAILABLE', 'TARGET_UNAVAILABLE',
+                        'INCONCLUSIVE', 'RATE_LIMITED', 'complete', 'partial'))
+    _require(all(_number(data.get(k)) and data[k] == counts[k] for k in ('finished', 'total')))
+    balance = data.get('remaining')
+    _require(isinstance(balance, dict))
+    remaining = {}
+    for key in ('requests', 'bytes', 'seconds'):
+        if key in balance:
+            _require(_timestamp(balance[key]) if key == 'seconds' else _number(balance[key]))
+            remaining[key] = balance[key]
+    if status in ('eligible', 'wait'):
+        _require(reason != 'RATE_LIMITED' and all(v > 0 for v in remaining.values()))
+    if status == 'spent':
+        _require(0 in remaining.values() and counts['unfinished'] > 0)
+
+    from . import target_health
+
+    services = data.get('services')
+    _require(isinstance(services, list) and 1 <= len(services) <= 20)
+    history = []
+    for service in services:
+        _require(isinstance(service, dict))
+        windows = service.get('windows')
+        _require(isinstance(windows, list) and 1 <= len(windows) <= 20
+                 and (not history or len(windows) == len(history[0]['windows'])))
+        samples = []
+        for window in windows:
+            _require(isinstance(window, dict) and 'event' in window)
+            finding = window.get('finding')
+            _require(finding in ('passed', 'pending', 'unknown', 'transport', 'connection', 'unstable',
+                                 'rate_limit', 'http_502', 'http_503', 'http_504'))
+            samples.append(dict(finding=finding))
+        events = target_health._events(samples, target_health._GATEWAYS | {'connection'}, timed=False)
+        _require(all(_number(service.get(k)) and service[k] == v for k, v in events.items())
+                 and all(sample['event'] == row['event'] for sample, row in zip(samples, windows)))
+        history.append(dict(windows=samples, **events))
+    return dict(result, stop_reason=reason, finished=counts['finished'], total=counts['total'],
+                remaining=remaining, services=history)
+
+
+def _progress(raw, ids, *, eta=False, recovery=False):
     page = _decode(raw)
     items = page.get('items')
     _require(isinstance(items, list) and len(items) == len(ids) == page.get('requested'))
@@ -271,8 +335,22 @@ def _progress(raw, ids, *, eta=False):
         _require(isinstance(item, dict) and item.get('id') == job)
         _require(item.get('status') == 200, 'job_unavailable')
         result[job] = _counts(item)
+        if recovery:
+            counts = result[job]
+            counts['kind'] = item['kind']
+            if 'pause_reason' in item:
+                _require(counts['state'] == 'paused'
+                         and item['pause_reason'] in ('paused_by_user', 'heartbeat_timeout'))
+                counts['pause_reason'] = item['pause_reason']
+            counts['recovery'] = _recovery(item.get('recovery'), counts)
         if eta and item['kind'] == 'run':
             result[job]['eta'] = _forecast(item.get('eta'), result[job].get('staged'))
+    if recovery:
+        totals = page.get('totals')
+        _require(_number(page.get('requested')) and _number(page.get('visible'))
+                 and page['visible'] == len(ids) and isinstance(totals, dict))
+        for field in ('finished', 'unfinished', 'total'):
+            _require(_number(totals.get(field)) and totals[field] == sum(row[field] for row in result.values()))
     return result
 
 
@@ -870,7 +948,8 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, chec
 
 
 async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=False,
-                 until_matches=None, min_valid_seconds=0, deadline=None, *, eta=False, **filters):
+                 until_matches=None, min_valid_seconds=0, deadline=None, *, eta=False, recovery=False,
+                 snapshot_recovery=False, **filters):
     previous, tag = {}, None
     last_selection = None
     expires = float('inf')
@@ -896,7 +975,11 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
             query = {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}
             if eta:
                 query['eta'] = 'true'
+            if recovery:
+                query['recovery'] = 'true'
             raw, tag = await reader.get('jobs/progress', query, etag=tag)
+            if recovery:
+                _require(_api_key() == reader.key, 'access_denied')
         unchanged = raw is None
         if raw is not None and until_matches is not None:
             result = _deliver_matches(raw, ids[0], positions[ids[0]], output,
@@ -911,7 +994,11 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                     deadline=deadline if reader.slots else None, min_valid_seconds=min_valid_seconds, **filters)
                 del raw
             else:
-                progress = _progress(raw, ids, eta=eta)
+                progress = _progress(raw, ids, eta=eta, recovery=recovery)
+                if snapshot_recovery:
+                    _emit(output, dict(type='recovery.snapshot',
+                                       jobs=[dict(job_id=job, **info) for job, info in progress.items()]))
+                    return
             # Later CLI batches can still be active after the first job finished.
             terminal = all(row.get('eta', row)['state'] in jobs.TERMINAL_JOB_STATES for row in progress.values())
             pending = {}
@@ -920,7 +1007,7 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                 old = previous.get(job)
                 if mode == 'summary' and old != info:
                     _emit(output, dict(type='progress', job_id=job, **info))
-                if not eta and info['measured'] and (not old or info['measured'] != old['measured']):
+                if not (eta or recovery) and info['measured'] and (not old or info['measured'] != old['measured']):
                     pending[job] = positions[job]
             replayed = set()
             # One page per job per round keeps a large backlog from starving its peers.
@@ -1491,11 +1578,13 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
                      snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False,
-                     stable_only=False):
-    """Watch forecasts, stream events or explicitly select private addresses."""
+                     stable_only=False, recovery=False, snapshot_recovery=False):
+    """Read recovery reports or forecasts, stream events or explicitly select private addresses."""
     ids = _job_ids(job_ids)
-    _require(type(eta) is bool, 'invalid_arguments')
-    if eta:
+    _require(all(type(flag) is bool for flag in (eta, recovery, snapshot_recovery))
+             and sum((eta, recovery, snapshot_recovery)) <= 1, 'invalid_arguments')
+    recovery = recovery or snapshot_recovery
+    if eta or recovery:
         _require(format == 'summary' and resume is None and not (matches or batch_matches or snapshot_matches),
                  'invalid_arguments')
     _require(type(matches) is bool and (not matches or len(ids) == 1), 'invalid_jobs')
@@ -1553,7 +1642,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
             async with asyncio.timeout(checkpoint.remaining() if checkpoint else max_seconds) as timer:
                 async with _api_client(api_port, key, wait_s) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
-                                     events=max_events, active=len(ids) if batch_matches else 1)
+                                     events=max_events, active=len(ids) if batch_matches else 1,
+                                     key=key if recovery else None)
                     sink = output if output is not None else sys.stdout
                     if snapshot_matches:
                         return await _snapshot_matches(reader, ids, sink, filters, min_valid_seconds or 0,
@@ -1565,7 +1655,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                                                   min_valid_seconds or 0, timer.when(), filters)
                     return await _watch(reader, ids, positions, save, sink,
                                         format, wait_s, matches, until_matches, min_valid_seconds or 0,
-                                        timer.when(), eta=eta, **filters)
+                                        timer.when(), eta=eta, recovery=recovery,
+                                        snapshot_recovery=snapshot_recovery, **filters)
     except TimeoutError:
         raise WatchError('time_limit') from None
     except (OSError, RuntimeError, TypeError, ValueError):
