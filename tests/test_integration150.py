@@ -52,6 +52,7 @@ class IntegratedCommands(unittest.TestCase):
             flags = table['flags/verify-release/' + action]
             self.assertTrue({'--commit', '--proof', '--json'}.issubset(flags))
             self.assertEqual('--proof-sha256' in flags, action == 'check')
+            self.assertEqual('--file' in flags, action == 'check')
             self.assertNotIn('--all', flags)
             self.assertIn('--proof', self.help_text('verify-release', action))
         self.assertNotIn('--proof', table['flags/verify-release'])

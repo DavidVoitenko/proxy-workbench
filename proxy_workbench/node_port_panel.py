@@ -14,7 +14,7 @@ from .vpn_exits import VpnError
 
 def _error(exc):
     allowed = {'not_installed', 'binary_mismatch', 'review_changed', 'review_expired', 'invalid_row',
-               'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
+               'quic_last_required', 'single_target_required', 'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
                'invalid_request', 'busy', 'invalid_android_selection', 'incompatible_android_pool', 'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
                'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict'}
     code = getattr(exc, 'code', None)
@@ -87,13 +87,17 @@ class Panel:
             return True
 
     def _run(self, app, args, binding, session):
+        ordered = isinstance(args.serve, tuple)
+
         def cancelled():
             return self._cancelled(app, binding)
 
         def emit(**row):
             with self.lock:
                 if row['state'] == 'progress':
-                    if self.batch is not None:
+                    # Selection emits progress only for HEAD. Wait for the complete
+                    # ordered report, including TCP failures, before recording it.
+                    if self.batch is not None and not ordered:
                         record = dict(row['measurement'], checked_at=int(time.time()))
                         self.batch.rows.append(record)
                         if not cancelled():
@@ -101,12 +105,20 @@ class Panel:
                     return
                 if cancelled():
                     return
+                selection = {}
+                if ordered and row['state'] in ('checked', 'listening'):
+                    self.batch.rows = [dict(item, checked_at=int(time.time())) for item in row['rows']]
+                    selection = dict(selection='first_reachable', skipped=row['skipped'],
+                                     untried=args.candidates[len(row['rows']):])
                 if row['state'] == 'checked':
-                    row.update(rows=list(self.batch.rows), total=self.batch.total)
-                    row['ok'] = all(r['result'] == 'passed' for r in self.batch.rows)
+                    row.update(rows=list(self.batch.rows), total=self.batch.total, **selection)
+                    if not ordered:
+                        row['ok'] = all(r['result'] == 'passed' for r in self.batch.rows)
                 if row['state'] == 'listening':
+                    if selection:
+                        selection.update(active_row=row['active_row'], protocols=row['protocols'], seconds=row['seconds'])
                     self.status = dict(ok=True, state='listening', session=session, port=row['ports'][0],
-                                       expires=int(time.time()) + row['seconds'], rows=row['rows'])
+                                       expires=int(time.time()) + row['seconds'], rows=row['rows'], **selection)
                 else:
                     self.status = row
 
@@ -186,9 +198,14 @@ class Panel:
                     row, seconds = 0, None
                 else:
                     row, seconds = (body['row'], None) if tun else (body['serve'], body['seconds'])
+                ordered = action == 'preview' and type(row) is str
+                if ordered:
+                    row = node_port._serve_rows(row)
+                    if not isinstance(row, tuple):
+                        raise VpnError('invalid_row')
                 if (type(path) is not str or not os.path.isabs(path) or not path.endswith('.conf')
                         or len(path) > 4096 or type(target) is not str or len(target) > 2031
-                        or type(row) is not int or not 0 <= row <= 8
+                        or (not ordered and (type(row) is not int or not 0 <= row <= 8))
                         or (not tun and not android and (type(seconds) is not int or not 1 <= seconds <= 86400))):
                     raise VpnError('invalid_request')
                 args = SimpleNamespace(conf=path, target=target, data=str(app.data),
@@ -220,11 +237,16 @@ class Panel:
                 result = {}
                 node_port._execute(args, emit=result.update, cancelled=lambda: False)
                 args.reviewed_total = len(result['rows']) + args.resume_after
+                selection = {}
+                if ordered:
+                    args.candidates = [dict(item) for item in result['rows']]
+                    selection = {key: result[key] for key in ('selection', 'max_tcp_checks', 'seconds', 'protocols')}
                 args.confirm = result['confirm']
                 handle = secrets.token_hex(32)
                 self.review = (handle, args, gateway, generation, time.monotonic() + 60)
                 return dict(ok=True, state='preview', rows=result['rows'], core=result['core'], confirmation=handle,
-                            **(dict(requests=result['requests']) if android or ',' in target else {}),
+                            **selection,
+                            **(dict(requests=result['requests']) if ordered or android or ',' in target else {}),
                             **(dict(client='android', destination_rules_included=False) if android else {}),
                             **(dict(route=result['route'], platform=result['platform']) if tun else {}))
             android = action == 'android_download'

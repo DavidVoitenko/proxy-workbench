@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext
 import base64
+import errno
 from functools import cache
 import hashlib
 import hmac
@@ -26,6 +27,16 @@ from .vpn_exits import VpnError
 
 _REVIEW = re.compile(r'(?:np1|ng1)\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
 _LOCAL = '127.0.0.1'
+_QUIC = ('hysteria2', 'tuic')
+
+
+def _serve_rows(value):
+    if not re.fullmatch(r'[1-8](?:,[1-8]){0,7}', value):
+        raise VpnError('invalid_row')
+    rows = tuple(map(int, value.split(',')))
+    if len(set(rows)) != len(rows):
+        raise VpnError('invalid_row')
+    return rows[0] if len(rows) == 1 else rows
 
 
 def _parser():
@@ -37,7 +48,8 @@ def _parser():
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Enable one-use continuation for an interrupted full check')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
-    add('--serve', metavar='ROW', type=int, action=once, help='Check this row and keep the port for the approved services')
+    add('--serve', metavar='ROWS', action=once,
+        help='Serve one checked row, or for one host try TCP nodes in order (2,1) before a single HTTPS check')
     add('--android-pool', action=once, metavar='ROWS',
         help='Recheck the numbered private Trojan/TLS rows in the given order and save pool.txt, e.g. 2,1')
     add('--confirm-device-pool', action='store_true',
@@ -51,7 +63,7 @@ def _parser():
     add('--fetch-sha256', action=once, metavar='HEX',
         help='Fetch one owner-hosted HTTPS list, matching the independently approved SHA-256')
     add('--subscription-host', action=once, metavar='HOST',
-        help='Review a pinned private list in memory for --resumable or --resume with --fetch-sha256')
+        help='Use an HTTPS list in memory with --fetch-sha256 and --resumable, --resume or --serve')
     add('--confirm-route', action='store_true', help='Authorize the exact /32 routes in the exported file')
     add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
     add('--port', type=int, action=once, help='Required local port for --export-port, optional for --serve')
@@ -166,14 +178,35 @@ def _fetch(args, emit):
     return 0
 
 
+def _ordered_nodes(rows, nodes, names):
+    if max(rows) > len(nodes):
+        raise VpnError('invalid_row')
+    if len(names) != 1:
+        raise VpnError('single_target_required')
+    selected = [(i, nodes[i - 1]) for i in rows]
+    if any(node.kind in _QUIC for _, node in selected[:-1]):
+        raise VpnError('quic_last_required')
+    return selected
+
+
+def _check_lifetime(args):
+    if ((args.port is not None and not 1024 <= args.port <= 65535)
+            or (args.seconds is not None and not 1 <= args.seconds <= 86400)):
+        raise VpnError('invalid_ports_or_lifetime')
+
+
 def _subscription(args, emit, cancelled):
     """Review a pinned in-memory list, then re-fetch it under separate node consent."""
     from .node_port_resume import Continuation
 
+    serving = args.serve is not None
+    review = args.confirm is None or args.confirm.startswith('ng1.')
     if (args.output is not None or not re.fullmatch('[a-f0-9]{64}', args.fetch_sha256 or '')
-            or args.password_stdin or args.confirm_route
-            or any(x is not None for x in (args.port, args.seconds, args.route_ip, args.platform))):
+            or args.password_stdin and (review or not serving) or args.confirm_route
+            or any(x is not None for x in (args.route_ip, args.platform, args.tun))
+            or not serving and (args.port is not None or args.seconds is not None)):
         raise VpnError('invalid_subscription')
+    _check_lifetime(args)
     try:
         target = args.target
         names = vpn_nodes.hostnames(target)
@@ -187,14 +220,21 @@ def _subscription(args, emit, cancelled):
     policy = _policy(args.data, [], target, None, host)
     source = ['subscription-v1', str(pin[0]), pin[1], pin[2], str(path), stamp, host,
               args.fetch_sha256, target, policy]
+    if serving:
+        if len(names) != 1:
+            raise VpnError('single_target_required')
+        source.extend(['serve-v1', args.serve, args.port, args.seconds])
     series = Continuation(args, raw, source)
     scope = [series.scope, series.receipt]
-    review = args.confirm is None or args.confirm.startswith('ng1.')
     token = (_approval(args, raw, ['fetch', scope], 'ng1') if review
              else _approval(args, raw, ['check', scope]))
     series.bind(token)
     details = dict(core=pin[2], target=target, subscription_host=host, direct=True,
                    credentials=True, expires_at=series.issued + 300)
+    if serving:
+        order = args.serve if isinstance(args.serve, tuple) else (args.serve,)
+        details.update(serve_rows=list(order), host=_LOCAL, port=args.port or 0, seconds=args.seconds or 600,
+                       protocols=['http-connect', 'socks5'])
     if args.confirm is None:
         emit(ok=True, state='subscription_preview', requests=1, connections_to_nodes=0,
              confirm=token, **details)
@@ -216,14 +256,17 @@ def _subscription(args, emit, cancelled):
     current([])
     nodes = vpn_nodes.parse(_download(host, resource, args.fetch_sha256))
     series.load_nodes(nodes)
-    selected = list(enumerate(nodes, 1))
+    selected = _ordered_nodes(order, nodes, names) if serving else list(enumerate(nodes, 1))
     current(selected)
+    if serving and isinstance(args.serve, tuple):
+        details.update(selection='first_reachable',
+                       max_tcp_checks=sum(node.kind not in _QUIC for _, node in selected))
     pending = selected[len(series.previous):]
     if review:
         # Keep the first preview's clock. A GET approval must never start a node.
         _, issued, nonce, _ = token.split('.')
         confirm = _token(raw, ['check', scope], int(issued), nonce)
-        emit(ok=True, state='preview', requests=len(pending) * len(names), direct_gets=1,
+        emit(ok=True, state='preview', requests=1 if serving else len(pending) * len(names), direct_gets=1,
              completed=series.previous, rows=[dict(row=i, protocol=n.kind) for i, n in pending],
              confirm=confirm, **details)
         return None
@@ -241,9 +284,7 @@ def _review(args):
     android = getattr(args, 'android_pool', None)
     if args.serve is None and client_row is None and (args.port is not None or args.seconds is not None or args.password_stdin):
         raise VpnError('serve_required')
-    if ((args.port is not None and not 1024 <= args.port <= 65535)
-            or (args.seconds is not None and not 1 <= args.seconds <= 86400)):
-        raise VpnError('invalid_ports_or_lifetime')
+    _check_lifetime(args)
     path = corporate_bundle.local_path(args.conf)
     raw, stamp = _private(path)
     nodes = vpn_nodes.parse(raw)
@@ -261,14 +302,16 @@ def _review(args):
     row = args.tun if args.tun is not None else args.serve
     if client_row is not None:
         row = client_row
-    if row is not None and not 1 <= row <= len(nodes):
-        raise VpnError('invalid_row')
-    core = vpn_distribution.resolve_pinned(Path(args.data))
-    binary, digest, version = core
     if android is not None:
         selected = android_pool.select(android, nodes)
+    elif isinstance(row, tuple):
+        selected = _ordered_nodes(row, nodes, names)
     else:
+        if row is not None and not 1 <= row <= len(nodes):
+            raise VpnError('invalid_row')
         selected = list(enumerate(nodes, 1)) if row is None else [(row, nodes[row - 1])]
+    core = vpn_distribution.resolve_pinned(Path(args.data))
+    binary, digest, version = core
     policy = _policy(args.data, selected, target, args.route_ip)
     export = _destination(args) if client_row is not None or android is not None and args.output else None
     if args.tun is not None:
@@ -314,17 +357,47 @@ def _review(args):
 
 
 @contextmanager
-def _listener(runtime, core, node, target, number, password, address):
+def _reserve(number):
     with socket.socket() as reservation:
         try:
             reservation.bind((_LOCAL, number or 0))
         except OSError:
             raise VpnError('port_unavailable') from None
+        yield reservation
+
+
+@contextmanager
+def _listener(runtime, core, node, target, number, password, address):
+    with _reserve(number) as reservation:
         port = reservation.getsockname()[1]
         config = vpn_nodes.render(node, target, port, password, address=address)
     options = dict(password=password) if sys.platform == 'win32' else {}
     with runtime.start(core, port, config, **options) as member:
         yield member, port
+
+
+def _first_reachable(selected, rows, current):
+    """Choose before CONNECT. An ambiguous failure inside a tunnel must never trigger another attempt."""
+    for index, node in selected:
+        current()
+        if node.kind in _QUIC:
+            # Only the last candidate may use QUIC. The TLS probe decides its fate.
+            return [(index, node)]
+        with socket.socket() as sock:
+            sock.settimeout(3)
+            try:
+                # Empty TCP handshake to an approved literal IPv4 only. No credentials or target bytes.
+                sock.connect((node.server, node.port))
+            except (ConnectionRefusedError, TimeoutError):
+                pass
+            except OSError as exc:
+                if exc.errno not in (errno.EHOSTUNREACH, errno.ENETUNREACH):
+                    raise
+            else:
+                return [(index, node)]
+        rows.append(dict(row=index, protocol=node.kind, result='node_unavailable'))
+    current()
+    return []
 
 
 def _probe(target, port, password, tls_context, address=None):
@@ -403,14 +476,18 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     exporting_port = getattr(args, 'export_port', None) is not None
     android = getattr(args, 'android_pool', None)
     seconds = (args.seconds or 600) if args.serve else 0
+    ordered = isinstance(args.serve, tuple)
+    port_info = dict(selection='first_reachable', protocols=['http-connect', 'socks5']) if ordered else {}
     names = vpn_nodes.hostnames(args.target)
     addresses = vpn_nodes.route_addresses(args.route_ip, names) if args.route_ip else (None,) * len(names)
     if args.confirm is None:
         if args.password_stdin:
             raise VpnError('review_required')
-        emit(ok=True, state='preview', core=pin[2], target=args.target, requests=len(selected) * len(names),
+        emit(ok=True, state='preview', core=pin[2], target=args.target, requests=1 if ordered else len(selected) * len(names),
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
-             port=args.port or 0, seconds=seconds, confirm=token,
+             port=args.port or 0, seconds=seconds, confirm=token, **port_info,
+             **(dict(host=_LOCAL, max_tcp_checks=sum(n.kind not in _QUIC for _, n in selected))
+                if ordered else {}),
              **(dict(completed=series.previous, expires_at=series.issued + 300) if series else {}),
              **(dict(client='android', filename=android_pool.FILENAME, contains_credentials=True,
                      destination_rules_included=False, system_routes_changed=False) if android is not None else {}),
@@ -432,11 +509,16 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     if subscription is None:
         still_running = launcher_alive()
 
-    def current():
+    def current(*, listening=False):
         if cancelled() or not still_running():
             raise VpnError('interrupted')
         if series:
-            series.check()
+            # The five-minute approval window bounds opening the port. The
+            # approved port lifetime and network binding govern it once open.
+            if listening:
+                series.check_network()
+            else:
+                series.check()
         if (_private(path)[1] != stamp
                 or _policy(args.data, selected, args.target, args.route_ip, subscription) != policy):
             raise VpnError('profile_changed')
@@ -445,20 +527,22 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
         wall = time.time() + seconds
         end = time.monotonic() + seconds
         emit(ok=True, state='listening', host=_LOCAL, ports=[port],
-             username='workbench', seconds=seconds, rows=rows)
+             username='workbench', seconds=seconds, rows=rows, **port_info,
+             **(dict(active_row=rows[-1]['row'], skipped=len(selected) - len(rows)) if ordered else {}))
         next_review = 0.
         while not cancelled() and time.monotonic() < end and time.time() < wall:
             if child.poll() is not None:
                 raise VpnError('core_stopped')
             if time.monotonic() >= next_review:
-                current()
+                current(listening=True)
                 next_review = time.monotonic() + 1
             time.sleep(.25)
 
     current()
-    preflight = bool(secret) and len(names) > 1
-    with runtime.verified_core(*pin) as core:
-        for index, node in selected:
+    preflight = bool(secret) and (len(names) > 1 or ordered)
+    with runtime.verified_core(*pin) as core, (_reserve(args.port) if ordered else nullcontext()) as reserved:
+        attempts = _first_reachable(selected, rows, current) if ordered else selected
+        for index, node in attempts:
             current()
             password = secret if secret and not preflight else secrets.token_urlsafe(32)
             listen_port = args.port if args.serve and not preflight else None
@@ -496,14 +580,18 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                 if secret and measurement['result'] == 'passed' and not preflight:
                     hold(child, port)
             if preflight and measurement['result'] == 'passed':
-                # The owner's known secret must not work while the remaining
-                # services are still being checked. Bind a clean listener now.
+                # Keep the application password and port separate from the private probe.
                 current()
-                with _listener(runtime, core, node, args.target, args.port, secret, None) as (child, port):
+                number = args.port
+                if reserved is not None:
+                    number = reserved.getsockname()[1]
+                    reserved.close()
+                with _listener(runtime, core, node, args.target, number, secret, None) as (child, port):
                     current()
                     hold(child, port)
-    total = series.total if series else len(selected)
-    success = len(rows) == total and all(row['result'] == 'passed' for row in rows)
+    total = series.total if series and not args.serve else len(selected)
+    success = (rows[-1]['result'] == 'passed' if ordered else
+               len(rows) == total and all(row['result'] == 'passed' for row in rows))
     if android is not None and success:
         # Revalidate the exact source, order, platform and destination at
         # handoff. No untested row or earlier partial result can be exported.
@@ -556,6 +644,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        if args.serve is not None:
+            args.serve = _serve_rows(args.serve)
         continuing = args.resumable or args.resume is not None
         if args.android_pool is not None:
             if (not args.output or continuing or args.confirm_route or args.password_stdin
@@ -571,7 +661,7 @@ def main(argv=None):
                     or any(x is not None for x in (args.serve, args.seconds, args.tun, args.route_ip,
                                                    args.platform, args.fetch_sha256, args.subscription_host))):
                 raise VpnError('invalid_client_selection')
-        if args.subscription_host is not None and not continuing:
+        if args.subscription_host is not None and not continuing and args.serve is None:
             raise VpnError('full_check_required')
         if continuing and ((args.resumable and args.resume is not None) or args.serve is not None
                            or args.tun is not None

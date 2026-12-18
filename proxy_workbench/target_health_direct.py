@@ -15,6 +15,10 @@ def _limit(config):
     return min(cap, target, diagnostics.DEFAULT_CONTROL_LIMITS.max_bytes)
 
 
+def counter(config):
+    return dict(state='unknown', bytes=0, limit_bytes=_limit(config))
+
+
 def validate(config, probe, body):
     """Recheck the bounded counter even when the checkpoint binding matches."""
     if type(body) is not dict or body.keys() != {'state', 'bytes', 'limit_bytes'}:
@@ -69,7 +73,7 @@ def measure(directory, job, item, approved_url):
             scope, config, binding, until = history.desktop_target(conn, job, item, time.time())
         if approved_url != config['targets'][0]['url']:
             raise local_failures.LocalFailureError('control_target')
-        body = dict(state='unknown', bytes=0, limit_bytes=_limit(config))
+        body = counter(config)
         started = time.time()
         clock = time.monotonic()
 

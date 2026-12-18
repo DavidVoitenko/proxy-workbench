@@ -649,6 +649,8 @@ class _HomePlan:
     def __init__(self, path):
         self.verify_on_poll = False
         self.stable_polls = None
+        self.resume_count = None
+        self.last_clock = None
         self.source = _WatchFile(path, resume=True)
         _require(self.source.previous is not None, 'invalid_snapshot')
         self.doc = _home_snapshot(self.source.previous)
@@ -673,11 +675,27 @@ class _HomePlan:
         self.retry_at = 0
         self.pending = None
         self.addition = None
+        self.polls = None
         if self.state.previous is not None:
             data = _json(self.state.previous, 'invalid_home_state')
             checksum = data.pop('checksum', None)
             _require(checksum == _digest(_encode(data)), 'invalid_home_state')
-            if data.get('schema') == 'webshare-home-pending/1':
+            if data.get('schema') == 'webshare-home-polls/1':
+                polls = data.pop('polls', None)
+                _require(type(polls) is dict and set(polls) == {
+                    'target', 'listing', 'matches', 'required', 'interval', 'verify', 'retries', 'wall', 'mono'}
+                    and _number(polls['required']) and 3 <= polls['required'] <= 10
+                    and _number(polls['matches']) and polls['matches'] < polls['required']
+                    and _number(polls['interval']) and 60 <= polls['interval'] <= 86400
+                    and type(polls['verify']) is bool and type(polls['retries']) is int
+                    and 0 <= polls['retries'] <= (9 if polls['verify'] else 0)
+                    and _number(polls['wall']) and self.approved <= polls['wall'] / 1e6 < self.expires
+                    and _number(polls['mono'])
+                    and type(polls['listing']) is str and re.fullmatch('[a-f0-9]{64}', polls['listing'])
+                    and polls['target'] in [_digest(ip.encode()) for ip in self.doc['exclusive_ips']]
+                    and data.get('retry_at') == 0, 'invalid_home_state')
+                self.polls = polls
+            elif data.get('schema') == 'webshare-home-pending/1':
                 pending = data.pop('pending', None)
                 _require(type(pending) is dict and set(pending) == {'id', 'final'}
                          and _number(pending['id']) and type(pending['final']) is str
@@ -721,6 +739,13 @@ class _HomePlan:
         self.state.verify()
         _require(not os.path.lexists(self.revoked), 'revoked')
         now = time.time()
+        if self.resume_count is not None:
+            clock = now, time.monotonic()
+            if self.last_clock:
+                wall, mono = self.last_clock
+                _require(now >= wall and clock[1] >= mono
+                         and abs((now - wall) - (clock[1] - mono)) <= 2, 'clock_changed')
+            self.last_clock = clock
         _require(self.approved <= now < self.expires and time.monotonic() < self.deadline
                  and (self.state.previous is not None or now - self.approved <= _MAX_AGE),
                  'stale_snapshot')
@@ -745,6 +770,8 @@ class _HomePlan:
             data.update(schema='webshare-home-pending/1', pending=self.pending)
         elif self.addition:
             data.update(schema='webshare-home-adding/1', addition=self.addition)
+        elif self.polls and not self.retry_at:
+            data.update(schema='webshare-home-polls/1', polls=self.polls)
         self.state.publish(_encode(dict(data, checksum=_digest(_encode(data)))))
 
     def observe(self, api):
@@ -765,11 +792,61 @@ class _HomePlan:
                  'already_authorized')
         return plan, records, current
 
+    def poll_delay(self, args, saved):
+        """Only matching settings and two consistent clocks can bridge a restart."""
+        if not saved:
+            return 0
+        _require((saved['required'], saved['interval'], saved['verify'], saved['retries']) ==
+                 (args.stable_polls, args.interval, self.verify_on_poll, args.retry_reads or 0),
+                 'poll_settings_changed')
+        wall = (round(time.time() * 1e6) - saved['wall']) / 1e6
+        mono = (round(time.monotonic() * 1e6) - saved['mono']) / 1e6
+        _require(wall >= 0, 'clock_changed')
+        if max(wall, mono) > 2 * args.interval or mono < 0 or abs(wall - mono) > 2:
+            return None
+        return max(0, args.interval - min(wall, mono))
+
+    def observe_polls(self, api, args, confirmed):
+        saved = self.polls
+        delay = self.poll_delay(args, saved)
+        if delay:
+            _require(time.time() + delay < self.expires, 'stale_snapshot')
+            print(f'Next matching check in {math.ceil(delay)}s.', file=sys.stderr)
+            time.sleep(delay)
+        self.check()
+        if saved:
+            # A failed/partial check, crash, or uncertain write must never leave
+            # the prior sequence available to skip that observation on restart.
+            self.polls = None
+            self.save()
+        reading = self.observe(api)
+        _, records, current = reading
+        wall, mono = self.last_clock
+        poll = dict(target=_digest(current.encode()), listing=_exact_list(records),
+                    interval=args.interval, required=args.stable_polls, verify=self.verify_on_poll,
+                    retries=args.retry_reads or 0, wall=round(wall * 1e6), mono=round(mono * 1e6))
+        previous = None
+        if saved and delay is not None:
+            gap = self.poll_delay(args, saved)
+            _require(gap is None or gap == 0, 'clock_changed')
+            if gap is not None:
+                _require(saved['listing'] == poll['listing'], 'state_changed')
+                if saved['target'] == poll['target']:
+                    previous = reading, saved['matches']
+                    if not confirmed:
+                        # A cancelled review does not spend or advance the saved count.
+                        self.polls = saved
+                        self.save()
+        self.resume_count = previous[1] if previous else 0
+        return reading, previous, poll
+
     def phrases(self, interval):
         ips = ' '.join(self.doc['exclusive_ips'])
         maintain = f"MAINTAIN {self.doc['plan_id']} {self.ids[-1]} {self.remaining} {self.doc['expires_at']} {interval}"
         if self.stable_polls:
             maintain += f' STABLE {self.stable_polls}'
+        if self.resume_count is not None:
+            maintain += f' RESUME {self.resume_count}'
         return f'IPS {ips}', maintain + (' VERIFY' if self.verify_on_poll else '')
 
     def confirm(self, args, owned, current):
@@ -785,6 +862,9 @@ class _HomePlan:
               f"Approved home addresses: {ips}", file=sys.stderr)
         if self.stable_polls:
             print('Switching between approved IPs resets the count and keeps monitoring.', file=sys.stderr)
+        if self.resume_count is not None:
+            print(f'Keep progress between runs. Reusing {self.resume_count} previous matches. '
+                  'This check can complete the series and trigger a move after confirmation.', file=sys.stderr)
         if self.verify_on_poll:
             print('After a lost removal reply, verify next poll using GET only. '
                   'Continue only on an exact match.', file=sys.stderr)
@@ -800,6 +880,7 @@ class _HomePlan:
     def enroll(self, records):
         self.check()
         self.unclaimed()
+        self.polls = None
         self.records, self.retry_at = _identities(records), 0
         self.save()
 
@@ -1004,10 +1085,14 @@ def _maintain(args, progress):
         return
     home.verify_on_poll = bool(args.verify_on_poll)
     home.stable_polls = args.stable_polls
+    if args.resume_polls:
+        home.resume_count = 0
     home.load(reconcile=args.reconcile_ip, inspect_pending=home.verify_on_poll, recover_add=args.recover_add_ip)
     if home.retry_at > time.time():
         progress['wait_seconds'] = math.ceil(home.retry_at - time.time())
         raise _Refused('rate_limited')
+    if args.resume_polls:
+        home.poll_delay(args, home.polls)
     key = _key()
     with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
         api = _Webshare(wire, key, home.doc)
@@ -1029,17 +1114,26 @@ def _maintain(args, progress):
                     checks += attempts - 1  # The first attempt is the current poll.
                     print(f"Move verified. Moves left: {home.remaining}.", file=sys.stderr)
                 else:
-                    reading = home.observe(api)
+                    if args.resume_polls:
+                        reading, previous, poll = home.observe_polls(api, args, confirmed)
+                    else:
+                        reading = home.observe(api)
                     _, records, current = reading
                     if not confirmed:
                         home.confirm(args, records[home.ids[-1]], current)
                         if not args.apply:
                             progress['state'] = 'preview'
                             return
+                        if args.resume_polls:
+                            _require(time.monotonic() < api.deadline, 'review_expired')
                         home.enroll(records)
                         confirmed = True
                         progress.update(state='monitoring', remaining=home.remaining)
                     previous = home.advance(api, reading, previous, progress)
+                    if args.resume_polls and previous:
+                        home.check()
+                        home.polls = dict(poll, matches=previous[1])
+                        home.save()
                 checks += 1
                 if not home.remaining or checks == args.checks:
                     _require(not home.pending, 'unavailable')
@@ -1079,6 +1173,8 @@ def _parser():
                         help='preview or, with --apply, follow an expiring webshare-home/1 plan')
     parser.add_argument('--stable-polls', action='append', type=int, metavar='N',
                         help='with --maintain-ip, require 3–10 matching polls and reset on approved IP switches')
+    parser.add_argument('--resume-polls', action='count', default=0,
+                        help='with --maintain-ip --apply --stable-polls, save and resume matching checks')
     parser.add_argument('--verify-on-poll', action='count', default=0,
                         help='with --maintain-ip --apply, verify saved removals by GET on restart or next poll')
     parser.add_argument('--reconcile-ip', action='count', default=0,
@@ -1114,6 +1210,8 @@ def main(argv=None):
                 setattr(args, name, values[0])
         if args.stable_polls is not None:
             _require(args.maintain_ip and 3 <= args.stable_polls <= 10, 'invalid_arguments')
+        if args.resume_polls:
+            _require(args.resume_polls == 1 and args.apply and args.stable_polls, 'invalid_arguments')
         if args.retry_reads is not None:
             _require((args.reconcile_ip or args.verify_on_poll) and 1 <= args.retry_reads <= 9,
                      'invalid_arguments')

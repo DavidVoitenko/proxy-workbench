@@ -24,16 +24,22 @@
   Object.assign(target, {maxLength:2031, placeholder:'status.example.test'});
   Object.assign(seconds, {type:'number', min:'1', max:'86400', value:'600'});
   for (let row = 0; row <= 8; row++) mode.add(new Option('', String(row)));
-  const fields = [path, target, mode, seconds];
+  const orderRows = el('input');
+  Object.assign(orderRows, {placeholder:'2,1', maxLength:64});
+  const orderMode = new Option('', 'ordered');
+  mode.add(orderMode);
+  const fields = [path, target, mode, orderRows, seconds];
   const targetsHint = el('p', 'hint');
   const multiple = () => target.value.includes(',');
   const captions = fields.map(() => el('span', 'hint'));
   let tun = null, android = null;
+  const ordered = () => !tun && !android && mode.value === 'ordered';
   const androidRows = el('input');
   Object.assign(androidRows, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
   androidRows.addEventListener('input', reset);
   const selection = () => android ? {path:path.value, target:target.value, batch:android.batch, rows:androidRows.value} : tun ? {path:path.value, target:target.value, ...tun,
-    route_ip:address.value, platform:platform.value} : ({path:path.value, target:target.value, serve:Number(mode.value), seconds:Number(seconds.value)});
+    route_ip:address.value, platform:platform.value} : {path:path.value, target:target.value,
+    serve:ordered() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
   const form = el('div', 'button-row', ...fields.map((field, i) => {
     field.autocomplete = 'off';
     field.spellcheck = false;
@@ -85,7 +91,9 @@
   const approved = () => consent.checked && (!(tun || android) || (routeConsent.checked && keyConsent.checked));
   const run = button(() => request(android ? 'android_download' : tun ? 'tun_download' : 'apply'), true);
   const cancel = button(reset);
-  const approval = el('div', '', summary, el('label', 'check-label', consent, agreement), extra, el('div', 'button-row', run, cancel));
+  const orderSummary = el('p');
+  const approval = el('div', '', summary, orderSummary, el('label', 'check-label', consent, agreement),
+    extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
   panel.append(title, intro, targetsHint, form, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
     approval, status, output);
@@ -93,6 +101,8 @@
   else page.append(panel);
   let current = {}, busy = false, token = '', chosen = '', claim = '', secret = '', visible = false, poll, expired;
   function verdict(row) {
+    if (row.result === 'node_unavailable') return text('orderDown');
+    if (row.result === 'skipped') return text('orderSkipped');
     const status = item => item.http_status ? 'HTTP ' + item.http_status : text('uncertain');
     if (!row.checks) return status(row);
     return row.checks.map((item, n) => text('service', {index:n + 1}) + ' · ' + status(item)).join(' / ');
@@ -132,6 +142,8 @@
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
     if (current.state === 'error') {
+      if (ordered() && ['invalid_row', 'single_target_required', 'quic_last_required'].includes(current.code))
+        return text('orderHint');
       if (['invalid_android_selection', 'incompatible_android_pool'].includes(current.code))
         return text('androidInvalid');
       if (['invalid_destination','route_conflict'].includes(current.code)) return text(multiple() ? 'groupInvalid' : 'tunInvalid');
@@ -142,7 +154,8 @@
       return text('invalid');
     }
     if (current.state === 'listening')
-      return text('ready', {port:current.port, time:new Date(current.expires * 1000).toLocaleTimeString(lang)}) +
+      return (current.active_row ? text('orderActive', {row:current.active_row}) + ' · ' : '') +
+        text('ready', {port:current.port, time:new Date(current.expires * 1000).toLocaleTimeString(lang)}) +
         (secret ? '' : ' ' + shared('lost'));
     if (current.state === 'checking') return text('checking', {
       done:current.rows?.length || 0, total:current.total
@@ -153,6 +166,7 @@
       return text('interrupted', {done:latest.rows.length, total:latest.total});
     if (current.state === 'closed') return text('closed');
     if (current.rows?.some(row => row.result === 'target_refused')) return text('refused');
+    if (current.state === 'checked' && current.selection === 'first_reachable') return text('orderFailed');
     return '';
   }
   function tunButton(row) {
@@ -220,12 +234,16 @@
   function render() {
     title.textContent = text('title');
     intro.textContent = text('intro');
-    targetsHint.textContent = text('targetsHint');
-    for (const [i, name] of [shared('path'), text('target'), shared('mode'), shared('seconds')].entries())
+    intro.hidden = ordered() || !!current.active_row;
+    targetsHint.textContent = text(ordered() || current.active_row ? 'orderHint' : 'targetsHint');
+    for (const [i, name] of [shared('path'), text('target'), shared('mode'), text('orderRows'), shared('seconds')].entries())
       captions[i].textContent = name;
     for (let row = 0; row <= 8; row++)
       mode.options[row].textContent = row ? text('serve', {row}) : text('action');
+    orderMode.textContent = text('ordered');
     for (const field of fields) field.disabled = busy || running();
+    orderRows.parentElement.hidden = !ordered();
+    if (!ordered()) orderRows.disabled = true;
     const exporting = !!(tun || android);
     androidOpen.hidden = exporting || !!token || running() || !latest || latest.stale ||
       !latest.rows.some(r => r.result === 'passed' && r.protocol === 'trojan');
@@ -270,6 +288,10 @@
     stop.hidden = !running();
     stop.disabled = current.state === 'stopping' || busy;
     approval.hidden = !token;
+    orderSummary.hidden = !token || current.selection !== 'first_reachable';
+    orderSummary.textContent = orderSummary.hidden ? '' : text('orderReview', {
+      order:current.rows.map(r => r.row).join(' → '), count:current.max_tcp_checks, seconds:current.seconds
+    });
     agreement.textContent = text(multiple() ? 'groupConfirm' : 'confirm');
     run.textContent = android ? text('androidDownload') : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
     cancel.textContent = t('common.cancel');
@@ -282,7 +304,9 @@
     status.textContent = message();
     renderResultsRows();
     output.replaceChildren();
-    const rows = token || running() ? current.rows : latest?.rows;
+    const rows = current.untried
+      ? current.rows.concat(current.untried.map(r => ({...r, result:'skipped'})))
+      : token || running() ? current.rows : latest?.rows;
     if (!rows?.length) return;
     const table = el('table', 'imp-table'), body = el('tbody');
     table.append(el('thead', '', el('tr','', ...[uiLabel('family.rows'), t('filter.protocol'),
@@ -360,13 +384,18 @@
           name + ':443' + (routes ? ' → ' + routes[n] : ''));
         summary.textContent = [selected.path, ...services, 'Mihomo ' + result.core].join(' · ');
         if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
-        if (result.requests) summary.textContent += ' · ' + text('requests', {count:result.requests});
+        if (result.requests && !result.selection) summary.textContent += ' · ' + text('requests', {count:result.requests});
         expired = setTimeout(reset, 60000);
       } else {
         summary.textContent = '';
         if (result.session !== current.session || result.state !== 'listening') {
           visible = false;
           secret = '';
+        }
+        if (result.active_row) {
+          mode.value = 'ordered';
+          orderRows.value = result.rows.concat(result.untried).map(r => r.row).join(',');
+          seconds.value = String(result.seconds);
         }
         if (result.claim) claim = result.claim;
         if (result.password) {
@@ -395,7 +424,7 @@
     clearTimeout(expired);
     token = chosen = claim = secret = '';
     tun = android = null;
-    androidRows.value = address.value = '';
+    androidRows.value = orderRows.value = address.value = '';
     visible = false;
     latest = null;
     include.checked = false;

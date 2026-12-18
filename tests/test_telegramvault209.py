@@ -77,7 +77,8 @@ class TelegramVault(unittest.TestCase):
             with patch('sys.stdin', io.StringIO(stdin + '\n')), redirect_stdout(stdout), redirect_stderr(stderr):
                 code = __main__.main(argv)
             out, err = stdout.getvalue(), stderr.getvalue()
-        for marker in ('PRIVATE', 'owned.invalid', 'db8', 'acc_', 'tg://', 'socks5://', PHRASE):
+        # A preview token is random hex and can contain the three letters db8.
+        for marker in ('PRIVATE', 'owned.invalid', '2001:db8', '2001%3Adb8', 'acc_', 'tg://', 'socks5://', PHRASE):
             self.assertNotIn(marker, out + err)
         self.assertEqual(code, 2 if error else 0, err)
         if error:

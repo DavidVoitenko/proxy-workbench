@@ -1,6 +1,7 @@
 """Folder-local, bounded state for explicit dual-signal exit pauses."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import os
@@ -17,7 +18,10 @@ _HOUR = 3600
 _LIMIT = 1024
 # One salt per active set. Each record contains only an address fingerprint
 # and the wall and system-wide monotonic clocks at the last explicit finding.
-_HEADER = struct.Struct('!4s16s')
+_LEGACY = struct.Struct('!4s16s')
+_HEADER = struct.Struct('!4s16sQ')
+_COPIES = ('active', 'backup')
+_UNSAFE = object()
 _ENTRY = struct.Struct('!32sdd')
 _MAX_BYTES = 32 + _HEADER.size + _LIMIT * _ENTRY.size
 
@@ -36,6 +40,13 @@ class Snapshot:
 
     def __contains__(self, ip):
         return bool(self) and ip and ip.isascii() and _digest(self.salt, ip) in self.fingerprints
+
+
+@dataclass(frozen=True, repr=False)
+class _State:
+    generation: int
+    salt: bytes
+    records: dict
 
 
 def _regular(info):
@@ -70,33 +81,79 @@ def _folder(data, create):
 
 
 def _read(path, scope, stamp):
-    if stamp is None:
-        return b'', {}
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
     with os.fdopen(os.open(path, flags), 'rb') as stream:
         info = os.fstat(stream.fileno())
         _regular(info)
-        if (info.st_dev, info.st_ino) != stamp[:2] or not 32 + _HEADER.size <= info.st_size <= _MAX_BYTES:
+        if (info.st_dev, info.st_ino) != stamp[:2] or not 32 + _LEGACY.size <= info.st_size <= _MAX_BYTES:
             raise ValueError
         raw = stream.read(info.st_size + 1)
         if len(raw) != info.st_size or _stamp(path) != stamp:
             raise ValueError
     body = raw[32:]
-    if hashlib.sha256(scope + body).digest() != raw[:32] or (len(body) - _HEADER.size) % _ENTRY.size:
+    if hashlib.sha256(scope + body).digest() != raw[:32]:
         raise ValueError
-    magic, salt = _HEADER.unpack_from(body)
-    if magic != b'PWB1':
+    if body.startswith(b'PWB1'):
+        _, salt = _LEGACY.unpack_from(body)
+        generation = 0
+        entries = body[_LEGACY.size:]
+    elif body.startswith(b'PWB2') and len(body) >= _HEADER.size:
+        _, salt, generation = _HEADER.unpack_from(body)
+        if not generation:
+            raise ValueError
+        entries = body[_HEADER.size:]
+    else:
+        raise ValueError
+    if not entries or len(entries) % _ENTRY.size:
         raise ValueError
     records = {}
-    for digest, wall, tick in _ENTRY.iter_unpack(body[_HEADER.size:]):
+    for digest, wall, tick in _ENTRY.iter_unpack(entries):
         if digest in records or not 0 < wall < 253402300800 or not 0 <= tick < 253402300800:
             raise ValueError
         records[digest] = wall, tick
-    return salt, records
+    return _State(generation, salt, records)
 
 
-def _publish(path, scope, stamp, salt, records):
-    body = _HEADER.pack(b'PWB1', salt) + b''.join(_ENTRY.pack(key, *pair) for key, pair in records.items())
+def _stamps(folder):
+    stamps = {}
+    for name in _COPIES:
+        try:
+            stamps[name] = _stamp(folder / name)
+        except (OSError, ValueError):
+            # A link or inaccessible file cannot be opened or replaced.
+            stamps[name] = _UNSAFE
+    return stamps
+
+
+def _load(folder, scope, stamps):
+    """Choose a complete generation before filtering by either clock."""
+    copies = {}
+    for name, stamp in stamps.items():
+        if stamp is None or stamp is _UNSAFE:
+            continue
+        try:
+            copies[name] = _read(folder / name, scope, stamp)
+        except ValueError:
+            continue
+        except OSError:
+            stamps[name] = _UNSAFE
+    if not copies:
+        if any(stamps.values()):
+            raise ValueError
+        return _State(0, b'', {}), None
+    newest = max(copies.values(), key=lambda state: state.generation)
+    for name in _COPIES:
+        if copies.get(name) != newest:
+            if name in copies and copies[name].generation == newest.generation:
+                raise ValueError
+            return newest, name
+    return newest, None
+
+
+def _publish(path, scope, stamp, state):
+    header = (_HEADER.pack(b'PWB2', state.salt, state.generation) if state.generation
+              else _LEGACY.pack(b'PWB1', state.salt))
+    body = header + b''.join(_ENTRY.pack(key, *pair) for key, pair in state.records.items())
     fd, stage = tempfile.mkstemp(dir=path.parent, prefix='.stage-')
     try:
         with os.fdopen(fd, 'wb') as stream:
@@ -109,6 +166,8 @@ def _publish(path, scope, stamp, salt, records):
             raise ValueError
         os.replace(stage, path)
         file_vault._sync_directory(path.parent)
+        if not os.path.samestat(path.lstat(), written):
+            raise ValueError
     finally:
         if os.path.lexists(stage):
             os.unlink(stage)
@@ -122,9 +181,8 @@ def _remaining(pair, wall, now):
     return _HOUR - max(wall - started, elapsed)
 
 
-def _pause(data, ip, clock):
-    folder, scope = _folder(data, True)
-    path = folder / 'active'
+@contextmanager
+def _writer(folder, scope):
     lock = folder / 'writer.lock'
     # Serialize read/merge/replace across independent Desktop processes.
     try:
@@ -136,17 +194,22 @@ def _pause(data, ip, clock):
         _regular(info)
         if not os.path.samestat(info, lock.lstat()):
             raise ValueError
-        stamp = _stamp(path)
-        salt, records = _read(path, scope, stamp)
-        wall, now = time.time(), clock()
-        records = {key: pair for key, pair in records.items() if _remaining(pair, wall, now) > 0}
-        if not records:
-            salt = secrets.token_bytes(16)
-        records[_digest(salt, ip)] = wall, now
-        if len(records) > _LIMIT:
+        if _folder(folder.parent, False)[1] != scope:
             raise ValueError
-        _publish(path, scope, stamp, salt, records)
-        return salt, records, now, wall
+        yield
+
+
+def _save(folder, scope, stamps, state, targets):
+    if _UNSAFE in stamps.values():
+        raise ValueError
+    for name in targets:
+        _publish(folder / name, scope, stamps[name], state)
+        # Never replace the last good copy until its successor is readable.
+        stamps[name] = _stamp(folder / name)
+        if stamps[name] is None or _read(folder / name, scope, stamps[name]) != state:
+            raise ValueError
+    if _stamps(folder) != stamps or _folder(folder.parent, False)[1] != scope:
+        raise ValueError
 
 
 class Cache:
@@ -155,6 +218,7 @@ class Cache:
     def __init__(self, data):
         self.data = data
         self.stamp = None
+        self.generation = 0
         self.until = {}
         self.blocked = Snapshot()
 
@@ -176,20 +240,51 @@ class Cache:
             self.blocked = snapshot
 
     def pause(self, ip, clock):
-        self._install(*_pause(self.data, ip, clock))
-        self.stamp = None
+        folder, scope = _folder(self.data, True)
+        with _writer(folder, scope):
+            stamps = _stamps(folder)
+            previous, repair = _load(folder, scope, stamps)
+            wall, now = time.time(), clock()
+            records = {key: pair for key, pair in previous.records.items() if _remaining(pair, wall, now) > 0}
+            salt = previous.salt if records else secrets.token_bytes(16)
+            if (any(deadline > now for deadline in self.until.values())
+                    and (previous.generation < self.generation or salt != self.blocked.salt)):
+                raise ValueError
+            records[_digest(salt, ip)] = wall, now
+            if len(records) > _LIMIT or previous.generation == 2**64 - 1:
+                raise ValueError
+            state = _State(previous.generation + 1, salt, records)
+            # Update a stale or damaged copy first. Normally publish active last.
+            targets = _COPIES if repair == 'active' else reversed(_COPIES)
+            _save(folder, scope, stamps, state, targets)
+            self._install(salt, records, now, wall)
+            self.generation = state.generation
+            self.stamp = scope, stamps
 
     def refresh(self, clock):
         try:
             # No prior lookup costs one metadata check in the refresh worker.
             (self.data / '.exit-pauses').lstat()
             folder, scope = _folder(self.data, False)
-            path = folder / 'active'
-            stamp = _stamp(path)
-            if stamp is not None and stamp != self.stamp:
-                salt, records = _read(path, scope, stamp)
-                self._install(salt, records, clock(), time.time())
-                self.stamp = stamp
+            # Retry once if a publisher wins the race to the repair lock.
+            for _ in range(2):
+                stamps = _stamps(folder)
+                if (scope, stamps) == self.stamp:
+                    break
+                state, repair = _load(folder, scope, stamps)
+                now = clock()
+                if state.generation < self.generation and any(end > now for end in self.until.values()):
+                    raise ValueError
+                self._install(state.salt, state.records, now, time.time())
+                self.generation = state.generation
+                if repair and self.blocked and _UNSAFE not in stamps.values():
+                    # A concurrent writer may have published since our read.
+                    # Keep the verified pause even if repair cannot complete.
+                    with _writer(folder, scope):
+                        if _stamps(folder) != stamps:
+                            continue
+                        _save(folder, scope, stamps, state, (repair,))
+                self.stamp = scope, stamps
                 return
         except (OSError, ValueError):
             # An interrupted read cannot revoke a known pause.

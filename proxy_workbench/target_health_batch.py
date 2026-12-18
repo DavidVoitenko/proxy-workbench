@@ -101,6 +101,23 @@ def _signals(row, reports, pair, targets):
     return observed, paired
 
 
+def selected_read(row, reports, pair, targets):
+    """Compare only this job's first target. A history window can contain other jobs."""
+    result = dict(direct_body=pair['direct_body'], direct_status=pair['control']['probes'][-1].get('status'))
+    try:
+        signals, paired = _signals(row, reports, pair, targets)
+        if (signals[0] != 'repeated_interruption' or paired != 'http_200'
+                or target_health_diagnosis.row_conflict(row, targets)):
+            return result
+        transfer = reports[0]['transfer']
+        count = transfer.get('received_bytes')
+        bounds = dict(min_bytes=transfer.get('min_bytes', count), max_bytes=transfer.get('max_bytes', count))
+        result.update(**bounds, direct_comparison=target_health_diagnosis._direct_comparison([pair], bounds))
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        pass  # An inconsistent proxy summary cannot establish a comparison.
+    return result
+
+
 class _Families:
     """Compare numeric proxy hosts only. Never infer the service's address family."""
     def __init__(self):
@@ -350,7 +367,12 @@ class _Window:
             if target['target'] == 0 and len(self.pairs) == 1:
                 direct = next(iter(self.pairs))
                 if direct.startswith('http_'):
-                    target['interruption']['direct_status'] = int(direct[5:])
+                    read = target['interruption']
+                    read['direct_status'] = int(direct[5:])
+                    if self.control and 'direct_body' in self.control:
+                        read['direct_body'] = self.control['direct_body']
+                        if not self.blocker and direct == 'http_200':
+                            read['direct_comparison'] = target_health_diagnosis._direct_comparison([self.control], reads)
         if all(c == {'connection': self.rows} for c in self.counts):
             reasons.discard('multiple_or_inconsistent_paths')
         elif self.failed_item and untimed:

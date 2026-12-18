@@ -283,7 +283,7 @@ class DeviceShare:
         if self._reach.status()['state'] == 'pending':
             return False
         self._close_checks()
-        if self._shared:
+        if self._shared or self._reach.awaiting_receipt():
             return False
         self._close_listener()
         return True
@@ -348,10 +348,16 @@ class DeviceShare:
                     if set(body) == {'ticket', 'confirm_variants'} and body['confirm_variants'] is True:
                         challenge = self._reach.begin(body['ticket'], peer=peer, variants=True)
                         return {'challenge': challenge, 'id': self._reach.status()['id']}
+                if path == '/check/received' and set(body) == {'challenge', 'proofs'}:
+                    self._reach.received(body['challenge'], peer=peer, proofs=body['proofs'])
+                    return {'received': True}
                 if path == '/check/finish':
-                    if set(body) != ({'challenge', 'proofs'} if self._checks else {'challenge'}):
+                    # Proof listeners may already be closed on a retry. The
+                    # ledger authenticates the original port list and peer.
+                    recover = set(body) == {'challenge', 'proofs', 'recover'} and body['recover'] is True
+                    if not recover and set(body) != ({'challenge', 'proofs'} if self._checks else {'challenge'}):
                         raise VpnError('denied')
-                    self._reach.finish(body['challenge'], peer=peer, proofs=body.get('proofs'))
+                    self._reach.finish(body['challenge'], peer=peer, proofs=body.get('proofs'), recover=recover)
                     return {'confirmed': True}
                 raise VpnError('denied')
             except VpnError:
@@ -668,10 +674,18 @@ def _handler(share):
                 if not getattr(self, '_reply_started', False):
                     self._send(404)
 
+        def do_PUT(self):
+            if self.server.proof_only or self.path != '/check/received':
+                return super().do_PUT()
+            self._json_request(('/check/received',))
+
         def do_POST(self):
             allowed = (('/check/proof',) if self.server.proof_only else
                        ('/claim', '/invite/received', '/invite/status', '/check/begin', '/check/finish',
                         *phone_control.ROUTES))
+            self._json_request(allowed)
+
+        def _json_request(self, allowed):
             if (not self._addressed() or self.path not in allowed
                     or self.headers.get_all('Origin') != [share.settings.origin]
                     or self.headers.get_all('Content-Type') != ['application/json']

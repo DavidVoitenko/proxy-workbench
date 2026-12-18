@@ -1,4 +1,4 @@
-"""Export your Fresh or encrypted personal SOCKS5 results as a private offline Telegram setup page."""
+"""Export your own SOCKS5 or MTProto addresses as a private offline Telegram setup page."""
 from __future__ import annotations
 
 import argparse
@@ -10,8 +10,10 @@ import hashlib
 from html import escape
 from importlib.resources import files
 import json
+import os
 import re
 import sqlite3
+import stat
 import sys
 import time
 from urllib.parse import quote, urlencode
@@ -151,17 +153,27 @@ def _section(item, number):
     fields = dict(server=endpoint.host, port=endpoint.port)
     if item.credentials is not None:
         fields['user'], fields['pass'] = item.credentials
-    link = 'tg://socks?' + urlencode(fields, quote_via=quote)
+    link = _link('socks', fields)
+    latency = f'{item.latency} ms' if item.latency is not None else 'unavailable'
+    details = f"""<p>Recorded latency {latency}<br>
+Checked {_utc(item.checked)}<br>
+Measurement expires {_utc(item.deadline)}</p>"""
+    return _link_section(number, endpoint.authority, link, details)
+
+
+def _link(scheme, fields):
+    link = f'tg://{scheme}?' + urlencode(fields, quote_via=quote)
     # Workbench makeQR uses byte mode, level M, up to version 10 (213 bytes).
     if len(link.encode('ascii')) > 213:
         raise ProfileError('qr_too_long')
+    return link
+
+
+def _link_section(number, authority, link, details=''):
     suffix = f'-{number}' if number > 1 else ''
-    latency = f'{item.latency} ms' if item.latency is not None else 'unavailable'
     return f"""<section>
-<h2>{number}. <code>{escape(endpoint.authority)}</code></h2>
-<p>Recorded latency {latency}<br>
-Checked {_utc(item.checked)}<br>
-Measurement expires {_utc(item.deadline)}</p>
+<h2>{number}. <code>{escape(authority)}</code></h2>
+{details}
 <div id="qr{suffix}">Enable JavaScript to display the QR code.</div>
 <p><a id="telegram{suffix}" rel="noreferrer" href="{escape(link, quote=True)}">Open in Telegram</a></p>
 </section>
@@ -170,18 +182,23 @@ Measurement expires {_utc(item.deadline)}</p>
 
 def _page(results):
     sections = ''.join(_section(item, i) for i, item in enumerate(results, 1))
-    script, digest = qr_script('telegram-batch' if len(results) > 1 else 'telegram')
-    warning = ('<p><strong>Links and QR codes contain plaintext usernames and passwords.</strong> '
-               'Only use a trusted scanner on your own device.</p>' if results[0].credentials else '')
+    warning = 'usernames and passwords' if results[0].credentials else ''
+    return _document('SOCKS5', sections, len(results), warning, 'Telegram connectivity or calls')
+
+
+def _document(protocol, sections, count, credentials, untested):
+    script, digest = qr_script('telegram-batch' if count > 1 else 'telegram')
+    warning = (f'<p><strong>Links and QR codes contain plaintext {credentials}.</strong> '
+               'Only use a trusted scanner on your own device.</p>' if credentials else '')
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'">
-<title>Telegram SOCKS5 · Proxy Workbench</title></head>
-<body><main><h1>Telegram SOCKS5</h1>
+<title>Telegram {protocol} · Proxy Workbench</title></head>
+<body><main><h1>Telegram {protocol}</h1>
 {warning}<p>Keep this file private. Scan one code or open its link on your device.</p>
-<p>Workbench did not test Telegram connectivity or calls. Links have no automatic expiry.
+<p>Workbench did not test {untested}. Links have no automatic expiry.
 Recheck the address before using an old link.</p>
 {sections}</main><script>{script}</script></body></html>
 """.encode('utf-8')
@@ -297,17 +314,21 @@ def _from_vault(desk, selected, target, parent):
     return dict(written=True, format='html', telegram_tested=False, count=len(results))
 
 
+def _check_selection(args, source, token_pattern):
+    if (len(source) != 1 or args.batch or len(args.output or ()) != int(bool(args.select))
+            or not args.select and (args.confirm or args.confirm_credentials)
+            or len(args.select) > MAX_BATCH or len(set(args.select)) != len(args.select)
+            or any(not re.fullmatch(token_pattern, token) for token in args.select)):
+        raise ProfileError('invalid_arguments')
+    if args.select and not (args.confirm and args.confirm_credentials):
+        raise ProfileError('confirmation_required')
+
+
 def _vault_command(args):
     from . import file_vault, group_plan, proxybroker_serve, proxytool, secrets, workspace_transfer
     from .maintenance import exclusive_lock
 
-    if (len(args.data) != 1 or args.batch or len(args.output or ()) != int(bool(args.select))
-            or not args.select and (args.confirm or args.confirm_credentials)
-            or len(args.select) > MAX_BATCH or len(set(args.select)) != len(args.select)
-            or any(not re.fullmatch('[a-f0-9]{32}', token) for token in args.select)):
-        raise ProfileError('invalid_arguments')
-    if args.select and not (args.confirm and args.confirm_credentials):
-        raise ProfileError('confirmation_required')
+    _check_selection(args, args.data, '[a-f0-9]{32}')
     if not file_vault.supported():
         raise ProfileError('vault_unsupported')
     try:
@@ -342,6 +363,110 @@ def _vault_command(args):
         raise ProfileError('unavailable') from None
 
 
+@dataclass(frozen=True)
+class _MTProto:
+    authority: str
+    link: str = field(repr=False)
+
+
+def _mtproto_rows(raw, stamp):
+    try:
+        entries = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        if type(entries) is not list or not 1 <= len(entries) <= MAX_BATCH:
+            raise ProfileError('invalid_batch_size')
+        # Bind each selection to this entire file, including unselected rows.
+        binding = hashlib.sha256(json.dumps(stamp).encode() + raw).digest()
+        rows, seen = {}, set()
+        for number, entry in enumerate(entries, 1):
+            if type(entry) is not dict or entry.keys() != {'server', 'port', 'secret'}:
+                raise ProfileError('invalid_mtproto')
+            server, port, secret = entry['server'], entry['port'], entry['secret']
+            host = route_policy._host(server)
+            if (str(host) != server or (type(host) is str and vpn_sensitive._name(host) != host)
+                    or type(port) is not int or not 1 <= port <= 65535
+                    or type(secret) is not str or not re.fullmatch('[0-9a-fA-F]{32}', secret)):
+                raise ProfileError('invalid_mtproto')
+            if (server, port) in seen:
+                raise ProfileError('duplicate_endpoint')
+            seen.add((server, port))
+            authority = f'[{server}]:{port}' if ':' in server else f'{server}:{port}'
+            link = _link('proxy', dict(server=server, port=port, secret=secret.lower()))
+            token = 'mt-' + hashlib.sha256(binding + bytes([number])).hexdigest()[:32]
+            rows[token] = _MTProto(authority, link)
+        return rows
+    except ProfileError:
+        raise
+    except (ValueError, TypeError, RecursionError, OverflowError):
+        raise ProfileError('invalid_mtproto') from None
+
+
+def _private_path(value):
+    from . import workspace_transfer
+    path = workspace_transfer._local_path(value)
+    parent = path.parent.lstat()
+    if (any(':' in part for part in path.parts[1:]) or not workspace_transfer._real_directory(parent)
+            or os.name != 'nt' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022)):
+        raise ProfileError('unsafe_path')
+    return path, parent
+
+
+def _mtproto_source(source):
+    from . import workspace_transfer
+    path, parent = _private_path(source)
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ProfileError('unsafe_path')
+    if os.name != 'nt' and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) not in (0o400, 0o600)):
+        raise ProfileError('source_not_private')
+    raw, opened = workspace_transfer._read_regular_file(path, 64 * 1024)
+    if workspace_transfer._stat_stamp(opened) != workspace_transfer._stat_stamp(info):
+        raise ProfileError('source_changed')
+    stamp = (str(path), parent.st_dev, parent.st_ino, workspace_transfer._stat_stamp(info))
+    return raw, stamp
+
+
+def _mtproto_command(args):
+    from . import workspace_transfer
+    if args.passphrase_stdin:
+        raise ProfileError('invalid_arguments')
+    _check_selection(args, args.mtproto, 'mt-[a-f0-9]{32}')
+    try:
+        source = args.mtproto[0]
+        snapshot = _mtproto_source(source)
+        rows = _mtproto_rows(*snapshot)
+        status = dict(protocol='mtproto', handshake_tested=False, telegram_tested=False)
+        if not args.select:
+            return dict(status, rows=[dict(file_row=i, token=token) for i, token in enumerate(rows, 1)])
+        if not set(args.select) <= rows.keys():
+            raise ProfileError('selection_changed')
+        target, parent = _private_path(args.output[0])
+        if target.suffix.lower() != '.html':
+            raise ProfileError('html_required')
+        if target.exists():
+            raise ProfileError('output_exists')
+        sections = ''.join(_link_section(i, rows[token].authority, rows[token].link)
+                           for i, token in enumerate(args.select, 1))
+        content = _document('MTProto', sections, len(args.select), 'MTProto secrets',
+                            'the MTProto handshake, the Telegram app or calls')
+
+        def recheck():
+            if _mtproto_source(source) != snapshot:
+                raise ProfileError('source_changed')
+            if not os.path.samestat(_private_path(target)[1], parent):
+                raise ProfileError('unsafe_path')
+
+        workspace_transfer._publish_file(target, content, parent, recheck)
+        return dict(status, written=True, format='html', count=len(args.select))
+    except ProfileError:
+        raise
+    except workspace_transfer.WorkspaceTransferError as exc:
+        raise ProfileError(exc.code) from None
+    except FileNotFoundError:
+        raise ProfileError('invalid_path') from None
+    except (OSError, TypeError, ValueError, NotImplementedError):
+        raise ProfileError('unavailable') from None
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise ProfileError('invalid_arguments')
@@ -353,11 +478,13 @@ def _parser() -> argparse.ArgumentParser:
     source.add_argument('--file', action='append', metavar='PATH', help='Fresh JSON file without credentials')
     source.add_argument('--data', action='append', metavar='DIR',
                         help='Preview eligible personal.pwv entries in a stopped Workbench folder')
+    source.add_argument('--mtproto', action='append', metavar='PATH',
+                        help='Preview your private MTProto JSON file offline (no handshake or app test)')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
-                        help=f'Export 1–{MAX_BATCH} preview tokens from --data by latency')
+                        help=f'Export 1–{MAX_BATCH} preview tokens from --data by latency or --mtproto in selection order')
     parser.add_argument('--passphrase-stdin', action='store_true', help='Read vault passphrase from a pipe')
     parser.add_argument('--confirm-credentials', action='store_true',
-                        help='Allow plaintext usernames and passwords in selected links and QR codes')
+                        help='Allow plaintext credentials or MTProto secrets in selected links and QR codes')
     parser.add_argument('--output', action='append', metavar='PATH', help='New private .html file')
     parser.add_argument('--batch', action='store_true',
                         help=f'Export up to {MAX_BATCH} distinct results in ascending latency order')
@@ -371,6 +498,8 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         if args.data:
             result = _vault_command(args)
+        elif args.mtproto:
+            result = _mtproto_command(args)
         else:
             if (len(args.file) != 1 or len(args.output or ()) != 1 or args.select
                     or args.passphrase_stdin or args.confirm_credentials):

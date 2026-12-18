@@ -30,6 +30,8 @@ proxy-workbench
 
 **Рабочая ветка.** Чтобы [повторить проверку релиза без сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline), выполните `proxy-workbench verify-release save` на доверенном компьютере с интернетом. Сохраните хеш доказательств и коммит отдельно. Для автономной проверки передайте их и полный комплект загрузок команде `proxy-workbench verify-release check`. Для обеих команд нужен `gh`.
 
+**Рабочая ветка.** Для одного файла из полного набора доказательств примените `verify-release check vVERSION --file FILE` с прежними доказательствами, хешем и коммитом. Положите рядом `SHA256SUMS`. Результат относится только к этим двум файлам.
+
 **Рабочая ветка.** Перед установкой TUN в Windows [сверьте комплект и состояние системы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
 **Рабочая ветка.** [Отдельный клиент для Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md) использует ваши серверы Trojan/TLS. Тестовая сборка предназначена для ARM64 с Android 10 и новее. Выпуска с подписью издателя нет. Работа VPN на телефоне пока требует проверки.
@@ -39,6 +41,8 @@ proxy-workbench
 **Рабочая ветка.** Для [подписанных файлов и ядра](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior) можно согласовать собственное зеркало HTTPS с публичным DNS-именем. Отдельно сверьте адрес и ключ издателя.
 
 **Рабочая ветка.** Для [загрузки подписанных данных и ядра через jsDelivr](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr) укажите репозиторий и полный хеш коммита в `--mirror jsdelivr:OWNER/REPO@COMMIT`. Ключ издателя и хеш каталога остаются обязательными.
+
+**Рабочая ветка.** Для [подписанных обновлений Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#use-a-pinned-github-tree-through-jsdelivr) также доступно зеркало `jsdelivr:OWNER/REPO@COMMIT`. Укажите полный хеш коммита. Перед загрузкой проверьте закреплённый каталог и версию.
 
 **Рабочая ветка.** Для [AppImage на FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux) в Linux нужен доверенный том с разрешением на запуск и закрытыми для других пользователей файлами и каталогами. Перед извлечением накопителя выполните `--quit` и дождитесь завершения приложения.
 
@@ -120,6 +124,8 @@ proxy-workbench
 
 **Рабочая ветка.** Для своей страницы [сравните длину прямого ответа](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#measure-a-direct-response-body-once) с обрывом на проверяемом пути. После согласия выполняется один прямой GET вне прокси. Сохраняются счётчики и состояние чтения.
 
+**Рабочая ветка.** В [Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-your-own-endpoint-once-in-desktop) откройте **Результаты → Ошибки локальных проверок → Проверить восстановление → Посмотреть условия измерения ответа**. Проверьте лимит в байтах и предупреждение о раскрытии прямого IP перед нажатием «Измерить напрямую один раз».
+
 **Рабочая ветка.** В [истории проверок сервиса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery) признак `path_interruption` отслеживает один выход даже после перестановки в очереди. Восстановление подтверждается, когда каждый путь получил больше байтов, чем при любом обрыве серии. Прямой HTTP 200 подтверждает только получение заголовков.
 
 **Рабочая ветка.** Если передача обрывается на одинаковом объёме данных, [сопоставьте обрывы с лимитом клиента и контрольными запросами](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#interpret-failed-transfers). По одному размеру нельзя установить, кто закрыл соединение.
@@ -136,9 +142,13 @@ proxy-workbench
 
 **Рабочая ветка.** Для [HTTPS-подписки с закреплённой суммой](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory) запустите `node-port --resumable`. Подтвердите просмотр и проверки отдельно. После прерывания используйте последнюю квитанцию в пределах исходных пяти минут.
 
+**Рабочая ветка.** Для своего HTTPS-сервиса [выберите 2–8 личных узлов в нужном порядке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). Первый доступный узел должен пройти HTTPS-проверку до открытия порта. Из CLI можно [открыть порт из подписки в памяти](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list), отдельно подтвердив две загрузки.
+
 **Рабочая ветка.** В полной форме **Найти и проверить** теперь [проверяет адреса во время загрузки списков](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). Чтобы продолжить сбор после остановки, снова нажмите **Найти и проверить** с теми же настройками. **Продолжить** проверяет только базу.
 
 **Рабочая ветка.** Добавьте `--checkpoint morning` в предварительную и подтверждённую команды [проверки SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#resume-an-interrupted-cli-batch). Для продолжения выберите `--resume morning` и подтвердите новый план. Прежние успехи сохраняют исходное время и не проверяются повторно.
+
+**Рабочая ветка.** В [разделе «Мои серверы SSH»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#save-and-resume-in-desktop) выберите «Сохранить ход проверки» и задайте имя. После перезапуска выберите «Продолжить проверку», укажите то же имя и порядок профилей. Подтвердите оставшиеся проверки.
 
 **Рабочая ветка.** В разделе **Мои прокси → Мои серверы SSH** [выберите 2–8 сервисов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#from-desktop) и подтвердите одну проверку HTTPS для каждого. Для своих узлов TLS в CLI начните с `node-port --resumable`, а после прерывания используйте [последнюю квитанцию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#continue-a-cli-check).
 
@@ -149,6 +159,8 @@ proxy-workbench
 **Рабочая ветка.** Если ответ Webshare потерян, обновите список того же аккаунта и [сверьте последнюю замену в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-reply-in-desktop) по идентификатору завершённого задания. Эта операция только читает данные.
 
 **Рабочая ветка.** Если ответ о замене Webshare потерян, обновите список того же аккаунта и [сверьте задание](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply). При обрыве сверки домашнего адреса можно [повторить только чтение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection).
+
+**Рабочая ветка.** Для [обслуживания Webshare в терминале](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#resume-matching-checks-in-the-terminal) укажите `--resume-polls` и `--stable-polls N` уже при первом запуске. После перезапуска проверьте сохранённый счётчик и подтвердите план заново.
 
 **Рабочая ветка.** Если сервис запросил паузу, позже [продолжите незавершённые проверки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-check-performance.md). Программа перестаёт ждать DNS и TCP. Системный запрос DNS может ещё выполняться. В **Моих прокси** [выберите строки по истории выходов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#select-rows-by-exit-history-for-another-check) для нужного профиля и периода. Проверьте выделение перед запуском.
 
@@ -389,6 +401,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** Чтобы [выбрать сохранённые ответы проверочного сервиса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#select-a-saved-judge), укажите `proxybroker find --judge URL` для личной коллекции. Адрес должен точно совпасть с адресом в выбранной ревизии профиля. Новых запросов нет.
 
+**Рабочая ветка.** Фильтр [`proxybroker find --dnsbl`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#filter-by-saved-dnsbl-answers) требует сохранённых ответов `clear` для зон выбранного профиля. Новых DNS-запросов нет.
+
 **Рабочая ветка.** В [Linux с GNOME](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy-gnome.md#linux-desktop) запустите личный шлюз при выключенном системном прокси. Проверьте параметры перед подтверждением. Некоторые приложения могут их игнорировать. Не изменяйте настройки прокси во время сеанса.
 
 **Рабочая ветка.** В [панели личного порта WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#schedule-profiles-in-desktop) выберите расписание на сутки, укажите от двух до восьми файлов и время начала в UTC. Подтвердите каждую пару. В панели меняется номер профиля, порт остаётся прежним. При необходимости переподключите клиентов с долгоживущими соединениями.
@@ -552,6 +566,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **Рабочая ветка.** В Linux после проверки подписки выберите [«Открыть в Clash»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#open-a-subscription-on-the-recipient-device). Обновите профиль в клиенте. Отзыв адреса не удаляет сохранённый профиль. Для [обновления регионального DNS в sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-sing-box) нужны повторный замер и согласие.
 
+**Рабочая ветка.** Если ответ на [отчёт с телефона](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#проверка-нескольких-портов-с-телефона) потерялся, нажмите «Отправить отчёт ещё раз» в той же вкладке в течение 12 секунд от начала проверки. Исходный срок на сервере сохраняется.
+
 **Рабочая ветка.** После [восстановления резервной копии ZeroOmega](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#restore-your-previous-route) повторно выберите прежний профиль. После возврата настроек браузер может использовать системный прокси.
 
 **Рабочая ветка.** Для проверенного личного узла [выгрузите профиль локального порта с паролем](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) для Mihomo или sing-box. Храните файлы в закрытой папке. Проверьте подключение к выбранному разрешённому сервису.
@@ -613,6 +629,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Рабочая ветка.** Для [активированной подписки устройства](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#require-a-compatible-core-on-an-activated-device) можно задать минимальную и установленную версии ядра. При несовместимой или неизвестной версии обновление блокируется, в том числе по условному запросу. Для локальных программ [сохраните только выбранные порты групп](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#private-archive-of-local-group-ports) в закрытой папке.
 
 **Рабочая ветка.** Используйте [telegram-profile --batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#choose-a-saved-address), чтобы получить локальную страницу для 1–32 своих проверенных адресов SOCKS5 без паролей. Храните её в закрытой папке. Истечение срока актуальности не отзывает скопированные ссылки.
+
+**Рабочая ветка.** Для [выгрузки своих настроек MTProto](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#export-your-own-mtproto-addresses) начните с `telegram-profile --mtproto FILE`. Подтвердите выбранные строки перед сохранением. Секреты в HTML и QR-кодах не зашифрованы. Подключение к Telegram не проверяется.
 
 <a id="faq"></a>
 

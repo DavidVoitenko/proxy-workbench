@@ -40,7 +40,8 @@ your own. The port commands require [an approved account](#start-a-personal-port
 Use [`--judge`](#select-a-saved-judge) with a private collection to select
 a saved echo from your own judge. Public providers, live judge requests,
 anonymity filters, DNS blocklist lookups and POST checks remain unsupported.
-The adapter rejects `--lvl`, `--dnsbl` and `--post`.
+Use [`find --dnsbl`](#filter-by-saved-dnsbl-answers) to require previously
+recorded clear answers. The adapter rejects `--lvl` and `--post`.
 Use [`--verify-ssl`](#require-verified-service-certificates)
 with a private collection to select saved HTTPS checks. For `serve`, see
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
@@ -223,6 +224,42 @@ yields no match. Fresh JSON and personal ports cannot supply this evidence.
 The adapter starts no check and prints no judge URL, exit address or
 anonymity level. The output still includes the selected proxy addresses.
 Keep the results and trusted scripts private.
+
+## Filter by saved DNSBL answers
+
+With the [private collection arguments](#read-a-private-collection-directly)
+in `"$@"`, use the zone names from your earlier Workbench scan. Replace the
+example names with your own. The adapter reads local results only and sends
+no DNS queries.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" --dnsbl first.example second.example -p HTTP HTTPS -f json
+```
+
+Both the native Workbench broker and a script launched with `proxybroker run`
+accept the same list on `find`. The original positional call in a script is
+`find(types, data, countries, False, strict, zones, limit)`.
+
+```python
+await broker.find(types=['HTTP', 'HTTPS'], dnsbl=['first.example', 'second.example'], limit=10)
+```
+
+- Supply 1–12 zone names. Case and a single trailing dot are ignored.
+  Repeating the flag combines the lists. Keep the same set when resuming
+  a page. A changed observation also invalidates the cursor.
+- Every requested zone must belong to the selected profile. The saved
+  screen must say `clean` with a `clear` answer for every configured zone,
+  including any others in that profile. Missing answers, errors, skipped
+  queries, listings and `unknown` all exclude the result.
+- The [verified service protocols](#require-verified-protocols) and the
+  DNSBL report must come from the same current observation with a matching
+  policy digest. Untracked results without an observation cannot qualify.
+  The 900-second age limit starts at the DNSBL screen, which precedes the
+  service request. An earlier result expiry still applies.
+- The screen concerns the proxy endpoint IP. It says nothing about a
+  different exit IP or the proxy's safety. Fresh JSON and personal ports
+  lack the required evidence. Omit the filter or use `dnsbl=None` to keep
+  the usual selection.
 
 ## Require verified service certificates
 
@@ -573,7 +610,8 @@ For a file or collection, use the following queue operations.
   remain with the application. Check `checked_at <= time.time() < valid_until`
   just before use.
 - Disabled defaults such as `data=None`, `post=False`, `strict=False` and
-  `dnsbl=None` are accepted. Network providers, extra checks,
+  `dnsbl=None` are accepted. With a private collection, `find` also accepts
+  [saved DNSBL zones](#filter-by-saved-dnsbl-answers). Network providers, extra checks,
   anonymity tuples, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
   host must [select a running personal listener](#serve-an-existing-personal-port).

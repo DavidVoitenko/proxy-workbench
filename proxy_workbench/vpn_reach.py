@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import math
 import re
 import secrets
@@ -43,7 +44,7 @@ class Reach:
     def __reduce__(self):
         raise TypeError('Reach cannot be serialized')
 
-    def _end(self, state, rtt=None):
+    def _end(self, state, rtt=None, receipt=None):
         self._peer = None
         self._proofs = {}
         if state not in ('confirmed', 'partial'):
@@ -51,7 +52,16 @@ class Reach:
         self._state = state
         self._rtt = rtt
         self._verifier = self._began = None
-        self._deadline = self._wall_until = self._wall = self._mono = None
+        self._receipt = receipt
+        if receipt is None:
+            self._deadline = self._wall_until = self._wall = self._mono = None
+
+    def _expire(self):
+        if self._receipt is not None:
+            # Losing the recovery window must never erase a committed result.
+            self._end(self._state, self._rtt)
+        else:
+            self._end('expired' if self._id else 'idle')
 
     def _time(self):
         try:
@@ -64,17 +74,17 @@ class Reach:
                 raise ValueError
             return wall, mono
         except Exception:
-            self._end('expired' if self._id else 'idle')
+            self._expire()
             raise VpnError('denied') from None
 
     def _advance(self):
-        if self._state == 'pending':
+        if self._state == 'pending' or self._receipt is not None:
             wall, self._mono = self._time()
             # Anchor expiry in monotonic time. A forward jump can shorten the
             # window but clock correction and polling cannot extend it.
             self._deadline = min(self._deadline, self._mono + (self._wall_until - wall))
             if self._mono >= self._deadline:
-                self._end('expired')
+                self._expire()
             else:
                 self._wall = wall
 
@@ -141,10 +151,39 @@ class Reach:
             self._proofs[port] = _digest(b'proof', proof)
             return proof
 
-    def finish(self, challenge, *, peer=None, proofs=None):
+    def awaiting_receipt(self):
+        with self._lock:
+            self._advance()
+            return self._receipt is not None
+
+    def _fingerprint(self, challenge, peer, proofs):
+        # Include the exact ordered list, even the missing replies. Keep neither
+        # the peer address nor individual verifiers after committing the report.
+        if (type(challenge) is not str or not _TOKEN.fullmatch(challenge)
+                or not self._ports or type(peer) is not str or not peer
+                or type(proofs) is not list or len(proofs) != len(self._ports) - 1
+                or any(p is not None and (type(p) is not str or not _TOKEN.fullmatch(p)) for p in proofs)):
+            raise VpnError('denied')
+        fields = [self._id, self._ports, peer, challenge, proofs]
+        return hashlib.sha256(b'pwb-reach-report-v1\0' + json.dumps(fields).encode('ascii')).digest()
+
+    def received(self, challenge, *, peer, proofs):
+        """The original phone received the reply. Forget its recovery capability."""
+        with self._lock:
+            self._advance()
+            if self._receipt is None or not hmac.compare_digest(
+                    self._receipt, self._fingerprint(challenge, peer, proofs)):
+                raise VpnError('denied')
+            self._end(self._state, self._rtt)
+
+    def finish(self, challenge, *, peer=None, proofs=None, recover=False):
         digest = _digest(b'challenge', challenge)
         with self._lock:
             self._advance()
+            receipt = self._fingerprint(challenge, peer, proofs) if recover is True else None
+            if (receipt is not None and self._receipt is not None
+                    and hmac.compare_digest(receipt, self._receipt)):
+                return
             if (self._state != 'pending' or self._began is None
                     or not hmac.compare_digest(self._verifier, digest)):
                 raise VpnError('denied')
@@ -162,7 +201,7 @@ class Reach:
             elif proofs is not None:
                 raise VpnError('denied')
             self._failed = failed
-            self._end('partial' if failed else 'confirmed', round((self._mono - self._began) * 1000))
+            self._end('partial' if failed else 'confirmed', round((self._mono - self._began) * 1000), receipt)
 
     def revoke(self, id):
         with self._lock:

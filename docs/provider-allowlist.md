@@ -375,8 +375,9 @@ command stops at zero. Expiry stops further writes with `stale_snapshot`.
 
 **Pause and resume.** Press Ctrl+C between polls. Repeat the same command,
 enter your key and confirm both phrases again. Keep the original file
-unchanged. Each launch requires a fresh series of matching polls. No key or typed
-confirmation is saved. The private sibling `webshare-*.home.json` holds
+unchanged. Each launch starts a fresh series unless you opted in to
+[resume matching checks](#resume-matching-checks-in-the-terminal).
+No key or typed confirmation is saved. The private sibling `webshare-*.home.json` holds
 fingerprints, the sequence of authorization IDs and any saved retry
 deadline. Once enrolled, an HTTP 429 during maintenance saves a wait that
 survives restart. Respect `wait_seconds` even during preview or enrollment.
@@ -423,11 +424,48 @@ in Desktop. A switch during the final checks always stops the move.
 An unapproved IP, a failed observation or a change to the plan or list
 during the count, including usage timestamps, still stops maintenance.
 If `--checks` ends mid-count, `pending` reports `matches` and `required`.
-The setting and count last only for this run. After a pause or restart,
+By default the count lasts only for this run. After a pause or restart,
 select the count again and confirm a fresh preview. The plan keeps its
 original expiry, remaining moves and any saved retry deadline. Verifying
 an interrupted move supplies no readings for the next move. Each move,
 including a return, needs a full series.
+
+### Resume matching checks in the terminal
+
+Add `--resume-polls` **from the first run** to save each confirmed partial
+series in the private `webshare-*.home.json` file. It works only with
+`--maintain-ip --apply --stable-polls N` for 3–10 checks. To stop after two
+checks and continue the same series later, run these commands separately.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --stable-polls 3 --resume-polls --interval 60 --checks 2
+python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --stable-polls 3 --resume-polls --interval 60 --checks 1
+```
+
+On **each** launch enter the key, review the fresh observation and type
+both phrases within two minutes. The second phrase includes
+`STABLE 3 RESUME 0` on first use. If two earlier readings still match,
+it includes `STABLE 3 RESUME 2` before any `VERIFY`. The new reading can
+complete the series immediately after confirmation. The CLI then rechecks
+the individual record, full list, plan and public IP before writing.
+Cancelling a matching review leaves the earlier count unchanged.
+
+- Keep the same plan file, account, interval, required count, verification
+  and read retry settings. You can change `--checks` between runs.
+  `poll_settings_changed` stops the command before asking for a key.
+  To start over, confirm a run without `--resume-polls`. Desktop always
+  starts a fresh series. A read-only preview adds no matches.
+- Press Ctrl+C **between checks**. An early restart waits out the interval.
+  A gap longer than two intervals starts over. The CLI compares system and
+  monotonic clocks. A rollback or inconsistent elapsed times can stop the
+  run with `clock_changed` or force a fresh series. Check the system time.
+  No time spent offline counts as an observation.
+- Use one process per snapshot. A second process reports `watch_busy`.
+  The saved count is tied to the original plan, current record, destination
+  and exact authorization list. A failed or interrupted check can clear it.
+  Expiry, revocation, move limits and provider delays still apply. Once a
+  move starts, the count cannot authorize another attempt. For a lost reply,
+  follow [the interruption instructions](#if-interrupted).
 
 ### Verify a lost reply on the next poll
 

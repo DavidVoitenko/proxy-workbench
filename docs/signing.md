@@ -74,15 +74,27 @@ proxy-workbench verify-release save vVERSION ./downloads --commit COMMIT --proof
 
 This checks GitHub's tag mapping, inventory, asset digests and bot uploader before and after collecting the attestations. It reconstructs `SHA256SUMS` from the local bytes. It asks `gh` to verify each saved bundle against its file, including the list itself, with the project repository, release workflow, exact commit and `refs/tags/vVERSION`. A manual run on a branch fails this stricter policy even at the same commit.
 
-Retain the printed proof SHA-256, tag and commit independently of the files, for example in a protected release record. The proof contains the trust roots. **Never obtain its expected hash from the same untrusted copy.** Transfer the unchanged proof and downloads to the offline machine. **Offline**, replace `HASH` with the independently retained 64-character SHA-256 and run the following command. No GitHub login is needed.
+Retain the printed proof SHA-256, tag and commit independently of the files, for example in a protected release record. The proof contains the trust roots. **Never obtain its expected hash from the same untrusted copy.** Transfer the unchanged, complete proof to the offline machine and keep it outside the downloads folder. Replace `HASH` with the independently retained 64-character SHA-256. Neither offline command needs a GitHub login.
+
+**One download.** Once a trusted operator has run `save`, the recipient needs only the chosen release file and the common `SHA256SUMS` alongside it. Keep both original names. For example, replace `VERSION` in the setup filename with the version number without the leading `v`.
+
+```sh
+proxy-workbench verify-release check vVERSION --file ./downloads/proxy-workbench-VERSION-windows-x64-setup.exe --commit COMMIT --proof ./proof.json --proof-sha256 HASH
+```
+
+The same command accepts a macOS DMG or another attested asset. The common list itself and `updates.json` cannot be selected. The verifier reconstructs the full list from the pinned proof, checks the two local hashes and verifies both saved attestations against the actual files. Other downloads are ignored. Success covers only the selected file and list. The bot uploader check dates from `save`.
+
+**Complete release.** Transfer the entire original downloads directory and use it in place of `--file FILE`.
 
 ```sh
 proxy-workbench verify-release check vVERSION ./downloads --commit COMMIT --proof ./proof.json --proof-sha256 HASH
 ```
 
-`check` rehashes the complete inventory and reruns `gh attestation verify` for every file using only the pinned proof's bundles and trust roots. Exit 0 means the saved release passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An old proof cannot validate a changed release. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
+The directory check rehashes the complete inventory and reruns `gh attestation verify` for every file using only the pinned proof's bundles and trust roots.
 
-Add `--json` to either command for a structured report. On success it includes `proof_sha256`, `commit`, `verified_files` and `offline`. Only `check` reports `offline: true`. From a trusted checkout, `python3 packaging/verify_release_offline.py` still accepts the same `save` and `check` arguments and proof files.
+Exit 0 means the requested checks passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
+
+Add `--json` for a structured report. On success it includes `proof_sha256`, `commit`, `verified_files` and `offline`. With `--file`, `scope` is `file` and `verified_files` lists only the two checked names. Otherwise `scope` is `release`. Only `check` reports `offline: true`. From a trusted checkout, `python3 packaging/verify_release_offline.py` accepts the same `save` and `check` arguments and proof files.
 
 ### Test the offline verifier with a public control
 

@@ -93,7 +93,7 @@ class Checkpoint:
                 except VpnError:
                     self.blocked = self.blocked or 'ssh_storage'
 
-    def execute(self, reviews, measure, check_owner):
+    def execute(self, reviews, measure, check_owner, *, report=None):
         # Any abrupt exit after launch leaves cleanup unconfirmed on disk.
         self._write(False)
         previous = {name: {'profile': name, 'result': 'previously_passed', 'checked_at': at}
@@ -104,7 +104,15 @@ class Checkpoint:
             check_owner()
             _require(not self.blocked, 'cancelled')
 
-        current = measure(pending, guard, self._report)
+        def record(row):
+            self._report(row)
+            if report:
+                report(row)
+
+        if report:
+            for row in previous.values():
+                report(row)
+        current = measure(pending, guard, record)
         if not self.blocked:
             try:
                 self._write(True)

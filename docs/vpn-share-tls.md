@@ -134,8 +134,22 @@ A family member can tap the link in a private message and open it in a
 browser. Opening the page alone leaves the link unused. Once the server
 accepts the first request after confirmation, Desktop hides the QR and
 copy button on the next status refresh. You can still revoke the check
-while waiting for the report. When the report is accepted, both screens
-show the result for each port.
+while waiting for the report.
+
+If the phone loses contact while sending the report, leave the tab open.
+When the connection returns, tap **Send report again** in that tab. You
+have up to 12 seconds from the original tap on **Check all listed ports**,
+including time spent checking the ports. The server's original deadline
+can be earlier. Reloading or leaving the page discards the report. After
+expiry, check the desktop result before requesting a new link.
+
+The phone sends the same report to the primary port from the same address.
+It never reuses the ticket or repeats the port checks. Desktop may already
+show the result if only the reply was lost. A retry preserves every port
+result and the original elapsed time. After accepting the report, Workbench
+can close the extra listeners. It keeps the primary listener available for
+recovery until the phone acknowledges the reply or the original reply
+window ends. Revoking or replacing the link stops recovery.
 
 The phone must already have access to the private address from an allowed
 client address. A link cannot make the server reachable over the public
@@ -177,8 +191,22 @@ Workbench выдаст QR для всех входов, только если с
 Само открытие страницы не расходует ссылку. Когда сервер примет первый
 запрос после нажатия кнопки, при следующем обновлении статуса в Desktop
 исчезнут QR-код и кнопка копирования. Пока ожидаете отчёт, проверку ещё
-можно отменить. После приёма отчёта оба экрана покажут результат по
-каждому порту.
+можно отменить.
+
+Если связь прервалась при отправке отчёта, оставьте вкладку открытой.
+Когда связь восстановится, нажмите **Отправить отчёт ещё раз** в той же
+вкладке. С первого нажатия **Проверить все указанные порты** есть до
+12 секунд, включая саму проверку. Срок на сервере может закончиться
+раньше. При уходе со страницы или перезагрузке отчёт стирается. Если
+время вышло, сверьте результат на компьютере перед запросом новой ссылки.
+
+Телефон повторяет отправку того же отчёта с прежнего адреса на основной
+порт. Ссылка и дополнительные порты повторно не используются. Если
+потерялся только ответ, на компьютере уже виден результат. Повтор
+сохраняет показания по каждому порту и исходное время проверки. После
+приёма отчёта Workbench может закрыть дополнительные порты. Основной порт
+остаётся доступным для повтора до подтверждения приёма ответа телефоном
+или окончания исходного срока. Отзыв или замена ссылки отменяет повтор.
 
 С телефона уже должен быть доступен частный адрес сервера, а адрес
 телефона должен входить в разрешённый диапазон. Ссылка не открывает

@@ -46,8 +46,10 @@ def _transfer(response, output, size, deadline, offset=0):
             raise check.Refusal(mismatch)
     elif span is not None:
         raise check.Refusal(mismatch)
-    elif response.status != 200:
+    elif response.status in (404, 408, 410, 429, 500, 502, 503, 504):
         raise VpnError('download_failed')
+    elif response.status != 200:
+        raise check.Refusal('download_refused')
     else:
         # A mirror may ignore Range. Validate the full response before resetting.
         offset = 0
@@ -92,7 +94,6 @@ def _transfer(response, output, size, deadline, offset=0):
 def _download(sources, version, name, output, deadline, *, size=None, guard=None):
     """Retry only unavailable objects. Never change the pinned catalog on failover."""
     resource = f'/proxy-workbench/desktop/v{version}/{name}'
-    custom = any(item.startswith('https://') for item in sources)
     for index, source in enumerate(sources):
         if guard:
             guard()
@@ -102,13 +103,7 @@ def _download(sources, version, name, output, deadline, *, size=None, guard=None
         if offset == size:
             return  # Complete but untrusted file left by a previous process.
         try:
-            if custom and not source.startswith('https://'):
-                # In a mixed plan, pin public addresses for the bucket hops too.
-                provider, _, bucket = source.partition(':')
-                request = mirrors._https(dist._BUCKET_HOSTS[provider], '/' + bucket + resource, until, offset)
-            else:
-                request = mirrors.response(source, resource, until, offset=offset)
-            with request as response:
+            with mirrors.response(source, resource, until, offset=offset) as response:
                 _transfer(response, output, size, until, offset)
             return
         except VpnError as exc:
@@ -116,9 +111,11 @@ def _download(sources, version, name, output, deadline, *, size=None, guard=None
                 raise
         except ssl.SSLError:
             raise check.Refusal('download_refused') from None
-        except (OSError, HTTPException, ValueError):
+        except OSError:
             if remaining == 1:
                 raise VpnError('download_failed') from None
+        except (HTTPException, ValueError):
+            raise check.Refusal('download_refused') from None
 
 
 def _installer(sources, candidate, pin, artifact, stage, deadline, guard):
@@ -375,7 +372,9 @@ def _desktop_plan(data):
     if (type(plan) is not dict or set(plan) != {'version', 'catalog_sha256', 'mirrors'}
             or type(plan['version']) is not str or type(plan['catalog_sha256']) is not str):
         raise check.Refusal('invalid_mirror_plan')
-    plan['mirrors'] = mirrors.sources(plan['mirrors'])
+    mirrors.sources(plan['mirrors'])
+    # Bind approval to the exact reviewed spelling, before bucket expansion.
+    plan['mirrors'] = tuple(plan['mirrors'])
     name = _request(plan['version'], plan['catalog_sha256'])
     _require_history(plan['version'], dist._local(data / updates.STATE_NAME))
     check._require_unchanged(path, stamp)

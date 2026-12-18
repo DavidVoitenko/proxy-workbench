@@ -2,7 +2,7 @@
 
 Results and the reporting modes of `service-evidence` read saved attempts offline.
 Only an explicit [direct control](#pair-a-saved-direct-control) contacts the
-network. The CLI requires [separate consent for a body check](#measure-a-direct-response-body-once).
+network. Desktop and the CLI require [separate consent for a body check](#measure-a-direct-response-body-once).
 No report changes request limits or admission.
 
 ## Results view
@@ -475,8 +475,10 @@ recovery timeline still require exact agreement.
 For target 0, `direct_status` appears when the same saved direct HTTP
 reply can be paired with every row. The `http_200` count in
 `first_target_pairs`, for example, counts rows paired with a single
-direct 200. The status alone cannot establish whether the direct reader
-got past the interruption point. Even a direct
+direct 200. If you approved a [body check](#check-your-own-endpoint-once-in-desktop),
+the first target also shows the saved `direct_body` and, when comparable,
+`direct_comparison`. The status alone cannot establish whether the direct
+reader got past the interruption point. Even a direct
 503 alongside interrupted 200 responses leaves `cause` unknown. The
 pattern cannot identify a faulty address, filtering or a service outage.
 
@@ -489,7 +491,8 @@ is required. Old jobs without a recorded control remain unconfirmed.
 #### Measure a direct response body once
 
 After a public job finishes, choose a failed row for the **first service**
-you own. Use the exact saved URL, job ID and one-based item. Run this
+you own. In Desktop, follow [the preview steps below](#check-your-own-endpoint-once-in-desktop).
+For the CLI, use the exact saved URL, job ID and one-based item. Run this
 instead of other direct controls for that job. **This exposes your direct
 IP outside the proxy.** The command resolves the target and `example.com`,
 opens TCP to `1.1.1.1:443` and sends one verified HTTPS GET to the service.
@@ -541,21 +544,35 @@ or identify the cause of a failure.
 #### Check your own endpoint once in Desktop
 
 1. Open **Results → Local check failures** immediately after a public check.
-   Choose the job, then **Check recovery** on the failed row. Reading this
-   history and choosing **Preview a direct check** use only local data.
+   Choose the job, then **Check recovery** on the failed row. Choose
+   **Preview a direct check** for status only or **Preview a direct body check**
+   to compare response lengths. Both previews and the history work offline.
 2. Check the first target's exact URL and the profile revision. Continue only
    for a target you own and are authorized to test. **The check uses network
    traffic outside the proxy and exposes your direct IP.** It resolves the
    target and `example.com`, opens TCP to `1.1.1.1:443` and sends one direct
    HTTPS GET to the target. It follows no redirects and makes no retries.
-3. Tick the ownership confirmation and choose **Check directly once**.
+3. For status only, tick the ownership confirmation and choose **Check directly once**.
+   To measure the body, review the displayed byte limit, confirm ownership
+   and separately authorize counting bytes. Choose **Measure directly once**.
+   This uses the same single request. The counter stops at the smallest of
+   the profile limit, the first target's limit and 65,536 bytes. The limit
+   applies to counted body bytes. Network traffic can be higher. Desktop
+   saves the counter and outcome locally without the content.
+   Switching previews clears both confirmations and replaces the previous preview.
    A preview lasts at most 30 seconds. The check must **finish** within 60
    seconds of the original measurement and before its expiry. Closing the
    view after sending does not cancel the request.
-4. Read the updated selected window. Desktop reports the direct HTTP status
-   if available. A saved result is shared by eligible observations of that
-   job and appears in `service-evidence`. Insufficient or conflicting evidence
-   leaves the cause unknown. A second Desktop check for that job is refused.
+4. Read the updated history. Desktop reports the direct HTTP status if available.
+   For a body check, **Selected job · First target** shows the
+   [state, count and limit](#measure-a-direct-response-body-once). A verified
+   series of interrupted HTTP 200 reads on this row also shows the proxy
+   byte range and the comparison with this job's direct read. The history
+   API returns these details in `selected_read`. Nearby jobs in the same
+   time window do not contribute to this comparison. Reopen **Check recovery**
+   to read the saved result offline. Other eligible observations of this job
+   and `service-evidence` use the same direct check. A second check for that
+   job is refused, even if the first one measured only the status.
 
 Desktop requires a complete series with a failure for the profile's first
 target, a unique GET without custom headers, a public HTTPS domain on port

@@ -62,15 +62,31 @@ pause. Each confirmed dual finding starts a new hour. The next refresh after
 that hour restores otherwise eligible entries. For a lasting exclusion use
 your local denylist.
 
-The private `.exit-pauses` directory contains a lock and a bounded snapshot
-of salted SHA-256 address hashes and timestamps. It stores no plain IPs,
-proxy URLs, keys or provider reports. Expired entries are ignored and removed
-on the next pause write. Protect the directory like the original measurements.
-Someone with the file can test candidate IPs against the hashes. Its checksum
-detects damage and copies from another data folder. It cannot protect against
-a local user who controls the folder. If a write fails, the check reports
-failure. A running listener keeps known pauses through read errors, but a new
-process cannot recover a missing or damaged snapshot.
+The private `.exit-pauses` directory holds a writer lock and two bounded
+snapshots, `active` and `backup`. Each file contains the full set of up to
+1,024 salted SHA-256 address hashes, the salt, original wall and monotonic
+timestamps, a version number and a checksum bound to the local data folder.
+Neither file stores plain IPs, proxy URLs, API keys or provider reports.
+Expired records are ignored and removed on the next pause write. Protect
+both files like the original measurements. Someone with either file can
+test candidate IPs against the hashes.
+
+On startup and refresh, Workbench checks changed snapshots independently
+and uses the newest complete, valid version. If one file is missing, damaged
+or older, Workbench can restore it from the other while pauses are active.
+This also creates a backup for a valid older single-file installation.
+Recovery never restarts the hour or contacts a provider. Unsafe links are
+skipped and never repaired. A listener can still use the good copy if
+repair fails. Connection selection uses the in-memory result.
+
+Workbench confirms a new pause only after writing and checking both
+copies. If a write fails, the check reports failure. A partially completed
+write can still leave a usable pause. If both copies are missing or invalid,
+running listeners keep the pauses they already know until expiry. **A new
+process may admit these exits** because it cannot reconstruct lost records.
+The checksums detect damage and copies from another data folder. They cannot
+protect against someone who controls the folder or detect a rollback of
+both files together.
 
 A flag is a reason to investigate. It cannot establish which device was
 involved, whether it was infected or whether the owner consented. Check
@@ -129,7 +145,7 @@ subsets from the same vendor. Agreement cannot establish current accuracy.
 
 ### What the offline check covers
 
-Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208 tests.test_exitscreen220`
+Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208 tests.test_exitscreen220 tests.test_exitscreen223`
 with the project test dependencies. Set `PROXY_WORKBENCH_TEST_CHROME=1`
 to include the Chrome controls. [The replay test](../tests/test_ipresults215.py)
 uses fields from all nine single public IP examples in the
@@ -144,7 +160,10 @@ attack flag. None contains both required flags. The [provider's dashboard
 example](https://proxycheck.io/blog/post/introducing-our-new-v3-api-and-enhanced-dashboard)
 describes that combination. A separate synthetic response exercises the
 pause and recovery through a local gateway and a group port in a separate
-process, including a restart. These checks verify how
+process, including a restart. The [recovery test](../tests/test_exitscreen223.py)
+truncates the primary snapshot and starts a separate gateway process one
+second before the simulated deadline. It checks the repaired bytes and
+reopens both listeners at the original deadline. These checks verify how
 Workbench interprets reports. The console uses dummy data, so current
 coverage, false positive rates and missed detections remain unmeasured.
 

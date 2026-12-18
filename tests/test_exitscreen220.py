@@ -134,12 +134,15 @@ class Storage(unittest.TestCase):
         target.write_bytes(raw)
         target.chmod(0o600)
         self.assertFalse(exit_screen.Screen(other).snapshot())
-        self.path.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+        # Neither independently checked copy is usable here.
+        for path in (self.path, self.path.with_name('backup')):
+            path.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
         self.assertFalse(exit_screen.Screen(self.home).snapshot())
         with self.assertRaises(ValueError):
             self.screen._pause(checks.OTHER)
         self.assertIn(checks.EXIT, self.screen.snapshot())
         self.path.unlink()
+        self.path.with_name('backup').unlink()
         self.assertIn(checks.EXIT, self.screen.snapshot())
         self.tick += 3600
         self.assertFalse(self.screen.snapshot())
@@ -154,6 +157,7 @@ class Storage(unittest.TestCase):
         self.assertIn(checks.EXIT, exit_screen.Screen(self.home).snapshot())
         outside = self.home / 'outside'
         self.path.rename(outside)
+        self.path.with_name('backup').unlink()
         for link in (self.path.symlink_to, self.path.hardlink_to):
             link(outside)
             with self.assertRaises(ValueError):

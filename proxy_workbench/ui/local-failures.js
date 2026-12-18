@@ -136,39 +136,63 @@
       note, ask, output);
   }
   const controlLabel = (key, values) => uiLabel('directControl.' + key, values);
+  function directRead(read, selected = false) {
+    const body = read.direct_body;
+    const parts = [read.direct_status == null ? controlLabel('noStatus') : 'HTTP ' + read.direct_status,
+      controlLabel('bodyCount', {count:fmt(body.bytes), limit:fmt(body.limit_bytes)}),
+      controlLabel('body.' + body.state)];
+    if (selected) parts.unshift(controlLabel('selectedBody'));
+    if (selected && read.direct_comparison) {
+      const range = read.min_bytes === read.max_bytes ? fmt(read.min_bytes)
+        : fmt(read.min_bytes) + '–' + fmt(read.max_bytes);
+      parts.push(controlLabel('proxyRange', {range}));
+    }
+    parts.push(controlLabel(read.direct_comparison || 'direct_unconfirmed'));
+    return node('p', '', parts.join(' · '));
+  }
   function directCheck(selection, current, refresh) {
     const route = '/api/results/direct-control';
     const panel = node('section');
     const status = node('div');
     status.setAttribute('role', 'status');
+    let timer;
+    function busy(value) {
+      preview.disabled = bodyPreview.disabled = value;
+    }
     function failed(error) {
       if (!current()) return;
       const code = error?.code;
       const known = ['control_preview','control_changed','control_unavailable','control_busy','control_exists',
         'control_first','control_expired','control_target','control_dns','control_address','control_unsaved'];
       status.replaceChildren(controlLabel(known.includes(code) ? code : 'unknown'));
-      preview.disabled = false;
+      busy(false);
     }
-    const preview = button(controlLabel('preview'), async () => {
+    async function openPreview(measure) {
       if (!current() || preview.disabled) return;
-      preview.disabled = true;
+      clearTimeout(timer);
+      busy(true);
       status.textContent = uiLabel('provider.loading');
       try {
         const start = performance.now();
-        const data = await api(route, {...selection, action:'preview'});
+        const data = await api(route, {...selection, action:measure ? 'preview_body' : 'preview'});
         if (!current()) return;
         const remaining = data.expires_ms - (performance.now() - start);
         if (!(remaining > 0 && remaining <= 30000)) return failed({code:'control_preview'});
-        const owner = node('input');
-        owner.type = 'checkbox';
-        owner.autocomplete = 'off';
-        const run = button(controlLabel('run'), async () => {
-          if (!current() || !owner.checked || run.disabled) return;
+        if (measure && !(Number.isSafeInteger(data.limit_bytes) && data.limit_bytes > 0))
+          return failed({code:'control_preview'});
+        const owner = node('input'), consent = node('input');
+        const approved = () => owner.checked && (!measure || consent.checked);
+        const run = button(controlLabel(measure ? 'runBody' : 'run'), async () => {
+          if (!current() || !approved() || run.disabled || !status.contains(run)) return;
           run.disabled = true;
+          busy(true);
           clearTimeout(timer);
           status.textContent = controlLabel('wait');
           try {
-            const result = await api(route, {...selection, action:'run', preview_token:data.preview_token,
+            const action = measure
+              ? {action:'run_body', confirm_body:consent.checked, limit_bytes:data.limit_bytes}
+              : {action:'run'};
+            const result = await api(route, {...selection, ...action, preview_token:data.preview_token,
               owner:owner.checked, confirm:true});
             if (!current()) return;
             if (result.saved !== true) throw new Error();
@@ -176,15 +200,24 @@
           } catch (error) { failed(error); }
         });
         run.disabled = true;
-        owner.addEventListener('change', () => { run.disabled = !owner.checked; });
-        const timer = setTimeout(() => failed({code:'control_preview'}), remaining);
+        for (const input of [owner, consent]) {
+          input.type = 'checkbox';
+          input.autocomplete = 'off';
+          input.addEventListener('change', () => { run.disabled = !approved(); });
+        }
+        timer = setTimeout(() => failed({code:'control_preview'}), remaining);
         const info = controlLabel('target', {revision:fmt(data.revision), seconds:fmt(Math.ceil(remaining / 1000))});
+        const actions = node('div', 'button-row', node('label', '', owner, controlLabel('owner')));
+        if (measure) actions.append(node('label', '', consent, controlLabel('bodyConsent', {limit:fmt(data.limit_bytes)})));
+        actions.append(run);
         status.replaceChildren(node('p', '', info), node('code', '', data.target),
-          node('p', '', controlLabel('warning')),
-          node('div', 'button-row', node('label', '', owner, controlLabel('owner')), run));
+          node('p', '', controlLabel('warning')), actions);
+        busy(false);
       } catch (error) { failed(error); }
-    });
-    panel.append(preview, status);
+    }
+    const preview = button(controlLabel('preview'), () => openPreview(false));
+    const bodyPreview = button(controlLabel('previewBody'), () => openPreview(true));
+    panel.append(node('div', 'button-row', preview, bodyPreview), status);
     return panel;
   }
   const batchLabel = (key, values) => uiLabel('batchHealth.' + key, values);
@@ -364,7 +397,8 @@
           if (read.finding !== win.finding) item.append(node('div', '', batchSignal(read.finding)));
           item.append(node('div', '', batchLabel('readRange', {count:fmt(read.attempts), low:fmt(read.min_bytes),
             high:fmt(read.max_bytes), limit:fmt(read.limit_bytes)})));
-          if (read.direct_status) item.append(node('div', 'hint', batchLabel('directStatus', {status:read.direct_status})));
+          if (read.direct_body) item.append(directRead(read));
+          else if (read.direct_status) item.append(node('div', 'hint', batchLabel('directStatus', {status:read.direct_status})));
         }
         return item;
       })));
@@ -477,9 +511,10 @@
             if (direct) {
               const result = direct.status == null ? controlLabel('noStatus') : 'HTTP ' + direct.status;
               content.append(node('p', '', result + ' · ' + controlLabel('saved')));
-            } else if (!returnFocus) {
+            } else if (!returnFocus && !report.selected_read) {
               content.append(directCheck({job_id, item:row.item}, current, refresh));
             }
+            if (report.selected_read) content.append(directRead(report.selected_read, true));
             for (const target of report.targets) {
               const heading = label('historyTarget', {n:fmt(target.target), incidents:fmt(target.incidents),
                 recoveries:fmt(target.recoveries), recurrences:fmt(target.recurrences)});

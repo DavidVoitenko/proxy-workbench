@@ -12,7 +12,7 @@ import stat
 import sys
 import threading
 import time
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
@@ -249,8 +249,10 @@ class _Review(wireguard_port_panel._Review):
 class _Batch(threading.Thread):
     """Report only closed checks. Keep tickets and worker arguments off the status path."""
 
-    def __init__(self, reviews, bookmarks, deadline, check_owner):
-        super().__init__(target=self._check, args=(reviews, bookmarks, deadline, check_owner), daemon=True)
+    def __init__(self, reviews, bookmarks, deadline, check_owner, checkpoint, lease):
+        super().__init__(target=self._check, args=(reviews, bookmarks, deadline, check_owner, checkpoint, lease),
+                         daemon=True)
+        self.progress = {checkpoint.mode: checkpoint.name} if checkpoint else {}
         self.session = secrets.token_hex(16)
         self.cancel = threading.Event()
         self.lock = threading.Lock()
@@ -260,7 +262,7 @@ class _Batch(threading.Thread):
         with self.lock:
             self.results[row['profile']] = row
 
-    def _check(self, reviews, bookmarks, deadline, check_owner):
+    def _check(self, reviews, bookmarks, deadline, check_owner, checkpoint, lease):
         from .ssh_port_batch import measure_all
 
         def guard():
@@ -268,19 +270,35 @@ class _Batch(threading.Thread):
                 raise VpnError('cancelled')
             check_owner()
 
+        def measure(pending, check, report):
+            return measure_all(pending, bookmarks, deadline, check, report)
+
         try:
-            measure_all(reviews, bookmarks, deadline, guard, self._record)
-        except Exception:  # noqa: BLE001 - never publish local worker diagnostics
+            with lease:
+                if checkpoint:
+                    summary = checkpoint.execute(reviews, measure, guard, report=self._record)
+                    with self.lock:
+                        self.progress['resumable'] = summary['resumable']
+                        if 'code' in summary:
+                            self.progress['code'] = summary['code']
+                else:
+                    measure(reviews, guard, self._record)
+        except Exception as exc:  # noqa: BLE001 - never publish local worker diagnostics
+            # A failed initial dirty write prevents every launch. Unexpected
+            # interruptions after that point leave cleanup unconfirmed.
+            storage = isinstance(exc, VpnError) and exc.code == 'ssh_storage'
             with self.lock:
+                if checkpoint:
+                    self.progress.update(resumable=False, code='ssh_storage' if storage else 'cleanup_unconfirmed')
                 for name, result in self.results.items():
                     if result is None:
-                        self.results[name] = {'profile': name, 'result': 'cleanup_unconfirmed'}
+                        self.results[name] = {'profile': name, 'result': 'not_started' if storage else 'cleanup_unconfirmed'}
 
     def status(self):
         with self.lock:
             state = 'stopping' if self.cancel.is_set() else 'running'
             return {'state': state if self.is_alive() else 'finished', 'session': self.session,
-                    'total': len(self.results), 'results': [r for r in self.results.values() if r]}
+                    'total': len(self.results), 'results': [r for r in self.results.values() if r], **self.progress}
 
 
 class Panel(wireguard_port_panel.Panel):
@@ -319,16 +337,26 @@ class Panel(wireguard_port_panel.Panel):
 
         bookmarks = self.bookmarks
         if payload['action'] == 'batch-preview':
-            if (set(payload) != {'action', 'profiles', 'deadline'}
+            fields = {'action', 'profiles', 'deadline'}
+            extra = set(payload) - fields
+            if (not fields <= payload.keys() or extra not in (set(), {'checkpoint'}, {'resume'})
                     or not ssh_port_batch.valid_selection(payload['profiles'], payload['deadline'])):
                 raise VpnError('invalid_request')
             names, deadline = list(payload['profiles']), payload['deadline']
-            row = ssh_port_batch.review(names, deadline, bookmarks)
+            checkpoint = None
+            if extra:
+                from .ssh_port_checkpoint import Checkpoint
+
+                name = payload[extra.pop()]
+                if type(name) is not str or not _NAME.fullmatch(name):
+                    raise VpnError('invalid_request')
+                checkpoint = Checkpoint(bookmarks.path.parent, name, 'resume' in payload, names)
+            row = ssh_port_batch.review(names, deadline, bookmarks, checkpoint=checkpoint)
             self.batch = None
             if row['state'] == 'refused':
                 return dict(ok=False, code='review_changed', **row)
             pending = wireguard_port_panel._Review(
-                (names, deadline), row.pop('confirm'), secrets.token_urlsafe(32),
+                (names, deadline, checkpoint), row.pop('confirm'), secrets.token_urlsafe(32),
                 time.monotonic() + 60, gateway, generation)
             self._owner(app, pending)
             self.batch_review = pending
@@ -340,14 +368,22 @@ class Panel(wireguard_port_panel.Panel):
                 or not secrets.compare_digest(pending.handle, handle) or time.monotonic() >= pending.expires):
             raise VpnError('stale_review')
         self._owner(app, pending)
-        names, deadline = pending.selection
-        reviews = ssh_port_batch.review(names, deadline, bookmarks, pending.token)
-        if isinstance(reviews, dict):
-            return dict(ok=False, code='review_changed', **reviews)
-        self._owner(app, pending)
-        batch = _Batch(reviews, bookmarks, deadline, lambda: self._owner(app, pending))
-        batch.start()
-        self.batch = batch
+        names, deadline, checkpoint = pending.selection
+        # Hand the file lock to the worker only after a successful start.
+        # Refusals and startup failures release it here.
+        with ExitStack() as cleanup:
+            lease = ExitStack()
+            cleanup.callback(lease.close)
+            if checkpoint:
+                lease.enter_context(checkpoint.exclusive())
+            reviews = ssh_port_batch.review(names, deadline, bookmarks, pending.token, checkpoint=checkpoint)
+            if isinstance(reviews, dict):
+                return dict(ok=False, code='review_changed', **reviews)
+            self._owner(app, pending)
+            batch = _Batch(reviews, bookmarks, deadline, lambda: self._owner(app, pending), checkpoint, lease)
+            batch.start()
+            cleanup.pop_all()
+            self.batch = batch
         return {'ok': True, 'batch': batch.status()}
 
     def request(self, app, payload):
@@ -518,7 +554,8 @@ def handler(app, payload):
     except VpnError as exc:
         if exc.code in ('invalid_request', 'disabled', 'stale_review', 'busy', 'lan_enabled', 'review_changed',
                         'review_expired', 'cleanup_unconfirmed', 'listener_unverified', 'ordinary_user_required',
-                        'openssh_required', 'ssh_unavailable', 'ssh_storage'):
+                        'openssh_required', 'ssh_unavailable', 'ssh_storage', 'checkpoint_busy',
+                        'checkpoint_missing', 'checkpoint_exists', 'checkpoint_changed', 'checkpoint_complete'):
             return {'ok': False, 'code': exc.code}
     except Exception:  # noqa: BLE001 - never expose local exceptions in owner HTTP
         return {'ok': False, 'code': 'unavailable'}

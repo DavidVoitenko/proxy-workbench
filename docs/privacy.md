@@ -8,11 +8,18 @@ The separate [macOS Personal VPN app](personal-vpn-macos.md) asks macOS to store
 
 [Source suggestions](source-proposal.md) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.
 
-With an approved [jsDelivr mirror](asset-catalog.md), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. The approval applies to signed data and core downloads.
+With an approved [jsDelivr mirror](asset-catalog.md), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. Approve signed data, core files and [Desktop installers](update-mirrors.md) separately. Resumed requests may include the number of bytes already downloaded.
 
 The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1` as a type identifier in the attestation. It makes no request to `slsa.dev`.
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
+
+An [MTProto export](telegram-profile.md) puts the selected server secrets
+into unencrypted links and QR codes. The export itself makes no network requests.
+A [local port from a pinned subscription](personal-nodes.md) requires two
+separately approved direct downloads. The publisher sees both requests.
+The list is not saved by this mode. The temporary application password is
+separate from the server credentials.
 
 [Telegram export](telegram-profile.md) can write usernames and passwords from your encrypted file into unencrypted HTML, links and QR codes. The [personal node TUN file](personal-nodes.md) can also contain secrets. Choose a private download location, avoid shared screenshots and delete copies when finished.
 
@@ -116,7 +123,7 @@ and may log requests. No API key, account details, proxy URLs or browser
 history are sent. There is no background polling. Do not confirm either
 action if this disclosure is unsuitable. The [one-hour pause](connection-review.md)
 applies to public gateways and group ports sharing this data folder, including
-after an app restart. `.exit-pauses` holds salted IP hashes and timestamps.
+after an app restart. `.exit-pauses` holds two private copies of salted IP hashes and timestamps.
 The next pause write removes expired entries. Treat these hashes as sensitive.
 
 On macOS, **Check GitHub once** uses the GitHub release API to compare

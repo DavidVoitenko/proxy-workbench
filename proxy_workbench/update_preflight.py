@@ -386,7 +386,8 @@ def _parser():
     parser.add_argument('--fetch-target', choices=FETCH_TARGETS,
                         help='fetch for a specified platform into a separate cache, only with --fetch-version')
     parser.add_argument('--mirror', action='append', metavar='SOURCE',
-                        help='approved https://host/path, gcs:BUCKET or s3:BUCKET in priority order')
+                        help='approved https://host/path, gcs:BUCKET, s3:BUCKET or '
+                             'jsdelivr:OWNER/REPO@COMMIT (40 lowercase hex digits) in priority order')
     parser.add_argument('--cache', type=Path, help='dedicated private release cache for fetch or staging')
     source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
     source.add_argument('--restore-recovery', type=Path, metavar='FILE', help='recover into a new data directory')

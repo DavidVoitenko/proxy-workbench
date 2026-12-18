@@ -144,6 +144,8 @@ blocks profile export. Use a different password for the local port.
    `127.0.0.1` port, username `workbench` and **Show temporary password**.
    Only the initiating tab receives the password. After reload, close and
    reopen the port if necessary.
+   For an ordered choice of several nodes before one HTTPS check, see
+   [Choose an available node before opening one port](#choose-an-available-node-before-opening-one-port).
 5. Choose **Close port** or wait for expiry. Closing the tab alone leaves
    the session running. Exiting Desktop, changing the private file or
    denying the endpoint closes the port. A network hold or change detected
@@ -262,6 +264,76 @@ an in-flight request that finished during cancellation. The same partial
 report is available when the core stops or fails to start the next row.
 Check `code` for the cause. A normal batch keeps no checkpoint.
 
+### Choose an available node before opening one port
+
+For one HTTPS service you operate, choose two to eight distinct rows in
+preference order. For example, `2,1` tries row 2 first. Workbench moves to
+row 1 only if the TCP connection to row 2 is refused, the host or network
+is unreachable or the TCP attempt times out after three seconds. Hysteria 2
+or TUIC may appear only last and goes straight to the HTTPS check. Once
+the HTTPS check begins, no other row will be tried, even after an error.
+
+**In Desktop**
+
+1. In **Gateway → Personal nodes**, enter the absolute path of your private
+   `.conf` file and one HTTPS hostname. Choose **Open one port in node order**.
+2. Enter **Row numbers in priority order** separated by commas without
+   spaces, then set the lifetime in seconds. Choose **Review nodes**. Verify
+   the file, destination, core, order, protocols, TCP check limit and
+   lifetime. No node or service has been contacted.
+3. Confirm ownership and choose **Open one port in node order** within a
+   minute. Any edit requires a new review. Only a verified 2xx reply to
+   the single HTTPS `HEAD /` can open the application port.
+4. Read **Active row** and the assigned port. **TCP unavailable** marks
+   a failed connection and **Not tried** marks an unused candidate.
+   HTTP CONNECT and SOCKS5 share the same local port. Use `workbench` and
+   **Show temporary password** in the initiating tab. Reloading restores
+   the active row and port but clears the password.
+5. Use **Close port** to stop early. To change nodes or get a fresh
+   password, close the port and review the selection again.
+
+**On the command line**
+
+Pass the same list to `--serve`.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf --target status.example.test \
+  --serve 2,1 --port 8899 --seconds 600
+proxy-workbench "$@"
+```
+
+Review the ordered `rows`, `target`, port, lifetime and core. The preview
+shows `selection` as `first_reachable`, a maximum of `max_tcp_checks` TCP
+connections for selection and at most one HTTPS request. Set `APPROVAL`
+privately to the preview's `confirm` value. Changing the order, file,
+target, port or lifetime requires a new review.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+Enter a new temporary password at the hidden prompt. Workbench reserves
+the application port and tries an empty TCP connection to each approved
+TCP node address in order. Each unavailable row shows `node_unavailable`.
+
+The first reachable candidate gets one verified `HEAD /` through pinned
+Mihomo on a separate temporary listener. Only a 2xx response opens the
+application port. Any failure at this stage, including a bad credential,
+TLS error, timeout, redirect, HTTP 403 or 429, stops the operation.
+If every candidate is unreachable, the service receives no request.
+
+Wait for `state` to become `listening`. Check `active_row`, the attempted
+`rows` and the count of untried rows in `skipped`. Both HTTP CONNECT
+and SOCKS5 use `127.0.0.1` on the single port listed in `ports`, username
+`workbench` and your temporary password. Send the hostname through the
+proxy, keep certificate verification enabled and turn off direct retries
+in your application. Only the approved service on TCP 443 is allowed.
+
+The selected node stays fixed for the session. A lost connection or
+service refusal cannot trigger a switch, replay or direct connection.
+Use Ctrl+C to close the port early, then review again to select another
+node. The maximum lifetime is 86,400 seconds.
+
 ### Continue a CLI check
 
 For a full check of your own file, include `--resumable` from the first
@@ -323,6 +395,57 @@ Use a new folder name under a private local directory. Only a complete
 matching supported file is saved as `new-list/nodes.conf`. No connections
 to nodes occur during download. Inspect the new list before selecting it
 for checks. A later update needs a fresh review and its own output folder.
+
+### Open a local port from a subscription without saving the list
+
+From a checkout, the CLI can serve a [single row or an ordered selection](#choose-an-available-node-before-opening-one-port)
+for one HTTPS service you own. Use a private `source.conf` containing the
+HTTPS list URL as above. Obtain the exact response SHA-256 independently.
+The list and its credentials are processed in memory. The URL file remains
+on disk, as do empty one-use approval markers in the data directory.
+
+1. Set the target, publisher, digest, row order and lifetime before the
+   first preview. This step makes no network requests.
+
+   ```sh
+   set -- node-port --data ./data --conf ./source.conf \
+     --subscription-host profiles.example.test --fetch-sha256 "$EXPECTED_SHA256" \
+     --target status.example.test --serve 2,1 --seconds 600
+   proxy-workbench "$@"
+   ```
+
+2. Review the publisher and target. Use the returned `confirm` value as
+   `GET_APPROVAL` to allow one direct GET to the publisher. The request
+   reveals your network address. No node is connected yet.
+
+   ```sh
+   proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "$GET_APPROVAL"
+   ```
+
+3. Check `rows` and `max_tcp_checks` in the new preview. Use its new
+   `confirm` value as `PORT_APPROVAL`. The CLI downloads the same list again,
+   verifies the digest and asks for a new temporary loopback password.
+   For automation, `--password-stdin` is available only at this step.
+
+   ```sh
+   proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "$PORT_APPROVAL"
+   ```
+
+Only a verified 2xx response opens the shared HTTP CONNECT and SOCKS5
+port. A service refusal stops the operation. If the publisher, network,
+digest, order, target, file or timing changes, start with a new preview.
+A download consumes its approval even if it fails. Both approvals share
+the initial five-minute window. The approved listener lifetime starts
+when the port opens. The listener continues checking the network, file
+and denylist. Use Ctrl+C to stop. There is no automatic subscription
+refresh while serving. Do not combine this mode with `--output`,
+`--resume`, `--resumable` or a profile export.
+
+In a disposable Linux ARM64 guest without an external adapter, the first
+TCP node refused the connection and the second passed the HTTPS check.
+Both HTTP CONNECT and SOCKS5 clients reached the test service on that one
+port. The wrong password and another hostname were rejected. In a second
+run, an HTTP 429 ended the check without a retry or listener.
 
 ### Check and resume a pinned subscription in memory
 
@@ -483,6 +606,16 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [ordered port tests](../tests/test_node223.py) exercise a closed first
+node, a working alternative and an unused third candidate on macOS ARM64.
+The CLI, Mihomo 1.19.35 and a local sing-box 1.14.9 peer serve authenticated
+HTTP CONNECT and SOCKS5 on the same port. A temporary test CA and loopback
+node addresses apply only to the fixture. HTTP 403, 429 and a mismatched
+target certificate stop selection. The [Desktop tests](../tests/test_nodepanel223.py)
+also run the ordered selection in Chrome with the same local cores.
+They verify both client protocols, the selected and untried rows after a
+reload, the one-time password display and closure of the listener.
 
 The [JSON import tests](../tests/test_node221.py) compare all six types
 with their link equivalents. Chrome Desktop and a loopback HTTPS publisher

@@ -1,10 +1,11 @@
-# Export personal SOCKS5 settings for Telegram
+# Export personal SOCKS5 and MTProto settings for Telegram
 
-Save a private HTML page with a Telegram setup link and a QR code for
-each SOCKS5 endpoint you own. The exporter works offline. Choose a Fresh
-JSON download for addresses without credentials or the [encrypted personal
-file](storage.md) for addresses with a username and password. Neither
-export fetches lists, contacts servers, opens Telegram or changes settings.
+Save a private HTML page with a setup link and QR code for each address
+you own. For SOCKS5, choose a Fresh JSON download for addresses without
+credentials or the [encrypted personal file](storage.md) for addresses with
+a username and password. For [MTProto](#export-your-own-mtproto-addresses),
+use a separate private JSON file. The exporter works offline. It never
+fetches lists, contacts servers, opens Telegram or changes settings.
 
 ## Prepare and export
 
@@ -87,22 +88,78 @@ The page sorts by increasing latency and keeps selection order for ties.
 The 213-byte limit applies to the whole encoded link, including
 the credentials. A longer link cancels the export (`qr_too_long`).
 
+## Export your own MTProto addresses
+
+**The source file, exported HTML, setup links and QR codes contain plaintext
+secrets.** Keep both files in a private local folder outside shared and
+synced directories. Use a trusted editor and scanner on your own devices.
+Delete copies when done. If a secret leaks, rotate it on your server.
+
+1. Save your own servers in `./private/mtproto.json`. On POSIX, use
+   `umask 077` before creating the folder and file. You must own both
+   folders containing the input and output, with no group or other write
+   access. Set the input file to mode `0600` or `0400`. On Windows, use
+   a folder with a private access control list. This example uses a
+   documentation address and a dummy secret.
+
+```json
+[
+  {"server": "192.0.2.10", "port": 443, "secret": "0123456789abcdef0123456789abcdef"}
+]
+```
+
+2. Preview the file. Match each one-based `file_row` in `rows` to its
+   position in the JSON array. Only the row number and selection `token`
+   appear for each entry. There is no DNS lookup, handshake, app test or
+   import into the Workbench gateway.
+
+```sh
+python -m proxy_workbench telegram-profile --mtproto ./private/mtproto.json
+```
+
+3. Replace `TOKEN` with the preview token for an address you recognize.
+   To export several, list distinct tokens separated by spaces in the
+   desired order. Use `--confirm` to confirm ownership and
+   `--confirm-credentials` to approve disclosure of the secrets in the page.
+
+```sh
+python -m proxy_workbench telegram-profile --mtproto ./private/mtproto.json \
+  --select TOKEN --output ./private/phone.html --confirm --confirm-credentials
+```
+
+Use one regular local UTF-8 JSON file up to 64 KiB with 1–32 entries.
+Symbolic links and hard-linked files are refused. Each entry needs exactly
+three fields. Use a canonical IPv4 address, unbracketed compressed IPv6
+address or fully qualified lowercase ASCII hostname for `server`, an
+integer from 1 through 65535 for `port`, and a plain 16-byte `secret`
+written as 32 hexadecimal digits. Extended secrets are unsupported.
+Duplicate keys, repeated server and port pairs, malformed entries and links
+over the 213-byte QR limit invalidate the entire file.
+
+Tokens bind the selection to the source path, file identity and contents.
+After any edit or replacement, repeat the preview and review the new
+selection. Workbench checks the source again before saving the page.
+The `tg://proxy` links carry `server`, `port` and `secret`. Both commands
+report `handshake_tested: false` and `telegram_tested: false`. The export
+provides no evidence that the server works with your device.
+
 ## Choose a saved address
 
-Open the file in a browser. Each entry shows its server and port, recorded
-latency, check time and measurement expiry in UTC. Choose one entry and use
+Open the file in a browser. Each entry shows its server and port.
+SOCKS5 entries also show recorded latency, check time and measurement
+expiry in UTC. Choose one entry and use
 **Open in Telegram** or scan its QR code. Check the server and port in the
 client before accepting. There is no automatic switching between addresses.
 Treat the page and any printed copy as private.
 
 The page embeds the same QR encoder used by Workbench. It needs no
 external scripts, Node installation, QR service or internet access to
-display the codes. Links also work with JavaScript disabled. Each follows
+display the codes. Links also work with JavaScript disabled. Each SOCKS5 link follows
 the [Telegram SOCKS5 syntax](https://core.telegram.org/api/links#socks5-proxy-links)
 and supplies `server` and `port`. Encrypted-file exports also include
 `user` and `pass`. Percent encoding provides no secrecy. The client
 may receive credentials and connect to the proxy
-when you activate the link. MTProto and SOCKS5h are outside this export.
+when you activate the link. SOCKS5h is unsupported.
 
 ## Input and privacy
 
@@ -154,6 +211,6 @@ Only paths, flags and preview tokens belong on the command line. Workbench creat
 a new file without overwriting an existing path. On POSIX the file uses
 owner-only permissions. On Windows choose a folder with a private access
 control list. The command prints a JSON status without addresses, links
-or file paths. Batch and encrypted-file exports include the exported `count`.
+or file paths. Batch, encrypted-file and MTProto exports include the exported `count`.
 Exit 0 means the preview succeeded or the requested file was saved.
 Exit 2 returns a fixed error on stderr.

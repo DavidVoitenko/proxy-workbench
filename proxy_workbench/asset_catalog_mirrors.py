@@ -1,4 +1,4 @@
-"""Approved object roots for signed assets and their pinned Mihomo archive."""
+"""Approved object roots for signed assets, Mihomo and Desktop releases."""
 from __future__ import annotations
 
 from contextlib import closing, contextmanager
@@ -41,20 +41,22 @@ def _owner_root(source):
 def sources(mirrors, *, assets=False):
     """Check the complete approval list offline, before any lookup or request."""
     _require(type(mirrors) in (list, tuple) and 1 <= len(mirrors) <= 3, 'invalid_mirrors')
-    cdn = assets and any(type(item) is str and item.startswith('jsdelivr:') for item in mirrors)
+    # Pin every hop in a CDN plan. Desktop also pins bucket fallbacks
+    # whenever an owner-supplied HTTPS server is present.
+    roots = ('jsdelivr:',) if assets else ('jsdelivr:', 'https://')
+    pin_buckets = any(type(item) is str and item.startswith(roots) for item in mirrors)
     approved = []
     for item in mirrors:
         _require(type(item) is str and item != 'github', 'invalid_mirrors')
-        if assets and item.startswith('jsdelivr:'):
+        if item.startswith('jsdelivr:'):
             _tree_root(item)
             _require(all(other.lower() != item.lower() for other in approved), 'invalid_mirrors')
         elif item.startswith('https://'):
             host, _ = _owner_root(item)
-            _require(not assets or host != _CDN, 'invalid_mirrors')
+            _require(host != _CDN, 'invalid_mirrors')
         else:
             dist._sources([item])
-            if cdn:
-                # Pin DNS on every hop of a CDN plan, including bucket backups.
+            if pin_buckets:
                 provider, _, bucket = item.partition(':')
                 item = f'https://{dist._BUCKET_HOSTS[provider]}/{bucket}'
                 _owner_root(item)

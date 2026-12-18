@@ -226,6 +226,36 @@ stays in Desktop memory until the next review, a forgotten profile or exit.
 The saved **Last check** and regular proxy history stay unchanged. A closure
 warning overrides any HTTP result. Verify the worker has exited before retrying.
 
+### Save and resume in Desktop
+
+**Batch progress** defaults to **Do not save**. To keep progress after
+closing Desktop, select **Save progress** before the first review. Give
+the batch a new, non-sensitive **Local batch name**, such as `morning`.
+Use 1–32 characters, starting with a lowercase ASCII letter and continuing
+with lowercase letters, digits, underscores or hyphens. Keep the name and
+the **Selection order** shown below the controls. Desktop records successful
+checks by position and omits profile names from the progress file.
+
+1. Review all profiles and the batch name, then approve the checks.
+   To pause, choose **Stop checks** and wait for the report. Closing Desktop
+   normally also stops the workers. A pass counts only after its port closes.
+2. Reopen **Sources → My proxies → My SSH servers** with the same data
+   folder. Choose **Resume saved checks**, enter the original name and
+   tick **every** original profile in the same order. You can change the
+   time limit. Choose **Review selected profiles**.
+3. Verify all servers, fingerprints and destinations again. **Passed earlier**
+   shows the local time of a previous success. Only **Check this time** rows
+   will send a request, including earlier failures. Tick the permission box
+   again and choose **Start HTTPS checks** within 60 seconds. The final count
+   includes earlier passes. Start a new batch to measure all services again.
+
+A changed profile, key, order or progress file can invalidate the review,
+even for a service that passed earlier. Verify any changes before retrying.
+If port closure is uncertain, Workbench refuses to resume. Verify that all
+workers have exited, fix any storage error and start a new batch. Desktop
+and the CLI share the [progress file and lock](#resume-an-interrupted-cli-batch).
+A completed name cannot be reused. Only the saved progress survives exit.
+
 ### From the command line
 
 Use the CLI from the same login and with the same data folder as Desktop.
@@ -421,8 +451,8 @@ a fresh HTTP 403. No test contacts an external HTTPS site.
 The saved-profile CLI and Desktop browser tests use three disposable profiles
 and local TLS services in place of OpenSSH. They verify the SOCKS5 path, HTTP 200 and 403
 results, closed ports, supervisor cleanup and unchanged bookmarks.
-A CLI resume test verifies that only the earlier HTTP 403 service receives
-a second request. Simulated interruptions and cleanup failures exercise
+CLI and Desktop resume tests verify that only the earlier HTTP 403
+service receives a second request, including after a Desktop restart. Simulated interruptions and cleanup failures exercise
 the progress file and the fresh confirmation requirement.
 
 A separate `ssh-port check-saved` test ran two approved profiles under

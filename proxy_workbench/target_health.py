@@ -1315,6 +1315,12 @@ def _recovery(records, scope, config, controls, now, *, include_later=False, pee
                    for entry, reports in zip(history, measurements)]
         observed = [local for local, _ in signals]
         service = [paired for _, paired in signals]
+        # A direct status cannot prove success if that same read failed or hit its limit.
+        if i == 0:
+            for index, entry in enumerate(history):
+                if (service[index] in ('passed', 'connection') and 'direct_body' in entry
+                        and entry['direct_body']['state'] != 'complete'):
+                    service[index] = 'conflict'
         _check_resumed_reads(i, observed, history, measurements, windows)
         paired = _timeline(windows, service, times=offsets)
         for window in paired['windows']:

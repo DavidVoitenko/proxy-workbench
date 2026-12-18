@@ -256,12 +256,12 @@ def main(argv=None):
         'Онлайн сверить файл и SHA256SUMS или весь выпуск с GitHub через gh.',
         'Online: check one download and SHA256SUMS or the entire release with GitHub via gh.'),
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(
-            'Для полного выпуска по тегу с известным коммитом (нужен gh):\n'
-            '  proxy-workbench verify-release save --help   сохранить доказательства онлайн\n'
-            '  proxy-workbench verify-release check --help  повторить проверку офлайн по сохранённому SHA-256',
-            'For a complete tag build with an independently reviewed commit (requires gh):\n'
-            '  proxy-workbench verify-release save --help   save evidence online\n'
-            '  proxy-workbench verify-release check --help  check offline with the retained proof SHA-256'))
+            'Для сборки по тегу с известным коммитом (нужен gh):\n'
+            '  proxy-workbench verify-release save --help   сохранить доказательства всего выпуска онлайн\n'
+            '  proxy-workbench verify-release check --help  проверить офлайн весь выпуск или один файл (--file)',
+            'For a tag build with an independently reviewed commit (requires gh):\n'
+            '  proxy-workbench verify-release save --help   save evidence for the complete release online\n'
+            '  proxy-workbench verify-release check --help  check the full release or one file (--file) offline'))
     parser.add_argument('tag', metavar='vVERSION')
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument('file', nargs='?', metavar='FILE', type=Path, help=tr(

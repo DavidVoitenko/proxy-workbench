@@ -3,7 +3,8 @@
 [Installed Desktop](#download-in-desktop) and
 [`update-preflight --fetch-version`](#fetch-and-check-a-release) can download
 a signed `updates.json` and this computer’s installer from your own public
-HTTPS servers, GCS buckets or S3 buckets.
+HTTPS servers, GCS buckets, S3 buckets or
+[a pinned GitHub tree through jsDelivr](#use-a-pinned-github-tree-through-jsdelivr).
 Both support macOS ARM64 and x86_64 DMGs and Windows x64 setup EXEs.
 The download never opens the installer, inspects the live database or starts
 an installation. After checking the report, you can
@@ -305,7 +306,7 @@ version history. The command cannot discover the latest published version.
 Use the existing [signed Desktop catalog format](update-preflight.md#prepare-a-desktop-catalog-maintainers).
 Serve the unchanged `updates.json` and each installer under its original
 filename in `proxy-workbench/desktop/vVERSION/` below every approved base
-path or bucket. Supply the complete catalog digest separately.
+path, bucket or repository root. Supply the complete catalog digest separately.
 
 - For your own server, use a lowercase public DNS name and a nonempty
   path, such as `https://downloads.example.org/releases`. For version 2.3.4
@@ -317,8 +318,10 @@ path or bucket. Supply the complete catalog digest separately.
   [bucket naming rules](vpn-distribution.md#optional-public-mirrors).
   Requests go to `storage.googleapis.com` or `s3.amazonaws.com`,
   with the bucket in the path.
+- For `jsdelivr:OWNER/REPO@COMMIT`, follow the
+  [repository instructions](#use-a-pinned-github-tree-through-jsdelivr) below.
 
-A plan containing your own server checks every DNS answer before connecting,
+A plan containing your own server or jsDelivr checks every DNS answer before connecting,
 including on fallback to a bucket. A private or unsafe address stops the fetch.
 The client connects to a checked IP on port 443 and verifies the TLS certificate
 against the approved hostname. Certificate failures stop the fetch. Mirrors see
@@ -326,11 +329,45 @@ the requesting IP and object paths. Workbench sends no credentials, cookies,
 local paths or publisher keys.
 
 All requests share a 120-second download budget. A blocking DNS lookup may
-delay return. If a connection or object is unavailable, the next approved
-mirror can supply the missing object. Each object starts in the configured
+delay return. The next approved mirror can supply a missing object after a
+connection failure, timeout, interrupted installer transfer or HTTP status
+404, 408, 410, 429, 500, 502, 503 or 504. Other HTTP errors stop the download.
+Each object starts in the configured
 priority order. An installer request may include `Range: bytes=N-`, where
 `N` is the number of saved bytes. A `206` response must cover exactly the
 requested suffix through the last byte of the signed size. A valid full
 `200` response restarts from byte zero. No mirror receives a token or
 validator from another mirror. Redirects, unsolicited or inconsistent ranges,
 content encoding, invalid signatures and mismatched hashes stop the operation.
+
+### Use a pinned GitHub tree through jsDelivr
+
+Commit the original `updates.json` and installers as regular files in a
+public repository under `proxy-workbench/desktop/vVERSION/`. Git LFS
+pointers and GitHub Release attachments do not supply the file bytes at
+these paths. Check that the CDN can serve files of the required size.
+Keep a separate approved mirror for larger packages.
+
+Obtain the full commit ID independently along with the version, public key
+and catalog SHA-256. In the [fetch command](#fetch-and-check-a-release),
+set `COMMIT` to the 40 lowercase hexadecimal digits and use
+`--mirror "jsdelivr:your-team/workbench-releases@$COMMIT"`.
+For Desktop, replace the `mirrors` value in
+[`update-mirrors.json`](#download-in-desktop) with a list like this one,
+substituting your approved repository, commit and backup bucket.
+
+```json
+["jsdelivr:your-team/workbench-releases@0123456789abcdef0123456789abcdef01234567", "s3:your-backup-bucket"]
+```
+
+Use the [same owner and repository syntax as signed data mirrors](asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr).
+Direct `https://cdn.jsdelivr.net/…` roots, branches, tags, short IDs and
+extra paths are rejected. Review the exact commit and mirror order before
+confirming. A changed commit requires a fresh review. The catalog digest,
+Ed25519 signatures and signed installer size and hash are still required.
+
+Workbench requests
+`https://cdn.jsdelivr.net/gh/OWNER/REPO@COMMIT/proxy-workbench/desktop/vVERSION/updates.json`
+and the selected installer in the same directory. jsDelivr sees your IP
+address, repository, commit and requested paths. Put jsDelivr last to use
+it as a backup.

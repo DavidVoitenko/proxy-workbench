@@ -102,6 +102,9 @@ class Continuation:
     def check(self):
         if not 0 <= int(time.time()) - self.issued < 300:
             raise VpnError('review_expired')
+        self.check_network()
+
+    def check_network(self):
         if local_network.route_addresses() != self.network:
             raise VpnError('network_changed')
 

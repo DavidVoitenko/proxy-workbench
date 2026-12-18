@@ -74,6 +74,8 @@ _SCRIPT = r"""(() => {
       partial: 'The main port responded. Some additional ports could not be confirmed.',
       invalid: 'Open the complete one-time link from the owner.',
       pending: 'Checking HTTPS access…',
+      resend: 'Send report again',
+      retry: 'No reply to the report. Once reconnected, send it again in this tab before the check expires.',
       success: 'Two-way HTTPS access confirmed.',
       failed: 'Could not confirm access. Ask the owner for a new link.'
     },
@@ -89,6 +91,8 @@ _SCRIPT = r"""(() => {
       partial: 'Основной порт ответил. Связь через часть дополнительных портов подтвердить не удалось.',
       invalid: 'Откройте полную одноразовую ссылку от владельца.',
       pending: 'Проверяем связь по HTTPS…',
+      resend: 'Отправить отчёт ещё раз',
+      retry: 'Ответ на отчёт не получен. Когда связь восстановится, отправьте его ещё раз в этой вкладке до окончания проверки.',
       success: 'Двусторонняя связь по HTTPS подтверждена.',
       failed: 'Связь подтвердить не удалось. Попросите владельца прислать новую ссылку.'
     }
@@ -96,6 +100,9 @@ _SCRIPT = r"""(() => {
   const id = name => document.getElementById(name);
   const controller = new AbortController();
   let ports = [], results = [];
+  let report = null, timer, deadline, wallDeadline;
+  const now = () => globalThis.performance?.now() ?? Date.now();
+  const active = () => !controller.signal.aborted && now() < deadline && Date.now() < wallDeadline;
   let state = ticket ? '' : 'invalid';
   function render() {
     const lang = id('language').value === 'ru' ? 'ru' : 'en';
@@ -105,7 +112,7 @@ _SCRIPT = r"""(() => {
     for (const key of ['title','intro','scope','check']) id(key).textContent = text[key];
     if (ports.length) {
       id('scope').textContent += ' ' + text.ports + ' ' + [location.port, ...ports].join(', ') + '.';
-      id('check').textContent = text.variants;
+      id('check').textContent = state === 'retry' ? text.resend : text.variants;
       id('results').hidden = !results.length;
       id('results').replaceChildren(...results.map(({port, confirmed}) => {
         const row = document.createElement('li');
@@ -114,12 +121,14 @@ _SCRIPT = r"""(() => {
       }));
     }
     id('status').textContent = state ? text[state] : '';
-    id('check').disabled = !ticket;
+    id('check').disabled = !ticket && state !== 'retry';
   }
   function stop() {
     ticket = '';
+    report = null;
+    if (timer !== undefined) clearTimeout(timer);
     controller.abort();
-    if (state === 'pending') state = 'failed';
+    if (state === 'pending' || state === 'retry') state = 'failed';
     if (!state) state = 'invalid';
     if (id('check')) render();
   }
@@ -132,7 +141,7 @@ _SCRIPT = r"""(() => {
     else history.replaceState(null, '', '/check');
   });
 
-  async function post(path, payload, port = null, signal = controller.signal) {
+  async function exchange(path, payload, port = null, signal = controller.signal) {
     const endpoint = new URL(path, location.origin);
     if (endpoint.origin !== location.origin) throw new Error();
     if (port !== null) {
@@ -140,7 +149,7 @@ _SCRIPT = r"""(() => {
       endpoint.port = String(port);
     }
     const response = await fetch(endpoint, {
-      method:'POST', mode:'cors', credentials:'omit', cache:'no-store',
+      method:path === '/check/received' ? 'PUT' : 'POST', mode:'cors', credentials:'omit', cache:'no-store',
       redirect:'error', referrerPolicy:'no-referrer', signal,
       headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
     });
@@ -161,7 +170,7 @@ _SCRIPT = r"""(() => {
     controller.signal.addEventListener('abort', cancel, {once:true});
     const timer = setTimeout(cancel, 5000);
     try {
-      const result = await post('/check/proof', {id}, port, request.signal);
+      const result = await exchange('/check/proof', {id}, port, request.signal);
       return token(result.proof) ? result.proof : null;
     } catch {
       return null;
@@ -171,33 +180,52 @@ _SCRIPT = r"""(() => {
     }
   }
 
+  async function prepare() {
+    const first = exchange('/check/begin', ports.length ? {ticket, confirm_variants:true} : {ticket});
+    ticket = '';
+    render();
+    const {challenge, id} = await first;
+    if (!token(challenge) || !active()) throw new Error();
+    if (!ports.length) return {challenge};
+    if (typeof id !== 'string' || id.length !== 32 || !/^[a-f0-9]+$/.test(id)) throw new Error();
+    const proofs = await Promise.all(ports.map(port => proof(port, id)));
+    return {challenge, proofs, recover:true};
+  }
+
   async function check(event) {
-    if (!ticket || !event.isTrusted || document.hidden || navigator.userActivation?.isActive === false) return;
+    if ((!ticket && state !== 'retry') || !event.isTrusted || document.hidden ||
+        navigator.userActivation?.isActive === false) return;
     state = 'pending';
-    const timer = setTimeout(stop, 12000);
     try {
-      const first = post('/check/begin', ports.length ? {ticket, confirm_variants:true} : {ticket});
-      ticket = '';
-      render();
-      const {challenge, id} = await first;
-      if (!token(challenge) || controller.signal.aborted) throw new Error();
-      const body = {challenge};
-      if (ports.length) {
-        if (typeof id !== 'string' || id.length !== 32 || !/^[a-f0-9]+$/.test(id)) throw new Error();
-        body.proofs = await Promise.all(ports.map(port => proof(port, id)));
-        if (controller.signal.aborted) throw new Error();
+      if (ticket) {
+        deadline = now() + 12000;
+        wallDeadline = Date.now() + 12000;
+        timer = setTimeout(stop, 12000);
+        report = await prepare();
+      } else {
+        render();
       }
-      const result = await post('/check/finish', body);
-      if (result.confirmed !== true || controller.signal.aborted) throw new Error();
+      if (!active()) throw new Error();
+      const result = await exchange('/check/finish', report);
+      if (result.confirmed !== true || !active()) throw new Error();
+      const {challenge, proofs} = report;
       if (ports.length) {
         results = [{port:location.port, confirmed:true},
-          ...ports.map((port, i) => ({port, confirmed:body.proofs[i] !== null}))];
+          ...ports.map((port, i) => ({port, confirmed:proofs[i] !== null}))];
+        // Release the primary listener early. A lost receipt cannot undo
+        // the confirmed result or extend the original reply deadline.
+        exchange('/check/received', {challenge, proofs}).catch(() => {});
       }
-      state = body.proofs?.includes(null) ? 'partial' : 'success';
-    } catch {
-      state = 'failed';
+      state = proofs?.includes(null) ? 'partial' : 'success';
+    } catch (error) {
+      // Fetch rejects a network failure with TypeError. Explicit refusals
+      // and invalid replies are terminal, as are failures before reporting.
+      state = report?.recover && active() && error instanceof TypeError ? 'retry' : 'failed';
     } finally {
-      clearTimeout(timer);
+      if (state !== 'retry') {
+        report = null;
+        clearTimeout(timer);
+      }
       render();
     }
   }

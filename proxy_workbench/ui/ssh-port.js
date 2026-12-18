@@ -47,10 +47,26 @@
   deadline.value = '60';
   deadline.addEventListener('input', updateSelection);
   limit.append(limitText, deadline);
+  const modeField = node('label'), modeText = node('span'), mode = node('select');
+  mode.id = 'ssh-batch-mode';
+  mode.autocomplete = 'off';
+  const modes = ['', 'checkpoint', 'resume'].map(value => new Option('', value));
+  mode.append(...modes);
+  mode.addEventListener('change', updateSelection);
+  modeField.append(modeText, mode);
+  const nameField = node('label'), nameText = node('span'), batchName = node('input');
+  batchName.id = 'ssh-batch-name';
+  batchName.autocomplete = 'off';
+  batchName.spellcheck = false;
+  batchName.addEventListener('input', updateSelection);
+  nameField.append(nameText, batchName);
+  const progressHint = node('p', 'hint'), order = node('p', 'hint');
+  progressHint.id = 'ssh-batch-hint';
+  batchName.setAttribute('aria-describedby', progressHint.id);
   const batchReview = button(() => request('batch-preview')), batchStop = button(() => request('batch-stop'));
   batchReview.id = 'ssh-batch-review';
   batchStop.id = 'ssh-batch-stop';
-  batchControls.append(limit, batchReview, batchStop);
+  batchControls.append(limit, modeField, nameField, batchReview, batchStop);
   const batchReport = node('div'), batchFacts = node('div');
   batchReport.id = 'ssh-batch-report';
   batchReport.setAttribute('role', 'status');
@@ -74,7 +90,7 @@
   actions.append(cancel, start);
   dialog.append(batchFacts, scope, approval, actions);
   panel.append(title, intro, savedHint, warning, option, batchHint, savedList, batchControls,
-    batchReport, controls, status, verify, result, dialog);
+    progressHint, order, batchReport, controls, status, verify, result, dialog);
 
   let personal = false, saved = [], storageError = false, reload = false;
   function place() {
@@ -115,10 +131,24 @@
       row.bytes + ' ' + uiLabel('traffic.bytes'), new Date(row.checked_at * 1000).toLocaleString()
     ].filter(Boolean).join(' · ');
   }
+  const earlier = row => label('progressEarlier', {
+    time: new Date(row.checked_at * 1000).toLocaleString(document.documentElement.lang || undefined)
+  });
+  function matchesSelection(row) {
+    const names = [...selected];
+    return row.deadline === Number(deadline.value) && row.profiles.length === names.length &&
+      row.profiles.every((r, i) => r.profile === names[i]) &&
+      row.checkpoint === (mode.value === 'checkpoint' ? batchName.value : undefined) &&
+      row.resume === (mode.value === 'resume' ? batchName.value : undefined);
+  }
   function updateSelection() {
+    nameField.hidden = progressHint.hidden = batchControls.hidden || running() || !mode.value;
+    order.hidden = progressHint.hidden || !selected.size;
+    order.textContent = order.hidden ? '' : label('progressOrder', {order: [...selected].join(' → ')});
     batchReview.textContent = label('batchReview', {count: selected.size});
     const seconds = Number(deadline.value);
     batchReview.disabled = busy || running() || active || lan() || selected.size < 2 || selected.size > 8 ||
+      (mode.value && !/^[a-z][a-z0-9_-]{0,31}$/.test(batchName.value)) ||
       !Number.isInteger(seconds) || seconds < 1 || seconds > 180;
   }
   function renderBatch() {
@@ -126,9 +156,15 @@
     batchHint.hidden = !personal || lan() || saved.length < 2 || live;
     batchHint.textContent = label('batchHint');
     batchControls.hidden = lan() || (!live && (!personal || saved.length < 2));
-    limit.hidden = batchReview.hidden = live;
+    limit.hidden = modeField.hidden = batchReview.hidden = live;
+    modeText.textContent = label('progressMode');
+    modes[0].textContent = label('progressOff');
+    modes[1].textContent = label('progressSave');
+    modes[2].textContent = label('progressResume');
+    nameText.textContent = label('progressName');
+    progressHint.textContent = label('progressHint');
     limitText.textContent = label('batchDeadline');
-    deadline.disabled = Boolean(busy || live || active);
+    mode.disabled = batchName.disabled = deadline.disabled = Boolean(busy || live || active);
     updateSelection();
     batchStop.hidden = !live;
     batchStop.disabled = busy || batch?.state === 'stopping';
@@ -139,11 +175,23 @@
     const {state, results, total} = batch;
     const heading = node('p');
     const key = {running: 'batchRunning', stopping: 'batchStopping', refused: 'batchRefused', finished: 'batchFinished'};
-    heading.textContent = label(key[state], {total, done: results.length, passed: results.filter(r => r.result === 'passed').length});
+    heading.textContent = label(key[state], {total, done: results.length, passed: results.filter(r => ['passed', 'previously_passed'].includes(r.result)).length});
     batchReport.append(heading);
     if (!personal) return;
+    if (batch.checkpoint || batch.resume) {
+      const info = node('p', 'hint');
+      const message = batch.code === 'ssh_storage' ? 'progressStorage' :
+        batch.code === 'cleanup_unconfirmed' ? 'batchCleanup' : !live && batch.resumable ? 'progressReady' : '';
+      info.textContent = [label('progressName'), batch.checkpoint || batch.resume, message && label(message)].filter(Boolean).join(' · ');
+      batchReport.append(info);
+    }
     for (const row of results) {
       const line = node('p', 'hint');
+      if (row.result === 'previously_passed') {
+        line.textContent = [row.profile, earlier(row)].join(' · ');
+        batchReport.append(line);
+        continue;
+      }
       const issue = {cleanup_unconfirmed: 'batchCleanup', deadline: 'batchDeadlineReached',
         cancelled: 'batchCancelled', not_started: 'batchNotStarted', review_changed: 'changed',
         ssh_storage: 'storage', ssh_unavailable: 'failed'}[row.result];
@@ -163,12 +211,15 @@
       const lifetime = new Intl.NumberFormat(document.documentElement.lang || undefined, {style: 'unit', unit: 'second'});
       for (const row of review.profiles) {
         const name = node('strong'), detail = node('pre', 'catalog-sample');
-        name.textContent = row.profile;
+        name.textContent = [row.profile, row.action === 'previously_passed' ? earlier(row) :
+          row.action === 'check' ? label('progressPending') : ''].filter(Boolean).join(' · ');
         detail.textContent = [row.user + '@' + row.server + ':' + row.ssh_port + ' · ' + lifetime.format(row.seconds),
           row.allow, 'Ed25519 · ' + row.fingerprint].join('\n');
         batchFacts.append(name, detail);
       }
-      scope.textContent = label('batchScope', {seconds: review.deadline});
+      const progress = review.resume || review.checkpoint;
+      scope.textContent = [progress && label(review.resume ? 'progressResume' : 'progressSave'), progress,
+        label(review.resume ? 'progressScope' : 'batchScope', {seconds: review.deadline})].filter(Boolean).join(' · ');
     } else {
       const values = [review.user + '@' + review.server + ':' + review.ssh_port, review.allow, review.fingerprint];
       facts.forEach(({caption, value, key}, index) => {
@@ -273,11 +324,11 @@
     if (action === 'batch-preview') {
       if (!personal || batchReview.disabled) return;
       Object.assign(payload, {profiles: [...selected], deadline: Number(deadline.value)});
+      if (mode.value) payload[mode.value] = batchName.value;
     }
     if (action === 'batch-apply') {
       if (!personal || !review?.profiles || !dialog.open || !check.checked || lan() ||
-          review.deadline !== Number(deadline.value) || !review.profiles.every(row => selected.has(row.profile)) ||
-          review.profiles.length !== selected.size) return;
+          !matchesSelection(review)) return;
       Object.assign(payload, {confirmation: review.confirmation, confirm: true});
     }
     if (action === 'batch-stop') payload.session = batch.session;
@@ -327,8 +378,7 @@
         if (previewing) {
           if (row.profile !== select.value || Boolean(row.saving) !== personal) return;
           if (row.check_https !== Boolean(payload.check_https)) throw new Error();
-        } else if (!personal || row.deadline !== payload.deadline || row.profiles.length !== payload.profiles.length ||
-                   !row.profiles.every((r, i) => r.profile === payload.profiles[i])) return;
+        } else if (!personal || !matchesSelection(row)) return;
         review = row;
         render();
         dialog.showModal();
@@ -349,7 +399,11 @@
       dismiss();
       forget();
       if (action === 'saved') saved = [];
-      if (error.code === 'ssh_storage') note = 'sshPort.storage';
+      const progressError = {checkpoint_changed: 'progressChanged', checkpoint_complete: 'progressComplete',
+        checkpoint_exists: 'progressExists', checkpoint_missing: 'progressMissing', checkpoint_busy: 'batchBusy',
+        cleanup_unconfirmed: 'batchCleanup'}[error.code];
+      if (progressError) note = 'sshPort.' + progressError;
+      else if (error.code === 'ssh_storage') note = action.startsWith('batch-') && mode.value ? 'sshPort.progressStorage' : 'sshPort.storage';
       else if (error.code === 'lan_enabled') note = 'wireguardPort.lan';
       else if (['stale_review', 'review_changed', 'review_expired'].includes(error.code)) note = 'wireguardPort.changed';
       else if (error.code === 'ssh_unavailable') note = 'sshPort.failed';
@@ -389,6 +443,7 @@
     select.replaceChildren();
     saved = [];
     selected.clear();
+    mode.value = batchName.value = '';
     batch = null;
     render();
   });

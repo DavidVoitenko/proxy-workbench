@@ -30,6 +30,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For [repeatable release checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline), use `proxy-workbench verify-release save` on a trusted online machine. Keep the proof digest and commit independently. Use `proxy-workbench verify-release check` with both pins and the complete download to repeat verification offline. Both actions require `gh`.
 
+**Source checkout.** To verify one file from a complete proof, use `verify-release check vVERSION --file FILE` with the same proof, digest and commit. Keep `SHA256SUMS` beside that file. The output covers only these two files.
+
 **Source checkout.** Before installing Windows TUN, [check the local kit and host](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
 **Source checkout.** The separate [Android client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md) uses your own Trojan/TLS servers. Test builds are for arm64 devices running Android 10 or later. No release signed by a publisher is included. VPN operation on a phone still requires verification.
@@ -39,6 +41,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 **Source checkout.** For [signed data and core files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior), you can approve a private HTTPS mirror with a public DNS address. Verify its URL and publisher key separately.
 
 **Source checkout.** For [signed data and core downloads via jsDelivr](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr), approve a repository and full commit with `--mirror jsdelivr:OWNER/REPO@COMMIT`. The publisher key and catalog digest are still required.
+
+**Source checkout.** [Signed Desktop downloads](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#use-a-pinned-github-tree-through-jsdelivr) also support `jsdelivr:OWNER/REPO@COMMIT`. Use the full commit ID. Review the pinned catalog and version before fetching.
 
 **Source checkout.** For a [Linux AppImage on FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux), use a trusted volume that permits execution and keeps both directories and files private. Use `--quit` and wait for shutdown before ejecting the drive.
 
@@ -120,6 +124,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For a page you own, [compare the direct response length](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#measure-a-direct-response-body-once) with the interrupted route. This sends one direct GET outside the proxy after permission and stores only counters and read state.
 
+**Source checkout.** In [Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#check-your-own-endpoint-once-in-desktop), open **Results → Local check failures → Check recovery → Preview a direct body check**. Review the byte cap and direct IP disclosure before choosing **Measure directly once**.
+
 **Source checkout.** In [saved service checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery), `path_interruption` follows the same endpoint across reordered queues. Recovery requires each path to finish beyond the largest interrupted byte count. A direct HTTP 200 alone only confirms headers.
 
 **Source checkout.** If a transfer repeatedly ends at the same size, [compare it with client limits and control requests](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#interpret-failed-transfers). A repeated size cannot establish who closed the connection.
@@ -136,9 +142,13 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For a [pinned HTTPS subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory), use `node-port --resumable`. Review the download and checks separately. After an interruption use the latest receipt within the original five minutes.
 
+**Source checkout.** For one of your HTTPS services, [choose 2–8 personal nodes in order](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). The first available node must pass HTTPS before the local port opens. In the CLI, [open a port from an in-memory subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list) with two separate download approvals.
+
 **Source checkout.** In the full form, **Find and check** now [checks addresses while lists are loading](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database.
 
 **Source checkout.** Add `--checkpoint morning` to the preview and confirmation for [a saved SSH batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#resume-an-interrupted-cli-batch). Use `--resume morning` and a new confirmation to retry only outstanding checks. Earlier successes retain their original timestamps.
+
+**Source checkout.** In [My SSH servers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#save-and-resume-in-desktop), choose **Save progress** and name the batch. After restarting Desktop, choose **Resume saved checks** with the same name and profile order. Approve only the outstanding checks.
 
 **Source checkout.** In **My proxies → My SSH servers**, [select 2–8 saved services](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#from-desktop) and confirm one HTTPS check per service. For your own TLS nodes in the CLI, start with `node-port --resumable` and use the [latest receipt](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#continue-a-cli-check) after an interruption.
 
@@ -149,6 +159,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 **Source checkout.** After a lost Webshare reply, [verify the last replacement from Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-reply-in-desktop) with the completed job ID and a fresh list from the same account. This only reads provider data.
 
 **Source checkout.** If a Webshare replacement reply is lost, [look up the job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply) after refreshing the same account. For an interrupted home address check, [retry only the reads](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection).
+
+**Source checkout.** With [Webshare maintenance in the terminal](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#resume-matching-checks-in-the-terminal), add `--resume-polls` from the first run alongside `--stable-polls N`. Review the retained count and confirm again after a restart.
 
 **Source checkout.** If a service requests a pause, [continue unfinished checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-check-performance.md) later. Pending DNS and TCP waits stop. The system resolver itself may still be busy. To [select by exit history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#select-rows-by-exit-history-for-another-check), choose a profile and time range in **My proxies** and review the selection before starting.
 
@@ -327,6 +339,8 @@ Test your own page from that application. If a browser cannot connect, check tha
 
 **Source checkout.** After activating an invitation, [check the entire subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#open-a-subscription-on-the-recipient-device) before copying or opening it. The limit is 1 MiB. A changed profile requires a new invitation. Client import remains a separate step. For an offline device bundle, [test each client and protocol](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#test-a-local-server-and-client-together) before saving.
 
+**Source checkout.** If the [phone report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#check-up-to-three-ports-on-the-same-server) loses its reply, tap **Send report again** in the same tab within 12 seconds of starting the check. The original server deadline still applies.
+
 **Source checkout.** After an interrupted activation, [try once in the same tab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#claim-retry) within 30 seconds from the first press. Keep the same IP address. In Desktop, [measure a signed DNS revision](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#apply-a-signed-revision-in-desktop) before updating the two stopped clients.
 
 **Source checkout.** On Windows, [compare the installed routes with your export](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-windows-status.md#compare-your-windows-export). On a Mac with a signed system helper, [prepare and release the optional PF filter](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-macos-service.md#optional-pf-filter) at a local console. It can block new connections after the tunnel stops. Existing connections may continue.
@@ -388,6 +402,8 @@ Test your own page from that application. If a browser cannot connect, check tha
 **Source checkout.** For [UDP to one service you own](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#relay-udp-to-one-application-on-your-own-server), use a separate personal SOCKS5 port and a verified echo service on that same IPv4 address. The client must supply its real UDP source port. This does not enable UDP for other applications automatically.
 
 **Source checkout.** Use [`proxybroker find --judge URL`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#select-a-saved-judge) with a private collection to require a saved echo from the exact service in the chosen profile revision. The filter makes no new request.
+
+**Source checkout.** Use [`proxybroker find --dnsbl`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#filter-by-saved-dnsbl-answers) to require existing clear answers from the chosen profile. It sends no new DNS requests.
 
 **Source checkout.** On [Linux with GNOME](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
 
@@ -613,6 +629,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Source checkout.** For an [activated device subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#require-a-compatible-core-on-an-activated-device), the owner can set the minimum and installed version of the core. An incompatible or missing version blocks refresh, including a conditional request. For local applications, [export only your selected group ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#private-archive-of-local-group-ports) to a private folder.
 
 **Source checkout.** Use [telegram-profile --batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#choose-a-saved-address) for a local list of up to 32 of your checked SOCKS5 addresses without passwords. Keep the page private. Its freshness label cannot revoke copied links.
+
+**Source checkout.** To [export your own MTProto settings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#export-your-own-mtproto-addresses), start with `telegram-profile --mtproto FILE`. Confirm the selected rows before saving. The HTML and QR codes contain unencrypted secrets. No Telegram connection is tested.
 
 <a id="faq"></a>
 
