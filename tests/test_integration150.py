@@ -135,7 +135,10 @@ class IntegratedCommands(unittest.TestCase):
     def test_completion_keeps_values_in_their_parser_scope(self):
         _, table = completion._grammar(dict(profiles=['Fast'], collections=['Public'], pools=['Europe']))
         self.assertEqual(table['after/asset-catalog'], [
-            'create', 'fetch', 'prepare', 'restore-geoip', 'restore-set', 'update-bundles', 'update-core', 'update-set', 'verify'])
+            'create', 'fetch', 'prepare', 'publishers', 'restore-geoip', 'restore-set', 'update-bundles',
+            'update-core', 'update-set', 'verify'])
+        self.assertNotIn('--public-key-file', table['flags/asset-catalog/publishers'])
+        self.assertNotIn('--expect-desktop', table['flags/asset-catalog/verify'])
         self.assertIn('--desktop', table['flags/asset-catalog/prepare'])
         self.assertNotIn('--desktop', table['flags/asset-catalog/restore-set'])
         self.assertIn('--restore-sha256', table['flags/asset-catalog/restore-set'])
@@ -152,6 +155,7 @@ class IntegratedCommands(unittest.TestCase):
             'domain-blocklist/policy': ('--signed-filter',),
             'domain-blocklist/dns-export': ('--signed-filter',),
             'asset-catalog/verify': ('--filter', '--select-filter'),
+            'asset-catalog/publishers': ('--expect-assets', '--expect-desktop'),
             'ipv6-pair/export': ('--checkpoint',),
             'node-port': ('--from-check', '--add-conf'),
             'vpn-policy/linux-status': ('--wait-recovered',),
