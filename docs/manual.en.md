@@ -949,6 +949,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **After 3.2.0, from source.** If the private GitHub snapshot loses the final reply, [check the recovery result](export-events.md#recover-a-lost-github-branch-reply). `reconciled: true` means that Workbench verified the intended commit and all five files by reading the destination again.
 
+**After 3.2.0, from source.** In **Results**, [replay a complete test series](owner-fetch.md#replay-a-whole-series-offline) with **Replay entire series offline**. Choose 2–32 of your own HAR files in order, verify the digests and confirm. Compare adjacent results and save a verified text or JSON response. No request goes to the service.
+
 **After 3.2.0, from source.** To [replay a private HAR series offline](owner-fetch.md#replay-a-whole-series-offline), give `owner-har` each `--replay-series` in order and add `--replay-all --confirm-replay`. All 2–32 files must pass verification before replay. A diagnostic entry represents a recorded failure without its body.
 
 **After 3.2.0, from source.** Under **Results**, open **Regional redirect review (HAR)** and select [**Compare two Workbench HARs**](redirect-report.md#compare-two-workbench-hars-in-desktop). Compare two matching recordings, then [inspect timing and failures](redirect-report.md#finding-slowdowns-and-failures). For a [ZeroOmega backup](omega-profile.md#download-from-desktop), keep the original file and check the new profile and port before restoring the copy.

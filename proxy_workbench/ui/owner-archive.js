@@ -24,7 +24,7 @@
     const body = element.createTBody();
     for (const cells of rows) {
       const row = body.insertRow();
-      for (const value of cells) row.insertCell().textContent = value;
+      for (const value of cells) row.insertCell().append(value ?? '');
     }
     const wrap = node('div', 'table-wrap', element);
     wrap.tabIndex = 0;
@@ -463,6 +463,9 @@
 
   function resetExchange() {
     const submit = node('button', 'button', exchange('view'));
+    const all = node('button', 'button', exchange('replayAll'));
+    all.type = 'button';
+    all.hidden = all.disabled = true;
     const clear = node('button', 'button light', t('chip.clear'));
     submit.type = clear.type = 'button';
     submit.disabled = true;
@@ -471,12 +474,27 @@
     const output = node('div');
     let revision = 0;
     const current = ticket => ticket === revision && submit.isConnected;
-    const complete = side => side.file && [side.digest, side.pin].every(input => /^[a-f0-9]{64}$/.test(input.value));
+    const diagnostic = side => side.format.value === 'diagnostic';
+    const validPin = input => /^[a-f0-9]{64}$/.test(input.value);
+    const complete = side => side.file && validPin(side.digest) && (diagnostic(side) || validPin(side.pin));
+    function actions(busy) {
+      const ready = !busy && series.every(complete);
+      all.hidden = series.length < 2;
+      all.disabled = all.hidden || !ready;
+      submit.hidden = series.some(diagnostic);
+      submit.disabled = submit.hidden || !ready || (compare.checked && !complete(second));
+    }
     function update(message = '') {
       revision++;
       output.replaceChildren();
       status.textContent = message;
-      submit.disabled = !series.every(complete) || (compare.checked && !complete(second));
+      for (const control of series) {
+        control.diagnosticOption.disabled = series.length < 2;
+        if (series.length < 2 && diagnostic(control)) control.format.selectedIndex = 0;
+        control.pin.disabled = diagnostic(control);
+        if (control.pin.disabled) control.pin.value = '';
+      }
+      actions(false);
       submit.textContent = exchange(compare.checked ? 'compare' : series.length > 1 ? 'verifySeries' : 'view');
       add.disabled = compare.checked || series.length >= 32;
       remove.hidden = series.length === 1;
@@ -503,12 +521,15 @@
       const format = node('select');
       format.add(new Option('JSON', 'fixture_sha256'));
       format.add(new Option('text/plain', 'text_sha256'));
+      const diagnosticOption = new Option(exchange('diagnostic'), 'diagnostic');
+      diagnosticOption.disabled = true;
+      format.add(diagnosticOption);
       format.addEventListener('change', () => update());
       const prefix = typeof name === 'number' ? label('entry') + ' ' + name : label(name);
       const field = (key, control) => node('label', '', node('span', '', prefix + ' · ' + exchange(key)), control);
       const row = node('div', '', node('div', 'button-row', choose, picker, selection),
         node('div', 'button-row', field('fileDigest', digest), field('format', format), field('pin', pin)));
-      const control = {row, digest, pin, format, file: null};
+      const control = {row, digest, pin, format, diagnosticOption, file: null};
       choose.addEventListener('click', () => picker.click());
       picker.addEventListener('change', () => {
         const file = picker.files[0];
@@ -532,13 +553,25 @@
       // A mistaken file selection must not send arbitrary local content to Desktop.
       // Preserve the original bytes for the strict server-side check, including duplicate keys.
       const entries = JSON.parse(har).log.entries;
-      if (!Array.isArray(entries) || entries.length !== 1 || !entries[0]._workbenchRoute ||
-          !entries[0]._workbenchRedaction || entries[0].request.url !== 'https://owner.invalid/') throw new Error();
-      const {text, mimeType} = entries[0].response.content;
+      if (!Array.isArray(entries) || entries.length !== 1 ||
+          entries[0].request.url !== 'https://owner.invalid/') throw new Error();
+      const [row] = entries;
+      const {text, mimeType} = row.response.content;
+      if (format.value === 'diagnostic') {
+        if (!Number.isInteger(row._observedAt) || text !== undefined || mimeType !== '' ||
+            !['GET', 'CONNECT'].includes(row.request.method)) throw new Error();
+        return {diagnostic: har, har_sha256: digest.value};
+      }
+      if (!row._workbenchRoute || !row._workbenchRedaction) throw new Error();
       const media = format.value === 'fixture_sha256' ? 'application/json' : 'text/plain';
       if (mimeType !== media || typeof text !== 'string' ||
           await sha256(new TextEncoder().encode(text)) !== pin.value) throw new Error();
       return {har, har_sha256: digest.value, [format.value]: pin.value};
+    }
+
+    async function binding(items, target) {
+      const selection = items.map(item => item.har_sha256).join('') + ':' + target;
+      return sha256(new TextEncoder().encode(selection));
     }
 
     function offerReplay(before, report, items, entry, target = output) {
@@ -553,13 +586,13 @@
         if (!replay.isConnected || replay.disabled ||
             !window.confirm(position + exchange('replayConfirm', {media, size}))) return;
         const ticket = ++revision;
-        submit.disabled = replay.disabled = true;
+        actions(true);
+        replay.disabled = true;
         status.textContent = label('busy');
         try {
           let source = {before};
           if (items) {
-            const selection = items.map(item => item.har_sha256).join('') + ':' + entry;
-            source = {series: items, entry, selection_sha256: await sha256(new TextEncoder().encode(selection))};
+            source = {series: items, entry, selection_sha256: await binding(items, entry)};
             if (!current(ticket)) return;
           }
           const response = await api('/api/owner-archive', {
@@ -577,7 +610,10 @@
         } catch {
           if (current(ticket)) update(exchange('replayFailed'));
         } finally {
-          if (current(ticket)) submit.disabled = replay.disabled = false;
+          if (current(ticket)) {
+            actions(false);
+            replay.disabled = false;
+          }
         }
       });
       target.append(node('p', 'hint', exchange('replayHint')), node('div', 'button-row', replay));
@@ -599,7 +635,7 @@
         node('label', '', node('span', '', exchange('replayEntry')), entry), detail);
       function select() {
         revision++;
-        submit.disabled = false;
+        actions(false);
         detail.replaceChildren();
         const index = entry.selectedIndex;
         const before = reports[index];
@@ -610,6 +646,64 @@
       }
       entry.addEventListener('change', select);
       select();
+    }
+
+    function downloadButton(item, entry, content) {
+      const name = 'response-' + entry + ('text_sha256' in item ? '.txt' : '.json');
+      const save = node('button', 'button light', t('col.download') + ' · ' + name);
+      save.type = 'button';
+      save.addEventListener('click', async () => {
+        if (!save.isConnected || save.disabled) return;
+        const ticket = revision;
+        save.disabled = true;
+        try {
+          // Save only the pinned local bytes after the entire mock run matched.
+          const bytes = new TextEncoder().encode(content.text);
+          if (await sha256(bytes) !== (item.fixture_sha256 || item.text_sha256)) throw new Error();
+          if (!current(ticket)) return;
+          await saveAsFallback(new Blob([bytes], {type: content.mimeType}), name);
+        } catch {
+          if (current(ticket)) update(exchange('allFailed'));
+        } finally {
+          if (current(ticket)) save.disabled = false;
+        }
+      });
+      return save;
+    }
+
+    function showReplay(items, report) {
+      if (report.kind !== 'offline_series_replay' || report.schema !== 1 ||
+          !Array.isArray(report.entries) || report.entries.length !== items.length) throw new Error();
+      const names = {status: 'HTTP', source: label('source'), result: label('result'), body: exchange('body')};
+      let previous;
+      const rows = items.map((item, index) => {
+        const original = JSON.parse(item.har || item.diagnostic).log.entries[0];
+        const {status, content} = original.response;
+        const source = original.request.method === 'CONNECT' ? 'proxy' : status ? 'service' : 'unknown';
+        const result = original._result;
+        const delivered = source !== 'proxy' && ['success', 'redirect', 'http_error', 'other_status'].includes(result);
+        const snapshot = {source, status, result, body: content.text};
+        const changed = Object.keys(snapshot).filter(k => previous && previous[k] !== snapshot[k]);
+        let transition = changed.length ? 'changed' : 'unchanged';
+        if (!previous) transition = 'initial';
+        else if (previous.delivered && !delivered) transition = 'missing';
+        else if (previous.result !== 'success' && result === 'success') transition = 'recovered';
+        else if (previous.result === 'success' && result !== 'success') transition = 'failed';
+        const row = report.entries[index];
+        const bytes = item.har ? content.text.length : null;
+        if (row.entry !== index + 1 || row.source !== source || row.status !== status ||
+            row.result !== result || row.bytes !== bytes || row.delivered !== delivered ||
+            JSON.stringify(row.fields) !== JSON.stringify(changed) || row.change !== transition) throw new Error();
+        previous = {...snapshot, delivered};
+        const change = row.change === 'changed' ? fields('changed') : row.change === 'unchanged'
+          ? t('batchMarks.unchanged') : exchange(row.change);
+        return [row.entry, label(source), status || '—', label(result), exchange(delivered ? 'delivered' : 'noReply'),
+          bytes ?? '—', change, changed.map(k => names[k]).join(', ') || '—',
+          item.har ? downloadButton(item, row.entry, content) : '—'];
+      });
+      output.append(table(exchange('replayAll'), [label('entry'), label('source'), 'HTTP', label('result'),
+        exchange('response'), recheck('size'), label('delta'), fields('field'), t('col.download')], rows));
+      status.textContent = exchange('allDone', {count: rows.length});
     }
 
     const first = side('before');
@@ -648,14 +742,24 @@
       resetExchange();
       inspector.querySelector('button').focus();
     });
-    submit.addEventListener('click', async () => {
+    async function inspect(replayAll) {
+      if (replayAll && !window.confirm(exchange('allConfirm', {count: series.length}))) return;
       const ticket = ++revision;
-      submit.disabled = true;
+      actions(true);
       output.replaceChildren();
       status.textContent = label('busy');
       try {
         const items = await Promise.all((compare.checked ? [first, second] : series).map(selection));
         if (!current(ticket)) return;
+        if (replayAll) {
+          const selection_sha256 = await binding(items, 'all');
+          if (!current(ticket)) return;
+          const report = await api('/api/owner-archive', {
+            mode: 'replay_all', series: items, selection_sha256, confirm_replay: true
+          });
+          if (current(ticket)) showReplay(items, report);
+          return;
+        }
         const [before, after] = items;
         const multiple = series.length > 1;
         const source = multiple ? {series: items} : {before, after};
@@ -668,16 +772,18 @@
           showExchange(report, output, status);
         }
       } catch {
-        if (current(ticket)) update(exchange('invalid'));
+        if (current(ticket)) update(exchange(replayAll ? 'allFailed' : 'invalid'));
       } finally {
-        if (current(ticket)) submit.disabled = false;
+        if (current(ticket)) actions(false);
       }
-    });
+    }
+    submit.addEventListener('click', () => inspect(false));
+    all.addEventListener('click', () => inspect(true));
     inspector.replaceChildren(node('summary', '', exchange('title')), node('section', 'card',
       node('p', 'hint', exchange('intro')), node('p', 'hint', exchange('hint')), first.row,
       extra, node('p', 'hint', exchange('seriesHint')), node('div', 'button-row', add, remove),
       node('label', 'check', compare, exchange('second')), second.row,
-      node('div', 'button-row', submit, clear), status, output));
+      node('div', 'button-row', submit, all, clear), status, output));
   }
 
   function resetPanels() {

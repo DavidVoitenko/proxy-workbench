@@ -415,6 +415,28 @@ def replay_once(transport: httpx.MockTransport):
         return client.get(REPLAY_URL)
 
 
+def _verify_selection(items, target, digest):
+    # Fixed-width validated hashes bind confirmation to every original, in order.
+    selection = ''.join(item['har_sha256'] for item in items) + ':' + str(target)
+    if digest != hashlib.sha256(selection.encode('ascii')).hexdigest():
+        raise ValueError
+
+
+def _desktop_replay_all(payload):
+    if (set(payload) != {'mode', 'series', 'selection_sha256', 'confirm_replay'}
+            or payload['confirm_replay'] is not True):
+        raise ValueError
+    items = payload['series']
+    if type(items) is not list or not 2 <= len(items) <= har.MAX_FIXTURE_ENTRIES:
+        raise ValueError
+    # The CLI supplies the original diagnostic bytes. Desktop accepts UTF-8 content only.
+    originals = [dict(item, diagnostic=_uploaded(item['diagnostic'], har.MAX_HAR_BYTES))
+                 if type(item) is dict and 'diagnostic' in item else item for item in items]
+    reports = review_exchange_series(originals, diagnostics=True)
+    _verify_selection(originals, 'all', payload['selection_sha256'])
+    return _replay_all(tuple(_reply(report) for report in reports))
+
+
 def desktop_replay(payload):
     """Accept content only. A replay never opens a file or contacts the recorded endpoint."""
     if (type(payload) is not dict or payload.get('mode') != 'replay'
@@ -427,10 +449,7 @@ def desktop_replay(payload):
         reports = review_exchange_series(items)
         if type(entry) is not int or not 1 <= entry <= len(reports):
             raise ValueError
-        # Bind the confirmed position to the entire ordered list of original HAR pins.
-        selection = ''.join(item['har_sha256'] for item in items) + ':' + str(entry)
-        if payload['selection_sha256'] != hashlib.sha256(selection.encode('ascii')).hexdigest():
-            raise ValueError
+        _verify_selection(items, entry, payload['selection_sha256'])
         report = reports[entry - 1]
     else:
         raise ValueError
@@ -448,6 +467,8 @@ def _desktop_exchange(payload):
 
 def desktop(payload):
     """Inspect a saved series or compare two, without the live fetch service."""
+    if type(payload) is dict and payload.get('mode') == 'replay_all':
+        return _desktop_replay_all(payload)
     if type(payload) is dict and set(payload) == {'mode', 'series'} and payload['mode'] == 'exchange':
         return dict(kind='owner_exchange_series', entries=review_exchange_series(payload['series']))
     if (type(payload) is dict and payload.get('mode') == 'exchange'
