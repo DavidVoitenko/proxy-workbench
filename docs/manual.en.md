@@ -173,6 +173,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For saved CLI searches, add [`--pause-on-interruption`](quick-find.md#пауза-при-сбое-связи-в-cli) when creating a `quick-find --plan` for up to 500 personal entries. Continue with `quick-find --data DIR --resume FILE --json`. You cannot change the approved queue, skip a rate limit or enable protection during recovery.
 
+**After 3.2.0, from source.** For a [saved search](target-health.md#explain-a-saved-https-queue), select the original queue or a specific continuation under **Jobs and their progress**. The report separates new attempts from results reused for the goal. The CLI accepts the same job ID with `service-evidence --digest --job-id ID`.
+
 **After 3.2.0, from source.** To [explain an HTTPS queue](target-health.md#explain-a-saved-https-queue) in Desktop, open **Pools & Schedules → Jobs and their progress** and choose **Explain HTTPS queue** on the job. The summary uses stored evidence only. Select the job again to update the report.
 
 **After 3.2.0, from source.** In [Service catalog](guide.md#review-a-service-before-checking-it), open **Service** to check the exact request and pass conditions without sending it. Select several entries to compare requests per pass, the largest byte limit and combined weight.
@@ -634,6 +636,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **After 3.2.0, from source.** For a temporary server you control, add `--sing-box` to both the preview and confirmation of `ssh-port host`. [Read the QR in sing-box for Android](ssh-port.md#import-a-temporary-profile-in-sing-box-for-android), turn off automatic updates and confirm the import. The profile only covers the approved service. After shutdown, delete the local copy on the phone.
 
+**After 3.2.0, from source.** In [Mobile proxy over USB](personal-vpn-android.md#mobile-proxy-over-usb), lower **Лимит, КиБ** or **Время, с** to keep one allowance across interruptions. A new approval changes the session password. The original deadline and unused bytes carry over. The counter covers forwarded TLS data in both directions.
+
 **After 3.2.0, from source.** After [mobile data returns on Android](personal-vpn-android.md#after-a-mobile-interruption), remove the old USB forward. Confirm a fresh session on the phone and use the new port and password. On macOS an administrator can [pair a signed helper with a signed Desktop](vpn-macos-service.md#pair-the-helper-with-signed-desktop) before installation.
 
 **After 3.2.0, from source.** To add several [DIRECT domain pairs](country-routes.ru.md), enter your own domains separated by commas in **Your domain without www**. Review every proposed address. Sites reached directly can see your IP. Before exporting, check [changed trust decisions](vpn-policy.md#understand-a-change-on-replay). If another app changes the [system proxy](system-proxy.md), resolve the conflict and review the recovery plan again.
@@ -928,6 +932,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Source checkout.** To [export your own MTProto settings](telegram-profile.md#export-your-own-mtproto-addresses), start with `telegram-profile --mtproto FILE`. Confirm the selected rows before saving. The HTML and QR codes contain unencrypted secrets. No Telegram connection is tested.
 
 **After 3.2.0, from source.** If the private GitHub snapshot loses the final reply, [check the recovery result](export-events.md#recover-a-lost-github-branch-reply). `reconciled: true` means that Workbench verified the intended commit and all five files by reading the destination again.
+
+**After 3.2.0, from source.** To [replay a private HAR series offline](owner-fetch.md#replay-a-whole-series-offline), give `owner-har` each `--replay-series` in order and add `--replay-all --confirm-replay`. All 2–32 files must pass verification before replay. A diagnostic entry represents a recorded failure without its body.
 
 **After 3.2.0, from source.** Under **Results**, open **Regional redirect review (HAR)** and select [**Compare two Workbench HARs**](redirect-report.md#compare-two-workbench-hars-in-desktop). Compare two matching recordings, then [inspect timing and failures](redirect-report.md#finding-slowdowns-and-failures). For a [ZeroOmega backup](omega-profile.md#download-from-desktop), keep the original file and check the new profile and port before restoring the copy.
 
