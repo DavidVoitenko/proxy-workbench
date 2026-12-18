@@ -1,12 +1,17 @@
-"""Static assets for the HTTPS recipient page. No template accepts a ticket or URL."""
+"""HTTPS recipient assets. The landing document contains only public installation notes."""
 from __future__ import annotations
 
 from functools import lru_cache
+import html
 from importlib.resources import files
+import json
 
 
-def page() -> bytes:
-    return _PAGE.encode('utf-8')
+def page(*, guides=None) -> bytes:
+    if guides is None:
+        return _PAGE.encode('utf-8')
+    data = html.escape(json.dumps(guides, ensure_ascii=False, separators=(',', ':')))
+    return _PAGE.replace('id="guide"', f'id="guide" data-guides="{data}"').encode('utf-8')
 
 
 @lru_cache(maxsize=1)
@@ -175,6 +180,8 @@ _SCRIPT = r"""(() => {
       scan: 'Keep this sheet private. On the agreed network, scan with your phone camera. Stop on certificate warnings. Activate on the phone only, then tap Check subscription. Confirm the import in the matching app. Printing does not extend the deadline. Destroy the sheet after use.',
       print: 'Print or save PDF',
       finish: 'Select the imported profile, review its rules and tap Connect. Check the connection status in the app. This page cannot confirm a VPN connection.',
+      signedGuide: 'Signed installation guide · revision',
+      noGuide: 'No current signed instructions for this selection. Check with the owner before installing.',
       linux: 'Open Clash YAML in a trusted app such as Clash Verge Rev. For other formats, copy the URL after verification.',
       android: 'On Android, use a compatible client from its official publisher.',
       ios: 'On iPhone or iPad, use a compatible client from the App Store.',
@@ -242,6 +249,8 @@ _SCRIPT = r"""(() => {
       scan: 'Храните лист в тайне. В согласованной сети отсканируйте код камерой телефона. При предупреждении о сертификате остановитесь. Активируйте приглашение только на телефоне, затем нажмите «Проверить подписку». Подтвердите импорт в подходящем приложении. Печать не продлевает срок. После использования уничтожьте лист.',
       print: 'Распечатать или сохранить PDF',
       finish: 'Выберите импортированный профиль, проверьте его правила и нажмите «Подключить». Посмотрите статус в приложении. Страница не может подтвердить подключение VPN.',
+      signedGuide: 'Подписанная инструкция по установке · версия',
+      noGuide: 'Для этого выбора нет действующей подписанной инструкции. Перед установкой свяжитесь с владельцем.',
       linux: 'Откройте Clash YAML в доверенном приложении, например Clash Verge Rev. Для остальных форматов скопируйте ссылку после проверки.',
       android: 'На Android установите совместимое приложение из официального источника разработчика.',
       ios: 'На iPhone или iPad установите совместимое приложение из App Store.',
@@ -305,23 +314,49 @@ _SCRIPT = r"""(() => {
     }
     id('verdict').textContent = verdict ? text[verdict] : '';
   }
-  function showSources(platform, format) {
+  let catalog;
+  function currentGuide() {
+    // Include time asleep even on devices that pause their monotonic clock.
+    return performance.now() < catalog.ttl_ms && Date.now() - performance.timeOrigin < catalog.ttl_ms;
+  }
+  function showGuide(lang, platform, format) {
+    const text = messages[lang];
     const sources = id('sources');
-    if (!sources) return;
-    sources.replaceChildren();
-    if (!ticket || platform === 'linux') return;
+    sources?.replaceChildren();
     function publisher(name, homepage) {
+      if (!sources || !ticket || !homepage) return;
       const link = document.createElement('a');
       link.textContent = name;
       link.href = homepage;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+      if (catalog) link.addEventListener('click', event => {
+        if (!currentGuide()) {
+          event.preventDefault();
+          update();
+        }
+      });
       sources.append(link);
     }
+    if (catalog) {
+      const rows = currentGuide()
+        ? catalog.entries.filter(row => row.language === lang && row.platform === platform &&
+            (!format || row.client === format)) : [];
+      if (!rows.length) return text.noGuide;
+      const notes = rows.map(row => {
+        const name = row.client === 'sing-box' ? 'sing-box' :
+          platform === 'linux' ? 'Clash Verge Rev' : 'Clash Meta for Android';
+        publisher(name, row.url);
+        return name + ' · ' + row.note;
+      });
+      return [text.signedGuide + ' ' + catalog.revision, ...notes].join('\n');
+    }
+    if (platform === 'linux') return text.linux;
     if (!format || format === 'sing-box') publisher('sing-box', 'https://sing-box.sagernet.org/');
     if (platform === 'android' && (!format || format === 'clash')) {
       publisher('Clash Meta for Android', 'https://github.com/MetaCubeX/ClashMetaForAndroid');
     }
+    return typeof familyGuide === 'function' ? familyGuide(lang, platform, format) : text[platform];
   }
   const controller = new AbortController();
   const options = {mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error',
@@ -415,12 +450,9 @@ _SCRIPT = r"""(() => {
     const platform = id('platform').value;
     const selected = id('client').value;
     const suggested = kind || (selected === 'auto' ? '' : selected);
-    showSources(platform, suggested);
+    id('guide').textContent = showGuide(lang, platform, suggested);
     updateDownload();
     reviewStatus();
-    id('guide').textContent = platform !== 'linux' && typeof familyGuide === 'function'
-      ? familyGuide(lang, platform, suggested)
-      : text[platform];
     if (url) {
       const format = kind === 'sing-box' ? 'sing-box' : kind === 'clash' ? 'Clash' : text[kind];
       id('format').textContent = text.format + ' · ' + format;
@@ -664,6 +696,18 @@ _SCRIPT = r"""(() => {
       if (id('platform').value === 'linux' && id('transfer')) id('transfer').open = false;
       update();
     });
+    const data = id('guide').dataset?.guides;
+    if (data) {
+      catalog = JSON.parse(data);
+      delete id('guide').dataset.guides;
+      // An invitation lasts at most ten minutes. Never extend the signed
+      // validity window by waiting for the document to finish loading.
+      if (catalog.ttl_ms) {
+        catalog.ttl_ms = Math.min(catalog.ttl_ms, 600000);
+        setTimeout(() => { catalog = {}; update(); }, Math.max(0, Math.ceil(catalog.ttl_ms - performance.now())));
+        document.addEventListener('visibilitychange', update);
+      }
+    }
     prepareQR();
     update();
     id('claim').disabled = !ticket;
@@ -787,6 +831,7 @@ button.primary { color: white; background: #047857; border-color: #047857 }
 button:disabled { opacity: .58; cursor: default }
 :focus-visible { outline: 3px solid #059669; outline-offset: 3px }
 .note { color: #475569; font-size: .94rem }
+#guide { white-space: pre-line }
 #status { font-weight: 600 }
 #status:empty { display: none }
 #pictures figure { margin: 1rem 0 }

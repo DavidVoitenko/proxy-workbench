@@ -87,7 +87,6 @@ class QuotaWait(unittest.TestCase):
     def test_live_deficit_rechecks_the_entire_group_with_one_validator(self):
         self.complete(FIRST)
         self.complete(SECOND)
-        self.store.finish(self.job)
         self.assertEqual(self.cli(*self.two, '--max-requests', '1', expected=3), [])
         self.assertEqual(self.error, 'request_limit')
         send = httpx.AsyncClient.send
@@ -95,11 +94,13 @@ class QuotaWait(unittest.TestCase):
 
         async def reuse(client, request, **kwargs):
             self.assertEqual(request.url.path, '/v1/jobs/progress')
-            self.assertNotIn('min_per_job', request.url.params)
+            self.assertEqual(request.url.params['until_unique'], '2')
+            self.assertEqual(request.url.params['min_per_job'], '1')
             self.assertEqual(request.headers.get('if-none-match'), tags[-1] if tags else None)
             reply = await send(client, request, **kwargs)
             tags.append(reply.headers['etag'])
             if len(tags) == 1:
+                self.store.finish(self.job)
                 job = self.ids[1]
                 endpoint = db.endpoint_id(SECOND)
                 self.store.start(job)

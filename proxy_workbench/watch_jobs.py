@@ -27,6 +27,7 @@ from .sourcedesk import retry_after_from_response
 _KINDS = ('run', 'check', 'recheck', 'quick_test')
 _PAGE = 64
 _BATCH_PARALLEL = 4
+_NEED_LISTS = object()
 _BODY = 256 * 1024
 _FILE = 32 * 1024
 _SCHEMA = 'workbench-result-cursors/1'
@@ -255,14 +256,9 @@ def _matches(detail, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0
                       min_valid_seconds=min_valid_seconds)
 
 
-def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
+def _match_items(rows, at, reused, *, sort=None, max_latency_ms=None):
     from .proxytool import normalize_custom
 
-    _require(isinstance(snapshot, dict))
-    rows, at = snapshot.get('items'), snapshot.get('as_of')
-    found, missing, reused = (snapshot.get(k) for k in ('found', 'missing', 'reused'))
-    _require(isinstance(rows, list) and _timestamp(at) and all(map(_number, (found, missing, reused)))
-             and len(rows) == found and 1 <= found + missing <= 1000)
     items, seen = [], set()
     for row in rows:
         _require(isinstance(row, dict))
@@ -287,6 +283,16 @@ def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_secon
         from .private_matches import order
         _require(items == sorted(items, key=order(sort)))
     _require(sum(item['reused'] for item in items) == reused)
+    return items
+
+
+def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
+    _require(isinstance(snapshot, dict))
+    rows, at = snapshot.get('items'), snapshot.get('as_of')
+    found, missing, reused = (snapshot.get(k) for k in ('found', 'missing', 'reused'))
+    _require(isinstance(rows, list) and _timestamp(at) and all(map(_number, (found, missing, reused)))
+             and len(rows) == found and 1 <= found + missing <= 1000)
+    items = _match_items(rows, at, reused, sort=sort, max_latency_ms=max_latency_ms)
     # A reply can outlive a measurement in transit.
     now = time.time()
     _require(at <= now, 'clock_rollback')
@@ -473,6 +479,24 @@ class _MatchWait:
             self.save(scope=scope, seq=seq, as_of=stamp)
 
 
+class _LegacyMatches(Exception):
+    """The listener explicitly rejected the new selection parameters."""
+
+
+def _union_error(body, params):
+    error = _decode(body).get('error')
+    _require(isinstance(error, dict) and isinstance(error.get('details'), dict), 'request_refused')
+    details = error['details']
+    fields = details.get('fields')
+    if (error.get('code') == 'E_VALIDATION_UNKNOWN_FIELD' and details.get('where') == 'query'
+            and isinstance(fields, list) and fields
+            and all(name in ('until_unique', 'min_per_job') and name in params for name in fields)):
+        raise _LegacyMatches
+    if error.get('code') == 'E_VALIDATION_FIELD' and details.get('field') in ('until_unique', 'min_per_job'):
+        raise WatchError('invalid_limit')
+    raise WatchError('request_refused')
+
+
 class _Reader:
     def __init__(self, client, requests, budget, retries, checkpoint=None, *, events=1000, active=1):
         self.events, self.active = events, active
@@ -528,7 +552,7 @@ class _Reader:
                                 until = retry_after_from_response(reply.headers, now=now)
                                 _require(until is not None, 'invalid_retry_after')
                                 wait = max(delay, until - now)
-                        elif code == 200:
+                        elif code == 200 or (code == 400 and 'until_unique' in params):
                             _require(reply.headers.get('content-type', '').partition(';')[0].strip().lower() == media
                                      and reply.headers.get('content-encoding', 'identity').lower() == 'identity')
                             if stream:
@@ -538,6 +562,8 @@ class _Reader:
                                 self.budget -= len(chunk)
                                 _require(self.budget >= 0 and len(body) + len(chunk) <= _BODY, 'byte_limit')
                                 body.extend(chunk)
+                            if code == 400:
+                                _union_error(body, params)
                             if stream:
                                 if not body or body.endswith(b'\n\n'):
                                     return bytes(body), None
@@ -768,27 +794,70 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                 await asyncio.sleep(delay)
 
 
-def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False):
-    """Validate every address in the batch before exposing any."""
-    page = _decode(raw)
+def _group_progress(page, ids):
     rows = page.get('items')
-    _require(type(rows) is list and len(ids) == page.get('requested') == len(rows))
+    _require(type(rows) is list and _number(page.get('requested')) and len(ids) == page['requested'] == len(rows))
     batch = []
-    terminal_shortfall = aged = False
     for job, row in zip(ids, rows, strict=True):
         _require(type(row) is dict and row.get('id') == job)
-        _require(row.get('status') == 200, 'job_unavailable')
+        _require(_number(row.get('status')) and row['status'] == 200, 'job_unavailable')
         _require(row.get('kind') in ('run', 'recheck'), 'unsupported_job')
-        info = _counts(row)
-        selection = _selection(row.get('matches'), job, min_valid_seconds=minimum, **filters)
+        batch.append(dict(job_id=job, progress=_counts(row)))
+    return batch
+
+
+def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
+    """Check the compact wire representation before reusing the local delivery checks."""
+    union = page.get('union')
+    _require(_digest(page.get('match_scope')) and all('matches' not in row for row in page['items']))
+    _require(isinstance(union, dict) and union.get('type') == 'matches.union')
+    ready, rows, stamp = union.get('ready'), union.get('items'), union.get('as_of')
+    found, missing, reused = (union.get(k) for k in ('found', 'missing', 'reused'))
+    _require(type(ready) is bool and type(rows) is list and _timestamp(stamp)
+             and all(map(_number, (found, missing, reused))) and found + missing == target)
+    _require(stamp <= time.time(), 'clock_rollback')
+    groups = {entry['job_id']: entry for entry in batch}
+    for entry in batch:
+        entry.update(as_of=stamp, items=[], found=0, missing=0)
+    if not ready:
+        # A quota conflict alone can prevent selection even with N distinct candidates.
+        _require(not rows and not reused and (missing or min_per_job))
+        return
+    _require(not missing and len(rows) == target)
+    items = _match_items(rows, stamp, reused, **filters)
+    for row, item in zip(rows, items, strict=True):
+        job = row.get('job_id')
+        _require(type(job) is str and job in groups and 'country' in row
+                 and item['valid_until'] > stamp + minimum)
+        groups[job]['items'].append(item)
+    for entry in batch:
+        entry['found'] = len(entry['items'])
+        _require(min_per_job <= entry['found'] <= limit)
+    if not filters.get('sort'):
+        from .private_matches import order
+        _require(items == [item for entry in batch for item in sorted(entry['items'], key=order(None))])
+
+
+def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False, union_target=None, min_per_job=0):
+    """Validate every address in the batch before exposing any."""
+    page = _decode(raw)
+    batch = _group_progress(page, ids)
+    if unique:
+        _require(_number(page.get('visible')) and page['visible'] == len(ids), 'job_unavailable')
+    if union_target is not None:
+        _union_rows(page, batch, filters, minimum, limit, union_target, min_per_job)
+        return batch, False, False, page['match_scope']
+    _require('union' not in page)
+    rows = page['items']
+    terminal_shortfall = aged = False
+    for entry, row in zip(batch, rows, strict=True):
+        selection = _selection(row.get('matches'), entry['job_id'], min_valid_seconds=minimum, **filters)
         _require(selection['found'] + selection['missing'] <= (limit or 1000))
         if selection['found'] < row['matches']['found']:
             aged = True
-        if info['state'] in jobs.TERMINAL_JOB_STATES and row['matches']['missing']:
+        if entry['progress']['state'] in jobs.TERMINAL_JOB_STATES and row['matches']['missing']:
             terminal_shortfall = True
-        batch.append(dict(selection, progress=info))
-    if unique:
-        _require(_number(page.get('visible')) and page['visible'] == len(ids), 'job_unavailable')
+        entry.update(selection)
     stamp = batch[0]['as_of']
     _require(all(item['as_of'] == stamp for item in batch))
     _require(sum(row['matches']['found'] for row in rows) <= 1000)
@@ -796,7 +865,7 @@ def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False):
 
 
 def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, checkpoint=None,
-                      unique=False, sort=None, aged=False, min_per_job=0):
+                      unique=False, sort=None, aged=False, min_per_job=0, compact=False):
     stamp = batch[0]['as_of']
 
     def checked_time():
@@ -827,12 +896,18 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, c
             for row in live:
                 expires = min(expires, row['valid_until'] - minimum)
         if expired:
+            if compact and refill:
+                return False, None
             aged = True
             continue
         if not record:
             terminal = [item for item in batch if item['progress']['state'] in jobs.TERMINAL_JOB_STATES]
             short = len(terminal) == len(batch) if unique else any(item['found'] < target for item in terminal)
             if min_per_job and not short:
+                # A compact shortfall hides which jobs conflict. Only the
+                # full group can distinguish a live deficit from a terminal one.
+                if compact and terminal:
+                    return False, _NEED_LISTS
                 # Live jobs cannot make up a deficit shared by finished jobs.
                 short = _quota_owners(terminal, min_per_job) is None
             if not short:
@@ -865,6 +940,14 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
     tag, stamp, expires = None, None, float('inf')
     checkpoint = reader.checkpoint
     refilled = checkpoint.state['refilled'] if checkpoint else False
+    # A single permitted read must also supply alternatives if a winner
+    # expires locally, and resolve any conflict among finished jobs.
+    compact = unique and reader.requests > 1 and not refilled
+    full_query = query
+    if compact:
+        query = dict(query, until_unique=target)
+        if min_per_job:
+            query['min_per_job'] = min_per_job
     loop = asyncio.get_running_loop()
     while True:
         start = loop.time()
@@ -874,14 +957,22 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
         if now >= expires:
             tag = None
         params = dict(query, wait_s=min(wait_s, expires - now)) if tag else query
-        raw, tag = await reader.get('jobs/progress', params, etag=tag)
+        try:
+            raw, tag = await reader.get('jobs/progress', params, etag=tag)
+        except _LegacyMatches:
+            _require(compact and stamp is None, 'request_refused')
+            compact, query, tag = False, full_query, None
+            continue
         unchanged = raw is None
         if not unchanged:
-            batch, terminal_shortfall, aged, identity = _snapshot_rows(raw, ids, filters, minimum, limit, unique=unique)
-            if unique:
+            batch, terminal_shortfall, aged, identity = _snapshot_rows(
+                raw, ids, filters, minimum, limit, unique=unique, union_target=target if compact else None,
+                min_per_job=min_per_job)
+            del raw
+            if unique and not compact:
                 caps = [item['found'] + item['missing'] for item in batch]
                 _require(sum(caps) >= target and min(caps) >= min_per_job, 'invalid_limit')
-            elif target:
+            elif target and not unique:
                 _require(all(item['found'] + item['missing'] == target for item in batch), 'invalid_limit')
             if checkpoint:
                 checkpoint.bind_group(identity, batch)
@@ -889,14 +980,19 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
             refill = target and not refilled and (unique or not terminal_shortfall)
             delivered, expires = _deliver_snapshot(batch, sink, minimum, deadline, target,
                                                     refill=refill, checkpoint=checkpoint, unique=unique,
-                                                    sort=filters.get('sort'), aged=aged, min_per_job=min_per_job)
-            del raw, batch
+                                                    sort=filters.get('sort'), aged=aged, min_per_job=min_per_job,
+                                                    compact=compact)
+            del batch
             if delivered:
                 return
+            if expires is _NEED_LISTS:
+                compact, query, tag, expires = False, full_query, None, float('inf')
+                continue
             if expires is None:
                 refilled = True
                 if checkpoint:
                     checkpoint.save(refilled=True)
+                compact, query = False, full_query
                 tag, expires = None, float('inf')
                 continue
         _require(reader.requests > 0, 'request_limit')

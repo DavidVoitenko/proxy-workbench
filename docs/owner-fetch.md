@@ -995,7 +995,8 @@ proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.hea
    Loading a HAR sends no signed GET. Keep both files private and use
    the originals for offline comparison.
 
-Desktop allows one text pair per launch across all authorized callers.
+Desktop allows one text pair or [one text exchange](#record-and-review-one-exchange)
+per launch across all authorized callers.
 The first attempt spends the permission even if the transfer fails.
 The next transfer consumes the repeat opportunity. The client sends
 `text_sha256` on each authenticated POST. Both sides check the pin and
@@ -1252,6 +1253,76 @@ Check status, timings, transfer result and byte counts together. An
 interrupted 200 response counts as a failure. Redirect destinations are
 omitted, so a recorded redirect appears as `missing_location`. A timing
 change alone can produce exit 1.
+
+## Record and review one exchange
+
+Use this mode on your own fixed test page to see one bodyless GET, the
+exact approved response, the selected tunnel and the fields removed
+from the recording. It observes only the GET that Desktop signs and
+sends. Other applications and their TLS connections are unaffected.
+
+1. Follow the [local client setup](#record-and-compare-with-the-local-client)
+   and configure the [verified JSON response](#record-a-verified-test-response).
+   Compute the body SHA-256 from the intended test bytes before launch.
+   Have the page verify the signature and explicitly allow recording with
+   `X-Workbench-HAR: fixture-v1` and `Cache-Control: no-store`. For the
+   42-byte JSON example below, set these variables in the Desktop shell.
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_HAR=1
+export PROXY_WORKBENCH_FETCH_HAR_EXCHANGE=1
+export PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256=828d2cfe4381b6da3978da5d7fa07ce1468563861111afa05a4a70dec1327efc
+~~~
+
+2. Launch Desktop and start the primary group. In the client shell use
+   the same approved page and group and a new filename in a private
+   directory. Omit `--country DE` for an unfiltered group.
+
+~~~sh
+pin=828d2cfe4381b6da3978da5d7fa07ce1468563861111afa05a4a70dec1327efc
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --exchange --fixture-sha256 "$pin" \
+  --output exchange.har
+~~~
+
+3. Save the **har_sha256** from the successful summary separately in a
+   trusted place. It covers every byte of the new private HAR. For later
+   review, supply that original value and the independently approved
+   body pin. Desktop can be stopped. No key, token or network is needed.
+
+~~~sh
+file_digest='REPLACE_WITH_THE_ORIGINAL_har_sha256'
+proxy-workbench owner-har --review-exchange exchange.har "$file_digest" --fixture-sha256 "$pin"
+~~~
+
+The offline report shows the request, response including test data,
+transfer sizes and timings. The request keeps only Accept, Accept-Language
+and Accept-Encoding. The response keeps Content-Type, Content-Length,
+X-Workbench-HAR and Cache-Control. `redaction` lists the excluded categories,
+the URL and time placeholders and counts of omitted request and final
+response headers. Keep the report private along with the 0600 file.
+
+The `route` shows the primary group role, protocol and a private tag for
+the upstream observed on this exact live tunnel after TLS. Equal tags
+identify the same endpoint within one listener run and request scope.
+Restarting the group changes the tag. It cannot establish a public exit IP.
+Raw addresses, signing fields, marker and credentials stay out of the HAR.
+The file digest detects edits only if you keep the original digest safe.
+It does not authenticate the service or the recorder.
+
+For plain text use the [three-line test response](#inspect-a-signed-text-response-in-chrome-devtools),
+its `text/plain` preset, `X-Workbench-HAR: text-v1` and
+`PROXY_WORKBENCH_FETCH_HAR_TEXT_SHA256`. Use `--text-sha256` with that
+body pin in both commands. Only the primary group is needed. Starting
+one text exchange uses the text permission for this launch, even on failure.
+
+Each live command authorizes a single GET. The authenticated POST requires
+`record_har`, `har_exchange` and `confirm_get` all true and exactly one
+approved body pin. Retries, comparisons, journals and sessions cannot be
+combined with this mode. Missing tunnel evidence, unexpected headers,
+consent or content errors, unsafe files and failed integrity checks exit 2.
+Honor any `Retry-After` in full. Unset `PROXY_WORKBENCH_FETCH_HAR_EXCHANGE`
+and restart Desktop to revoke the feature.
 
 ## Record a verified test response
 

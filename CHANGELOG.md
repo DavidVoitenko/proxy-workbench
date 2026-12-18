@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Request compact group results in `watch-jobs`, review one approved HTTP exchange offline and report the quarantine deadline for a changed certificate or body.
+- Restore a database from a read-only workspace and validate saved installer bytes before resuming.
+- Add signed invitation guides, compare consecutive port checks and review unsupported URI rows individually.
+- Pause Android VPN traffic on non-cellular networks by request and wait for stable readings after repeated Wi-Fi changes on Linux.
 - Prepare the installer, Mihomo core and signed data in one approved download. Restore the last verified database backup into a new folder when a newer copy is unusable.
 - Return distinct matches with per-job minima in the local API. Show service pauses separately from unfinished checks and review several recorded Webshare replacements together.
 - Check combined private files and subscriptions in Desktop, compare active device versions, export Telegram QR codes and repeat one approved GET through a second group.

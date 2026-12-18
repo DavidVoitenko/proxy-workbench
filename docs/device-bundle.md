@@ -35,7 +35,9 @@ file from being written. Compatible clients still get the whole selection
 unless you [require every client to pass](#require-every-client-to-pass-in-offline-ci)
 or require the whole bundle to pass an exchange through the
 [running server](#send-a-test-through-the-running-server) or a
-[temporary server](#test-a-local-server-and-client-together).
+[temporary server](#test-a-local-server-and-client-together). For a mixed
+URI list, the strict matrix can [omit individually approved records](#approve-individual-uri-omissions)
+from every profile.
 
 Omit `--table` to receive JSON. The `clients` array contains
 `supported_input_types`, `rejected_records`, `rejected`, `ready` and
@@ -495,6 +497,42 @@ release give `duplicate_client` even if each file passes individually.
 Older Workbench versions may reject these manifests. You can add the
 flag when reissuing an older bundle to require it for the new one.
 
+### Approve individual URI omissions
+
+Use the [strict matrix command](#require-every-client-to-pass-in-offline-ci)
+with `--input ./personal-device.txt --input-format links` or a Workbench
+`base64` export. If the only incompatibility in every target is the remote
+DNS marker on some `socks5h` records, the first preview exits 2 with
+`omission_approval_required`. It gives no write confirmation. No client
+receives the incompatible list.
+
+Inspect the original file privately. Each `omissions[]` item shows the
+one-based decoded line number (`record`), protocol, reason, approval status
+and a separate `approval_sha256`. The table prints the corresponding
+argument for each line. For example, if you approve dropping lines 2 and 5,
+add these arguments to the same preview command.
+
+```sh
+--approve-omission 2 "$LINE_2_SHA256" --approve-omission 5 "$LINE_5_SHA256"
+```
+
+Every listed line needs its own approval. A missing one keeps the bundle
+blocked. A duplicate, stale digest or attempt to omit another record gives
+`invalid_omission_approval`. Repeat the first preview if the input, target
+releases, minimums, pins, policy or output changes.
+
+Review `included_records` and `omissions` in the new preview. Every client
+checks the same remaining records. Numbers still refer to the original
+input, even on a client failure. Workbench never rewrites an omitted line
+as HTTP or SOCKS5. An empty selection, malformed input, duplicate identity,
+unsupported selector policy or failed client check still blocks export.
+
+Keep all approval arguments and add `--confirm "$CONFIRMATION"` from the
+successful preview. Workbench repeats the checks before publishing the
+whole bundle. Keep the JSON report with your review if you need the
+omission history. The saved manifest covers the resulting files. Rechecking
+or reissuing those files does not accept omission arguments.
+
 ## Write the reviewed bundle
 
 Repeat the same command with the digest from the preview.
@@ -860,7 +898,8 @@ use Workbench's canonical spelling and LF terminators.
   refused for structured input. An empty destination rule list still blocks every site.
 - A URI list can contain `http`, `https`, `socks5` and `socks5h`. The
   structured renderers cannot encode the remote DNS marker in `socks5h`.
-  The affected rows appear in the preview and block structured and Hiddify files.
+  The affected rows block structured and Hiddify files unless you
+  [approve each omission](#approve-individual-uri-omissions) for the strict matrix.
 - Supported types refer to the supplied records. The default assessment
   covers structure only. Client import, DNS behavior, availability and
   network performance remain unknown in both modes.

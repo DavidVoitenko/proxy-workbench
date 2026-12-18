@@ -37,7 +37,9 @@ key or debug keystore in this project.
 
 The script runs the input validator and network recovery tests on the JVM.
 A simulated clock, network and worker exercise loss and return, changes
-during cooldown, repeated callbacks, stale results and explicit stop.
+during cooldown, repeated callbacks, stale results, mobile-only pauses
+and explicit stop. A loopback test checks that Mihomo hands off an
+unconnected socket and refuses to dial when approval fails.
 The Go test exercises descriptor
 passing, Mihomo configuration and an encrypted Trojan/DNS exchange on
 loopback. Incorrect server names and passwords must fail before recovery.
@@ -147,18 +149,20 @@ The separate network checks below still require controlled endpoints.
 3. Choose a server. To allow backup servers for this session, check
    **Если проверка DNS не пройдёт…** before connecting. All listed servers
    are eligible, starting with the selected entry. To change this permission
-   disconnect first. Tap **Подключить** and accept the Android VPN prompt.
+   disconnect first. For a [pause on all Wi-Fi](#mobile-only-session),
+   also select **Только на мобильной сети…**. Tap **Подключить** and
+   accept the Android VPN prompt.
    Allow notifications to see status and the stop action. The service routes
    IPv4 and IPv6 traffic of other apps via this server. It excludes its own
    UID to let the core reach the server. Devices or policies may have
    additional system exemptions. Use only a server you trust with this traffic.
-4. **Переподключить и проверить** retries the selected server immediately.
+4. **Переподключить и проверить** retries the selected server on an eligible network.
    To change servers choose another row and tap **Переключить сервер**.
    **Отключить** stops the VPN. **Заменить пул** and **Удалить пул** work
    while disconnected. Deletion also removes the Android Keystore key.
 
 The app encrypts the stored pool with AES-256-GCM in the app's no-backup
-directory. It passes only the selected entry and TUN descriptor to its
+directory. It passes the selected entry, resolver, network mode and TUN descriptor to its
 same-UID child over a one-use Unix socket. No SOCKS, HTTP, DNS or control
 port listens on the phone in VPN mode. The core has one match-all encrypted route.
 DNS uses the configured resolver through the tunnel. After it exits the
@@ -184,11 +188,32 @@ with the same identity, the service gives it two seconds to settle and
 starts a fresh pass with the interrupted server or the next scheduled
 retry. Network-triggered passes start at most once per minute. This can
 shorten the 15-minute wait. Android revalidation is another recovery
-signal. Android validation is optional and never replaces the DNS check.
+signal. By default Android validation is optional. The VPN always checks DNS.
 Stopping the VPN cancels all retries and unregisters the network callback.
 
 Stopping the service, losing permission or killing the app can restore ordinary networking.
 Always-on VPN and a device-wide kill switch are unsupported.
+
+### Mobile-only session
+
+**Только на мобильной сети…** is off by default. Select it before connecting
+to pause on every Wi-Fi network, Ethernet and other non-cellular defaults.
+It grants no exception for home Wi-Fi. The app neither reads SSIDs nor
+changes the default network. During a pause the parent keeps both TUN routes.
+Covered apps lose connectivity, including DNS. There is no direct fallback.
+
+The session waits for a validated cellular default with no other reported
+transport, including at initial startup. The same two-second delay and
+one-minute rate limit apply. A successful DNS check allows traffic. Mobile
+charges can apply. Manual retries and server changes keep this restriction.
+Backup permission is independent. **Отключить** ends the session, cancels
+automatic return and resets the choice.
+
+For this mode the core sends each unconnected transport socket over the
+existing control channel. The service checks the session's network against
+the current default before and after Android's `Network.bindSocket`.
+The core waits for acknowledgment before connecting. A failed bind closes
+the channel. This also covers new dials while a change callback is queued.
 
 ## Mobile proxy over USB
 
@@ -234,6 +259,13 @@ default network. Check that the client retries early. Repeat with a
 Wi-Fi to cellular change while connected and with a temporary suspension
 of the same network. Verify no direct app traffic during either transition.
 Stop while offline and verify the VPN stays off when the network returns.
+Repeat with **Только на мобильной сети…** selected. Start on Wi-Fi and
+check that both app traffic and server probes stay blocked, including after
+a manual retry. Switch to validated mobile data and check the DNS probe,
+server address and app traffic. Return to Wi-Fi during transfer and during
+a retry wait. Check the Wi-Fi capture for direct app traffic and server
+connections. Disconnect while paused and verify cellular return leaves
+the VPN off and the box unchecked.
 Manually change servers and compare the source again.
 Verify stopping from the notification, revocation from Android Settings,
 reopening the encrypted pool, and deleting it. Keep credentials out of

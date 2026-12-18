@@ -59,7 +59,9 @@ rejects the entire export. You can also prepare this local file yourself.
    encrypted pool replaces any previous entries. Remove plaintext copies.
 2. Choose a server. To allow trying the rest of the approved list after
    a failed DNS check, select **Если проверка DNS не пройдёт…** before
-   connecting. Tap **Подключить**. Approve Android's VPN prompt.
+   connecting. For a [pause on every Wi-Fi network](#pause-on-wi-fi),
+   also select **Только на мобильной сети…**. Tap **Подключить**.
+   Approve Android's VPN prompt.
    The phone checks a DNS answer through that server at startup and every
    15 minutes. No public checking service or proxy listener is required.
 3. Use **Переподключить и проверить** for an immediate retry or choose
@@ -70,7 +72,7 @@ rejects the entire export. You can also prepare this local file yourself.
    check does not verify UDP, IPv6 or every application.
 4. If the default network disappears or Android blocks or suspends it,
    the VPN keeps its routes and pauses traffic. When that network returns
-   or another one takes over, the app waits at least two seconds and
+   or another eligible one takes over, the app waits at least two seconds and
    checks DNS again before resuming traffic. This can end the 15-minute
    wait early. Repeated network changes trigger at most one new pass per
    minute. Your original backup choice still applies.
@@ -83,6 +85,24 @@ The app routes both IP families through Android's
 excludes its own UID for the encrypted transport. Ordinary DNS can be
 visible between your server and resolver. There is no always-on mode.
 Revocation or termination of the app can restore ordinary networking.
+
+### Pause on Wi-Fi
+
+By default the VPN follows the phone's usable default network. For one
+session, select **Только на мобильной сети…** before connecting. This
+pauses the tunnel on **every Wi-Fi network**, including home and public
+Wi-Fi, and on other non-cellular networks. The app does not identify
+trusted networks by name. While paused, the VPN stays on and **blocks
+traffic from covered apps**, including DNS. To use ordinary Wi-Fi, tap
+**Отключить**. That also cancels automatic return and clears the choice.
+
+The app waits for Android to select and validate cellular data as the
+default. It does not switch networks or change phone settings. Mobile
+data charges can apply. After at least two seconds, subject to the
+one-minute limit above, the app checks DNS through the chosen server.
+Traffic resumes after a successful check. The backup choice is separate.
+Manual retry and server changes keep the mobile restriction. Disconnect
+before changing it.
 
 ## Mobile proxy over USB
 
@@ -235,8 +255,11 @@ read the same bytes and found two servers. The [Desktop scenario](../tests/test_
 checked the download in Chrome using simulated measurements.
 
 The JVM recovery test simulated a return to the same network, a change
-during the retry wait, repeated network changes, stale worker results
-and a stop with a retry pending. The unsigned arm64 APK and the separate
+during the retry wait, repeated network changes, stale worker results,
+Wi-Fi pauses, loss of cellular validation and a stop with a retry pending.
+A loopback test checked that the core waits for socket approval and refuses
+a closed control channel. Cellular socket binding and Wi-Fi transitions on
+Android remain untested. The unsigned arm64 APK and the separate
 `org.proxyworkbench.vpn.test` build both compiled locally. The latter
 passed v2 and v3 signature verification with a disposable test key.
 

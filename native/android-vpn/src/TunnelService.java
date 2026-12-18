@@ -37,12 +37,13 @@ public final class TunnelService extends VpnService {
     static final String INDEX = "server";
     static final String IDENTITY = "approvedPool";
     static final String BACKUP = "allowBackup";
+    static final String CELLULAR_ONLY = "cellularOnly";
     static final String IDLE = "VPN выключен";
     // Read and published only on the main thread in this app process.
     static Runnable changed;
     static String status = IDLE;
     static int active = -1;
-    static boolean usesBackup;
+    static boolean usesBackup, usesCellularOnly;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
@@ -63,7 +64,8 @@ public final class TunnelService extends VpnService {
         return new Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
-            .setContentText(message).setContentIntent(open)
+            .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
+            .setContentIntent(open)
             .addAction(new Notification.Action.Builder(null, "Отключить", stop).build()).build();
     }
 
@@ -90,7 +92,7 @@ public final class TunnelService extends VpnService {
                 .setMtu(1280).addAddress("198.18.0.1", 30).addAddress("fdfe:dcba:9876::1", 126)
                 .addRoute("0.0.0.0", 0).addRoute("::", 0).addDnsServer(account.dns)
                 .addDisallowedApplication(getPackageName());
-            Connection next = new Connection(account, selection);
+            Connection next = new Connection(account, selection, intent.getBooleanExtra(CELLULAR_ONLY, false));
             // Callback delivery is queued on main, after this switch commits.
             next.watch();
             ParcelFileDescriptor descriptor;
@@ -105,7 +107,8 @@ public final class TunnelService extends VpnService {
             tun = descriptor;
             connection = next;
             usesBackup = useBackup;
-            next.status(index, "Ожидание сети. Трафик заблокирован");
+            usesCellularOnly = next.cellularOnly;
+            next.waiting();
         } catch (Exception ex) {
             if (connection != null) {
                 publish(active, "Переключение не удалось. Остался прежний туннель");
@@ -139,9 +142,24 @@ public final class TunnelService extends VpnService {
         closeTunnel();
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
-        usesBackup = false;
+        usesBackup = usesCellularOnly = false;
         publish(-1, stopped);
         super.onDestroy();
+    }
+
+    private static boolean usable(NetworkCapabilities caps) {
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED);
+    }
+
+    private static boolean cellular(NetworkCapabilities caps) {
+        if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return false;
+        // Reject mixed transports, including Wi-Fi. API 35 has no public transport array.
+        for (int type = NetworkCapabilities.TRANSPORT_WIFI; type <= NetworkCapabilities.TRANSPORT_SATELLITE; type++)
+            if (caps.hasTransport(type)) return false;
+        return true;
     }
 
     private final class Connection extends Recovery<Network> {
@@ -155,16 +173,13 @@ public final class TunnelService extends VpnService {
                 blocked(network, value);
             }
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
-                capabilities(network, caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                    && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED),
-                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
+                capabilities(network, usable(caps),
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED), cellularOnly && cellular(caps));
             }
         };
 
-        Connection(Vault account, Pool.Selection selection) {
-            super(selection);
+        Connection(Vault account, Pool.Selection selection, boolean cellularOnly) {
+            super(selection, cellularOnly);
             this.account = account;
         }
 
@@ -193,9 +208,9 @@ public final class TunnelService extends VpnService {
             session = null;
         }
 
-        @Override void probe(Pool.Selection choice) {
+        @Override void probe(Pool.Selection choice, Network network) {
             // Never close or re-establish the parent TUN during recovery.
-            session = new Session(this, choice, tun.getFileDescriptor());
+            session = new Session(this, choice, tun.getFileDescriptor(), network);
             status(choice.index, "Проверка DNS через туннель…");
             worker.execute(session);
         }
@@ -206,20 +221,44 @@ public final class TunnelService extends VpnService {
         final Pool.Selection selection;
         final Pool.Node node;
         final FileDescriptor descriptor;
+        final Network network;
         private volatile boolean cancelled;
         private volatile Process child;
 
-        Session(Connection owner, Pool.Selection selection, FileDescriptor descriptor) {
+        Session(Connection owner, Pool.Selection selection, FileDescriptor descriptor, Network network) {
             this.owner = owner;
             this.selection = selection;
             this.node = owner.account.pool.nodes.get(selection.index);
             this.descriptor = descriptor;
+            this.network = network;
         }
 
         void cancel() {
             cancelled = true;
             Process process = child;
             if (process != null) process.destroyForcibly();
+        }
+
+        private boolean stillCellular() {
+            if (cancelled || !network.equals(owner.networks.getActiveNetwork())) return false;
+            NetworkCapabilities caps = owner.networks.getNetworkCapabilities(network);
+            return usable(caps) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                && cellular(caps);
+        }
+
+        // Bind the child's unconnected socket before it can dial, even if the
+        // default changes before Android delivers the callback on main.
+        private void bind(LocalSocket channel) throws Exception {
+            FileDescriptor[] sockets = channel.getAncillaryFileDescriptors();
+            if (sockets == null) throw new IOException();
+            try {
+                if (!owner.cellularOnly || sockets.length != 1 || !stillCellular()) throw new IOException();
+                network.bindSocket(sockets[0]);
+                if (!stillCellular()) throw new IOException();
+            } finally {
+                for (FileDescriptor socket : sockets) Os.close(socket);
+            }
+            channel.getOutputStream().write('B');
         }
 
         @Override public void run() {
@@ -231,18 +270,28 @@ public final class TunnelService extends VpnService {
                 output.write(1);
                 channel.setFileDescriptorsForSend(null);
                 JSONObject selected = new JSONObject().put("Server", node.ip).put("Port", node.port)
-                    .put("SNI", node.sni).put("Password", node.password).put("DNS", owner.account.dns);
+                    .put("SNI", node.sni).put("Password", node.password).put("DNS", owner.account.dns)
+                    .put("CellularOnly", owner.cellularOnly);
                 output.write(selected.toString().getBytes(StandardCharsets.UTF_8));
-                channel.setSoTimeout(30000);
+                long deadline = SystemClock.elapsedRealtime() + 30000;
+                byte[] signal = new byte[1];
                 while (!cancelled) {
-                    int result = channel.getInputStream().read();
+                    long remaining = deadline - SystemClock.elapsedRealtime();
+                    if (remaining <= 0) break;
+                    channel.setSoTimeout((int) remaining);
+                    if (channel.getInputStream().read(signal) != 1) break;
+                    int result = signal[0];
+                    if (result == 'B') {
+                        bind(channel);
+                        continue;
+                    }
                     if (result == '!') {
                         failedCheck = true;
                         break;
                     }
                     if (result != '+') break;
                     main.post(() -> owner.checked(selection));
-                    channel.setSoTimeout(16 * 60 * 1000);
+                    deadline = SystemClock.elapsedRealtime() + 16 * 60 * 1000;
                 }
             } catch (Exception ignored) {
                 // No config, exceptions containing URIs, or native output in logcat.

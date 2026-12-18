@@ -171,6 +171,7 @@ def _cmd_backup_rebind(workbench, args):
 
 
 def _last_good(workbench, args, action):
+    import errno
     import sqlite3
     from . import backup_recovery as recovery, db
     from .backup_guard import contains_credential
@@ -190,7 +191,10 @@ def _last_good(workbench, args, action):
         if action in ('preview', 'restore'):
             requested = _backup_target(args, workbench)
             target = requested.resolve()
+            parent = recovery.destination_parent(target)
             if (requested.is_symlink() or target.exists() or target.is_relative_to(data)
+                    or data.exists() and any(path.samefile(data) for path in (parent, *parent.parents))
+                    or not str(target).isprintable() or not str(data).isprintable()
                     or contains_credential(str(target)) or contains_credential(str(data))):
                 raise WorkbenchError(tr('Укажите новую папку вне рабочего каталога.',
                                         'Choose a new folder outside the working data directory.'),
@@ -201,6 +205,7 @@ def _last_good(workbench, args, action):
             'unsafe_name': tr('небезопасное имя', 'unsafe name'),
             'linked_file': tr('файл или манифест по ссылке', 'linked file or manifest'),
             'missing_file': tr('нет файла или манифеста', 'missing file or manifest'),
+            'unreadable_file': tr('не удалось прочитать файл или манифест', 'unreadable file or manifest'),
             'pending_changes': tr('есть журнал SQLite', 'pending SQLite journal'),
             'invalid_manifest': tr('повреждён или недоступен манифест', 'invalid or unreadable manifest'),
             'size_mismatch': tr('не совпадает размер файла', 'file size mismatch'),
@@ -220,23 +225,44 @@ def _last_good(workbench, args, action):
                                 schema_version=selected.schema_version, sha256=selected.sha256)
         lines.append(tr('Проверена', 'Verified') + f' {name} (SHA-256 {selected.sha256})')
         if target is not None:
-            digest = recovery.plan_digest(selected, target)
-            body.update(target_path=str(target), restore_sha256=digest)
+            required, available = recovery.recovery_space(selected, parent)
+            body.update(target_path=str(target), required_bytes=required, available_bytes=available)
             lines.append(tr('Новая папка', 'New folder') + f' {target}')
+            lines.append(tr(f'Нужно {required} байт, доступно {available}.',
+                            f'Required {required} bytes, available {available}.'))
+            if available < required:
+                body.update(ok=False, reason='insufficient_space')
+                lines.append(tr('Недостаточно места. Освободите место или выберите другой диск.',
+                                'Insufficient space. Free up space or choose another volume.'))
+                emit(args, body, '\n'.join(lines))
+                return 2
+            digest = recovery.plan_digest(selected, target, parent)
             if not args.apply:
+                body['restore_sha256'] = digest
                 lines.append(f'backup restore --last-good --apply --confirm-restore {digest} '
                              + tr('(с теми же --data и --to-data)', '(keep --data and --to-data unchanged)'))
             elif digest != confirm:
-                raise WorkbenchError(tr('План изменился. Повторите предпросмотр.',
-                                        'Restore plan mismatch. Preview again.'), db.E_BACKUP_FAILED)
+                body.update(ok=False, reason='plan_mismatch')
+                lines.append(tr('План изменился. Повторите предпросмотр.',
+                                'Restore plan mismatch. Preview again.'))
+                emit(args, body, '\n'.join(lines))
+                return 2
             else:
-                result = recovery.restore(selected, target, digest)
-                body.update(applied=True, verified=True, manifest=result.to_dict())
+                result = recovery.restore(selected, target, digest, parent)
+                body.update(applied=True, verified=True, restore_sha256=digest, manifest=result.to_dict())
                 lines.append(tr('Копия восстановлена и проверена.', 'Backup restored and verified.'))
         return emit(args, body, '\n'.join(lines))
     except WorkbenchError:
         raise
     except (OSError, ValueError, KeyError, TypeError, OverflowError, RuntimeError, db.DbError, sqlite3.Error) as exc:
+        cause = exc.__cause__ or exc
+        if (getattr(cause, 'errno', None) == errno.ENOSPC
+                or getattr(cause, 'sqlite_errorcode', None) == sqlite3.SQLITE_FULL
+                or isinstance(exc, db.DbError) and exc.message.startswith('not enough disk space')):
+            emit(args, dict(ok=False, applied=False, reason='insufficient_space'),
+                 tr('Недостаточно места. Освободите место и повторите предпросмотр.',
+                    'Insufficient space. Free up space and preview again.'))
+            return 2
         raise WorkbenchError(tr('Проверьте каталог копий и папку назначения. Повторите предпросмотр.',
                                 'Check the backup and destination folders. Preview again.'),
                              db.E_BACKUP_FAILED) from exc

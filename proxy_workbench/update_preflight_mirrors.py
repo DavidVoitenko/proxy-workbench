@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from contextlib import ExitStack
+from dataclasses import dataclass
 import hashlib
 from http.client import HTTPException, IncompleteRead
+import json
 import os
 from pathlib import Path
 import re
@@ -12,13 +14,15 @@ import sys
 
 from . import asset_catalog_mirrors as mirrors
 from . import db, desktop, offline_kit as kit, update_preflight as check, vpn_distribution as dist
+from .pipx_update import _json, _sha
 from .vpn_exits import VpnError
 
 
 _CATALOG = 'updates.json'
 _CACHE = '.proxy-workbench-desktop-updates'
 _PIN = 'updates.json.sha256'
-_PART = re.compile(r'\.pwb-[0-9a-f]{64}\.part')
+_PART = re.compile(r'\.pwb-[0-9a-f]{64}\.(?:part|resume)')
+_MAX_RESUME = 2048
 
 
 def _desktop_cache():
@@ -91,31 +95,111 @@ def _transfer(response, output, size, deadline, offset=0):
         raise check.Refusal(mismatch)
 
 
-def _download(sources, version, name, output, deadline, *, size=None, guard=None):
+@dataclass
+class _InstallerPrefix:
+    source: str | None = None
+    tag: str | None = None
+
+    def restore(self, path, stage, identity, stream, size, total):
+        from .asset_catalog_core import _strong
+
+        saved = dist._destination(path)
+        if saved is None:
+            # Older clients and killed writers leave untrusted bytes without a validator.
+            stream.seek(0, os.SEEK_END)
+            return
+        with dist._read(path) as (record, _):
+            raw = record.read(_MAX_RESUME + 1)
+        if saved != dist._destination(path):
+            raise check.Refusal('changed_during_check')
+        name, directory = stage._entry(path)
+        os.unlink(name, dir_fd=directory)  # Never leave stale metadata while extending the file.
+        if len(raw) > _MAX_RESUME or not 0 < size < total:
+            raise check.Refusal('artifact_mismatch')
+        try:
+            doc = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
+        except (ValueError, RecursionError):
+            raise check.Refusal('artifact_mismatch') from None
+        if (type(doc) is not dict or doc.keys() != {'installer', 'size', 'sha256', 'source', 'tag'}
+                or doc['installer'] != identity or type(doc['size']) is not int or doc['size'] != size
+                or type(doc['source']) is not str or not re.fullmatch('[0-9a-f]{64}', doc['source'])
+                or doc['tag'] is not None and not _strong(doc['tag'])):
+            raise check.Refusal('artifact_mismatch')
+        dist._verify(stream, size, doc['sha256'], 'artifact_mismatch')
+        self.source, self.tag = doc['source'], doc['tag']
+
+    def save(self, path, stage, identity, partial, opened, output):
+        from . import corporate_bundle
+
+        output.flush()
+        os.fsync(output.fileno())
+        size = output.tell()
+        with dist._read(partial) as (stream, info):
+            if not os.path.samestat(opened, info) or info.st_size != size:
+                raise check.Refusal('changed_during_check')
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        stage.check()
+        if self.source is not None:
+            raw = _json(dict(installer=identity, size=size, sha256=digest, source=self.source, tag=self.tag))
+            parent, _ = stage.directories[stage.parent]
+            corporate_bundle.publish_private_file(path, raw, expected_parent=parent)
+
+    def transfer(self, response, output, size, until, offset, origin, validator):
+        from .asset_catalog_core import _strong
+
+        if response.status == 200:
+            tag = response.getheader('ETag')
+            ranged = response.getheader('Accept-Ranges', '').lower() == 'bytes'
+            self.source, self.tag = origin, tag if ranged and _strong(tag) else None
+        elif response.status == 206 and validator is not None and response.getheader('ETag') != validator:
+            raise check.Refusal('artifact_mismatch')
+        try:
+            _transfer(response, output, size, until, offset)
+        finally:
+            # A suffix alone cannot establish a validator for the entire prefix.
+            # A mirror that supplied no bytes did not change the existing prefix.
+            if response.status == 206 and output.tell() > offset:
+                self.source, self.tag = origin, validator
+
+
+def _download(sources, version, name, output, deadline, *, size=None, guard=None, prefix=None):
     """Retry only unavailable objects. Never change the pinned catalog on failover."""
     resource = f'/proxy-workbench/desktop/v{version}/{name}'
     for index, source in enumerate(sources):
-        if guard:
-            guard()
         remaining = len(sources) - index
         until = deadline - dist._remaining(deadline) * (remaining - 1) / remaining
-        offset = output.tell() if size is not None else 0
-        if offset == size:
-            return  # Complete but untrusted file left by a previous process.
-        try:
-            with mirrors.response(source, resource, until, offset=offset) as response:
-                _transfer(response, output, size, until, offset)
-            return
-        except VpnError as exc:
-            if exc.code not in ('download_failed', 'download_timeout') or remaining == 1:
-                raise
-        except ssl.SSLError:
-            raise check.Refusal('download_refused') from None
-        except OSError:
-            if remaining == 1:
-                raise VpnError('download_failed') from None
-        except (HTTPException, ValueError):
-            raise check.Refusal('download_refused') from None
+        origin = _sha(_json([source, resource]))
+        while True:
+            if guard:
+                guard()
+            offset = output.tell() if prefix else 0
+            if offset == size:
+                return  # Complete but untrusted file left by a previous process.
+            validator = prefix.tag if offset and prefix.source == origin else None
+            try:
+                with mirrors.response(source, resource, until, offset=offset, if_range=validator) as response:
+                    if prefix is None:
+                        _transfer(response, output, size, until)
+                    elif response.status == 416:
+                        if not offset or response.getheader('Content-Range') not in (None, f'bytes */{size}'):
+                            raise check.Refusal('artifact_mismatch')
+                        _reset(output)
+                        prefix.source = prefix.tag = None
+                        continue  # One unconditional retry within this mirror's budget.
+                    else:
+                        prefix.transfer(response, output, size, until, offset, origin, validator)
+                return
+            except VpnError as exc:
+                if exc.code not in ('download_failed', 'download_timeout') or remaining == 1:
+                    raise
+            except ssl.SSLError:
+                raise check.Refusal('download_refused') from None
+            except OSError:
+                if remaining == 1:
+                    raise VpnError('download_failed') from None
+            except (HTTPException, ValueError):
+                raise check.Refusal('download_refused') from None
+            break
 
 
 def _installer(sources, candidate, pin, artifact, stage, deadline, guard):
@@ -124,28 +208,31 @@ def _installer(sources, candidate, pin, artifact, stage, deadline, guard):
     partial = stage.parent / f'.pwb-{identity}.part'
     name, directory = stage._entry(partial)
     previous = dist._destination(partial)
-    flags = os.O_WRONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    checkpoint = partial.with_suffix('.resume')
+    flags = os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
     if previous is None:
         flags |= os.O_CREAT | os.O_EXCL
     opened = None
     keep = False
     try:
-        with os.fdopen(os.open(name, flags, 0o600, dir_fd=directory), 'wb') as output:
+        with os.fdopen(os.open(name, flags, 0o600, dir_fd=directory), 'r+b') as output:
             info = os.fstat(output.fileno())
             dist._safe(info)
             if previous is not None and (info.st_dev, info.st_ino) != previous[:2]:
                 raise check.Refusal('changed_during_check')
             opened = info
+            prefix = _InstallerPrefix()
+            prefix.restore(checkpoint, stage, identity, output, opened.st_size, candidate.size)
             if opened.st_size > candidate.size:
                 raise check.Refusal('artifact_mismatch')
-            output.seek(0, os.SEEK_END)
             try:
                 _download(sources, candidate.version, artifact.name, output, deadline, size=candidate.size,
-                          guard=guard)
-            except (VpnError, KeyboardInterrupt):
-                output.flush()
-                os.fsync(output.fileno())
-                keep = 0 < output.tell() < candidate.size
+                          guard=guard, prefix=prefix)
+            except (VpnError, KeyboardInterrupt) as exc:
+                if (0 < output.tell() < candidate.size and (isinstance(exc, KeyboardInterrupt)
+                        or exc.code in ('download_failed', 'download_timeout'))):
+                    prefix.save(checkpoint, stage, identity, partial, opened, output)
+                    keep = True
                 raise
         stage.check()
         with dist._read(partial) as (source, info), stage.write(artifact) as target:
@@ -170,6 +257,12 @@ def _highest(cache, stage=None):
         if _PART.fullmatch(folder.name):
             dist._safe(folder.lstat())
             continue
+        if re.fullmatch(r'\.pwb-write-[0-9a-f]{32}', folder.name):
+            # An interrupted exclusive checkpoint publication can leave a private sibling.
+            info = folder.lstat()
+            dist._safe(info)
+            if info.st_size <= _MAX_RESUME:
+                continue
         if re.fullmatch(r'\.pwb-kit-[0-9a-f]{32}', folder.name):
             # A killed worker can leave its catalog behind during the transfer.
             # Never follow links, consume that catalog or treat it as a release.

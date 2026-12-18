@@ -44,9 +44,12 @@ secret in free text or arbitrary binary data.
 ### Recover the last good database backup
 
 **Source checkout.** If the newest technical backup is damaged, close other
-Workbench processes. Point `--data` at the workspace containing the
-`backups` folder. Choose a new folder outside that workspace, even if the
-live database no longer opens.
+Workbench processes. Run these commands from a terminal even if the GUI
+cannot start. Point `--data` at the workspace containing the `backups`
+folder. The live database can be missing or damaged. Recovery reads the
+local backup pairs without creating the workspace, opening the live database
+or writing a lock file. A read-only copy of the workspace also works.
+Choose a new folder outside that workspace.
 
 ```sh
 python -m proxy_workbench backup list --last-good --data ./work
@@ -58,14 +61,23 @@ With `--last-good`, each command checks local backups in descending manifest
 time order, breaking ties by filename. It stops at the first usable copy.
 The report lists rejected entries in `skipped`. Missing or unreadable pairs
 are reported separately because their dates can be unavailable. Linked
-files, pending journals, size or SHA-256 mismatches, failed SQLite checks,
-incompatible databases and detected plaintext credentials prevent selection.
+files, pending journals, size or SHA-256 mismatches, failed SQLite or foreign
+key checks, missing required tables, keys or columns, incompatible versions
+and detected plaintext credentials prevent selection.
 The path recorded inside a manifest cannot redirect recovery outside the
 local folder. If no copy qualifies, the command exits with status 2.
 
-Review `selected`, `skipped` and `target_path`. Replace `PLAN_SHA256` below
-with the complete `restore_sha256` from the preview. The file checksum alone
-cannot confirm a restore.
+Review `selected`, `skipped` and `target_path`. If a recent pair is
+unreadable, check its permissions before accepting an older copy. The
+preview reports `required_bytes` and `available_bytes` on the destination
+volume. On SQLite 3.27 and newer, allow room for a private snapshot and
+the rebuilt database, usually a little more than twice the backup size.
+Older SQLite may need room for two additional copies. If space is short,
+the command exits with status 2 and `insufficient_space`. Free space or
+choose another volume and preview again.
+
+Replace `PLAN_SHA256` below with the complete `restore_sha256` from the
+preview. The file checksum alone cannot confirm a restore.
 
 ```sh
 python -m proxy_workbench backup restore --last-good --data ./work --to-data ./recovered --apply --confirm-restore PLAN_SHA256
@@ -74,13 +86,18 @@ python -m proxy_workbench backup restore --last-good --data ./work --to-data ./r
 Keep `--last-good` on both commands. Plain `backup restore` copies the live
 database. Recovery checks the selection again and requires a fresh preview
 if the selected file, its manifest or the destination changes. An existing
-destination, even an empty folder, is refused. The verified database and its manifest appear together in a single exclusive rename. Allow space for a private
-copy of the selected file in addition to the recovery space below. Treat any
-`.pwb-recovery-*` directory left after a crash as private.
+destination, even an empty folder, is refused. The verified database and its
+manifest appear together in one exclusive rename.
 
-After verification, open the recovered database with `--data ./recovered`.
-Your original workspace stays in place. Reconnect the separate credential
-store if needed.
+If recovery stops before reporting success, check whether the destination
+exists. If it is absent, repeat the preview and restore. If it exists,
+preserve it and use another new destination for a retry. A leftover
+`.pwb-recovery-*` directory can contain private data. Leave it separate
+from `backups`. Workbench never resumes an interrupted copy from it.
+
+After verification, open the recovered workspace with
+`python -m proxy_workbench --data ./recovered`. Your original workspace
+stays in place. Reconnect the separate credential store if needed.
 
 ### Deleted rows and recovery space
 

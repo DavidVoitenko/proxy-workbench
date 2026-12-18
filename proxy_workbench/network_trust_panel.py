@@ -17,6 +17,7 @@ from .vpn_exits import VpnError
 _LIVE = {'darwin': 'macos', 'win32': 'windows', 'linux': 'networkmanager'}
 _WIFI = ('macos', 'windows')
 _RETURN_DELAY = 1.0
+_LIVE_INTERVAL = 10
 
 
 def _private(path):
@@ -112,6 +113,7 @@ class _PortLimit(_NetworkLimit):
         self.paused = False
         self.revocation = secrets.token_hex(16)
         self.routes = {}
+        self.mixed = False
         self.active_network = identity
         self.native_return = None
         self.native_review = None
@@ -119,6 +121,8 @@ class _PortLimit(_NetworkLimit):
         self.settling = False
         self.route_sample = None
         self.recheck_at = None
+        self.last_wifi_attempt = None
+        self.extra_wifi_check = False
         self.deadline = None
 
     def remaining(self):
@@ -158,21 +162,43 @@ class _PortLimit(_NetworkLimit):
         # A host event or observation gap invalidates even a pending first
         # reading. The same association can come back on a new timeline.
         self.route_sample = self.recheck_at = None
+        self.extra_wifi_check = False
         self.settling = True
 
-    def observe_route(self, automatic, started):
-        if self.panel.observer != 'networkmanager' or not self.returns:
+    def interrupt_unverified_wifi(self, snapshot, path):
+        # Preview can wait for active deliveries to finish. Invalidate the
+        # previous grant check and interrupt clients before that wait, even
+        # if the new observation came from an owner-initiated read.
+        if not any(item[2][0] == 'wifi' for item in self.networks):
             return
-        mixed = len({item[2][0] for item in self.routes}) > 1
+        connection = self.panel._association(self.tracker, snapshot), path
+        changed = self.panel.observation and self.panel.observation[3:] != connection
+        verified = (snapshot.online is True and snapshot.captive == 'no'
+                    and any(item[2:] == connection for item in self.networks))
+        if (verified and (not self.routes or self.active_network[2:] == connection)
+                and not (self.paused and changed)):
+            return
+        if changed:
+            self.panel.review = None
+        self.panel.observation = None
+        if not verified and self.auto:
+            self.reset_route()
+        self.pause()
+
+    def observe_route(self, automatic, started):
+        if self.panel.observer != 'networkmanager' or not self.auto:
+            return
         with self.tracker._lock:
             identity = self.panel._network_identity(self.tracker, self.tracker.status(), verify_file=False, port=self)
             # Direct observations by the owner keep their existing behavior
             # unless a host event or watcher has already started a hold.
             # A port without exit assignments may stay open on a direct
             # transition between two selected networks.
-            if not mixed and not self.settling:
+            # Retain a confirmed candidate until the pending grant check
+            # commits. An intervening read may replace it, even by hand.
+            if not self.mixed and not self.settling and self.route_sample is None:
                 # Mobile recovery always needs two independent readings.
-                if not self.auto or (not automatic and self.label is not None):
+                if not automatic and self.label is not None:
                     return
                 if (not self.paused and identity in self.networks
                         and (not self.routes or identity == self.active_network)):
@@ -181,21 +207,41 @@ class _PortLimit(_NetworkLimit):
                 self.reset_route()
                 return
             revision = self.panel.guard._revision
-            previous = self.route_sample if mixed or self.settling else None
+            previous = self.route_sample
             if (previous is None or previous[:2] != (identity, revision)
                     or self.tracker._now()[0] - previous[2] > tn.MAX_EVENT_AGE):
                 self.settling = True
                 self.route_sample = identity, revision, self.tracker._last_observed
                 # Mixed Wi-Fi/Ethernet exits keep their normal poll interval.
                 # Other automatic returns get a prompt independent reread.
-                if not mixed:
-                    self.recheck_at = time.monotonic() + _RETURN_DELAY
+                if not self.mixed:
+                    now = time.monotonic()
+                    # A second Wi-Fi recovery attempt inside one normal
+                    # poll interval needs a third independent reading. Keep
+                    # just the timestamp across a gap, never the old proof.
+                    wifi = identity[2][0] == 'wifi'
+                    self.extra_wifi_check = (wifi and self.last_wifi_attempt is not None
+                                             and now - self.last_wifi_attempt < _LIVE_INTERVAL)
+                    if wifi:
+                        self.last_wifi_attempt = now
+                    self.recheck_at = now + _RETURN_DELAY
                     if not automatic:
                         self.panel.refresh.set()
                 return
             if self.recheck_at is not None and started < self.recheck_at:
                 return
+            if self.recheck_at is not None and self.tracker._last_observed <= previous[2]:
+                # A higher sequence number alone cannot confirm a cached
+                # reading. Retry without counting the repeated sample.
+                self.recheck_at = time.monotonic() + _RETURN_DELAY
+                return
             self.route_sample = identity, revision, self.tracker._last_observed
+            if self.extra_wifi_check:
+                self.extra_wifi_check = False
+                self.recheck_at = time.monotonic() + _RETURN_DELAY
+                if not automatic:
+                    self.panel.refresh.set()
+                return
             self.settling = False
             self.recheck_at = None
 
@@ -259,6 +305,8 @@ class _PortLimit(_NetworkLimit):
             self.expired = True
             self.suspended = None
             self.returns = ()
+        if not self.auto and (self.settling or self.route_sample is not None and not self.mixed):
+            self.reset_route()
         if not self.paused:
             self.paused = True
             if not self.listener._closed:
@@ -292,6 +340,8 @@ class _PortLimit(_NetworkLimit):
                 self.pause()
             elif resume is not None and resume is panel.observation and self._matches(identity):
                 self.paused = False
+                if not self.mixed:
+                    self.route_sample = None
             return not self.paused
 
 
@@ -513,6 +563,11 @@ class _Panel:
                 raise VpnError('asleep')
             tracker = tn.NetworkTracker(policy or tn.TrustPolicy.new())
             self.preview.attach_network_tracker(tracker)
+        if live and self.observer == 'networkmanager':
+            with self.guard._lock:
+                limit = self._port_limit()
+                if limit and limit.tracker is tracker:
+                    limit.interrupt_unverified_wifi(snapshot, path)
         result = self.preview.observe_network(raw)
         if result.outcome == 'accepted':
             self.observer = _LIVE[sys.platform] if live else 'file'
@@ -615,7 +670,7 @@ class _Panel:
 
     def watch(self):
         while not self.stop.is_set():
-            delay = 10 if self.observer in _LIVE.values() else 2
+            delay = _LIVE_INTERVAL if self.observer in _LIVE.values() else 2
             with self.guard._lock:
                 limit = self._port_limit()
                 if (self.watching and limit and limit.auto and limit.recheck_at is not None
@@ -843,7 +898,9 @@ class _Panel:
                 limit.active_network = identity
                 limit.routes = {item: self.exits[n] for item, n in zip(limit.networks, numbers) if n != 'home'}
                 limit.returns = tuple(limit.routes)
-                limit.route_sample = identity, self.guard._revision, limit.tracker._last_observed
+                limit.mixed = len({item[2][0] for item in limit.routes}) > 1
+                if limit.mixed:
+                    limit.route_sample = identity, self.guard._revision, limit.tracker._last_observed
                 if identity not in limit.routes:
                     limit.pause()
             self.route_failed = False
@@ -941,8 +998,10 @@ class _Panel:
                     # The grant monitor alone may reopen admission. Keep the
                     # original return subset, exit mapping and deadlines.
                     limit.suspended = None
-                    if limit.recheck_at is not None:
-                        self.refresh.set()
+                    if limit.settling:
+                        # Only the fresh read made by this confirmation may
+                        # start a new check after a suspended recovery.
+                        limit.observe_route(False, time.monotonic())
                     self.review = None
                     return None
                 if payload['action'] in ('limit-mobile', 'resume-mobile'):
@@ -1043,10 +1102,28 @@ class _Panel:
         return dict(matched=True)
 
     def dispatch(self, payload):
+        action = payload['action']
+        # Do not queue withdrawal behind a slow NetworkManager read. The
+        # desk and delivery locks pin this exact listener. Release both
+        # before waiting for the panel lock to render the response.
+        if action in ('revoke-port', 'suspend-port'):
+            with getattr(self.desk, 'lock', nullcontext()), self.guard._lock:
+                if self.stop.is_set() or self.preview.closed:
+                    raise VpnError('unavailable')
+                listener = _current_port(self.desk)
+                limit = listener.gateway.network_limit if listener else None
+                if not limit or payload['revocation'] != limit.revocation:
+                    raise VpnError('stale_review')
+                if action == 'suspend-port':
+                    if not limit.auto or not limit.remaining():
+                        raise VpnError('stale_review')
+                    with limit.tracker._lock:
+                        limit.suspended = (limit.tracker._last_seq, limit.tracker._now()[0])
+                limit.pause(permanent=action == 'revoke-port')
+                self.review = None
         with self.lock:
             if self.stop.is_set() or self.preview.closed:
                 raise VpnError('unavailable')
-            action = payload['action']
             live_snapshot = None
             if action == 'inspect-mobile':
                 return self._inspect_mobile(payload['port'], payload['slot'])
@@ -1084,20 +1161,6 @@ class _Panel:
                 live_snapshot = self._live(False, statement=payload['state'])
                 if live_snapshot is None or self.wifi_evidence is None:
                     raise VpnError('stale_review')
-            elif action in ('revoke-port', 'suspend-port'):
-                # Withdrawal must still work after an observation or policy change.
-                with getattr(self.desk, 'lock', nullcontext()), self.guard._lock:
-                    listener = _current_port(self.desk)
-                    limit = listener.gateway.network_limit if listener else None
-                    if not limit or payload['revocation'] != limit.revocation:
-                        raise VpnError('stale_review')
-                    if action == 'suspend-port':
-                        if not limit.auto or not limit.remaining():
-                            raise VpnError('stale_review')
-                        with limit.tracker._lock:
-                            limit.suspended = (limit.tracker._last_seq, limit.tracker._now()[0])
-                    limit.pause(permanent=action == 'revoke-port')
-                    self.review = None
             elif (action in ('trust', 'limit-plan', 'limit-port', 'resume-port', 'save-exit', 'route-port',
                              'limit-mobile', 'resume-mobile', 'continue-port')
                   and self.observer in _LIVE.values()):

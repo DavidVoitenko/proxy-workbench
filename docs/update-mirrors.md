@@ -130,9 +130,20 @@ The previous release stays available throughout.
 Workbench keeps interrupted installer bytes in a private `.pwb-*.part`
 file at the cache root. Only the matching catalog, target and signed package
 digest can select that file. A different catalog starts a fresh transfer.
+
+A matching private `.resume` file records the saved byte count, SHA-256 of
+those bytes, a fingerprint of the source and object path, and any usable
+ETag. After authenticating the catalog again, Workbench checks the record
+and saved bytes before requesting the installer. A mismatch stops the
+fetch with `artifact_mismatch`. Confirm the release details before retrying.
+Older clients or an abrupt shutdown may leave a `.part` file alone.
+Workbench can resume it without a validator or check a complete file
+locally. The signed size and SHA-256 still have to match.
+
 Allow room for two copies of the installer during verification. Never run or
-stage a partial file. To abandon a download, remove its partial file only
-when no fetch is running. Leave the version folders and lock file intact.
+stage a partial file. To abandon a download, remove the matching `.part`
+and `.resume` files only when no fetch is running. Leave the version folders
+and lock file intact.
 
 Before publication, Workbench verifies the assembled file against the signed
 size and SHA-256, checks its container and authenticates the catalog and its
@@ -340,9 +351,18 @@ Each object starts in the configured
 priority order. An installer request may include `Range: bytes=N-`, where
 `N` is the number of saved bytes. A `206` response must cover exactly the
 requested suffix through the last byte of the signed size. A valid full
-`200` response restarts from byte zero. No mirror receives a token or
-validator from another mirror. Redirects, unsolicited or inconsistent ranges,
-content encoding, invalid signatures and mismatched hashes stop the operation.
+`200` response restarts from byte zero. If a mirror rejects a range with
+`416` and reports no conflicting size, Workbench retries once from byte zero
+within that mirror's time budget.
+
+When a full response advertises `Accept-Ranges: bytes` and has a strong
+ETag, Workbench sends that ETag in `If-Range` only for the same mirror and
+object. A conditional `206` must include the same ETag. A backup mirror
+can supply the remaining bytes without receiving the first mirror's ETag.
+After combining bytes from different mirrors, Workbench relies on the signed
+whole-file hash and sends no validator. Redirects, unsolicited or inconsistent
+ranges, content encoding, invalid signatures and mismatched hashes stop the
+operation.
 
 ### Use a pinned GitHub tree through jsDelivr
 

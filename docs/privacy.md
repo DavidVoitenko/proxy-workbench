@@ -16,6 +16,13 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
+A [recorded exchange](owner-fetch.md) contains the approved test response,
+selected headers and a tunnel identifier. Keep the file private even after
+redaction. [Signed invitation guides](device-invite.md) are read locally.
+Opening an installation link contacts its destination. In the
+[Android cellular-only mode](personal-vpn-android.md) the app does not
+identify Wi-Fi by name. Metered data charges can apply when the VPN resumes.
+
 [Combined update preparation](asset-catalog.md) reads the local plans.
 Only an approved download contacts mirrors. They see your IP, object paths
 and any requested byte ranges. [Comparing client versions](vpn-subscription.md)

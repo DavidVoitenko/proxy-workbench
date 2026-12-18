@@ -117,6 +117,30 @@ The first entry has `number: 1` and two matches. Its `classes.own.next_check` is
 
 Read `reasons` for screening failures and `route_reasons` for the separate connection restrictions from `explain`. Every `action` stays `block`, even with `next_check: "review"`. An ID match alone never establishes ownership. The verified class still needs independent node admission and full TLS verification or a validated Reality key. The untrusted class still needs actual TLS, application identity and trusted encrypted DNS. Sensitive names block both weaker classes. The same optional `--transport` and `--blocklist` apply. The command creates no exit, modifies no pool and opens no connection.
 
+#### Verify an approved reference
+
+For a repeatable CLI review, record the SHA-256 of the approved `reference.json` in a separate trusted location at approval time. Enter that saved value as `APPROVED_SHA256` before running the following command. Never derive it from a candidate reference at review time or take it from a measurement provider.
+
+```sh
+python -m proxy_workbench vpn-policy admission https://api.example.test --file ci.json --app ci-build --reference reference.json --reference-sha256 "$APPROVED_SHA256" --measurements checks.json
+```
+
+Supply one digest of 64 lowercase hexadecimal characters. It covers the exact reference file bytes, including the network ID, both captures and screening snapshot. Even a formatting change requires a new approval. Every exit in the current batch and earlier files uses that same reference. A different digest stops the whole comparison with status 2 and `reference_digest_mismatch`. A matching digest gives `reference_pinned: true`. The measurement files themselves remain unauthenticated. Omitting the option or using Desktop gives `reference_pinned: false`.
+
+#### Read the quarantine deadline
+
+Each exit has `quarantine: null` until the supplied records show a difference. A missing part alone fails that attempt. An observed difference in any available part, even on an incomplete transfer, excludes the exit for all three classes. `mismatched_attempts` counts each affected attempt once. `last_reasons` describes the most recent difference. Each class retains all mismatch reasons across the supplied files.
+
+Use `quarantine.next_step` in the JSON report to plan another check.
+
+| Value | What to do |
+| --- | --- |
+| `wait` | Wait until `until` (Unix seconds), 24 hours after the latest mismatch. `remaining_seconds` rounds up. Another mismatch restarts the interval even if the reason is identical. |
+| `repeat_page_and_file` | Collect two independent full matches of both the page and the file at or after the deadline. `recheck_matches_24h` counts only those still within the last day. The latest current attempt must also match and be under 900 seconds old (`fresh_current_match`). |
+| `investigate_mismatch` | Repeat checks meet those conditions. Investigate the earlier discrepancy independently, including possible certificate renewal or changes to controlled content. Retain the original records. |
+
+For example, a changed page at 10:00 UTC on Monday followed by a replaced certificate at 12:00 UTC moves the earliest repeat check to 12:00 UTC on Tuesday. Investigation is required from the first discrepancy. Expiry and clean rechecks never clear `excluded` or grant a route. The report uses only the files provided on each run.
+
 #### Check the same files in Desktop
 
 1. Open **Sources**. If the VPN tools are hidden, choose **Show VPN setup for this session** and confirm the reload. Open **Check exit trust** on the same page.

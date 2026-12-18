@@ -8349,6 +8349,11 @@ def _dispatch(p, args, resources=None):
     if args.command == 'test':
         return test_proxies(args)
     os.umask(0o077)
+    if args.command == 'backup' and args.last_good:
+        # Reads only standalone backup pairs, including from read-only media.
+        # No live database, denylist or workspace lock. Recovery checks the
+        # selection again and publishes exclusively outside the workspace.
+        return management_command(args)
     args.data.mkdir(parents=True, exist_ok=True)
     if args.command == 'serve':
         return serve(args)

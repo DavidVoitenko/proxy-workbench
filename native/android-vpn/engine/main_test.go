@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/component/ca"
+	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/miekg/dns"
 )
 
@@ -37,7 +38,7 @@ func TestStrictRoute(t *testing.T) {
 	}
 }
 
-func TestHandoff(t *testing.T) {
+func controlPair(t *testing.T) (*net.UnixConn, *net.UnixConn) {
 	t.Chdir(t.TempDir())
 	path := "fd"
 	address := &net.UnixAddr{Name: path, Net: "unix"}
@@ -50,12 +51,17 @@ func TestHandoff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	t.Cleanup(func() { client.Close() })
 	conn, err := server.AcceptUnix()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	t.Cleanup(func() { conn.Close() })
+	return conn, client
+}
+
+func TestHandoff(t *testing.T) {
+	conn, client := controlPair(t)
 	reader, writer, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
@@ -77,6 +83,64 @@ func TestHandoff(t *testing.T) {
 	var result [3]byte
 	if _, err := io.ReadFull(copy, result[:]); err != nil || string(result[:]) != "vpn" {
 		t.Fatal("unusable descriptor")
+	}
+}
+
+// Exercise the real Mihomo dial path with an Android stand-in on loopback.
+// Only Android can test the actual Network.bindSocket call.
+func TestCellularApproval(t *testing.T) {
+	parent, child := controlPair(t)
+	parent.SetDeadline(time.Now().Add(5 * time.Second))
+	bound := make(chan struct{}, 1)
+	go watchParent(child, bound)
+	previous := dialer.DefaultSocketHook
+	defer func() { dialer.DefaultSocketHook = previous }()
+	dialer.DefaultSocketHook = cellularHook(child, bound)
+	server, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	for _, approve := range []bool{true, true, false} {
+		result := make(chan error, 1)
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			c, err := dialer.DialContext(ctx, "tcp4", server.Addr().String())
+			if c != nil {
+				c.Close()
+			}
+			result <- err
+		}()
+		var tag [1]byte
+		rights := make([]byte, syscall.CmsgSpace(4))
+		n, k, flags, _, err := parent.ReadMsgUnix(tag[:], rights)
+		if err != nil || n != 1 || tag[0] != 'B' || flags&syscall.MSG_CTRUNC != 0 {
+			t.Fatalf("expected bind request, got %q %v", tag, err)
+		}
+		control, err := syscall.ParseSocketControlMessage(rights[:k])
+		if err != nil || len(control) != 1 {
+			t.Fatal("missing socket control message")
+		}
+		fds, err := syscall.ParseUnixRights(&control[0])
+		if err != nil || len(fds) != 1 {
+			t.Fatal("missing socket")
+		}
+		_, err = syscall.Getpeername(fds[0])
+		syscall.Close(fds[0])
+		if err != syscall.ENOTCONN {
+			t.Fatal("expected an unconnected socket")
+		}
+		if approve {
+			if _, err := parent.Write([]byte{'B'}); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			parent.Close()
+		}
+		if err := <-result; (err == nil) != approve {
+			t.Fatalf("approval=%v dial=%v", approve, err)
+		}
 	}
 }
 

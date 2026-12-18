@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack
+import hashlib
+import hmac
 import ipaddress
 import json
 import os
@@ -95,7 +97,11 @@ def _parser():
     journal.add_argument('--repeat-fixture', metavar='HAR', action=_Selection,
                          help='repeat one fixture log entry with --entry and --fixture-sha256 in a new file')
     parser.add_argument('--text-sha256', action=_Selection, metavar='HEX',
-                        help='approve one pinned text response with --compare-group, including on --repeat')
+                        help='approve test text with --compare-group, --exchange or --review-exchange')
+    parser.add_argument('--exchange', action='store_true',
+                        help='record one pinned GET with a private tunnel tag and redaction details')
+    parser.add_argument('--review-exchange', nargs=2, metavar=('HAR', 'HAR_SHA256'), action=_Selection,
+                        help='offline only, inspect one exchange with its file digest and approved body pin')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
@@ -124,6 +130,8 @@ def _request(args):
     except ValueError:
         raise _Error('check PROXY_WORKBENCH_FETCH_URL') from None
     body = dict(url=url, group=group, preset=args.preset, record_har=True, retries=0)
+    if args.exchange:
+        body.update(har_exchange=True, confirm_get=True)
     if args.diagnostics:
         body['har_diagnostics'] = True
     if args.monitor:
@@ -139,8 +147,8 @@ def _request(args):
             raise _Error('use a distinct --compare-group with a single recording or --repeat')
         body['compare_group'] = args.compare_group
     if args.text_sha256 is not None:
-        if args.compare_group is None or not re.fullmatch('[a-f0-9]{64}', args.text_sha256):
-            raise _Error('use --text-sha256 with --compare-group and 64 lowercase hex characters')
+        if not (args.exchange or args.compare_group) or not re.fullmatch('[a-f0-9]{64}', args.text_sha256):
+            raise _Error('use --text-sha256 with --compare-group or --exchange and 64 lowercase hex characters')
         body['text_sha256'] = args.text_sha256
     if args.country:
         body['country'] = args.country
@@ -233,7 +241,7 @@ def _post(port, token, body):
         return raw, int(delay or 0)
 
 
-def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=None, diagnostics=False):
+def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=None, diagnostics=False, exchange=False):
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
     if timeline:
         log = doc['log']
@@ -251,7 +259,7 @@ def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=N
         # analyze validates the entire diagnostic layout, including CONNECT.
         sample = doc
     else:
-        owner_fetch_har.check_layout(doc, fixture_sha256=fixture_sha256, text_role=text_role)
+        owner_fetch_har.check_layout(doc, fixture_sha256=fixture_sha256, text_role=text_role, exchange=exchange)
         sample = doc
     return doc, har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
 
@@ -490,7 +498,38 @@ def _review_recordings(paths):
     return owner_fetch_har.review_failures(_sample(_read(path), diagnostics=True)[0] for path in paths)
 
 
+def _review_exchange(args):
+    path, digest = args.review_exchange
+    pin = args.fixture_sha256 or args.text_sha256
+    try:
+        if not re.fullmatch('[a-f0-9]{64}', pin) or not re.fullmatch('[a-f0-9]{64}', digest):
+            raise ValueError
+        raw = _read(path)
+        if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest):
+            raise ValueError
+        document, _ = _sample(raw, fixture_sha256=pin, text_role='primary' if args.text_sha256 else None,
+                              exchange=True)
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
+        raise _Error('check the private 0600 exchange, original HAR digest and approved body SHA-256') from None
+    item, = document['log']['entries']
+    report = dict(kind='owner_exchange', **_summary(item), request=item['request'], response=item['response'],
+                  timings=item['timings'], route=item['_workbenchRoute'], redaction=item['_workbenchRedaction'])
+    print(json.dumps(report, allow_nan=False))
+    return 0
+
+
 def _run(args):
+    if args.exchange or args.review_exchange is not None:
+        allowed = {'fixture_sha256', 'text_sha256'}
+        if args.exchange:
+            allowed.update(('exchange', 'port', 'header_file', 'preset', 'country', 'confirm_get', 'output'))
+        else:
+            allowed.add('review_exchange')
+        if ((args.fixture_sha256 is None) == (args.text_sha256 is None)
+                or any(v is not None and v is not False for name, v in vars(args).items() if name not in allowed)):
+            raise _Error('use one exchange operation and exactly one of --fixture-sha256 or --text-sha256')
+        if args.review_exchange is not None:
+            return _review_exchange(args)
     if any(value is not None for value in (args.series_before, args.series_after,
                                            args.max_success_drop_pp, args.max_median_rise_ms)):
         return _compare_series(args)
@@ -679,7 +718,7 @@ def _run(args):
                     session = dict(client_session=token, delivery_id=card['delivery_id'])
                     raw = json.dumps(envelope['recording']).encode('ascii')
             document, after = _sample(raw, fixture_sha256=args.fixture_sha256 or args.text_sha256,
-                                      text_role=text_role, diagnostics=args.diagnostics)
+                                      text_role=text_role, diagnostics=args.diagnostics, exchange=args.exchange)
             if ((journal or args.monitor and args.fixture_sha256 is not None)
                     and owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']):
                 raise ValueError
@@ -734,7 +773,10 @@ def _run(args):
             document['log'].update(comment=owner_fetch_har.TIMELINE_COMMENT, entries=[*history, item])
             report['timeline_entries'] = len(history) + 1
         if args.output is not None:
-            web_bot_keys._publish(parent, name, json.dumps(document, allow_nan=False).encode('ascii'))
+            payload = json.dumps(document, allow_nan=False).encode('ascii')
+            web_bot_keys._publish(parent, name, payload)
+            if args.exchange:
+                report['har_sha256'] = hashlib.sha256(payload).hexdigest()
         if session is not None:
             web_bot_keys._publish(folder, filename, json.dumps(session).encode('ascii'))
         if args.save_receipt is not None:

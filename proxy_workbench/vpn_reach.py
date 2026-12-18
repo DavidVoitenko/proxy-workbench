@@ -51,6 +51,7 @@ class Reach:
         if state not in ('confirmed', 'partial'):
             self._failed = set()
             self._requests_seen = set()
+            self._previous = ()
         self._state = state
         self._rtt = rtt
         self._verifier = self._began = None
@@ -93,25 +94,44 @@ class Reach:
                 if self._reload is not None and self._mono >= self._reload_until:
                     self._reload = self._reload_until = None
 
-    def _status(self):
+    def _entries(self, *, desktop=False):
+        state = 'confirmed' if self._state == 'partial' else self._state
+        rows = []
+        for port in self._ports:
+            row = dict(port=port, state='failed' if port in self._failed else state)
+            if desktop and port in self._failed:
+                row['request_received'] = port in self._requests_seen
+            rows.append(row)
+        return rows
+
+    def _status(self, *, desktop=False):
         seconds = 0
         if self._state == 'pending':
             limit = _REPLY_WINDOW if self._began is not None else _LIFETIME
             seconds = min(limit, math.ceil(self._deadline - self._mono))
         status = dict(id=self._id, state=self._state, seconds=seconds, rtt_ms=self._rtt)
         if self._ports:
-            state = 'confirmed' if self._state == 'partial' else self._state
-            status['entries'] = [dict(port=p, state='failed' if p in self._failed else state)
-                                 for p in self._ports]
+            status['entries'] = self._entries(desktop=desktop)
+            if desktop and self._previous and self._state in ('confirmed', 'partial'):
+                status['previous_entries'] = [row.copy() for row in self._previous]
         return status
 
     def issue(self, *, ports=()):
         with self._lock:
+            # Rotate once per new link, never on polls, retries or receipt expiry.
+            # Only adjacent accepted reports in the same ordered scope can compare.
+            ports = tuple(ports)
+            previous = ()
+            if ports and ports == self._ports and self._state in ('confirmed', 'partial'):
+                previous = self._entries(desktop=True)
             self._end('revoked' if self._id else 'idle')
             wall, mono = self._time()
             ticket = secrets.token_urlsafe(32)
             self._verifier = _digest(b'ticket', ticket)
-            self._id = secrets.token_hex(16)
+            identifier = secrets.token_hex(16)
+            if identifier != self._id:
+                self._previous = previous
+            self._id = identifier
             self._ports = ports
             self._state = 'pending'
             self._wall, self._mono = wall, mono
@@ -122,14 +142,10 @@ class Reach:
     def status(self, *, desktop=False):
         with self._lock:
             self._advance()
-            status = self._status()
+            status = self._status(desktop=desktop)
             if desktop and self._began is not None:
                 # The ticket is already spent, but no proof is final yet.
                 status['checking'] = True
-            if desktop and self._state == 'partial':
-                for row in status['entries']:
-                    if row['state'] == 'failed':
-                        row['request_received'] = row['port'] in self._requests_seen
             return status
 
     def begin(self, ticket, *, peer=None, variants=False):

@@ -253,6 +253,9 @@ def main(argv=None):
     if argv[:1] == ['vpn-leaks']:
         from . import vpn_leaks
         return vpn_leaks.main(argv[1:])
+    if argv[:1] == ['invite-guides']:
+        from . import vpn_invite_guides
+        return vpn_invite_guides.main(argv[1:])
     if argv[:1] == ['vpn-compat']:
         from . import vpn_subscription_compat
         return vpn_subscription_compat.main(argv[1:])

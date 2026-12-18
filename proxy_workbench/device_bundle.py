@@ -21,6 +21,7 @@ from .vpn_exits import Source, VpnError, from_personal
 
 _STRUCTURED = ('clash', 'sing-box')
 _URI = ('links', 'base64')
+_REMOTE_DNS = 'remote_dns_marker_not_representable'
 _MAX_CLIENTS = 16
 _MAX_BYTES = device_policy_review._MAX_BYTES
 _MAX_REQUIREMENTS = 4096
@@ -62,6 +63,9 @@ def _parser():
     parser.add_argument('--require-client-matrix', action='store_true',
                         help='require at least two distinct pinned client releases against one server policy '
                              'and fail even preview if any client cannot pass')
+    parser.add_argument('--approve-omission', nargs=2, action='append', metavar=('RECORD', 'SHA256'),
+                        help='with --require-client-matrix, repeat for each incompatible URI record '
+                             'and its approval digest from the refused preview')
     parser.add_argument('--confirm-loopback-check', action='store_true',
                         help='with --server-data, require every client and protocol to pass a synthetic '
                              'exchange (HTTP, HTTPS and SOCKS5 over TCP, macOS or Linux, even in preview)')
@@ -409,6 +413,10 @@ def _filename(kind, version):
     return f'sing-box-{version}.json' if version else vpn_devices.FILENAMES[kind]
 
 
+def _remote_dns_rows(pool):
+    return [i for i, item in enumerate(pool, 1) if item.entry.endpoint.scheme == 'socks5h']
+
+
 def _client(kind, version, pool, tags, policy, credentials):
     # Hiddify Core's default parser discards route rules in structured
     # profiles. Only plain URI inputs have no policy to lose.
@@ -419,10 +427,11 @@ def _client(kind, version, pool, tags, policy, credentials):
         # Even an unrestricted selector has an explicit UDP refusal.
         rejected['udp_policy_not_representable'] = list(range(1, len(pool) + 1))
     if kind in device_bundle_check.BUNDLE_PROGRAMS:
-        remote = [i for i, item in enumerate(pool, 1) if item.entry.endpoint.scheme == 'socks5h']
+        remote = _remote_dns_rows(pool)
         if remote:
-            rejected['remote_dns_marker_not_representable'] = remote
-    if result['refusal'] and not rejected:
+            rejected[_REMOTE_DNS] = remote
+    # A per-record DNS diagnostic must not hide a separate group failure.
+    if result['refusal'] and not result['reasons']:
         rejected[result['refusal']] = list(range(1, len(pool) + 1))
     data = None
     if not rejected:
@@ -1046,12 +1055,62 @@ def _recheck(args):
                    manifest=True, confirm=args.confirm)
 
 
+def _export_clients(args, plan, targets, pins, minimums, server, pool, tags, policy):
+    files = {}
+    protocols = _protocols(pool)
+    included = plan.get('included_records')
+    for kind, version in targets:
+        row, data = _client(kind, version, pool, tags, policy, args.include_credentials)
+        if (kind, version) in pins:
+            check = device_bundle_check.check(kind, version, pins[kind, version], data,
+                                              approved=minimums.get((kind, version)),
+                                              server=server.minimum(kind) if server else None,
+                                              protocols=protocols,
+                                              loopback_server=server.pin if args.confirm_loopback_check else None)
+            if server:
+                server.check_exchange(kind, pins[kind, version], check)
+            row['client_check'] = check
+            if data is not None and check['status'] != 'passed':
+                numbers = list(range(1, len(pool) + 1))
+                row.update(ready=False, filename=None, supported_input_types=[], rejected_records=numbers,
+                           rejected={check['status']: numbers})
+                row.pop('bytes')
+                data = None
+        if included:
+            # Renderer and checker diagnostics use positions in the filtered pool.
+            row['rejected_records'] = [included[i - 1] for i in row['rejected_records']]
+            row['rejected'] = {reason: [included[i - 1] for i in positions]
+                               for reason, positions in row['rejected'].items()}
+        plan['clients'].append(row)
+        if data is not None:
+            files[row['filename']] = data
+    return files
+
+
+def _omission_report(numbers, fingerprint, approvals):
+    # Bind each approval to the complete refused plan, not just a position
+    # that could identify a different access after the input is edited.
+    tokens = {str(i): hashlib.sha256(f'omission:{fingerprint}:{i}'.encode('ascii')).hexdigest()
+              for i in numbers}
+    approved = set()
+    for number, token in approvals or ():
+        if (number not in tokens or number in approved or not re.fullmatch('[0-9a-f]{64}', token)
+                or not hmac.compare_digest(token, tokens[number])):
+            raise VpnError('invalid_omission_approval')
+        approved.add(number)
+    return [dict(record=i, reason=_REMOTE_DNS, protocol='socks5h', approved=str(i) in approved,
+                 approval_sha256=tokens[str(i)]) for i in numbers]
+
+
 def _bundle(args):
     if args.confirm is not None:
         if len(args.confirm) != 1:
             raise VpnError('invalid_arguments')
         args.confirm = args.confirm[0]
     if args.reissue_batch and (not args.recheck_bundle or len(args.reissue_batch) != 1):
+        raise VpnError('invalid_arguments')
+    if args.approve_omission and (not args.require_client_matrix or args.input_format not in _URI
+                                  or args.verify_files or args.recheck or args.recheck_bundle):
         raise VpnError('invalid_arguments')
     if args.verify_files:
         return _verify_files(args)
@@ -1078,39 +1137,39 @@ def _bundle(args):
                 credentials_present=sum(item.entry.username is not None for item in pool),
                 include_credentials=args.include_credentials, destination_restricted=policy is not None,
                 client_import='unknown', clients=[])
+    remote = _remote_dns_rows(pool) if args.require_client_matrix and args.input_format in _URI else []
+    if args.approve_omission and (not remote or len(remote) == len(pool)):
+        raise VpnError('invalid_omission_approval')
     server = _server(args, targets, minimums)
     if server:
         plan['server_version'] = server.snapshot['serverVersion']
         plan['server_source'] = server.source
-    files = {}
-    for kind, version in targets:
-        row, data = _client(kind, version, pool, tags, policy, args.include_credentials)
-        if (kind, version) in pins:
-            check = device_bundle_check.check(kind, version, pins[kind, version], data,
-                                              approved=minimums.get((kind, version)),
-                                              server=server.minimum(kind) if server else None,
-                                              protocols=plan['input_types'],
-                                              loopback_server=server.pin if args.confirm_loopback_check else None)
-            if server:
-                server.check_exchange(kind, pins[kind, version], check)
-            row['client_check'] = check
-            if data is not None and check['status'] != 'passed':
-                numbers = list(range(1, len(pool) + 1))
-                row.update(ready=False, filename=None, supported_input_types=[], rejected_records=numbers,
-                           rejected={check['status']: numbers})
-                row.pop('bytes')
-                data = None
-        plan['clients'].append(row)
-        if data is not None:
-            files[row['filename']] = data
-    if server and args.confirm is None and not args.require_client_matrix:
-        server.recheck_running()
     if args.confirm_loopback_check:
         plan['loopback_required'] = True
     if args.confirm_running_exchange:
         plan['running_exchange_required'] = True
+    files = _export_clients(args, plan, targets, pins, minimums, server, pool, tags, policy)
+    if server and args.confirm is None and not args.require_client_matrix:
+        server.recheck_running()
     if args.require_client_matrix:
         plan['client_matrix_required'] = True
+        # Only this precise structural refusal is recoverable. Never trim a
+        # selector, a policy, a malformed file or a failed client check.
+        if (remote and len(remote) < len(pool)
+                and all(row['rejected'] == {_REMOTE_DNS: remote} for row in plan['clients'])):
+            refused = _fingerprint(dict(plan, with_manifest=args.with_manifest), files,
+                                   source, original, output, server, pins)
+            plan['omissions'] = _omission_report(remote, refused, args.approve_omission)
+            if not all(item['approved'] for item in plan['omissions']):
+                server.recheck_running()
+                return dict(plan, ok=False, written=False, confirmation=None, code='omission_approval_required')
+            omitted = set(remote)
+            included = [i for i in range(1, len(pool) + 1) if i not in omitted]
+            plan.update(included_records=included, clients=[])
+            subset = tuple(pool[i - 1] for i in included)
+            files = _export_clients(args, plan, targets, pins, minimums, server, subset, None, None)
+        elif args.approve_omission:
+            raise VpnError('invalid_omission_approval')
         code = _client_outcome(plan['clients'], True)
         if code != 'ok':
             server.recheck_running()
@@ -1268,6 +1327,12 @@ def _show(plan):
                             for reason, numbers in sorted(row['rejected'].items()))
         print(' | '.join([label, ', '.join(row['supported_input_types']) or '-',
                           issues or '-', row['filename'] or 'refused']))
+    for item in plan.get('omissions', ()):
+        print('Record', item['record'], item['protocol'], item['reason'],
+              'approved' if item['approved'] else 'pending',
+              '--approve-omission', item['record'], item['approval_sha256'])
+    if 'included_records' in plan:
+        print('Included records', ','.join(map(str, plan['included_records'])))
     print('Credentials present', plan['credentials_present'])
     print('Include credentials', plan['include_credentials'])
     print('Destination restrictions', plan['destination_restricted'])

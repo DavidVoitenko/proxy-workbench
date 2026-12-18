@@ -13,9 +13,11 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"sync"
 	"syscall"
 	"time"
 
+	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
@@ -27,6 +29,7 @@ import (
 type node struct {
 	Server, Password, SNI, DNS string
 	Port                       int
+	CellularOnly               bool
 }
 
 func (n node) config(fd int) (*config.Config, error) {
@@ -99,6 +102,52 @@ func receive(conn *net.UnixConn) (int, error) {
 	return files[0], nil
 }
 
+// Serialize descriptor handoffs so a bind acknowledgment always belongs
+// to this socket. Abort the channel on timeout to discard any late reply.
+func cellularHook(conn *net.UnixConn, bound <-chan struct{}) dialer.SocketControl {
+	var mu sync.Mutex
+	return func(_, _ string, raw syscall.RawConn) error {
+		mu.Lock()
+		defer mu.Unlock()
+		var sent error
+		err := raw.Control(func(fd uintptr) {
+			_, _, sent = conn.WriteMsgUnix([]byte{'B'}, syscall.UnixRights(int(fd)), nil)
+		})
+		if err != nil {
+			return err
+		}
+		if sent != nil {
+			return sent
+		}
+		select {
+		case _, ok := <-bound:
+			if ok {
+				return nil
+			}
+		case <-time.After(5 * time.Second):
+			conn.Close()
+		}
+		return errors.New("cellular bind unavailable")
+	}
+}
+
+func watchParent(conn *net.UnixConn, bound chan<- struct{}) {
+	if bound != nil {
+		defer close(bound)
+	}
+	var b [1]byte
+	for {
+		if _, err := io.ReadFull(conn, b[:]); err != nil || bound == nil || b[0] != 'B' {
+			return
+		}
+		select {
+		case bound <- struct{}{}:
+		default:
+			return
+		}
+	}
+}
+
 func run(conn *net.UnixConn) {
 	conn.SetDeadline(time.Now().Add(10 * time.Second))
 	fd, err := receive(conn)
@@ -116,7 +165,15 @@ func run(conn *net.UnixConn) {
 	conn.SetDeadline(time.Time{})
 	// Close the process and every copy of the fd even if the parent is killed
 	// during initialization or a network operation.
-	go func() { var b [1]byte; conn.Read(b[:]); os.Exit(0) }()
+	var bound chan struct{}
+	if n.CellularOnly {
+		bound = make(chan struct{}, 1)
+		dialer.DefaultSocketHook = cellularHook(conn, bound)
+	}
+	go func() {
+		watchParent(conn, bound)
+		os.Exit(0)
+	}()
 	cfg, err := n.config(fd)
 	if err != nil {
 		return

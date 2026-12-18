@@ -144,8 +144,23 @@ When a report arrives with a missing reply, Desktop distinguishes two cases.
   did not accept a check in time. Check the selected port, certificate
   and local network permissions.
 
-Neither message proves that a port is blocked. A retry of the same
-report preserves the original observation. A new check clears it.
+Neither message proves that a port is blocked. Sending the same report
+again preserves the original observation.
+
+To compare results, choose **Check all ports** again and open the new
+link on the phone. Once Desktop accepts the second report, each row shows
+whether confirmation returned, was lost or stayed the same. If a reply
+was missing twice, you can also see whether the server received a request
+on just one attempt. A received request alone never confirms a reply.
+
+Desktop compares two consecutive accepted reports with the same ports
+in the same order. It keeps only the previous port numbers and outcomes
+in memory, without the phone address, link, ticket or referring page.
+For a meaningful comparison use the same phone. Workbench cannot tell
+whether the same device opened both links. An unfinished check replaced
+before its report, expiry without a report, revocation, a primary-only
+check, a change in ports or order, sleep, a network change or locking
+the vault resets the comparison.
 
 A family member can tap the link in a private message and open it in a
 browser. Opening the page alone leaves the link unused. Once the server
@@ -192,7 +207,7 @@ keys on acknowledgement, cancellation, replacement or expiry.
 To test the ports again, have the owner select **Check all ports** and confirm the numbers.
 Open the new link or scan the new QR, review the list and tap **Check all
 listed ports**. This also works in the previous tab. A new link cancels the
-old exchange. Record any earlier result before replacing it.
+old exchange. Record older results before starting a third check.
 
 A retry sends the same report to the primary port from the same address.
 It never reuses the ticket or repeats the port checks. Desktop may already
@@ -242,7 +257,25 @@ Workbench выдаст QR для всех входов, только если с
 успел ли сервер принять запрос. Если запрос получен, проверьте, дождался ли
 браузер ответа. Если корректный запрос не поступил, проверьте номер порта,
 сертификат и доступ браузера к локальной сети. Повторная отправка отчёта
-сохраняет исходный результат. Новая проверка его очищает.
+сохраняет исходный результат.
+
+Для сравнения снова нажмите **Проверить все порты** и откройте новую
+ссылку на телефоне. После второго отчёта Desktop покажет по каждому порту,
+где связь снова подтверждена, где подтверждение пропало и где результат
+не изменился. Если оба раза ответ не подтверждён, можно увидеть, дошёл
+ли запрос только в одной из проверок. Сам факт получения запроса
+не подтверждает доставку ответа.
+
+Сравниваются две проверки подряд с полученными отчётами и одинаковыми
+портами в том же порядке. От прошлой проверки в памяти остаются только
+номера портов и результаты, без адреса телефона, ссылки, билета и адреса
+страницы перехода. Для сравнения используйте один телефон. Workbench
+не определяет, открыты ли обе ссылки на одном устройстве.
+
+Сравнение сбрасывается при отзыве ссылки, замене или истечении срока
+ссылки до получения отчёта, проверке только основного порта и изменении
+списка или порядка портов. Смена сети, переход в сон и блокировка
+хранилища тоже сбрасывают сравнение.
 
 Родственник может открыть ссылку из личного сообщения в браузере.
 Само открытие страницы не расходует ссылку. Когда сервер примет первый

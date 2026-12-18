@@ -117,7 +117,7 @@ connection without asking you to confirm sign-in. A portal on either
 default IP family keeps the port paused even when the overall status
 shows full access. If the full-access notification was missed during sleep,
 Desktop can [reread NetworkManager's local status](vpn-wake.md#events-and-limits).
-The watcher still needs two matching readings of the approved connection,
+The watcher still needs at least two matching readings of the approved connection,
 with full access on every default family. A manual pause remains in effect.
 
 On Linux, this check also protects a single exit. After a host interruption
@@ -130,6 +130,19 @@ host event restarts verification. **Refresh** and repeated clicks on
 watcher running and check that the port is no longer paused before
 reconnecting. Mixed Wi-Fi and Ethernet exits use the regular polling
 interval described below.
+
+When all exits use Wi-Fi, a second return attempt within ten seconds of
+the first requires **three matching readings** of the latest connection
+at least one second apart. For example, if Wi-Fi switches from home to work
+and back while the port is paused, only the fresh readings at home count.
+The port stays paused and the previous meter stays in place during these
+checks. A repeated timestamp cannot confirm a reading.
+
+A sign-in page or an unfamiliar access point interrupts active connections
+even during a manual read. **Pause** cancels a pending return even if
+Desktop has already started its next read. **Resume** starts verification
+again with a fresh reading. Withdrawing consent or forgetting a selected
+rule cancels return for the rest of the session.
 
 On Mac and Windows, check the connection after a portal and confirm
 **I am online without a sign-in page** again. A file observer needs both a higher sequence number
@@ -170,7 +183,7 @@ exit number and assignments. Applications must reconnect after a change.
 
 When **Watch NetworkManager** detects a switch between two Wi-Fi
 networks with assigned exits, Desktop immediately interrupts clients.
-It waits for the same two readings described above before switching
+It waits for the matching readings described above before switching
 the meter or reopening the old exit, even if both networks are trusted.
 A direct manual **Read the current Linux network** outside a pending
 verification still checks the connection immediately.

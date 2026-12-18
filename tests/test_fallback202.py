@@ -164,7 +164,8 @@ class MirrorResume(unittest.TestCase):
         self.assertEqual(self.fetch(50000, 4000), 'download_failed')
         part = self.partial()
         part.write_bytes(b'X' * 54000)
-        self.assertEqual(self.fetch('ok'), 'artifact_mismatch')
+        self.assertEqual(self.fetch(), 'artifact_mismatch')
+        self.assertEqual(self.requests, [('gcs', 'updates.json', None)])
         self.assertFalse(self.fx.target.exists())
         self.assertFalse(part.exists())
         owner = self.fx.home / 'keep'

@@ -57,9 +57,9 @@ class UniqueWait(unittest.TestCase):
         with patch.object(api_job_reads, 'progress_matches', return_value=page):
             self.assertEqual(self.cli(*self.two, '--max-requests', '1', expected=4), [])
             self.assertEqual(self.error, 'match_shortfall')
-            first, = self.cli(*self.one)
+            first, = self.cli(*self.one, '--max-requests', '1')
             self.assertEqual(first['items'][0]['job_id'], self.ids[0])
-            best, = self.cli(*self.one, '--sort', 'latency')
+            best, = self.cli(*self.one, '--sort', 'latency', '--max-requests', '1')
             self.assertEqual(best['reused'], 1)
             row, = best['items']
             self.assertEqual((row['proxy'], row['job_id'], row['latency_ms'], row['country']),
@@ -100,7 +100,7 @@ class UniqueWait(unittest.TestCase):
         for obj, updates in ((page, dict(visible=1)), (last, dict(as_of=self.now-1)),
                              (last['items'][0], dict(proxy='http://secret@192.0.2.2:8002'))):
             with patch.dict(obj, updates), patch.object(api_job_reads, 'progress_matches', return_value=page):
-                self.assertEqual(self.cli(*self.one, expected=2), [])
+                self.assertEqual(self.cli(*self.one, '--max-requests', '1', expected=2), [])
 
     def test_reject_bad_options_before_network(self):
         with patch.object(httpx.AsyncClient, 'send', side_effect=AssertionError):

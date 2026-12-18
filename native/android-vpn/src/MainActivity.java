@@ -32,9 +32,9 @@ public final class MainActivity extends Activity {
     private RadioGroup options;
     private Vault vault;
     private int pending = -1, lastActive = -1;
-    private boolean pendingBackup;
+    private boolean pendingBackup, pendingCellular;
     private byte[] reviewed;
-    private CheckBox backup;
+    private CheckBox backup, cellularOnly;
 
     private void notice(String message) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
@@ -86,11 +86,18 @@ public final class MainActivity extends Activity {
         backup.setFilterTouchesWhenObscured(true);
         backup.setText("Если проверка DNS не пройдёт, разрешаю пробовать другие серверы этого пула по порядку");
         page.addView(backup);
+        cellularOnly = new CheckBox(this);
+        cellularOnly.setSaveEnabled(false);
+        cellularOnly.setFilterTouchesWhenObscured(true);
+        cellularOnly.setText("Только на мобильной сети до отключения VPN. На любом Wi-Fi и других сетях "
+            + "трафик приложений под VPN блокируется без выхода напрямую. Когда мобильный интернет станет основным, "
+            + "VPN автоматически проверит DNS и продолжит работу. Возможна плата за трафик.");
+        page.addView(cellularOnly);
         connect = button("Подключить", this::request);
         stop = button("Отключить", () -> startService(
             new Intent(this, TunnelService.class).setAction(TunnelService.STOP)));
         label("Только свои серверы Trojan TLS. Импортируйте локальный TXT с 1–8 строками. "
-            + "Чтобы изменить пул или режим резервирования, отключите VPN.", 15);
+            + "Чтобы изменить пул, режим сети или резервирование, отключите VPN.", 15);
         replace = button("Открыть файл", () -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true);
@@ -135,6 +142,7 @@ public final class MainActivity extends Activity {
     private void load() {
         vault = null;
         backup.setChecked(false);
+        cellularOnly.setChecked(false);
         options.clearCheck();
         options.removeAllViews();
         try { vault = Vault.load(this); }
@@ -159,10 +167,16 @@ public final class MainActivity extends Activity {
         backup.setVisibility(vault != null && vault.pool.nodes.size() > 1 ? View.VISIBLE : View.GONE);
         backup.setEnabled(!up && pending < 0);
         if (up) backup.setChecked(TunnelService.usesBackup);
+        cellularOnly.setVisibility(vault != null ? View.VISIBLE : View.GONE);
+        cellularOnly.setEnabled(!up && pending < 0);
+        if (up) cellularOnly.setChecked(TunnelService.usesCellularOnly);
         if (lastActive != TunnelService.active) {
             lastActive = TunnelService.active;
             if (up) options.check(lastActive + 1);
-            else backup.setChecked(false);
+            else {
+                backup.setChecked(false);
+                cellularOnly.setChecked(false);
+            }
         }
         int choice = options.getCheckedRadioButtonId() - 1;
         status.setText(TunnelService.status + (vault == null ? "" : "\nDNS  " + vault.dns));
@@ -180,6 +194,7 @@ public final class MainActivity extends Activity {
         pending = options.getCheckedRadioButtonId() - 1;
         reviewed = vault.identity();
         pendingBackup = backup.isChecked() && vault.pool.nodes.size() > 1;
+        pendingCellular = cellularOnly.isChecked();
         refresh();
         try {
             Intent permission = VpnService.prepare(this);
@@ -197,7 +212,8 @@ public final class MainActivity extends Activity {
         try {
             startForegroundService(new Intent(this, TunnelService.class)
                 .setAction(TunnelService.CONNECT).putExtra(TunnelService.INDEX, pending)
-                .putExtra(TunnelService.IDENTITY, reviewed).putExtra(TunnelService.BACKUP, pendingBackup));
+                .putExtra(TunnelService.IDENTITY, reviewed).putExtra(TunnelService.BACKUP, pendingBackup)
+                .putExtra(TunnelService.CELLULAR_ONLY, pendingCellular));
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                     != PackageManager.PERMISSION_GRANTED)
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);

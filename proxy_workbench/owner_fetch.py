@@ -211,6 +211,8 @@ class _Transfer:
         return self.attempts if self.retries else None
 
     async def send(self, stack, target, signer, deadline):
+        exchange = self.capture is not None and self.capture.exchange_tag is not None
+
         def check():
             _check_bound(self.binding)
             if asyncio.get_running_loop().time() >= deadline:
@@ -229,6 +231,15 @@ class _Transfer:
                 stage = 'closed'
             if event.endswith(('.connect_tcp.complete', '.send_request_headers.started')):
                 check()
+            if (exchange and event == 'http11.send_request_headers.started'
+                    and (info['request'].method != b'CONNECT' or self.capture.secure is not None)):
+                # Match the signed, bodyless request after the TLS handshake. No late
+                # edits, including changes to the default headers, may reach the page.
+                outgoing = info['request']
+                if (self.capture.exchange is None or outgoing.method != b'GET'
+                        or outgoing.url.target != expected_path or httpx.Headers(outgoing.headers) != expected_headers):
+                    raise OwnerFetchError('fetch_failed')
+                self.capture.exchange.request_omitted = len(outgoing.headers) - 3
             if event == 'http11.send_request_headers.started' and info['request'].method == b'GET':
                 # Check the final header list, including duplicate fields, before the write.
                 fields = httpx.Headers(info['request'].headers)
@@ -274,7 +285,17 @@ class _Transfer:
             # Apply only to our origin GET, after any HTTP client defaults have merged.
             for name in _FORWARDING:
                 request.headers.pop(name, None)
-            request.headers.update(clients._signature_headers(signer, 'GET', target, request.headers, b''))
+            signed = clients._signature_headers(signer, 'GET', target, request.headers, b'')
+            request.headers.update(signed)
+            if exchange:
+                expected_path = request.url.raw_path
+                expected_headers = request.headers.copy()
+                allowed = {'host', 'connection', 'user-agent'}
+                allowed.update(name.lower() for name in (*self.headers, *signed))
+                if (set(expected_headers) - allowed or len(expected_headers.raw) != len(set(expected_headers))
+                        or expected_headers.get('host') != web_bot_auth._parts(target).netloc
+                        or any(expected_headers.get(name) != value for name, value in self.headers.items())):
+                    raise OwnerFetchError('fetch_failed')
             check()
             self.attempts += 1
             try:
@@ -299,6 +320,10 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                 on_pause(response.headers)
             if fixture:
                 owner_fetch_har.check_fixture_headers(response, plain=capture.text_role is not None)
+                if capture.exchange_tag is not None:
+                    if capture.exchange is None or len(response.headers.raw) != len(set(response.headers)):
+                        raise OwnerFetchError('fetch_failed')
+                    capture.exchange.response_omitted = len(response.headers.raw) - 4
                 max_bytes = min(max_bytes, owner_fetch_har.MAX_FIXTURE_BYTES)
             if not 200 <= status < 300:
                 return dict(status=status, headers={}, body_base64='', bytes=0)
@@ -425,6 +450,7 @@ class OwnerFetch:
                    allow_route_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_ROUTE_FEEDBACK') == '1',
                    allow_failover=os.environ.get('PROXY_WORKBENCH_FETCH_FAILOVER') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
+                   allow_exchange=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_EXCHANGE') == '1',
                    allow_monitor=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_MONITOR') == '1',
                    allow_fixture_monitor=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_MONITOR_FIXTURE') == '1',
                    fixture_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256'),
@@ -434,7 +460,9 @@ class OwnerFetch:
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
                  allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
                  compare_group=None, fixture_sha256=None, text_sha256=None, allow_upstream=False,
-                 allow_failover=False, allow_route_feedback=False, allow_monitor=False, allow_fixture_monitor=False):
+                 allow_failover=False, allow_route_feedback=False, allow_monitor=False, allow_fixture_monitor=False,
+                 allow_exchange=False):
+        self._allow_exchange = allow_exchange is True
         self._text_sha256 = text_sha256
         self._text_started = False
         self._fixture_sha256 = fixture_sha256
@@ -490,7 +518,7 @@ class OwnerFetch:
             raise OwnerFetchError('pause_unavailable') from None
 
     def _capture(self, *scope, paired=False, fixture_sha256=None, fixture_log=None, repeat_entry=None,
-                 text_role=None):
+                 text_role=None, exchange_binding=None):
         try:
             key = self._memory_key if self._data is None else owner_fetch_pause.comparison_key(self._data)
         except (ValueError, OSError):
@@ -503,13 +531,17 @@ class OwnerFetch:
         # Keep the original digest-bound scope. Only fixture comparisons may
         # match across pins, still within this page, signer, group and preset.
         fixture_scope = None
-        if text_role is not None:
+        if exchange_binding is not None:
+            scope += ('exchange-v1', exchange_binding, 'text' if text_role else 'json', fixture_sha256)
+        elif text_role is not None:
             scope += ('text-v1', fixture_sha256)
         elif fixture_sha256 is not None:
             fixture_scope = tag((*scope, 'fixture-v1'))
             scope += ('fixture-v1', fixture_sha256)
         capture = owner_fetch_har.Capture(tag(scope), paired=paired, fixture_sha256=fixture_sha256,
                                           fixture_scope=fixture_scope, text_role=text_role)
+        if exchange_binding is not None:
+            capture.exchange_tag = lambda endpoint: tag(('exchange-tunnel-v1', scope, endpoint))[:32]
         if fixture_log is not None:
             # One page, group, country selection, agent and signing key. Each
             # row may have its own Desktop preset and approved response pin.
@@ -834,6 +866,17 @@ class OwnerFetch:
 
     def submit_http(self, body, groups):
         """Return the local Retry-After alongside the reply, also normalized in diagnostic HARs."""
+        exchange = type(body) is dict and 'har_exchange' in body
+        if exchange:
+            if (body['har_exchange'] is not True or body.get('confirm_get') is not True
+                    or body.get('record_har') is not True or 'preset' not in body
+                    or ('fixture_sha256' in body) == ('text_sha256' in body)
+                    or set(body) - {'url', 'group', 'country', 'retries', 'preset', 'record_har',
+                                    'har_exchange', 'confirm_get', 'fixture_sha256', 'text_sha256'}):
+                raise OwnerFetchError('invalid_request')
+            if not self._allow_exchange:
+                raise OwnerFetchError('scope_refused')
+            body = {k: v for k, v in body.items() if k not in ('har_exchange', 'confirm_get')}
         recheck = None
         if type(body) is dict and 'recheck_journal' in body:
             selection = body
@@ -939,7 +982,7 @@ class OwnerFetch:
         text_role = None
         if 'text_sha256' in body:
             fixture_sha256 = body['text_sha256']
-            if (not paired or {'fixture_sha256', 'fixture_log', 'repeat_entry'} & body.keys()
+            if (not (paired or exchange) or {'fixture_sha256', 'fixture_log', 'repeat_entry'} & body.keys()
                     or type(fixture_sha256) is not str or not re.fullmatch('[a-f0-9]{64}', fixture_sha256)):
                 raise OwnerFetchError('invalid_request')
             if (fixture_sha256 != self._text_sha256 or preset is None or preset.accept != 'text/plain'
@@ -996,6 +1039,8 @@ class OwnerFetch:
                 if not all(selected) or not set(selected[0]).isdisjoint(selected[1]):
                     raise OwnerFetchError('group_changed')
             bound = bindings[-1] if second or recheck else bindings[0]
+            if exchange and _route(origin, bound) is None:
+                raise OwnerFetchError('group_changed')
             route = _route(origin, bound) if self._allow_feedback else None
 
             def check_listeners():
@@ -1009,6 +1054,12 @@ class OwnerFetch:
             check_listeners()
 
             def current():
+                if exchange and (not self._allow_exchange or not self._allow_har
+                                 or (self._text_sha256 if text_role else self._fixture_sha256) != fixture_sha256
+                                 or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
+                                 or self._presets.get(preset_name) != preset or self._token_hash != token_hash
+                                 or groups() is not manager):
+                    raise OwnerFetchError('scope_refused')
                 if recheck and (recheck.expires <= time.monotonic() or not self._allow_har
                                 or self._compare_group != other or self._fixture_sha256 != fixture_sha256
                                 or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
@@ -1057,6 +1108,7 @@ class OwnerFetch:
                     # Reuse the fixture-log HMAC chain so exported rows can be repeated.
                     fixture_log = owner_fetch_har.fixture_proofs(self._fixture_monitor)
                 capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256,
+                                        exchange_binding=bound.route_binding if exchange else None,
                                         fixture_log=fixture_log, repeat_entry=repeat_entry, text_role=text_role)
                 if recheck and not hmac.compare_digest(recheck.scope, capture.scope):
                     raise OwnerFetchError('scope_refused')
@@ -1107,13 +1159,17 @@ class OwnerFetch:
                     stream.get_extra_info('client_addr'), stream.get_extra_info('server_addr'),
                     web_bot_auth._parts(target).hostname)
                 if type(endpoint) is str and gateway._relay_exit(endpoint) == endpoint:
-                    upstream = endpoint
+                    if exchange:
+                        capture.exchange = owner_fetch_har.Exchange(endpoint.partition('://')[0],
+                                                                   capture.exchange_tag(endpoint))
+                    else:
+                        upstream = endpoint
 
             # A second leg must be the next transfer. Consume before the first
             # connection attempt, even if it fails or the listener changes.
             self._pending_pair = None
             if text_role == 'primary':
-                # One text comparison per Desktop launch, even on a failed first transfer.
+                # A single text exchange spends the same permission as starting a pair.
                 self._text_started = True
             try:
                 with self._reserve(origin) as save:
@@ -1123,11 +1179,12 @@ class OwnerFetch:
                     if recheck:
                         reauthorize()
                         recheck.used = True
+                    observe = exchange or ((session or headers) and self._allow_upstream)
                     result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
                                    include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
                                    _failover_port=bindings[1].port if failover else None,
                                    _capture=capture, _preset=preset, _tag_exit=tag_exit,
-                                   _observe_tls=observe_tls if (session or headers) and self._allow_upstream else None)
+                                   _observe_tls=observe_tls if observe else None)
                 if not current():
                     raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
             except OwnerFetchError as exc:
@@ -1157,7 +1214,10 @@ class OwnerFetch:
                     result['observed_proxy'] = selected
             if capture is not None:
                 tag = result.get('exit_tag')
-                result = capture.document(retry_after=retry_after)
+                try:
+                    result = capture.document(retry_after=retry_after)
+                except ValueError:
+                    raise OwnerFetchError('har_unavailable', retry_after=retry_after) from None
                 if recheck:
                     after = _measurements(result)
                     return dict(entry=selection['entry'], before=recheck.measurements.copy(), after=after,

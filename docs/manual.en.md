@@ -15,6 +15,8 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
+**Source checkout.** If the app cannot open the database, [preview recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup) from a read-only workspace and check the free space on the destination volume. [Resume a Desktop download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#resume-an-interrupted-fetch) with the same reviewed plan.
+
 **Source checkout.** Use [`asset-catalog prepare`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run) to cache signed data, Mihomo and the Desktop installer with one reviewed download. If the newest database copy is damaged, [preview the last good backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup) before restoring to a new folder.
 
 **Source checkout.** When you have [release evidence](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) in a separate folder, use `verify-release check --checksums PATH` to select its `SHA256SUMS`. For an interrupted [Mihomo download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-the-mihomo-core-from-signed-mirrors), keep the private progress files together when resuming.
@@ -131,6 +133,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** For your own test page, [record one approved GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-and-review-one-exchange) and review it offline. The file includes the approved response. After a certificate or content mismatch, [check the quarantine deadline](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#read-the-quarantine-deadline) before collecting new observations.
 
 **Source checkout.** The [service report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#read-a-service-pause-with-unfinished-checks) shows which service stopped a check and how many items are still pending. In **Results**, you can [compare a recent approved GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#recheck-one-get-through-the-second-group) via a second group. [Review several Webshare replacements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#check-several-recorded-webshare-jobs) together after refreshing the account.
 
@@ -325,6 +329,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** Before connecting on Android you can select [cellular data only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#pause-on-wi-fi). Traffic from covered apps stops on **all** Wi-Fi networks. For an invited device, [compare two checks of the same ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#check-up-to-three-ports-on-the-same-server) to see which results changed.
+
 **Source checkout.** In **Gateway → Personal nodes**, [review files and subscriptions together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#mix-files-and-subscriptions-in-desktop). In **Sources → VPN setup**, [compare client versions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#in-desktop) directly with `server.json`. On Linux you can [start several reviewed USB ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#start-reviewed-ports-together) together.
 
 **Source checkout.** [Start a private service from a saved SSH profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#use-one-saved-ssh-profile-for-hosting) or [check local files alongside a private subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#mix-files-and-subscriptions-in-the-cli). For a single check over USB, [create a temporary Android forward](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#check-with-a-temporary-usb-forward) for your authorized device.
@@ -389,7 +395,7 @@ Test your own page from that application. If a browser cannot connect, check tha
 
 **Source checkout.** If activation stalls, [stop waiting and retry in the same tab](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#если-связь-прервалась-во-время-активации). An integrated client can [recover a lost subscription response](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#retry-a-lost-https-refresh) once within 30 seconds.
 
-**Source checkout.** In [SSH profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway), select the optional HTTPS check before confirming a connection. After a network change on [Linux with NetworkManager](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#returning-after-sleep-or-a-lost-route), the watcher waits for two matching readings before returning to a trusted Wi-Fi exit.
+**Source checkout.** In [SSH profiles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#desktop-gateway), select the optional HTTPS check before confirming a connection. After a network change on [Linux with NetworkManager](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#returning-after-sleep-or-a-lost-route), the watcher normally waits for two matching readings before returning to a trusted Wi-Fi exit. A second return attempt within ten seconds needs three matching readings at least a second apart.
 
 **Source checkout.** Test a local application rule on [Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#автоматический-выбор-на-mac) or [Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes-windows.md). These diagnostics do not enable system routing.
 
@@ -504,6 +510,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 <a id="api"></a>
 
 ## Read the local API
+
+**Source checkout.** With [`watch-jobs --snapshot-matches --until-unique N`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-distinct-addresses-across-jobs) the client normally asks the server for just N distinct matches. Use `--min-per-job M` to require a contribution from every job.
 
 **Source checkout.** For [one set of distinct private addresses](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-one-set-of-distinct-private-addresses), add `matches=true&until_unique=5&min_per_job=2` to the progress request for two jobs. Use the addresses only if `union.ready` is true.
 
@@ -643,6 +651,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** Use [signed installation instructions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-invite.md#signed-install-guides) on the invitation page. For URI lists, [approve each unsupported `socks5h` row](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks.
 
 **Source checkout.** In **Sources → My proxies**, select checked personal SOCKS5 entries and choose [Telegram QR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#desktop). The saved HTML exposes logins and passwords. Keep it private. For [signed regional updates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/region-presets.md#update-several-countries-together), repeat `--country` for each country you need.
 

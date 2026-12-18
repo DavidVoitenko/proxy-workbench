@@ -710,6 +710,13 @@ opportunity to continue or open a port. A live port monitors every
 input file, even one contributing only duplicates. Desktop does no
 background refresh and offers no profile export for this mode.
 
+After opening the selected row, verify the HTTPS response of your
+approved service through the port. An HTTP CONNECT acknowledgement can
+arrive before the core checks the destination. Treat an early 200 as a
+tunnel acknowledgement only. In an isolated Linux test, both HTTP CONNECT
+and SOCKS5 carried the expected HTTPS 204. A different TLS destination
+failed the handshake without a request reaching that service.
+
 ### Open a subscription port in Desktop
 
 In **Gateway → Personal nodes**, disable gateway LAN access and choose

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 import hashlib
 import ipaddress
 import json
+import math
 import re
 import time
 
@@ -15,6 +16,7 @@ from .vpn_exits import Trust, VpnError
 
 _DAY = 86400
 _FRESH = 900
+_MIN_MATCHES = 2
 _DIGEST = re.compile('[0-9a-f]{64}')
 _PARTS = ('body', 'certificate', 'spki', 'headers')
 _LISTS = ('hosting', 'xbl', 'sbl', 'firehol1')
@@ -34,7 +36,7 @@ def _digest(value):
     return value
 
 
-def _document(path, limit, *fields):
+def _document(path, limit, *fields, reference_sha256=None):
     try:
         # Desktop supplies the original UTF-8 bytes, never paths or parsed objects.
         if type(path) is bytes:
@@ -42,6 +44,11 @@ def _document(path, limit, *fields):
             raw = path
         else:
             raw = integrity._read_stable(path, limit)
+    except ValueError:
+        raise VpnError('invalid_measurements') from None
+    if reference_sha256 is not None and hashlib.sha256(raw).hexdigest() != reference_sha256:
+        raise VpnError('reference_digest_mismatch')
+    try:
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
     except (ValueError, RecursionError):
         raise VpnError('invalid_measurements') from None
@@ -85,8 +92,8 @@ def _capture(row, *, reference=False):
     return result
 
 
-def _reference(path, now):
-    doc, _ = _document(path, 4 << 20, 'page', 'file', 'own_ips', 'screening')
+def _reference(path, now, reference_sha256):
+    doc, _ = _document(path, 4 << 20, 'page', 'file', 'own_ips', 'screening', reference_sha256=reference_sha256)
     expected = {key: _capture(doc[key], reference=True) for key in ('page', 'file')}
     _require(expected['page']['body'] != expected['file']['body'])
     screen = doc['screening']
@@ -136,13 +143,15 @@ class _Observations:
     checks: dict[int, tuple[bool, str]] = field(default_factory=dict)
     probes_seen: set[str] = field(default_factory=set)
     changes: set[str] = field(default_factory=set)
+    mismatch_count: int = 0
+    last_mismatch: int = 0
+    last_changes: set[str] = field(default_factory=set)
     current_latest: int | None = None
     history_checks: int = 0
     history_excluded: bool = False
 
     def add(self, attempts, captures, expected, now, *, historical):
         _require(type(attempts) is list and len(self.checks) + len(attempts) <= 4096)
-        changes = set()
         for item in attempts:
             _fields(item, 'probe_id', 'at', 'page', 'file', 'echo')
             probe = _digest(item['probe_id'])
@@ -153,13 +162,38 @@ class _Observations:
                 raise VpnError('history_newer_than_current')
             self.probes_seen.add(probe)
             _require(type(item['echo']) is str and len(item['echo']) <= 4096 and item['echo'].isascii())
+            # A repeated difference still restarts the wait, even when the reason is unchanged.
+            changes = set()
             self.checks[at] = (_compare(item, expected, captures, changes), item['echo'])
-        self.changes.update(changes)
+            if changes:
+                self.changes.update(changes)
+                self.mismatch_count += 1
+                self.history_excluded |= historical
+                if at > self.last_mismatch:
+                    self.last_mismatch, self.last_changes = at, changes
         if historical:
             self.history_checks += len(attempts)
-            self.history_excluded |= bool(changes)
         else:
             self.current_latest = max(self.checks, default=None)
+
+    def quarantine(self, now):
+        """The deadline starts rechecks. No elapsed interval clears an observed mismatch."""
+        if not self.last_mismatch:
+            return None
+        until = self.last_mismatch + _DAY
+        matches = sum(passed for at, (passed, _) in self.checks.items() if at >= until and now - at <= _DAY)
+        last = self.current_latest
+        fresh = last is not None and last >= until and now - last < _FRESH and self.checks[last][0]
+        if now < until:
+            step = 'wait'
+        elif matches < _MIN_MATCHES or not fresh:
+            step = 'repeat_page_and_file'
+        else:
+            step = 'investigate_mismatch'
+        return dict(until=until, remaining_seconds=max(0, math.ceil(until - now)), next_step=step,
+                    mismatched_attempts=self.mismatch_count, last_reasons=sorted(self.last_changes),
+                    recheck_matches_24h=matches, required_matches=_MIN_MATCHES, fresh_current_match=fresh,
+                    max_age_seconds_exclusive=_FRESH, investigation_required=True)
 
 
 def _collect(measurements, history, network, expected, now):
@@ -209,7 +243,7 @@ def _history(observations, own_ips, screening, now):
         if last - min(checks) < _DAY:
             public.append('observation_24h_required')
         public.extend(_screen(echo, own_ips, screening, now))
-    if matched < 2:
+    if matched < _MIN_MATCHES:
         common.append('independent_matches_required')
     if len(recent) < 20:
         public.append('checks_20_required')
@@ -217,17 +251,22 @@ def _history(observations, own_ips, screening, now):
         public.append('success_90_required')
     stats = dict(checks=len(checks), checks_24h=len(recent), matches_24h=matched,
                  history_checks=observations.history_checks, history_excluded=observations.history_excluded,
-                 latest_age_seconds=int(now - last) if last is not None else None, excluded=bool(changes))
+                 latest_age_seconds=int(now - last) if last is not None else None, excluded=bool(changes),
+                 quarantine=observations.quarantine(now))
     return stats, common, public
 
 
-def report(policy, target, *, app, transport, reference, measurements, history=()):
+def report(policy, target, *, app, transport, reference, measurements, history=(), reference_sha256=None):
     """Compare every class for every input position, without assigning a class."""
     now = time.time()
     explanation = policy.explain(target, transport=transport)
+    if reference_sha256 is not None and (type(reference_sha256) is not str or not _DIGEST.fullmatch(reference_sha256)):
+        raise VpnError('invalid_arguments')
     try:
-        network, expected, own_ips, screening = _reference(reference, now)
-    except VpnError:
+        network, expected, own_ips, screening = _reference(reference, now, reference_sha256)
+    except VpnError as exc:
+        if exc.code == 'reference_digest_mismatch':
+            raise
         raise VpnError('invalid_reference') from None
     batches = _collect(measurements, history, network, expected, now)
     results = []
@@ -245,5 +284,6 @@ def report(policy, target, *, app, transport, reference, measurements, history=(
                                         reasons=reasons, route_reasons=route['reasons'])
         results.append(dict(number=number, **stats, classes=classes))
     return dict(schema=1, simulation=True, action='block', sensitive=explanation['sensitive'],
+                reference_pinned=reference_sha256 is not None,
                 screening_age_seconds=int(now - screening['at']), screening_fresh=now - screening['at'] < _DAY,
                 rule=explanation['rule'], exits=results)

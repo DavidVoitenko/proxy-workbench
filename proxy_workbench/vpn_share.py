@@ -13,7 +13,7 @@ from contextlib import suppress
 from http.server import ThreadingHTTPServer
 
 from . import device_usage, phone_control, phone_control_page, phone_control_port, route_policy, vpn_grants
-from . import vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
+from . import vpn_invite_guides, vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
 from .vpn_reach import Reach
 from .vpn_exits import VpnError
 from .vpn_invites import Invitations, picture_payload
@@ -663,6 +663,9 @@ def _handler(share):
                 return self._send(403)
             if self.path in _ASSETS:
                 mime, asset = _ASSETS[self.path]
+                if self.path == '/invite':
+                    guides = vpn_invite_guides.for_page(owner._data, owner._clock())
+                    return self._send(200, asset(guides=guides), mime)
                 if self.path == '/check':
                     with owner._lock:
                         ports = tuple(share._checks)

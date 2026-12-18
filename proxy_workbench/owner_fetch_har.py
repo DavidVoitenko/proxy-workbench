@@ -1,6 +1,7 @@
 """One private timing sample from the signed GET's own HTTPX trace."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -22,6 +23,8 @@ LANGUAGES = ('en', 'de', 'es', 'fr', 'it', 'pl', 'pt', 'ru', 'uk')
 _FIXTURE_HEADERS = {'content-type', 'content-length', 'x-workbench-har',
                     'date', 'server', 'connection', 'cache-control'}
 _FIXTURE_COMMENT = 'Signed GET. Only selected headers and verified test JSON retained. URL and date are placeholders.'
+_EXCHANGE_COMMENT = ('Signed GET through the primary group. Verified test response and private tunnel tag. '
+                     'URL and date are placeholders.')
 MAX_TIMELINE_ENTRIES = 100
 PLACEHOLDER_DATE = '1970-01-01T00:00:00.000Z'
 TIMELINE_COMMENT = ('Signed GETs. URL is a placeholder. Start is the local Desktop POST time in UTC. '
@@ -157,11 +160,42 @@ def response_sizes(response):
     return dict(response_header_bytes=headers, transfer_bytes=total)
 
 
+@dataclass
+class Exchange:
+    """Only de-identified evidence from this GET's live tunnel and final header blocks."""
+    protocol: str
+    tag: str
+    request_omitted: int = 0
+    response_omitted: int = 0
+
+    def record(self, entry):
+        from . import gateway
+
+        response = entry['response']
+        timings = entry['timings']
+        total_ms = sum(timings[key] for key in ('connect', 'send', 'wait', 'receive'))
+        if (self.protocol not in gateway.SUPPORTED or not re.fullmatch('[0-9a-f]{32}', self.tag)
+                or type(self.request_omitted) is not int or not 4 <= self.request_omitted <= 7
+                or type(self.response_omitted) is not int or not 0 <= self.response_omitted <= 3
+                or not 0 <= timings['ssl'] <= timings['connect'] or abs(total_ms - entry['time']) > .003
+                or response['headersSize'] <= 0
+                or response['_transferSize'] != response['headersSize'] + response['bodySize']):
+            raise ValueError('invalid_exchange')
+        entry['_workbenchRoute'] = dict(group='primary', source='live_tunnel', protocol=self.protocol, tag=self.tag)
+        entry['_workbenchRedaction'] = dict(
+            replaced=['request.url', 'startedDateTime'],
+            excluded=['signing_fields', 'credentials', 'addresses', 'status_text', 'non_diagnostic_headers'],
+            requestHeadersOmitted=self.request_omitted, responseHeadersOmitted=self.response_omitted)
+        response['headers'].append(dict(name='Cache-Control', value='no-store'))
+
+
 class Capture:
     """Record scalar measurements and, only with explicit consent, verified test data."""
 
     def __init__(self, scope, *, paired=False, fixture_sha256=None, fixture_scope=None, text_role=None):
         self.seal_recording = None
+        self.exchange_tag = None
+        self.exchange = None
         self.text_role = text_role
         self.fixture_scope = fixture_scope
         self.fixture_sha256 = fixture_sha256
@@ -309,12 +343,17 @@ class Capture:
                 dict(name='X-Workbench-HAR', value=consent),
             ]
             entry['response']['content'].update(mimeType=media, text=text)
+            if self.exchange is not None:
+                if self.fixture_scope is not None or self.text_role not in (None, 'primary'):
+                    raise ValueError('invalid_exchange_mode')
+                document['log']['comment'] = _EXCHANGE_COMMENT
+                self.exchange.record(entry)
         if len(json.dumps(document, allow_nan=False).encode()) > MAX_HAR_BYTES:
             raise ValueError('oversized_trace')
         return document
 
 
-def check_layout(document, *, fixture_sha256=None, text_role=None, diagnostics=False):
+def check_layout(document, *, fixture_sha256=None, text_role=None, diagnostics=False, exchange=False):
     """Match the recorder's fixed fields exactly before saving a Desktop reply.
 
     The comparison reader checks scope, result, status and byte counts. Here
@@ -324,6 +363,13 @@ def check_layout(document, *, fixture_sha256=None, text_role=None, diagnostics=F
     entry, = log['entries']
     response = entry['response']
     capture = Capture(log[SCOPE_FIELD], fixture_sha256=fixture_sha256, text_role=text_role)
+    if exchange:
+        if fixture_sha256 is None or diagnostics:
+            raise ValueError('invalid_exchange_mode')
+        route = entry['_workbenchRoute']
+        redaction = entry['_workbenchRedaction']
+        capture.exchange = Exchange(route['protocol'], route['tag'], redaction['requestHeadersOmitted'],
+                                    redaction['responseHeadersOmitted'])
     if fixture_sha256 is not None:
         if FIXTURE_SCOPE_FIELD in log:
             if not re.fullmatch('[a-f0-9]{64}', log[FIXTURE_SCOPE_FIELD]):

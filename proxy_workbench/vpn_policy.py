@@ -548,6 +548,8 @@ def main(argv=None):
     admission.add_argument('--app', required=True, action='append')
     admission.add_argument('--reference', type=Path, required=True, action='append',
                            help='Independent canary captures and local screening snapshot')
+    admission.add_argument('--reference-sha256', action='append',
+                           help='Require the independently approved SHA-256 of the exact reference file')
     admission.add_argument('--measurements', type=Path, required=True, action='append',
                            help='Saved observations on one network')
     admission.add_argument('--history', type=Path, action='append',
@@ -590,7 +592,7 @@ def main(argv=None):
         blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None
         if args.command == 'admission':
             if any(len(values) != 1 for values in (args.file, args.app, args.reference, args.measurements,
-                                                    args.transport or ['tcp'])):
+                                                    args.transport or ['tcp'], args.reference_sha256 or [None])):
                 raise VpnError('invalid_arguments')
             args.file = args.file[0]
         policy = _read(args.file, blocklist=blocklist)
@@ -601,7 +603,8 @@ def main(argv=None):
             result = vpn_admission.report(policy, args.target, app=args.app[0],
                                           transport=args.transport[0] if args.transport else 'tcp',
                                           reference=args.reference[0], measurements=args.measurements[0],
-                                          history=args.history or ())
+                                          history=args.history or (),
+                                          reference_sha256=args.reference_sha256[0] if args.reference_sha256 else None)
         elif args.command == 'explain':
             if args.transport and len(args.transport) != 1:
                 raise VpnError('invalid_arguments')

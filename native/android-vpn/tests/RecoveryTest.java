@@ -12,9 +12,14 @@ public final class RecoveryTest extends Recovery<String> {
     private Runnable timer;
     private long time, due;
     private int updates;
+    private String lastStatus, lastNetwork;
 
     RecoveryTest(int start, boolean automatic) {
-        super(new Pool.Selection(start, 3, automatic));
+        this(start, automatic, false);
+    }
+
+    RecoveryTest(int start, boolean automatic, boolean cellularOnly) {
+        super(new Pool.Selection(start, 3, automatic), cellularOnly);
     }
 
     private static void expect(boolean value) {
@@ -32,8 +37,12 @@ public final class RecoveryTest extends Recovery<String> {
         timer = null;
     }
     @Override void cancelWorker() { worker = null; }
-    @Override void status(int index, String message) { updates++; }
-    @Override void probe(Pool.Selection selection) {
+    @Override void status(int index, String message) {
+        lastStatus = message;
+        updates++;
+    }
+    @Override void probe(Pool.Selection selection, String network) {
+        lastNetwork = network;
         expect(timer == null && worker == null);
         worker = selection;
         attempts.add(selection.index);
@@ -57,7 +66,7 @@ public final class RecoveryTest extends Recovery<String> {
 
     private void connect(String name) {
         available(name);
-        capabilities(name, true, true);
+        capabilities(name, true, true, false);
         blocked(name, false);
     }
 
@@ -68,16 +77,16 @@ public final class RecoveryTest extends Recovery<String> {
     private static void sameNetwork() {
         RecoveryTest vpn = new RecoveryTest(1, true);
         vpn.available("wifi");
-        vpn.capabilities("wifi", false, false);
+        vpn.capabilities("wifi", false, false, false);
         vpn.advance(RETRY_MS);
         vpn.order();
         vpn.connect("wifi");
         vpn.fail(true);
         Pool.Selection old = vpn.worker;
-        vpn.capabilities("wifi", false, false);
+        vpn.capabilities("wifi", false, false, false);
         vpn.advance(RETRY_MS);
         expect(vpn.worker == null && vpn.timer == null);
-        vpn.capabilities("wifi", true, true);
+        vpn.capabilities("wifi", true, true, false);
         vpn.connect("wifi");
         vpn.advance(SETTLE_MS - 1);
         vpn.order(1, 2);
@@ -127,11 +136,11 @@ public final class RecoveryTest extends Recovery<String> {
         Runnable cooldown = vpn.timer;
         vpn.available("cell");
         vpn.blocked("cell", true);
-        vpn.capabilities("cell", true, true);
+        vpn.capabilities("cell", true, true, false);
         expect(vpn.worker == null && vpn.timer == null);
         vpn.blocked("cell", false);
         vpn.lost("wifi");
-        vpn.capabilities("wifi", false, false);
+        vpn.capabilities("wifi", false, false, false);
         vpn.blocked("wifi", true);
         cooldown.run();
         vpn.advance(SETTLE_MS);
@@ -140,7 +149,7 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.advance(RETRY_MS);
         vpn.order(2, 2, 2);
         vpn.lost("cell");
-        vpn.capabilities("cell", true, true);
+        vpn.capabilities("cell", true, true, false);
         vpn.advance(RETRY_MS);
         expect(vpn.worker == null);
         vpn.connect("cell");
@@ -186,15 +195,15 @@ public final class RecoveryTest extends Recovery<String> {
     private static void revalidation() {
         RecoveryTest vpn = new RecoveryTest(1, false);
         vpn.available("wifi");
-        vpn.capabilities("wifi", true, false);
+        vpn.capabilities("wifi", true, false, false);
         vpn.order();
         vpn.blocked("wifi", false);
         vpn.order(1);
         vpn.checked(vpn.worker);
-        vpn.capabilities("wifi", true, true);
+        vpn.capabilities("wifi", true, true, false);
         expect(vpn.worker != null && vpn.timer == null);
-        vpn.capabilities("wifi", true, false);
-        vpn.capabilities("wifi", true, true);
+        vpn.capabilities("wifi", true, false, false);
+        vpn.capabilities("wifi", true, true, false);
         vpn.advance(SETTLE_MS);
         vpn.order(1, 1);
         vpn.stop();
@@ -217,6 +226,90 @@ public final class RecoveryTest extends Recovery<String> {
         expect(vpn.worker == null && vpn.timer == null);
     }
 
+    private void mobile(String name) {
+        available(name);
+        blocked(name, false);
+        capabilities(name, true, true, true);
+    }
+
+    private static void cellularSession() {
+        RecoveryTest vpn = new RecoveryTest(1, true, true);
+        vpn.waiting();
+        vpn.connect("wifi");
+        vpn.connect("ethernet");
+        vpn.advance(RETRY_MS);
+        vpn.order();
+        expect(vpn.lastStatus.contains("мобильного") && vpn.timer == null);
+
+        vpn.available("sim1");
+        vpn.capabilities("sim1", true, true, true);
+        expect(vpn.timer == null); // Android hasn't reported the blocked state.
+        vpn.capabilities("sim1", true, false, true);
+        vpn.blocked("sim1", false);
+        vpn.advance(RETRY_MS);
+        vpn.order();
+        vpn.mobile("sim1");
+        Runnable old = vpn.timer;
+        vpn.capabilities("sim1", true, true, false); // Mixed transport on the same network.
+        old.run();
+        vpn.advance(SETTLE_MS);
+        vpn.order();
+        vpn.mobile("sim1");
+        vpn.advance(SETTLE_MS - 1);
+        vpn.order();
+        vpn.advance(1);
+        vpn.order(1);
+        expect("sim1".equals(vpn.lastNetwork));
+        vpn.fail(true);
+        Pool.Selection saved = vpn.worker;
+        vpn.checked(saved);
+        vpn.connect("wifi");
+        int before = vpn.updates;
+        vpn.checked(saved);
+        vpn.failed(saved, true);
+        vpn.capabilities("sim1", true, true, true);
+        vpn.blocked("sim1", false);
+        vpn.advance(SETTLE_MS);
+        expect(vpn.updates == before && vpn.worker == null && vpn.timer == null);
+        expect(vpn.lastStatus.contains("Пауза"));
+
+        vpn.mobile("sim2");
+        vpn.advance(RESUME_LIMIT_MS - SETTLE_MS - 1);
+        vpn.order(1, 2);
+        vpn.advance(1);
+        vpn.order(1, 2, 2);
+        expect("sim2".equals(vpn.lastNetwork));
+        vpn.capabilities("sim2", true, false, true);
+        expect(vpn.worker == null && vpn.timer == null);
+        vpn.mobile("sim2");
+        Runnable resume = vpn.timer;
+        vpn.stop();
+        resume.run();
+        vpn.mobile("sim3");
+        vpn.advance(RETRY_MS);
+        vpn.order(1, 2, 2);
+    }
+
+    private static void cellularRetry() {
+        RecoveryTest vpn = new RecoveryTest(0, false, true);
+        vpn.mobile("cell");
+        vpn.advance(SETTLE_MS);
+        vpn.fail(true);
+        Runnable retry = vpn.timer;
+        vpn.connect("wifi");
+        retry.run();
+        vpn.advance(RETRY_MS);
+        vpn.order(0);
+        vpn.mobile("cell");
+        vpn.advance(SETTLE_MS);
+        vpn.order(0, 0);
+        vpn.connect("wifi");
+        vpn.stop();
+        vpn.mobile("cell");
+        vpn.advance(RETRY_MS);
+        vpn.order(0, 0);
+    }
+
     public static void main(String[] args) {
         sameNetwork();
         findBackupAfterOutage();
@@ -224,6 +317,8 @@ public final class RecoveryTest extends Recovery<String> {
         flappingAndStop();
         revalidation();
         successResetsPass();
+        cellularSession();
+        cellularRetry();
         System.out.println("VPN network recovery OK");
     }
 }

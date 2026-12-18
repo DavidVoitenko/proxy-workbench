@@ -54,7 +54,7 @@
     controls.append(issue, variants, refresh, revoke, copy, feedback);
     panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, controls);
 
-    let configured = [], entries = [], checking = false;
+    let configured = [], entries = [], previous = [], checking = false;
     let phase = 'idle', id = null, link = null, until = 0, interval = null;
     let poll, expiry, writing = false, reading = false, sequence = 0;
     const open = () => !events.signal.aborted && panel.isConnected && !document.hidden;
@@ -69,8 +69,18 @@
       id = interval = null;
       until = 0;
       entries = [];
+      previous = [];
       checking = false;
       forgetLink();
+    }
+    function outcome(row) {
+      if (row.state !== 'failed' || typeof row.request_received !== 'boolean') return row.state;
+      return row.request_received ? 'noReturn' : 'noRequest';
+    }
+    function change(now, before) {
+      if (before === now) return label('unchanged');
+      if (before === 'confirmed') return label('lost');
+      return label(now === 'confirmed' ? 'restored' : 'previous', {result:label(before)});
     }
     function render() {
       const message = checking ? 'checking' : phase;
@@ -79,12 +89,14 @@
       status.textContent = label(message, {seconds}) +
         (['confirmed', 'partial'].includes(phase) && interval !== null ? ' · ' + label('rtt', {ms:interval}) : '');
       details.hidden = !entries.length;
-      details.replaceChildren(...entries.map(row => {
-        let key = row.state;
-        if (phase === 'partial' && key === 'failed' && typeof row.request_received === 'boolean') {
-          key = row.request_received ? 'noReturn' : 'noRequest';
+      details.replaceChildren(...entries.map((row, index) => {
+        const key = outcome(row);
+        const item = node('li', '', 'HTTPS ' + row.port + (checking ? '' : ' · ' + label(key, {seconds})));
+        if (previous.length) {
+          const before = outcome(previous[index]);
+          item.append(node(before === key ? 'span' : 'strong', '', ' · ' + change(key, before)));
         }
-        return node('li', '', 'HTTPS ' + row.port + (checking ? '' : ' · ' + label(key, {seconds})));
+        return item;
       }));
       issue.disabled = variants.disabled = writing;
       variants.hidden = !configured.length;
@@ -146,9 +158,18 @@
       if (!Array.isArray(rows) || (rows.length && rows.length !== configured.length) ||
           rows.some((row, i) => row?.port !== configured[i] ||
             !['pending','confirmed','failed','expired','revoked'].includes(row.state))) throw new Error();
+      const prior = result.previous_entries;
+      if (prior !== undefined) {
+        const valid = list => Array.isArray(list) && list.length === configured.length &&
+          list.every((row, i) => row?.port === configured[i] && (row.state === 'confirmed' ||
+            (i > 0 && row.state === 'failed' && typeof row.request_received === 'boolean')));
+        if (action !== 'status' || !result.id || !configured.length || !valid(rows) || !valid(prior) ||
+            result.state !== (rows.some(row => row.state === 'failed') ? 'partial' : 'confirmed')) throw new Error();
+      }
       const cancelled = result.state === 'idle' && result.interrupted && pendingPorts;
       if (result.state !== 'pending' || id !== result.id) clear();
       entries = cancelled ? pendingPorts.map(port => ({port, state:'revoked'})) : rows;
+      previous = prior ?? [];
       phase = cancelled ? 'interrupted' : result.state;
       if (!cancelled) pendingPorts = phase === 'pending' ? rows.map(row => row.port) : null;
       if (['confirmed', 'partial'].includes(phase)) interval = result.rtt_ms ?? null;

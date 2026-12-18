@@ -202,9 +202,16 @@ and the Python call returns `None`. The line contains the common `as_of`,
 `found` equal to N, `missing` equal to zero, a `reused` count and exactly N
 `items`. Each item includes the source `job_id` alongside its match fields.
 
-The client reads the jobs in command order and keeps the first occurrence
-of each full `proxy` address, including scheme and port. With `--sort latency`
-it ranks all candidates together before removing duplicates. Lower measured
+By default the client asks the [group API](api.md#read-one-set-of-distinct-private-addresses)
+for just the N selected addresses. While the group falls short, the API
+sends counts and progress without addresses. The client checks the source
+jobs, addresses, counts, order, quotas and remaining lifetime before printing.
+It uses one ETag for the exact group and filters. An unchanged response
+prints nothing.
+
+Selection follows command order and keeps the first occurrence of each
+full `proxy` address, including scheme and port. With `--sort latency`
+all candidates are ranked together before removing duplicates. Lower measured
 times win, unknown times come last and ties follow the API's reused-first
 and address order. Equal copies keep the earlier job's measurement.
 
@@ -221,6 +228,17 @@ completed job does not stop a wait while another job can still contribute.
 Exit 4 means all jobs have ended and the current selection falls short.
 The group shares one deadline and request and byte budgets. Use the line
 only on exit 0 and recheck each `valid_until` before use.
+
+The client can still select locally from one full set of per-job lists.
+If only one request remains when starting or resuming, it requests these
+lists immediately so it can replace a result that expires before output.
+It also requests fresh lists if a selected address expires locally, if an
+older API explicitly rejects the new query parameters, or if a quota
+shortfall involves both finished and active jobs. In the last case, the
+lists show whether the finished jobs can meet their minima together.
+Switching formats discards the ETag. Both requests and both response
+bodies count against the same limits. Access errors and invalid responses
+stop the wait.
 
 ### Require a minimum contribution from each job
 
