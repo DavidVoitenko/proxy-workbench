@@ -443,18 +443,36 @@ needed. Desktop never starts a check during import.
    request rate, worker count, response byte limit and request profile with
    the current form. The warning appears in Russian for the Russian
    interface and in English for other interface languages.
-5. Choose **Install package** and confirm the exact revision and digest only
+5. If you have enabled [signed subscription updates](vpn-subscription.md#follow-signed-regional-updates),
+   review **Signed updates**. The list covers active links that follow
+   regional packages in this Desktop session, across **all**
+   countries. Match the last eight characters of each grant ID, country,
+   format and last prepared revision. The preview leaves subscriptions
+   untouched and makes no requests to clients or DNS servers.
+   - For HTTPS, check the positions of additional blocks in the original
+     site list. The comparison uses the restrictions already accepted for
+     the whole approved group, including devices that skipped a refresh.
+   - For local DNS, measure and approve the new revision after installation,
+     even when the transport stays the same. Keep the approved account,
+     profile and CA.
+   - If updates would pause, check the reason before installing. A missing
+     country, incompatible site list, removed block or different DNS profile
+     can prevent a refresh. Cancel to keep the current catalog. A paused
+     link cannot fall back to a less restrictive profile.
+6. Choose **Install package** and confirm the exact revision and digest only
    if you approve replacing the entire catalog. Cancel to keep the previous
    release. Desktop rechecks the file, signature, dates, selected country
-   and installed catalog. A changed file or intervening installation needs
-   a new review. The revision must be strictly newer, even after expiry.
+   and installed catalog. It also checks the subscription list and
+   restrictions again before publishing the file. If the file, catalog
+   or subscription plan changed, choose **Review signed file** again.
+   The revision must be strictly newer, even after expiry.
    The selected country stays in the panel and the country suggestions now
    reflect the installed package. No country preference is written to disk.
-6. Choose **Apply to form** and confirm the country and revision. The app
+7. Choose **Apply to form** and confirm the country and revision. The app
    reopens the signed release and checks its digest and reviewed values.
    If the release or any of the five fields changed, preview again.
 
-The change affects only the current form. The target list, country filter,
+**Apply to form** affects only the current form. The target list, country filter,
 connection timeout and system network settings stay unchanged. Save the
 form or start a check separately. **Undo changes** restores the last five
 values while those fields still match the applied preset. Editing another

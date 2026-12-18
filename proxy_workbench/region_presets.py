@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+from contextlib import contextmanager, nullcontext
 import hashlib
+import hmac
 from importlib.resources import files
 import json
 import math
@@ -247,7 +249,8 @@ def install(data, path, public_key, *, confirmed=False, now=None):
     return _publish(data, raw, payload, public_key, now)
 
 
-def desktop_package(data, encoded, country, public_key, *, install_digest=None, revision=None, preview_sha256=None):
+def desktop_package(data, encoded, country, public_key, *, install_digest=None, revision=None, preview_sha256=None,
+                    preview=None):
     """Review a local upload or install exactly the previously reviewed bytes."""
     if type(encoded) is not str or not 0 < len(encoded) <= 4 * ((_MAX_FILE + 2) // 3):
         raise PresetError('invalid_file')
@@ -265,17 +268,31 @@ def desktop_package(data, encoded, country, public_key, *, install_digest=None, 
         raise PresetError('country_unavailable')
     review, baseline = _preview_update(data, raw, payload, public_key, [code], None, strict=True)
     digest = review.pop('release_sha256')
-    # Consent covers the exact installed file as well as the new bytes and country.
-    plan = json.dumps(['desktop-region-v1', str(data), baseline, public_key.lower(), code, digest]).encode()
-    approval = hashlib.sha256(plan).hexdigest()
+    plan = json.dumps(['desktop-region-v2', str(data), baseline, public_key.lower(), code, digest]).encode()
     result = dict(country=code, digest=digest, **payload['countries'][code])
-    if install_digest is None:
-        return dict(result, preview_sha256=approval, **review)
-    if digest != install_digest or type(revision) is not int or payload['revision'] != revision:
+    if install_digest is not None and (digest != install_digest or type(revision) is not int
+                                       or payload['revision'] != revision):
         raise PresetError('revision_changed')
-    if preview_sha256 != approval:
-        raise PresetError('plan_changed')
-    published = _publish(data, raw, payload, public_key, None, updating=True, expected_previous=baseline)
+
+    @contextmanager
+    def reviewed():
+        if preview is None:
+            snapshot = nullcontext(([], hashlib.sha256(plan).hexdigest()))
+        else:
+            from .vpn_subscription_region import package_impact
+            snapshot = package_impact(preview, payload, public_key, digest, plan)
+        with snapshot as (rows, approval):
+            if install_digest is not None and (type(preview_sha256) is not str or not preview_sha256.isascii()
+                                               or not hmac.compare_digest(preview_sha256, approval)):
+                raise PresetError('plan_changed')
+            yield rows, approval
+
+    with reviewed() as (rows, approval):
+        if install_digest is None:
+            return dict(result, subscription_impact=rows, preview_sha256=approval, **review)
+    # Recheck after staging, with the current grant snapshot open through the rename.
+    published = _publish(data, raw, payload, public_key, None, updating=True, expected_previous=baseline,
+                         publication_guard=reviewed)
     if 'warning' in published:
         result['storage_warning'] = published.pop('warning')
     return dict(result, **published)
@@ -298,7 +315,8 @@ def _check_revision(payload, previous, *, updating):
         raise PresetError('revision_not_newer')
 
 
-def _publish(data, raw, payload, public_key, now, *, updating=False, expected_previous=None):
+def _publish(data, raw, payload, public_key, now, *, updating=False, expected_previous=None,
+             publication_guard=nullcontext):
     try:
         folder = _directory(data, create=True)
         with _install_lock(folder, blocking=not updating):
@@ -316,8 +334,9 @@ def _publish(data, raw, payload, public_key, now, *, updating=False, expected_pr
                     pending.write(raw)
                     pending.flush()
                     _durable_file(pending.fileno())
-                _current(payload, _clock(now))
-                os.replace(temp, folder / _filename(payload, raw))
+                with publication_guard():
+                    _current(payload, _clock(now))
+                    os.replace(temp, folder / _filename(payload, raw))
             except BaseException:
                 Path(temp).unlink(missing_ok=True)
                 raise
