@@ -107,7 +107,8 @@ def _ordered(conn, key, now, *, detect_duplicates=False):
 
 class _FollowUp:
     """One slot per queue position and service, independent of overlapping comparisons."""
-    def __init__(self, targets, now):
+    def __init__(self, targets, now, digest=None):
+        self.digest = digest
         self.plan = target_health_plan.Queue(targets, now)
         self.width = len(targets)
         self.groups = {}
@@ -365,7 +366,7 @@ class _Window:
                 if repeated:
                     follow_up.plan.gap(position, 'duplicate_endpoint')
                 else:
-                    follow_up.plan.add(position, row, reasons, reports)
+                    follow_up.plan.add(position, row, reasons, reports, digest=follow_up.digest, finished=record[8])
         return record[0]
 
     def add(self, position, record, config, row, reports, pair, host, signals, paired):
@@ -759,9 +760,9 @@ def _queue_stop(conn, scope, config, now, total):
                         f'Pending checks ({pending}) have no verdict. This stop provides no direct comparison.')
 
 
-def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None, period_service=None):
+def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None, period_service=None, digest=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
-    follow_up = _FollowUp(config['targets'], now)
+    follow_up = _FollowUp(config['targets'], now, digest)
     report, selected = _job(conn, scope, config, now, follow_up=follow_up)
     records = []
     stop = None

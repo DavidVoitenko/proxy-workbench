@@ -5,6 +5,58 @@ Only an explicit [direct control](#pair-a-saved-direct-control) contacts the
 network. Desktop and the CLI require [separate consent for a body check](#measure-a-direct-response-body-once).
 No report changes request limits or admission.
 
+## Explain a saved HTTPS queue
+
+**After 3.2.0, from source.** Copy the job ID from Jobs and run one command
+to read all services in that check's saved profile.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --digest --job-id job-0123456789abcdef
+```
+
+The first lines of JSON give the finding, explanation and suggested action.
+Service numbers follow profile order. Entry numbers refer to the original
+queue. Both start at 1. No names, addresses or job IDs appear in the report.
+The command makes no connections and never resumes a check, changes a
+verdict or grants access. Use it separately from `--batch`, direct checks
+and file inputs.
+
+- For your **private collection**, the ID is required. Choose a recent
+  ordinary private `check` or `recheck` with an active HTTPS profile and
+  up to 500 credential-free entries. The command uses the same 20 recent
+  jobs and fixed queue checks as [interruption review](#read-the-interruption-before-continuing),
+  including the local denylist. A changed or unavailable queue can return
+  `history_unavailable` (exit 2). A paused job needs a saved interruption.
+  The digest reads only this job. Private checks have no direct control.
+- Omitting the ID selects the latest eligible finished **public base**
+  job. The [whole-job comparison](#compare-the-whole-saved-job) can use
+  earlier checks of the same profile revision, including controls that
+  were explicitly recorded for them. A control for one service cannot
+  establish a failure on another. No control is borrowed across collections.
+
+For example, one confirmed pass and five pending entries give
+`queue.confirmed_percent` of 16.67. Three timeouts in the last run can
+explain the pause while those five entries still have no verdict.
+
+| Field | How to read it |
+| --- | --- |
+| `queue` | `complete`, `incomplete`, `pending` and `unavailable` partition the original queue. Duplicate endpoints, invalid times and unusable records provide no credit. |
+| `confirmed` | An unexpired complete pass with consistent evidence. The queue count requires every service to pass. The denominator for the percentage is the whole queue. A single planned attempt can count toward coverage. |
+| `fresh` | The summary requires full coverage, unexpired observations at most 60 seconds old and a fresh comparison when used. `queue.fresh` counts recent unexpired rows. Ages are measured from observation starts. An unexpired pass may outlast the comparison window. |
+| `services[].attempts` | Counts by outcome from saved numbered attempts. `repeats` counts slots after the first and is already included. The separate `observations` counts give one classification per measured entry. |
+| `services[].runs` | A private interruption can retain up to 20 runs. The latest run's counts include provisional requests. Never add them to the saved attempts. `event: recovery` here means all observed attempts for this service passed in a later run. The set of tested entries can change. |
+| `services[].read_examples` | Up to three original positions with a client limit or interrupted read. Compare the observed byte range and the limit. HTTP 200 alone only confirms a response status. |
+
+A private `isolated_observation` requires one failed entry across services
+and passing peers. Inspect its saved connection details before changing
+the list. A timeout alone cannot identify a fault. A shared connection
+loss or DNS failure requires [independent control evidence](#check-whether-connectivity-returned).
+For a shared service error, review the indicated service and gateway logs.
+Respect a rate limit and any remaining wait. Conflicting or incomplete
+evidence leaves the cause open. For recovery, distinguish a new pass on
+proxy paths (`paths_recovered`) from a comparison with a new direct pass
+(`recovery`). A historical finding describes the saved period only.
+
 ## Pause a private check when connectivity changes
 
 Open **Results → Retry after a service interruption**. Select **Pause new

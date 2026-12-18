@@ -287,7 +287,7 @@ def _history(conn, scope, keys, selected, *, include_later=False):
 
 
 @contextmanager
-def snapshot(directory, job_id):
+def journal(directory):
     """Keep the original queue, profile revision and observations in one read transaction."""
     root = Path(directory).absolute()
     path = root / db.DB_FILENAME
@@ -298,14 +298,20 @@ def snapshot(directory, job_id):
             conn.execute('BEGIN')
             if db.read_header(conn)[1] != db.APPLICATION_ID:
                 raise ValueError
-            keys = [job['job_id'] for job in local_failures.recent(conn)['jobs']]
-            if not keys or job_id is not None and job_id not in keys:
-                raise ValueError
-            key = job_id or keys[0]
-            scope, profile = _profile(conn, key)
-            yield conn, scope, profile, keys
+            yield conn
     except (sqlite3.Error, db.DbError):
         raise ValueError from None
+
+
+@contextmanager
+def snapshot(directory, job_id):
+    with journal(directory) as conn:
+        keys = [job['job_id'] for job in local_failures.recent(conn)['jobs']]
+        if not keys or job_id is not None and job_id not in keys:
+            raise ValueError
+        key = job_id or keys[0]
+        scope, profile = _profile(conn, key)
+        yield conn, scope, profile, keys
 
 
 def selection(conn, scope, keys, position, *, recovery=False):
