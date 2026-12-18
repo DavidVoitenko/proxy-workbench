@@ -43,7 +43,8 @@ class _HostParser(ssh_port._Parser):
         launch = (options.core_archive, options.tls_name, options.output, options.port, options.https_port)
         if options.check_closure is not None:
             _require(len(options.check_closure) == 1 and all(v is None for v in launch))
-            _require(not (options.check_nodes or options.confirm_credentials or options.confirm_deploy))
+            _require(options.subscription_format == 'base64' and not (
+                options.check_nodes or options.confirm_credentials or options.confirm_deploy))
             options.check_closure = options.check_closure[0]
             options.port = 0
         else:
@@ -69,6 +70,8 @@ def parser():
         launch.add_argument('--' + name, metavar=label)
     launch.add_argument('--port', type=int, help='same port for UDP and TCP on the Linux host')
     launch.add_argument('--https-port', type=int, help='separate HTTPS subscription port')
+    result.add_argument('--sing-box', action='store_const', dest='subscription_format', const='sing-box', default='base64',
+                        help='serve a restricted sing-box JSON profile and Android import QR instead of Base64')
     result.add_argument('--check-nodes', action='store_true',
                         help='also authorize one HTTPS HEAD / per node through installed Mihomo before export')
     result.add_argument('--data', type=Path)
@@ -102,6 +105,24 @@ def _policy(args):
     return deny.digest
 
 
+def _sing_box(nodes, service):
+    """Two manual choices, no incoming listener or automatic tests."""
+    quic, tcp = nodes
+    inputs = [
+        dict(type='hysteria2', tag='Hysteria 2', server=quic.server, server_port=quic.port, network='tcp',
+             password=quic.credential, tls=dict(enabled=True, server_name=quic.sni, insecure=False, alpn=['h3'])),
+        dict(type='shadowsocks', tag='Shadowsocks 2022', server=tcp.server, server_port=tcp.port, network='tcp',
+             password=tcp.credential, method=tcp.method),
+    ]
+    _require(vpn_nodes.parse(json.dumps(dict(outbounds=inputs)).encode()) == nodes, 'invalid_node_list')
+    choices = [item['tag'] for item in inputs]
+    selector = dict(type='selector', tag='Personal', outbounds=choices, default=choices[0])
+    rules = [dict(domain=[service], network='tcp', port=443, action='route', outbound=selector['tag']),
+             dict(action='reject')]
+    return json.dumps(dict(log=dict(disabled=True), outbounds=[selector, *inputs], route=dict(rules=rules)),
+                      separators=(',', ':'))
+
+
 def _settings(args, plan, arch):
     secret = secrets.token_urlsafe(32)
     psk = base64.b64encode(secrets.token_bytes(32)).decode('ascii')
@@ -112,23 +133,36 @@ def _settings(args, plan, arch):
     lines = (f'hysteria2://{secret}@{args.server}:{args.port}/?sni={args.tls_name}&alpn=h3',
              f'ss://{method}:{quote(psk, safe="")}@{args.server}:{args.port}')
     raw = ('\n'.join(lines) + '\n').encode('ascii')
-    body = base64.b64encode(raw).decode('ascii')
-    # Require both import paths to agree before contacting the server.
-    for value in (raw, body.encode('ascii')):
-        parsed = vpn_nodes.parse(value)
-        _require([entry.kind for entry in parsed] == ['hysteria2', 'ss']
-                 and parsed[0].credential == secret and parsed[1].credential == psk, 'invalid_node_list')
+    nodes = vpn_nodes.parse(raw)
+    _require([entry.kind for entry in nodes] == ['hysteria2', 'ss']
+             and nodes[0].credential == secret and nodes[1].credential == psk, 'invalid_node_list')
+    if args.subscription_format == 'sing-box':
+        body = _sing_box(nodes, plan['label'])
+    else:
+        body = base64.b64encode(raw).decode('ascii')
+        _require(vpn_nodes.parse(body.encode('ascii')) == nodes, 'invalid_node_list')
     return dict(arch=arch, seconds=args.seconds, server=args.server, port=args.port,
                 https_port=args.https_port, authority=authority, path=route, body=body,
+                subscription_format=args.subscription_format,
                 site=plan['label'], destination=plan['address'], quic=secret, tcp=psk), raw
+
+
+def _invite_link(url, subscription_format):
+    if subscription_format == 'sing-box':
+        url = 'sing-box://import-remote-profile?url=' + quote(url, safe='') + '#Proxy%20Workbench'
+    _require(len(url) <= 210, 'qr_too_long')
+    return url
 
 
 def _files(settings, raw):
     from .telegram_profile import qr_script
     url = 'https://' + settings['authority'] + settings['path']
-    _require(len(url) <= 210, 'qr_too_long')
+    link = _invite_link(url, settings['subscription_format'])
     script, integrity = qr_script('telegram-batch')
-    section = (f'<section><a href="{html.escape(url, quote=True)}">{html.escape(settings["authority"])}</a>'
+    notice = ('<p>Open only in the official sing-box for Android. Check the server name and port, '
+              'turn off Auto Update and confirm Create. This profile has no VPN or local listener.</p>'
+              if settings['subscription_format'] == 'sing-box' else '')
+    section = (f'<section><a href="{html.escape(link, quote=True)}">{html.escape(settings["authority"])}</a>'
                '<div>Open locally with JavaScript enabled to view the QR code.</div></section>')
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -140,7 +174,7 @@ def _files(settings, raw):
 The session can end early. Remove the imported profile when finished.</p>
 <p>Approved HTTPS destination <strong>{html.escape(settings['site'])}</strong>.
 Use the first entry for UDP transport or choose the second for TCP transport.</p>
-{section}<script>{script}</script></body></html>"""
+{notice}{section}<script>{script}</script></body></html>"""
     return {'nodes.conf': raw, 'subscription.conf': (url + '\n').encode('ascii'),
             'invite.html': page.encode('utf-8')}
 
@@ -176,7 +210,8 @@ async def _check_subscription(settings, name):
             await writer.drain()
             expected = settings['body'].encode('ascii')
             reply = await reader.readuntil(b'\r\n\r\n')
-            _require(reply == (b'HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Type: text/plain\r\n'
+            media = b'application/json' if settings['subscription_format'] == 'sing-box' else b'text/plain'
+            _require(reply == (b'HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Type: ' + media + b'\r\n'
                                b'Connection: close\r\nContent-Length: ' + str(len(expected)).encode()
                                + b'\r\n\r\n'), 'subscription_failed')
             _require(hmac.compare_digest(await reader.readexactly(len(expected)), expected)
@@ -346,6 +381,7 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
         live()
         device_bundle._publish(output, parent, files, live)
         print(json.dumps(dict(state='serving', nodes=2, seconds=args.seconds, receipt=receipt, **checks,
+                              subscription_format=args.subscription_format,
                               subscription_sha256=hashlib.sha256(settings['body'].encode('ascii')).hexdigest(),
                               system_routes=False)), flush=True)
         async with asyncio.timeout(args.seconds + 12):
@@ -413,6 +449,8 @@ def _run(args, windows=None):
     _require(30 <= args.seconds <= 3600 and 1024 <= args.port <= 65535 and 1024 <= args.https_port <= 65535
              and len({args.ssh_port, args.port, args.https_port}) == 3)
     _require(len(args.tls_name) <= 140 and vpn_nodes.hostname(args.tls_name) == args.tls_name)
+    # token_urlsafe(32) always emits 43 URL-safe ASCII characters.
+    _invite_link(f'https://{args.tls_name}:{args.https_port}/profiles/' + 'x' * 43, args.subscription_format)
     _require(args.allow.endswith(':443') and '=' in args.allow
              and vpn_nodes.hostname(args.allow.partition('=')[0]) != args.tls_name)
     path, arch, pin, blob, archive_stamp = _archive(args.core_archive)
@@ -421,7 +459,7 @@ def _run(args, windows=None):
     args.client_pin = vpn_distribution.resolve_pinned(args.data) if args.check_nodes else None
     service_check = [str(part) for part in args.client_pin] if args.client_pin else None
     args.host_review = (str(path), arch, pin, str(output), parent.st_dev, parent.st_ino, policy,
-                        str(args.data.resolve()), service_check, args.tls_name, args.https_port,
+                        str(args.data.resolve()), service_check, args.tls_name, args.https_port, args.subscription_format,
                         hashlib.sha256(ssh_host_worker.PROGRAM.encode()).hexdigest())
     if args.saved:
         args.host_review += ('saved-host-v1', args.saved, *saved_profile[1:], archive_stamp)
@@ -436,6 +474,7 @@ def _run(args, windows=None):
                               **({'profile': args.saved} if args.saved else {}),
                               user=args.user, ssh_port=args.ssh_port, destination=args.allow, tls_name=args.tls_name,
                               tcp_port=args.port, udp_port=args.port, subscription_port=args.https_port,
+                              subscription_format=args.subscription_format,
                               linux_arch=arch, core_version=ssh_host_worker.VERSION, core_sha256=pin,
                               seconds=args.seconds, output=str(output), confirm=plan['review'], system_routes=False,
                               service_requests=2 if args.check_nodes else 0,
