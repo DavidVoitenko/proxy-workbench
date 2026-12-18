@@ -2,6 +2,12 @@
 
     python packaging/build_portable.py build --dist dist [--manifest FILE] [--out DIR]
     python packaging/build_portable.py verify dist/proxy-workbench-<v>-windows-x64-portable-kit.zip
+    python packaging/build_portable.py upgrade KIT.zip --current FOLDER --current-kit OLD.zip
+        --current-sha256 HEX --sha256 HEX --publisher THUMBPRINT --into NEW [--confirm PLAN]
+    python packaging/build_portable.py backup KIT.zip --current FOLDER --sha256 HEX
+        --publisher THUMBPRINT --into BACKUP [--confirm PLAN]
+    python packaging/build_portable.py restore BACKUP/KIT.zip --backup-id HEX
+        --sha256 HEX --publisher THUMBPRINT --into NEW [--confirm PLAN]
     python packaging/build_portable.py install KIT.zip --into FOLDER --sha256 HEX [--update] [--dry-run]
 
 The kit is one ZIP with one folder in it.  Unpacked anywhere - a USB stick, a
@@ -33,8 +39,8 @@ the same build gives the same SHA-256.  The checksum goes into
 reads.  Existing files are never overwritten and nothing is followed through a
 symbolic link, neither on input nor on output.
 
-Integration interface (not wired into build_windows.py, CI or the release
-workflow by this module):
+Integration interface (used by ci_windows.py separately from the build and
+release workflows):
 
 * ``build_kit(dist, *, manifest=None, out=None) -> KitResult`` - raises
   ``PortableError``; ``KitResult.as_dict()`` is the JSON receipt printed by the
@@ -77,7 +83,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop
 from package_managers import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PORTABLE_README, PRODUCT,
-                              SHA256_RE, VERSION_RE, pe_info)
+                              SHA256_RE, VERSION_RE as STABLE_VERSION_RE, pe_info)
 
 MARKER = desktop.PORTABLE_MARKER_NAME
 SUBSYSTEMS = {GUI_EXE: 'windows-gui', CLI_EXE: 'windows-console'}
@@ -94,6 +100,8 @@ TEXT_MODE = 0o100644
 PE_HEAD = 0x10000
 CORE_PINS = ROOT / 'proxy_workbench' / 'vpn-cores.json'
 NAME_RE = re.compile(r'proxy-workbench-(.+)-windows-x64-portable')
+# Preview builds use e.g. 3.2.0b6. The package-manager feeds remain stable-only.
+VERSION_RE = re.compile(STABLE_VERSION_RE.pattern + r'(?:(?:a|b|rc)(?:0|[1-9][0-9]{0,4}))?')
 
 KIT_README = '''Proxy Workbench - portable kit
 ==============================
@@ -108,11 +116,15 @@ Data location:
   proxy-workbench-portable.json is in this folder, so the program keeps its
   data, cache and logs next to itself:
     data\\   cache\\   logs\\
-  Move or back up the whole folder to move or back up everything.
+  Use a new private folder. Quit before moving or backing up this folder.
+  If the drive is read-only or cannot lock files, move the whole folder
+  to a writable private NTFS directory. Do not run as administrator.
+  Check paths with proxy-workbench-cli.exe --print-paths.
+  Keep the folder private after first use. Share only the original ZIP.
 
-  Delete proxy-workbench-portable.json to use the per-user folder
-  %LOCALAPPDATA%\\proxy-workbench instead. PROXY_WORKBENCH_DATA, when set,
-  overrides both.
+  To switch to the per-user folder, close the app and move the marker
+  outside the folder. Put it back to use this profile again. Updating
+  the two executables in place keeps your choice.
 
 Not included: no data, profiles, keys or settings of anyone, and no external
 VPN core. Check the download with its .sha256 file before the first start.
@@ -155,7 +167,7 @@ def _lstat_regular(path, what):
         info = os.lstat(path)
     except OSError as exc:
         raise PortableError(f'{what} is missing: {Path(path).name}') from exc
-    if not stat.S_ISREG(info.st_mode):
+    if not stat.S_ISREG(info.st_mode) or _link_like(info):
         raise PortableError(f'{what} must be a regular file, not a link or folder: {Path(path).name}')
     return info
 
@@ -177,7 +189,7 @@ def _open_regular(path, what):
 
 def _real_dir(path, what):
     path = Path(path)
-    if path.is_symlink() or not path.is_dir():
+    if not path.is_dir() or _link_like(path.lstat()):
         raise PortableError(f'{what} must be an existing folder, not a link: {path}')
     return path
 
@@ -507,7 +519,7 @@ def extract_kit(path, destination):
     if not report['ok']:
         raise PortableError(f'refusing to unpack: {report["problem"]}')
     destination = Path(destination)
-    if destination.is_symlink():
+    if os.path.lexists(destination) and _link_like(destination.lstat()):
         raise PortableError(f'{destination} is a link')
     destination.mkdir(parents=True, exist_ok=True)
     if any(destination.iterdir()):
@@ -631,10 +643,6 @@ def _read_small(path, what):
     return raw
 
 
-def _version_key(version):
-    return tuple(int(part) for part in version.split('.'))
-
-
 def _inspect_target(target, update):
     """What is in the target folder now. Reads only; refuses anything unexpected."""
     if os.path.lexists(target):
@@ -735,7 +743,7 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
     target = Path(target)
     state = _inspect_target(target, update)
     previous = state['previous_version']
-    if previous and _version_key(source['version']) < _version_key(previous):
+    if previous and desktop.compare_versions(source['version'], previous) < 0:
         raise PortableError(f'{target} holds {previous}; refusing to replace it with the older '
                             f'{source["version"]}, whose program may not read newer data')
     names = [name for name in (MEMBERS if source['format'] == 'kit' else LEGACY_MEMBERS)
@@ -830,7 +838,29 @@ def main(argv=None):
     install.add_argument('--update', action='store_true',
                          help='replace the program files of an existing portable folder; data is kept')
     install.add_argument('--dry-run', action='store_true', help='check everything and print the plan; write nothing')
+    actions = {
+        'upgrade': 'upgrade a stopped Windows kit into a new folder',
+        'backup': 'save the signed kit ZIP and stopped profile together',
+        'restore': 'recover a verified Windows backup into a new folder',
+    }
+    for action, help_text in actions.items():
+        cmd = commands.add_parser(action, allow_abbrev=False, help=help_text)
+        cmd.add_argument('archive', help='portable kit ZIP (inside the backup folder for restore)')
+        if action == 'restore':
+            cmd.add_argument('--backup-id', required=True, help='trusted backup_id saved when backing up')
+        else:
+            cmd.add_argument('--current', required=True, help='stopped marked portable folder')
+        if action == 'upgrade':
+            cmd.add_argument('--current-kit', required=True, help='original portable kit ZIP for that folder')
+            cmd.add_argument('--current-sha256', required=True, help='trusted SHA-256 of the original kit')
+        cmd.add_argument('--sha256', required=True, help='trusted SHA-256 of the specified ZIP')
+        cmd.add_argument('--publisher', required=True, help='trusted certificate thumbprint for all programs')
+        cmd.add_argument('--into', required=True, help='unused folder under a private local parent')
+        cmd.add_argument('--confirm', help='plan_id from the preview')
     args = parser.parse_args(argv)
+    if args.command in actions:
+        import portable_windows_upgrade
+        return portable_windows_upgrade.main(args)
     if args.command == 'install':
         try:
             expected = None

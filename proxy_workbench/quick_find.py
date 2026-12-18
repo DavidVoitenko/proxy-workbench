@@ -1,0 +1,918 @@
+"""Find usable endpoints in one existing collection without publishing an export."""
+from __future__ import annotations
+
+from contextlib import closing
+import heapq
+from itertools import chain, islice
+import json
+import math
+from os.path import commonprefix
+import re
+import sqlite3
+import sys
+import time
+
+from . import core, db, geoip, jobrunner, jobs, maintenance, proxytool as engine
+from .i18n import tr
+from .redirect_compare import write_new_file
+from .source_assessment import Refusal, _local, _Parser
+
+
+def _parser(*, resume=False):
+    parser = _Parser(prog='proxy-workbench quick-find', description=__doc__, allow_abbrev=False)
+    parser.add_argument('--data', required=True, help='existing local Workbench data directory')
+    parser.add_argument('--json', action='store_true', help='include counters, expiry times and any shortfall')
+    parser.add_argument('--output', help='create a new private file outside the data directory')
+    if resume:
+        parser.add_argument('--resume', required=True, metavar='FILE', help='continue the saved private queue')
+        parser.add_argument('--advance', metavar='JOB_ID', action='append',
+                            help='approve one more bounded queue after this completed job')
+        return parser
+    parser.epilog = 'Continue with quick-find --data DIR --resume FILE [--advance JOB_ID] [--json] [--output FILE].'
+    parser.add_argument('--cached-only', action='store_true',
+                        help='read current saved private matches without a job, worker or network request')
+    parser.add_argument('--min-valid-seconds', type=int, default=None,
+                        help='with --cached-only, require this much remaining validity')
+    parser.add_argument('--max-latency-ms', type=float, metavar='MS',
+                        help='with --cached-only, require a measured latency at or below MS (0 < MS <= 600000)')
+    parser.add_argument('--sort', choices=('latency',),
+                        help='with --cached-only, return the fastest measurements first, unknowns last')
+    parser.add_argument('--plan', metavar='FILE', help='create a private resume file before checking')
+    parser.add_argument('--plan-only', action='store_true', help='save the queue without starting checks')
+    parser.add_argument('--collection', required=True, help='active collection ID')
+    parser.add_argument('--profile', '--profile-id', required=True, help='saved profile ID without a revision suffix')
+    parser.add_argument('--profile-revision', '--revision', type=int, default=1)
+    parser.add_argument('--want', required=True, type=int, help='total number of usable endpoints')
+    parser.add_argument('--country', '--countries', action='append', default=[], metavar='DE,NL',
+                        help='endpoint countries, comma-separated or repeated')
+    parser.add_argument('--protocol', choices=engine.PROTOCOLS, default='all')
+    parser.add_argument('--workers', type=int, default=8, help='maximum concurrent checks, 1 to 64')
+    parser.add_argument('--rate', type=float, default=8, help='maximum request starts per second, up to 100')
+    parser.add_argument('--max-items', type=int, help='cap eligible rows before queueing, at least --want')
+    parser.add_argument('--max-requests', type=int, default=100, help='check request limit (default 100)')
+    parser.add_argument('--max-bytes', type=int, default=8 * 1024 * 1024, help='response byte limit (default 8388608)')
+    parser.add_argument('--deadline', '--max-seconds', type=float, default=60, help='time limit in seconds (default 60)')
+    return parser
+
+
+# Strict subset of the local parser's plain form. A canonical dotted
+# address already has an explicit scheme, unpadded octets and port.
+_CANONICAL_V4 = re.compile(r'(?:' + '|'.join(sorted(engine.SCHEMES)) + r')://' + engine._IPV4_HOST
+                           + r':([1-9][0-9]{0,4})')
+
+
+def _valid_member(endpoint, address):
+    if not isinstance(address, str) or not address or '@' in address:
+        return False
+    match = _CANONICAL_V4.fullmatch(address)
+    if match is not None:
+        canonical = int(match[1]) <= 65535
+    else:
+        canonical = engine.normalize_custom(address) == address
+    return canonical and db.endpoint_id(address) == endpoint
+
+
+def _protocol_prefixes(protocol):
+    return (protocol + '://', *(alias + '://' for alias, group in engine.PROTOCOL_ALIASES.items()
+                                if group == protocol))
+
+
+def _member_country(country):
+    country = country.strip().upper() if isinstance(country, str) else ''
+    return country if geoip.COUNTRY_CODE.fullmatch(country) and country != 'ZZ' else None
+
+
+def _eligible_member(endpoint, address, declared, protocol, countries, geo):
+    """Use the same identity and geographic checks for a new plan and its saved rows."""
+    if (protocol != 'all' and not engine.matches_selection({'proxy': address}, protocol)
+            or not _valid_member(endpoint, address)):
+        return False, None
+    if not declared and not geo:
+        return not countries, None
+    country = _member_country(declared or geo.country_of(address))
+    return not countries or country in countries, country
+
+
+def _restricted_member_sql(conn):
+    """Match restricted access on membership alias m, including old read-only databases."""
+    # The first tracked measurement creates the optional lookup index. With it,
+    # use a point lookup so a small private collection costs only its own rows.
+    # Older databases need a single scan, never a scan per collection member.
+    predicate = "mode IS NOT 'none' OR secret_ref IS NOT NULL OR access_revision IS NOT 1"
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='index' "
+                    "AND tbl_name='accesses' AND name='accesses_by_endpoint'").fetchone():
+        return f"EXISTS (SELECT 1 FROM accesses a WHERE a.endpoint_id=m.endpoint_id AND ({predicate}))"
+    return f"m.endpoint_id IN (SELECT endpoint_id FROM accesses WHERE {predicate})"
+
+
+def _owned_member_sql(conn):
+    owned = "m.origin IN ('manual','import')"
+    # Only an open transaction pins the empty table through the next query.
+    if conn.in_transaction and not conn.execute('SELECT 1 FROM accesses LIMIT 1').fetchone():
+        return owned
+    return f"{owned} AND NOT ({_restricted_member_sql(conn)})"
+
+
+def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None, max_items=None):
+    """Freeze local eligibility before starting any probes. Never infer an exit country."""
+    items, selected = [], {}
+    size = 0
+    # A dense collection can stream the canonical index and stop at the
+    # approved prefix. A sparse collection or finished job should sort
+    # just its own members. Keep all protocols in the checkpoint count.
+    by_address = finished_job is None and engine._prefer_protocol_index(conn, collection, ['*'])
+    source = ('endpoints e CROSS JOIN membership m' if by_address else 'membership m JOIN endpoints e')
+    query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {source} ON e.id=m.endpoint_id '
+             'LEFT JOIN candidate_meta c ON c.proxy=e.canonical WHERE m.collection_id=?')
+    params = (collection,)
+    if owned_only:
+        query += f" AND {_owned_member_sql(conn)}"
+    if finished_job is not None:
+        # A later measurement can replace a result with the same endpoint.
+        # Only the observation attached to the original verdict is exportable.
+        query += """ AND m.endpoint_id IN (
+            SELECT j.endpoint_id FROM job_item j JOIN results r ON r.endpoint_id=j.endpoint_id
+            AND r.observation_id IS j.observation_id
+            WHERE j.job_id=? AND j.state IN ('done','partial')
+            AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1)"""
+        params += (finished_job.id, finished_job.profile_id, finished_job.profile_revision, engine.PUBLIC_ACCESS_ID)
+    countries = frozenset(countries)
+    for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
+        size += 1
+        # Count even a mismatch, but avoid parsing and hashing its address.
+        # Missing metadata still needs the offline GeoIP fallback if available.
+        if countries and (declared or not geo) and _member_country(declared) not in countries:
+            continue
+        eligible, country = _eligible_member(endpoint, address, declared, protocol, countries, geo)
+        if not eligible:
+            continue
+        selected[address] = country
+        if finished_job is None:
+            items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
+        if max_items is not None and len(selected) >= max_items:
+            break
+    return size, items, selected
+
+
+def _search_profile(wb, args):
+    collection = wb.conn.execute(
+        "SELECT created_at FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+        (args.collection,)).fetchone()
+    if collection is None:
+        raise Refusal('unknown_collection')
+    profile, revision, raw = jobrunner.resolve_profile(wb, args.profile, args.profile_revision, active=True)
+    if profile != args.profile or revision != args.profile_revision:
+        raise Refusal('unknown_profile_revision')
+    config, named, _ = jobrunner._scan_config(wb, raw)
+    if not config.get('targets'):
+        raise Refusal('invalid_profile')
+    minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
+    return collection[0], raw, config, named, minimum
+
+
+def _search_limits(args, max_items):
+    limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
+                  max_requests=args.max_requests, max_bytes=args.max_bytes, max_seconds=args.deadline)
+    if max_items is not None:
+        limits['max_items'] = max_items
+    return limits
+
+
+def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
+           api_request=None, idempotency_key=None, max_items=None, prepared=None, find_parent=None,
+           require_robots=False):
+    if max_items is None:
+        max_items = getattr(args, 'max_items', None)
+    store = wb.jobs()
+    with store._write() as conn:
+        if not api_request and store.jobs(state='running', limit=1):
+            raise Refusal('worker_busy')
+        if prepared is None:
+            _, raw, config, _, minimum = _search_profile(wb, args)
+            size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo,
+                                               owned_only=desktop or planned or bool(api_request), max_items=max_items)
+        else:
+            # Recomputed and verified under the caller's BEGIN IMMEDIATE.
+            raw, config, minimum, size, items, selected = prepared
+        # Bound speculative work by the goal and never lift per-host limits.
+        limits = _search_limits(args, max_items)
+        filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
+                       countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
+        if require_robots:
+            from . import mcp_robots
+            digest = mcp_robots.require_search(wb.data, args.collection, args.profile, args.profile_revision, raw)
+            filters.update(require_robots=True, robots_digest=digest, reuse_fresh=False)
+            limits['workers'] = 1
+        if api_request:
+            filters['find_request'] = api_request
+            if find_parent is not None:
+                # The queue digest must still identify a successor if its
+                # execution or plan checkpoint is lost during recovery.
+                filters['find_parent'] = find_parent
+        if desktop:
+            filters['desktop_find'] = True
+            if max_items is not None:
+                filters['desktop_queue'] = True
+        if planned:
+            filters.update(quick_find_plan=1, cli_run='quick-find-v1')
+        scope = jobs.Scope(args.collection, args.profile, args.profile_revision,
+                           profile_digest=jobrunner._sample_profile_digest(raw) if desktop or planned or api_request else '',
+                           filters=filters, budgets=limits)
+        job = store.submit('run', scope, items, idempotency_key=idempotency_key)
+        # Publish only the durable queue checkpoint in the same transaction.
+        # A restarted worker must never rebuild it from unfiltered membership.
+        store.save_checkpoint(job.id, 'collection', dict(
+            queue_ready=True, state='complete', collection_size=size, collection_before=size,
+            sources_total=0, sources_done=0, raw_rows=0, added=0, blocked=0,
+            requests=0, bytes=0, seconds=time.monotonic() - started), emit=False)
+    return job, selected, config, minimum
+
+
+def _accepted(wb, job, selected, config, minimum, now):
+    """Read only eligible, finished members of this job. Never expose raw payloads."""
+    identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
+    window = ("SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ('done','partial')", (job.id,))
+    policy, denylist = _policy(wb, config, minimum)
+    yield from _matches(wb, identity, selected, policy, denylist, minimum, now, window, job.id)
+
+
+def _policy(wb, config, minimum):
+    reputation = config.get('reputation') or {}
+    denylist = engine.load_local_denylist(wb.data) if reputation.get('local_enabled', True) else None
+    engine._require_readable_denylist(denylist)
+    policy = core.Policy(min_success=engine.policy_min_success(minimum), strict=bool(reputation.get('strict')),
+                         deny_match=denylist.match if denylist is not None else None)
+    return policy, denylist
+
+
+# Only an unambiguous top-level JSON false proves a failed check. SQLite
+# finds the first duplicate key, Python keeps the last. Leave duplicates,
+# escaped keys, missing verdicts and malformed payloads to the usual reader.
+_KEEP_POSSIBLY_PASSING = """
+    AND CASE WHEN instr(r.payload, 'false') AND json_valid(r.payload)
+                  AND instr(r.payload, char(92)) = 0
+                  AND instr(substr(r.payload, instr(r.payload, '"check_passed"') + 1), '"check_passed"') = 0
+             THEN json_type(r.payload, '$.check_passed') IS NOT 'false'
+             ELSE 1 END"""
+
+
+def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False):
+    """Use the same result scope for deadline hints and full measurements."""
+    # Only a bounded table whose entire matching key range was verified
+    # in this transaction can be read in storage order.
+    scan = 'NOT INDEXED' if window is None else ''
+    sql = f"""SELECT {fields} FROM results r {scan}
+              WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
+              AND r.access_id=? AND r.access_revision=?"""
+    params = (identity.profile_id, identity.profile_id, identity.profile_revision,
+              engine.PUBLIC_ACCESS.access_id, engine.PUBLIC_ACCESS.access_revision)
+    if window is not None:
+        marks, ids = window
+        sql += f' AND r.endpoint_id IN ({marks})'
+        params += tuple(ids)
+    if valid_after is not None:
+        sql += engine._KEEP_POSSIBLY_FRESH
+        params += (valid_after - 1,)
+    # Polls still need the time state of future observations on rejected rows.
+    if skip_failed:
+        sql += _KEEP_POSSIBLY_PASSING
+    rows = conn.execute(sql, params)
+    rows.row_factory = None
+    return rows
+
+
+def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed):
+    page_size = 400
+    ids = list(members)
+    if len(ids) >= 2 * page_size:
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        # Check keys only, never unrelated payloads. If the entire table
+        # fits within the prefix budget, probe the whole profile range.
+        bounded = conn.in_transaction and not conn.execute(
+            'SELECT 1 FROM results LIMIT 1 OFFSET ?', (len(ids),)).fetchone()
+        rows = conn.execute("""SELECT CASE WHEN typeof(endpoint_id)='text'
+                                           THEN CAST(endpoint_id AS BLOB) END FROM results
+                               WHERE profile_id=? AND profile_revision=?
+                                 AND access_id=? AND access_revision=? LIMIT ?""",
+                            (identity.profile_id, identity.profile_revision, engine.PUBLIC_ACCESS.access_id,
+                             engine.PUBLIC_ACCESS.access_revision, len(ids) if bounded else page_size + 1))
+        rows.row_factory = None
+        measured = [raw.decode('ascii', 'replace') if raw is not None else None for raw, in rows]
+        if len(measured) <= page_size:
+            ids = [endpoint for endpoint in measured if endpoint in members]
+        elif bounded and all(endpoint in members for endpoint in measured):
+            # No extra key can contribute a hint, even beyond --max-items.
+            # Keep one cursor for all pages instead of rebuilding IN lists.
+            if time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            rows = _cached_rows(conn, identity, None, fields, skip_failed=skip_failed)
+            for count, row in enumerate(rows, 1):
+                if count % page_size == 0 and time.monotonic() - started >= timeout:
+                    raise Refusal('deadline')
+                yield row
+            return
+    for start in range(0, len(ids), page_size):
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        page = ids[start:start + page_size]
+        window = (','.join('?' * len(page)), page)
+        yield from _cached_rows(conn, identity, window, fields, skip_failed=skip_failed)
+
+
+def _time_hint(token, raw=None, key=None):
+    if (token and len(token) <= 32 and token[:1].isdigit()
+            and (raw is None or (b'\\' not in raw and raw.count(key) == 1))):
+        value = float(token)
+        return value if value > 0 and math.isfinite(value) else None
+    return None
+
+
+def _deadline_order(conn, identity, members, valid_after, started, timeout, *, poll_at=None):
+    """Rank the approved prefix by lifetime, without trusting the SQL column."""
+    # SQLite's -> preserves the JSON number spelling. Comparing json_extract
+    # REALs could lose close ties to Python float rounding. An ambiguous key,
+    # missing TTL (legacy backfill) or undecodable value has no safe bound:
+    # read it first, through the ordinary admission path.
+    fields = """r.endpoint_id, CAST(r.payload AS BLOB),
+                CASE WHEN json_valid(r.payload)
+                     THEN CAST(r.payload -> '$.valid_until' AS BLOB) END"""
+    if poll_at is not None:
+        fields += """, CASE WHEN json_valid(r.payload)
+                             THEN CAST(r.payload -> '$.checked_at' AS BLOB) END"""
+    else:
+        fields += ', NULL'
+    ranked = []
+    rows = _hint_rows(conn, identity, members, started, timeout, fields, skip_failed=poll_at is None)
+    for endpoint, raw, token, observed in rows:
+        until = _time_hint(token, raw, b'"valid_until"')
+        if poll_at is not None and until is not None:
+            # A possible future observation must reach _matches even if
+            # its deadline cannot win. Only an in-scope one blocks an ETag.
+            checked = _time_hint(observed, raw, b'"checked_at"')
+            if checked is None or checked > poll_at:
+                until = None
+        if until is None or until > valid_after:
+            ranked.append((-(until or math.inf), members[endpoint], endpoint))
+    ranked.sort()
+    return ranked
+
+
+def _latency_hint(token):
+    # A known deadline already rules out escapes and invalid JSON. Preserve
+    # integer precision above 2**53 and parse decimal/exponent forms as loads().
+    if token is None or token == b'null':
+        return math.inf
+    if len(token) > 32:
+        return None
+    if token[:1].isdigit():
+        value = int(token) if token.isdigit() else float(token)
+        if math.isfinite(value):
+            return value
+    return None
+
+
+def _latency_fields(poll_at, *, extra_keys=()):
+    """Extract exact tokens for ordering. A NULL deadline invalidates every hint."""
+    keys = ['valid_until', 'latency_ms']
+    if poll_at is not None:
+        keys.append('checked_at')
+    keys.extend(extra_keys)
+    # Keep full payloads in SQLite until admission. Gate all hints
+    # on the deadline. Escaped and repeated keys require Python decoding
+    # because SQLite takes the first value and Python takes the last.
+    # Start at the key to avoid retries at every quote. If two suffixes
+    # match, require both opening quotes before rejecting the hint.
+    unambiguous = ' AND '.join(f"""(r.payload NOT GLOB '*{key}"*{key}"*'
+                                 OR r.payload NOT GLOB '*"{key}"*"{key}"*')""" for key in keys)
+    fields = f"""r.endpoint_id, CASE WHEN typeof(r.payload)='text' AND json_valid(r.payload)
+                     AND r.payload NOT GLOB '*\\*' AND {unambiguous}
+                     THEN CAST(r.payload -> '$.valid_until' AS BLOB) END"""
+    fields += """, CASE WHEN json_valid(r.payload)
+                         THEN CAST(r.payload -> '$.latency_ms' AS BLOB) END"""
+    if poll_at is not None:
+        fields += """, CASE WHEN json_valid(r.payload)
+                             THEN CAST(r.payload -> '$.checked_at' AS BLOB) END"""
+    else:
+        fields += ', NULL'
+    return fields
+
+
+def _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms):
+    until = _time_hint(token)
+    if poll_at is not None:
+        # A future observation must reach the API validator even above the latency limit.
+        checked = _time_hint(observed)
+        if checked is None or checked > poll_at:
+            until = None
+    if until is not None and until <= valid_after:
+        return None
+    latency = _latency_hint(timing) if until is not None else None
+    if latency is not None and max_latency_ms is not None and latency > max_latency_ms:
+        return None
+    # Uncertain keys precede every real latency, including zero.
+    return (-1 if latency is None else latency, -(until or math.inf))
+
+
+def _latency_order(conn, identity, members, valid_after, started, timeout, *, poll_at, max_latency_ms, fastest):
+    """Bound every possible latency winner, including expiry and address ties."""
+    ranked = []
+    rows = _hint_rows(conn, identity, members, started, timeout, _latency_fields(poll_at),
+                      skip_failed=poll_at is None)
+    for endpoint, token, timing, observed in rows:
+        bound = _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms)
+        if bound is not None:
+            # When only the ceiling is requested, rank by lifetime and
+            # address just as we would without a latency filter.
+            key = bound if fastest else bound[1:]
+            ranked.append((*key, members[endpoint], endpoint))
+    ranked.sort()
+    return ranked
+
+
+def _cached_measurements(conn, identity, members, window, valid_after, *, compact=True):
+    """The current result key has at most one row per selected endpoint."""
+    # The same read transaction already bound each ID to its canonical
+    # address and checked membership, origin and access in _cached_candidates.
+    summary = engine._MEASUREMENT_SUMMARY if compact else 'NULL'
+    fields = f'r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {summary}'
+    long_digits = engine._long_integer_pattern()
+    rows = _cached_rows(conn, identity, window, fields, valid_after=valid_after)
+    for address, raw, endpoint, short in rows:
+        if raw is None or members.get(endpoint) != address:
+            continue
+        try:
+            row, _ = engine._decode_measurement(raw, short, long_digits)
+        except (TypeError, ValueError, RecursionError):
+            continue
+        if isinstance(row, dict) and row.get('proxy') == address:
+            yield address, row, endpoint, None
+
+
+def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *,
+             poll=None, members=None, cutoff=None, include_latency=False, type_evidence=None, min_valid_seconds=0,
+             max_latency_ms=None):
+    if not selected:
+        return
+    compact = type_evidence is None
+    if members is not None:
+        # A unique measurement already too short at the start cannot meet
+        # the stricter deadline at delivery, even if its check is future-dated.
+        rows = _cached_measurements(wb.conn, identity, members, window, now + min_valid_seconds,
+                                    compact=compact)
+    else:
+        rows = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
+                                           frozen=selected, compact=compact, window=window, fresh_at=now)
+    for address, row, endpoint, _ in rows:
+        if row.get('endpoint_id', endpoint) != endpoint:
+            continue
+        if cutoff is not None:
+            # Only earlier address windows set this bound, so they win
+            # ties too. Keep unknown lifetimes and future observations for
+            # the normal TTL and validator decisions below.
+            until = core._number(row.get('valid_until'))
+            if (until is not None and until <= cutoff
+                    and (poll is None or (core._number(row.get('checked_at')) or 0) <= now)):
+                continue
+        # Apply the limit only after legacy recency resolution. A poll
+        # still needs the time state of a slow or untimed observation.
+        latency = row.get('latency_ms') if include_latency else None
+        if latency is not None and (type(latency) not in (float, int) or not 0 <= latency <= sys.float_info.max):
+            latency = None
+        too_slow = max_latency_ms is not None and (latency is None or latency > max_latency_ms)
+        if too_slow and poll is None:
+            continue
+        verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
+        if (poll is not None and verdict.time_state == core.TIME_FUTURE
+                and core._identity_reason(row, identity, engine.PUBLIC_ACCESS, policy) is None):
+            # This observation can become admissible without a database write.
+            poll.stable = False
+        if (too_slow or not verdict.admitted
+                or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict)):
+            continue
+        item = dict(proxy=address, country=selected[address], checked_at=verdict.checked_at,
+                    valid_until=verdict.valid_until, reused=job_id is None or row.get('job_id') != job_id)
+        if latency is not None:
+            item['latency_ms'] = latency
+        if type_evidence is not None:
+            # Keep raw attempts inside this read. Only return the verified names.
+            item['checked_types'] = type_evidence(row)
+        yield item
+
+
+def _rare_country_range(conn, countries, where, bounds, cap):
+    """Use a covering index only when it can bound the whole candidate set.
+
+    A country can cover almost the entire database. For that case a small
+    membership or an early canonical match is cheaper than sorting every hit.
+    Probe the metadata alone, with an explicit work limit, before joining.
+    """
+    if not conn.in_transaction or not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='index' AND name='candidate_country_lookup' "
+            "AND tbl_name='candidate_meta' AND sql=?", (db.COUNTRY_INDEX,)).fetchone():
+        return None
+    marks = ','.join('?' for _ in countries)
+    source = 'candidate_meta c INDEXED BY candidate_country_lookup'
+    # Keep the catch-all bucket. The full query and _eligible_member still
+    # decide whether each country, endpoint and grant actually qualifies.
+    present = db.COUNTRY_ROWS.format(field='c.country')
+    bucket = db.COUNTRY_BUCKET.format(field='c.country')
+    condition = f"{present} AND {bucket} IN ('',{marks}) AND {where}"
+    values = (*countries, *bounds)
+    bound = min(4096, max(256, cap * 4))
+    if conn.execute(f'SELECT 1 FROM {source} WHERE {condition} LIMIT 1 OFFSET ?',
+                    (*values, bound)).fetchone():
+        return None
+    return (f'{source} CROSS JOIN endpoints e ON e.canonical=c.proxy '
+            'CROSS JOIN membership m ON m.endpoint_id=e.id', 'c.proxy', condition, values)
+
+
+def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by_country, defer_country):
+    """Cover the requested key range once, starting with a bounded index walk."""
+    metadata = '' if defer_country else 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
+    table, column = 'endpoints e', 'e.canonical'
+    ordered = f'{table} CROSS JOIN membership m ON m.endpoint_id=e.id {metadata}'
+    if by_country:
+        # Without GeoIP, an address without metadata cannot qualify. Probe
+        # endpoints and membership only for matching metadata rows.
+        table, column = 'candidate_meta c', 'c.proxy'
+        ordered = (f'{table} CROSS JOIN endpoints e ON e.canonical=c.proxy '
+                   'CROSS JOIN membership m ON m.endpoint_id=e.id')
+    lower, start = f'{column} IS NOT NULL', ()
+    upper, end = '', ()
+    if bounds is not None:
+        # A previous read established the exact range, including aliases.
+        lower, start = f'{column} >= (SELECT canonical FROM endpoints WHERE id=?)', (bounds[0],)
+        upper, end = f' AND {column} <= (SELECT canonical FROM endpoints WHERE id=?)', (bounds[1],)
+    elif pattern != '*':
+        # SQLite can prefer a GLOB's implicit upper bound to the nearer
+        # page edge and scan the rest of the scheme. Use the same binary
+        # prefix range explicitly (all protocol prefixes are ASCII).
+        prefix = pattern[:-1]
+        lower, start = f'{column} >= ?', (prefix,)
+        upper, end = f' AND {column} < ?', (prefix[:-1] + chr(ord(prefix[-1]) + 1),)
+    if after is not None:
+        lower, start = f'{column} > ? AND {lower}', (after, *start)
+
+    if by_country:
+        rare = _rare_country_range(conn, by_country, lower + upper, (*start, *end), cap)
+        if rare is not None:
+            yield rare
+            return
+
+    # First try four pages. For a short page interleaved with unrelated
+    # addresses, try a wider index range before paying for a membership
+    # sort on every page (including the Broker's live reread).
+    if not by_address and conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+                                       (collection, 4 * cap)).fetchone():
+        for width in (4 * cap, 2 * engine.CANDIDATE_PAGE):
+            edge = conn.execute(f'SELECT {column} FROM {table} WHERE {lower}{upper} '
+                                f'ORDER BY {column} LIMIT 1 OFFSET ?', (*start, *end, width)).fetchone()
+            if edge is None:
+                by_address = True
+                break
+            yield ordered, column, lower + f' AND {column} <= ?', (*start, edge[0])
+            lower, start = f'{column} > ?', (edge[0],)
+            if width >= 2 * engine.CANDIDATE_PAGE:
+                break
+
+    where, params = lower + upper, start + end
+    if by_address or engine._prefer_protocol_index(conn, collection, [pattern]):
+        yield ordered, column, where, params
+    else:
+        source = f'membership m CROSS JOIN endpoints e ON m.endpoint_id=e.id {metadata}'
+        yield source, column, where, params
+
+
+def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, after=None, added_by=None,
+                       bounds=None, by_address=False):
+    """Stop at the eligible prefix without building a job queue."""
+    # One ordered range includes aliases (socks5 and socks5h). The exact
+    # protocol and canonical identity are still checked by _eligible_member.
+    pattern = '*'
+    if args.protocol != 'all':
+        pattern = commonprefix(_protocol_prefixes(args.protocol)) + '*'
+    filters = f'm.collection_id=? AND {_owned_member_sql(conn)}'
+    params = [args.collection]
+    if after is not None:
+        filters += ' AND m.added_at <= ?'
+        params.append(added_by)
+    if countries:
+        # Only reject canonical country codes here. Preserve Python strip/upper
+        # semantics for legacy metadata and the optional GeoIP fallback.
+        marks = ','.join('?' * len(countries))
+        fallback = ' OR c.country IS NULL' if geo else ''
+        filters += f" AND (c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
+        params.extend(countries)
+    members, selected = {}, {}
+    ranges = _cached_ranges(conn, args.collection, pattern, after, bounds, cap, by_address,
+                            by_country=countries if not geo else (), defer_country=defer_country)
+    country_sql = 'NULL' if defer_country else 'c.country'
+    for source, column, where, values in ranges:
+        query = (f'SELECT m.endpoint_id,e.canonical,{country_sql} FROM {source} '
+                 f'WHERE {filters} AND {where} ORDER BY {column}')
+        rows = conn.execute(query, (*params, *values))
+        rows.row_factory = None
+        for endpoint, address, declared in rows:
+            eligible, country = _eligible_member(endpoint, address, declared, args.protocol, countries, geo)
+            if eligible:
+                selected[address] = country
+                members[endpoint] = address
+                if len(members) == cap:
+                    return members, selected
+    return members, selected
+
+
+def _cached_latency_key(row):
+    return row.get('latency_ms', math.inf), -row['valid_until'], row['proxy']
+
+
+def _ordered_matches(members, ranked, read, want, latency_key):
+    """Yield admitted rows in order, pausing between delivery and replacements."""
+    candidates = list(members) if ranked is None else [row[-1] for row in ranked]
+    best = []
+    start = 0
+    while start < len(candidates):
+        cutoff = None
+        step = 400
+        if ranked is not None:
+            bound = ranked[start][:-1]
+            if latency_key is not None:
+                # Every unread key is at least bound. A rejected row never
+                # enters the heap, and ambiguous keys are all inspected first.
+                while best and best[0][0] <= bound:
+                    yield heapq.heappop(best)[1]
+            elif len(best) == want and bound >= (-best[-1]['valid_until'], best[-1]['proxy']):
+                break
+            step = min(64, max(16, want)) if start == 0 else 64
+        elif latency_key is None and len(best) == want:
+            cutoff = best[-1]['valid_until']
+        rows = read(candidates[start:start + step], cutoff)
+        start += step
+        if latency_key is not None:
+            for row in rows:
+                heapq.heappush(best, (latency_key(row), row))
+        else:
+            best = heapq.nsmallest(want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
+    if latency_key is not None:
+        while best:
+            yield heapq.heappop(best)[1]
+    else:
+        yield from best
+
+
+def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None, include_latency=False,
+           type_evidence=None, max_latency_ms=None, sort=None):
+    """Read one private snapshot. No run, source fetch, measurement or cache write."""
+    started = time.monotonic()
+    if not 1 <= args.want <= min(cap, 1000) or not cap <= 5000 or not 0 <= min_valid_seconds <= 86400:
+        raise Refusal('invalid_limit')
+    if max_latency_ms is not None and (type(max_latency_ms) not in (int, float) or not 0 < max_latency_ms <= 600000):
+        raise Refusal('invalid_limit')
+    if sort not in (None, 'latency'):
+        raise Refusal('invalid_options')
+    fastest = sort == 'latency'
+    include_latency = include_latency or fastest or max_latency_ms is not None
+    wb.conn.execute('BEGIN')
+    try:
+        _, _, config, _, minimum = _search_profile(wb, args)
+        identity = core.Scope(args.collection, args.profile, args.profile_revision, engine.snapshot_network(config))
+        policy, denylist = _policy(wb, config, minimum)
+        geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if countries else None
+        if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, min_valid_seconds):
+            if time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            return None
+        # Without a geographic filter only the returned rows need metadata.
+        defer_country = not countries and cap >= 400
+        members, selected = _cached_candidates(wb.conn, args, countries, geo, cap, defer_country)
+        now = wb.clock()
+        # Older keys can have several jobs per endpoint. Let the shared
+        # reader resolve their recency before comparing any deadlines.
+        unique = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
+        ranked = None
+        if (unique and sqlite3.sqlite_version_info >= (3, 38)
+                and len(members) >= max(32, args.want * 2)):
+            poll_at = now if poll is not None else None
+            if fastest or max_latency_ms is not None:
+                ranked = _latency_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
+                                        poll_at=poll_at, max_latency_ms=max_latency_ms, fastest=fastest)
+            else:
+                ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
+                                         poll_at=poll_at)
+
+        def read(ids, cutoff):
+            nonlocal check_delivery
+            check_delivery = True
+            if time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            window = (','.join('?' for _ in ids), ids)
+            return _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
+                            members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
+                            min_valid_seconds=min_valid_seconds, max_latency_ms=max_latency_ms,
+                            type_evidence=(lambda row: type_evidence(row, config['targets'])) if type_evidence else None)
+
+        # Fill countries only for the answer, including any replacements.
+        # A long read must not return an address already expired at delivery.
+        check_delivery = True
+        ordered = _ordered_matches(members, ranked, read, args.want, _cached_latency_key if fastest else None)
+        items = list(islice(ordered, args.want))
+        while check_delivery:
+            if defer_country:
+                for start in range(0, len(items), 400):
+                    page = {item['proxy']: item for item in items[start:start + 400]}
+                    marks = ','.join('?' * len(page))
+                    sql = f'SELECT proxy,country FROM candidate_meta WHERE proxy IN ({marks})'
+                    for address, country in wb.conn.execute(sql, tuple(page)):
+                        page[address]['country'] = _member_country(country)
+            at = wb.clock()
+            if at < now or time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            previous_count = len(items)
+            items = [row for row in items if row['valid_until'] > at + min_valid_seconds]
+            if len(items) == args.want:
+                break
+            # Only a latency heap can still yield replacements after want.
+            # SQL may have ruled them all out before read() runs again.
+            check_delivery = fastest and ranked is not None and 0 < len(items) < previous_count
+            for row in ordered:
+                check_delivery = True
+                if row['valid_until'] > at + min_valid_seconds:
+                    items.append(row)
+                    if len(items) == args.want:
+                        break
+        missing = args.want - len(items)
+        return dict(cached_only=True, collection_id=args.collection, profile_id=args.profile,
+                    profile_revision=args.profile_revision, requested=args.want, found=len(items),
+                    missing=missing, goal_met=not missing, eligible=len(members), max_items=cap,
+                    min_valid_seconds=min_valid_seconds, reused=len(items), requests=0, bytes=0,
+                    elapsed_s=round(time.monotonic() - started, 3), as_of=at, items=items)
+    finally:
+        wb.conn.rollback()
+
+
+def _hint(reason, eligible, countries):
+    if not eligible and countries:
+        return tr('Проверьте локальные данные о странах и выбранный протокол.',
+                  'Check the local country data and the selected protocol.')
+    if not eligible:
+        return tr('Проверьте состав коллекции и выбранный протокол.',
+                  'Check collection membership and the selected protocol.')
+    if reason in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+        return tr('Дождитесь восстановления целевого сервиса и истечения Retry-After.',
+                  'Wait for the target to recover and respect Retry-After.')
+    if reason == 'LOCAL_NETWORK_UNAVAILABLE':
+        return tr('Восстановите соединение и повторите команду.', 'Reconnect and repeat the command.')
+    if reason == 'DEADLINE_EXCEEDED':
+        return tr('Для продолжения увеличьте --deadline.', 'Increase --deadline to allow more time.')
+    if reason == 'E_LIMIT_BUDGET':
+        return tr('Проверьте остатки запросов, байтов и ограничения профиля.',
+                  'Check the remaining requests, bytes and profile limits.')
+    if reason in ('paused', 'cancelled', 'stopped'):
+        return tr('Проверка прервана. Повторите команду, когда будете готовы.',
+                  'Checking was interrupted. Repeat the command when ready.')
+    return tr('Уменьшите --want или добавьте свои адреса в выбранную коллекцию.',
+              'Reduce --want or add your own addresses to the selected collection.')
+
+
+def _find(args, data, countries):
+    started = time.monotonic()
+    geo = geoip.CountryDB.load_optional(geoip.default_path(data)) if countries else None
+    with maintenance.exclusive_lock(data / 'workbench.lock'), engine.Workbench(data) as wb:
+        job, selected, config, minimum = _queue(wb, args, countries, geo, started)
+        try:
+            # Run this job only. run_pending could claim an unrelated queued task.
+            outcome = jobrunner.JobRunner(data)._execute(wb, job)
+        except BaseException:
+            if wb.jobs().job(job.id).state in ('running', 'queued'):
+                wb.jobs().pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
+            raise
+        if outcome['state'] == 'failed':
+            raise Refusal('check_failed')
+        state = (wb.jobs().checkpoint(job.id, 'execution') or {}).get('state') or {}
+        now = time.time()
+        items = heapq.nsmallest(args.want, _accepted(wb, job, selected, config, minimum, now),
+                                key=lambda item: (not item['reused'], item['proxy']))
+        met = len(items) == args.want
+        reason = state.get('stop_reason') or outcome['state']
+        if not met and reason in ('complete', 'want_reached', 'succeeded'):
+            reason = 'want_short_endpoint'
+        balance = state.get('budget_remaining') or {}
+        return dict(job_id=job.id, state=outcome['state'], requested=args.want, found=len(items),
+                    missing=args.want - len(items), goal_met=met, stop_reason=reason,
+                    countries=countries, protocol=args.protocol, eligible=len(selected),
+                    checked=state.get('checked', 0), reused=sum(item['reused'] for item in items),
+                    requests=state.get('requests', 0), bytes=state.get('bytes', 0),
+                    elapsed_s=round(time.monotonic() - started, 3), as_of=now,
+                    limits=dict(requests=args.max_requests, bytes=args.max_bytes, seconds=args.deadline,
+                                workers=job.scope.budgets['workers'], rate=args.rate,
+                                **({'max_items': args.max_items} if args.max_items is not None else {})),
+                    budget_remaining={k: balance[k] for k in ('requests', 'bytes', 'seconds') if k in balance},
+                    next_attempt_at=state.get('next_attempt_at'), items=items,
+                    hint=None if met else _hint(reason, selected, countries))
+
+
+def main(argv=None):
+    try:
+        argv = list(sys.argv[1:] if argv is None else argv)
+        resume = any(word == '--resume' or word.startswith('--resume=') for word in argv)
+        args = _parser(resume=resume).parse_args(argv)
+        if resume and args.advance is not None:
+            if (len(args.advance) != 1 or not re.fullmatch('job-[0-9a-f]{16}', args.advance[0])
+                    or sum(word.split('=', 1)[0] == '--resume' for word in argv) != 1):
+                raise Refusal('invalid_advance')
+            args.advance = args.advance[0]
+        data = _local(args.data).resolve()
+        if not (data / db.DB_FILENAME).is_file():
+            raise Refusal('existing_database_required')
+        countries = ()
+        if not resume:
+            if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
+                    or '@' in args.profile or not 1 <= args.profile_revision <= 2**31 - 1):
+                raise Refusal('invalid_scope')
+            if args.max_items is not None and not args.want <= args.max_items <= jobs.DEFAULT_MAX_QUEUE_ITEMS:
+                raise Refusal('invalid_limit')
+            if (not 1 <= args.workers <= 64 or not math.isfinite(args.rate) or not 0 < args.rate <= 100
+                    or not 1 <= args.want <= jobs.DEFAULT_MAX_QUEUE_ITEMS or not 1 <= args.max_requests < 2**63
+                    or not 1 <= args.max_bytes < 2**63 or not math.isfinite(args.deadline) or args.deadline <= 0):
+                raise Refusal('invalid_limit')
+            countries = geoip.parse_countries(','.join(args.country))
+            if args.country and not countries:
+                raise Refusal('invalid_country')
+            if (args.cached_only and (args.plan or args.plan_only)
+                    or not args.cached_only and (args.min_valid_seconds is not None
+                                                 or args.max_latency_ms is not None or args.sort)):
+                raise Refusal('invalid_options')
+            if args.plan_only and not args.plan:
+                raise Refusal('plan_file_required')
+        output = _local(args.output) if args.output is not None else None
+        if output is not None:
+            if output.resolve().is_relative_to(data):
+                raise Refusal('output_inside_data')
+            if output.exists():
+                raise Refusal('output_exists')
+            if not output.parent.is_dir():
+                raise Refusal('output_directory_missing')
+        if not resume and args.cached_only:
+            with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
+                result = cached(engine.Workbench(data, conn=conn), args, countries, cap=args.max_items or 5000,
+                                min_valid_seconds=args.min_valid_seconds or 0, timeout=args.deadline,
+                                max_latency_ms=args.max_latency_ms, sort=args.sort)
+            if not result['goal_met'] and (args.sort or args.max_latency_ms is not None):
+                result['hint'] = tr('Недостаточно свежих совпадений. Проверьте фильтры и --max-items.',
+                                    'Not enough fresh matches. Check the filters and --max-items.')
+            else:
+                result['hint'] = None if result['goal_met'] else tr(
+                    'Свежих результатов недостаточно. Для новой проверки уберите --cached-only и --min-valid-seconds.',
+                    'Not enough fresh results. To run checks, omit --cached-only and --min-valid-seconds.')
+        elif resume or args.plan is not None:
+            from . import quick_find_plan
+            result = quick_find_plan.run(args, data, countries, output)
+        else:
+            result = _find(args, data, countries)
+        if result.get('planned_only'):
+            text = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n'
+            if output is not None:
+                write_new_file(output, text)
+            else:
+                sys.stdout.write(text)
+            return 0
+        text = (json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n' if args.json
+                else ''.join(item['proxy'] + '\n' for item in result['items']))
+        if output is not None:
+            write_new_file(output, text)
+        else:
+            sys.stdout.write(text)
+        if not args.json or output is not None:
+            print(tr('Найдено {found} из {requested}. Повторно использовано {reused}. '
+                     'Запросов {requests}, байтов {bytes}, время {elapsed_s} с.',
+                     'Found {found} of {requested}. Reused {reused}. '
+                     'Requests {requests}, bytes {bytes}, time {elapsed_s} s.').format(**result), file=sys.stderr)
+            if result['hint']:
+                print(result['hint'], file=sys.stderr)
+            if 'can_resume' in result:
+                print(tr('Осталось в очереди {pending}. Остаток запросов {requests}, байтов {bytes}, времени {seconds:.2f} с.',
+                         'Pending {pending}. Remaining requests {requests}, bytes {bytes}, time {seconds:.2f} s.')
+                      .format(pending=result['pending'], **result['budget_remaining']), file=sys.stderr)
+                if result.get('next_attempt_at'):
+                    print(tr('Повтор не раньше (Unix)', 'Retry no earlier than (Unix)'),
+                          result['next_attempt_at'], file=sys.stderr)
+            if result.get('can_resume'):
+                print(tr('Для продолжения используйте --resume с тем же файлом плана.',
+                         'Continue with --resume and the same plan file.'), file=sys.stderr)
+        return 0 if result['goal_met'] else 1
+    except KeyboardInterrupt:
+        return 130
+    except Refusal as exc:
+        code = str(exc)
+    except FileExistsError:
+        code = 'output_exists'
+    except jobs.Validation:
+        code = 'invalid_profile_or_queue'
+    except RuntimeError:
+        code = 'workbench_busy'
+    except Exception:
+        # Profile configuration, transport exceptions and paths may be private.
+        code = 'quick_find_failed'
+    print(json.dumps({'error': code}), file=sys.stderr)
+    return 2

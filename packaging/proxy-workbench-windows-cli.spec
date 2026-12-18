@@ -5,6 +5,7 @@
 # Same entry point as the wheel's console script, so `proxy-workbench-cli.exe
 # scan ...` and `pipx run proxy-workbench scan ...` behave the same way.
 from pathlib import Path
+import os
 
 root = Path(SPECPATH).parent
 package = root / 'proxy_workbench'
@@ -26,7 +27,10 @@ exe = EXE(
     analysis.scripts,
     analysis.binaries,
     analysis.datas,
+    # Redirected host reports and startup errors must preserve Unicode paths.
+    [('X utf8', None, 'OPTION')],
     name='proxy-workbench-cli',
     console=True,
+    version=os.environ.get('PWB_WINDOWS_VERSION_FILE'),
     upx=False,
 )

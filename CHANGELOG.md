@@ -4,6 +4,355 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.2.0b7] Preview
+
+Install the preview in a separate Python 3.11+ environment with a new data directory. This preview includes a wheel and a portable source ZIP. Native VPN clients are separate source projects.
+
+- Filter large saved result sets more quickly when many measurements share the same latency. Resume interrupted Proxy-Cheap and Proxy-Seller responses when the provider supports validated ranges.
+- Import personal sing-box outbound lists, compare approved HAR exchanges in Desktop and combine checked MTProto and SOCKS5 entries in a private Telegram page.
+- Reissue device bundles with each client's selection intact. Switch servers in the Android VPN source client while retaining the existing TUN.
+- Review signed regional mirror recommendations. Build private wheels with independent public keys for Desktop updates and asset catalogs.
+
+### Integrated changes since 3.2.0b2
+
+- Check an authorized HTTP proxy through a private HTTPS proxy for a single service, with an optional authenticated local port and no direct fallback.
+- Speed up latency ranking with late ties, reuse saved ProxyBroker JSON reports as filters, verify all local backups and check a subset of downloaded packages offline.
+- Add individual client selections, mixed Android exports from Desktop, editing the saved Android pool and named IKEv2 connections on Mac.
+- Review a signed country update and follow several recorded Webshare requests in Desktop.
+- Speed up private job ranking, merging distinct matches and restoring a partially filled check queue. Show missing checks by service in Desktop and in the batch report.
+- Export a checked mix of private files and pinned subscriptions to Android and check each imported server before starting the VPN.
+- Select a verified backup strictly before a UTC time, preview regional settings by country and optionally download Desktop and signed assets in parallel.
+- Compare approved reference hashes and read quarantine details in Desktop.
+- Request compact group results in `watch-jobs`, review one approved HTTP exchange offline and report the quarantine deadline for a changed certificate or body.
+- Restore a database from a read-only workspace and validate saved installer bytes before resuming.
+- Add signed invitation guides, compare consecutive port checks and review unsupported URI rows individually.
+- Pause Android VPN traffic on non-cellular networks by request and wait for stable readings after repeated Wi-Fi changes on Linux.
+- Prepare the installer, Mihomo core and signed data in one approved download. Restore the last verified database backup into a new folder when a newer copy is unusable.
+- Return distinct matches with per-job minima in the local API. Show service pauses separately from unfinished checks and review several recorded Webshare replacements together.
+- Check combined private files and subscriptions in Desktop, compare active device versions, export Telegram QR codes and repeat one approved GET through a second group.
+- Start several reviewed USB modem ports together on Linux and require a signed release to cover all selected countries.
+- Import two authorized Scrapoxy lists in one review and assign both login-based and password-free upstreams to authenticated clients on the same local port.
+- Require a minimum number of distinct results per job, cap memory for latency ranking and repeat selected IPv6 measurements in Desktop.
+- Combine personal node files and HTTPS subscriptions, host from a saved SSH profile and check one Android USB connection with a temporary forward.
+- Compare active subscription requirements with `vpn-compat`, export both Telegram link types together and verify downloads using a separate checksum list.
+- Validate saved Mihomo download prefixes and keep mirror-specific validators separate.
+- Wait for distinct matches across jobs, rank the fastest eligible copies and append large resumed queues directly in SQLite.
+- Resume interrupted Decodo reads from an encrypted checkpoint when the provider supports byte ranges. Compare approved JSON recordings and confirm service recovery from Desktop.
+- Reissue several private device bundles together, check USB modem bindings and handle network changes in the Android and Mac VPN clients.
+- Compare follow-up vendor reports across the release files offline.
+- Confirm recovery after a shared service failure with one separately approved direct status check on the latest matching job.
+- Reserve each client port until startup. Let Linux load verified TLS files through procfs on minimal systems and deliver an HTTP refusal for a rejected small JSON request.
+- Diagnose failures for each service and retry selected IPv6 measurements. Read saved wait limits offline, filter by earlier ProxyBroker reports and decode fewer results for small private searches.
+- Check which HTTPS ports received requests and which DNS subscriptions still need a refresh. Verify device files offline and retry interrupted TCP setup for approved SSH profiles.
+- Reuse verified components across signed data releases. Create a new backup of current data if the previous recovery file disappeared during an update.
+- Host one approved HTTPS service over temporary Hysteria 2 and Shadowsocks 2022 inputs on a personal Linux server through SSH. Review the host key and release archive, then open the private subscription or scan the QR locally.
+- Resume a group wait with its original budget and select approved addresses sooner in large queues. Keep the local port reserved through core validation.
+- Check multiple private subscriptions in Desktop, verify several bundles with a running local core and recover DNS receipts and interrupted phone reports.
+- Review trust and saved owner HAR journals in Desktop. Retry provider verification without repeating an update. Recover an interrupted database handoff and verify the full saved release proof before applying new package catalogs.
+- Wait for enough current results in every selected job at once. Concurrent initial group reads can share the same scan. Deadline filtering can skip unnecessary lookups.
+- Check up to four private HTTPS subscriptions with individual pins, export selected IPv6 matches from Desktop, recheck MTProto responses before export and accept redirected lists in the ProxyBroker adapter.
+- Test one approved service from your own Android phone over USB. The Android client requires a foreground session, mobile data and a temporary password. Verify the forwarded port and run a single HTTPS check from the CLI.
+- Apply or restore signed data sets in Desktop, assign measured DNS to multiple local clients and verify large private collections after an update.
+- Compare explicitly approved test JSON journals and prepare a private antivirus vendor report for manual review.
+- On Linux, bind a temporary authenticated port to each selected active USB modem for checking an approved HTTPS service. A lost binding stops that port.
+- Read a single scoped snapshot across private search jobs through the API or CLI. Reuse an unchanged group tag and limit results per job. Speed up dense collections of saved measurements.
+- Choose the service for a direct HTTPS comparison. Preview monthly SSH costs in Desktop and keep an optional diagnostic HAR journal for authorized requests.
+- Restore saved client assignments after importing replacement passwords. Verify the original account and entries when retrying encrypted provider lists.
+- Export selected nodes from several files and track delivery of an approved DNS revision. Update a signed domain filter alongside sources, check profiles and GeoIP. Verify original profile contents and collection membership after installation.
+- Follow several authorized searches in one CLI process with shared budgets and per-job snapshots. Skip unambiguous failures and over-limit timings earlier when selecting saved matches.
+- Check several local node files from Desktop. Compare HTTPS outcomes separately for each service and inspect credential changes before a provider update.
+- Review saved SSH progress offline, check several device bundles together, compare saved HAR series and filter completed IPv6 checks by site or exit.
+- Reuse unchanged credential encodings during encrypted manual checks while preserving each synchronized save.
+- Filter active private search results by remaining validity before applying the result count. Concurrent identical reads can share one scan. Each caller's key and access are checked again.
+- Compare HTTPS failures against a saved control in Desktop and the CLI. Load only the needed personal account histories when resuming manual checks.
+- Merge several local node files with duplicate detection. Monitor profile sends for selected devices in one operation. Resume delivery of a phone check report from its original tab.
+- Restore a Decodo refresh from the encrypted file and review Proxy-Seller credential changes before replacing access.
+- Review monthly VPS estimates before SSH checks, select a signed domain blocklist and recover interrupted package catalog updates.
+- Resume a combined search without reopening pending lists when saved measurements still meet its goal. Skip decoding clearly slow results when a private job has a latency limit.
+- Recheck saved Scrapoxy clients before reopening their port. Resume Webshare downloads after a rejected ETag. Check up to four IPv6 rows concurrently under one rate limit.
+- Import approved Clash YAML lists and match private Telegram SOCKS5 links to saved checks. Require all selected clients to accept an offline bundle and watch delivery of a changed subscription.
+- Review the proxy and the service-reported IP for one approved session. Pause the observed proxy for that service without sending another GET.
+- Check complete sets of signed release files by platform. Reuse a verified GeoIP generation for unchanged Desktop lookups on POSIX.
+- Rank short lists from active private searches with fewer record reads. Concurrent clients can share one ranking. Resume a wait for fresh matches without resetting its deadline.
+- Reopen one reviewed node, resume SSH batches with completed failures intact and export completed IPv6 pairs offline. Import private Telegram links from a file.
+- Allow a separate approved group for a signed read of your own page after a local connection failure before CONNECT. Require disjoint selections and respect service pauses.
+- Wait for a new Linux tunnel recovery and firewall snapshot, restore a signed portable Windows kit to a new directory and block GeoIP reads during an incomplete signed restore.
+- Export a reviewed Trojan/TLS pool for the separate Android client. Recheck every selected node and request explicit approval to transfer credentials for device-wide use. An optional test APK uses an isolated package ID and a disposable signer.
+- Require verified service certificates when reading private ProxyBroker results. Report nested TLS certificate errors separately from connection failures.
+- Check an IPv6 site and a separate echo in Desktop, reconcile an individual Webshare replacement from its saved history and test Mac application routes with system curl or nc.
+- Restore Linux TUN after an address change even when a route omits its preferred source. Ignore temporary IPv6 churn.
+- Check up to eight owned HTTPS names through one personal node. Review each route, require a pass for all services before opening the client port, and export multiple /32 routes with the same checks.
+- Bound saved searches for rare countries with a SQLite index. Separate IPv6 reachability of an approved site from an independent exit measurement and flag repeated interruptions at the same transfer size.
+- Recheck individual accounts on the shared migration port. Recover a single Webshare replacement after a lost reply. Verify the current USB modem path in Linux before trusting a metered port.
+- Publish private snapshots with a same-host Gitea Actions runner, approve a measured DNS revision for a group of local subscriptions and verify the profiles Hiddify actually imports.
+- Count wire bytes in signed HARs. Allow a release download from an approved HTTPS mirror into a separate cache for another computer.
+- Moderate community profile pull requests on Gitea and import approved Git revisions from Desktop. Recheck the commit and the destination before saving an update.
+- Support private Shadowsocks AEAD, Hysteria 2 and TUIC v5 nodes for a reviewed HTTPS service. Import a verified subscription in Clash on Linux without including its secret in the display name. Deliver measured regional DNS to sing-box.
+- Index published results incrementally for detail and observation requests. Retain the earliest match for each identifier and check collection access per request.
+- Detect DHCP source changes with the same gateway and retry failed provider verification reads within the original polling budget.
+- Use owner-approved HTTPS mirrors for signed assets, select measured types from saved ProxyBroker results and compare signed text fixtures in Chrome DevTools.
+- Use one pinned PAC and mutual Kerberos for an authenticated HTTPS CONNECT gateway. Linux CLI supports MIT GSSAPI. Direct exceptions still require exact confirmation.
+- Keep an approved metered port on its mobile connection. Check the active access point before and after a Wi-Fi reading and recover on roaming within the same SSID. Resume Linux TUN after sleep even if both system clocks advanced together and keep the guard active when a route read fails.
+- Apply private ProxyBroker response limits and status codes. Allow bounded TCP retries on a missing route before any application bytes. Keep the port closed to new requests after a quality stop.
+- Read a pinned local IP2Proxy PX10 file for measured exits. Reuse its compact range index only after rechecking the file digest.
+- Support private AppImage storage and shutdown on FAT32 in Linux. Bind Mac client exports to approved child processes. Reject conflicting mirror response lengths and unexpected Homebrew application targets.
+- Run the pinned self-hosted Firecrawl and Crawl4AI HTTP APIs from change-monitor. Retrieve each approved page through a single personal gateway and update history only after successful cleanup.
+- Export authenticated local client ports for Mihomo and sing-box. Preserve ProxyBroker 0.3.2 output on request. Refresh tray actions when the interface becomes available and ignore expired or overridden IP risk signals.
+- Keep operator environment variables out of Proxmox container operations. Stop the Home Assistant panel cleanly during a Supervisor upgrade and preserve its settings.
+- Build a separate universal macOS IKEv2 client using Apple Personal VPN. Inspect its bundle with `host-vpn personal`. Connecting requires Apple provisioning and user confirmation.
+- Let a private search wait for changed matches over HTTP and in watch-jobs. Compare service failures and recovery with timed controls. Choose an IPv6 destination from a reviewed domain lookup.
+- Bind separate personal accounts to clients on a shared protected port, export local HTTP ports as CSV and record a bounded diagnostic HAR for an approved test page.
+- Continue checks of a pinned subscription, verify an exchange through a running Linux core and apply a measured regional DNS revision to a local subscription.
+- Add an optional two-stage SignPath workflow for Windows release builds.
+- Start checks while approved sources are still loading in the full Desktop form. Repeat the same run to recover completed work. Print changing private matches with `watch-jobs --matches` and resume a personal TLS node check with a short-lived receipt.
+- Save a Scrapoxy group in the encrypted file, recover interrupted Decodo refreshes, check multiple SSH profiles and show signed UDP responses or explicit relay refusals in Desktop.
+- Install a signed catalog’s pinned Mihomo core from Desktop, request mutual Windows Kerberos authentication and recover one interrupted invitation download.
+- When VirusTotal review is enabled, verify every release package and its attestation before attaching any of the reviewed files. No publication is triggered by this change.
+- Support conditional private job reads while rechecking access and expiration. Read small selections from large endpoint-keyed queues without sorting the entire queue when the initial range suffices.
+- Connect live signed release notices to download, native verification and the backup dialog. Offer a reversible Mac application exchange and a confirmed restart on supported builds.
+- Check multiple saved SSH services, show IPv4 and IPv6 path failures in Desktop, verify Webshare replacements after a lost reply and filter previous protocol evidence in existing ProxyBroker scripts.
+- Support mutual Kerberos verification, diagnostic headers for approved signed requests, checked Linux server versions, resumable signed core mirrors and a regional sing-box profile refresh.
+- Prepare a time-limited GitHub Actions workflow for approved, checked personal HTTP and SOCKS5 addresses in a dedicated private repository. Delivery requires a separate installation. The local generator never uploads files.
+- Recover a Webshare queue after a lost response and retry interrupted verification reads. Preserve service cooldowns after storage faults and make repeated Proxmox recovery requests identifiable.
+- Pause Linux VPN recovery at a captive portal, recover a lost subscription response once and stop waiting for stalled device activation.
+- Restore a portable AppImage and profile into a separate directory, recover signed asset history and keep local profile edits during gallery synchronization.
+- Stop pending personal DNS and TCP setup on a service pause, preserve completed replies and defer country lookups on broad match requests. Select accounts by exit history and compare the two proxy IP families in saved checks.
+- Offer an HTTPS check on SSH connect. Wait for stable network readings before resuming a trusted Wi-Fi exit. Identify local clients on macOS, diagnose Windows application rules and include previous measurements in an offline VPN review.
+- Keep shared local ProxyBroker arguments and transfer a private group snapshot as a standalone Git bundle.
+- Reduce the cost of short match queries on sparsely published collections. Try the other IP family once when a personal proxy has no route before TCP connects.
+- Keep a reviewed Scrapoxy account on a fixed password-protected port. Let a page monitor retain its port and remaining budget across two approved networks.
+- Download a personal split TUN file in Desktop and export Telegram SOCKS5 links and QR codes from the encrypted file with separate consent for plaintext credentials.
+- Check local Mihomo and sing-box clients on Linux. Recheck Windows service routes after sleep, verify signed Windows setup before an optional restart and move portable settings between signed Windows ZIPs.
+- Resume a signed source, check and GeoIP update using approved mirrors.
+- Add opt-in checks for the current network IP and measured public exits. Temporarily exclude a measured exit in the local gateway and group ports when the provider flags both proxy activity and possible compromise.
+- Reuse the last broad throughput selection across API pages while all filter boundaries and permissions still match. Identify the affected service in a saved multi-target check even without a direct comparison for that service.
+- Check authenticated HTTPS proxy compatibility with local Mihomo and sing-box. Export personal entries with both exit and destination IPv6 evidence. Change or restore corporate PAC settings and configure stable home IP observations in Desktop.
+- Update a Linux AppImage in a new directory, resume a private Git archive, compare verified HAR fields and record a bounded series of changedetection.io snapshots on Linux.
+
+- Admit filtered checks in bounded batches under one transaction and reduce first-page work for broad API queries. Distinguish a saved DNS failure from a connection outage in Desktop and the CLI.
+- Recover a dedicated Linux home gateway on the same verified uplink. Verify the entire activated subscription before enabling copy, download or app handoff. Test both HTTP and SOCKS5 for each selected local client.
+- Import and archive multiple signed profiles in Desktop. Review a saved Webshare queue and approve one replacement at a time. Recover an interrupted regional DNS update on Windows.
+- Export a ZeroOmega backup from the running personal gateway. Save private Git snapshots of approved local ports and set TCP queue options for ProxyBroker.
+- Carry the remaining device budget across approved network changes for Playwright MCP and Browser Use. Add Windows launch support for these two checks. Native Windows behavior remains unverified.
+
+- Add an experimental demand-start Windows TUN service for one administrator-installed personal profile, a CLI digest review and Desktop controls. Windows routing and driver operation remain unverified. The private kit now requires separate consent for persistent WFP rules. Local recovery can be necessary even after a reboot. Enforcement on Windows remains unverified.
+- Keep completed checks when the personal TLS core stops. Reconnect saved SSH accounts after confirmed cleanup. Review route changes, failures and recorded pauses from private session receipts offline.
+- Retry a failed Windows core with a rolling limit. Compare a profile against Windows IP Helper data and prepare an optional PF anchor for an installed Mac helper. The Mac filter requires separate activation and does not clear active PF states.
+- Speed up filtered API pages and saved private matches. Extend ProxyBroker queue reports and attach a trusted legacy script to an existing personal port inside Desktop.
+- Retry an interrupted device activation once in the original tab. Measure a signed DNS revision before applying it to Desktop and Mihomo. Distinguish a DNS failure from connection loss in saved history.
+- Pause missing Scrapoxy accounts, queue Webshare replacements for individual approval and wait for stable home IP observations. Restore a corporate PAC and resume an interrupted Mac backup restore.
+- Install a selection of signed check profiles together, transfer reviewed package catalogs offline and exercise an isolated pipx installation in Chrome.
+- Speed up private API matches after collection changes. Stream approved records to multiple queue consumers and show the latest delivery in a private owner session.
+- Check Browser Use on an approved page and run a temporary dual-stack peer-family endpoint. Verify the installed Mihomo core before pinning an activated device profile.
+- Download signed mirror updates from Desktop, transfer approved regional DNS settings and preserve the previous LXC digest across interrupted rollbacks. Recover the Windows tray icon after exhausted timers.
+
+- Recover a running Linux TUN after an uplink change with separate administrator approval. Show private TLS checks in Results and continue the uncompleted rows of a cancelled batch after review.
+- Compare direct-check intervals in Desktop and review saved DNS answers against owner references. Repeat Scrapoxy checks for all matching records and rank Webshare replacement proposals. Reconcile interrupted IP additions.
+- Open a Windows Kerberos PAC port from Desktop. Test a Playwright MCP export through the installed client and recheck a pinned client release for a fixed subscription. Resume interrupted installer downloads from approved mirrors.
+
+- Check up to eight personal TLS nodes from a private file or a SHA-256-pinned HTTPS subscription. Use a checked VLESS, VMess or Trojan node for one service over HTTP CONNECT or SOCKS5. Export a separate single-IP TUN profile from the CLI.
+- Save SSH profiles in My proxies. Add a gateway to a supported ZeroOmega backup. Transfer reviewed portable settings between Windows and Linux.
+- Pair a direct control with a running check, review saved trust evidence and record an agreed diagnostic JSON response in a private HAR.
+- Add a Windows Kerberos PAC port, administrator commands for the installed macOS helper, local Home Assistant packages and repeatable offline verification of release attestations.
+
+- Speed up cached private searches and broad API pages sorted by speed or quality. Compare saved connection failures and recovery times across jobs. Filter paired HTTPS results by the observed exit and destination IP families.
+- Control sharing separately from the Linux host tunnel. Recheck NetworkManager connectivity after wake and Wi-Fi sign-in.
+- Preview a batch of replacement proposals, select several local ProxyBroker lists and try a Playwright export against one approved page. Resume signed bundle downloads and recover interrupted LXC deployments.
+
+- Diagnose a saved check across all time windows and open the affected path's recovery history. Apply mixed Scrapoxy imports together, compare two owner-approved HAR measurements and prepare paused changedetection.io watches.
+- Add a self-updating Mihomo profile and a local client/server check on macOS. Reset the invitation page when a second QR link opens in the same tab. Recover interrupted system proxy writes and preserve the signed Windows executable before setup.
+- Sync a moderated gallery revision from a local clone and hand off aggregate reports through a separate local Git repository.
+
+- Compare IPv4 and IPv6 in Desktop, allow bounded private searches over MCP and require a finite device grant for agent browser settings. Improve legacy ProxyBroker script support.
+- Offer an authenticated VPN port replacement, independent WebRTC samples during VPN checks and a dedicated Linux home gateway with a separate forwarding service. Check the home service with `vpn-policy linux-status --home`.
+- Add Windows SSH port controls, explicit direct PAC approvals and safer network resume. Refresh router profiles from new measurements and hide consumed invitation links.
+
+- Speed up first searches in large personal collections and filtered API pages. Compare the same HTTPS site over pinned IPv4 and IPv6 addresses. Follow a private IPRoyal export and compare saved Decodo readings.
+- Provide local Crawlee packages with a session-bound proxy configuration and a checked limit for paid routes. Run the Crawl4AI or Firecrawl converter in offline Docker Compose workers.
+- Add an optional Linux startup guard, restrict removal while other services depend on it and resume a previously approved Windows port after fresh network checks. Verify OS signatures before saving a Desktop download and prepare private alert review packets.
+
+- Serve an approved OpenClash, HomeProxy, Passwall2 or Podkop selection to one router over temporary private HTTPS. Recheck measurements and consent before each response. Add Windows support for owner-only TLS files.
+
+- Reuse verified search queues and in-flight history reads, keep recovery state through source report replacement, distinguish local socket pressure and compare failures across independently measured paths.
+- Add read-only Decodo Residential sync, reported traffic and batch password replacement from a reviewed Scrapoxy list. Repeat an approved GET from an earlier HAR or compare up to five pages on one host.
+- Update signed source and check bundles together. Reissue compatible device profiles, rank OpenClash exits using personal checks and confirm explicit direct PAC routes per host. Extend the local ProxyBroker adapter.
+
+- Windows Desktop can apply tray and sign-in choices together, recover the tray after Explorer restarts, recheck Wi-Fi on a roam and resume a signed restore. The x64 desktop checks host compatibility separately from the native VPN core.
+- Export Windows default-route and split TUN profiles, check syntax locally and inspect the adapter and selected routes without sending probes. Windows CLI support covers one authorized TCP service per WireGuard or OpenSSH session and local snapshots of running group ports. Native Windows acceptance is pending.
+
+- Keep a pending UDP echo read alive during group health polling. The listener still stops on group revocation and expiry.
+
+- Restore schema 20 collections from encrypted workspace transfers. Verify the schema before a managed workspace upgrade. Refresh the OpenAPI continuation fields and handle sub-millisecond timestamps in n8n.
+
+- Schema 21 records exit geography, the basis for hosting estimates and pool quota units. Keep the pre-upgrade backup. Preserve both generations of history archives and restrict observation reads by job scope.
+- Reuse one GeoIP lookup across private search queues. Pin a checked HTTPS hostname to an IPv6 destination, recover scheduled Webshare pages, import native Scrapoxy lists and enforce independent MCP rules per origin.
+- Install signed country data, start a PAC-controlled personal port and save Podkop settings in Desktop. Verify DNS exports with sing-box. Add opt-in DNS over TLS for selected guest TUN routes.
+- Validate a pinned Scoop package on the Windows runner. Include pool policy support in the offline gallery and allow up to 1,024 entries in the portable ZIP with existing byte limits.
+
+- Continue a short private search through Desktop or the API while retaining the original allowance. Refuse an inconsistent cost record before probing.
+- Check interrupted downloads by byte range, correlate optional receipt tags and run a private CONNECT port subject to an employer-approved PAC file.
+- Pause the personal gateway on selected home networks. Add Windows RAS controls to Desktop, a single local UDP input for measured devices, opt-in DIRECT names for local subscriptions and invitation delivery status.
+- Export a Podkop outbound. Install and recover a signed GeoIP database. Stage a verified mirror package on Desktop shutdown. Windows desktop builds now use Python 3.13.
+
+- Continue a bounded private search after a shortfall. Balance manual checks across providers and share overlapping progress reads under the same access conditions.
+- Compare a whole saved job, reconcile a replacement and verify interrupted Webshare moves from Desktop. Require protocol evidence in the ProxyBroker adapter.
+- Export a reviewed two-proxy HTTPS route for one service, explain VPN trust decisions and prepare both local DNS clients from a signed regional choice.
+- Pause the personal gateway promptly on sleep, control a saved Windows VPN from the CLI and resume staging a verified mirror download for Desktop.
+
+- Limit a measured UDP profile to one application port. Recheck approved device bundles after upgrades and verify an operator-provided profile in the local helper. Add a Windows-only command for local port ownership.
+- Bind a legacy ProxyBroker script to a live private listener, keep Crawlee checks in a single session and identify repeated incomplete responses from the same listener.
+- Reconcile local provider replacements, check a private OCI manifest from a runner, diagnose Home Assistant setup and keep dated snapshots of approved local ports.
+
+- Resume Webshare downloads at the saved page, reconcile uncertain removals with read-only requests and check just the newly imported Scrapoxy rows.
+- Skip empty and archived collections in job result streams. Compare failures across a saved job and apply ProxyBroker input filters to approved records.
+- Choose one encrypted DNS server for Desktop and Mihomo, import the three trust files in Gateway, review a private SSH port and restore group rules after a local PAC import.
+- Export Passwall2 files from VPN setup, account for partial WebRTC overlaps and bind a macOS curl call to the authorized route.
+- Record and compare an approved private HAR, retain the last successful page fingerprint, enforce local MCP wildcard rules and recover update backups into a separate folder.
+
+- Use one authorized TCP service through a pinned SSH host from a temporary local SOCKS5 port. Allow a single automatic restart of the verified guest tunnel or start a personal gateway with an approved DNS selection in Desktop.
+- Compare saved address families, recall provider submissions after a removal and check the running app against an approved update. Reduce repeated work on the first two scoped result pages.
+- Export Passwall2 links, select ProxyBroker results by measured latency and read one approved Desktop gateway from Crawlee. Process a verified owner page with the isolated Firecrawl converter.
+
+- Route HTTPS clients through one local CONNECT port without PAC. Add one-shot direct checks from the recovery report, UDP renewal, creation of a Webshare home plan and a revision-bound private source for ProxyBroker scripts.
+- Reuse recent filter masks in the results API, export approved DNS settings for sing-box and hold device refresh on Windows when connectivity is limited.
+- Support an optional GNOME AppImage with an offline runtime probe and a separate manual Windows embedded ZIP workflow.
+
+- Let an authorized local script pause the signed GET service with a short-lived receipt after an incomplete or refused response. The optional report cannot trigger another request or change the exit.
+
+- Spend less time on the first private check plan and the second filtered results page. Compare saved results with an explicit direct control and keep diagnostic presets consistent across HAR comparisons.
+- Open a measured UDP port in Desktop, manage an approved Webshare home plan, diagnose the latest subscription request and export reviewed client routes from the group editor.
+- Hold delivery during Wi-Fi login, recover a lost guest TUN with one approval, verify an employer-supplied PAC and migrate a trusted ProxyBroker queue script. Include per-platform validation status in package catalog reviews.
+
+- Reuse an unchanged collection when confirming a search plan. Index repeated filtered result pages by access scope. See later successes and recurring failures in the local results dialog.
+- Resume unfinished scheduled checks from an encrypted file after confirming the plan again. Retain origin-level Retry-After deadlines across API restarts.
+- Schedule private WireGuard profiles in Desktop. Offer a limited, opt-in SOCKS5 UDP port for one owned service and guarded recovery of GNOME proxy settings.
+- Compare recent IPv6 evidence, review Webshare estimates and import one signed check profile from Desktop. Open a verified Mac disk image after a backup and verify Windows publisher identity through packaging.
+
+- Open a dedicated WireGuard port from Desktop, keep one personal gateway port when changing trusted networks and require a compatible core for individual device subscriptions.
+- Resume large budget-limited queues and search saved measurements faster. Keep pending personal checks after repeated service errors. Limit Webshare IP changes to an approved home set and preview an eligible replacement without submitting it.
+- Save HomeProxy measurements with a reviewed link file, refresh local router profiles, export a private list of local ports and resolve regional DNS choices against approved local fingerprints.
+- Install one signed check profile, compare a page with a local Crawl4AI worker and monitor a Rust helper through an inherited owner socket.
+- Check signed GitHub catalogs daily after opt-in. Add separate release report checks, a manual catalog attachment workflow, offline Windows packaging with embedded Python and PR checks of portable and installed Windows builds.
+
+- Schedule personal WireGuard profiles on a single port from the CLI, including standalone Mac and Linux builds. Export reviewed per-client routes to PAC.
+- Resume interrupted Webshare transfers, honor provider maintenance delays, review replacement requests in Desktop and follow up on them locally. Open the corresponding private account from a Scrapoxy import conflict.
+- Read filtered API results faster, trace repeated interruptions in saved history, record one redacted HAR on request and cancel an explicitly authorized MCP job.
+- Choose a Telegram link from a local batch, handle native Windows power and network events, restore the tray after Explorer restarts and confirm a verified Windows installer after an encrypted backup.
+- Recover a guest service after an interrupted Proxmox upgrade, summarize profile gallery contributions and stage package manager catalogs in Actions.
+
+- Use an approved private WireGuard profile on a dedicated local port from the Python CLI on Linux or macOS. Review explicit DIRECT exceptions and bind UDP exports to checked IPv4 addresses.
+- Pause manual checks on correlated loss of connectivity, retain uncertain entries for recovery and review provider replacements offline. Linux Desktop can consume native system sleep and network events.
+- Revalidate unchanged saved matches using an ETag. Optionally retry a failed TCP connection to the same local listener before a signed request.
+- Compare device profiles with an installed core, fetch releases from approved mirrors and verify a Windows installer against the running signed application.
+
+- Reuse an idle SQLite reader for paginated job events and results. Compare provider inventories in batches and show IPv6 target evidence separately from exit addresses.
+- Choose one encrypted DNS server for Mihomo and a personal gateway, approve several trusted networks per port and review up to three owner-operated HTTPS ports from a phone.
+- Run the pinned WhatsApp chat proxy on a private Linux host and generate an offline setup guide after Docker reports the container healthy.
+- Review signed data releases in Desktop, prepare a local history of summary reports, handle approved public registry challenges and stage a verified WinGet tree offline.
+
+- Resume pending checks without reloading completed inputs. Avoid recounting unchanged API progress and skip lower-priority measurements in long private result lists.
+- Start a metered personal port with `proxybroker serve`, schedule a confirmed Webshare IP move and serve approved OCI images to identified clients over mutual TLS.
+- Export selected DoT or DoH endpoints, validate server and client version requirements, refresh local OpenClash subscriptions and detect route loss with Desktop in the background. The Unix helper supervises the worker process group separately.
+- Update signed check settings from approved mirrors and preview signed source and check bundles offline.
+
+- Speed up private search previews, job list pagination and progress polling. Preserve removal approvals across provider outages and compare failures across targets in saved history.
+- Manage temporary Linux WireGuard profiles from Desktop, discard stale approvals on wake, keep paired observations when NetworkManager only updates activation metadata and pause a trusted Ethernet port after a gateway IP change.
+- Deliver optional guide screenshots on invitation activation, expose the remaining MCP budget and isolate trusted Linux CI jobs with optional public destination checks and per-connection limits.
+- Resume interrupted recovery, verify the publisher of a Mac disk image, transfer reviewed OCI image sets, restore group rules after PAC import, export saved traces to HAR and bind gallery signing to reviewed content.
+
+- Fix startup from the source launcher and select GTK on Linux desktops without Ayatana AppIndicator. Verify Firefox route changes and LAN revocation from an isolated second client.
+- Run the corporate certificate example with the build cache disabled so a changed or missing certificate cannot reuse a previous result.
+
+- Fix export after stopping the Compose workspace API, preserve the order of containers when applying Kyverno policies and refuse portable startup when SQLite sidecars cannot be written.
+- Include translations and UI resources in the self-contained Linux AppImage. Check that the required Linux build tools are present before packaging.
+- Clear expired connection evidence and late extension IP replies. Account for protected destination names even when a group receives a numeric request target.
+- Compare a complete local download folder with the published 3.1.0 digest snapshot. The list supplies no build attestation.
+
+- Read fresh matches using `quick-find --cached-only` or `GET /v1/collections/{id}/matches`. Both respect failed verdicts even when earlier transport measurements were successful.
+- Allow a signed-in device to choose an approved subscription country, validate exported profiles with pinned clients and compare both saved reference files during scheduled checks.
+- Add an optional MCP batch monitor, a verified client IP from the owner's HTTPS response, a signed data catalog, offline OpenWrt packaging and reversible CI destination rules.
+- Read Windows Wi-Fi information with explicit consent and manage temporary WireGuard registrations with NetworkManager on Linux.
+- Fix open sockets after failed SOCKS setup, listener shutdown during regional checks, archive recovery after an interrupted trial, and Zsh profile selection with a custom startup directory.
+- Keep error codes across language changes. Show a separate local hint when Apple’s language model is unavailable. Distinguish incomplete handshakes from confirmed TLS and service errors in saved reports.
+
+- Use the existing access index during private search previews and result refreshes. Older databases keep their previous read-only lookup.
+- Close blocked WebSockets without hanging a browser check, keep a personal selection stable when a reference hint appears and preserve a provider's retry deadline.
+- Combine all seven CI tasks in **PR ready** and include a disabled repository rule template for owner review.
+
+- Compare text and JavaScript in one private check with `integrity-pair`. Read saved CONNECT and SOCKS5 results in the interface language. Copy an individual error report without raw server text.
+- Apply decisions from a local DNS comparison to a new Mihomo profile, export app rules and AdGuard Home filters, and update selected exits and refresh intervals for activated HTTPS devices. Keep protected destinations off shared exits.
+- Check an approved corporate PAC route or prepare client settings for a verified root. Activate APT and Docker CLI configuration in a chosen POSIX shell and restore the previous file.
+- Set an active database byte limit when partitioning a stopped copy. Verify restoration before saving it. Pin OCI tags to approved digests and monitor a local directory for signed regional settings.
+- Prepare an independent community gallery, check signed desktop release catalogs with `update-preflight`, and prepare package manager manifests for owner review after a stable release.
+- Fix private result retrieval in Desktop and n8n, keep device usage readable during vault changes, restore interrupted Webshare updates and preserve the original destination port when forwarding HTTP requests.
+
+- Choose a local adapter before enabling password-protected sharing. Compare an authorized exit observation with the current browser and review content comparisons for a private list.
+- Schedule regional redirect reports and select desktop, narrow or touch-enabled mobile layouts. Configure delay, shared bandwidth and interruption effects for a local group.
+- Carry portable application data on Windows and Linux. Create a family kit with an encrypted profile and a printable PDF. Select a personal Tailscale exit from Linux Desktop.
+- Configure persistent Docker services, apply a Kyverno policy to selected namespaces and connect a Proxmox installation to Home Assistant. The OpenWrt SDK recipe includes an optional local service.
+- Find downloads and the first check in the compact English and Russian READMEs. The bilingual manual covers the local API, exports and questions raised in the issue tracker.
+
+- Use Quick start with a private collection, preview an API search before running it, filter personal accounts and receive expiry reminders three days before payment is due. Encrypted check plans commit pending results in batches.
+- Open a reviewed source suggestion in GitHub or enable an existing catalog entry. Run a reversible archive pass without creating a schedule.
+- Manage system tray and login preferences on Windows and Linux. Measure the browser address through an explicitly configured origin. Request a local explanation or save an attempt walkthrough in the interface language.
+- Import signed profile releases and regional presets from the desktop app. Rebind transferred account settings, review quota warnings and set up a shared profile for developer tools.
+- Use current private results in n8n and MCP. Manage macOS VPN services, compare two VPN observations, select local domain filters, review HomeProxy exports and replace a device with its remaining budget.
+
+- Request live matches for an approved private collection, limit a quick-find queue and resume a watched result stream. Persist a manual check plan by explicit choice.
+- Recover a Webshare update interrupted during pagination. Transfer individual budget and refresh settings as inactive templates. Pin a corporate root for one service and batch local reference updates.
+- Manage a saved macOS VPN from the command line, register a disconnected WireGuard profile in NetworkManager memory and select a personal Tailscale exit in Linux. Compare two measurements from an owner-controlled service.
+- Choose device hours in Desktop, allow one phone to pause its personal port and import supported node links into HomeProxy. Read the current Linux network through NetworkManager on request.
+- Bind ProxyBroker to an existing personal port and retrieve approved missing OCI images within a fixed budget.
+
+- Restore a recent private search, resume a CLI plan after interruption, or continue an unfinished manual check. Review service errors separately before queuing a limited retry.
+- Control selected jobs from Desktop or n8n. Fetch progress for up to 50 jobs at once and optionally wait for the next change. Give Home Assistant and MCP access to scoped summaries.
+- Import an owner-supplied Scrapoxy list, set per-account traffic budgets, compare a CSV invoice, estimate tariffs, track renewals and prepare a local claim.
+- Restore a YAML or JSON workspace in a separate directory. Manage weekly archive transfers and undo from Desktop. Install a signed gallery locally or update pipx from removable storage.
+- Manage an existing NetworkManager VPN profile from Linux Desktop or the CLI. Export a private WireGuard keyfile for manual registration.
+- Limit scheduled personal port time, manage device subscriptions, authorize phone self-service over HTTPS and install an approved Android package over USB.
+- Transfer extension settings with an import preview and undo. When only designated sites are selected, other destinations use a direct connection.
+
+- Find matches in a private collection, control a batch of API jobs and follow the selected run's goal and queue forecasts in the desktop app.
+- Apply signed regional settings, manage exact URL references, import profile bundles and record selected sample results in a draft.
+- Set an independent provider refresh interval and estimate usage at reset from saved measurements.
+- Export developer settings, OpenClash profiles and compatible device bundles. Shorten or revoke multiple device grants. Print localized handover instructions and transfer encrypted profiles offline.
+- Manage network trust, observe group destination names with consent and choose exact rules. Distinguish an owner-reported UDP result from a measured reply.
+- Export workspace plans, schedule reversible archive passes and expire browser proxy sessions.
+- Stage a signed pipx update, run a guest service on Proxmox, prepare Kustomize overlays and retrieve pinned OCI layers through a personal listener.
+
+These changes are local and have not been built or tested.
+
+### 3.2.0b6 local build
+
+- Load history on demand for short searches of saved members. Resume a completed streaming check after a failed queue seal without spending its request budget again.
+- Confirm access to the owner's HTTPS listener with a one-time phone link and QR code. Check saved file fingerprints on matching private and CLI targets.
+- Watch a Webshare plan for IP changes without updating permissions. Stage a local OCI cache and prepare offline deployments for Debian LXC.
+- Verify a second client through a guest TUN, block delivery on tunnel loss and supervise a child worker after its owner's exit. Host VPN installation remains unfinished.
+
+### 3.2.0b5 local build
+
+- Operate a real guest TUN from the Gateway tab after preparing an isolated Linux VM on Apple Silicon. The host network stays unchanged.
+- Reuse the filtered order on repeated API requests for a collection and profile revision. Prepare a bounded sample of a local list, queue checks of existing private members, and add aggregate counts to an issue draft.
+- Export a ZeroOmega backup or a Telegram SOCKS5 QR code. Open a validated invitation in a compatible mobile client after a user action.
+- Review a Webshare IP authorization change with explicit confirmation. Add a packaged n8n workflow and an isolated read-only status tool.
+- Measure working and total storage separately across 52 weeks of archive migrations.
+
+### 3.2.0b4 local build
+
+- Add a loopback proxy_pool API for an explicitly selected private collection and scheduled Redis snapshots over a Unix socket. Read saved Fresh JSON through a ProxyBroker-compatible Python queue.
+- Add private result retrieval to the n8n node, a changedetection.io configuration exporter and Crawlee examples for an owned service.
+- Reduce repeated SQLite work on progress and ETA reads. Retry just the failed provider accounts after review.
+- Migrate an archived history partition after verifying a second copy, prepare an offline Android client folder and stage an OpenWrt package.
+- Supervise a dedicated helper child process. Exercise failed and unconfirmed profile changes in the isolated Linux VPN lab. System-wide VPN installation remains unfinished.
+
+### 3.2.0b3 local build
+
+- Check an existing collection with a shorter SQLite queue preparation path. Refresh only the provider accounts selected in the calendar.
+- Apply operator-signed regional check settings after reviewing their exact revision. Export an approved MCP run to an operator-selected private file.
+- Prepare a size-limited OpenClash profile and copy a history partition after verifying recovery on the destination.
+- Verify detached signatures for offline delivery folders. Fix offline delivery of preview versions including 3.2.0b2. The public 3.2.0b2 package predates this fix.
+- Add optional pinned core mirrors and a shared download deadline. Stop the Rust helper session if its owner disconnects. Verify recovery after a client crash in an isolated Linux guest.
+
 ## [3.2.0b2] Preview
 
 - Run checks against an existing collection without loading feeds. The API, opt-in MCP tool and n8n node share the same stored-only mode.

@@ -16,6 +16,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+# The standalone subcommands can run before desktop.resolve_layout().
+# Pin a marked portable profile before any of those routes can access data.
+if __name__ == '__main__' and sys.platform == 'win32' and getattr(sys, 'frozen', False):
+    from proxy_workbench.portable_profile import prepare_windows
+    result = prepare_windows(sys.argv[1:])
+    if result is not None:
+        raise SystemExit(result)
+
 from proxy_workbench.__main__ import main as entry
 
 if __name__ == '__main__':

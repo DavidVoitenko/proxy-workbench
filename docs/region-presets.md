@@ -1,0 +1,539 @@
+# Signed regional check presets
+
+An operator can distribute new check limits as a signed file locally or
+through approved HTTPS mirrors. Only `update --mirror` with `--allow-download`
+and either `--preview` or `--confirm` contacts a mirror. The recipient selects a country
+explicitly. Preset commands never look up your location or start a check.
+A preset cannot supply a target, proxy, resolver address, tunnel, route,
+header or command. An optional [DNS Lab reference](#dns-lab-reference)
+can name a locally approved DoT or DoH selection for a separate lab run.
+A country can also recommend [asset mirrors](#choose-asset-mirrors-by-country).
+Changing the local download order needs separate approval.
+
+## Review and install
+
+Obtain the operator's 32-byte Ed25519 **public** key separately from the
+package. Verify its fingerprint with the operator through a trusted channel.
+The examples use `PUBLIC_KEY` for the resulting 64 hexadecimal characters.
+Do not use a key supplied by the file itself.
+
+```sh
+python -m proxy_workbench.region_presets verify release.json --public-key "$PUBLIC_KEY"
+python -m proxy_workbench.region_presets install release.json --data ./data --public-key "$PUBLIC_KEY" --confirm
+python -m proxy_workbench.region_presets show --data ./data --public-key "$PUBLIC_KEY" --country DE --language en
+```
+
+`verify` checks the whole file, signature and validity period without storing
+it. `install` requires confirmation and a strictly newer revision. Both return
+the schema, revision, issue and expiry times and sorted country codes.
+`show` displays the complete selected check profile and its warning before
+you approve its use. For example, an installed DE preset might reference
+the built-in `standard` request profile.
+
+```json
+{
+  "country": "DE",
+  "revision": 7,
+  "expires_at": 1800086400,
+  "warning": "Review the rate limit before checking your service.",
+  "options": {
+    "timeout": 8,
+    "rate": 25,
+    "workers": 16,
+    "max_bytes": 65536,
+    "request_profile": "standard"
+  }
+}
+```
+
+To select that country for a check, review the warning and explicitly confirm.
+
+```sh
+python -m proxy_workbench.region_presets select --data ./data --public-key "$PUBLIC_KEY" --country DE --language en --confirm
+```
+
+`select` verifies the installed release again and returns the same JSON
+shape as `show`. It never persists an active country. The caller should compare
+the revision with the one reviewed, stop on a change and apply only the five
+values under `options` to a scan. If present, `dns_lab` appears alongside
+`options`. Only [DNS Lab](dns-lab.md#run-a-regional-dns-selection) uses that
+reference, with its own approval. The warning is plain display text. Never evaluate it
+as code or pass it to a shell. The command writes one JSON object to stdout.
+Exit 0 means success. Exit 2 returns a fixed error such as
+`{"error":"revision_not_newer"}`.
+
+In Python, call `region_presets.show(data, country, public_key, language="en")`
+for review and `region_presets.select(data, country, public_key, confirmed=True,
+language="en")` for use. Refusals raise `PresetError` with a fixed `.code`.
+No country, language or profile fallback is applied. The optional `now`
+argument exists for deterministic tests.
+
+## Choose asset mirrors by country
+
+First install the regional release and review the selected country with
+`show`. Look for `asset_mirrors`. Independently provision the asset publisher
+and [local asset plan](asset-catalog.md#install-mihomo-in-desktop) in the same
+data folder. Set `asset-publisher.pub` or use a [pinned build](asset-catalog.md#build-a-wheel-with-a-trusted-asset-publisher).
+The `asset-mirrors.json` file must contain the approved version, catalog
+hash and current mirror list. Keep the
+regional publisher key separate. If the workspace has `region-publisher.pub`,
+the supplied regional key must match it.
+
+```sh
+proxy-workbench region-presets asset-mirrors --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --language en
+```
+
+This offline preview writes nothing. Check the country, warning, revision,
+expiry, regional `publisher_sha256` and `release_sha256`. Compare
+`previous_sha256` with the SHA-256 of the current local plan file. Check
+`asset_publisher_sha256`, `plan.version` and `plan.catalog_sha256` against
+your asset approval. Review every entry in `plan.mirrors` in order.
+The new list replaces **all** current destinations. No bucket is contacted
+or tested for availability. To accept, copy the returned `preview_sha256`
+into `PREVIEW_SHA` and repeat the same command with confirmation.
+
+```sh
+proxy-workbench region-presets asset-mirrors --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --language en --confirm-mirrors "$PREVIEW_SHA"
+proxy-workbench asset-catalog prepare --data ./data --data-set
+```
+
+`applied` means Workbench atomically replaced the local asset plan, preserving
+its version and catalog hash. `unchanged` leaves an identical order in place.
+For `plan_changed` or `changed_file`, repeat the preview and verify the
+current values. For `directory_sync_failed`, verify the plan after restart.
+A missing recommendation (`asset_mirrors_unavailable`), invalid signature,
+expired preset, missing owner plan or rollback conflict prevents the change.
+
+The second command reads the saved order offline. Review and approve any
+[actual downloads](asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run)
+separately. The order also applies to asset preparation with `--core`. It
+persists until changed explicitly, including after the preset expires.
+Installing a regional update, selecting a scan preset or running a watcher
+never changes it. Desktop installer mirrors and the mirrors used to obtain
+the regional release stay separate.
+
+## Transfer a signed DNS reference to another computer
+
+On the sender, check the installed revision with `show`. To transfer
+revision 8 with a DE [DNS Lab reference](#dns-lab-reference), choose
+a **new** file outside the managed folders.
+
+```sh
+proxy-workbench region-presets export-dns --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --revision 8 --output release.json
+```
+
+Check for `exported`. The file contains the exact signed schema 1 release,
+including **all** countries, warnings and scan options. Removing entries
+would invalidate the signature. Workbench adds no local server, CA, digest
+of a local selection, credential or signing key. Copy only `release.json`
+to local storage on the recipient. Convey `release_sha256` separately over
+a trusted channel. Verify the publisher’s public key independently on both
+computers. Compare `publisher_sha256` with the fingerprint of the raw key.
+
+On the receiver, set `RELEASE_SHA` to the trusted file digest. Use the
+existing Desktop data folder for a refresh. Review before installing.
+
+```sh
+proxy-workbench region-presets import-dns release.json --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --sha256 "$RELEASE_SHA"
+```
+
+- `preview` writes nothing. Check the revision against the operator’s
+  announcement, the validity dates, `warning`, `options` and the change
+  from `previous_dns_lab` to `dns_lab`. Review the lists of country codes
+  `added`, `removed` and `changed`. Installation updates the whole catalog.
+- `release_digest_mismatch` includes changes to formatting alone.
+  `invalid_signature` means verification with the trusted key failed.
+  Stop and check the source. Never take a replacement key from the file.
+  A missing reference, expired or future release, rollback or different
+  file at the installed revision also stops import.
+- To approve, set `PREVIEW_SHA` to `preview_sha256` from this review.
+  This binds approval to the destination path, installed revision and
+  digest, publisher, requested country and incoming release.
+
+```sh
+proxy-workbench region-presets import-dns release.json --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --sha256 "$RELEASE_SHA" --confirm-import "$PREVIEW_SHA"
+```
+
+After an interruption repeat the command. `installed` means the release was
+published. `unchanged` means the exact file is already current. For
+`plan_changed`, review the new state first. If `storage_warning` is
+`directory_sync_failed`, verify the installation again after restart.
+Installation leaves existing client files intact. To use the signed
+reference, [apply it with local approvals](dns-lab.md#apply-a-transferred-release)
+on the receiver. These commands do not update a subscription.
+
+## Automatic local updates
+
+Put the operator’s signed files in an existing local directory, for example
+`./updates`. Use a separate data directory for Workbench. Keep both paths on
+local storage. The updater rejects URLs, UNC paths, `..` components and
+symlinked directories. It cannot identify a network share mounted as a local
+disk. Supply a trusted key independently as described above.
+
+To import the highest valid revision that includes Germany, run once with
+the following command. Omit `--country DE` to accept any country list.
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data --public-key "$PUBLIC_KEY" --country DE --confirm
+```
+
+To update without a new Workbench release, keep this command running in
+the foreground. It checks immediately and waits 60 seconds after each pass.
+Use an integer from 1 to 86400 seconds. Press Ctrl+C to stop after the
+current pass. On POSIX, SIGTERM also stops the watcher.
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data --public-key "$PUBLIC_KEY" --country DE --confirm --watch 60
+```
+
+`--confirm` authorizes installation for the duration of this command.
+Each installation replaces the entire available country list. The country
+filter requires the new release to include every named country.
+No checks start and no form fields change. Review the new release with
+`show` or Desktop before applying it. Checks pinned to an earlier revision
+require a new review. With `--source`, the watcher downloads nothing and
+installs no service.
+
+- Place up to 128 files ending in `.json` directly in the source directory.
+  To avoid partial reads, finish writing a `.tmp` file before renaming it.
+  The updater checks each signature, schema, country list and validity
+  period. Names and modification times never determine the winner.
+- Each pass writes one JSON line. On success, `status` is `installed` or
+  `unchanged`. The latter means that the same signed settings were already
+  installed. The summary includes `revision` and the number of `rejected`
+  candidates, including files that lack any requested country.
+- An empty or entirely unsuitable directory reports `no_matching_release`.
+  Different signed settings at the highest eligible revision or a conflict
+  with the installed revision report `revision_conflict`. Older revisions
+  report `revision_not_newer`. These errors, excess files and failed writes
+  before publication leave the installed file intact. The watcher retries
+  on the next pass. An invalid source directory, unsafe store or bad
+  invocation stops the command. A single failed pass without `--watch`
+  exits with code 2.
+- A `directory_sync_failed` warning means the new revision is already
+  visible but the filesystem could not confirm durability. Check the disk
+  and verify the installed revision again after a restart.
+
+## Update several countries together
+
+Repeat `--country` once for each country you need. Include your current
+Desktop country to keep it available. For example, to keep Germany and
+update the Netherlands in the same operation, run
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data \
+  --public-key "$PUBLIC_KEY" --country DE --country NL --confirm
+```
+
+One confirmation installs the highest valid signed revision containing
+both codes. The same filter works with `--watch` and approved mirrors.
+Codes are case insensitive. Repeating a code has no extra effect.
+The updater never combines countries from different files. If every
+candidate lacks at least one requested country, `no_matching_release`
+leaves the previous catalog in place.
+
+Check `revision` and `countries` in the result. The list covers the full
+signed release. Countries you omitted can disappear if the operator
+removed them. The CLI leaves the Desktop selection and form unchanged.
+Review each new preset with `show` or Desktop before applying it.
+
+## Preview a regional update
+
+To see what would change before approving an installation, run
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data \
+  --public-key "$PUBLIC_KEY" --country DE --country NL --preview
+```
+
+The command selects the highest valid signed release containing every
+country in `required_countries`. It checks the installed revision, including
+expired releases, without creating a data folder or writing any files.
+For an approved mirror, replace `--source ./updates` with
+`--mirror gcs:your-first-bucket --allow-download` on both commands.
+Each invocation downloads the file separately.
+
+In the `preview` result, compare `previous_revision` with `revision` and
+check `expires_at`. Review `added`, `removed` and `changed` across the **whole
+catalog**, including countries outside your filter. Under `changes`, each
+affected country has `before` and `after` check options. A missing country
+has `null` on that side. The flags `warning_changed` and `dns_lab_changed`
+indicate changes without printing warning text or local profile names.
+A change to the recommended download order adds `asset_mirrors_changed: true`.
+A new revision can have identical country settings.
+
+To approve the exact file, copy the reviewed `release_sha256` into
+`RELEASE_SHA` and repeat the same country filters.
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data \
+  --public-key "$PUBLIC_KEY" --country DE --country NL --confirm --sha256 "$RELEASE_SHA"
+```
+
+The updater repeats selection and all signature, validity and revision
+checks. A different winning file, even a formatting change, causes
+`release_digest_mismatch`. Review again before approving. The digest
+covers the incoming file only. If the installed catalog changed in the
+meantime, repeat the preview to see the new comparison. Use `--preview`
+and `--confirm --sha256` for separate single runs. For unattended updates,
+continue using `--confirm --watch SECONDS`.
+
+## Automatic remote updates
+
+Obtain the operator’s public key and approved bucket names independently.
+Use the same local data directory and key as for local updates. To fetch
+the signed country catalog once and install it only if it includes Germany,
+replace the example bucket names and run the following command.
+
+```sh
+proxy-workbench region-presets update --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket \
+  --allow-download --data ./data --public-key "$PUBLIC_KEY" --country DE --confirm
+```
+
+Add `--watch 3600` to check immediately and then hourly in the foreground.
+Use Ctrl+C to stop. For the lifetime of the command, `--allow-download`
+permits HTTPS requests and `--confirm` permits installation.
+Use either `--mirror` or `--source`. A successful pass prints the same JSON
+as a local update with `rejected` set to zero. Review the installed revision
+with `show` before applying any settings. The updater never selects a country
+for you, starts a check or changes your network.
+
+- Supply up to three distinct mirrors in priority order. The
+  [asset catalog transport](asset-catalog.md#mirror-behavior) accepts only
+  `gcs:BUCKET` and `s3:BUCKET` and connects to `storage.googleapis.com` or
+  `s3.amazonaws.com`. Providers see your IP and the fixed object path.
+  Requests contain no credentials, country choice, public key or data path.
+- If a mirror is unavailable, the next approved mirror can serve the file.
+  A pass shares a 120-second download budget. DNS resolution can delay return.
+  Redirects, partial or encoded content, files larger than 256 KiB and failed
+  signature or schema checks stop the command without trying a backup.
+- The watcher retries unavailable downloads, timeouts, missing countries,
+  expired or future releases and revision conflicts or rollbacks at the next
+  interval. Every pass verifies the operator signature and checks the signed
+  revision against the same local history as `--source`. A mirror can withhold
+  a newer release. On first use, check the installed revision against the
+  operator’s announcement before applying it.
+
+**For operators**, sign the complete country list with
+[`region-presets sign`](#operator-format). Publish the resulting file unchanged
+at `proxy-workbench/assets/v1/region-presets.json` in each approved public
+bucket. The file is itself the signed catalog of countries. The `v1` path
+identifies the preset schema. Replace the object with a higher signed revision
+at the same path for each update. Use a dedicated bucket, serve the file
+directly without compression or redirects and keep the signing key offline.
+Workbench provides no hosted buckets and uploads nothing.
+
+## Apply a preset to the scan form
+
+### Import a signed regional update in Desktop
+
+Use a local JSON file and obtain the operator's Ed25519 public key separately.
+Keep the signing key offline. No CLI, mirror connection or system update is
+needed. Desktop never starts a check during import.
+
+1. Open **Signed regional presets** under the scan parameters. Enter the
+   two-letter country code you want to keep. If the new release omits it,
+   installation stops. Review a different country explicitly to switch.
+2. Enter the verified public key, or leave the key field empty if
+   `region-publisher.pub` is already in the Desktop data folder.
+   This optional file contains the 64 hexadecimal characters of the regional
+   public key, with an optional final newline. Use a regular local file.
+   When present, it must be valid and any manually entered key must match.
+   Desktop checks it again at confirmation. The regional key is independent
+   of the application update key.
+3. Select the local signed JSON file (up to 256 KiB) and choose **Review
+   signed file**. Only the contents go to the local app. Verify the publisher
+   fingerprint (SHA-256 of the raw 32-byte key) and the file SHA-256 against
+   the operator's announcement. To review the installed release instead,
+   leave the file selection empty and choose **Preview preset**.
+4. Check the installed and incoming revisions, expiry, and the added,
+   removed and changed countries. Open **Compare settings by country**
+   for differences from the installed catalog. Changes to warnings and
+   DNS Lab references are flagged. DNS approval remains separate.
+   Read the selected country's warning and compare the proposed timeout,
+   request rate, worker count, response byte limit and request profile with
+   the current form. The warning appears in Russian for the Russian
+   interface and in English for other interface languages.
+5. Choose **Install package** and confirm the exact revision and digest only
+   if you approve replacing the entire catalog. Cancel to keep the previous
+   release. Desktop rechecks the file, signature, dates, selected country
+   and installed catalog. A changed file or intervening installation needs
+   a new review. The revision must be strictly newer, even after expiry.
+   The selected country stays in the panel and the country suggestions now
+   reflect the installed package. No country preference is written to disk.
+6. Choose **Apply to form** and confirm the country and revision. The app
+   reopens the signed release and checks its digest and reviewed values.
+   If the release or any of the five fields changed, preview again.
+
+The change affects only the current form. The target list, country filter,
+connection timeout and system network settings stay unchanged. Save the
+form or start a check separately. **Undo changes** restores the last five
+values while those fields still match the applied preset. Editing another
+field keeps that edit. Undo does not remove an installed release or change
+settings already saved on disk.
+
+## Run with a reviewed revision
+
+The main CLI accepts the reviewed country, public key and revision for
+`test`, `scan` and `run`. For example, to check your own existing collection
+with revision 7, run the following command after reviewing the selected profile.
+
+```sh
+proxy-workbench scan --data ./data --url "$MY_SERVICE_URL" \
+  --region-preset DE --region-key "$PUBLIC_KEY" --region-revision 7 --confirm-region
+```
+
+The check contacts the requested service. The command refuses to proceed
+if the installed revision changed. Supplying `--timeout`, `--rate`, `--workers`,
+`--max-bytes` or `--request-profile` alongside a preset is an error. The country
+selects a set of check parameters. It does not filter the collection by exit
+country or configure system networking.
+
+## Operator format
+
+The following example shows the unsigned payload. It uses synthetic Unix
+timestamps. Set real issue and expiry times before signing a release.
+
+```json
+{
+  "schema": 1,
+  "revision": 7,
+  "issued_at": 1800000000,
+  "expires_at": 1800086400,
+  "countries": {
+    "DE": {
+      "warning": {
+        "en": "Review the rate limit before checking your service.",
+        "ru": "Перед проверкой своего сервиса сверьте лимит запросов."
+      },
+      "options": {
+        "timeout": 8,
+        "rate": 25,
+        "workers": 16,
+        "max_bytes": 65536,
+        "request_profile": "standard"
+      }
+    }
+  }
+}
+```
+
+To sign the file on the operator's offline computer, supply a 32-byte Ed25519
+seed encoded as 64 hex characters on standard input. Use a dedicated signing
+key outside the workspace. The public key must match. The output path must
+be new. This command rejects unknown settings before signing.
+
+```sh
+proxy-workbench region-presets sign settings.json --output release.json \
+  --public-key "$PUBLIC_KEY" --key-stdin < "$PRIVATE_SIGNING_KEY_FILE"
+```
+
+If using a separate signing tool, sign `region_presets.signing_bytes(payload)`
+with Ed25519. The bytes are the ASCII prefix `proxy-workbench-region-presets-v1`,
+one zero byte and UTF-8 encoded JSON produced by Python's
+`json.dumps(payload, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
+allow_nan=False)`. Add the resulting 64-byte signature as a top-level
+`signature` field using standard padded Base64. Never distribute a private key.
+
+- The complete file must be a regular UTF-8 JSON file of at most 256 KiB.
+  Duplicate keys, extra fields or any invalid country entry reject the entire file.
+- Revisions are positive integers up to 9,007,199,254,740,991. Use positive
+  integer Unix seconds. A release applies at `issued_at` and expires exactly
+  at `expires_at`.
+- Use uppercase ISO 3166-1 alpha-2 codes from the installed `tzdata` table.
+  Supply both English and Russian warnings of 1–400 printable characters,
+  without surrounding whitespace or angle brackets.
+- All five options are required. The four numeric values must be integers.
+
+| Option | Allowed value |
+| --- | --- |
+| `timeout` | 1–60 seconds per request |
+| `rate` | 1–100 request starts per second |
+| `workers` | 1–128 concurrent checks |
+| `max_bytes` | 1,024–1,048,576 bytes per response |
+| `request_profile` | Existing built-in ID, currently `workbench`, `standard` or `minimal` |
+
+### Asset mirror recommendations
+
+Before signing, optionally add `"asset_mirrors": ["gcs:team-de", "s3:team-backup"]`
+beside `warning` and `options` in a country entry. Use one to three distinct
+public buckets in priority order. Each entry starts with `gcs:` or `s3:`.
+Bucket names use 3–63 lowercase ASCII letters, digits or hyphens, beginning
+and ending with a letter or digit. Never put credentials in a bucket name.
+URLs, IP addresses, paths, access parameters, publisher keys and asset
+version or hash fields are rejected. An invalid entry in any country rejects
+the complete release. The field is optional in schema 1. Omit it for older
+clients that reject unknown country fields.
+
+### DNS Lab reference
+
+Before signing, you can add the optional field
+`"dns_lab": {"profile": "office", "transport": "dot"}` alongside `warning`
+and `options` inside a country entry.
+
+Agree on the profile name with the recipient. Use 1–32 lowercase ASCII
+letters, digits or hyphens, beginning with a letter. The transport must
+be `dot` or `doh`. Extra fields, paths and URLs invalidate the release.
+Keep individual endpoints, files and fingerprints on the recipient’s machine.
+Older Workbench versions that require exactly two country fields will reject
+releases containing this extension. Omit it for those clients.
+
+An update verifies and stores the signed reference without opening any local
+profile. It grants no DNS permissions. After reviewing `region-presets show`,
+the owner can [run the named selection](dns-lab.md#run-a-regional-dns-selection)
+with the exact revision and an independently retained binding. A profile
+missing from the owner's list cannot run. A new release without the reference
+disables this choice for subsequent regional runs. Desktop and scan commands
+continue to use only the five check options.
+
+To [prepare Desktop and Mihomo from the signed choice](dns-lab.md#save-a-regional-choice-for-desktop-and-mihomo),
+the owner must explicitly add `--save-desktop-pair INPUT DATA` and confirm
+Mihomo's existing CA trust. DNS Lab verifies the current release again
+before publishing the measured pair in a new `DATA/dns-lab` folder.
+Installing, updating or expiring a preset never starts a client or changes
+files already exported.
+
+After reviewing a newer signed release, the owner can
+[refresh the existing pair](dns-lab.md#refresh-a-saved-regional-pair)
+with `dns-lab run-region` and `--refresh-desktop-pair PREVIOUS_REVISION DESKTOP_BINDING`
+in place of `--save-desktop-pair`. Keep the old revision and Desktop binding
+independently. The command verifies the old pair, requires fresh local
+approvals and tests the new loopback selection before exchanging both
+profiles together. This requires macOS or Linux with atomic directory exchange.
+The local and mirror watchers have no permission to refresh these files.
+
+For a **local Mihomo subscription**, first use
+[Desktop measurement and publication](dns-lab.md#apply-a-signed-revision-in-desktop)
+with one checked file-vault account. In that unlocked session,
+[bind the measured revision to the link](vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-mihomo)
+through the owner API. Each newer revision needs fresh measurement and
+explicit confirmation per link. The existing URL pauses delivery while
+the installed release or saved pair differs from the approval. Keep the
+same country and publisher and refresh the link in Mihomo after approval.
+
+For a private sing-box selector, [export or refresh the regional profile](dns-lab.md#update-a-regional-sing-box-profile)
+with `dns-lab export-region-sing-box`. It reuses a saved local selection
+offline. Each new signed release requires a new preview and confirmation,
+even if the reference stays the same. Keep the old selection and binding
+to replace only an exact previous export with `--refresh-from`. This is a
+local file update on each device. The watcher only installs the catalog.
+
+## Rollback protection
+
+Installations are serialized in the private `region-presets` subdirectory of
+the chosen data folder. Each verified release is flushed to a temporary file
+and atomically renamed to a filename containing the revision and file digest.
+The highest installed revision sets the floor even after expiry. Earlier files
+are retained. A damaged latest file, a changed signing key or an expired
+release stops selection instead of falling back to an older preset.
+
+All readers must use the same persistent data directory, trusted public key
+and a reliable clock. This local revision check cannot detect deletion or
+restoration of the entire store by someone with write access. Back up the
+directory with the rest of the Workbench data. Changing operator keys
+requires a separately reviewed migration.

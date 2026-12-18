@@ -1,0 +1,119 @@
+# Native Linux, trusted host only. The Workbench personal listener runs on the host.
+services:
+  monitor:
+    image: dgtlmoon/changedetection.io:0.71.3
+    pull_policy: never
+    network_mode: host
+    user: "${MONITOR_UID:?set the export owner UID}:${MONITOR_GID:?set the export owner GID}"
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m
+    environment:
+      HOME: /tmp
+      MONITOR_WATCH_SHA256: "${MONITOR_WATCH_SHA256:-}"
+      ENABLE_NO_PROXY_OPTION: "false"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      all_proxy: ""
+      DISABLE_VERSION_CHECK: "true"
+      LLM_FEATURES_DISABLED: "true"
+      HIDE_REFERER: "true"
+      FETCH_WORKERS: "1"
+      MINIMUM_SECONDS_RECHECK_TIME: "300"
+      LISTEN_HOST: "127.0.0.1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import http.client, sys
+          conn = http.client.HTTPConnection("127.0.0.1", int(sys.argv[1]), timeout=3)
+          conn.request("GET", "/")
+          if conn.getresponse().status not in (200, 302):
+              raise SystemExit(1)
+        - "${MONITOR_UI_PORT:-5050}"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+    volumes:
+      - type: bind
+        source: ${MONITOR_DATA:?set an absolute private datastore directory}
+        target: /datastore
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MONITOR_PROXIES:?set the absolute path of the exported proxies.json}
+        target: /datastore/proxies.json
+        read_only: true
+        bind:
+          create_host_path: false
+    # Create an empty datastore without the upstream demonstration watches.
+    # Always start paused so the operator can recheck the temporary port.
+    command:
+      - python
+      - -c
+      - |
+        import hashlib, json, os, sys
+        from pathlib import Path
+        from urllib.parse import urlsplit
+        import changedetectionio
+        from changedetectionio.store import ChangeDetectionStore
+
+        root = Path('/datastore')
+        fresh = not (root / 'changedetection.json').exists()
+        seed = root / 'workbench-pages.json'
+        digest = os.environ.get('MONITOR_WATCH_SHA256')
+        if digest or seed.exists():
+            raw = seed.read_bytes()
+            proxies = (root / 'proxies.json').read_bytes()
+            if hashlib.sha256(proxies + raw).hexdigest() != digest:
+                raise SystemExit('Workbench setup changed')
+            pages = json.loads(raw)
+            key = 'workbench-personal'
+            endpoint = urlsplit(json.loads(proxies)[key]['url'])
+            if endpoint.scheme != 'http' or endpoint.hostname != '127.0.0.1' or not endpoint.port:
+                raise SystemExit('Personal listener required')
+
+            # Restrict outbound Python socket connections even if a watch loses its proxy.
+            def require_listener(event, args):
+                if event == 'socket.connect' and args[1] != ('127.0.0.1', endpoint.port):
+                    raise PermissionError('Personal listener required')
+            sys.addaudithook(require_listener)
+
+        def load():
+            return ChangeDetectionStore(datastore_path='/datastore', include_default_watches=False,
+                                        version_tag=changedetectionio.__version__)
+        if fresh or digest:
+            store = load()
+            if not (root / 'changedetection.json').is_file():
+                raise SystemExit('Empty datastore initialization failed')
+        if digest:
+            if fresh:
+                for url in pages:
+                    if not store.add_watch(url=url, extras=dict(proxy=key, fetch_backend='html_requests', paused=True)):
+                        raise SystemExit('Watch initialization failed')
+                store = load()
+            watches = store.data['watching']
+            if (store.proxy_list != json.loads(proxies)
+                    or sorted(w['url'] for w in watches.values()) != sorted(pages)
+                    or any(w.get('proxy') != key or store.get_preferred_proxy_for_watch(uid) != key
+                           or w.get('fetch_backend') != 'html_requests' or (fresh and w.get('paused') is not True)
+                           for uid, w in watches.items())):
+                raise SystemExit('Workbench watch settings changed')
+        changedetectionio.main()
+      - -d
+      - /datastore
+      - -h
+      - "127.0.0.1"
+      - -p
+      - "${MONITOR_UI_PORT:-5050}"
+      - -P
+      - "true"

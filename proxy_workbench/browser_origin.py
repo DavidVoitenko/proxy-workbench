@@ -7,6 +7,7 @@ before touching the selected group. No TLS termination or generic routing.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 from concurrent.futures import Future
 from contextlib import contextmanager, suppress
 import threading
@@ -23,7 +24,19 @@ async def _copy(reader, writer):
         await writer.drain()
 
 
-async def _exchange(reader, writer, authority, group_port):
+def public_ipv4(value):
+    """Canonical public unicast pin. Never resolve a supplied name at an exit."""
+    if type(value) is not str:
+        raise ValueError('invalid pin')
+    ip = ipaddress.IPv4Address(value)
+    if (str(ip) != value or value == '168.63.129.16' or not ip.is_global or ip.is_multicast or ip.is_reserved
+            or ip in ipaddress.IPv4Network('192.0.0.0/24')
+            or ip in ipaddress.IPv4Network('192.88.99.0/24')):
+        raise ValueError('invalid pin')
+    return value
+
+
+async def _exchange(reader, writer, authority, group_port, destination):
     head = await reader.readuntil(b'\r\n\r\n')
     line = head.split(b'\r\n', 1)[0]
     if line not in (b'CONNECT ' + authority + b' HTTP/1.1', b'CONNECT ' + authority + b' HTTP/1.0'):
@@ -35,7 +48,7 @@ async def _exchange(reader, writer, authority, group_port):
     try:
         # Never pass client headers, credentials, or a pipelined second
         # request to the group. Only the fixed authority crosses this hop.
-        remote.write(b'CONNECT ' + authority + b' HTTP/1.1\r\nHost: ' + authority + b'\r\n\r\n')
+        remote.write(b'CONNECT ' + destination + b' HTTP/1.1\r\nHost: ' + destination + b'\r\n\r\n')
         await remote.drain()
         reply = await upstream.readuntil(b'\r\n\r\n')
         fields = reply.split(b'\r\n', 1)[0].split(b' ', 2)
@@ -56,13 +69,16 @@ async def _exchange(reader, writer, authority, group_port):
 
 
 @contextmanager
-def confirmed_origin(group_port, host, port, deadline):
+def confirmed_origin(group_port, host, port, deadline, *, pin=None):
     """Expose the current page's validated authority for one context lifetime."""
     from .browser_check import normalize_domain
     if (normalize_domain(host) != host or type(group_port) is not int or not 1 <= group_port <= 65535
             or type(port) is not int or not 1 <= port <= 65535):
         raise ValueError('invalid origin')
     authority = f'{host}:{port}'.encode('ascii')
+    # Keep the original authority for inbound CONNECT and end-to-end TLS/SNI.
+    # Only the group sees the fixed, operator-approved numeric destination.
+    destination = authority if pin is None else f'{public_ipv4(pin)}:{port}'.encode('ascii')
     ready = Future()
 
     async def serve():
@@ -72,7 +88,7 @@ def confirmed_origin(group_port, host, port, deadline):
 
         async def handle(reader, writer):
             try:
-                await asyncio.wait_for(_exchange(reader, writer, authority, group_port),
+                await asyncio.wait_for(_exchange(reader, writer, authority, group_port, destination),
                                        max(0, deadline - time.monotonic()))
             except (OSError, EOFError, asyncio.TimeoutError, asyncio.LimitOverrunError):
                 pass
@@ -94,6 +110,13 @@ def confirmed_origin(group_port, host, port, deadline):
                 await asyncio.wait_for(stop.wait(), max(0, deadline - time.monotonic()))
         finally:
             stop.set()
+            if isinstance(loop, asyncio.SelectorEventLoop):
+                # Selector loops attach accepted sockets to the server on
+                # the next tick. Stop accepting first, then let outstanding
+                # transports attach before close() invalidates the server.
+                for sock in server.sockets:
+                    loop.remove_reader(sock.fileno())
+                await asyncio.sleep(0)
             server.close()
             for task in list(clients):
                 task.cancel()

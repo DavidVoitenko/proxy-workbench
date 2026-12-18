@@ -12,7 +12,8 @@ python -m proxy_workbench vpn-conflicts --local --json
 python -m proxy_workbench vpn-conflicts --local --lang ru
 ```
 
-Only `--local` reads current routes. It cannot be combined with a file,
+Only `--local` reads current routes and, on Windows, checks active Remote
+Access VPN connections. It cannot be combined with a file,
 `--format`, `--data-dir` or `--guidance`. It reads neither the system proxy
 nor saved Workbench settings. The command needs no supplied addresses,
 paths or command options.
@@ -21,7 +22,7 @@ paths or command options.
 | --- | --- |
 | Linux | `/proc/net/route` and, when present, `/proc/net/ipv6_route` in the current network namespace. The report uses the neutral `records` format. |
 | macOS | `/usr/sbin/netstat -rn` with numeric addresses. |
-| Windows | `route.exe print` from the directory returned by `GetSystemDirectoryW`. Name resolution is not enabled. |
+| Windows | `route.exe print` from the directory returned by `GetSystemDirectoryW`, with name resolution off. Built-in Remote Access (RAS) and IP Helper APIs read active VPN and interface information. |
 
 The two system commands use fixed arguments, no shell and a five-second
 timeout. The report excludes raw output, error messages, addresses and
@@ -31,9 +32,53 @@ with exit code 3. Use a saved export for a second opinion.
 
 The local report always has `complete: false`. There is no installation
 plan or system proxy snapshot, and the Linux files can omit policy routes.
-A conflict signal still takes precedence. A tunnel-like route cannot
-identify a running VPN application or establish that a tunnel is safe to
-enable.
+A conflict signal still takes precedence. Route shape alone cannot
+identify a running VPN application or establish that a tunnel is safe to enable.
+
+### Windows active VPN and route evidence
+
+Run `vpn-conflicts --local` or explicitly confirm the local route check
+in the Desktop VPN preview. The check is on demand. It does not dial,
+disconnect, change settings, read a saved phonebook or contact a remote
+service. Opening the preview alone and analyzing a saved file do not
+read live connections.
+
+The Windows reader calls `RasEnumConnectionsW` and checks connected VPN
+state with `RasGetConnectStatusW`. It compares private snapshots taken
+before and after the route command. The reader allows 1.5 seconds per
+snapshot and at most 256 RAS connections. An unavailable API, timeout
+or changing snapshot leaves the VPN state unknown. The independent
+route check still runs. Drivers outside RAS can be invisible to this list.
+
+An exact, unique connection entry is matched locally to a PPP or tunnel
+interface through IP Helper. IPv4 route rows identify an interface by
+its local address. Ambiguous address ownership is rejected. IPv6 uses the
+interface index. No guess is based on words in an adapter name. Connection
+names, handles, phonebook locations, interface identifiers and addresses
+stay out of both reports.
+
+| Code | Interpretation and next step |
+| --- | --- |
+| `windows_vpn_active` | Windows confirms one or more active RAS VPNs. Read both family findings before drawing conclusions. |
+| `windows_vpn_none` | No active RAS VPN was reported. Check any separate VPN client in its own window. |
+| `windows_vpn_unknown` | A stable connection snapshot was unavailable. Wait for the connection to settle and repeat the check. |
+| `ipv4_windows_vpn_full` / `ipv6_windows_vpn_full` | An active VPN has a default route, a pair of /1 routes or the global IPv6 prefix. A new full tunnel would claim overlapping destinations. Decide which tunnel should be primary. |
+| `ipv4_windows_vpn_specific` / `ipv6_windows_vpn_specific` | Specific network routes are present. Compare planned subnets with work networks before installing. |
+| `ipv4_windows_vpn_absent` / `ipv6_windows_vpn_absent` | The interface was matched in a readable address family. No qualifying network route was seen on that interface. Host-only and special-purpose routes are excluded. |
+| `ipv4_windows_vpn_unmapped` / `ipv6_windows_vpn_unmapped` | The interface or route family could not be matched reliably. The presence of a route remains unknown. |
+
+Saved route exports and older reports may omit the RAS status. Only
+`windows_vpn_none` indicates that RAS reported no active VPN. If a compact
+report contains an unrecognized code, repeat the local check with the
+current app version and keep the code for support.
+
+Counts refer to connections in each category. A broad route establishes
+overlap with a proposed full tunnel. Actual path choice also depends on
+metrics and more specific routes. On Windows a tunnel-shaped default
+without connection evidence alone triggers review. A visible pair of /1
+routes remains a separate structural conflict signal. Consult your
+administrator before touching a managed VPN. Never remove individual
+routes to silence the report.
 
 ## Check a saved file
 
@@ -158,7 +203,21 @@ corresponding fixed text. Errors use the existing `invalid_input` shape.
 ## Кратко по-русски
 
 `python -m proxy_workbench vpn-conflicts --local --lang ru` однократно
-читает текущую таблицу маршрутов по явному запросу. В Linux используются
+читает текущую таблицу маршрутов по явному запросу. В Windows эта же
+команда и подтверждённая локальная проверка в Desktop сопоставляют
+подключённые VPN службы RAS с маршрутами IPv4 и IPv6. Общий маршрут
+активного VPN пересекается с будущим полным туннелем. Для отдельных
+маршрутов сравните подсети. Если интерфейс удалось сопоставить, отчёт
+может показать отсутствие сетевого маршрута. При недоступной таблице
+семейства или неоднозначной привязке результат останется неизвестным.
+Сторонние клиенты могут не использовать RAS. Проверьте их состояние
+в собственных окнах. Изменения рабочего VPN согласуйте с администратором.
+В сохранённой таблице маршрутов или старом отчёте статус RAS может
+отсутствовать. Только `windows_vpn_none` означает, что RAS не обнаружила
+активных VPN. Если код в кратком отчёте не распознан, сохраните его
+для поддержки и повторите локальную проверку в текущей версии приложения.
+
+В Linux используются
 файлы `/proc/net`, в macOS и Windows — штатные команды чтения таблицы.
 Результат `--json` содержит только коды и обезличенные счётчики.
 Системный прокси, план установки и правила выбора таблиц Linux не входят

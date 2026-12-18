@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop
 from release_manifest import read_manifest
+import windows_signing
 
 
 def verify_artifact(directory, entry, *, platform=None, runner=None, finder=None):
@@ -129,18 +130,34 @@ def _verify_bundle(bundle, entries, directory, platform, runner, finder):
 
 
 def verify_manifest(manifest, directory, *, platform=None, runner=None, finder=None,
-                    require_notarized=False):
+                    require_notarized=False, require_windows_publisher=None):
     if (not isinstance(manifest, dict) or manifest.get('schema') != 1
             or manifest.get('product') != 'proxy-workbench' or not manifest.get('version')
             or not isinstance(manifest.get('artifacts'), list) or not manifest['artifacts']):
         return dict(ok=False, results=[], problem='Invalid or empty release manifest')
     entries = manifest['artifacts']
+    windows = (require_windows_publisher is not None
+               or ('signing' in manifest and 'installer' in manifest)
+               or any(isinstance(item, dict) and isinstance(item.get('signature'), dict)
+                      and item['signature'].get('kind') == 'authenticode' for item in entries))
+    if windows:
+        if (platform or sys.platform) != 'win32':
+            return dict(ok=False, results=[], problem='Windows is required to verify Authenticode.')
+        if require_notarized or 'bundle' in manifest:
+            return dict(ok=False, results=[], problem='Conflicting platform claims.')
+        runner = runner or windows_signing.sdk_runner
+        finder = finder or windows_signing.find_sdk
     results = [verify_artifact(directory, entry, platform=platform, runner=runner, finder=finder)
                for entry in entries]
     problem = ''
     if all(result['ok'] for result in results):
         if len({entry['name'].casefold() for entry in entries}) != len(entries):
             problem = 'Duplicate artifact names'
+        elif windows:
+            try:
+                windows_signing.verify_signed_set(manifest, directory, require_windows_publisher, platform=platform)
+            except windows_signing.SigningError as exc:
+                problem = str(exc)
         elif 'bundle' in manifest or any(entry.get('kind') == 'macos-zip' for entry in entries):
             problem = _verify_bundle(manifest.get('bundle'), entries, directory, platform, runner, finder)
         if require_notarized and not problem and not (manifest.get('bundle') or {}).get('notarized'):
@@ -152,13 +169,17 @@ def verify_manifest(manifest, directory, *, platform=None, runner=None, finder=N
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('manifest')
-    parser.add_argument('--require-notarized', action='store_true')
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument('--require-notarized', action='store_true')
+    policy.add_argument('--require-windows-publisher', metavar='THUMBPRINT',
+                        help='require timestamped GUI, CLI and setup signed by this Windows certificate')
     parser.add_argument('--dir', default=None, help='where the artifacts live (default: manifest folder)')
     parser.add_argument('--platform', default=None, choices=['darwin', 'win32', 'linux'])
     args = parser.parse_args(argv)
     manifest_path = Path(args.manifest)
     report = verify_manifest(read_manifest(manifest_path), args.dir or manifest_path.parent,
-                             platform=args.platform, require_notarized=args.require_notarized)
+                             platform=args.platform, require_notarized=args.require_notarized,
+                             require_windows_publisher=args.require_windows_publisher)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report['ok'] else 1
 

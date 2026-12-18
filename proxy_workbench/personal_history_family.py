@@ -1,0 +1,338 @@
+"""Compare live or saved family checks for each selected private access."""
+from __future__ import annotations
+
+from collections import Counter
+import time
+
+from . import local_network, personal_check_ipv6, personal_history as history, personal_profiles
+from .personal import PersonalError
+from .proxytool import _parse_source_url, _source_ip_literal
+
+
+_WINDOWS = {'24h': history.DAY, '7d': history.WEEK}
+_MAX_GAP = 3600
+# The separate IPv6 echo has its own slot. Never store it as an IPv4 measurement.
+ECHO_SIDE = 0
+
+
+def _profiles(connections, keys):
+    """Match the exact saved rules, allowing only target addresses to differ."""
+    if any(type(key) is not str for key in keys) or keys[0] == keys[1]:
+        raise PersonalError('invalid_family_pair')
+    saved = {entry['id']: entry['spec'] for entry in personal_profiles.entries(connections)}
+    comparable = []
+    for family, key in zip((4, 6), keys):
+        spec = saved.get(key)
+        if not spec:
+            raise PersonalError('check_profile_changed')
+        _, config, _ = personal_profiles.validate(spec)
+        rule = config['targets'][0]
+        parsed, host, port = _parse_source_url(rule['url'])
+        # A validated domain pin binds this exact profile to a single public address.
+        ip = _source_ip_literal(rule['ipv6_pin']['address'] if 'ipv6_pin' in rule else host)
+        ip = getattr(ip, 'ipv4_mapped', None) or ip
+        if parsed.scheme != 'https' or not ip or ip.version != family:
+            raise PersonalError('invalid_family_pair')
+        # Paired file URLs are bound to their own origin. Compare their
+        # paths and fingerprints without changing either ownership binding.
+        criteria = dict(rule)
+        del criteria['url']
+        criteria.pop('ipv6_pin', None)
+        if 'reference_pair' in criteria:
+            from . import personal_pair
+            criteria['reference_pair'] = personal_pair.identity(rule['url'], criteria['reference_pair'])
+        comparable.append((port, parsed.path or '/', parsed.query, criteria))
+    if comparable[0] != comparable[1]:
+        raise PersonalError('invalid_family_pair')
+
+
+def _attempt(summary, key, family, since, now):
+    site = next((s for s in summary['sites'] if s['profile_id'] == key), None)
+    if not site or not since <= site['checked_at'] <= now:
+        return dict(result='missing', checked_at=None, exit_family=None)
+    at = site['checked_at']
+    trimmed = summary['trimmed_at']
+    if ((trimmed is not None and at <= trimmed)
+            or (site['target_family'] or site.get('attempted_family')) != family):
+        return dict(result='ambiguous', checked_at=at, exit_family=None)
+    return outcome(site['status'], at, site['exit_family'])
+
+
+def outcome(status, at, exit_family=None):
+    if status == 'passed':
+        result = 'passed'
+    elif status in history.PROXY_FAILURES:
+        result = 'proxy_failure'
+    elif status in history.SITE_FAILURES:
+        result = 'site_failure'
+    else:
+        result = 'inconclusive'
+    return dict(result=result, checked_at=at, exit_family=exit_family, status=status)
+
+
+def verdict(v4, v6):
+    left, right = v4['result'], v6['result']
+    if left == right == 'missing':
+        return 'no_checks'
+    if 'missing' in (left, right):
+        return 'only_ipv4_checked' if right == 'missing' else 'only_ipv6_checked'
+    if abs(v4['checked_at'] - v6['checked_at']) > _MAX_GAP:
+        return 'apart'
+    if {left, right} & {'ambiguous', 'inconclusive'}:
+        return 'uncertain'
+    if left == right == 'passed':
+        return 'both_passed'
+    if left == 'passed':
+        return 'ipv6_failed'
+    if right == 'passed':
+        return 'ipv4_failed'
+    return 'both_failed'
+
+
+def _coverage(versions):
+    if not versions:
+        return 'neither'
+    if len(versions) == 2:
+        return 'both'
+    return 'ipv4_only' if 4 in versions else 'ipv6_only'
+
+
+def compare(row, network, started, now):
+    """Match only the same attempt's exit and target. Unknown is never a negative."""
+    cells = {}
+    mismatches = []
+    observed = set()
+    passed = set()
+    sides = row['ipv4'], row['ipv6']
+    fresh = now - _MAX_GAP <= started <= now and all(
+        side['result'] == 'missing' or started <= side['checked_at'] <= now for side in sides)
+    usable = fresh and network == 'same'
+    for version, side in zip((4, 6), sides):
+        success = usable and side['result'] == 'passed'
+        if success:
+            passed.add(version)
+        exit_family = side.get('exit_family') if success else None
+        cells[f'target_ipv{version}'] = {
+            f'exit_ipv{v}': (exit_family == v if exit_family else None) for v in (4, 6)}
+        if exit_family:
+            observed.add(exit_family)
+            if exit_family != version:
+                mismatches.append(version)
+    targets = exits = 'unknown'
+    if usable and all(side['result'] in ('passed', 'site_failure') for side in sides):
+        targets = _coverage(passed)
+        if observed and all(row[f'ipv{v}']['exit_family'] for v in passed):
+            exits = _coverage(observed)
+    row['comparison'] = dict(matrix=cells, targets=targets, exits=exits,
+                             mismatches=mismatches, network=network, fresh=fresh)
+
+
+def site_matches(rows, field, started, now, *, sequential=False):
+    """Same-run observations only. A site's body never supplies exit evidence."""
+    matches = dict(exit_ipv4=[], exit_ipv6=[], target_ipv6=[], both_ipv6=[])
+    incomplete = False
+    for row in rows:
+        echo, site = row['echo'], row['ipv6']
+        peer = echo.setdefault('exit_family', None)
+        if echo['result'] != 'passed' or echo.get('status') != 'passed':
+            peer = None
+        site['target_family'] = 6 if site['result'] == site.get('status') == 'passed' else None
+        row['fresh'] = now - _MAX_GAP <= started <= now and all(
+            side['result'] == 'missing' or started <= side['checked_at'] <= now for side in (site, echo))
+        # Only a recorded echo recheck can follow the saved site response.
+        if sequential and echo['result'] != 'missing' and site['result'] != 'missing':
+            last, first = (echo, site) if row.pop('_echo_after_site', False) else (site, echo)
+            if last['checked_at'] < first['checked_at']:
+                row['fresh'] = False
+        if row['network'] != 'same' or not row['fresh']:
+            incomplete = True
+            continue
+        if peer:
+            matches[f'exit_ipv{peer}'].append(row[field])
+        if site['target_family']:
+            matches['target_ipv6'].append(row[field])
+            if peer == 6:
+                matches['both_ipv6'].append(row[field])
+        if not peer or site['result'] not in ('passed', 'site_failure'):
+            incomplete = True
+    return matches, incomplete
+
+
+def matching_rows(rows, field):
+    """Filter by both families in the same response, preserving selection order."""
+    matches = {key: dict(exit_ipv4=[], exit_ipv6=[]) for key in ('target_ipv4', 'target_ipv6')}
+    for row in rows:
+        for target, exits in row['comparison']['matrix'].items():
+            for family, observed in exits.items():
+                if observed:
+                    matches[target][family].append(row[field])
+    return matches
+
+
+def report(connections, items, body):
+    """Called under the desk lock after _selected pins store and revision."""
+    if (set(body) != {'ids', 'expected_accesses', 'ipv4_profile', 'ipv6_profile', 'window'}
+            or type(body['window']) is not str or body['window'] not in _WINDOWS):
+        raise PersonalError('invalid_selection')
+    keys = body['ipv4_profile'], body['ipv6_profile']
+    _profiles(connections, keys)
+    now = time.time()
+    since = now - _WINDOWS[body['window']]
+    rows = []
+    for position, item in enumerate(items, 1):
+        summary = item.get('history')
+        if not summary or summary['revision'] != item['revision']:
+            raise PersonalError('check_selection_changed')
+        v4, v6 = (_attempt(summary, key, family, since, now) for key, family in zip(keys, (4, 6)))
+        cut = summary['trimmed_at']
+        rows.append(dict(position=position, ipv4=v4, ipv6=v6, verdict=verdict(v4, v6),
+                         truncated=cut is not None and cut >= since))
+    return dict(as_of=now, window=body['window'], max_gap_s=_MAX_GAP,
+                counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)
+
+
+def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None, binding=None, recheck=False):
+    """Keep the two sides together, even across cancellation or a later partial run.
+
+    These are paired diagnostics, not two independent votes on access stability.
+    Never put pins or the URL in the private index.
+    """
+    with conn:
+        conn.execute('BEGIN IMMEDIATE')
+        if not conn.execute("""SELECT 1 FROM personal p JOIN accesses a ON a.id=p.id
+                               WHERE p.id=? AND p.revision=? AND a.access_revision=p.revision
+                               AND p.status!='delete_pending'""", (item['id'], item['revision'])).fetchone():
+            raise PersonalError('check_selection_changed')
+        conn.execute("""CREATE TABLE IF NOT EXISTS private_family_checks(
+            id TEXT NOT NULL REFERENCES personal(id) ON DELETE CASCADE, revision INTEGER NOT NULL,
+            run TEXT NOT NULL, started REAL NOT NULL, code TEXT NOT NULL, version INTEGER NOT NULL,
+            stamp REAL NOT NULL, status TEXT NOT NULL, ms REAL, size INTEGER NOT NULL,
+            PRIMARY KEY(id,run,version))""")
+        stamp = time.time()
+        if recheck:
+            updated = conn.execute('''UPDATE private_family_checks SET stamp=?,status=?,ms=?,size=?
+                WHERE id=? AND revision=? AND run=? AND started=? AND code=? AND version=?''',
+                (stamp, status, ms, size, item['id'], item['revision'], run, started, code, version))
+            if updated.rowcount != 1:
+                raise PersonalError('family_stale')
+        else:
+            conn.execute('INSERT INTO private_family_checks VALUES(?,?,?,?,?,?,?,?,?,?)',
+                         (item['id'], item['revision'], run, started, code, version, stamp, status, ms, size))
+        if binding:
+            binding.save(conn, (item['id'], run), version, stamp)
+        if echo is not None:
+            # Keep the original table readable and writable by older versions.
+            conn.execute("""CREATE TABLE IF NOT EXISTS private_family_echo(
+                id TEXT NOT NULL, run TEXT NOT NULL, version INTEGER NOT NULL,
+                family INTEGER, route BLOB, PRIMARY KEY(id,run,version),
+                FOREIGN KEY(id,run,version) REFERENCES private_family_checks(id,run,version)
+                ON DELETE CASCADE)""")
+            conn.execute('INSERT OR REPLACE INTO private_family_echo VALUES(?,?,?,?,?)', (item['id'], run, version, *echo))
+        conn.execute("""DELETE FROM private_family_checks WHERE id=? AND
+                        (revision!=? OR started<? OR run IN
+                         (SELECT DISTINCT run FROM private_family_checks WHERE id=?
+                          ORDER BY started DESC,run LIMIT -1 OFFSET 8))""",
+                     (item['id'], item['revision'], started - history.WEEK, item['id']))
+
+
+def paired_runs(connections, items, *, evidence=None):
+    """Scope every read to selected revisions. Never fill gaps from another run."""
+    import re
+    from .personal_pair_recheck import Binding
+    now = time.time()
+    bound = set()
+    runs = {}
+    for position, item in enumerate(items, 1):
+        conn = connections[item['storage']]
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_checks'").fetchone():
+            continue
+        has_echo = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_echo'").fetchone()
+        if has_echo and conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_binding'").fetchone():
+            bound.add(position)
+        for run, started, code, version, stamp, status, ms, size in conn.execute(
+                """SELECT run,started,code,version,stamp,status,ms,size FROM private_family_checks
+                   WHERE id=? AND revision=? AND started BETWEEN ? AND ? AND stamp<=?
+                   ORDER BY started DESC LIMIT 16""", (item['id'], item['revision'], now - history.WEEK, now, now)):
+            if (version not in (ECHO_SIDE, 4, 6) or status not in history.STATUSES | {'interrupted'}
+                    or not history._number(started) or not history._number(stamp)
+                    or ms is not None and not history._number(ms) or type(size) is not int or size < 0
+                    or not re.fullmatch('[a-f0-9]{32}', run) or not re.fullmatch('[a-f0-9]{12}', code)):
+                raise PersonalError('invalid_record')
+            entry = runs.setdefault(run, dict(run=run, started=started, code=code, rows={}))
+            if entry['started'] != started or entry['code'] != code:
+                raise PersonalError('invalid_record')
+            row = entry['rows'].setdefault(position, dict(position=position))
+            echo = has_echo and conn.execute(
+                'SELECT family,route FROM private_family_echo WHERE id=? AND run=? AND version=?',
+                (item['id'], run, version)).fetchone()
+            observed = None
+            if echo:
+                observed, tag = echo
+                if (observed is not None and (observed not in (4, 6) or status != 'passed')
+                        or tag is not None and (type(tag) is not bytes or len(tag) not in (0, 32))):
+                    raise PersonalError('invalid_record')
+                entry['target_echo'] = True
+                row.setdefault('_tags', {})[version] = tag
+            if version == ECHO_SIDE:
+                entry['site_echo'] = True
+            side = 'echo' if version == ECHO_SIDE else f'ipv{version}'
+            row[side] = dict(outcome(status, stamp, observed), ms=ms, body_bytes=size)
+    routes = local_network.route_addresses() if any(run.get('target_echo') for run in runs.values()) else None
+    for entry in runs.values():
+        rows = entry['rows']
+        if entry.get('target_echo'):
+            current = personal_check_ipv6.route_tag(entry['run'], routes)
+        separate = entry.get('site_echo')
+        sides = ('echo' if separate else 'ipv4', 'ipv6')
+        for position in range(1, len(items) + 1):
+            row = rows.setdefault(position, dict(position=position))
+            if separate and ('ipv4' in row or not entry.get('target_echo')
+                             or row.get('ipv6', {}).get('exit_family') is not None):
+                raise PersonalError('invalid_record')
+            for side in sides:
+                row.setdefault(side, dict(result='missing', checked_at=None, exit_family=None))
+            if not separate:
+                row['verdict'] = verdict(row['ipv4'], row['ipv6'])
+            if entry.get('target_echo'):
+                by_side = row.pop('_tags', {})
+                tags = by_side.values()
+                measured = sum(row[side]['result'] != 'missing' for side in sides)
+                if b'' in tags:
+                    network = 'changed'
+                elif not tags or len(tags) != measured or any(tag != current for tag in tags):
+                    network = 'unverified'
+                else:
+                    network = 'same'
+                if separate:
+                    row['network'] = network
+                    if position in bound and by_side:
+                        item = items[position - 1]
+                        key = entry['run'], item['id']
+                        saved = connections[item['storage']].execute(
+                            '''SELECT targets,route,address,path,last_side,stamp FROM private_family_binding
+                               WHERE run=? AND id=?''', key).fetchone()
+                        if saved:
+                            *fields, last, stamp = saved
+                            if last not in (ECHO_SIDE, 6) or row['echo' if last == ECHO_SIDE else 'ipv6']['checked_at'] != stamp:
+                                row['network'] = 'unverified'
+                                continue
+                            if last == ECHO_SIDE and row['ipv6']['result'] != 'missing':
+                                row['_echo_after_site'] = True
+                            if (evidence is not None and fields[1] == current and len(tags) == measured
+                                    and all(tag in (None, current) for tag in tags)):
+                                verified = {name for name, v in zip(sides, (ECHO_SIDE, 6)) if by_side.get(v) == current}
+                                evidence[key] = Binding(*fields), verified
+                else:
+                    compare(row, network, entry['started'], now)
+        entry['rows'] = [rows[i] for i in sorted(rows)]
+        if separate:
+            entry['matching_positions'], _ = site_matches(
+                entry['rows'], 'position', entry['started'], now, sequential=True)
+            del entry['target_echo']
+            continue
+        entry['counts'] = dict(Counter(row['verdict'] for row in rows.values()))
+        if entry.get('target_echo'):
+            entry['matching_positions'] = matching_rows(entry['rows'], 'position')
+    return dict(runs=sorted(runs.values(), key=lambda entry: entry['started'], reverse=True))

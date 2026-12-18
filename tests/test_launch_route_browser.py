@@ -5,6 +5,7 @@ import io
 import os
 from pathlib import Path
 import subprocess
+import sys
 import threading
 import unittest
 from unittest.mock import patch
@@ -60,9 +61,12 @@ class BrowserRoute(unittest.TestCase):
             profiles.append(Path(next(s.split('=', 1)[1] for s in command if s.startswith('--user-data-dir='))))
             self.assertEqual(list(profiles[-1].iterdir()), [])
             kwargs.update(stdout=subprocess.PIPE, timeout=20)
-            child = run([*command[:-1], '--headless', '--disable-component-update', '--disable-extensions',
-                         '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-                         '--dump-dom', 'http://launch-route.invalid/check'], **kwargs)
+            flags = ['--headless', '--disable-component-update', '--disable-extensions',
+                     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
+            if sys.platform == 'darwin':
+                # Headless Chrome can wait for Keychain access before the first request.
+                flags.append('--use-mock-keychain')
+            child = run([*command[:-1], *flags, '--dump-dom', 'http://launch-route.invalid/check'], **kwargs)
             self.assertIn(b'loopback-fixture-delivery', child.stdout)
             return child
 

@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.acceptance;
+
+import android.accessibilityservice.AccessibilityService;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
+import android.net.Uri;
+import android.net.VpnService;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inspector.WindowInspector;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import java.io.File;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.Key;
+import java.security.KeyStore;
+import java.util.Arrays;
+import java.util.UUID;
+import java.util.concurrent.FutureTask;
+import java.util.function.BooleanSupplier;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+
+/** Exercises the installed app. No app classes or hooks are linked into the runner. */
+public final class DeviceCheck extends Instrumentation {
+    private static final String APP = "org.proxyworkbench.vpn.test";
+    private static final String KEY = "owned-pool-v1";
+    private static final String DNS = "9.9.9.9";
+    private static final String NODE = "1. server.example  ·  8.8.8.8:443";
+    private static final long TIMEOUT = 12000;
+    private String stage = "initialization";
+    private UiAutomation ui;
+
+    @Override public void onCreate(Bundle args) {
+        super.onCreate(args);
+        start();
+    }
+
+    @Override public void onStart() {
+        Bundle report = new Bundle();
+        int code = Activity.RESULT_CANCELED;
+        try {
+            exercise();
+            stage = "passed";
+            code = Activity.RESULT_OK;
+        } catch (Exception | AssertionError failure) {
+            // Never dump view trees, file contents or exception messages to adb.
+            report.putString("error", failure.getClass().getSimpleName());
+        }
+        report.putString("stage", stage);
+        finish(code, report);
+    }
+
+    private static void check(boolean ok) {
+        if (!ok) throw new AssertionError();
+    }
+
+    private static void await(BooleanSupplier condition) {
+        long deadline = SystemClock.elapsedRealtime() + TIMEOUT;
+        while (!condition.getAsBoolean()) {
+            check(SystemClock.elapsedRealtime() < deadline);
+            SystemClock.sleep(60);
+        }
+    }
+
+    // Use in-process windows for the activity and its dialogs, including FLAG_SECURE views.
+    private static TextView find(View view, String text) {
+        if (!view.isShown()) return null;
+        if (view instanceof TextView && (text == null ? view instanceof EditText
+                : text.contentEquals(((TextView) view).getText()))) return (TextView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView result = find(group.getChildAt(i), text);
+                if (result != null) return result;
+            }
+        }
+        return null;
+    }
+
+    private static TextView find(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            TextView result = find(root, text);
+            if (result != null) return result;
+        }
+        return null;
+    }
+
+    private void onMain(BooleanSupplier condition) {
+        await(() -> {
+            FutureTask<Boolean> task = new FutureTask<>(condition::getAsBoolean);
+            runOnMainSync(task);
+            try { return task.get(); }
+            catch (Exception e) { throw new AssertionError(e); }
+        });
+    }
+
+    private void click(String label) {
+        onMain(() -> {
+            TextView button = find(label);
+            if (button == null || !button.isEnabled()) return false;
+            check(button.performClick());
+            return true;
+        });
+    }
+
+    private void importFile(String text, boolean valid) throws Exception {
+        ContentResolver resolver = getTargetContext().getContentResolver();
+        ContentValues metadata = new ContentValues();
+        metadata.put(MediaStore.MediaColumns.DISPLAY_NAME, "acceptance-" + UUID.randomUUID() + ".txt");
+        metadata.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+        metadata.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri document = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, metadata);
+        check(document != null);
+        try {
+            try (OutputStream out = resolver.openOutputStream(document)) {
+                out.write(text.getBytes(StandardCharsets.US_ASCII));
+            }
+            // Substitute only the system file chooser. The app still opens the content URI.
+            IntentFilter filter = new IntentFilter(Intent.ACTION_OPEN_DOCUMENT, "*/*");
+            filter.addCategory(Intent.CATEGORY_OPENABLE);
+            ActivityMonitor chooser = addMonitor(filter,
+                new ActivityResult(Activity.RESULT_OK, new Intent().setData(document)), true);
+            try {
+                if (valid) {
+                    click("Открыть файл");
+                    onMain(() -> find("Подтверждаю") != null && find(null) != null);
+                } else {
+                    ui.executeAndWaitForEvent(() -> click("Заменить пул"), event ->
+                        event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED &&
+                        event.getText().toString().contains("Файл не принят"), TIMEOUT);
+                }
+                check(chooser.getHits() == 1);
+            } finally {
+                removeMonitor(chooser);
+            }
+        } finally {
+            check(resolver.delete(document, null, null) == 1);
+        }
+    }
+
+    private static KeyStore keys() throws Exception {
+        KeyStore keys = KeyStore.getInstance("AndroidKeyStore");
+        keys.load(null);
+        return keys;
+    }
+
+    private static void verifySaved(File file, Key key, String expected) throws Exception {
+        byte[] sealed = Files.readAllBytes(file.toPath());
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, sealed, 0, 12));
+        check(Arrays.equals(cipher.doFinal(sealed, 12, sealed.length - 12),
+            (DNS + "\n" + expected).getBytes(StandardCharsets.US_ASCII)));
+    }
+
+    private void exercise() throws Exception {
+        Context app = getTargetContext();
+        check(APP.equals(app.getPackageName()));
+        check((app.getApplicationInfo().flags & ApplicationInfo.FLAG_TEST_ONLY) != 0);
+        File file = new File(app.getNoBackupFilesDir(), "pool-v1");
+        check(!file.exists() && !keys().containsAlias(KEY));
+        ui = getUiAutomation();
+        Activity initial = startActivitySync(new Intent().setClassName(APP, "org.proxyworkbench.vpn.MainActivity")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        stage = "import";
+        String secret = UUID.randomUUID().toString();
+        String link = "trojan://" + secret + "@8.8.8.8:443?sni=server.example";
+        String pool = link + "\n" + link.replace(":443", ":8443") + "\n";
+        importFile(pool, true);
+        check(!file.exists() && !keys().containsAlias(KEY));
+        runOnMainSync(() -> find(null).setText(DNS));
+        click("Подтверждаю");
+        onMain(() -> find(NODE) != null && find("2. server.example  ·  8.8.8.8:8443") != null);
+
+        stage = "keystore";
+        Key key = keys().getKey(KEY, null);
+        check(key != null && "AES".equals(key.getAlgorithm()) && key.getEncoded() == null);
+        byte[] sealed = Files.readAllBytes(file.toPath());
+        check(!new String(sealed, StandardCharsets.US_ASCII).contains(secret));
+        verifySaved(file, key, pool);
+        runOnMainSync(initial::recreate);
+        onMain(() -> initial.isDestroyed() && find(NODE) != null);
+
+        stage = "invalid-file";
+        importFile(link + "\n" + link, false);
+        onMain(() -> find("Подтверждаю") == null && find(NODE) != null);
+        check(Arrays.equals(sealed, Files.readAllBytes(file.toPath())));
+
+        stage = "edit-cancel";
+        click("2. server.example  ·  8.8.8.8:8443");
+        click("Исключить сервер");
+        click("Отмена");
+        onMain(() -> find("Сохранить") == null && find(NODE) != null);
+        check(Arrays.equals(sealed, Files.readAllBytes(file.toPath())));
+
+        stage = "edit-first";
+        String backup = "Если проверка DNS не пройдёт, разрешаю пробовать другие серверы этого пула по порядку";
+        click(backup);
+        click("Сделать первым");
+        click("Сохранить");
+        String first = "1. server.example  ·  8.8.8.8:8443";
+        String second = "2. server.example  ·  8.8.8.8:443";
+        onMain(() -> find("Сохранить") == null && find(first) != null && find(second) != null
+            && ((CompoundButton) find(first)).isChecked() && !((CompoundButton) find(backup)).isChecked());
+        verifySaved(file, key, link.replace(":443", ":8443") + "\n" + link + "\n");
+
+        stage = "edit-remove";
+        click("Исключить сервер");
+        click("Сохранить");
+        onMain(() -> find("Сохранить") == null && find(NODE) != null && find(first) == null
+            && find("Исключить сервер") == null && find(backup) == null);
+        verifySaved(file, key, link + "\n");
+
+        stage = "vpn-consent";
+        Intent consent = VpnService.prepare(app);
+        check(consent != null && consent.getComponent() != null);
+        String systemPackage = consent.getComponent().getPackageName();
+        check(!APP.equals(systemPackage));
+        click("Подключить");
+        await(() -> {
+            AccessibilityNodeInfo window = ui.getRootInActiveWindow();
+            return window != null && systemPackage.contentEquals(window.getPackageName());
+        });
+        stage = "vpn-cancel";
+        check(ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK));
+        onMain(() -> find(NODE) != null && find(NODE).hasWindowFocus() && find("Подключить").isEnabled());
+        check(VpnService.prepare(app) != null);
+        for (ActivityManager.RunningServiceInfo service :
+                app.getSystemService(ActivityManager.class).getRunningServices(Integer.MAX_VALUE))
+            check(!APP.equals(service.service.getPackageName()));
+
+        stage = "delete";
+        click("Удалить пул");
+        click("Удалить");
+        onMain(() -> find("Открыть файл") != null && !find("Подключить").isEnabled() && find(NODE) == null);
+        check(!file.exists() && !keys().containsAlias(KEY));
+    }
+}

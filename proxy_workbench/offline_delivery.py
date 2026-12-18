@@ -71,8 +71,12 @@ def _trusted_sha256(value: str) -> str:
     return value.lower()
 
 
+# Offline media can carry a preview. Update candidates still require a stable tag.
+_DELIVERY_VERSION = re.compile(preflight.VERSION.pattern + r'(?:(?:a|b|rc)(?:0|[1-9][0-9]{0,8}))?')
+
+
 def _validate_version(value: str) -> str:
-    if not isinstance(value, str) or not preflight.VERSION.fullmatch(value):
+    if not isinstance(value, str) or not _DELIVERY_VERSION.fullmatch(value):
         raise VpnError('invalid_app_version')
     return value
 

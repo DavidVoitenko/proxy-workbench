@@ -29,6 +29,7 @@ import secrets as random_source
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from collections import deque
 
 from .i18n import tr
@@ -330,16 +331,49 @@ def _decode_or_empty(text):
         return b''
 
 
+_verification = threading.local()
+
+
+@contextmanager
+def request_verification():
+    """Reuse at most one successful derivation within one synchronous request.
+
+    No bearer, database row, permissions or principal is retained. A nested
+    dispatch starts empty too. Outside the scope every check pays full cost.
+    """
+    outer = getattr(_verification, 'proof', None)
+    _verification.proof = ()
+    try:
+        yield
+    finally:
+        if outer is None:
+            del _verification.proof
+        else:
+            _verification.proof = outer
+
+
 def _verify_digest(secret, algo, salt, digest):
     """Constant-time check of one verifier record."""
     name, _, count = (algo or '').partition('$')
     if name != VERIFIER_ALGO or not salt or not digest:
         return False
+    proof = getattr(_verification, 'proof', None)
     try:
-        computed = _hash_secret(secret, salt, count)
+        if proof is not None:
+            fingerprint = hashlib.sha256(secret.encode('utf-8')).digest()
+        if (proof and proof[0] == count and proof[1] == salt
+                and hmac.compare_digest(proof[2], fingerprint)):
+            computed = proof[3]
+        else:
+            computed = _hash_secret(secret, salt, count)
     except (TypeError, ValueError):
         return False
-    return hmac.compare_digest(computed, _decode_or_empty(digest))
+    # Compare with the currently loaded verifier even on a repeat. A
+    # rotation, expiry or scope change is visible during a long poll.
+    valid = hmac.compare_digest(computed, _decode_or_empty(digest))
+    if valid and proof is not None:
+        _verification.proof = (count, salt, fingerprint, computed)
+    return valid
 
 
 class Scope:

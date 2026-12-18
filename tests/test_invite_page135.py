@@ -29,7 +29,7 @@ class InvitePageTests(unittest.TestCase):
                     if tag == 'meta' and 'http-equiv' in attrs}
         csp = policies['Content-Security-Policy']
         self.assertEqual({rule.strip() for rule in csp.split(';')}, {
-            "default-src 'none'", "script-src 'self'", "style-src 'self'", "connect-src 'self'",
+            "default-src 'none'", "img-src data:", "script-src 'self'", "style-src 'self'", "connect-src 'self'",
             "base-uri 'none'", "form-action 'none'"})
         self.assertIn(('meta', {'name': 'referrer', 'content': 'no-referrer'}), self.tags)
         self.assertIn(('meta', {'charset': 'utf-8'}), self.tags)

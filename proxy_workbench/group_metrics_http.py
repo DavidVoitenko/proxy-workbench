@@ -16,7 +16,7 @@ import threading
 import time
 
 from . import db, export_events, exportsvc, group_metrics, group_ports, home_metrics
-from .local_network import LocalHTTPServer
+from .local_network import BoundedLocalHTTPServer
 
 
 HOST = '127.0.0.1'
@@ -220,13 +220,12 @@ class _BoardCache:
             return board
 
 
-class _Server(LocalHTTPServer):
+class _Server(BoundedLocalHTTPServer):
     address_family = socket.AF_INET
     daemon_threads = True
 
     def __init__(self, *args, **kwargs):
         self.interrupted = False
-        self._capacity = threading.BoundedSemaphore(16)
         super().__init__(*args, **kwargs)
 
     def service_actions(self):
@@ -234,26 +233,6 @@ class _Server(LocalHTTPServer):
         # listener. Let the interrupt escape here, outside worker startup.
         if self.interrupted:
             raise KeyboardInterrupt
-
-    def process_request(self, request, client_address):
-        if not self._capacity.acquire(blocking=False):
-            self.shutdown_request(request)
-            return
-        try:
-            super().process_request(request, client_address)
-        except BaseException:
-            self._capacity.release()
-            raise
-
-    def process_request_thread(self, request, client_address):
-        try:
-            super().process_request_thread(request, client_address)
-        finally:
-            self._capacity.release()
-
-    def handle_error(self, request, client_address):
-        # Never print request errors, client addresses, or tracebacks to stderr.
-        pass
 
 
 def _handler(provider, *, label, request_timeout):
@@ -458,7 +437,7 @@ class GroupMetricsServer:
                 return
             self._thread = threading.current_thread()
         if (threading.current_thread() is not threading.main_thread()
-                or signal.getsignal(signal.SIGINT) is not signal.default_int_handler):
+                or signal.getsignal(signal.SIGINT) not in (signal.default_int_handler, signal.SIG_IGN)):
             return self._run(poll_interval)
 
         def request_stop(signum, frame):

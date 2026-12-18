@@ -85,7 +85,7 @@ def _check_preserved_file(rel: str, raw: bytes) -> None:
 def _check_database_scope(conn: sqlite3.Connection) -> str | None:
     # A full DB copy would duplicate authorization, including old verifiers.
     # A second worker must also never inherit queued work from this copy.
-    if (set(db.tables(conn)) != orphan_compact._V20_TABLES
+    if (set(db.tables(conn)) != orphan_compact._WORKBENCH_TABLES or not orphan_compact.supported_schema(conn)
             or conn.execute("SELECT 1 FROM sqlite_master WHERE type IN ('trigger','view') "
                             "OR upper(sql) LIKE 'CREATE VIRTUAL TABLE%' LIMIT 1").fetchone()):
         return 'unsupported_database_schema'
@@ -263,10 +263,12 @@ def _scan_source_tree(
                 raise WorkspaceStoreError('instance_running')
             if name.startswith(_PENDING_TEMP_PREFIXES) or name.endswith('.tmp'):
                 raise WorkspaceStoreError('pending_changes')
+            # Windows DirEntry.stat() may report zero file IDs and link counts.
+            # Ask the filesystem for the actual identity without following links.
             if name.endswith(_WAL_SUFFIXES):
                 # Inspect before refusing to flag symlinks/hardlinks cleanly.
                 try:
-                    sinfo = entry.stat(follow_symlinks=False)
+                    sinfo = Path(entry.path).lstat()
                 except OSError:
                     raise WorkspaceStoreError('pending_wal_changes') from None
                 if stat.S_ISLNK(sinfo.st_mode) or _is_reparse_point(sinfo) or not stat.S_ISREG(sinfo.st_mode):
@@ -276,7 +278,7 @@ def _scan_source_tree(
                 raise WorkspaceStoreError('pending_wal_changes')
 
             try:
-                info = entry.stat(follow_symlinks=False)
+                info = Path(entry.path).lstat()
             except OSError:
                 raise WorkspaceStoreError('source_changed') from None
             if stat.S_ISLNK(info.st_mode) or _is_reparse_point(info):
@@ -695,6 +697,13 @@ def _compute_upgrade_diff(
     settings = source_state['settings']
     db_state = source_state['db']
     groups_state = source_state['groups']
+    existing_templates = {row['id']: row for row in receipt.get('account_plans', ())}
+    desired_templates = {row['id']: row for row in plan_model.normalized_doc.get('account_plans', ())}
+    if existing_templates.keys() - desired_templates.keys():
+        conflicts.append({'code': 'account_removal_refused', 'section': 'account_plans'})
+    if any(row['source'] != desired_templates[alias]['source'] for alias, row in existing_templates.items()
+           if alias in desired_templates):
+        conflicts.append({'code': 'account_adapter_conflict', 'section': 'account_plans'})
 
     # --- 1. Sources diff ---
     cur_sel = settings.get('source_selection', {})
@@ -1789,6 +1798,8 @@ def apply_upgrade(
 
                 receipt = {
                     'schema': store.STATE_SCHEMA,
+                    **({'account_plans': model.normalized_doc['account_plans']}
+                       if 'account_plans' in model.normalized_doc else {}),
                     'normalized_sha256': model.normalized_sha256,
                     'source_sha256': model.source_sha256,
                     'catalog_revision': catalog['revision'],

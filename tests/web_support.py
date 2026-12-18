@@ -48,6 +48,12 @@ def profile_id(config=None):
     return hashlib.sha256(payload.encode('utf-8')).hexdigest()[:20]
 
 
+def datetime_input(value):
+    """Match the browser's normalized datetime-local value at second precision."""
+    # A nonempty :00 suffix for seconds fails Playwright's round trip.
+    return value.strftime('%Y-%m-%dT%H:%M:%S').removesuffix(':00')
+
+
 def measurement(proxy, *, latency=120.0, reliability=1.0, age=60.0, now=None, error=None,
                 checked_at=None, valid_for=900.0, samples=None, country=None, history=None):
     now = time.time() if now is None else now

@@ -17,10 +17,18 @@ name: Windows desktop artifact
 #             unsigned and the manifest says so.  There is no menu bar on
 #             Windows, and none is claimed.
 on:
+  # CI calls this once for PRs, merge groups and pushes to main.
+  workflow_call:
+    inputs:
+      check-delivery:
+        required: true
+        type: boolean
+    outputs:
+      launches:
+        description: Windows delivery launches completed in this CI run
+        value: ${{ jobs.windows-artifact.outputs.launches }}
   push:
-    branches: [main]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -45,14 +53,18 @@ jobs:
     name: Windows x64 artifact
     runs-on: windows-2022
     timeout-minutes: 45
+    outputs:
+      launches: ${{ steps.delivery.outputs.launches }}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
@@ -101,8 +113,29 @@ jobs:
           if ($manifest.subsystems.'proxy-workbench-gui.exe' -ne 'windows-gui') { throw "the GUI build is not windowed" }
           if ($manifest.subsystems.'proxy-workbench-cli.exe' -ne 'windows-console') { throw "the CLI build has no console" }
 
+      # --installer can succeed with a skipped build when Inno Setup is missing.
+      # Require the exact setup file among the entries verify_release.py checks.
+      - name: Require the Windows installer
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+
+          path, = Path("dist").glob("proxy-workbench-*-windows-x64.manifest.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          setup = f"proxy-workbench-{manifest['version']}-windows-x64-setup.exe"
+          if manifest["installer"]["built"] is not True:
+              raise SystemExit(f"Installer skipped: {manifest['installer'].get('note')}")
+          if setup not in {entry["name"] for entry in manifest["artifacts"]}:
+              raise SystemExit(f"Installer missing from manifest: {setup}")
+
       - name: Verify the manifest against the files on disk
         run: python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName
+
+      - name: Launch Desktop from both ZIPs and an isolated Inno installation
+        if: inputs.check-delivery
+        id: delivery
+        run: python packaging/ci_windows.py dist
 
       - name: Upload the artifacts
         uses: actions/upload-artifact@v7
@@ -115,3 +148,73 @@ jobs:
             dist/proxy-workbench-*.zip
             dist/proxy-workbench-*-setup.exe
             dist/proxy-workbench-*.manifest.json
+
+  windows-runtime:
+    name: Windows runtime / ${{ matrix.target }}
+    needs: windows-artifact
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            target: windows-amd64
+          - runner: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Run the same x64 Desktop package on both hosts. Check the physical
+      # machine independently of the Python interpreter and frozen process.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          architecture: x64
+
+      - name: Set up Go for the standalone Windows tunnel service
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          architecture: ${{ matrix.target == 'windows-arm64' && 'arm64' || 'x64' }}
+          cache: false
+
+      - name: Check the native service without installing it
+        working-directory: native/windows-tun
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+          CGO_ENABLED: '0'
+          TARGET: ${{ matrix.target }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (("windows-" + (go env GOARCH)) -ne $env:TARGET) { throw 'Unexpected Go architecture' }
+          go mod verify
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go test -mod=readonly -count=1 ./...
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go build -mod=readonly -trimpath -buildvcs=false -o "$env:RUNNER_TEMP\pwb-service.exe" .
+
+      - name: Install runtime dependencies
+        run: python -m pip install --requirement requirements.txt pystray==0.19.5 Pillow==13.0.0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: proxy-workbench-windows-x64
+          path: dist
+
+      - name: Verify the downloaded delivery before launching either binary
+        shell: pwsh
+        run: python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName
+
+      # Hosted service sessions may lack Explorer. Always exercise the native
+      # Win32 window, menu and login command. The runtime step independently
+      # checks real notification-area registration whenever Explorer exists.
+      - name: Verify Win32 tray and login with a simulated notification area
+        run: python packaging/verify_tray_windows.py --simulate-shell
+
+      - name: Exercise Desktop, login, local ports and IP Helper
+        shell: pwsh
+        run: python packaging/verify_windows_runtime.py --expected-core ${{ matrix.target }} --dist dist

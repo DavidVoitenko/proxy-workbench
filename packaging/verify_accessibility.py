@@ -43,9 +43,23 @@ def review(page, tab):
         page.locator('#connect-disconnect').wait_for()
     return page.evaluate("""async () => {
         await document.fonts.ready;
-        await Promise.allSettled(document.getAnimations().filter(
-            a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished));
-        const report = await axe.run(document);
+        // A replaced transition can become idle while its original finished
+        // promise remains pending. Wait for the active transitions from this
+        // navigation and fail explicitly if the page never settles.
+        const pending = document.getAnimations().filter(
+            a => Number.isFinite(a.effect?.getComputedTiming().endTime));
+        const deadline = performance.now() + 10000;
+        while (pending.some(a => a.playState === 'running' || a.pending)) {
+            if (performance.now() > deadline) throw new Error('View transitions did not settle');
+            await new Promise(resolve => setTimeout(resolve, 32));
+        }
+        let timer;
+        const report = await Promise.race([
+            axe.run(document),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('Accessibility analysis timed out')), 90000);
+            })
+        ]).finally(() => clearTimeout(timer));
         const rules = items => items.map(({id, help, impact, nodes}) => ({
             id, help, impact, nodes:nodes.map(n => ({
                 target:n.target, impact:n.impact || impact, reason:n.failureSummary

@@ -147,7 +147,9 @@ class StableAddresses(unittest.TestCase):
                 self.record(proxy, dict(saved, **change))
             self.record(proxy, saved, profile='other')
             self.record(proxy, saved, revision=2)
-            self.conn.execute("INSERT INTO observations SELECT 'malformed',job_id,endpoint_id,access_id,"
+            self.conn.execute("INSERT INTO observations (id,job_id,endpoint_id,access_id,access_revision,"
+                              "profile_id,profile_revision,started_at,finished_at,verdict,error_code,error_stage) "
+                              "SELECT 'malformed',job_id,endpoint_id,access_id,"
                               "access_revision,profile_id,profile_revision,started_at,finished_at,'{',error_code,"
                               'error_stage FROM observations LIMIT 1')
         self.verify({})

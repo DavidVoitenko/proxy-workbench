@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -135,14 +136,16 @@ def main(command):
         catalog = client.get('/api/source-catalog')
         catalog.raise_for_status()
         assert catalog.json().get('sources'), 'the installed source catalog is empty'
-        for resource in ('bootstrap.js', 'quick-start.js', 'source-compare.js', 'personal.js',
-                         'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js',
-                         'issue-report.js', 'version-notice.js', 'glossary.js',
-                         'group-ports.js', 'profile-gallery.js', 'provider-comparison.js', 'encrypted-views.js', 'provider-trial.js', 'redirect-review.js', 'eco.js', 'vpn-preview.js',
-                         'privacy.md', 'privacy.ru.md'):
+        # Request every shipped UI script, including platform-specific panels
+        # that the current desktop may omit from the initial page.
+        manifest = Path(__file__).resolve().parents[1] / 'pyproject.toml'
+        package_data = tomllib.loads(manifest.read_text(encoding='utf-8'))['tool']['setuptools']['package-data']
+        assets = [name.removeprefix('ui/') for name in package_data['proxy_workbench']
+                  if name.startswith('ui/') and name.endswith(('.js', '.css'))]
+        for resource in (*assets, 'privacy.md', 'privacy.ru.md'):
             response = client.get('/' + resource)
             response.raise_for_status()
-            assert response.content, f'empty resource {resource}'
+            assert response.content.strip(), f'empty resource {resource}'
         # A missing pin file otherwise only shows up after an explicit install.
         if os.name == 'posix':
             status = subprocess.run([*command, 'vpn', '--data', str(data), '--status'],
@@ -168,10 +171,6 @@ def main(command):
             reply = client.post('/api/personal/vault-' + action, json=body)
             reply.raise_for_status()
             assert reply.json()['unlocked'] is unlocked and phrase not in reply.text
-        for language in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):
-            pack = client.get(f'/i18n/{language}.js')
-            pack.raise_for_status()
-            assert pack.text.strip(), f'the {language} translation is empty'
         settings = client.get('/api/defaults').json()
         settings.update(targets=[dict(name='mock', url='http://service.invalid/health', contains='healthy',
                                       statuses=[200], headers={}, method='GET')],

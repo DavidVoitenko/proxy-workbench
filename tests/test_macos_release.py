@@ -129,6 +129,8 @@ class MacReleaseTests(unittest.TestCase):
         self.assertFalse(archive['signature']['signed'])
         self.assertTrue(disk['signature']['signed'])
         self.assertTrue(disk['notarized'])
+        image_sign, = [c for c in commands if '--sign' in c and c[-1].endswith('.dmg')]
+        self.assertEqual(image_sign[image_sign.index('--identifier') + 1], disk['name'])
         validation = commands.index(['xcrun', 'stapler', 'validate', str(self.bundle)])
         self.assertGreater(next(i for i, c in enumerate(commands) if c[-1].endswith(archive['name'])), validation)
         self.assertEqual(sum('--sign' in cmd and IDENTITY in cmd for cmd in commands), 3)

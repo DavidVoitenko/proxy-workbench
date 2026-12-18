@@ -1,0 +1,356 @@
+"""Owner review of saved service refusals and one bounded, private queue submission."""
+from __future__ import annotations
+
+from contextlib import closing
+import hashlib
+import hmac
+import json
+import re
+import sqlite3
+import time
+
+from . import apiv1, backup_guard, db, jobrunner, jobs, proxytool, quality, target_health
+from .route_policy import unique_fields
+
+
+_JOB = re.compile(r'job-[0-9a-f]{16}')
+_MAX_ITEMS = 10
+_MAX_REVIEW = 500
+_SERVICE = ('http_502', 'http_503', 'http_504')
+
+
+class RetryError(ValueError):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+def _recent(conn):
+    if conn is None or not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone():
+        return []
+    return [key for key, in conn.execute("""
+        SELECT j.id FROM job j JOIN collections c ON c.id=j.collection_id
+        WHERE c.kind='private' AND c.archived_at IS NULL AND c.id NOT IN (?,?)
+          AND j.kind IN ('check','recheck','quick_test','run','scan')
+          AND j.state IN ('partial','succeeded') AND j.finished_at IS NOT NULL
+          AND length(CAST(j.scope_json AS BLOB))<=65536
+          AND (j.idempotency_key IS NULL OR j.idempotency_key NOT GLOB 'outage:*')
+        ORDER BY j.created_at DESC,j.id DESC LIMIT 20
+    """, (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)) if type(key) is str and _JOB.fullmatch(key)]
+
+
+def _profile(conn, job):
+    scope = job.scope
+    if (scope.collection_id != job.collection_id or scope.profile_id != job.profile_id
+            or scope.profile_revision != job.profile_revision or job.profile_id == 'unprofiled'
+            or not re.fullmatch('[a-zA-Z0-9_.-]{1,80}', job.profile_id)
+            or backup_guard.contains_credential(job.profile_id)):
+        raise RetryError('profile')
+    version = f'{job.profile_id}@{job.profile_revision}'
+    saved = conn.execute('SELECT config,revision,archived_at FROM profiles WHERE id IN (?,?) '
+                         'ORDER BY id=? DESC LIMIT 1', (version, job.profile_id, version)).fetchone()
+    if not saved or saved[1] != job.profile_revision or saved[2] is not None or len(saved[0]) > 262144:
+        raise RetryError('profile')
+    cfg = json.loads(saved[0], object_pairs_hook=unique_fields)
+    digest = jobrunner._sample_profile_digest(cfg)
+    if (scope.profile_digest not in (digest, job.profile_id)
+            or type(cfg.get('attempts')) is not int or not 1 <= cfg['attempts'] <= 100
+            or not target_health.checks_transfer(cfg) or type(cfg.get('targets')) is not list
+            or not 1 <= len(cfg['targets']) <= 20):
+        raise RetryError('profile')
+    return cfg, digest
+
+
+def _permitted(job, cfg):
+    # No collection runs, schedules, auxiliary probes, credentials or profile
+    # substitutions. Replay the original URL rules as one fixed private sample.
+    if (job.kind not in ('check', 'recheck') or job.cli_owned
+            or any(key in job.scope.filters for key in ('schedule_id', 'interactive_recheck', 'outage_parent'))
+            or any(cfg.get(k) for k in ('anonymity', 'speedtest', 'capabilities', 'confirm_passed'))
+            or (cfg.get('reputation') or {}).get('dnsbl_enabled')):
+        return False
+    for rule in cfg['targets']:
+        url = rule['url']
+        parsed, host, _ = proxytool._parse_source_url(url)
+        ip = proxytool._source_ip_literal(host)
+        if (parsed.scheme != 'https' or parsed.query or rule.get('method') not in ('GET', 'HEAD')
+                or rule.get('headers') != {} or backup_guard.contains_credential(url)
+                or proxytool._is_blocked_source_hostname(host)
+                or ip is not None and proxytool._is_blocked_source_ip(ip)
+                or not isinstance(rule.get('statuses'), list) or not rule['statuses']
+                or any(type(n) is not int or not 100 <= n <= 599 for n in rule['statuses'])):
+            return False
+    return True
+
+
+def _execution(conn, job_id):
+    row = conn.execute("""SELECT CASE WHEN length(CAST(state_json AS BLOB))<=? THEN state_json END
+                          FROM checkpoint WHERE job_id=? AND name='execution'""",
+                       (quality.VERDICT_LIMIT, job_id)).fetchone()
+    if not row:
+        return {}
+    saved = json.loads(row[0], object_pairs_hook=unique_fields)
+    if type(saved) is not dict:
+        raise RetryError('changed')
+    return saved
+
+
+def _observations(conn, job, cfg, denylist, counts):
+    # The historic observation is authoritative. A current result can veto a
+    # retry if replaced, but cannot supply a missing attempt from another job.
+    sql = """
+        SELECT i.item_id,i.endpoint_id,i.access_id,i.access_revision,i.state,i.observation_id,
+               o.started_at,e.canonical,m.added_at,r.observation_id,
+               CASE WHEN a.mode='none' AND a.secret_ref IS NULL
+                    AND length(CAST(o.verdict AS BLOB))<=? THEN CAST(o.verdict AS BLOB) END
+        FROM job_item i LEFT JOIN endpoints e ON e.id=i.endpoint_id
+        LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+        LEFT JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
+            AND o.endpoint_id=i.endpoint_id AND o.profile_id=? AND o.profile_revision=?
+        LEFT JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=o.endpoint_id
+            AND a.access_revision=o.access_revision
+        LEFT JOIN results r ON r.endpoint_id=i.endpoint_id AND r.profile_id=o.profile_id
+            AND r.profile_revision=o.profile_revision AND r.access_id=i.access_id
+            AND r.access_revision=i.access_revision AND r.job_id=i.job_id AND r.proxy=e.canonical
+        WHERE i.job_id=? ORDER BY i.rowid LIMIT ?
+    """
+    scope = dict(job_id=job.id, profile_id=job.profile_id, profile_revision=job.profile_revision,
+                 collection_id=job.collection_id, access_id=db.PUBLIC_ACCESS_ID, access_revision=1,
+                 network_id=proxytool.snapshot_network(cfg))
+    args = (quality.VERDICT_LIMIT, job.collection_id, job.profile_id, job.profile_revision, job.id, _MAX_REVIEW + 1)
+    queue, selected = [], []
+    remaining = 8 * 1024 * 1024
+    for item, endpoint, access, revision, state, obs, at, address, added, latest, raw in conn.execute(sql, args):
+        remaining -= len(raw or b'')
+        if len(queue) >= _MAX_REVIEW or remaining < 0:
+            raise RetryError('limit')
+        queue.append((item, endpoint, access, revision))
+        if state in jobs.UNFINISHED_ITEM_STATES:
+            counts['pending'] += 1
+            continue
+        if (state not in ('done', 'unreachable') or not raw or access != db.PUBLIC_ACCESS_ID
+                or revision != 1 or item != endpoint or type(at) not in (int, float)
+                or not job.created_at <= at <= job.finished_at):
+            counts['other'] += 1
+            continue
+        observed = quality._observation(raw, scope, endpoint, at, object_pairs_hook=unique_fields)
+        if not observed or observed[0]['proxy'] != address:
+            counts['other'] += 1
+            continue
+        category = target_health.outage_evidence(observed[0], cfg)
+        counts[category] += 1
+        if category not in _SERVICE:
+            continue
+        if (state != 'done' or observed[1] or obs != latest or type(added) not in (int, float)
+                or not 0 < added <= job.created_at or proxytool.normalize(address) != address
+                or denylist.match(address)):
+            counts['excluded'] += 1
+            continue
+        selected.append((endpoint, added, obs, hashlib.sha256(raw).hexdigest()))
+    if job.kind in ('check', 'recheck') and jobs._digest_rows(job.kind, job.scope, queue)[0] != job.input_digest:
+        raise RetryError('changed')
+    return selected
+
+
+def _key(job_id):
+    return 'outage:' + hashlib.sha512(job_id.encode('ascii')).hexdigest()
+
+
+def _existing(conn, store, parent):
+    row = conn.execute('SELECT id FROM job WHERE idempotency_key=?', (_key(parent.id),)).fetchone()
+    if not row:
+        return None
+    child = store.job(row[0])
+    if (not _JOB.fullmatch(child.id) or child.kind != 'check' or child.collection_id != parent.collection_id
+            or child.profile_id != parent.profile_id or child.profile_revision != parent.profile_revision
+            or child.scope.filters.get('outage_parent') != parent.id):
+        raise RetryError('changed')
+    progress = store.queue_progress(child)
+    result = dict(job_id=child.id, state=child.state, finished=progress['finished'], total=progress['total'])
+    if child.terminal:
+        saved = _execution(conn, child.id)
+        passed = saved.get('passed')
+        if type(passed) is int and 0 <= passed <= progress['finished']:
+            result['passed'] = passed
+        if (saved.get('stop_reason') in ('TARGET_UNAVAILABLE', 'RATE_LIMITED')
+                and type(saved.get('target_status')) is int and saved['target_status'] in (429, 502, 503, 504)):
+            result['stop_status'] = saved['target_status']
+    return result
+
+
+def _limits(job, count, requests):
+    limits = dict(max_items=count, max_requests=requests, max_seconds=60, max_bytes=2 * 1024 * 1024,
+                  rate=1, workers=1)
+    for name in (*limits, 'deadline_s', 'timeout_s'):
+        value = job.scope.budgets.get(name)
+        if value is None or (name == 'rate' and type(value) in (float, int) and value == 0):
+            continue
+        if type(value) not in (int, float) or not 0 < value < 2**53:
+            raise RetryError('limit')
+        key = 'max_seconds' if name in ('deadline_s', 'timeout_s') else name
+        limits[key] = min(limits[key], value)
+    return limits
+
+
+def _plan(app, conn, job_id, expires, denylist):
+    store = jobs.JobStore(conn)
+    parent = store.job(job_id)
+    if (type(parent.created_at) not in (int, float) or type(parent.finished_at) not in (int, float)
+            or not 0 < parent.created_at <= parent.finished_at <= time.time()):
+        raise RetryError('changed')
+    cfg, digest = _profile(conn, parent)
+    execution = _execution(conn, job_id)
+    counts = dict.fromkeys((*_SERVICE, 'passed', 'transport', 'pending', 'rate_limit', 'other', 'excluded'), 0)
+    selected = _observations(conn, parent, cfg, denylist, counts)
+    status = execution.get('target_status')
+    reason = execution.get('stop_reason')
+    stopped = reason in ('TARGET_UNAVAILABLE', 'RATE_LIMITED')
+    code = status if stopped and type(status) is int and status in (429, 502, 503, 504) else None
+    previous = _existing(conn, store, parent)
+    if not (stopped or previous or any(counts[k] for k in (*_SERVICE, 'rate_limit'))):
+        return None
+    until = execution.get('next_attempt_at')
+    if until is not None and (type(until) not in (float, int) or not parent.created_at < until <= 253402300799):
+        raise RetryError('changed')
+    count = len(selected)
+    requests = count * len(cfg['targets']) * cfg['attempts']
+    limits = _limits(parent, count, requests)
+    report = dict(job_id=parent.id, created_at=parent.created_at, profile=parent.profile_id,
+                  revision=parent.profile_revision, targets=len(cfg['targets']), counts=counts, eligible=count,
+                  stop_status=code, retry=previous, requests=requests, limits=limits)
+    now = time.time()
+    if previous:
+        report['reason'] = 'duplicate'
+    elif reason == 'RATE_LIMITED' or counts['rate_limit'] or code == 429:
+        report['reason'] = 'rate'
+    elif until and until > now:
+        report.update(reason='cooldown', until=until)
+    elif not count:
+        report['reason'] = 'none'
+    elif reason == 'LOCAL_NETWORK_UNAVAILABLE':
+        report['reason'] = 'unavailable'
+    elif (count > _MAX_ITEMS or requests > 20 or count > limits['max_items']
+          or requests > limits['max_requests']):
+        report['reason'] = 'limit'
+    elif not _permitted(parent, cfg):
+        report['reason'] = 'profile'
+    elif not getattr(app, '_job_runner', None):
+        report['reason'] = 'worker'
+    elif sum(store.active_counts().values()) >= apiv1.ApiConfig().max_queue_depth or conn.execute(
+            "SELECT 1 FROM job WHERE collection_id=? AND profile_id=? AND state IN ('queued','running','paused')",
+            (parent.collection_id, parent.profile_id)).fetchone():
+        report['reason'] = 'busy'
+    else:
+        # A later interrupted check may have left this older result current.
+        # Respect a newer explicit cooldown even when it produced no rows.
+        later = conn.execute("""
+            SELECT j.id FROM job j JOIN checkpoint c ON c.job_id=j.id AND c.name='execution'
+            WHERE j.profile_id=? AND j.profile_revision=? AND j.id<>? AND c.at>=?
+              AND instr(c.state_json, '"next_attempt_at"')>0 LIMIT 101
+        """, (parent.profile_id, parent.profile_revision, parent.id, parent.finished_at))
+        for index, (other,) in enumerate(later):
+            if index >= 100:
+                raise RetryError('limit')
+            end = _execution(conn, other).get('next_attempt_at')
+            if end is None:
+                continue
+            if type(end) not in (int, float) or not 0 < end <= 253402300799:
+                raise RetryError('changed')
+            until = max(until or 0, end)
+        if until and until > now:
+            report.update(reason='cooldown', until=until)
+            return report, None, ()
+        interval = parent.scope.filters.get('min_host_interval_s', 0)
+        if type(interval) not in (int, float) or not 0 <= interval < 2**53:
+            raise RetryError('profile')
+        scope = jobs.Scope(parent.collection_id, parent.profile_id, parent.profile_revision, profile_digest=digest,
+                           filters=dict(source_sample=True, reuse_fresh=False, max_per_host=1,
+                                        min_host_interval_s=max(1, interval), outage_parent=job_id),
+                           budgets=limits)
+        proof = json.dumps([expires, report, scope.canonical(), selected, parent.input_digest, execution, denylist.digest],
+                           sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+        tag = hmac.digest(app._detail_key, b'outage-retry-v1\0' + proof, 'sha256').hex()
+        report['approval'] = f'{expires}.{tag}'
+        return report, scope, selected
+    return report, None, ()
+
+
+def _rules(app):
+    denylist = proxytool.load_local_denylist(app.data)
+    if denylist.error or denylist.invalid:
+        raise RetryError('unavailable')
+    return denylist
+
+
+def _queue(app, job_id, approval):
+    if type(approval) is not str or not re.fullmatch(r'[0-9]{1,12}\.[a-f0-9]{64}', approval):
+        raise RetryError('invalid_request')
+    expires = int(approval.partition('.')[0])
+    path = app.data / db.DB_FILENAME
+    with closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, timeout=1, isolation_level=None)) as conn:
+        conn.execute('PRAGMA trusted_schema=OFF')
+        conn.execute('PRAGMA foreign_keys=ON')
+        store = jobs.JobStore(conn)
+        with store._write():
+            if job_id not in _recent(conn):
+                raise RetryError('changed')
+            plan = _plan(app, conn, job_id, expires, _rules(app))
+            if not plan:
+                raise RetryError('changed')
+            report, scope, selected = plan
+            if scope is None:
+                raise RetryError(report['reason'])
+            if not hmac.compare_digest(approval, report['approval']) or not 0 < expires - time.time() <= 120:
+                raise RetryError('changed')
+            items = [jobs.QueueItem(endpoint, access_id=db.PUBLIC_ACCESS_ID, access_revision=1)
+                     for endpoint, *_ in selected]
+            child = store.submit('check', scope, items, idempotency_key=_key(job_id))
+        jobrunner.notify_queued(path, child)
+        return dict(job_id=child.id, state=child.state, total=len(items), finished=0)
+
+
+def handler(app, payload):
+    """Local owner only. No endpoint, profile, URL or new options are accepted."""
+    if type(payload) is not dict:
+        raise RetryError('invalid_request')
+    action, key = payload.get('action'), payload.get('job_id')
+    if action != 'list' and (type(key) is not str or not _JOB.fullmatch(key)):
+        raise RetryError('invalid_request')
+    try:
+        if action == 'queue' and set(payload) == {'action', 'job_id', 'approval', 'confirm'}:
+            if payload['confirm'] is not True:
+                raise RetryError('invalid_request')
+            return _queue(app, key, payload['approval'])
+        if payload != {'action': 'list'} and not (action == 'review' and set(payload) == {'action', 'job_id'}):
+            raise RetryError('invalid_request')
+        conn = app.read_connection()
+        if conn is None:
+            if action == 'list':
+                return {'jobs': []}
+            raise RetryError('changed')
+        with closing(conn):
+            recent = _recent(conn)
+            rules = _rules(app)
+            expires = int(time.time()) + 120
+            if action == 'review':
+                plan = _plan(app, conn, key, expires, rules) if key in recent else None
+                if plan is None:
+                    raise RetryError('changed')
+                return plan[0]
+            rows = []
+            for key in recent:
+                try:
+                    plan = _plan(app, conn, key, expires, rules)
+                except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError,
+                        OverflowError, RecursionError):
+                    continue
+                if plan:
+                    report = plan[0]
+                    rows.append(dict(job_id=key, created_at=report['created_at']))
+            return {'jobs': rows}
+    except RetryError:
+        raise
+    except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
+            OSError, RuntimeError, OverflowError, RecursionError):
+        raise RetryError('unavailable') from None

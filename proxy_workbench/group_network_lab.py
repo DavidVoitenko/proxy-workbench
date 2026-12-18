@@ -4,11 +4,14 @@ from __future__ import annotations
 import argparse
 import asyncio
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 import json
+from math import gcd
 from pathlib import Path
 import re
 import secrets
 import signal
+import socket
 import sys
 import threading
 
@@ -16,11 +19,14 @@ from . import group_ports, maintenance, network_lab as lab, paths
 
 SCHEMA_VERSION = 1
 HOST = '127.0.0.1'
+UDP_SCOPE = 'udp_loopback_echo'
+UDP_MAX_BYTES = 1200
+UDP_MAX_SECONDS = 120
 TRANSPORT_SCOPE = 'tcp_connection_level'
 TRANSPORT_NOTE = (
     'TCP connection-level impairments on 127.0.0.1 only '
     '(delay, jitter, per-connection and shared rate caps, mid-stream cutoffs, '
-    'connection resets and recovery). Does not emulate IP packet loss, '
+    'connection resets and recovery waits). Does not emulate IP packet loss, '
     'modify protocols, or log addresses, payloads or credentials.'
 )
 
@@ -33,6 +39,7 @@ GROUP_PROFILES = {
         'jitter_ms': 60,
         'rate_kib_s': 128,
         'shared_rate_kib_s': 128,
+        'loss_percent': 2,
         'disconnect_after_bytes': 32768,
         'disconnect_connections': 1,
         'fail_first_connections': 0,
@@ -43,6 +50,7 @@ GROUP_PROFILES = {
         'jitter_ms': 80,
         'rate_kib_s': 512,
         'shared_rate_kib_s': 512,
+        'loss_percent': 5,
         'disconnect_after_bytes': 65536,
         'disconnect_connections': 1,
         'fail_first_connections': 0,
@@ -53,11 +61,13 @@ GROUP_PROFILES = {
 PROFILE_META = {
     '3g': {
         'label': '3G mobile',
-        'summary': '120 ms delay + 0..60 ms jitter, 128 KiB/s shared cap, 1st stream cut at 32 KiB, 1/5 connection outage',
+        'summary': '120 ms delay + 0..60 ms jitter, 128 KiB/s shared cap, 2% TCP recovery waits, '
+                   '1st stream cut at 32 KiB, 1/5 connection outage',
     },
     'poor-wifi': {
         'label': 'Poor Wi-Fi',
-        'summary': '60 ms delay + 0..80 ms jitter, 512 KiB/s shared cap, 1st stream cut at 64 KiB, 1/4 connection outage',
+        'summary': '60 ms delay + 0..80 ms jitter, 512 KiB/s shared cap, 5% TCP recovery waits, '
+                   '1st stream cut at 64 KiB, 1/4 connection outage',
     },
     'slow-response': {
         'label': 'Slow response',
@@ -81,20 +91,9 @@ PROFILE_META = {
     },
 }
 
-_SETTING_KEYS = frozenset({
-    'delay_ms',
-    'jitter_ms',
-    'stream_jitter_ms',
-    'stall_ms',
-    'rate_kib_s',
-    'shared_rate_kib_s',
-    'disconnect_after_bytes',
-    'disconnect_connections',
-    'fail_first_connections',
-    'outage_cycle',
-})
 _INT_FIELDS = (
     'delay_ms',
+    'loss_percent',
     'jitter_ms',
     'stream_jitter_ms',
     'stall_ms',
@@ -104,6 +103,8 @@ _INT_FIELDS = (
     'disconnect_connections',
     'fail_first_connections',
 )
+_SETTING_KEYS = frozenset((*_INT_FIELDS, 'outage_cycle'))
+_DESKTOP_CUSTOM = {'delay_ms', 'shared_rate_kib_s', 'loss_percent', 'disconnect_after_bytes'}
 _GROUP_ID_RE = re.compile(r'^[a-f0-9]{16}$')
 _BINDING_RE = re.compile(r'^[a-f0-9]{32}$')
 _START_FIELDS = {
@@ -122,6 +123,18 @@ class GroupNetworkLabError(ValueError):
     def __init__(self, code, message=None):
         self.code = code
         super().__init__(message or code)
+
+
+@dataclass(frozen=True)
+class UdpEchoLimits:
+    datagrams: int = lab.MAX_DATAGRAMS
+    seconds: int = 60
+
+    def __post_init__(self):
+        if type(self.datagrams) is not int or not 1 <= self.datagrams <= lab.MAX_DATAGRAMS:
+            raise GroupNetworkLabError('invalid_settings', f'--datagrams must be in 1..{lab.MAX_DATAGRAMS}')
+        if type(self.seconds) is not int or not 1 <= self.seconds <= UDP_MAX_SECONDS:
+            raise GroupNetworkLabError('invalid_settings', f'--udp-seconds must be in 1..{UDP_MAX_SECONDS}')
 
 
 def _profile_defaults(name):
@@ -145,6 +158,7 @@ def _settings_dict(settings):
     period, resets = settings.outage_cycle
     return {
         'delay_ms': settings.delay_ms,
+        'loss_percent': settings.loss_percent,
         'jitter_ms': settings.jitter_ms,
         'stream_jitter_ms': settings.stream_jitter_ms,
         'stall_ms': settings.stall_ms,
@@ -183,6 +197,8 @@ def form_schema():
             {'name': 'listen_port', 'type': 'integer', 'min': 0, 'max': 65535, 'default': 0,
              'label': 'Lab loopback port (0 = auto)'},
             {'name': 'delay_ms', 'type': 'integer', 'min': 0, 'max': 10000, 'label': 'One-way delay (ms)'},
+            {'name': 'loss_percent', 'type': 'integer', 'min': 0, 'max': 100,
+             'label': 'Share of 1 KiB blocks with simulated TCP recovery waits (%)'},
             {'name': 'jitter_ms', 'type': 'integer', 'min': 0, 'max': 10000, 'label': 'Jitter (ms)'},
             {'name': 'stream_jitter_ms', 'type': 'integer', 'min': 0, 'max': 10000,
              'label': 'Jitter per 16 KiB (ms)'},
@@ -244,13 +260,17 @@ class _BackgroundLab:
     """Own one loopback lab listener on a dedicated asyncio event loop thread."""
 
     def __init__(self, settings, binding, *, profile, owns_group_listener, verify_target,
-                 detect_stop_reason, on_finished=None, max_clients=None, idle_seconds=None):
+                 detect_stop_reason, on_finished=None, max_clients=None, idle_seconds=None, udp_echo=None):
         self.settings = settings
         self.binding = binding
         self.session_id = secrets.token_hex(16)
         self.profile = profile
         self.owns_group_listener = owns_group_listener
         self.counters = lab.LabCounters()
+        self.udp_echo = udp_echo
+        if udp_echo is not None:
+            self._udp_counts = dict(received=0, rejected=0, intentional_losses=0, delivered=0,
+                                    request_bytes=0, reply_bytes=0)
         self.listen_port = None
         self._verify_target = verify_target
         self._detect_stop_reason = detect_stop_reason
@@ -297,6 +317,14 @@ class _BackgroundLab:
             'settings': _settings_dict(self.settings),
             'counters': self.counters.snapshot(),
         }
+        if self.udp_echo is not None:
+            counts = self._udp_counts.copy()
+            counts['unfinished'] = (counts['received'] - counts['rejected']
+                                    - counts['intentional_losses'] - counts['delivered'])
+            counts['duration_s'] = data['counters']['duration_s']
+            data.update(transport_scope=UDP_SCOPE, settings=self.settings.udp_settings(), counters=counts,
+                        limits=dict(datagrams=self.udp_echo.datagrams, seconds=self.udp_echo.seconds,
+                                    max_datagram_bytes=UDP_MAX_BYTES))
         if include_stop_reason:
             with self._reason_lock:
                 data['stop_reason'] = self._stop_reason or 'stopped'
@@ -328,9 +356,89 @@ class _BackgroundLab:
             finally:
                 self._finished.set()
 
+    async def _serve_udp(self):
+        """Echo only to the first local client. Never open an upstream or parse data."""
+        counts = self._udp_counts
+        rate = self.settings.udp_settings()['rate_kib_s'] * 1024
+        peer = None
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.bind((HOST, self.settings.listen_port))
+            sock.setblocking(False)
+            endpoint = sock.getsockname()
+            if endpoint[1] == self.binding.port:
+                raise GroupNetworkLabError('same_port')
+            self.listen_port = endpoint[1]
+            deadline = self._loop.time() + self.udp_echo.seconds
+            self._ready.set()
+            # Check binding and stop even while idle or delaying a single reply.
+            async def wait_until(when):
+                while not self._stop_event.is_set():
+                    if not self._verify_target():
+                        self._set_reason(self._detect_stop_reason(self.binding))
+                        return False
+                    now = self._loop.time()
+                    if now >= deadline:
+                        self._set_reason('time_limit')
+                        return False
+                    if now >= when:
+                        return True
+                    try:
+                        await asyncio.wait_for(self._stop_event.wait(), min(.2, when - now, deadline - now))
+                    except TimeoutError:
+                        pass
+                return False
+
+            async def receive_one():
+                # Keep the same read across health polls. Cancelling it on
+                # every tick can drop data already dequeued by the OS.
+                pending = self._loop.create_task(self._loop.sock_recvfrom(sock, 65535))
+                try:
+                    while True:
+                        done, _ = await asyncio.wait((pending,), timeout=.1)
+                        if not await wait_until(0):
+                            return None
+                        if done:
+                            return pending.result()
+                finally:
+                    if not pending.done():
+                        pending.cancel()
+                        await asyncio.gather(pending, return_exceptions=True)
+
+            index = 0
+            while counts['received'] < self.udp_echo.datagrams:
+                if not await wait_until(0):
+                    return
+                result = await receive_one()
+                if result is None:
+                    return
+                data, sender = result
+                counts['received'] += 1
+                if (sender[0] != HOST or not sender[1] or sender == endpoint
+                        or (peer is not None and peer != sender) or not 1 <= len(data) <= UDP_MAX_BYTES):
+                    counts['rejected'] += 1
+                    continue
+                peer = sender
+                counts['request_bytes'] += len(data)
+                drop = self.settings.loss_at(index)
+                delay = self.settings.latency_ms(index) / 1000 + (len(data) / rate if rate else 0)
+                index += 1
+                if not await wait_until(self._loop.time() + delay * (1 if drop else 2)):
+                    return
+                if drop:
+                    counts['intentional_losses'] += 1
+                else:
+                    if sock.sendto(data, peer) != len(data):
+                        raise OSError('Incomplete UDP echo')
+                    counts['delivered'] += 1
+                    counts['reply_bytes'] += len(data)
+            self._set_reason('datagram_limit')
+
     async def _serve(self):
         self._stop_event = asyncio.Event()
         try:
+            if self.udp_echo is not None:
+                await self._serve_udp()
+                return
             async with lab.listen(
                 self.settings,
                 verify_target=self._verify_target,
@@ -355,6 +463,9 @@ class _BackgroundLab:
                 else:
                     self._startup_error = GroupNetworkLabError('port_unavailable', str(exc))
                 self._ready.set()
+                return
+            if self.udp_echo is not None:
+                self._set_reason('socket_error' if isinstance(exc, OSError) else 'echo_error')
                 return
             raise
         finally:
@@ -388,11 +499,15 @@ class _BackgroundLab:
 class GroupNetworkLab:
     """Manage one integrated loopback bad-network lab over an in-process GroupPorts."""
 
-    def __init__(self, group_ports_manager, *, max_clients=None, idle_seconds=None):
+    def __init__(self, group_ports_manager, *, max_clients=None, idle_seconds=None, udp_echo=None):
+        if udp_echo is not None and not isinstance(udp_echo, UdpEchoLimits):
+            raise GroupNetworkLabError('invalid_settings')
+        self._udp_echo = udp_echo
         self._manager = group_ports_manager
         self._max_clients = max_clients
         self._idle_seconds = idle_seconds
         self._transition_lock = threading.Lock()
+        self._udp_lock = threading.Lock()
         self._lock = threading.RLock()
         self._closed = False
         self._active = None
@@ -521,9 +636,9 @@ class GroupNetworkLab:
         return {
             'schema': SCHEMA_VERSION,
             'running': session is not None,
-            'transport_scope': TRANSPORT_SCOPE,
+            'transport_scope': UDP_SCOPE if self._udp_echo else TRANSPORT_SCOPE,
             'ip_packet_loss_emulated': False,
-            'transport_note': TRANSPORT_NOTE,
+            'transport_note': 'Local UDP echo only, no forwarding.' if self._udp_echo else TRANSPORT_NOTE,
             'session': session,
             'last_summary': dict(self._last_summary) if self._last_summary is not None else None,
             'groups': self._group_catalog(),
@@ -619,6 +734,7 @@ class GroupNetworkLab:
                 on_finished=self._on_runner_finished,
                 max_clients=self._max_clients,
                 idle_seconds=self._idle_seconds,
+                udp_echo=self._udp_echo,
             )
         except Exception:
             if started_here:
@@ -741,31 +857,69 @@ class GroupNetworkLab:
             with self._lock:
                 return self._status_locked()
 
+    def _desktop_udp(self, token, port):
+        """Reuse only the current loss pattern on the isolated UDP marker pair."""
+        if not self._udp_lock.acquire(blocking=False):
+            raise GroupNetworkLabError('busy', 'UDP check already running')
+        try:
+            with self._lock:
+                self._ensure_open_locked()
+                self._reap_finished_locked()
+                self._check_session(token, port)
+                percent = self._active.settings.loss_percent
+            if not percent:
+                raise GroupNetworkLabError('invalid_settings', 'Select a profile with loss first')
+            # Use whole cycles, at least ten attempts and never more than 100.
+            period = 100 // gcd(100, percent)
+            count = period * ((10 + period - 1) // period)
+            report = lab._udp_check(lab.Settings(1, loss_percent=percent), count, budget_seconds=8)
+            with self._lock:
+                self._ensure_open_locked()
+                self._reap_finished_locked()
+                self._check_session(token, port)
+            return {key: report[key] for key in ('verdict', 'datagrams', 'planned_losses',
+                                                  'intentional_losses', 'delivered', 'unexpected_failures')}
+        finally:
+            self._udp_lock.release()
+
     def desktop(self, payload):
-        """Only allow presets on already running groups, pinned to this view."""
+        """Allow presets and bounded custom effects on pinned, already running groups."""
         action = payload.get('action') if type(payload) is dict else None
         fields = {'action'}
-        if action in ('switch', 'stop'):
+        if action in ('switch', 'stop', 'udp-check'):
             fields.add('expected_session')
             token = payload.get('expected_session')
             if type(token) is not str or not _BINDING_RE.fullmatch(token):
                 raise GroupNetworkLabError('binding_mismatch', 'Missing test session')
-        if action in ('start', 'switch', 'stop'):
+        if action in ('start', 'switch', 'stop', 'udp-check'):
             fields.add('expected_port')
             port = payload.get('expected_port')
             if type(port) is not int or not 1 <= port <= 65535:
                 raise GroupNetworkLabError('port_mismatch', 'Missing port')
         if action in ('start', 'switch'):
             fields.update(('expected_binding', 'group_id', 'profile'))
+            if payload.get('profile') == 'custom':
+                fields.add('settings')
+                custom = payload.get('settings')
+                if (type(custom) is not dict or set(custom) != _DESKTOP_CUSTOM
+                        or any(type(n) is not int for n in custom.values())
+                        or custom['disconnect_after_bytes'] > 2**53 - 1):
+                    raise GroupNetworkLabError('invalid_settings', 'Invalid custom network profile')
             if (type(payload.get('expected_binding')) is not str or not _BINDING_RE.fullmatch(payload['expected_binding'])
-                    or type(payload.get('profile')) is not str or payload['profile'] not in PROFILE_META):
+                    or type(payload.get('profile')) is not str
+                    or (payload['profile'] != 'custom' and payload['profile'] not in PROFILE_META)):
                 raise GroupNetworkLabError('invalid_request', 'Missing binding or unsupported profile')
-        if action not in ('status', 'start', 'switch', 'stop') or set(payload) != fields:
+        if action not in ('status', 'start', 'switch', 'stop', 'udp-check') or set(payload) != fields:
             raise GroupNetworkLabError('invalid_request', 'Invalid test request')
+        if action == 'udp-check':
+            return self._desktop_udp(token, port)
         if action == 'stop':
             self.stop(expected_session=token, expected_port=port)
         elif action in ('start', 'switch'):
             options = {k: v for k, v in payload.items() if k != 'action'}
+            if options['profile'] == 'custom':
+                options['profile'] = None
+                options['overrides'] = options.pop('settings')
             (self.start if action == 'start' else self.switch)(**options)
 
         with self._lock:
@@ -773,6 +927,9 @@ class GroupNetworkLab:
             status = self._status_locked()
             if status['session'] is not None:
                 status['session']['binding'] = self._active.session_id
+            for entry in (status['session'], status['last_summary']):
+                if entry is not None and entry['profile'] is None:
+                    entry['profile'] = 'custom'
             for group in status['groups']:
                 checked = self._manager.get_listener_binding(group['id']) if group['running'] else None
                 selectable = bool(checked and checked.port == group['port'] and group['available'] > 0)
@@ -834,7 +991,8 @@ def _check_data_dir(data_dir):
 
 @contextmanager
 def open_stopped_group_lab(data_dir, group_selector, *, profile='3g', listen_port=0,
-                           expected_port=None, overrides=None, max_clients=None, idle_seconds=None):
+                           expected_port=None, overrides=None, max_clients=None, idle_seconds=None,
+                           udp_echo=None, on_stop=None):
     """Open a stopped Workbench data dir under gui-instance.lock and start one group + lab."""
     path, lock_path = _check_data_dir(data_dir)
     with ExitStack() as stack:
@@ -854,8 +1012,11 @@ def open_stopped_group_lab(data_dir, group_selector, *, profile='3g', listen_por
         except group_ports.GroupPortError as exc:
             raise GroupNetworkLabError(exc.code, exc.code) from None
 
-        lab_manager = GroupNetworkLab(manager, max_clients=max_clients, idle_seconds=idle_seconds)
+        lab_manager = GroupNetworkLab(manager, max_clients=max_clients, idle_seconds=idle_seconds,
+                                      udp_echo=udp_echo)
         stack.callback(lab_manager.close)
+        if on_stop is not None:
+            lab_manager.register_stop_listener(on_stop)
         state = lab_manager.start(
             group['id'],
             profile=profile,
@@ -880,6 +1041,13 @@ def _extract_overrides(args):
 
 def _format_summary_line(summary):
     counters = summary['counters']
+    if summary.get('transport_scope') == UDP_SCOPE:
+        totals = ' '.join(f'{name}={value}' for name, value in counters.items())
+        return f"Local UDP echo stopped ({summary['stop_reason']}) group={summary['group_id']} {totals}"
+    recovery = ''
+    if summary.get('settings', {}).get('loss_percent'):
+        recovery = (f"tcp_recovery_pauses={counters['tcp_recovery_pauses']} "
+                    f"tcp_recovery_ms={counters['tcp_recovery_ms']} ")
     return (
         f"Group network lab stopped ({summary.get('stop_reason', 'stopped')}): "
         f"group={summary['group_id']} port={HOST}:{summary['listen_port']}->{HOST}:{summary['group_port']} "
@@ -890,7 +1058,7 @@ def _format_summary_line(summary):
         f"bytes_up={counters['bytes_up']} bytes_down={counters['bytes_down']} "
         f"stream_stalls={counters['stream_stalls']} stream_stall_ms={counters['stream_stall_ms']} "
         f"stream_jitter_ms={counters['stream_jitter_ms']} "
-        f"duration={counters['duration_s']}s"
+        f"{recovery}duration={counters['duration_s']}s"
     )
 
 
@@ -904,14 +1072,27 @@ def run_cli_group(args, parser):
     expected_port = getattr(args, 'group_port', None)
     data_dir = paths.default_data() if args.data is None else args.data
     as_json = bool(getattr(args, 'json', False))
+    udp_echo = None
 
     # Validate settings shape early before acquiring locks or touching data files.
     try:
-        build_settings(expected_port or (65535 if listen_port != 65535 else 65534),
-                       profile=profile, listen_port=listen_port, overrides=overrides)
+        settings = build_settings(expected_port or (65535 if listen_port != 65535 else 65534),
+                                  profile=profile, listen_port=listen_port, overrides=overrides)
+        if getattr(args, 'udp_echo', False):
+            if profile is not None and profile not in GROUP_PROFILES:
+                parser.error('--udp-echo supports 3g, poor-wifi or custom UDP settings')
+            if set(overrides) - {'delay_ms', 'jitter_ms', 'rate_kib_s', 'shared_rate_kib_s', 'loss_percent'}:
+                parser.error('TCP-only overrides are unavailable with --udp-echo')
+            if not any(settings.udp_settings().values()):
+                parser.error('Select a UDP impairment')
+            udp_echo = UdpEchoLimits(lab.MAX_DATAGRAMS if args.datagrams is None else args.datagrams,
+                                     60 if args.udp_seconds is None else args.udp_seconds)
+        elif getattr(args, 'datagrams', None) is not None or getattr(args, 'udp_seconds', None) is not None:
+            parser.error('--datagrams and --udp-seconds require --udp-echo')
     except GroupNetworkLabError as exc:
-        parser.error(exc.code)
+        parser.error(str(exc) if getattr(args, 'udp_echo', False) else exc.code)
 
+    scope = UDP_SCOPE if udp_echo else TRANSPORT_SCOPE
     done = threading.Event()
     auto_summary = []
 
@@ -933,18 +1114,26 @@ def run_cli_group(args, parser):
             listen_port=listen_port,
             expected_port=expected_port,
             overrides=overrides,
+            udp_echo=udp_echo,
+            on_stop=on_auto_stop,
         ) as (lab_manager, session):
-            lab_manager.register_stop_listener(on_auto_stop)
             signal.signal(signal.SIGINT, handle_signal)
             if prev_sigterm is not None:
                 signal.signal(signal.SIGTERM, handle_signal)
             if as_json:
                 print(json.dumps({
                     'event': 'started',
-                    'transport_scope': TRANSPORT_SCOPE,
+                    'transport_scope': scope,
                     'ip_packet_loss_emulated': False,
                     'session': session,
                 }, sort_keys=True), flush=True)
+            elif udp_echo:
+                effects = session['settings']
+                print(f"Local UDP echo {HOST}:{session['listen_port']} group={session['group_id']} "
+                      f"loss={effects['loss_percent']}% delay={effects['delay_ms']}ms "
+                      f"jitter=0..{effects['jitter_ms']}ms rate={effects['rate_kib_s']}KiB/s "
+                      f"max={udp_echo.datagrams} datagrams, {UDP_MAX_BYTES} bytes each, "
+                      f"{udp_echo.seconds}s, one client, no forwarding", flush=True)
             else:
                 desc = lab._describe(build_settings(
                     session['group_port'],
@@ -967,14 +1156,14 @@ def run_cli_group(args, parser):
         if as_json:
             print(json.dumps({
                 'event': 'stopped',
-                'transport_scope': TRANSPORT_SCOPE,
+                'transport_scope': scope,
                 'ip_packet_loss_emulated': False,
                 'summary': summary,
             }, sort_keys=True), flush=True)
         else:
             print(_format_summary_line(summary), flush=True)
         reason = summary.get('stop_reason', 'manual')
-        return 0 if reason in ('manual', 'stopped') else 1
+        return 0 if reason in ('manual', 'stopped', 'datagram_limit') else 1
     except KeyboardInterrupt:
         return 0
     except GroupNetworkLabError as exc:
@@ -1021,6 +1210,12 @@ def _parser():
     run_p.add_argument('--group', required=True, help='Configured group id or exact name')
     run_p.add_argument('--data', type=Path, help='Workbench data directory (default: standard data folder)')
     run_p.add_argument('--group-port', type=int, help='Confirm the configured loopback port for --group')
+    run_p.add_argument('--udp-echo', action='store_true',
+                       help='Use a local UDP echo lab for one client, without forwarding (3g or poor-wifi)')
+    run_p.add_argument('--datagrams', type=int,
+                       help=f'UDP echo receive limit, including rejects (1..{lab.MAX_DATAGRAMS}, default 100)')
+    run_p.add_argument('--udp-seconds', type=int,
+                       help=f'UDP echo lifetime in seconds (1..{UDP_MAX_SECONDS}, default 60)')
     _add_impairment_args(run_p)
 
     groups_p = sub.add_parser('groups', help='List configured group ports from a Workbench data directory',

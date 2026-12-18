@@ -23,6 +23,20 @@ case.home = folder
 case.stop = folder/'stop'
 case.progress = folder/'progress.json'
 
+if sys.argv[2:3] == ['report']:
+    atomic = f.p.atomic
+
+    def stop(path, content):
+        if Path(path).name == 'sources-report.json':
+            if sys.argv[3] == 'after':
+                atomic(path, content)
+            os._exit(74)
+        return atomic(path, content)
+
+    with patch.object(f.p, 'atomic', stop):
+        case.cli(*sys.argv[4:], wait_for=f.A)
+    raise RuntimeError('No report written')
+
 @asynccontextmanager
 async def feed(client, url, *args, **kwargs):
     if url == f.SLOW:
@@ -96,6 +110,30 @@ class UncleanExit(unittest.TestCase):
         self.assertEqual(case.conn.execute("SELECT count(*) FROM results").fetchone()[0], 2)
         self.assertEqual(case.conn.execute("SELECT count(*) FROM checkpoint WHERE name='cli_resume'").fetchone()[0], 0)
         self.assertEqual(case.conn.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+
+    def test_killed_on_either_side_of_report_publication(self):
+        for phase in ('before', 'after'):
+            with self.subTest(phase=phase):
+                case = fixture.ResumeCollection()
+                case.setUp()
+                try:
+                    options = ('--check-as-collected', '--collect-max-requests', '5', '--max-requests', '5')
+                    child = subprocess.run([sys.executable, '-c', _CHILD, str(case.home), 'report', phase, *options],
+                                           cwd=Path(__file__).resolve().parents[1], timeout=20, capture_output=True)
+                    self.assertEqual(child.returncode, 74, child.stderr[-750:])
+                    report = case.home / 'sources-report.json'
+                    self.assertEqual(report.exists(), phase == 'after')
+                    self.assertEqual(case.conn.execute("SELECT COUNT(*) FROM observations").fetchone()[0], 2)
+                    self.assertEqual(case.conn.execute(
+                        "SELECT COUNT(*) FROM checkpoint WHERE name='cli_resume'").fetchone()[0], 1)
+                    result = case.cli(*options)
+                    self.assertEqual((case.feeds, case.hits), ([], []))
+                    self.assertEqual((result['checked'], result['requests'], result['pending']), (2, 2, 0))
+                    self.assertTrue(report.is_file())
+                    self.assertEqual(case.conn.execute(
+                        "SELECT COUNT(*) FROM checkpoint WHERE name='cli_resume'").fetchone()[0], 0)
+                finally:
+                    case.doCleanups()
 
     def test_collection_recovers_only_unfinished_list(self):
         self.exercise()

@@ -39,8 +39,10 @@ starting. A queued check opens no connection.
 
 When a selected provider has a limit, eligible providers take turns, with
 entries kept in selection order within each provider. Unlabelled entries
-share the global ceiling. Without an applicable limit, the desk uses the
-original selection order. The existing cooldown, quarantine, local rules,
+share the global ceiling. Manual checks also alternate providers when one
+provider could fill all available slots. In that case, the last slot goes to
+a different waiting provider if possible. Otherwise, without an applicable
+limit, checks start in selection order. The existing cooldown, quarantine, local rules,
 target backoff and request pacing still apply. Stopping a check cancels
 active work and drops waiting entries without recording them as failures.
 The setting never rotates credentials, changes the selection or retries

@@ -516,6 +516,45 @@ class PystrayBackendTests(TrayTestCase):
             self.assertIn('menu', pt.PystrayBackend('linux', environ={'DISPLAY': ':0'}).probe())
         self.assertTrue(pt.PystrayBackend('darwin', environ={}).probe())
 
+    def test_gtk_fallback_requires_the_actual_gdk_display_to_use_x11(self):
+        fake = self.fake_pystray()
+        fake.Icon.__module__ = 'pystray._gtk'
+        repository = types.ModuleType('gi.repository')
+        repository.Gdk = mock.Mock()
+        display = repository.Gdk.Display.get_default.return_value
+        env = {'DISPLAY': ':0', 'WAYLAND_DISPLAY': 'wayland-0'}
+        with mock.patch.dict(sys.modules, {'pystray': fake, 'gi.repository': repository}):
+            display.__gtype__ = types.SimpleNamespace(name='GdkWaylandDisplay')
+            self.assertIn('AppIndicator', pt.PystrayBackend('linux', environ=env).probe())
+            display.__gtype__.name = 'GdkX11Display'
+            self.assertEqual(pt.PystrayBackend('linux', environ=env).probe(), '')
+            repository.Gdk.Display.get_default.return_value = None
+            self.assertIn('GTK', pt.PystrayBackend('linux', environ=env).probe())
+
+    def test_wayland_waits_for_registration_and_recovers_after_panel_restart(self):
+        fake = self.fake_pystray()
+        fake.Icon.__module__ = 'pystray._appindicator'
+        fake.Icon._appindicator = mock.Mock()
+        backend = pt.PystrayBackend('linux', environ={'WAYLAND_DISPLAY': 'wayland-0'})
+        backend.registered = False
+        backend._pystray = fake
+        backend.probe = lambda: ''
+        backend.load_icon = lambda path: 'image'
+        tray = self.make(backend, request=lambda *args: host_status(), address='test',
+                         ready_timeout=0.1)
+        state = tray.start(wait_s=5)
+        self.assertTrue(wait_for(lambda: fake.created.visible))
+        self.assertFalse(state['running'])
+        self.assertIn('StatusNotifier', state['reason'])
+        signal, notify = fake.Icon._appindicator.connect.call_args.args
+        self.assertEqual(signal, 'connection-changed')
+        for connected in (True, False, True):
+            notify(fake.Icon._appindicator, connected)
+            state = tray.status()
+            self.assertEqual(state['running'], connected)
+            self.assertEqual(state['ready']['status_item'], connected)
+            self.assertEqual(bool(state['reason']), not connected)
+
     def test_icon_is_decoded_cropped_and_scaled(self):
         backend = pt.PystrayBackend('win32', environ={})
         with mock.patch.dict(sys.modules, self.fake_pil()):

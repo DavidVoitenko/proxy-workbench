@@ -1,0 +1,270 @@
+"""Install only the local package's current Mihomo pin from a signed release."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import hashlib
+from http.client import HTTPException
+import json
+import os
+import re
+from types import SimpleNamespace
+
+from . import asset_catalog_mirrors
+from . import asset_catalog as catalog, asset_catalog_bundles as bundles, corporate_bundle as files
+from . import offline_kit as kit, vpn_distribution as dist
+from .asset_catalog_geoip import _stamp
+from .pipx_update import _json, _require, _sha
+from .vpn_exits import VpnError
+
+
+def parse(raw):
+    """Validate metadata independently of the installed package for offline review."""
+    doc = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
+    _require(type(doc) is dict and doc.keys() <= {'version', 'targets', 'previous'}, 'invalid_asset')
+    for release in (doc, doc.get('previous')):
+        if release is None:
+            continue
+        _require(type(release) is dict and (release is doc or release.keys() == {'version', 'targets'})
+                 and type(release.get('version')) is str and dist._VERSION.fullmatch(release['version'])
+                 and type(release.get('targets')) is dict and release['targets']
+                 and release['targets'].keys() <= set(kit.PLATFORMS), 'invalid_asset')
+        for target, row in release['targets'].items():
+            win = target.startswith('windows-')
+            archive = f"mihomo-{target}-{release['version']}." + ('zip' if win else 'gz')
+            _require(type(row) is dict and row.keys() == {'archive', 'member', 'size', 'sha256',
+                                                        'archive_size', 'archive_sha256'}
+                     and row['archive'] == archive
+                     and row['member'] == (f'mihomo-{target}.exe' if win else None)
+                     and type(row['size']) is int and 0 < row['size'] <= 256 * 1024**2
+                     and type(row['archive_size']) is int and 0 < row['archive_size'] <= 64 * 1024**2
+                     and bundles._digest(row['sha256']) and bundles._digest(row['archive_sha256']), 'invalid_asset')
+    return doc
+
+
+def _strong(tag):
+    return type(tag) is str and re.fullmatch(r'"[!#-~]{1,256}"', tag)
+
+
+@dataclass
+class _Prefix:
+    # An ETag is meaningful only for the issuing mirror and this exact object.
+    source: str | None = None
+    tag: str | None = None
+
+    def restore(self, raw, stream, identity, size):
+        try:
+            record = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
+        except (ValueError, RecursionError):
+            raise VpnError('archive_mismatch') from None
+        _require(type(record) is dict and record.keys() == {'archive', 'source', 'tag', 'size', 'sha256'}
+                 and record['archive'] == identity and type(record['size']) is int and record['size'] == size
+                 and bundles._digest(record['sha256'])
+                 and ((record['tag'] is None and record['source'] is None)
+                      or _strong(record['tag']) and bundles._digest(record['source'])), 'archive_mismatch')
+        dist._verify(stream, size, record['sha256'], 'archive_mismatch')
+        self.source, self.tag = record['source'], record['tag']
+
+    def checkpoint(self, stream, identity):
+        size = stream.tell()
+        digest = hashlib.sha256()
+        stream.seek(0)
+        while stream.tell() < size:
+            block = stream.read(min(dist._CHUNK, size - stream.tell()))
+            _require(block, 'changed_file')
+            digest.update(block)
+        _require(not stream.read(1), 'changed_file')
+        return _json(dict(archive=identity, source=self.source, tag=self.tag, size=size, sha256=digest.hexdigest()))
+
+    def request(self, source, until, pin, output, unchanged):
+        from . import update_preflight_mirrors as transfer
+
+        path = f'/mihomo/{pin.version}/{pin.archive}'
+        origin = _sha(_json([source, path]))
+        offset = output.tell()
+        if offset == pin.archive_size:
+            return
+        while True:
+            unchanged()
+            try:
+                options = dict(offset=offset)
+                if offset and origin == self.source:
+                    options['if_range'] = self.tag
+                with asset_catalog_mirrors.response(source, path, until, **options) as response:
+                    if response.status == 416:
+                        # One unconditional GET, within this mirror's existing budget.
+                        _require(offset and response.getheader('Content-Range') in
+                                 (None, f'bytes */{pin.archive_size}'), 'archive_mismatch')
+                        transfer._reset(output)
+                        self.source = self.tag = None
+                        offset = 0
+                        continue
+                    if response.status == 200:
+                        self.source = self.tag = None
+                        tag = response.getheader('ETag')
+                        if _strong(tag) and response.getheader('Accept-Ranges', '').lower() == 'bytes':
+                            self.source, self.tag = origin, tag
+                    elif response.status == 206:
+                        if 'if_range' in options:
+                            _require(response.getheader('ETag') == self.tag, 'archive_mismatch')
+                        else:
+                            # Cross-mirror prefixes rely on the signed full digest alone.
+                            self.source = self.tag = None
+                    transfer._transfer(response, output, pin.archive_size, until, offset)
+                    return
+            except VpnError:
+                raise
+            except transfer.check.Refusal as exc:
+                code = str(exc)
+                raise VpnError(code if code in ('download_refused', 'storage_error') else 'archive_mismatch') from None
+            except (OSError, HTTPException, ValueError):
+                raise VpnError('download_failed') from None
+
+
+def _check(path, pin):
+    with dist._read(dist._local(path)) as (stream, info):
+        _require(info.st_size == pin.archive_size, 'archive_mismatch')
+        dist._unpack(dist._archive_bytes(stream, pin), pin, kit._Discard())
+        return info
+
+
+def _download(args, archive, pin, unchanged):
+    """Retain untrusted prefixes only for this exact catalog, archive and target."""
+    partial = archive.with_suffix('.part')
+    checkpoint = archive.with_suffix('.resume')
+    saved = dist._destination(checkpoint)
+    parent = archive.parent.lstat()
+    before = dist._destination(partial)
+    flags = os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    if before is None:
+        flags |= os.O_CREAT | os.O_EXCL
+    with files._directory(archive.parent) as fd:
+        if fd is not None:
+            _require(os.path.samestat(parent, os.fstat(fd)), 'changed_file')
+        name = partial if fd is None else partial.name
+        opened = None
+        keep = False
+        try:
+            with os.fdopen(os.open(name, flags, 0o600, dir_fd=fd), 'r+b') as output:
+                info = os.fstat(output.fileno())
+                dist._safe(info)
+                _require(before is None or before[:2] == (info.st_dev, info.st_ino), 'changed_file')
+                opened = info
+                prefix = _Prefix()
+                raw = None
+                if saved is not None:
+                    with dist._read(checkpoint) as (stream, _):
+                        raw = stream.read(2049)
+                    _require(saved == dist._destination(checkpoint), 'changed_file')
+                    os.unlink(checkpoint if fd is None else checkpoint.name, dir_fd=fd)
+                if args.resume and raw is not None:
+                    _require(len(raw) <= 2048 and 0 < info.st_size < pin.archive_size, 'archive_mismatch')
+                    prefix.restore(raw, output, archive.stem, info.st_size)
+                else:
+                    # An orphaned file has no trustworthy prefix length or validator.
+                    output.truncate(0)
+                offset = output.tell()
+                try:
+                    args.mirrors.request(lambda source, until: prefix.request(source, until, pin, output, unchanged))
+                except (VpnError, KeyboardInterrupt) as exc:
+                    if (args.resume and 0 < output.tell() < pin.archive_size
+                            and (isinstance(exc, KeyboardInterrupt)
+                                 or exc.code in ('download_failed', 'download_timeout'))):
+                        output.flush()
+                        os.fsync(output.fileno())
+                        raw = prefix.checkpoint(output, archive.stem)
+                        unchanged()
+                        _require(os.path.samestat(opened, partial.lstat()), 'changed_file')
+                        files.publish_private_file(checkpoint, raw, expected_parent=parent)
+                        keep = True
+                    raise
+                output.flush()
+                os.fsync(output.fileno())
+            _require(os.path.samestat(opened, _check(partial, pin)), 'changed_file')
+            unchanged()
+            _require(os.path.samestat(parent, dist._local(archive.parent).lstat()), 'changed_file')
+            files._publish(fd, name, archive if fd is None else archive.name)
+            opened = None
+            return offset
+        finally:
+            if opened is not None and not keep:
+                try:
+                    if os.path.samestat(opened, os.stat(name, dir_fd=fd, follow_symlinks=False)):
+                        os.unlink(name, dir_fd=fd)
+                except FileNotFoundError:
+                    pass
+
+
+def _current(core):
+    target = dist._target()
+    pin = next(iter(dist._pins(target).values()))
+    _require(core['version'] == pin.version, 'version_mismatch')
+    _require(target in core['targets'], 'platform_mismatch')
+    _require(dict(core['targets'][target], target=target, version=core['version']) == asdict(pin),
+             'core_pin_mismatch')
+    return pin
+
+
+def prepare(args, core, unchanged):
+    pin = _current(core)
+    cache = dist._local(args.data / 'signed-core')
+    if args.mirrors:
+        cache.mkdir(mode=0o700, exist_ok=True)
+    dist._safe(cache.lstat(), directory=True)
+    identity = _sha(_json([args.confirm_sha256, pin.target, pin.archive_sha256]))
+    archive = cache / (identity + '.archive')
+    offset = 0
+    if dist._destination(archive) is None:
+        _require(args.mirrors, 'archive_unavailable')
+        offset = _download(args, archive, pin, unchanged)
+    else:
+        _check(archive, pin)
+    selection = args.data / 'vpn-core' / 'active.json'
+    stamp = _stamp(selection)
+    state = dist.status(args.data)
+    _require(state['code'] in ('ok', 'not_installed', 'binary_mismatch'), state['code'])
+    unchanged()
+    _require(_current(core) == pin and stamp == _stamp(selection), 'changed_file')
+    plan = _sha(_json(dict(action='install-core-v1', catalog=args.confirm_sha256, pin=asdict(pin),
+                           workspace=_stamp(args.data, folder=True), selection=stamp, current=state)))
+    if args.preview:
+        return dict(code='core_planned', applied=False, core=asdict(pin), current=state,
+                    install_sha256=plan, resume_offset=offset)
+    _require(args.install_core == plan, 'install_plan_mismatch')
+    status = dist.install(args.data, archive=archive)
+    _require(status['ok'], status['code'])
+    _require((status['platform'], status['version']) == (pin.target, pin.version), 'changed_file')
+    return dict(code='core_installed', applied=True, current=status)
+
+
+def update(args, *, check=None):
+    _require(args.confirm_sha256 is not None, 'catalog_pin_required')
+    if not args.preview:
+        _require(not args.mirror and not args.resume, 'preview_required')
+        _require(bundles._digest(args.install_core), 'invalid_digest')
+    _require(not args.resume or args.mirror, 'invalid_mirrors')
+    sources = asset_catalog_mirrors.sources(args.mirror, assets=True) if args.mirror else ()
+    args.mirrors = catalog._Mirrors(sources, args.version, before_request=check) if sources else None
+    cache, key, _ = bundles._locations(args.data, allow_missing_cache=True)
+    args.public_key_file = key
+    args.data = cache.parent
+    args.target = args.country = None
+    workspace = _stamp(args.data, folder=True)
+    public = catalog._key(cache, key)
+    root = dist._local(cache / f'v{args.version}')
+    if args.mirrors and not root.exists():
+        fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror,
+                                public_key_file=key, version=args.version, confirm_sha256=args.confirm_sha256)
+        catalog._fetch(fetch, required=('mihomo',), resume=args.resume, mirrors=args.mirrors)
+
+    def guard():
+        if check is not None:
+            check()
+        _require(workspace == _stamp(args.data, folder=True) and catalog._workspace_key(args.data) == key,
+                 'changed_file')
+        for folder in (cache, root):
+            dist._safe(dist._local(folder).lstat(), directory=True)
+        catalog._history(cache, public, args.version, allow_current=True)
+
+    guard()
+    with dist._writer(cache):
+        return catalog._verify(root, public, args, guard=guard)

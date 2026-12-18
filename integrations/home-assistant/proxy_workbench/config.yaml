@@ -1,7 +1,7 @@
 name: Proxy Workbench
 slug: proxy_workbench
 description: Read-only availability and queue counters for one internal Workbench
-version: "0.1.0"
+version: "0.5.2"
 arch:
   - amd64
   - aarch64

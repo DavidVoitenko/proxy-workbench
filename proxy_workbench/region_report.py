@@ -19,9 +19,8 @@ Why a linking contract is required:
     tables. Bind the live browser result before saving it. The optional
     cross-file checksum detects mismatched artifacts, not a forged bundle.
 
-This module performs zero network requests, zero port/identity/route
-substitution, zero refusal bypasses, and never emits IPs, URLs, domains,
-selectors, ready text, headers, paths or secrets.
+This module sends no requests. Traced browser reports can contain relative
+paths. Comparisons and watch summaries replace those paths with aliases.
 """
 from __future__ import annotations
 
@@ -40,7 +39,7 @@ import statistics
 import sys
 import time
 
-from . import browser_check, geoip, region_qa, regional_projects, route_policy
+from . import browser_check, geoip, owned_chain, redirect_report, region_qa, regional_projects, route_policy
 from .redirect_compare import trace_delta, write_new_file
 
 
@@ -172,7 +171,7 @@ _REASONS = {
     'invalid_arguments': 'Invalid command-line arguments.',
     'invalid_saved_report': 'Invalid or inconsistent saved region-report/1 measurement.',
     'incompatible_reports': 'Use distinct linked runs in time order with the same viewport and slow threshold.',
-    'different_pages': 'Page IDs differ. Only use --confirm-same-page after independently checking the target.',
+    'different_pages': 'Page IDs differ. Use one schedule for owned chains. For single-origin runs, independently check the target before --confirm-same-page.',
     'invalid_slow_ms': f'Slow latency threshold must be {MIN_SLOW_MS}..{MAX_SLOW_MS} ms.',
     'invalid_max_age': f'Max artifact age must be {MIN_MAX_AGE}..{MAX_MAX_AGE} seconds.',
     'invalid_max_gap': f'Max time gap between checks must be {MIN_MAX_GAP}..{MAX_MAX_GAP} seconds.',
@@ -623,9 +622,16 @@ def validate_browser_check(doc):
     fields = _BROWSER_RESULT_KEYS
     if results and isinstance(results[0], dict) and 'redirects' in results[0]:
         fields = fields | {'redirects'}
+        if 'chain_start' in results[0]:
+            fields = fields | {'chain_start'}
+            if not config['tls_verified'] or not config['isolated_context_per_port']:
+                raise RegionReportError('invalid_browser_check')
     for expected_slot, row in enumerate(results, 1):
         if (not isinstance(row, dict) or set(row) != fields
-                or 'redirects' in row and (not browser_check.valid_redirect_trace(row['redirects'])
+                or 'chain_start' in row and (type(row['chain_start']) is not str
+                                            or row['chain_start'] != results[0]['chain_start'])
+                or 'redirects' in row and (not browser_check.valid_redirect_trace(
+                                               row['redirects'], chain_start=row.get('chain_start'))
                                            or row.get('status') == 'skipped' and row['redirects'])):
             raise RegionReportError('invalid_browser_check')
         if row['slot'] != expected_slot or type(row['slot']) is not int:
@@ -865,6 +871,7 @@ def compute_page_id(
     ready_state='visible',
     owner_meta=None,
     viewport='desktop',
+    chain=None,
     key=None,
     _allow_test_http_invalid=False,
 ):
@@ -886,6 +893,9 @@ def compute_page_id(
 
     if viewport not in browser_check.VIEWPORTS:
         raise RegionReportError('invalid_page_spec')
+    if chain is not None and (not isinstance(chain, owned_chain.OwnedChain)
+                              or not owned_chain.confirmed(chain, norm_url, chain.echo, chain.confirmations())):
+        raise RegionReportError('invalid_page_spec')
     if key is None:
         key_bytes = secrets.token_bytes(32)
     elif isinstance(key, (bytes, bytearray)) and len(key) >= 16:
@@ -896,6 +906,7 @@ def compute_page_id(
     payload = json.dumps(
         {
             'url': norm_url,
+            **({'owned_chain': chain} if chain else {}),
             **({'viewport': viewport} if viewport != 'desktop' else {}),
             'domain': norm_domain,
             'ready_selector': selector,
@@ -1010,6 +1021,7 @@ class RunAdapter:
         ready_state='visible',
         owner_meta=None,
         viewport='desktop',
+        chain=None,
         _allow_test_http_invalid=False,
     ):
         """Derive and pin the anonymous ``page_id`` for this run."""
@@ -1022,6 +1034,7 @@ class RunAdapter:
             owner_meta=owner_meta,
             key=self._page_key,
             viewport=viewport,
+            chain=chain,
             _allow_test_http_invalid=_allow_test_http_invalid,
         )
         return self._register_page_id(pid)
@@ -1038,6 +1051,7 @@ class RunAdapter:
             ready_state=config.ready_state,
             owner_meta=config.owner_meta,
             viewport=config.viewport,
+            chain=config.chain,
             _allow_test_http_invalid=config.allow_http_invalid,
         )
 
@@ -1451,8 +1465,29 @@ def _evaluate_freshness(rq_parsed, rp_parsed, bc_parsed_list, merged_link, geo_t
     }, tuple(global_issues), batch_freshness
 
 
+def _chain_final(start, hops, code, status, http_status):
+    """Distinguish a stopped instruction from a failed visit to its destination."""
+    if status == 'skipped':
+        return None
+    last = hops[-1] if hops else None
+    stopped = last and (last['next_page'] is None or code in ('request_limit', 'redirect_limit'))
+    page, path = owned_chain.START, start
+    if last:
+        page = last['page'] if stopped else last['next_page']
+        path = last['path'] if stopped else last['location']
+    return dict(page=page, path=path, http_status=http_status, code=code,
+                break_step=None if code == 'ok' else len(hops) if stopped else len(hops) + 1)
+
+
 def _public_browser_row(bc, slot_row):
+    chain = {}
+    if 'chain_start' in slot_row:
+        chain['chain_start'] = slot_row['chain_start']
+        chain['chain_final'] = _chain_final(
+            slot_row['chain_start'], slot_row['redirects'], slot_row['code'],
+            slot_row['status'], slot_row['http']['status'])
     return {
+        **chain,
         **({'redirects': slot_row['redirects']} if 'redirects' in slot_row else {}),
         'slot': slot_row['slot'],
         'status': slot_row['status'],
@@ -1771,7 +1806,7 @@ def build_report(
             'region_qa': rq_parsed is not None,
             'regional_projects': rp_parsed is not None,
             'browser_checks': len(bc_parsed_list),
-            **({'viewport': 'phone'} if viewports == {'phone'} else {}),
+            **({'viewport': next(iter(viewports))} if viewports and viewports != {'desktop'} else {}),
             'linked': merged_link is not None and all(b['linked_measurement'] for b in bc_parsed_list),
             'stopped_early': any(bc['stopped_early'] for bc in bc_parsed_list),
             'stop_codes': stop_codes,
@@ -1892,6 +1927,7 @@ def _saved_countries(doc):
     require(type(ports) is list and MIN_COUNTRIES <= len(ports) <= MAX_PORTS)
     grouped = {}
     names = set()
+    starts = set()
     for row in ports:
         country = row['country']
         require(_is_country(country) and row['verdict'] in VERDICTS)
@@ -1909,9 +1945,19 @@ def _saved_countries(doc):
                     and browser['code'] in browser_check._REASONS
                     and type(browser['http_reached']) is bool
                     and (browser['http_status'] is None or _is_int(browser['http_status'], 100, 599)))
+            start = browser.get('chain_start')
+            require(('chain_start' in browser) == ('chain_final' in browser))
+            if 'chain_start' in browser:
+                require(type(start) is str and 'redirects' in browser
+                        and browser['tls_verified'] is True and browser['isolated_context'] is True)
+            starts.add(start)
+            require(len(starts) == 1)
             if 'redirects' in browser:
                 hops = browser['redirects']
-                require(browser_check.valid_redirect_trace(hops))
+                require(browser_check.valid_redirect_trace(hops, chain_start=start))
+                if start is not None:
+                    require(browser['chain_final'] == _chain_final(
+                        start, hops, browser['code'], browser['status'], browser['http_status']))
                 if hops:
                     require(browser['status'] != 'skipped' and
                             (browser['status'] != 'ok' or hops[-1]['location'] is not None))
@@ -1964,12 +2010,18 @@ def _observation(rows, aliases, fresh):
 
     hops = [{'status': hop['status'], 'from': alias(hop['path']), 'to': alias(hop['location'])}
             for hop in first['redirects']]
+    if 'chain_start' in first:
+        for item, original in zip(hops, first['redirects']):
+            item.update(page=original['page'], next_page=original['next_page'])
     code = first['code']
     blocked = hops and (hops[-1]['to'] is None or code in ('redirect_limit', 'request_limit'))
-    resource = (hops[-1]['to'] if hops else 'start') if first['http_reached'] and not blocked else None
+    terminal = first['http_reached'] and first['http_status'] not in redirect_report.REDIRECT_STATUSES
+    resource = (hops[-1]['to'] if hops else 'start') if terminal and not blocked else None
     final = dict(http_status=first['http_status'], code=code, resource=resource,
                  verdict='slow' if any(r['verdict'] == 'slow' for r in rows) else rows[0]['verdict'],
                  break_step=None if code == 'ok' else len(hops) if blocked else len(hops) + 1)
+    if 'chain_start' in first:
+        final['page'] = first['chain_final']['page']
     item = {'redirects': hops, 'final': final}
     if any('hidden' in hop.values() for hop in hops):
         item['issue'] = 'redacted'
@@ -1990,7 +2042,12 @@ def compare_reports(reports, *, confirm_same_page=False):
             or len(viewports) != 1 or len({doc['thresholds']['slow_ms'] for doc in reports}) != 1):
         raise RegionReportError('incompatible_reports')
     same_page = len({doc['page_id'] for doc in reports}) == 1
-    if not same_page and not confirm_same_page:
+    # Page aliases are local to the reviewed target set. Never compare them
+    # using only the operator's declaration that the starting URL matches.
+    chain_modes = {'chain_start' in row['browser'] for doc in reports for row in doc['ports'] if row['browser']}
+    if len(chain_modes) > 1:
+        raise RegionReportError('incompatible_reports')
+    if not same_page and (not confirm_same_page or True in chain_modes):
         raise RegionReportError('different_pages')
     aliases, countries = {}, []
     problems = any(has_problems(doc) for doc in reports)
@@ -2006,15 +2063,44 @@ def compare_reports(reports, *, confirm_same_page=False):
                 countries=countries, review_required=problems)
 
 
+def watch_summary(report, cycle, comparison):
+    """Public progress event. Keep path aliases consistent with the adjacent comparison."""
+    countries = []
+    review = has_problems(report)
+    if comparison is None:
+        aliases = {}
+        for country, rows in _saved_countries(report).items():
+            observation = _observation(rows, aliases, report['freshness']['fresh'])
+            review |= 'issue' in observation
+            countries.append(dict(country=country, observation=observation, change=None))
+    else:
+        review |= comparison['review_required']
+        for row in comparison['countries']:
+            change = row['changes'][-1]
+            countries.append(dict(country=row['country'], observation=row['history'][-1],
+                                  change=change['result'], first_different_step=change.get('first_different_step')))
+    return dict(schema='region-watch/1', cycle=cycle, generated_at=report['generated_at'],
+                viewport=report['sources'].get('viewport', 'desktop'), countries=countries,
+                review_required=review)
+
+
 def _render_comparison(report):
     lines = [f"Redirect comparison  {report['viewport']}  {report['page_binding']}"]
     for row in report['countries']:
         lines.append(row['country'])
         for index, item in enumerate(row['history'], 1):
-            parts = [f"{hop['from']} -{hop['status']}-> {hop['to'] or 'blocked'}" for hop in item.get('redirects', [])]
+            parts = []
+            for hop in item.get('redirects', []):
+                source, dest = hop['from'], hop['to'] or 'blocked'
+                if 'page' in hop:
+                    source = f"{hop['page']} {source}"
+                    if hop['next_page']:
+                        dest = f"{hop['next_page']} {dest}"
+                parts.append(f"{source} -{hop['status']}-> {dest}")
             if 'final' in item:
                 final = item['final']
-                parts.append(f"final {final['http_status'] or '-'} {final['code']} {final['verdict']}")
+                page = f"{final['page']} " if 'page' in final else ''
+                parts.append(f"final {page}{final['http_status'] or '-'} {final['code']} {final['verdict']}")
                 if final['break_step']:
                     parts.append(f"break at step {final['break_step']}")
             if 'issue' in item:

@@ -24,10 +24,32 @@ submit jobs. The key must cover the selected collection.
 | Pause, resume, cancel or retry | `jobs.control` |
 | Stream individual results | `jobs.read`, `read.results` and `read.results.detail` |
 
+For an older application that reads a private HTTP collection through
+`/get`, `/all` or `/random`, see [the separate proxy-pool listener](proxy-pool.md).
+The compatibility listener has its own port. The normal control API is unchanged.
+
+To save result cursors while watching multiple jobs, use the [watch-jobs client](watch-jobs.md).
+It resumes reading from the saved position without submitting new work.
+
+## Read and archive a collection
+
+With `collections.read`, use `GET /v1/collections` to find an ID within
+the key's scope. Read `GET /v1/collections/{id}/members?limit=50` and pass
+each `next_cursor` as `cursor` on the next request until it is empty.
+An ID outside the key’s scope returns HTTP `404` whether or not it exists.
+
+To archive a collection, read its `revision` from `GET /v1/collections/{id}`.
+With `collections.write`, send `DELETE` to that path with the revision in
+`If-Match` and a new `Idempotency-Key`. On HTTP `409 E_CONFLICT_REVISION`,
+read the collection again and review the changes before retrying. Archiving
+keeps the members. To restore them, send `PATCH` with `{"archived":false}`,
+the current revision in `If-Match` and a new `Idempotency-Key`.
+
 ## Choose a job
 
 | POST route | What the worker does | Options |
 | --- | --- | --- |
+| `/v1/checks/plan` | Preview a private search using local evidence | No job or network requests. Requires `jobs.submit` and `read.results`. |
 | `/v1/checks/run` | Check a collection with or without loading sources | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
 | `/v1/checks/check` | Check members selected at submission | Set `reuse_fresh` to `true` to opt in to reuse. |
 | `/v1/checks/recheck` | Measure members selected at submission again | Rejects `reuse_fresh`. |
@@ -73,6 +95,10 @@ lost, resend the identical request with its original key.
   and deadline. When `budget.max_items` caps the queue, earlier batches
   can fill the available slots. Omit the field or send `false` to wait
   for collection to finish before selecting members.
+  The first large queue is committed as a single transaction, including
+  protocol-filtered runs. A failed write cannot leave a prefix admitted.
+  Resume skips committed sources and counts every already queued item
+  against the original cap. See [recovery details](run-stream-recovery.md#первая-партия-адресов).
 - `collect_budget` limits list requests, decoded bytes and **new members**.
   Existing members cost no item slots. A limited collection can still lead
   to checks of available members. For standalone `collect`, use `budget`.
@@ -96,6 +122,380 @@ checks must be accounted for. A cancelled list can still have work left
 even when the check queue is empty. Inspect the separate `collect`
 summary for collection limits. See [restart scenarios](run-stream-recovery.md).
 
+### Read saved private matches
+
+Use `GET /v1/collections/{id}/matches` for current results without a worker,
+job, or network check. Set `COLLECTION_ID`, `PROFILE_ID` and `PROFILE_REVISION` as shown below.
+Use a collection-scoped API key with `collections.read`,
+`read.results` and `read.results.detail`. The output contains private addresses.
+
+```sh
+workbench_api -G "$base/collections/${COLLECTION_ID:?}/matches" \
+  --data-urlencode "profile_id=${PROFILE_ID:?}" \
+  --data-urlencode "profile_revision=${PROFILE_REVISION:?}" \
+  --data-urlencode want=5 --data-urlencode countries=DE --data-urlencode min_valid_seconds=120
+```
+
+Supply the exact active profile ID, revision and `want` (1–1000). The default
+`max_items` is 5000 and must cover `want`. Optional `countries` and `protocol`
+filter the endpoints. Only manual or imported, credential-free members of a
+private collection qualify. Results with a failed job verdict are excluded.
+The optional `min_valid_seconds` (0–86400) requires more than this many
+seconds left at `as_of`. By default, results use decreasing expiry, then address order.
+A 200 response with `missing > 0` is a short list. Use the explicit run below
+if you want to measure more endpoints. No job is scheduled by this read.
+
+To get the five fastest matches within 150 ms, add
+`--data-urlencode sort=latency --data-urlencode max_latency_ms=150` to the example.
+Both options apply to saved measurements within the first `max_items` eligible
+members in address order, before the server takes `want` results.
+
+- `sort=latency` ranks lower measurements first and unknowns last. Ties follow
+  the default order. Ranking can read more measurements than the default search.
+- `max_latency_ms` accepts a positive number up to 600000, including fractions.
+  It keeps measurements at or below the limit and excludes unknowns. Used alone,
+  it preserves the default order.
+
+With either option each item includes `latency_ms` when the accepted observation
+has a valid timing. If you omit both options, the server omits this field.
+
+For repeated reads, keep the weak `ETag` when supplied and send it unchanged
+in `If-None-Match` on the same request. A bodyless `304` confirms that the
+selection still meets the requested remaining lifetime. Keep the previous
+`as_of` and `elapsed_s` as the original sample times. Omit the header for a
+new timestamp. Always check `valid_until` before using an address.
+
+The server checks access, the active profile and database changes on each
+poll. It can return a full `200` even for identical items, for example after
+another write or a restart. It skips conditional reuse for future-dated
+observations, a local denylist file, or a country filter using a GeoIP file.
+
+#### Concurrent latency searches
+
+When several requests with the same API key and filters arrive together,
+`sort=latency` can share one in-progress ranking for a search limit of
+at least 400 candidates. Each request still uses a rate-limit slot and
+its own deadline. It checks the current measurement lifetime, profile,
+network and local policy before returning rows. A changed selection or
+an uncertain version forces a new read. The ordinary conditional GET path
+remains separate. No address list stays in the sharing table after the
+ranking finishes.
+
+Each reader receives its own response. Its `as_of` reflects when that reader
+validated the data. Two concurrent 200 responses can carry the same weak
+ETag. The endpoint checks the caller's credentials again before delivery.
+If the key has expired, been revoked or lost access, discard the response
+and check the key permissions before trying again.
+
+### Find matches in an approved private collection
+
+Use the helper shown above and set `COLLECTION_ID`, `PROFILE_ID` and
+`PROFILE_REVISION` to an active private collection and the exact saved
+revision you intend to use. Check permission for the saved targets before
+submitting. This operation queues work and can make requests to those
+targets. It never refreshes source lists or changes the gateway publication.
+
+```sh
+request_id=$(uuidgen)
+body=$(jq -cn --arg c "${COLLECTION_ID:?}" --arg p "${PROFILE_ID:?}" \
+  --argjson r "${PROFILE_REVISION:?}" '{
+    private_find:true, no_sources:true, collection_id:$c, profile_id:$p,
+    profile_revision:$r, want:5, countries:"DE,NL", protocol:"http",
+    max_seconds:45, workers:4, rate:5,
+    budget:{max_requests:40,max_bytes:8388608,max_items:500}
+  }')
+job_id=$(workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $request_id" --data "$body" | jq -er '.job_id')
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true" | jq .matches
+```
+
+Only manual and imported members qualify. The queue retains its original
+members and profile on resume. A changed profile or a member outside the
+approved set can invalidate the run. Use the same key and identical body
+after a lost response. After restart the durable key resolves to the same
+job, even if the collection has grown.
+
+- `private_find` and `no_sources` must both be true. `countries` is an
+  optional comma-separated list of endpoint country codes. Unknown countries
+  are excluded when a country filter is set. Omit it for all countries.
+- `want` counts endpoints, from 1 to 1000. `budget.max_items` caps the
+  eligible queue in address order, up to 5000 by default. It must cover
+  the goal. The search uses fresh evidence first and stops on reaching
+  the goal. A low item ceiling can result in a short list.
+- The default limits are 60 seconds, 100 requests, 8 MiB of responses,
+  eight workers and eight request starts per second. The worker limits
+  concurrency to the goal and request budget, with one connection per host.
+  Use `max_seconds` or `budget.max_seconds`. The smaller limit wins.
+- Reading `matches` requires `jobs.read`, `read.results` and
+  `read.results.detail` on this collection. The response can include
+  private endpoint addresses. Keep it out of public logs.
+- The result is a snapshot of committed, still eligible observations.
+  `found`, `missing`, `reused` and `as_of` describe the returned list.
+  A replaced or expired observation can disappear before the job ends.
+  Read progress alone during ordinary polling and request matches when
+  you need the actual list. An empty list can still have work pending.
+
+To read the fastest current addresses at or below 150 ms, run
+
+```sh
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true&sort=latency&max_latency_ms=150" | jq .matches
+```
+
+Both options require `matches=true` on a private search. Use either alone
+or combine them. Each item includes `latency_ms` when the accepted observation
+has a finite, nonnegative timing.
+
+- `sort=latency` orders measured items from fastest to slowest, followed by
+  unknown timings. Ties keep the usual order of reused items first, then
+  new ones, with addresses sorted within each group.
+- `max_latency_ms` takes a positive number up to 600000, including fractions.
+  It excludes unknown timings and values above the limit. Used alone it
+  preserves the usual order.
+
+Selection runs before each queue's approved limit and the original
+`want`. The worker continues under its original rules. A job can reach
+its goal while the filtered list still has a shortfall. Progress and the
+measurement stream cover the original queue. Keep the same latency options
+when polling with an ETag.
+
+To keep reused addresses first while polling a running job, omit `sort`.
+
+```sh
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true&max_latency_ms=150" | jq .matches
+```
+
+On current databases with SQLite 3.38 or later, Workbench can skip decoding
+saved results that clearly exceed the limit as it reads each address page.
+Ambiguous measurements still go through the full checks. A future-dated
+observation can prevent an ETag even if its latency exceeds the limit.
+
+For a short latency-ranked list from a long job, Workbench scans the
+saved measurements and keeps a limited set of candidates in memory.
+When `max_latency_ms` rules out most measurements, Workbench can skip
+clearly slower results before ranking. Even if hundreds of remaining
+measurements tie, it can resolve the tie in batches without scanning
+the excluded results again.
+
+Workbench checks the leading candidates against the job and current
+access rules, replacing rejected items from the same set. If too few qualify
+or uncertain measurements could change the order, Workbench checks
+the full queue in the same database snapshot. Older databases also use
+the full reader. No new proxy checks run during this request.
+
+#### Require time left before selecting a job result
+
+Use `min_valid_seconds` with `matches=true` on a private search. It accepts
+a whole number from 0 through 86400. Omit it for the usual validity check.
+For example, to require more than one minute of remaining validity, run
+
+```sh
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true&min_valid_seconds=60" | jq .matches
+```
+
+The cutoff is strict. An address expiring exactly 60 seconds from the
+snapshot is excluded. A later eligible measurement can take its place
+even if the original list was full. The filter runs before each approved
+queue limit and the overall `want`. It works with `sort=latency` and
+`max_latency_ms`. It cannot move a future observation into the present.
+
+If an item crosses the requested margin during the read, the server can
+make one more selection in the same database snapshot. No probe runs.
+Keep the filter unchanged when reusing an ETag. The tag can expire as
+soon as the first selected item reaches the margin, even without a write.
+For a long poll, pass the same query with the tag and `wait_s`. Check
+each deadline again at use. The worker's goal and raw events stay unchanged.
+
+For `sort=latency` on a large queue the server can rank measurement
+times first and fetch the addresses of the leading candidates later.
+If a tie at the requested limit grows beyond the reserved set, the
+server stops that scan early and starts again with the reuse status
+and address included. It still checks membership, access, observation
+identity and expiry before returning any address. This only affects
+reading saved measurements.
+
+#### Concurrent reads of a running job
+
+Simultaneous requests for the same private job with `matches=true`, the
+same key and identical options can share one queue scan. This works in
+the default order, with `max_latency_ms` alone and with `sort=latency`.
+Requests with `If-None-Match` or `eta=true` follow their own read path.
+
+Each waiting reader keeps its own deadline and checks the job, access
+rules and result expiry in a fresh snapshot. If the first read fails or
+the selection is no longer valid, the waiting reader runs its own scan.
+The server checks each caller’s credentials again before returning results
+and drops the shared selection when the first read ends. This also applies
+to identical remaining-lifetime filters. A second credential check in
+the same request can reuse the successful password derivation if the
+input, salt and cost are unchanged. Workbench rereads the verifier and
+grants. Each new HTTP request starts with no saved derivation.
+
+### Poll the results of a private job
+
+Call `GET /v1/jobs/{id}?progress=true&matches=true` again with the exact
+`ETag` from the last successful response in `If-None-Match`, including the
+`W/` prefix and quotes. Keep the same key and query. On a bodyless `304`,
+reuse the prior response, keeping its original `matches.as_of`. Check each
+`valid_until` before using it. A `200` replaces the full answer and its tag.
+If the response has no tag, discard the previous one.
+
+To wait for a change, add `wait_s` to this same request. For example, set
+`etag` to the complete header value from the first read, then run
+
+```sh
+workbench_api -i -H "If-None-Match: ${etag:?}" \
+  "$base/jobs/${job_id:?}?progress=true&matches=true&wait_s=12"
+```
+
+Only `matches=true&progress=true` without `eta=true` accepts this option.
+Supply one number from 0 to 15 seconds (default 0, fractions allowed).
+Changing the wait duration preserves the tag. A missing or mismatched
+tag, an untagged read or a terminal job gets an immediate response.
+An unchanged active job returns a bodyless `304` at timeout. A completed
+check, cancellation or expiry can return a new `200` before then. The
+server rechecks access during the wait and again before returning data.
+On access failure discard the selection.
+
+The wait shares the [batch progress limits](#wait-for-selected-jobs-to-change)
+and keeps no SQLite transaction open between reads. Closing the request
+ends the wait. Reading matches never schedules another network check.
+For a command-line client see [watch-jobs --matches](watch-jobs.md#see-partial-results-of-one-private-search).
+
+A reused tag saves a queue scan. The server still checks permissions,
+job scope, collection, profile, policy, a database change counter and the
+first expiry in the returned list. A newly committed check, restricted
+address, elapsed lifetime or rollback of the clock forces a new selection.
+A changed profile or missing access can also stop the read with an error.
+No address list is retained for these validators. At most 32 entries
+are shared with the saved collection lookup.
+
+For a new sample time omit the header. Requests with `eta=true` and
+`matches=true`, searches bound to robots rules, local rule files, GeoIP
+lookups and older database layouts use a fresh read. The server can also
+omit the tag if a future-dated observation could become eligible, or a
+winning observation expired during the read.
+
+A tracked measurement write prepares an optional SQLite index for
+`/v1/collections/{id}/matches`. A query with a rare or absent country
+can read only that range and legacy codes. The API still checks current
+collection membership, origin, access restrictions, freshness and the
+denylist. Read-only calls never build the index. With a local GeoIP
+database, missing country labels still use the ordinary lookup.
+
+### Preview and approve one private search
+
+Planning is optional. For a local estimate use the `base` and
+`workbench_api` helper above. Use an API key with `jobs.submit` and
+`read.results` on your own private collection. The preview reads the
+local database, saved profile, local rules and country data. It queues
+nothing, returns no addresses and leaves the gateway publication alone.
+
+```sh
+body=$(jq -cn --arg c "${COLLECTION_ID:?}" --arg p "${PROFILE_ID:?}" \
+  --argjson r "${PROFILE_REVISION:?}" '{
+    private_find:true, no_sources:true, collection_id:$c, profile_id:$p,
+    profile_revision:$r, want:20, countries:"DE,NL",
+    budget:{max_items:500,max_seconds:45,max_bytes:8388608,max_requests:80}
+  }')
+plan=$(workbench_api "$base/checks/plan" -H 'Content-Type: application/json' --data "$body") &&
+  printf '%s\n' "$plan" | jq 'del(.plan_id)'
+```
+
+* Each of the `members` contributes to `selected` or one `excluded` count.
+  The first exclusion wins in order of origin, restricted access, invalid
+  identity, protocol, unknown or mismatched country, local deny rules and
+  the item limit. The approved queue only contains eligible manual or
+  imported addresses in canonical order, up to 5,000.
+* `evidence` separates fresh passes, fresh non-passing results, expired,
+  unusable and missing evidence for the selected collection, profile
+  revision, network and access. `already_satisfied` counts passes up to the
+  goal. `missing` and `minimum_new_passes` give the remaining successes
+  needed. `needs_measurement` counts candidates without reusable evidence.
+  `candidate_shortfall` is the remaining gap even if they all pass.
+* `budget.max_seconds`, `budget.max_requests` and `budget.max_bytes`
+  bound worker time, requests and response data after applying profile
+  limits. Queue delay and network overhead are outside these counters.
+  A check can use multiple requests. The worker stops at the goal and
+  checks freshness again at execution. A preview cannot guarantee a yield.
+
+Only continue after reviewing the counts, budget and saved targets.
+The next step queues real work through the existing worker. It can contact
+those targets via your selected addresses. Keep the plan ID private.
+
+```sh
+approved=$(printf '%s\n' "${plan:?}" | jq -ec --argjson body "$body" \
+  'select(.plan_id | type == "string") | $body + {plan_id,confirm_plan:true}') &&
+request_id=$(uuidgen) &&
+workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: ${request_id:?}" --data "${approved:?}" | jq .
+```
+
+The same key must present the original fields and both confirmation
+fields. The plan expires after at most 60 seconds or at the first
+reusable result expiry. The server retains hashes, deadlines, an optional SQLite version and
+exclusion counts for up to 128 pending plans. It does not retain the
+address list. Confirmation can reuse counts while the database stays
+unchanged. It always checks measurement freshness and caller access. Restart, eviction, reuse or a changed snapshot
+requires another preview (HTTP 409). The first confirmation attempt
+claims the plan. The server compares the selection, measurements, rules,
+profile and options in the transaction that freezes the queue.
+After a lost HTTP 202 response, resend the identical approved body and
+original idempotency key to recover the job. Never drop the approval
+fields to work around a refusal.
+
+### Continue a private search after a short queue
+
+Start with a confirmed preview as above. Save the original `body` and the
+returned `job_id`. When the job has succeeded, checked the full
+`budget.max_items` queue and still has too few current matches, use the
+same API key with `jobs.read`, `jobs.submit` and `read.results`. Preview the
+next queue by adding the most recent job ID to the original options.
+
+```sh
+next=$(printf '%s\n' "${body:?}" | jq -ec --arg id "${job_id:?}" '. + {advance_from:$id}') &&
+plan=$(workbench_api "$base/checks/plan" -H 'Content-Type: application/json' --data "$next") &&
+  printf '%s\n' "$plan" | jq 'del(.plan_id)'
+```
+
+`excluded.previous` counts skipped addresses from earlier queues.
+`carried` counts their still eligible matches. `queue_want` is the number
+of additional matches needed for the original goal. `evidence` describes
+the new queue alone, while `already_satisfied` includes carried matches.
+`budget_remaining` shows the shared balance in requests, bytes and seconds
+before preparing the next queue. Only the item limit renews per queue.
+
+Review the plan before confirming. Its expiry also respects the earliest
+carried result expiry. Use a new idempotency key for each new queue.
+
+```sh
+approved=$(printf '%s\n' "${plan:?}" | jq -ec --argjson next "$next" \
+  'select(.advance_from == $next.advance_from) | $next + {plan_id,confirm_plan:true}') &&
+request_id=$(uuidgen) &&
+job_id=$(workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: ${request_id:?}" --data "${approved:?}" | jq -er '.job_id') &&
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true" | jq .matches
+```
+
+Before dispatch the worker checks the inherited allowance again. A lost
+or reduced cost record, a broken link between queues or a newly restricted
+account stops the job before new probes. Review the saved job instead of
+submitting the same continuation again.
+
+Progress refers to the new queue. With `read.results.detail`, `matches`
+includes current results from this job and all its predecessors. Each
+request uses one database snapshot, resolves the saved profile once and
+loads the local GeoIP file once if country filtering needs it. By default
+reused matches come first, then new ones, in address order within each group.
+Each queue keeps its approved goal and the combined list is capped at
+the original `want`. Results that expire during selection drop out of the
+list and its counts. Request `matches` again to refresh a short list.
+
+The previous job can have only one successor. After a lost response,
+replay the identical confirmation with its original key. A stale job ID,
+changed collection or policy, exhausted budget, service refusal, met goal
+or empty next queue prevents continuation (HTTP 409). Earlier runs without
+the saved approval cannot be continued.
+
 ### Checking only an existing collection
 
 Set `no_sources` to the JSON boolean `true` on `POST /v1/checks/run`.
@@ -110,12 +510,39 @@ the last active profile.
  "no_sources":true,"budget":{"max_items":25},"max_seconds":60}
 ```
 
+To require [the owner’s local robots.txt rules](mcp-status.md#require-the-owners-local-robotstxt-rules),
+include `"require_robots": true` in this request, with `no_sources: true` and an
+explicit stored profile ID and revision. A missing, invalid, stale or disallowing
+policy returns HTTP 412 with reason `robots_refused`. The worker checks the
+profile digest and current policy again at dispatch and on resume.
+
+For a [direct private search](mcp-status.md#let-an-agent-check-its-own-collection)
+with both `private_find` and `require_robots` enabled, send an idempotency
+key and use a collection-scoped API key with `jobs.submit`, `jobs.read`,
+`read.results` and `read.results.detail`. Use one HTTPS target, one attempt,
+2xx success statuses and `confirm_passed=true`. The `origins` policy must
+explicitly allow the path. This mode checks the rules before each request
+and on match reads, disables reuse and restricts execution to one worker.
+It rejects plan confirmation and advancement. Neither mode controls
+external applications.
+
 The acceptance response and job details both report `no_sources: true`.
 The worker freezes membership on its first handoff to the check queue.
 A resume keeps that queue even if new members have since been added.
 An empty queue stays empty. Do not combine this option with `collect_budget`,
 `prioritize_sources: true` or `check_as_collected: true`. The [MCP tool](mcp-status.md)
 and [n8n node](n8n.md) use this mode for operator-approved runs.
+
+## Selected desktop job
+
+Open a run in **Jobs** to follow two estimates. One covers the search goal,
+the other the remaining queue. Paused time is excluded. The rate uses new
+measurements, and reused results are shown separately. If collection is
+still growing the interface shows the reason for waiting. It reports an
+unreachable goal when the remaining candidate count cannot satisfy it.
+The GUI only refreshes the selected job while its details are visible.
+The displayed state of the first CLI batch can differ from the forecast
+for its whole run.
 
 ## Estimate remaining work
 
@@ -151,13 +578,276 @@ Pass `compact=true` on subsequent pages along with the cursor. Omit the option f
 items including `scope` and `input_digest`. Both forms refer to the same jobs.
 
 The optional indexes `job_created` and `job_collection_created` let SQLite
-read a page in order for the full history or a single collection. Offsets,
-counts and multi-collection queries may require more work. The runner
+read a page in order for the full history or a single collection. When a
+key can read several collections, the server selects the row IDs for a
+continued page before loading the job fields. This keeps large filter
+documents out of the sort for skipped jobs. Deep offsets and exact totals
+can still require scanning many index entries. The runner
 uses `job_state_created` to find jobs in a given state without sorting
 the history of completed jobs on every poll.
 The next job creation adds these indexes to an existing database. Listing
 jobs never changes the schema. Order, collection restrictions, totals and
 cursors are the same with and without the indexes.
+
+## Poll several jobs in one snapshot
+
+Use `GET /v1/jobs/progress?ids=job-001,job-002` with `jobs.read`.
+Send one `ids` parameter containing 1–50 distinct job IDs separated by
+commas without spaces. Empty entries, duplicates, repeated parameters
+and invalid IDs return HTTP 400. Each ID can contain up to 128 ASCII
+letters, digits or characters from `._:@-`.
+
+The server reads the current job states, queue counts and event positions
+in one SQLite read transaction. With the `job_item_state` index, SQLite
+counts states in separate index ranges for each visible job. If one
+queue occupies nearly the entire table, SQLite can count by page and
+subtract the other items to get an exact count for one large state.
+Older databases without that index use a grouped scan of the selected
+queues. Both paths include committed changes that produce no event.
+Neither loads measurements, profile configurations or event bodies.
+
+Simultaneous requests for the same set of jobs can share a queue count
+while it is in progress if the database version and collection and pool
+access match. Each request still uses its own concurrency slot and
+returns items in the requested order with its own ETag.
+
+The response follows the input order. For example, if only the first job
+is visible, the response might be
+
+```json
+{
+  "requested": 2,
+  "visible": 1,
+  "totals": {"total": 7, "finished": 5, "unfinished": 2},
+  "items": [
+    {
+      "id": "job-001", "status": 200, "kind": "check", "state": "running",
+      "progress": {
+        "total": 7, "finished": 5, "unfinished": 2, "last_seq": 21,
+        "by_state": {
+          "pending": 1, "prefiltered": 0, "probing": 1, "done": 4,
+          "unreachable": 1, "blocked": 0, "partial": 0, "failed": 0
+        }
+      }
+    },
+    {"id": "job-002", "status": 404, "code": "E_STATE_NOT_FOUND"}
+  ]
+}
+```
+
+Missing and inaccessible jobs produce the same entry and contribute
+nothing to `totals`. A visible job can have an empty queue. The counts
+refer to queue items, including failures and blocked items among
+`finished`. In a collecting run, the queue can still grow.
+
+This Python example gets IDs from the compact listing and reads two
+snapshots of the same selection. Set `PROXY_WORKBENCH_KEY` in the
+client environment and adjust the loopback port to match the local API.
+
+```python
+import os
+import time
+import httpx
+
+with httpx.Client(base_url="http://127.0.0.1:8765/v1/", trust_env=False,
+                  headers={"Authorization": "Bearer " + os.environ["PROXY_WORKBENCH_KEY"]}) as client:
+    listing = client.get("jobs", params={"compact": "true", "limit": 50})
+    listing.raise_for_status()
+    ids = [row["id"] for row in listing.json()["items"]]
+    if ids:
+        params = {"ids": ",".join(ids)}
+        first = client.get("jobs/progress", params=params)
+        first.raise_for_status()
+        snapshot = first.json()
+        print(snapshot["totals"])
+        time.sleep(2)
+        next_poll = client.get("jobs/progress", params=params,
+                               headers={"If-None-Match": first.headers["etag"]})
+        if next_poll.status_code != 304:
+            next_poll.raise_for_status()
+            snapshot = next_poll.json()
+        for item in snapshot["items"]:
+            print(item["id"], item.get("state", "unavailable"))
+```
+
+An unchanged snapshot returns HTTP 304 with an empty body when the
+offered ETag matches. Keep the same ordered IDs and credentials when
+revalidating. The server checks access on every request. It can skip
+recounting the queues when the ordered selection, permissions, scope
+and SQLite database version still match a known tag. Any database
+commit triggers a fresh read, even if it leaves the response unchanged.
+The server retains only validators for these polls, never response bodies.
+Use the individual job endpoint for detailed counters or ETA.
+
+### Read private matches for several jobs together
+
+Use one GET to compare results at one point in time. With `matches=true`,
+`GET /v1/jobs/progress` requires an API key with `jobs.read`, `read.results`
+and `read.results.detail`. Supply your own approved private search job IDs.
+The key's collection and pool restrictions still apply. A missing or hidden
+job has status 404 with no `matches`. A visible job of the wrong kind rejects
+the whole request. With no `matches` option the response stays address-free.
+
+```sh
+workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true&match_limit=10&sort=latency&max_latency_ms=150&min_valid_seconds=60" |
+  jq '.items[] | {id, status, state, matches}'
+```
+
+- Keep the response private. The credentials for using the API are not
+  included. Each visible item has the usual progress and a [current
+  private selection](#poll-the-results-of-a-private-job) from the same
+  SQLite snapshot. Entries follow the input order. A shared `as_of`
+  records the final validity check. Check `valid_until` again before use.
+- `match_limit` is optional and accepts 1–1000. It caps each job's
+  requested goal. With `want=30`, `match_limit=10` and eight matches,
+  `missing` is 2. This never changes the worker, starts a check or spends
+  more of the job's quota. Sorting and timing filters work independently
+  for each job and its earlier approved queues.
+- The response holds at most 1000 addresses across the group. If the
+  selection exceeds that size, the server rejects the whole request
+  with HTTP 400. Request fewer jobs or a smaller `match_limit`.
+- A weak ETag can validate the whole selection. Send it back with the
+  same IDs in the same order and unchanged filters. An optional `wait_s`
+  allows a conditional request to wait up to 15 seconds while a job is
+  active. A write, changed access or the first lifetime cutoff can force
+  a new read. A 304 retains the original `as_of`. An untagged response
+  requires a fresh read. Do not reuse cached results after an access error.
+
+When the HTTP 200 response covers all requested IDs, the top-level
+`match_scope` is a 64-character lowercase hexadecimal digest of the
+workspace and ordered job identities. It remains stable as measurements
+and progress change. For [a resumed group wait](watch-jobs.md#resume-a-group-wait),
+the CLI makes a fresh GET without an ETag and checks this digest and each
+job's `last_seq`. A digest never grants access or replaces the ETag.
+
+For a large queue with a positive `min_valid_seconds` and no latency
+sort, the server can skip clearly short-lived or slow records before
+decoding the full result. Reused matches still come first. Address order
+within each group is preserved.
+
+When several clients request the same group concurrently without a tag,
+the server can share the initial scan. The key, grants, job order and
+filters must match. Each client gets its own progress and result objects.
+A waiting reader rechecks the snapshot, visibility, access policy and
+remaining lifetime. A changed selection or an uncacheable response
+requires a new scan. A finished group is never retained as a result cache.
+
+For both single jobs and groups, a latency sort can check the remaining
+lifetime and latency ceiling before looking up membership and country.
+A sample of up to 16 items determines the lookup order. If most sampled
+items still qualify, the server checks membership and country in small
+batches starting with the fastest potential matches. It continues down
+the ranking to replace rejected items. Every delivered address passes
+the same checks in the same database snapshot.
+
+For a command-line client see [one private snapshot](watch-jobs.md#take-one-private-snapshot).
+
+### Read one set of distinct private addresses
+
+Add `until_unique=N` to `matches=true` on `GET /v1/jobs/progress` to
+select exactly N different addresses across the jobs. An optional
+`min_per_job=M` reserves at least M of those addresses for each job.
+For example, request five addresses with two or more from each search.
+
+```sh
+workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true&until_unique=5&min_per_job=2&sort=latency&min_valid_seconds=60" |
+  jq '.union | select(.ready) | .items[] | {job_id, proxy, valid_until}'
+```
+
+- Keep the same API key permissions and [private job requirements](#read-private-matches-for-several-jobs-together).
+  If any job is missing or hidden, the whole request returns HTTP 404
+  without addresses. A job of the wrong kind returns HTTP 400.
+- N and M are integers from 1 to 1000. M requires N. The per-job
+  `match_limit` defaults to N. Each job's approved goal still caps
+  its contribution. These effective limits must cover N in total and
+  M individually. M times the number of jobs must fit within N.
+  Invalid combinations return HTTP 400. The 1000-address limit applies
+  before deduplication. A smaller `match_limit` can hide alternatives.
+- The progress rows omit `matches`. Check the top-level `union.ready`.
+  When true, `union.items` contains N addresses with their source
+  `job_id` and measurement. The selection uses one snapshot and
+  `union.as_of` for every job. Check each `valid_until` again before use.
+- Each address counts once. As in [watch-jobs](watch-jobs.md#require-a-minimum-contribution-from-each-job),
+  the server can reassign overlapping addresses to satisfy all minima,
+  then fills the remaining places in request order and each job's
+  result order. With `sort=latency`, it ranks candidates across jobs.
+  The assigned job supplies the entire measurement. When latency,
+  reuse status and address all tie, request order breaks the tie.
+  The server copies only the selected measurements into a complete
+  union. The 1000-address limit still applies to the input lists.
+- A shortfall returns HTTP 200 with `union.ready=false`, `items=[]`
+  inside `union` and no addresses. `union.found` counts distinct
+  candidates up to N and `union.missing` is N minus that count.
+  If two jobs can only contribute the same address, a minimum can
+  fail even when `missing` is zero. `union.reused` counts reused
+  measurements in the delivered list.
+- The initial GET returns the current snapshot immediately. To wait
+  for a change, send its ETag with the same IDs, goal, minimum and
+  filters and add `wait_s`. HTTP 304 retains the previous snapshot.
+  On a new HTTP 200, replace it in full. Never combine addresses
+  from different polls.
+
+### Wait for selected jobs to change
+
+For a live dashboard, first fetch the snapshot and retain its quoted
+`ETag`. Send the same ordered IDs to `GET /v1/jobs/progress` with
+`If-None-Match` and `wait_s`. The default wait is zero. The server
+accepts a single number from 0 to 15 seconds, including fractions.
+
+- A missing or different ETag returns the current snapshot immediately.
+- A matching ETag lets the server wait until a visible change. HTTP 200
+  replaces the snapshot and its tag. HTTP 304 has an empty body.
+- Close the request to stop waiting. To reconnect, reuse your last tag
+  only for the same ordered selection and API identity. Start without a
+  tag after changing either. Each response is a current snapshot, so a
+  short-lived intermediate state can be missed. Use the job events
+  stream when you need every transition.
+
+The wait holds a concurrency slot and the key's quota while leaving
+SQLite read transactions closed between samples. At most eight waits
+can run at once, capped at half the configured server concurrency.
+A single-slot server replies immediately. The server checks for changes
+at increasing intervals up to two seconds and refreshes the snapshot and
+access rights at least every four seconds during an idle wait. The wait
+is also capped by the server's request timeout. Allow extra client time
+for authentication, reading and response delivery.
+
+This example watches the first page of visible jobs for up to six
+responses. It sends at most one outstanding request. Use the existing
+local API port and a key with `jobs.read`.
+
+```python
+import os
+import time
+import httpx
+
+with httpx.Client(base_url="http://127.0.0.1:8765/v1/", timeout=25,
+                  trust_env=False,
+                  headers={"Authorization": "Bearer " + os.environ["PROXY_WORKBENCH_KEY"]}) as client:
+    listing = client.get("jobs", params={"compact": "true", "limit": 50})
+    listing.raise_for_status()
+    ids = ",".join(row["id"] for row in listing.json()["items"])
+    if ids:
+        tag = None
+        for _ in range(6):
+            headers = {"If-None-Match": tag} if tag else {}
+            reply = client.get("jobs/progress", params={"ids": ids, "wait_s": 12}, headers=headers)
+            if reply.status_code == 304:
+                time.sleep(0.5)
+                continue
+            reply.raise_for_status()
+            tag = reply.headers["etag"]
+            snapshot = reply.json()
+            print(snapshot["totals"])
+            for entry in snapshot["items"]:
+                print(entry["id"], entry.get("state", "unavailable"))
+            time.sleep(0.5)
+```
+
+Replace the entire local view on each 200, including newly hidden rows.
+On 401 or 403 discard previously displayed data and stop polling. A 429
+requires waiting at least the indicated `Retry-After` before reconnecting.
+The example stops on errors instead of retrying automatically.
 
 ## Read progress and decide what to do next
 
@@ -194,7 +884,18 @@ A progress poll reads the job, queue counts, event position and execution
 checkpoint in one committed snapshot. On indexed databases, the query for
 queue counts also reads `progress.last_seq`. Older stores without the
 queue index keep the grouped scan and a separate event lookup within the
-same snapshot. Neither path reuses data from an earlier request.
+same snapshot.
+
+When you poll the same job without a validator, the server can reuse
+the queue counts and event position if the database version is unchanged.
+It still checks access and reads the job and its checkpoints for each
+response. A commit invalidates the counts even if it adds no job event.
+
+For repeated reads of the same job, send the last quoted `ETag` in
+`If-None-Match`. With `progress=true`, the server can also skip this
+read for an unchanged snapshot, including when you request `eta=true`.
+Keep the same query options. For [private job matches](#poll-the-results-of-a-private-job)
+the check includes the validity window because matches can expire between commits.
 
 | `stop_reason` | Next step |
 | --- | --- |
@@ -212,6 +913,70 @@ ends the job. Retry creates a new job with fresh budgets for remaining
 eligible items, excluding blocked or removed members. Retrying a run before
 its queue is fixed returns HTTP 409. Afterwards it starts a recheck without
 downloading lists again.
+
+### Control an explicit list of jobs
+
+Send `POST /v1/jobs/batch` with a bearer key that has `jobs.control`
+and a new `Idempotency-Key`. Choose one action for the whole list.
+The only actions are `pause`, `resume` and `cancel`. Supply 1–50 distinct
+job IDs in the order you want the results returned.
+
+```json
+{"action":"pause","job_ids":["job-001","job-002","job-003"]}
+```
+
+An invalid action, duplicate ID or malformed list rejects the entire
+request before any change. An accepted batch returns HTTP 200. Inspect
+each entry in `items`, since some jobs may have refused the action.
+
+```json
+{
+  "action": "pause",
+  "items": [
+    {"job_id":"job-001","status":200,"state":"paused","changed":true},
+    {"job_id":"job-002","status":200,"state":"paused","changed":false},
+    {"job_id":"job-003","status":404,"code":"E_STATE_NOT_FOUND"}
+  ]
+}
+```
+
+- A successful entry gives the resulting state and whether it changed.
+  Resume returns the existing job to `queued`, keeping its original budget.
+- Missing jobs and jobs outside the key's current scope both return 404.
+- An invalid state transition gives 409 with `E_STATE_JOB_TRANSITION`.
+  CLI-owned jobs, interactive rechecks and running jobs without a durable
+  worker heartbeat give 409 with `E_CONFLICT_REVISION`.
+
+Only listed jobs are considered. No action creates a retry or follows
+related jobs. Changes and a receipt commit together. The receipt stores
+hashes of the request identity and ordered input, plus outcome codes.
+Repeat the same action and ordered IDs under the same API identity and
+idempotency key to recover the original outcome, even after a restart.
+Access is checked again. A replay cannot pause a job that has since resumed
+or apply a previously refused action after a permission change. Changing
+the action or ordered list under that key returns HTTP 409. Use a new key
+for a new decision.
+
+### Control selected jobs in Desktop
+
+Open the jobs card and select individual rows or all eligible rows on
+the current page. Choose **Pause**, **Resume** or **Cancel**. An action
+is available when it applies to every selected state. Review the job IDs
+and states in the confirmation dialog before applying the action.
+Changing pages removes selections that are no longer visible.
+
+The authenticated Desktop route calls the same `jobs.batch` operation.
+It binds each selection to the creation time, state and last event number
+shown in the table. The service compares these fields inside the write
+transaction. A changed job gets an individual 409 with
+`E_STALE_SELECTION`. Other eligible jobs can still change. The results
+remain visible while Desktop refreshes the queue. CLI-owned jobs have no
+selection checkbox, and the same ownership protections apply on the server.
+
+If delivery of the response is uncertain, review **Repeat same request**.
+It keeps the original selection, expected values and request ID. It can
+complete an uncommitted request or retrieve the original outcome.
+Desktop never repeats the request automatically.
 
 ### Retry during a service cooldown
 
@@ -258,6 +1023,32 @@ reports execution counters when they match the committed queue position.
 
 ## Stream committed measurements
 
+### Recorded exit geography
+
+On schema 21, `GET /v1/results/{id}/observations` returns the following
+nullable fields in each observation alongside its original verdict.
+
+| Field | Meaning |
+| --- | --- |
+| `exit_ip` | Normalized global IP reported by the judge for this check |
+| `exit_country` | Country from the local IP database available to that scan |
+| `exit_country_source` | `observed_exit` when the observed IP could be classified |
+| `exit_country_at` | Time of the underlying echo, in Unix seconds |
+
+A credential-free endpoint with only a source country has no measured
+exit. If the judge is inconclusive, the new fields stay empty. A missing
+country file can leave an IP with no country. A scan loads its lookup at
+most once, when an eligible exit first needs it. Older verdicts are not
+backfilled. A scoped caller receives only observations with a visible job,
+even if several collections use the same endpoint. The 200-row limit
+applies after this filter. Treat these responses as sensitive.
+
+The local `endpoints.hosting_basis` field labels an ASN organization-name
+heuristic, never proof that an address is residential. The `pools.quota_basis`
+field follows the saved policy. Its values are `exit_ips` for policies with
+an exit IP cap and `endpoints` otherwise. Public pool responses keep the
+existing `count_unit` names.
+
 `GET /v1/jobs/{id}/results` returns a bounded window of server-sent events
 in completion order. Use it for `run`, `check`, `recheck` or `quick-test`.
 
@@ -287,6 +1078,16 @@ while collection was running. A retry creates a new job, so start that
 stream without a cursor. Cancellation leaves committed measurements
 available. Results exclude addresses removed from the collection.
 
+The local HTTP server can reuse one idle read-only SQLite connection for
+job progress, events and results. Each database read uses a fresh committed
+snapshot that the server releases before sending data or waiting.
+Reconnecting with a cursor checks your current access and collection
+membership again.
+When replaying a saved job, the server skips the event scan for an
+archived or empty collection. For a partially cleared collection, only
+remaining members count toward the page limit. Resume with the last
+event ID. This stream does not use HTTP ETags.
+
 The server retains a bounded history shared by streams. Replaying a
 result refreshes its cursor without consuming another slot. A cursor
 from a different stream is rejected (HTTP 400). If a cursor has expired
@@ -301,6 +1102,15 @@ under `data.history`. The suggested Unix timestamp is half the median
 interval after the check, capped at expiry. It changes no schedules or
 validity periods.
 
+The server reads up to 64 earlier observations per endpoint and profile
+revision, then checks the collection, network and access identity. Each
+batch of up to 32 results and its history share one SQLite snapshot. The
+server releases that snapshot before sending the batch. When HTTP readers
+request the same ordered batch from the same commit, they can share a
+history scan already in progress. Each request still checks access,
+membership and its cursor independently. The server discards the shared
+hints when the scan finishes. Omit `history` to skip these reads.
+
 ## Read the current publication
 
 `/status`, `/proxies` and the `/v1/results` routes read the generation named
@@ -308,6 +1118,12 @@ by `exports/current.json`. The server verifies that generation's checksums
 once when the pointer or the generation files change. Concurrent readers wait
 for that one load and then share it. A pointer or generation that fails
 verification is refused until a valid publication replaces it.
+
+To inspect a published endpoint, use `GET /v1/results/{id}/observations`
+with its `endpoint_id` and the `read.results.detail` permission. This
+returns up to 200 saved observations from the local database, newest
+finish first. The server selects the window before loading the full
+verdicts. The response has no continuation cursor.
 
 The parsed pointer is reused while its file identity, size and timestamps are
 unchanged. During the first two seconds after a pointer is written, the
@@ -341,6 +1157,31 @@ When the validator matches, the HTTP handler can return 304 without
 copying or encoding the selected rows. A cache miss still produces the
 usual response, including the same field order and privacy checks.
 
+### Poll one collection and profile
+
+For a publication containing several collections or profiles, specify
+`collection_id`, `profile_id` and `profile_revision` together. Repeated reads
+and cursor pages in the same order can reuse the last nonempty group of
+fresh results, including when a protocol filter is set. The server keeps
+up to 131,072 matching row references in that group. It checks access on
+each request and discards the group when freshness or publication changes.
+Age, latency, throughput, hosting and anonymity filters still use their
+own selection rules.
+
+### Open a result card while a list is loading
+
+Read `endpoint_id` from a listed item and request `GET /v1/results/{id}`
+with `read.results.detail` on the same collection. A key with only
+`read.results` can list rows but cannot open the card. An unknown ID and
+an ID outside the allowed collections both return 404.
+
+The first lookup indexes a prefix of the current publication. A later
+lookup extends it if needed. A deep or missing ID can still require the
+entire publication. The index stores positions, so lookups see updated
+ages after expiry. Each request checks access again. A new publication
+starts a new index. For a stable identity use the ID, since several
+protocols may share a `host:port` name.
+
 ### Page through a filtered result list
 
 Follow `next_cursor` to read every page of a filtered `/v1/results` listing:
@@ -357,7 +1198,18 @@ of the numeric bounds. No access key, cursor or requested threshold is
 stored in the index. It expires on a freshness transition or publication.
 
 - `sort=speed&max_latency_ms=400` can find the last qualifying latency
-  by binary search for all countries or one selected country.
+  by binary search, including for a list such as `country=DE,NL`.
+  For several countries, the server can sort just the fresh rows matching
+  the countries and protocol, even in a larger publication. It retains
+  one such order of up to 131,072 rows. Later pages can use the same
+  latency column without reading throughput or walking earlier pages.
+- For `sort=quality&country=DE,NL&min_mbps=4&max_age_seconds=300`, the server
+  can skip sorting on the first page when the selected rows already follow
+  the quality order. It can also narrow a previously ordered set that
+  covers the requested countries and protocol. It checks descending score,
+  then ascending latency and proxy address. Exact ties keep publication order.
+  When rows arrive out of order, the server reads those three fields in
+  one pass before sorting. The query and cursor format stay the same.
 - `sort=bandwidth&min_mbps=4` uses binary search on descending throughput.
   Equal readings are included. A missing measurement never meets a limit.
 - You can combine `min_mbps` with `max_latency_ms`, multiple countries,
@@ -377,17 +1229,100 @@ results or applying the cursor. The index contains no per-key selection.
 Every request uses its own clock and permission checks. Expiry or a new
 publication invalidates the column. For a first request with multiple
 limits, the server can prepare timestamps and measurements in one pass.
-It can also sort numeric columns for selections of 128 to 131,072 rows.
-Larger sorts and unsupported data use the original ordering function.
-Sorting columns are temporary. They do not cache filtered responses.
-When age excludes only part of the selection, the server collects matching
-positions in a request-local array. A page reads the selected row objects
-at those positions. Reusing the same cursor still rechecks the caller and
-the current time. An expired tail can produce an empty page.
+For 128 to 131,072 rows, all five numeric sorts can use temporary
+columns. The server falls back to the original ordering function for
+unsupported data.
 
-For fresh rows with no numeric limits, the service can verify once per
-publication window that a collection, profile, revision or anonymity level
-is uniform. It records only the uniformity flag for each requested field.
+For more than 131,072 fresh rows, an age or minimum throughput filter
+can still narrow the first sort. This also applies when that many rows
+remain after filtering by protocol or a single country. For example, a request with
+`sort=speed&max_age_seconds=600&min_mbps=35&max_latency_ms=150`
+can sort just the matches if at most one eighth of the candidates pass.
+For `sort=quality` and `sort=speed`, the server checks both sort
+measurements in one pass over all fresh rows, including those outside
+the filter. If a value such as NaN could change the order, it sorts the
+full candidate list first. When rows expire, a successful check still
+applies to the remaining rows. New admissions and new publications
+require a fresh check. Each page rechecks the caller's access and
+filters. Broader queries build a shared order that later pages can reuse.
+
+For example, try `sort=quality&min_mbps=1&max_age_seconds=3000&limit=50`
+or change `sort` to `speed`. With 131,073 to 262,144 candidates, a broad
+query can scan the rows in publication order and sort their positions.
+The server keeps one position array of up to 1 MiB alongside the shared
+order. It discards the array when the fresh set changes. Each page
+applies your current filters and access rights before counting or slicing
+the results. Larger selections still support the same queries and cursors.
+
+For this combination of age and throughput limits, the server first
+checks whether more than one eighth of the candidates match. If so,
+it can read the sort fields and mark matching positions together.
+This applies when the key covers all fresh collections and there are
+no further filters beyond a protocol or a single country. The shared
+order includes rows outside the current limits, so you can start a
+new search with wider limits. Missing throughput never passes a positive
+minimum.
+
+Subsequent pages can reuse one bitmap of matching positions, up to 32 KiB.
+The server keeps the measured values on either side of each cutoff.
+It checks the current time and limits against those values before reusing
+the bitmap for the same order. If a row crosses a cutoff, the server
+recalculates the selection. Expiry or a new publication discards the
+bitmap. A key with narrower access cannot use it. Displayed ages and
+page validators still reflect the current request.
+
+On a local loopback test with 200,000 verified synthetic rows and
+195,633 matches, the median second page over nine runs fell from
+104 to 2.6 ms for `speed` and from 124 to 3.5 ms for `quality`.
+Each run started with the publication loaded and no cached sort order.
+The test followed the first cursor with the example limits above and
+compared the entire response body and ETag against the previous version.
+
+For a single page the server can collect matching positions in a
+request-local array and read just the rows at the requested positions.
+Reusing the same cursor still rechecks the caller and the current time.
+An expired tail can produce an empty page.
+
+When you combine `max_latency_ms`, a positive `min_mbps` and
+`max_age_seconds` on 4,096 to 131,072 fresh candidates, the second
+request in the same order sorts only the timestamps. You can switch
+between several sets of limits and return to a previous one. The server
+keeps up to eight recent bitmaps for each of the three measurements.
+Limits that select the same measured values share a bitmap. A new latency
+or throughput range requires a scan of just that column, unless the rows
+are already ordered by that measurement. For example, `sort=speed` uses
+binary search even for a new latency limit. Excluding hosting can break
+the throughput order.
+
+Each request checks the age limit against the current clock. If the
+number of expired rows has changed, the server updates the nearest
+available timestamp prefix. It combines the three sets of positions with
+the current access checks, counts all matches and skips blocks of 1,024
+positions on the way to a deep page.
+
+The index covers one order and hosting mode per freshness window. It uses
+one 32-bit position array and at most 384 KiB of measurement bitmap data.
+For restricted reads, the server can group rows by collection, profile,
+revision and anonymity during the first measurement scan. It reuses the
+first page’s separate latency and throughput masks on the next page and
+adjusts the expired positions for the current time. Building these masks
+can add work to the first page when few rows meet the limits. The groups
+share the same row order, using up to 64 disjoint bitmaps. Each bitmap
+needs at most 16 KiB of bits.
+
+Finding even one collection outside the key’s scope lets the server skip
+a separate scan of all collection IDs. It can skip per-row or per-group
+access checks only after confirming that the key covers every collection.
+
+The server checks each group's access on every request and discards the
+combined selection after use. More groups or unsupported fields fall back
+to the usual scan. Changing sort, protocol, countries or hosting mode can
+require a rebuild.
+
+For fresh rows, the service can verify once per publication window
+that a collection, profile, revision or anonymity level is uniform.
+This also works with latency and throughput limits. The server records
+only the uniformity flag for each requested field.
 Each caller still needs access to the whole publication to use this shortcut.
 
 Larger selections, partial permissions, mixed fields, additional filters
@@ -395,8 +1330,8 @@ and requests for stale or unknown records can require
 a full pass over the applicable rows.
 
 The server checks whether the key covers every collection in the current
-publication before taking a shortcut. Otherwise it checks access row by
-row. A malformed collection identifier in a legacy file is treated as
+publication before taking a shortcut. Otherwise it checks access by
+group or by row. A malformed collection identifier in a legacy file is treated as
 unknown. It never grants access to a restricted key.
 
 `tests/test_filtered_page_cost.py` follows cursors over loopback and

@@ -132,13 +132,15 @@ class GatewayTraffic(WireCase):
 
         token = 'gateway-fixture-private'
         running, proxy = await self.start_forwarder(upstream, token=token, private=True)
-        basic = b'Authorization: Basic ' + base64.b64encode(('client:' + token).encode()) + b'\r\n'
+        basic = b'Authorization: Basic ' + base64.b64encode(('workbench:' + token).encode()) + b'\r\n'
+        wrong_user = b'Proxy-Authorization: Basic ' + base64.b64encode(('client:' + token).encode()) + b'\r\n'
 
         async def get(target, header=b''):
             reader, _ = await self.client(running, b'GET ' + target + b' HTTP/1.1\r\n' + header + b'\r\n')
             return await asyncio.wait_for(reader.read(), 2)
 
         self.assertIn(b' 407 ', await get(b'/metrics'))
+        self.assertIn(b' 407 ', await get(b'http://target.invalid/private-page', wrong_user))
         self.assertEqual(await get(b'http://target.invalid/private-page', b'Proxy-' + basic), OK)
         await self.assert_released(running)
         snapshot = running.traffic_snapshot(include_proxies=True)

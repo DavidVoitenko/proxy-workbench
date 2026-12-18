@@ -1022,19 +1022,26 @@ process.stdout.write(JSON.stringify({restored, defaults, loads: globalThis.__loa
                   + '\n' + ws.js_slice('function t(key, values={})', '// Server validation messages')
                   + '\n' + self.source())
         out = run(source, """
-const read = payload => {
+const matched = {dataset: {}, classList: {contains: name => name === 'active'}};
+document.querySelector = selector =>
+  selector === '#results-filter-chips [data-filter="reference_matched"]' ? matched : null;
+const read = (payload, view = 'fresh') => {
+  resultState.view = view;
   globalThis.__lookup = id => (id === 'results-view-hint' ? globalThis.__hint : null);
   renderViewTabs(payload);
-  return {text: globalThis.__hint.textContent, warn: globalThis.__hint.classList.warn};
+  return {text: globalThis.__hint.textContent, warn: globalThis.__hint.classList.warn, chip: matched.textContent};
 };
 globalThis.__hint = {textContent: '', classList: {warn: false, toggle(name, force) { if (name === 'warn') this.warn = Boolean(force); }}};
 const ok = read({counts: {}, state_detail: 'ok', state_detail_label: 'the set was built and accepted'});
-const expired = read({counts: {}, state_detail: 'all_expired', state_detail_label: 'every row expired; a new check is needed'});
+const expired = read({counts: {}, state_detail: 'all_expired', state_detail_label: 'every row expired; a new check is needed'}, 'stale');
 const empty = read({counts: {}, state_detail: 'empty_no_match', state_detail_label: 'nothing matched the filters'});
 const broken = read({counts: {}, snapshot_state: 'broken'});
 process.stdout.write(JSON.stringify({ok, expired, empty, broken}));
 """, prelude)
         answer = json.loads(out)
+        self.assertEqual(answer['ok']['chip'], 'Only honest proxies')
+        self.assertEqual(answer['expired']['chip'], 'Matches reference')
+        self.assertEqual(answer['empty']['chip'], 'Only honest proxies')
         self.assertNotIn('expired', answer['ok']['text'])
         self.assertIn('every row expired', answer['expired']['text'])
         self.assertTrue(answer['expired']['warn'])

@@ -94,6 +94,29 @@ class ExplanationBuildTests(unittest.TestCase):
             with patch.object(subprocess, 'run', side_effect=[result]), self.assertRaises(build.BuildError):
                 build.verify_local_explanation(self.bundle)
 
+    @unittest.skipUnless(os.name == 'posix', 'macOS bundle symlinks')
+    def test_only_the_empty_pyinstaller_cross_link_is_removed(self):
+        self.helper.parent.mkdir()
+        self.helper.touch(mode=0o755)
+        link = self.frameworks / self.helper.parent.name
+        target = self.bundle / 'Contents' / 'Resources' / link.name
+        with patch.object(build, 'run') as command:
+            link.symlink_to('../Resources/' + link.name)
+            self.assertTrue(build.remove_empty_helper_link(self.bundle))
+            self.assertFalse(link.is_symlink())
+            self.assertTrue(self.helper.is_file())
+            self.assertFalse(build.remove_empty_helper_link(self.bundle))
+            target.mkdir(parents=True)
+            link.symlink_to('../Resources/' + link.name)
+            self.assertFalse(build.remove_empty_helper_link(self.bundle))
+            self.assertTrue(link.samefile(target))
+            link.unlink()
+            link.symlink_to('../Resources/unexpected')
+            with self.assertRaises(build.BuildError):
+                build.remove_empty_helper_link(self.bundle)
+            self.assertTrue(link.is_symlink())
+            command.assert_not_called()
+
     def test_sign_both_tools_before_the_bundle(self):
         identity = 'Developer ID Application: Example (TEST)'
         self.helper.parent.mkdir()

@@ -34,15 +34,47 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
 from array import array
 from bisect import bisect_right
-from collections.abc import Sequence
 from itertools import compress, islice
 import math
+import os
 from operator import and_, itemgetter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import anonymity
-from .local_network import LocalHTTPServer
+from .local_network import LocalHTTPServer as LocalHTTPServer
+from . import api_job_reads
+from .api_result_index import ResultIndex
+from .api_page_rows import (
+    _MAX_MASKS_PER_COLUMN as _MAX_MASKS_PER_COLUMN,
+    _AgeBound,
+    _AgePrefix,
+    _LatencyBound,
+    _MaskedRows,
+    _ThresholdMask,
+    _age_cutoff,
+)
+from .api_collections import (
+    CollectionOperationsMixin,
+    COLLECTION_KINDS as COLLECTION_KINDS,
+    PRIVATE_ENDPOINTS_FIELD as PRIVATE_ENDPOINTS_FIELD,
+    _close,
+    _endpoint_values,
+    _refuse_unsupported_allow_private as _refuse_unsupported_allow_private,
+    _schema_rows as _schema_rows,
+    collection_kind as collection_kind,
+    schema_public_collection,
+)
+from .api_sources import (
+    SourceOperationsMixin,
+    COHORT_KEYS as COHORT_KEYS,
+    SOURCE_FORMAT_ALIASES as SOURCE_FORMAT_ALIASES,
+    SOURCE_SETTINGS as SOURCE_SETTINGS,
+    _compare_source_ids as _compare_source_ids,
+    read_source_settings as read_source_settings,
+    require_named_collections,
+    write_source_settings as write_source_settings,
+)
 from . import apikeys
 from . import apiv1
 from . import core
@@ -52,9 +84,11 @@ from . import geoip
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
 from .i18n import tr
 from . import proxytool
-from .proxytool import (PROTOCOLS, SORTS, export_file as proxytool_export_file,
+from .proxytool import (PROTOCOLS, SORTS,
                         export_manifest as proxytool_export_manifest, proxy_protocol,
                         reputation_status, row_history, PUBLIC_ACCESS)
+
+proxytool_export_file = proxytool.export_file  # Backward-compatible import path.
 
 DEFAULT_PORT = 8765
 V1_DEFAULT_PORT = 8766
@@ -78,16 +112,9 @@ ENDPOINTS = {
 #: with the same vocabulary.
 FRESHNESS_MODES = ('fresh', 'expired', 'unknown', 'all')
 
-# Only public scan outcomes may leave an execution checkpoint. A worker
-# can also store internal failure details and transport diagnostics there.
-_CHECK_STOP_REASONS = (
-    'E_LIMIT_BUDGET', 'E_LIMIT_BODY', 'DEADLINE_EXCEEDED', 'budget_exhausted', 'deadline_exceeded',
-    'E_DATA_WRITE', 'E_STATE_NO_OBSERVATION', 'stopped', 'recheck_passing', 'LOCAL_NETWORK_UNAVAILABLE',
-)
-_SEARCH_STOP_REASONS = (
-    'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
-    'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
-)
+# Keep the existing module names for consumers of the public job vocabulary.
+_CHECK_STOP_REASONS = api_job_reads._CHECK_STOP_REASONS
+_SEARCH_STOP_REASONS = api_job_reads._SEARCH_STOP_REASONS
 
 #: The file of a snapshot artifact that answers a requested ``format``.  The
 #: artifact always carries the whole set; the format only names the one the
@@ -193,21 +220,6 @@ READ_POLICY = core.Policy(max_age_seconds=core.DEFAULT_MAX_AGE_SECONDS,
 TRUE_VALUES = ('1', 'true', 'yes', 'on')
 
 
-def _endpoint_values(body):
-    """The endpoint list of a request body, in the shape the route declares.
-
-    ``endpoint_ids`` is declared as a string, so a caller sends
-    ``"id1,id2"``; a list is accepted too because the same helper serves the
-    internal callers that already hold one.  Both spellings go through the one
-    parser, so a value never reaches the membership writer half-read.
-    """
-    raw = (body or {}).get('endpoint_ids')
-    if raw is None:
-        return []
-    items = raw if isinstance(raw, (list, tuple)) else str(raw).replace('\n', ',').split(',')
-    return [str(item).strip() for item in items if str(item).strip()]
-
-
 def _flag(query, name):
     """Whether a declared boolean query parameter was asked for."""
     value = (query or {}).get(name)
@@ -262,6 +274,9 @@ def freshness_of(row, now=None):
 # its row pointers to 1 MiB on a 64-bit build.
 _MAX_COUNTRY_UNION_ROWS = 131_072
 
+# One matching partition of a mixed fresh order, up to 1 MiB of row pointers.
+_MAX_SCOPE_ROWS = 131_072
+
 # Two double columns for just the last combined selection, up to 2 MiB.
 _MAX_MEASUREMENT_ROWS = 131_072
 
@@ -273,7 +288,14 @@ _NUMERIC_OR_NONE = frozenset((int, float, type(None)))
 _STR_TYPES = frozenset((str,))
 # Temporary columns are useful only for medium-size and large snapshots.
 _MAX_SORT_ROWS = 131_072
+# One 32-bit permutation (up to 1 MiB) for the latest broad numeric query.
+_MAX_BROAD_ROWS = 262_144
 _MAX_COUNTRY_ALIASES = 512
+
+# Only repeated large three-bound queries justify sorting timestamps.
+_MIN_RANK_ROWS = 4096
+_MAX_SCOPE_GROUPS = 64
+_SCOPE_FIELDS = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
 
 
 class _ExportView:
@@ -289,14 +311,23 @@ class _ExportView:
         self._orders = {}
         self._countries = None
         self._country_union = None
-        self._by_name = None
+        self._subset_sorts = {}
+        self._broad_order = None
+        self._throughput_mask = None
+        self._by_name = ResultIndex()
         self._collections = None
+        self._collection_sample = None
         self._uniform = {}
+        self._scope_order = None
         # Not carried into the next window: a column is rebuilt from the
         # retained row order at most once per window, never once per page.
         self._latencies = {}
         self._measurements = None
         self._checked_at = None
+        self._rank_lock = threading.Lock()
+        self._rank_key = None
+        self._first_masks = self._ranks = None
+        self._scope_groups = None
         # A token cannot alias a newer view, even when Python reuses a row id.
         # Holding just the token in an ETag cache never retains the publication.
         self.page_epoch = object()
@@ -323,6 +354,9 @@ class _ExportView:
             self._by_name = previous._by_name
             # So do the collections: a removal only narrows the fresh subset.
             self._collections = previous._collections
+            # A positive validation survives deletions. A failure may have
+            # come from the row that expired, so check that order anew.
+            self._subset_sorts = {name: True for name, valid in previous._subset_sorts.items() if valid}
 
     def ordered(self, sort):
         # Only the finite set of supported sorts is cached. Never retain a
@@ -447,7 +481,7 @@ class _ExportView:
             return None
         return column
 
-    def measurement_columns(self, rows, sort, protocol, countries, *, exclude_hosting):
+    def measurement_columns(self, rows, sort, protocol, countries, *, exclude_hosting, latency_only=False):
         """Latency and negated throughput in the selected order.
 
         Like country_union, retain a single order, never thresholds, caller
@@ -458,12 +492,19 @@ class _ExportView:
         """
         if len(rows) > _MAX_MEASUREMENT_ROWS:
             return None
-        key = (sort if sort in _SORT_KEYS else None, protocol, countries, exclude_hosting)
+        # None marks a latency-only entry. Both hosting modes share the
+        # latency column, but a throughput query always needs a complete pair.
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries,
+               None if latency_only else exclude_hosting)
         with self._lock:
             cached = self._measurements
-        if cached is not None and cached[0] == key:
+        if cached is not None and (cached[0] == key or (latency_only and cached[0][:3] == key[:3])):
             return cached[1]
-        columns = self._build_measurements(rows, exclude_hosting=exclude_hosting)
+        if latency_only:
+            latency = self._build_latencies(rows, sort)
+            columns = (latency, None) if latency is not None else None
+        else:
+            columns = self._build_measurements(rows, exclude_hosting=exclude_hosting)
         if columns is None:
             return None
         with self._lock:
@@ -589,7 +630,8 @@ class _ExportView:
             self._checked_at = key, entry
         return entry
 
-    def _checked_and_measurements(self, rows, sort, protocol, countries, *, exclude_hosting, cutoff):
+    def _checked_and_measurements(self, rows, sort, protocol, countries, *, exclude_hosting, cutoff,
+                                  scoped=False):
         """Build checked_at and measurement columns in one pass when both caches are cold."""
         n = len(rows)
         if not n or n > _MAX_CHECKED_AT_ROWS or n > _MAX_MEASUREMENT_ROWS:
@@ -603,49 +645,44 @@ class _ExportView:
         age_hit = age_cached is not None and age_cached[0] == age_key
         meas_hit = meas_cached is not None and meas_cached[0] == meas_key
         if age_hit and meas_hit:
-            return age_cached[1], meas_cached[1]
+            return age_cached[1], meas_cached[1], None
         if age_hit or meas_hit:
             return None
+        scope_masks = _ScopeMasks(n) if scoped else None
         inf = math.inf
-        ca_vals = [0.0] * n
-        lat_vals = [inf] * n
-        bw_vals = [inf] * n
+        timestamps = array('d', [0.0]) * n
+        latency = array('d', [inf]) * n
+        bandwidth = array('d', [inf]) * n
+        oldest, newest = inf, -inf
         try:
             for i, row in enumerate(rows):
                 checked = row['checked_at']
                 if type(checked) not in _NUMERIC_TYPES:
                     return None
-                ca_vals[i] = checked
+                checked = float(checked)
+                if not math.isfinite(checked):
+                    return None
+                if checked < oldest:
+                    oldest = checked
+                if checked > newest:
+                    newest = checked
+                timestamps[i] = checked
+                if scope_masks is not None:
+                    scope_masks.add(i, row)
                 ms = row['latency_ms']
                 if ms is not None:
-                    if type(ms) not in _NUMERIC_TYPES:
+                    if type(ms) not in _NUMERIC_TYPES or ms != ms:
                         return None
-                    lat_vals[i] = ms
+                    latency[i] = ms
                 mb = row['mbps']
                 if mb is not None:
-                    if type(mb) not in _NUMERIC_TYPES:
+                    if type(mb) not in _NUMERIC_TYPES or mb != mb:
                         return None
                     if exclude_hosting and row['hosting']:
-                        if type(mb) is float:
-                            if mb != mb:
-                                return None
-                        else:
-                            float(mb)
+                        float(mb)  # Preserve overflow checks even for excluded rows.
                     else:
-                        bw_vals[i] = -mb
-            timestamps = array('d', ca_vals)
-            latency = array('d', lat_vals)
-            bandwidth = array('d', bw_vals)
+                        bandwidth[i] = -mb
         except (KeyError, TypeError, ValueError, OverflowError):
-            return None
-        oldest = min(timestamps)
-        newest = max(timestamps)
-        if not (math.isfinite(oldest) and math.isfinite(newest)):
-            return None
-        if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
-            return None
-        if (math.isnan(sum(latency)) and any(map(math.isnan, latency))) or (
-                math.isnan(sum(bandwidth)) and any(map(math.isnan, bandwidth))):
             return None
         entry = timestamps, oldest, newest
         columns = latency, bandwidth
@@ -653,7 +690,7 @@ class _ExportView:
             self._checked_at = age_key, entry
             if cutoff <= newest:
                 self._measurements = meas_key, columns
-        return entry, columns
+        return entry, columns, scope_masks.groups() if scope_masks is not None else None
 
     def _checked_and_latencies(self, rows, sort, protocol, countries, *, cutoff):
         """Build checked_at and latency columns in one pass when both caches are cold."""
@@ -708,6 +745,156 @@ class _ExportView:
                 lat_col = self._latencies.setdefault(lat_key, lat_col)
         return entry, lat_col
 
+    def can_sort_subset(self, sort):
+        """A non-finite key outside a selection can change the relative order inside it."""
+        if sort not in _SORT_KEYS or len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS:
+            # These orders already filtered before sorting.
+            return True
+        return self.finite_sort(sort)
+
+    def finite_sort(self, sort):
+        with self._lock:
+            if sort in self._subset_sorts:
+                return self._subset_sorts[sort]
+        try:
+            fields = _SORT_FIELDS[sort]
+            if len(fields) == 2:
+                # Read both keys while the row is hot. Two separate scans of
+                # a large publication used to dominate the first narrow page.
+                first, second = fields
+                valid = True
+                for row in self.fresh:
+                    a, b = row[first], row[second]
+                    if ((a is not None and not math.isfinite(a))
+                            or (b is not None and not math.isfinite(b))):
+                        valid = False
+                        break
+            else:
+                valid = all(math.isfinite(value) for field in fields
+                            for value in map(itemgetter(field), self.fresh) if value is not None)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            valid = False
+        with self._lock:
+            self._subset_sorts[sort] = valid
+        return valid
+
+    def large_candidates(self, sort, protocol, country, query):
+        """Scan in publication order for large cold sorts or a reusable permutation."""
+        if (sort not in _SORT_KEYS or _SORT_KEYS[sort] is not _DEFAULT_SORT_KEYS.get(sort)
+                or self.status.get('reader_state') != 'ok'):
+            return None
+        cap = min(_MAX_MEASUREMENT_ROWS if query.get('min_mbps') else math.inf,
+                  _MAX_CHECKED_AT_ROWS if query.get('max_age_seconds') is not None else math.inf)
+        if len(self.fresh) <= cap:
+            return None
+        key = (sort, protocol, country) if country else (sort, protocol) if protocol else sort
+        with self._lock:
+            if self._broad_order is not None and self._broad_order[0] == key:
+                return key, self._broad_order[1]
+            if key in self._orders or sort in self._orders:
+                return None
+        candidates = self.selection(None, protocol, country)
+        return (key, candidates) if len(candidates) > cap else None
+
+    def throughput_matches(self, key, candidates, sort, minimum, age, clock):
+        """Scan a full-scope partition and bracket the cutoffs with observed values."""
+        with self._lock:
+            cached = self._broad_order
+        cold = cached is None or cached[0] != key or cached[1] is not candidates
+        digits = bytearray(b'0') * len(candidates)
+        newest_rejected = largest_rejected = -math.inf
+        oldest_kept = smallest_kept = math.inf
+        # Always gather all keys on a cold order. Different limits on a
+        # later page walk can admit rows excluded by this request.
+        columns = None
+        if cold:
+            field = 'score' if sort == 'quality' else 'reliability'
+            proxies, values, lats = columns = ([], [], [])
+        for i, row in enumerate(candidates):
+            if cold:
+                proxies.append(row.get('proxy'))
+                values.append(row.get(field))
+                lats.append(row.get('latency_ms'))
+            stamp = row['checked_at']
+            if clock - stamp <= age:
+                if stamp < oldest_kept:
+                    oldest_kept = stamp
+                mbps = row.get('mbps')
+                if mbps is None:
+                    continue
+                value = float(mbps)
+                if value < minimum:
+                    if value > largest_rejected:
+                        largest_rejected = value
+                else:
+                    digits[i] = 49
+                    if value < smallest_kept:
+                        smallest_kept = value
+            elif stamp > newest_rejected:
+                newest_rejected = stamp
+        matched = self.broad_matches(key, candidates, sort, digits=digits, columns=columns)
+        if matched is not None:
+            # One bit per position (32 KiB at the cap), no caller or request limits.
+            with self._lock:
+                self._throughput_mask = (matched.rows, oldest_kept, newest_rejected,
+                                         largest_rejected, smallest_kept, matched.mask)
+        return matched
+
+    def repeated_throughput(self, key, minimum, age, clock):
+        """Only for full access. A timestamp crossing invalidates both bounds.
+
+        Compare by subtraction in the same direction as the scan, including
+        rounding at ties. Only age-eligible rows contributed throughput bounds.
+        """
+        with self._lock:
+            cached = self._throughput_mask
+            if cached is None or cached[0] is not self._orders.get(key):
+                return None
+        rows, oldest, newest, lower, upper, mask = cached
+        if clock - oldest <= age < clock - newest and lower < minimum <= upper:
+            return _MaskedRows(rows, mask, None)
+        return None
+
+    def broad_matches(self, key, candidates, sort, selected=None, *, digits=None, columns=None):
+        """Apply a publication-order subsequence to the full sorted partition."""
+        with self._lock:
+            cached = self._broad_order
+            if cached is None or cached[1] is not candidates or cached[0] != key:
+                try:
+                    if sort == 'quality' and _quality_ordered(candidates):
+                        self._orders[key] = tuple(candidates)
+                        if digits is None:
+                            return selected
+                        positions = range(len(candidates))
+                    else:
+                        positions = _sort_order(candidates, sort, columns)
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    return None
+                if positions is None:
+                    return None
+                if not isinstance(positions, range):
+                    self._orders[key] = tuple(map(candidates.__getitem__, positions))
+                    positions = array('I', positions)
+                cached = self._broad_order = key, candidates, positions
+            order = self._orders[key]
+        if digits is not None:
+            if not isinstance(cached[2], range):
+                digits = bytearray(map(digits.__getitem__, cached[2]))
+            digits.reverse()
+            return _MaskedRows(order, int(digits, 2), None)
+        if len(selected) == len(candidates):
+            return order
+        # The filter only drops rows. Merge by identity to avoid hashing
+        # addresses or conflating equal records. Never retain this mask.
+        mask = bytearray(len(candidates))
+        remaining = iter(selected)
+        wanted = next(remaining, None)
+        for index, row in enumerate(candidates):
+            if row is wanted:
+                mask[index] = 1
+                wanted = next(remaining, None)
+        return list(compress(order, map(mask.__getitem__, cached[2])))
+
     def country_union(self, sort, protocol, countries):
         """One shared order for a cursor walk, local to this exact freshness window."""
         # parse_countries already sorted and deduplicated the two-letter codes.
@@ -715,30 +902,96 @@ class _ExportView:
         key = (sort if sort in _SORT_KEYS else None, protocol, countries)
         with self._lock:
             cached = self._country_union
-        if cached is not None and cached[0] == key:
-            return cached[1]
-        # For a large publication reuse the usual order, so an oversized
-        # selection never triggers a full sort per page. Otherwise sort only
-        # the matching rows, preserving publication order for equal keys.
-        small = len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS
-        source = self.fresh if small else self.ordered(sort)
-        if protocol:
-            if small:
-                try:
-                    source = [row for row in source if row['protocol'] == protocol]
-                except KeyError:
-                    source = [row for row in source if row.get('protocol') == protocol]
-            else:
+            if cached is not None and cached[0] == key:
+                return cached[1]
+            order = self._orders.get(sort) if len(self.fresh) > _MAX_COUNTRY_UNION_ROWS else None
+            candidate = None
+            if (len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS and sort == 'quality'
+                    and _SORT_KEYS[sort] is _DEFAULT_SORT_KEYS[sort]):
+                candidate = self._orders.get((sort, protocol), self._orders.get(sort))
+                if cached is not None:
+                    (prior_sort, prior_protocol, prior_countries), prior = cached
+                    if (prior_sort == sort and prior_protocol in (None, protocol)
+                            and (candidate is None or len(prior) < len(candidate))
+                            and set(countries).issubset(prior_countries)):
+                        candidate = prior
+        # These smaller selections historically filtered before sorting.
+        # Validate the entire source, including keys outside the new subset.
+        if candidate is not None and _quality_ordered(candidate):
+            order = candidate
+
+        # The limit applies to the selected rows, even when the publication
+        # itself is much larger. Reuse an existing full order if available.
+        def matching(source):
+            if protocol:
                 source = (row for row in source if row.get('protocol') == protocol)
-        rows = self.by_country(source, countries)
+            return self.by_country(source, countries)
+
+        if order is None and not self.can_sort_subset(sort):
+            order = self.ordered(sort)
+        rows = matching(order if order is not None else self.fresh)
         if len(rows) > _MAX_COUNTRY_UNION_ROWS:
-            return rows
-        if small and sort in _SORT_KEYS:
+            if order is not None or sort not in _SORT_KEYS:
+                return rows
+            # This combination cannot be retained. Build the shared order
+            # once so later pages never sort an oversized selection again.
+            del rows
+            return matching(self.ordered(sort))
+        if order is None and sort in _SORT_KEYS:
             rows = sort_rows(rows, sort)
         selected = tuple(rows)
         with self._lock:
             self._country_union = key, selected
         return selected
+
+    def ranked_matches(self, rows, key, columns, timestamps, bound, ceiling, cutoff, scoped,
+                       groups=None):
+        """One order per window. Never retain a caller, cutoff or combined mask."""
+        with self._rank_lock:
+            first = key != self._rank_key
+            if first:
+                self._rank_key = key
+                self._first_masks = self._ranks = self._scope_groups = None
+                if not scoped:
+                    return None
+            if scoped and self._scope_groups is None:
+                if groups is None:
+                    scope_masks = _ScopeMasks(len(rows))
+                    for i, row in enumerate(rows):
+                        scope_masks.add(i, row)
+                        if scope_masks.masks is None:
+                            break
+                    groups = scope_masks.groups()
+                self._scope_groups = groups
+            if scoped and not self._scope_groups:
+                return None
+            latency, bandwidth = columns
+            if self._ranks is None:
+                if self._first_masks is None:
+                    sort, _, _, exclude_hosting = key
+                    ms = _ThresholdMask(ordered=sort == 'speed')
+                    throughput = _ThresholdMask(ordered=sort == 'bandwidth' and not exclude_hosting)
+                    expired = 0
+                else:
+                    ms, throughput, expired = self._first_masks
+                if first:
+                    # Build each independent mask once. The timestamp order
+                    # is only needed when the cutoff can change on a repeat.
+                    digits = bytearray(b'0') * len(rows)
+                    for i, stamp in enumerate(timestamps):
+                        if stamp < cutoff:
+                            digits[i] = 49
+                    digits.reverse()
+                    expired = int(digits, 2)
+                    self._first_masks = ms, throughput, expired
+                else:
+                    self._ranks = (ms, throughput, _AgePrefix(timestamps, expired))
+                    self._first_masks = None
+            if self._ranks is not None:
+                ms, throughput, age = self._ranks
+                expired = age.expired(timestamps, cutoff)
+            matches = ms.match(latency, bound) & throughput.match(bandwidth, ceiling) & ~expired
+            return _MaskedRows(rows, matches, self._scope_groups if scoped else None)
 
     def _uniform_field(self, field):
         """One boolean per requested schema field for this freshness window."""
@@ -769,33 +1022,46 @@ class _ExportView:
                 return False
         return True
 
-    def collection_ids(self):
-        """Every ``collection_id`` the generation carries, fresh or not."""
+    def exact_scope(self, rows, collection, profile, revision):
+        """One positive partition of this order. The caller authorizes the collection first."""
+        with self._lock:
+            cached = self._scope_order
+        if cached is not None and cached[0] is rows:
+            # Compare with actual published fields. No key, permissions,
+            # request strings or negative lookups are stored in the view.
+            first = cached[1][0]
+            if (first.get('collection_id') == collection and first.get('profile_id') == profile
+                    and first.get('profile_revision') == revision):
+                return cached[1]
+        selected = tuple(row for row in rows
+                         if row.get('collection_id') == collection and row.get('profile_id') == profile
+                         and row.get('profile_revision') == revision)
+        if selected and len(selected) <= _MAX_SCOPE_ROWS and isinstance(rows, tuple):
+            with self._lock:
+                self._scope_order = rows, selected
+        return selected
+
+    def all_collections_allowed(self, allowed):
+        """One out-of-scope collection disproves full access. Only a full scan proves it."""
         with self._lock:
             if self._collections is None:
+                if len(self.rows) >= _MIN_RANK_ROWS:
+                    if self._collection_sample is None:
+                        sample = self.rows[:16] + self.rows[-16:]
+                        self._collection_sample = frozenset(row.get('collection_id')
+                                                            for row in sample)
+                    if not self._collection_sample <= allowed:
+                        return False
                 try:
                     self._collections = frozenset({row['collection_id'] for row in self.rows})
                 except KeyError:
                     self._collections = frozenset(row.get('collection_id') for row in self.rows)
-            return self._collections
+                self._collection_sample = None
+            return self._collections <= allowed
 
     def find(self, name):
         """The first published match for each public result identifier."""
-        with self._lock:
-            if self._by_name is None:
-                index = {}
-                for position, row in enumerate(self.rows):
-                    endpoint = row.get('endpoint_id')
-                    if isinstance(endpoint, str) and endpoint:
-                        index.setdefault(endpoint, position)
-                    address = row['proxy']
-                    index.setdefault(address, position)
-                    scheme, _, hostport = address.partition('://')
-                    if scheme in ('http', 'https', 'socks5'):
-                        index.setdefault(hostport, position)
-                self._by_name = index
-            position = self._by_name.get(name)
-            return self.rows[position] if position is not None else None
+        return self._by_name.find(self.rows, name)
 
     def by_country(self, rows, countries):
         """Published endpoint claims are already local. Index each code once."""
@@ -813,9 +1079,15 @@ class _ExportView:
                 if self._countries is None:
                     groups = {}
                     for row in rows:
-                        code = geo.normalize_code(row.get('country'))
-                        if code:
-                            groups.setdefault(code, []).append(row)
+                        raw = row.get('country')
+                        # Only normalized codes can be keys in groups.
+                        group = groups.get(raw) if type(raw) is str else None
+                        if group is not None:
+                            group.append(row)
+                        else:
+                            code = geo.normalize_code(raw)
+                            if code:
+                                groups.setdefault(code, []).append(row)
                     self._countries = {key: tuple(group) for key, group in groups.items()}
                 return self._countries.get(next(iter(criterion.include)), ())
         # Most claims are already normalized. Validate non-matches once per
@@ -847,101 +1119,32 @@ class _ExportView:
 POINTER_SETTLE_SECONDS = 2.0
 
 
-class _LatencyBound(Sequence):
-    """Rows with a numeric column at or below a bound, in indexed order.
+class _ScopeMasks:
+    """Collect disjoint bitmaps while the cold measurement scan already has each row."""
 
-    Counting and slicing walk a float column and the row tuple in C; only the
-    rows of the requested page are touched.  The rows and the order are those
-    the per-row filter keeps from the same index.
-    """
+    def __init__(self, size):
+        self.width = (size + 7) // 8
+        self.masks = {}
 
-    def __init__(self, rows, latencies, bound, *, ordered=False):
-        self._rows, self._latencies, self._bound = rows, latencies, bound
-        # An ascending column gives a prefix of matching rows, so
-        # even a deep cursor needs neither a recount nor a scan to its offset.
-        self._ordered = ordered
-        self._length = bisect_right(latencies, bound) if ordered else None
+    def add(self, i, row):
+        if self.masks is None:
+            return
+        try:
+            fields = (row['collection_id'], row['profile_id'], row['profile_revision'], row['anonymity'])
+            bits = self.masks.get(fields)
+        except (KeyError, TypeError):
+            self.masks = None
+            return
+        if bits is None:
+            if len(self.masks) >= _MAX_SCOPE_GROUPS:
+                self.masks = None
+                return
+            bits = self.masks[fields] = bytearray(self.width)
+        bits[i >> 3] |= 1 << (i & 7)
 
-    def __iter__(self):
-        if self._ordered:
-            return islice(self._rows, self._length)
-        return compress(self._rows, map(self._bound.__ge__, self._latencies))
-
-    def __len__(self):
-        if self._length is None:
-            self._length = sum(map(self._bound.__ge__, self._latencies))
-        return self._length
-
-    def __getitem__(self, index):
-        if isinstance(index, slice):
-            start, stop, step = index.indices(len(self))
-            if step < 1:
-                return list(self)[index]
-            if self._ordered:
-                return list(self._rows[start:stop:step])
-            return list(islice(iter(self), start, max(start, stop), step))
-        size = len(self)
-        position = index + size if index < 0 else index
-        if not 0 <= position < size:
-            raise IndexError(index)
-        return self._rows[position] if self._ordered else next(islice(iter(self), position, None))
-
-
-class _AgeBound(Sequence):
-    """Scan only numeric columns. Fetch row objects when a page requests them.
-
-    Positions live for one request and fit in 32 bits under _MAX_CHECKED_AT_ROWS.
-    Each optional pair is a measurement column and its inclusive upper bound.
-    """
-
-    def __init__(self, rows, checked, cutoff, first=None, second=None):
-        self._rows = rows
-        if second is not None:
-            values, bound = first
-            other, maximum = second
-            indices = (i for i, stamp in enumerate(checked)
-                       if stamp >= cutoff and values[i] <= bound and other[i] <= maximum)
-        elif first is not None:
-            values, bound = first
-            indices = (i for i, stamp in enumerate(checked) if stamp >= cutoff and values[i] <= bound)
-        else:
-            indices = (i for i, stamp in enumerate(checked) if stamp >= cutoff)
-        self._positions = array('I', indices)
-
-    def __len__(self):
-        return len(self._positions)
-
-    def __iter__(self):
-        return map(self._rows.__getitem__, self._positions)
-
-    def __getitem__(self, index):
-        if isinstance(index, slice):
-            return [self._rows[i] for i in self._positions[index]]
-        return self._rows[self._positions[index]]
-
-
-def _age_cutoff(clock, max_age):
-    """Smallest float ``checked_at`` with ``clock - checked_at <= max_age``, or ``None``."""
-    try:
-        now = float(clock)
-        age = float(max_age)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    if not (math.isfinite(now) and math.isfinite(age)):
-        return None
-    cutoff = now - age
-    if not math.isfinite(cutoff):
-        return None
-    if now - cutoff > age:
-        cutoff = math.nextafter(cutoff, math.inf)
-    else:
-        previous = math.nextafter(cutoff, -math.inf)
-        if now - previous <= age:
-            cutoff = previous
-    if not (math.isfinite(cutoff) and now - cutoff <= age
-            and now - math.nextafter(cutoff, -math.inf) > age):
-        return None
-    return cutoff
+    def groups(self):
+        return tuple(dict(zip(_SCOPE_FIELDS, fields), mask=int.from_bytes(bits, 'little'))
+                     for fields, bits in (self.masks or {}).items())
 
 
 def _copy_result(row, now):
@@ -1415,11 +1618,21 @@ _SORT_KEYS = {
                               -_number(row.get('score'), float('-inf')), row.get('proxy') or ''),
 }
 _DEFAULT_SORT_KEYS = dict(_SORT_KEYS)
+_SORT_FIELDS = {
+    'quality': ('score', 'latency_ms'),
+    'speed': ('latency_ms', 'reliability'),
+    'stability': ('jitter_ms', 'latency_ms'),
+    'uptime': ('uptime', 'checks', 'score'),
+    'bandwidth': ('mbps', 'score'),
+}
 
 
 def _numeric_column(rows, field, missing):
     """Homogeneous float list for one field, or ``(None, False)`` for legacy/NaN rows."""
-    values = [row[field] for row in rows]
+    return _numeric_values([row[field] for row in rows], missing)
+
+
+def _numeric_values(values, missing):
     types = set(map(type, values))
     if not (types <= _NUMERIC_OR_NONE):
         return None, False
@@ -1433,30 +1646,61 @@ def _numeric_column(rows, field, missing):
     return values, has_none
 
 
-def _sort_order(rows, name):
+def _quality_ordered(rows):
+    """Prove the published order matches the default key, including every tie."""
+    previous_score = math.inf
+    previous_latency = -math.inf
+    previous_proxy = ''
+    try:
+        for row in rows:
+            score, latency, proxy = row['score'], row['latency_ms'], row['proxy']
+            if (type(score) not in _NUMERIC_OR_NONE or type(latency) not in _NUMERIC_OR_NONE
+                    or type(proxy) is not str):
+                return False
+            score = -math.inf if score is None else float(score)
+            latency = math.inf if latency is None else float(latency)
+            if score != score or latency != latency or score > previous_score:
+                return False
+            if score == previous_score and (latency < previous_latency or
+                                             (latency == previous_latency and proxy < previous_proxy)):
+                return False
+            previous_score, previous_latency, previous_proxy = score, latency, proxy
+    except (KeyError, OverflowError):
+        return False
+    return True
+
+
+def _sort_order(rows, name, columns=None):
     """Permutation of ``rows`` matching ``_DEFAULT_SORT_KEYS[name]``, or ``None``."""
-    proxies = [row['proxy'] for row in rows]
+    if columns is not None:
+        proxies, values, lats = columns
+    elif name in ('quality', 'speed'):
+        # A shuffled snapshot can be much larger than the CPU cache. Read
+        # its three sort fields together before sorting the compact columns.
+        field = 'score' if name == 'quality' else 'reliability'
+        proxies, values, lats = [], [], []
+        for row in rows:
+            proxies.append(row['proxy'])
+            values.append(row[field])
+            lats.append(row['latency_ms'])
+    else:
+        proxies = [row['proxy'] for row in rows]
     if not (set(map(type, proxies)) <= _STR_TYPES):
         return None
     order = list(range(len(rows)))
-    if name == 'speed':
-        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
-        rels, _ = _numeric_column(rows, 'reliability', -math.inf)
-        if lats is None or rels is None:
+    if name in ('quality', 'speed'):
+        values, _ = _numeric_values(values, -math.inf)
+        lats, _ = _numeric_values(lats, math.inf)
+        if values is None or lats is None:
             return None
         order.sort(key=proxies.__getitem__)
-        if len(set(rels)) > 1:
-            order.sort(key=rels.__getitem__, reverse=True)
-        order.sort(key=lats.__getitem__)
-        return order
-    if name == 'quality':
-        scores, _ = _numeric_column(rows, 'score', -math.inf)
-        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
-        if scores is None or lats is None:
-            return None
-        order.sort(key=proxies.__getitem__)
-        order.sort(key=lats.__getitem__)
-        order.sort(key=scores.__getitem__, reverse=True)
+        if name == 'speed':
+            if values and values.count(values[0]) != len(values):
+                order.sort(key=values.__getitem__, reverse=True)
+            order.sort(key=lats.__getitem__)
+        else:
+            order.sort(key=lats.__getitem__)
+            order.sort(key=values.__getitem__, reverse=True)
         return order
     if name == 'bandwidth':
         raw_mbps = [row['mbps'] for row in rows]
@@ -1515,6 +1759,8 @@ def sort_rows(rows, sort):
         return list(rows)
     if key is _DEFAULT_SORT_KEYS.get(name):
         items = rows if isinstance(rows, (list, tuple)) else list(rows)
+        if name == 'quality' and _quality_ordered(items):
+            return list(items)
         if not 128 <= len(items) <= _MAX_SORT_ROWS:
             return sorted(items, key=key)
         try:
@@ -1532,7 +1778,12 @@ def sort_rows(rows, sort):
 # ---------------------------------------------------------------------------
 
 
-class WorkbenchService(apiv1.Service):
+def _require_compare_scope(call):
+    if _scope_values(call.principal, 'collections') is not None:
+        require_named_collections(call)
+
+
+class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.Service):
     """The engine behind ``/v1``: one read of the pinned generation, one scope.
 
     Every operation that answers "which rows exist" goes through the same
@@ -1543,6 +1794,7 @@ class WorkbenchService(apiv1.Service):
     """
 
     REQUIRED = apiv1.Service.REQUIRED
+    _require_compare_scope = staticmethod(_require_compare_scope)
 
     def __init__(self, data, exports=None, key_store=None, db_path=None, clock=None):
         self.data = Path(data)
@@ -1552,16 +1804,23 @@ class WorkbenchService(apiv1.Service):
         self.clock = clock or time.time
         self._lock = threading.RLock()
         self.started = self.clock()
+        self._private_find_plans = {}
+        self._match_tags = {}
+        self._pending_matches = {}
+        self._progress_version = api_job_reads.ProgressVersion()
+        self._reuse_stream_reader = False
+        self._idle_stream_reader = None
         self.reservations = Reservations(self.clock)
 
     # -- helpers -----------------------------------------------------------
 
-    def connection(self):
+    def connection(self, *, check_same_thread=True):
         """A read-only connection; the API never writes to the database."""
         if not self.db_path.is_file():
             return None
         try:
-            conn = sqlite3.connect(self.db_path.absolute().as_uri()+'?mode=ro', uri=True, timeout=2)
+            conn = sqlite3.connect(self.db_path.absolute().as_uri() + '?mode=ro', uri=True, timeout=2,
+                                   check_same_thread=check_same_thread)
             conn.row_factory = sqlite3.Row
             return conn
         except sqlite3.Error:
@@ -1793,7 +2052,7 @@ class WorkbenchService(apiv1.Service):
         allowed = _scope_values(call.principal, 'collections')
         # Every row of this generation inside the key's scope: the per-row
         # collection check could not remove anything.
-        in_scope = allowed is None or view.collection_ids() <= allowed
+        in_scope = allowed is None or view.all_collections_allowed(allowed)
         countries = geoip.parse_countries(str(query['country'])) if query.get('country') else ()
         # A legacy table can contain non-numeric or NaN sort keys. Keep
         # its original sort-before-filter order even for a single country.
@@ -1805,10 +2064,47 @@ class WorkbenchService(apiv1.Service):
             if len(countries) > 1:
                 rows = view.country_union(query.get('sort'), indexed, countries)
             else:
-                rows = view.selection(query.get('sort'), indexed, country)
+                sort = query.get('sort')
+                large = view.large_candidates(sort, indexed, country, query)
+                if large is not None:
+                    key, candidates = large
+                    # For a selective query, sort only the matches. A broad
+                    # query still builds the reusable order for later pages.
+                    filters = dict(query, country=None, max_age_seconds=None)
+                    age = query.get('max_age_seconds')
+                    threshold = len(candidates) // 8
+                    use_positions = sort in ('speed', 'quality') and len(candidates) <= _MAX_BROAD_ROWS
+                    # Probe with the usual filter. A narrow query needs
+                    # neither a mask nor temporary columns for the full order.
+                    fuse = (use_positions and in_scope and age is not None and query.get('min_mbps')
+                            and query.get('max_latency_ms') is None and not _flag(query, 'exclude_hosting')
+                            and not query.get('collection_id') and not query.get('profile_id')
+                            and query.get('profile_revision') is None and query.get('anonymity') in (None, '', 'any'))
+                    if fuse:
+                        matched = view.repeated_throughput(key, float(query['min_mbps']), float(age), clock)
+                        if matched is not None:
+                            return matched, view, now
+                    selected = self._filter_rows(candidates, filters, now=clock,
+                                                 fresh_age=None if age is None else float(age),
+                                                 allowed_collections=None if in_scope else allowed,
+                                                 max_matches=threshold if fuse or not use_positions else None)
+                    if selected is not None and len(selected) <= threshold and view.finite_sort(sort):
+                        return sort_rows(selected, sort), view, now
+                    if use_positions:
+                        if selected is None:
+                            matched = view.throughput_matches(key, candidates, sort, float(query['min_mbps']),
+                                                              float(age), clock)
+                        else:
+                            matched = view.broad_matches(key, candidates, sort, selected)
+                        if matched is not None:
+                            return matched, view, now
+                rows = view.selection(sort, indexed, country)
             if indexed:
                 query = dict(query, protocol=None)
-            if rows and in_scope:
+            combined = (len(rows) >= _MIN_RANK_ROWS and status.get('reader_state') == 'ok'
+                        and query.get('max_age_seconds') is not None and query.get('min_mbps')
+                        and query.get('max_latency_ms') is not None)
+            if rows and in_scope and (not combined or view.uniform_scope_match(query) is True):
                 bounded = self._latency_bound(view, rows, query, indexed, countries, clock=clock)
                 if bounded is not None:
                     return bounded, view, now
@@ -1816,11 +2112,18 @@ class WorkbenchService(apiv1.Service):
                 # The numeric index is always the full published order. Apply
                 # this request's scope to surviving positions before counting
                 # or slicing, even if none of the numeric bounds removed rows.
-                fields = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
-                numeric = {k: v for k, v in query.items() if k not in fields}
-                bounded = self._latency_bound(view, rows, numeric, indexed, countries, clock=clock)
+                scope = {field: query[field] for field in _SCOPE_FIELDS if field in query}
+                numeric = {k: v for k, v in query.items() if k not in _SCOPE_FIELDS}
+                bounded = self._latency_bound(view, rows, numeric, indexed, countries, clock=clock,
+                                              scoped=True)
                 if bounded is not None:
-                    scope = {field: query.get(field) for field in fields}
+                    if isinstance(bounded, _MaskedRows):
+                        # Apply the same guard to each distinct group, before
+                        # counting even a single match. Only this request owns
+                        # the intersection. The groups are disjoint.
+                        groups = self._filter_rows(bounded.groups, scope, now=clock, allowed_collections=allowed)
+                        bounded.mask &= sum(group['mask'] for group in groups)
+                        return bounded, view, now
                     rows = self._filter_rows(bounded, scope, now=clock, allowed_collections=allowed)
                     return rows, view, now
             countries = ()
@@ -1841,12 +2144,21 @@ class WorkbenchService(apiv1.Service):
         other_filters = (query.get('protocol') not in (None, '', 'all')
                          or query.get('max_latency_ms') is not None or query.get('min_mbps')
                          or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None)
-        if (other_filters or query.get('collection_id') or query.get('profile_id')
-                or query.get('profile_revision') is not None or query.get('anonymity') not in (None, '', 'any')):
-            if not other_filters and fresh_age is None and rows and in_scope and views == {'fresh'}:
-                matches = view.uniform_scope_match(query)
-                if matches is not None:
-                    return (rows if matches else ()), view, now
+        collection = query.get('collection_id')
+        profile = query.get('profile_id')
+        revision = query.get('profile_revision')
+        filter_anonymity = query.get('anonymity') not in (None, '', 'any')
+        if other_filters or collection or profile or revision is not None or filter_anonymity:
+            if not other_filters and fresh_age is None and rows and views == {'fresh'}:
+                if in_scope:
+                    matches = view.uniform_scope_match(query)
+                    if matches is not None:
+                        return (rows if matches else ()), view, now
+                if (status.get('reader_state') == 'ok' and collection and profile
+                        and revision is not None and not filter_anonymity):
+                    if allowed is not None and collection not in allowed:
+                        return (), view, now
+                    return view.exact_scope(rows, collection, profile, int(revision)), view, now
             rows = self._filter_rows(rows, query, now=clock, fresh_age=fresh_age,
                                      allowed_collections=None if in_scope else allowed)
             return rows, view, now
@@ -1859,7 +2171,7 @@ class WorkbenchService(apiv1.Service):
         return self._guard_objects(rows, call, 'collection_id', 'collections'), view, now
 
     @staticmethod
-    def _latency_bound(view, rows, query, protocol, countries, clock=None):
+    def _latency_bound(view, rows, query, protocol, countries, clock=None, *, scoped=False):
         """Apply bounds to a fresh order. Callers must still enforce any remaining scope."""
         bound = query.get('max_latency_ms')
         minimum = query.get('min_mbps')
@@ -1873,7 +2185,7 @@ class WorkbenchService(apiv1.Service):
             # An affirmative verdict on every fresh row also covers the
             # selected countries and protocol. Never index a filtered subset
             # under the key of the full order.
-            if (max_age is None or view.status.get('reader_state') != 'ok'
+            if (view.status.get('reader_state') != 'ok'
                     or view.uniform_scope_match(query) is not True):
                 return None
         if bound is not None:
@@ -1888,13 +2200,16 @@ class WorkbenchService(apiv1.Service):
             ceiling = -float(minimum)
             if not math.isfinite(ceiling) or view.status.get('reader_state') != 'ok':
                 return None
-        elif bound is not None and len(countries) > 1 and (
-                max_age is None or view.status.get('reader_state') != 'ok'):
+        # A malformed key in another country can leave the selected
+        # measurements out of order. Prefix searches would then miscount.
+        if len(countries) > 1 and (
+                view.status.get('reader_state') != 'ok' or not view.can_sort_subset(sort)):
             return None
         checked = None
         cutoff = None
         columns = None
         lat_column = None
+        groups = None
         if max_age is not None:
             if clock is None:
                 return None
@@ -1909,9 +2224,10 @@ class WorkbenchService(apiv1.Service):
                     rows, sort, protocol, countries,
                     exclude_hosting=exclude_hosting if minimum else False,
                     cutoff=cutoff,
+                    scoped=scoped and minimum and bound is not None and len(rows) >= _MIN_RANK_ROWS,
                 )
                 if fused is not None:
-                    timestamps, columns = fused
+                    timestamps, columns, groups = fused
             elif bound is not None:
                 fused = view._checked_and_latencies(rows, sort, protocol, countries, cutoff=cutoff)
                 if fused is not None:
@@ -1933,6 +2249,12 @@ class WorkbenchService(apiv1.Service):
                                                    exclude_hosting=exclude_hosting)
             if columns is None:
                 return None
+            if bound is not None and cutoff is not None and len(rows) >= _MIN_RANK_ROWS:
+                key = (sort if sort in _SORT_KEYS else None, protocol, countries, exclude_hosting)
+                ranked = view.ranked_matches(rows, key, columns, column, bound, ceiling, cutoff, scoped,
+                                             groups)
+                if ranked is not None:
+                    return ranked
             latency, bandwidth = columns
             ordered = sort == 'bandwidth' and not exclude_hosting
             if checked is None:
@@ -1958,7 +2280,8 @@ class WorkbenchService(apiv1.Service):
         if bound is not None:
             if len(countries) > 1:
                 if columns is None:
-                    columns = view.measurement_columns(rows, sort, protocol, countries, exclude_hosting=False)
+                    columns = view.measurement_columns(rows, sort, protocol, countries,
+                                                       exclude_hosting=False, latency_only=True)
                 if columns is None:
                     return None
                 column = columns[0]
@@ -2044,15 +2367,27 @@ class WorkbenchService(apiv1.Service):
             if conn is None:
                 return {'items': [], 'stream_id': 'observations', 'next_seq': None}
             if not endpoint:
+                conn.execute('BEGIN')
                 # A legacy publication can lack the ID. Resolve it on the
                 # same read-only connection without attempting an upsert.
                 known = conn.execute('SELECT id FROM endpoints WHERE canonical=?', (row['proxy'],)).fetchone()
                 if known is None:
                     return {'items': [], 'stream_id': 'observations', 'next_seq': None}
                 endpoint = known[0]
+            # The index orders starts, not finishes. Keep large verdicts out
+            # of the sorter. CROSS JOIN keeps the ordered window as SQLite's
+            # outer loop, with one primary-key lookup per returned row.
+            from .jobs import scope_sql
+            clauses, args = scope_sql(_scope_values(call.principal, 'collections'),
+                                      _scope_values(call.principal, 'pools'))
+            # A published address can also have observations from unrelated
+            # private jobs. Apply job visibility before the 200-row window.
+            visible = ("AND EXISTS (SELECT 1 FROM job j WHERE j.id=observations.job_id AND "
+                       + " AND ".join(clauses) + ") ") if clauses else ""
             rows = conn.execute(
-                'SELECT o.* FROM observations o WHERE o.endpoint_id = ?'
-                ' ORDER BY o.finished_at DESC LIMIT 200', (endpoint,)).fetchall()
+                'SELECT o.* FROM (SELECT rowid AS rid FROM observations '
+                f'WHERE endpoint_id=? {visible}ORDER BY finished_at DESC LIMIT 200) recent '
+                'CROSS JOIN observations o ON o.rowid=recent.rid', (endpoint, *args))
             items = [dict(item) for item in rows]
         except sqlite3.Error:
             items = []
@@ -2064,7 +2399,8 @@ class WorkbenchService(apiv1.Service):
     def _matches(self, row, query):
         return bool(self._filter_rows([row], query))
 
-    def _filter_rows(self, rows, query, *, now=None, fresh_age=None, allowed_collections=None):
+    def _filter_rows(self, rows, query, *, now=None, fresh_age=None, allowed_collections=None,
+                     max_matches=None):
         """The rows a results query keeps, every declared filter applied.
 
         The country part is the one criterion ``select`` and the export use.
@@ -2139,6 +2475,10 @@ class WorkbenchService(apiv1.Service):
                     continue
             if allowed_collections is not None and row.get('collection_id') not in allowed_collections:
                 continue
+            # A large, cold numeric selection can abandon this attempt in
+            # favour of the shared order. Never return a truncated result.
+            if max_matches is not None and len(kept) >= max_matches:
+                return None
             kept.append(row)
         if query.get('country') and kept:
             criterion = {'countries': geoip.parse_countries(str(query['country']))}
@@ -2463,146 +2803,7 @@ class WorkbenchService(apiv1.Service):
             item['manifest_json'] = {}
         return item
 
-    # -- collections --------------------------------------------------------
-
-    def _op_collections_list(self, call):
-        conn = self.connection()
-        try:
-            rows = [dict(row) for row in _schema_rows(conn, 'collections')]
-        finally:
-            _close(conn)
-        items = self._guard_objects(rows, call, 'id', 'collections')
-        return {'items': items, 'stream_id': 'collections', 'next_seq': None}
-
-    def _op_collections_get(self, call):
-        wanted = call.params.get('id')
-        conn = self.connection()
-        try:
-            rows = [dict(row) for row in _schema_rows(conn, 'collections')]
-        finally:
-            _close(conn)
-        for row in rows:
-            if row.get('id') == wanted:
-                return self._guard_objects([row], call, 'id', 'collections')[0]
-        raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
-
-    def _op_collections_create(self, call):
-        from . import db as schema
-        body = call.body or {}
-        _refuse_unsupported_allow_private(body)
-        name = str(body.get('name') or '').strip()
-        if not name:
-            raise apiv1.field_error('name', tr('имя коллекции обязательно',
-                                                'a collection needs a name'))
-        conn = self.writable_connection()
-        try:
-            identifier = schema.create_collection(
-                conn, name, kind=collection_kind(body.get('kind')))
-            conn.commit()
-        except schema.DbError as exc:
-            raise apiv1.ApiError('E_VALIDATION_FIELD', action=str(exc), details={'name': name}) from None
-        finally:
-            _close(conn)
-        return {'id': identifier, 'name': name, 'kind': collection_kind(body.get('kind')),
-                'created_at': time.time()}
-
-    @staticmethod
-    def _collection_row(conn, identifier):
-        """One collection with its revision, or 404; an old file reads as revision 1."""
-        row = conn.execute('SELECT * FROM collections WHERE id=?', (identifier,)).fetchone()
-        if row is None:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': identifier})
-        found = dict(row)
-        found['revision'] = int(found.get('revision') or 1)
-        found['archived'] = found.get('archived_at') is not None
-        return found
-
-    @staticmethod
-    def _check_collection_revision(call, current):
-        """``If-Match`` (or ``revision``) must name the revision that is stored now."""
-        expected = call.expected_revision
-        if expected is not None and int(expected) != current['revision']:
-            raise apiv1.ApiError(
-                'E_CONFLICT_REVISION', status=409,
-                details={'expected': int(expected), 'stored': current['revision']},
-                action=tr('перечитайте коллекцию и повторите с её ревизией',
-                          'read the collection again and retry with its revision'))
-
-    def _op_collections_update(self, call):
-        """Rename, archive or restore a collection under its revision.
-
-        The revision is ``collections.revision`` (migration 20); every change
-        moves it by one.  A request that changes nothing leaves it alone.
-        """
-        from . import db as schema
-        identifier = call.params.get('id')
-        body = call.body or {}
-        _refuse_unsupported_allow_private(body)
-        conn = self.writable_connection()
-        try:
-            conn.execute('BEGIN IMMEDIATE')
-            current = self._collection_row(conn, identifier)
-            self._check_collection_revision(call, current)
-            if body.get('name') is not None:
-                name = str(body['name']).strip()
-                if not name:
-                    raise apiv1.field_error('name', tr('имя не может быть пустым',
-                                                        'the name must not be blank'))
-                if name != current['name']:
-                    schema.rename_collection(conn, identifier, name)
-            archived = body.get('archived')
-            if archived is True and not current['archived']:
-                schema.archive_collection(conn, identifier)
-            elif archived is False and current['archived']:
-                schema.unarchive_collection(conn, identifier)
-            conn.execute('COMMIT')
-            return self._collection_row(conn, identifier)
-        except schema.DbError as exc:
-            raise apiv1.ApiError('E_VALIDATION_FIELD', action=str(exc)) from None
-        finally:
-            if conn.in_transaction:
-                conn.execute('ROLLBACK')
-            _close(conn)
-
-    def _op_collections_archive(self, call):
-        from . import db as schema
-        identifier = call.params.get('id')
-        conn = self.writable_connection()
-        try:
-            conn.execute('BEGIN IMMEDIATE')
-            current = self._collection_row(conn, identifier)
-            self._check_collection_revision(call, current)
-            if not current['archived']:
-                schema.archive_collection(conn, identifier)
-            conn.execute('COMMIT')
-            fresh = self._collection_row(conn, identifier)
-        except schema.DbError as exc:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404,
-                                 details={'id': identifier}, action=str(exc)) from None
-        finally:
-            if conn.in_transaction:
-                conn.execute('ROLLBACK')
-            _close(conn)
-        return {'id': identifier, 'archived': True, 'revision': fresh['revision']}
-
-    def _op_collections_members(self, call):
-        wanted = call.params.get('id')
-        conn = self.connection()
-        try:
-            rows = conn.execute(
-                'SELECT e.id AS endpoint_id, e.canonical AS canonical, m.origin AS origin, '
-                'm.added_at AS added_at FROM membership m JOIN endpoints e ON e.id = m.endpoint_id '
-                'WHERE m.collection_id = ? ORDER BY e.canonical', (wanted,)).fetchall()
-            items = [dict(row) for row in rows]
-        except sqlite3.Error:
-            items = []
-        finally:
-            _close(conn)
-        # The route already refused a collection outside the key's scope.  The
-        # rows used to be filtered once more by comparing each *endpoint id*
-        # with the allowed *collection ids*, so a scoped key always saw an
-        # empty member list of its own collection.
-        return self._paged(call, items, f'collection:{wanted}')
+    # -- resource scope -----------------------------------------------------
 
     def _guard_objects(self, items, call, field, kind, collection_field='collection_id'):
         """Never reveal an object the caller's resource scope does not name.
@@ -2693,11 +2894,37 @@ class WorkbenchService(apiv1.Service):
             _close(conn)
             return None, None
 
+    def _take_stream_reader(self):
+        # Only the HTTP server owns an idle reader. Each request thread
+        # borrows it exclusively, with no lock held during SQLite work.
+        with self._lock:
+            idle, self._idle_stream_reader = self._idle_stream_reader, None
+        try:
+            info = self.db_path.stat()
+        except OSError:
+            info = None
+        if idle is not None:
+            previous, conn = idle
+            if info is not None and os.path.samestat(previous, info):
+                return info, conn
+            _close(conn)
+        return info, self.connection(check_same_thread=False)
+
+    def _close_stream_reader(self):
+        with self._lock:
+            self._reuse_stream_reader = False
+            idle, self._idle_stream_reader = self._idle_stream_reader, None
+        if idle is not None:
+            _close(idle[1])
+
     @contextmanager
-    def _job_reader(self):
+    def _job_reader(self, *, stream=False):
         """One committed snapshot per poll, without a write lock or migration."""
         from . import jobs as jobs_module
-        conn = self.connection()
+        if stream and self._reuse_stream_reader:
+            info, conn = self._take_stream_reader()
+        else:
+            info, conn = None, self.connection()
         try:
             if conn is None:
                 if self.db_path.is_file():
@@ -2706,7 +2933,24 @@ class WorkbenchService(apiv1.Service):
                 return
             conn.execute('BEGIN')
             exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone()
+            if info is not None:
+                # The path could have been replaced between checkout and
+                # SQLite pinning the snapshot, including on the first open.
+                try:
+                    current = os.path.samestat(info, self.db_path.stat())
+                except OSError:
+                    current = False
+                if not current:
+                    raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
             yield jobs_module.JobStore(conn) if exists else None
+            if info is not None:
+                # End the snapshot before handing the connection to another
+                # stream or yielding frames. Never retain a JobStore or rows.
+                conn.rollback()
+                with self._lock:
+                    if self._reuse_stream_reader and self._idle_stream_reader is None:
+                        self._idle_stream_reader = info, conn
+                        conn = None
         except sqlite3.Error as exc:
             raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503, message=type(exc).__name__) from None
         finally:
@@ -2722,6 +2966,50 @@ class WorkbenchService(apiv1.Service):
         if job is None or (allowed is not None and job.collection_id not in allowed):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
         return job
+
+    def progress_stamp(self):
+        """Cheap wake hint only. No transaction stays open between polls."""
+        stamps = []
+        for suffix in ('', '-wal', '-journal'):
+            try:
+                info = Path(str(self.db_path) + suffix).stat()
+            except FileNotFoundError:
+                stamps.append(None)
+            except OSError:
+                return None
+            else:
+                stamps.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+        return tuple(stamps)
+
+    def _progress_read(self, call, read):
+        if type(call) is apiv1._ProgressCall:
+            # Always sample *before* opening the read snapshot. If another
+            # commit races the read, its next poll will have a new version.
+            version = self._progress_version.sample(self.db_path)
+            if version is not None:
+                return apiv1.ProgressRead(version, lambda: read(version))
+        return read(None)
+
+    def _op_jobs_progress(self, call):
+        """A single read transaction for a dashboard's explicit job selection."""
+        apiv1.require_permission(call.principal, 'jobs.read', self.clock())
+        ids = apiv1.progress_ids(call.query.get('ids'))
+        if call.query.get('matches'):
+            return api_job_reads.progress_matches(self, call, ids, _scope_values(call.principal, 'collections'),
+                                                  _scope_values(call.principal, 'pools'))
+        return self._progress_read(call, lambda version: self._progress_snapshot(call, ids, version))
+
+    def _progress_snapshot(self, call, ids, version):
+        collections = _scope_values(call.principal, 'collections')
+        pools = _scope_values(call.principal, 'pools')
+
+        def read():
+            with self._job_reader() as store:
+                return {} if store is None else store.progress_many(
+                    ids, collection_ids=collections, pool_ids=pools)
+
+        visible = self._progress_version.queues(version, ids, collections, pools, read)
+        return api_job_reads.progress_summary(ids, visible)
 
     def _op_jobs_list(self, call):
         limit = min(int(call.query.get('limit') or 50), 500)
@@ -2745,208 +3033,16 @@ class WorkbenchService(apiv1.Service):
                 'cursor_seq': offset + len(items) if items else None,
                 'next_seq': offset + len(items) + 1 if offset + len(items) < total else None}
 
-    @staticmethod
-    def _reused_sources(answer, checkpoint):
-        # The saved fingerprints and input URLs are private. The count is
-        # part of sources_done, never an additional request or a queue item.
-        reused = checkpoint.get('sources_reused')
-        done, total = checkpoint.get('sources_done'), checkpoint.get('sources_total')
-        if all(type(n) is int for n in (reused, done, total)) and 0 < reused <= done <= total:
-            answer['sources_reused'] = reused
+    _reused_sources = staticmethod(api_job_reads._reused_sources)
 
     def _op_jobs_get(self, call):
-        with self._job_reader() as store:
-            job = self._read_job(store, call, call.params.get('id'))
-            answer = _job_dict(job)
-            if call.query.get('eta'):
-                if job.kind != 'run':
-                    raise apiv1.field_error('eta', 'run only')
-                answer['eta'] = store.run_eta(job.id)
-            progress = store.queue_progress(job) if call.query.get('progress') else None
-            if progress is not None:
-                answer['progress'] = progress
-                if job.state == 'paused' and (reason := store.pause_reason(job)):
-                    answer['pause_reason'] = reason
-            from . import jobs as jobs_module
-            deferred = jobs_module.schedule_deferrals(job)
-            if job.state == 'queued':
-                answer.update(deferred)
-            check = job.kind in ('check', 'recheck', 'quick_test', 'run') or bool(deferred)
-            collecting = job.kind in ('collect', 'source')
-            if job.kind == 'run':
-                from . import jobrunner
-                saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
-                if job.scope.filters.get('no_sources'):
-                    answer['no_sources'] = True
-                answer['phase'] = 'check' if saved.get('queue_ready') or answer.get('no_sources') else 'collect'
-                answer['collect'] = jobrunner.collection_summary(saved)
-                self._reused_sources(answer, saved)
-                if job.scope.filters.get('check_as_collected'):
-                    answer['check_as_collected'] = True
-            tracked = check or collecting
-            target = job.scope.filters.get('want') if tracked else None
-            searching = type(target) is int and target > 0
-            live = tracked and job.state == 'running' and progress is not None
-            if live or job.state == 'partial' or (tracked and job.state in ('succeeded', 'paused', 'cancelled')):
-                checkpoint = store.checkpoint(job.id, 'execution') or {}
-                execution = checkpoint.get('state') or {}
-                if live:
-                    # The execution counters and the queue must come
-                    # from the same commit, including after a restart.
-                    seq = execution.get('queue_seq')
-                    if type(seq) is not int or seq != progress['last_seq']:
-                        return answer
-                    stamp = checkpoint.get('at')
-                    if type(stamp) not in (int, float) or not 0 <= stamp < float('inf'):
-                        return answer
-                    answer['sampled_at'] = stamp
-                    active = execution.get('active_requests')
-                    if type(active) is int and active >= 0:
-                        answer['active_requests'] = active
-                if deferred:
-                    answer.update(jobs_module.schedule_deferrals(job, execution))
-                if tracked:
-                    # The checkpoint also contains internal details. Expose
-                    # only scoped counts, never feed URLs or global totals.
-                    fields = (('added', 'collection_before', 'collection_size', 'raw_rows', 'blocked',
-                               'sources_total', 'sources_done') if collecting else
-                              ('checked', 'pending', 'passed', 'unique_ips', 'local_denied', 'workers',
-                               'rate', 'peak_inflight', 'peak_requests'))
-                    for field in ('requests', 'bytes', *fields):
-                        if type(execution.get(field)) is int and execution[field] >= 0:
-                            answer[field] = execution[field]
-                    if collecting:
-                        self._reused_sources(answer, execution)
-                    minimum = execution.get('min_success')
-                    if check and type(minimum) in (int, float) and 0 <= minimum <= 1:
-                        answer['min_success'] = minimum
-                    if check:
-                        for field in ('time_to_first_pass_s', 'time_to_n_s'):
-                            value = execution.get(field)
-                            if type(value) in (int, float) and 0 <= value < float('inf'):
-                                answer[field] = value
-                                # In sequential runs the scan clock begins at
-                                # handoff. The overlapping clock already counts
-                                # the wait for source batches. Do not add it twice.
-                                if job.kind == 'run' and not job.cli_owned:
-                                    offset = 0 if answer.get('check_as_collected') else saved.get('seconds')
-                                    if (type(offset) in (int, float) and 0 <= offset < float('inf')
-                                            and value + offset < float('inf')):
-                                        answer['run_' + field] = value + offset
-                    remaining = execution.get('budget_remaining')
-                    if isinstance(remaining, dict):
-                        balance = {}
-                        units = ('requests', 'bytes', 'seconds', 'items') if collecting else ('requests', 'bytes', 'seconds')
-                        for field in units:
-                            value = remaining.get(field)
-                            if type(value) is int and value >= 0:
-                                balance[field] = value
-                            elif field == 'seconds' and type(value) is float and 0 <= value < float('inf'):
-                                balance[field] = value
-                        if balance:
-                            answer['budget_remaining'] = balance
-                # When a control action won, the previous segment's stop
-                # reason and target details do not describe the job state.
-                reason = execution.get('stop_reason') if job.state in ('partial', 'succeeded') else None
-                if check and (job.state == 'partial' or searching) and reason in _CHECK_STOP_REASONS:
-                    answer['stop_reason'] = reason
-                if collecting:
-                    if searching and 'collection_size' in answer:
-                        answer.update(requested=target, goal_met=answer['collection_size'] >= target)
-                    if reason in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED', 'want_reached', 'want_short_endpoint'):
-                        answer['stop_reason'] = reason
-                    return answer
-                if searching and type(execution.get('found')) is int:
-                    answer.update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
-                                  found=execution['found'], goal_met=execution['found'] >= target)
-                    if reason in _SEARCH_STOP_REASONS:
-                        answer['stop_reason'] = reason
-                if reason in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
-                    answer.update({name: execution.get(name) for name in
-                                   ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
-            return answer
+        return self._progress_read(call, lambda version: api_job_reads.detail(self, call, version))
 
     def _op_jobs_results(self, call):
-        """Read a bounded SSE window. Do not retain a SQLite snapshot while waiting."""
-        from . import db, proxytool
-        job_id = str(call.params['id'])
-        for permission in ('jobs.read', 'read.results'):
-            apiv1.require_permission(call.principal, permission, self.clock())
-        with self._job_reader() as store:
-            job = self._read_job(store, call, job_id)
-            if job.kind not in ('check', 'recheck', 'quick_test', 'run'):
-                raise apiv1.field_error('id', 'expected a check job')
-            # After a server restart no in-memory history can reject a bad
-            # sequence. Validate it before sending the SSE headers.
-            if 'cursor_seq' in call.query and not 0 < call.query['cursor_seq'] < 2**63:
-                raise apiv1.field_error('cursor', 'expected a positive result sequence')
-
-        def read():
-            after = int(call.query.get('cursor_seq', 0))
-            remaining = min(int(call.query.get('limit') or 100), apiv1.MAX_PAGE_LIMIT)
-            until = time.monotonic() + float(call.query.get('wait_s', 0))
-            while remaining:
-                # Bound payload materialization even for long sample histories.
-                size = min(32, remaining)
-                with self._job_reader() as store:
-                    job = self._read_job(store, call, job_id)
-                    rows = store.result_events(job, after_seq=after, limit=size)
-                    end = store.last_seq(job_id)
-                    batch = []
-                    for seq, at, item, state, address, measured_in, raw in rows:
-                        after = seq
-                        if not address or proxytool.normalize_custom(address) != address:
-                            continue
-                        try:
-                            row = json.loads(raw)
-                        except (ValueError, TypeError, RecursionError):
-                            continue
-                        # A reused measurement may belong to a prior job. Its
-                        # own recorded identity must still match the journal.
-                        endpoint = db.endpoint_id(address)
-                        if (not isinstance(row, dict) or row.get('collection_id') != job.collection_id
-                                or row.get('job_id', measured_in) != measured_in
-                                or row.get('proxy', address) != address
-                                or row.get('profile_id', job.profile_id) != job.profile_id
-                                or row.get('profile_revision', job.profile_revision) != job.profile_revision
-                                or row.get('endpoint_id', endpoint) != endpoint):
-                            continue
-                        data = dict(proxy=address, state=state, reused=measured_in != job_id)
-                        if call.query.get('history'):
-                            hint = store.recheck_hint(job, endpoint, row)
-                            if hint:
-                                data['history'] = hint
-                        if measured_in == job_id and type(row.get('check_passed')) is bool:
-                            data['passed'] = row['check_passed']
-                        if type(row.get('confirmed')) is bool:
-                            data['confirmed'] = row['confirmed']
-                        for field in ('checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
-                            value = row.get(field)
-                            if type(value) in (float, int) and 0 <= value < float('inf'):
-                                data[field] = value
-                        batch.append(dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data))
-                # Release the read transaction before yielding to a slow client.
-                remaining -= len(batch)
-                yield from batch
-                if len(rows) == size:
-                    continue
-                after = max(after, end)
-                delay = until - time.monotonic()
-                if delay <= 0 or job.state not in ('queued', 'running'):
-                    break
-                time.sleep(min(.15, delay))
-
-        return 'results:' + job_id, read()
+        return api_job_reads.results(self, call)
 
     def _op_jobs_events(self, call):
-        job_id = str(call.params.get('id') or '')
-        after = int(call.query.get('cursor_seq') or 0)
-        with self._job_reader() as store:
-            self._read_job(store, call, job_id)
-            events = store.events(job_id, after_seq=after, limit=min(int(call.query.get('limit') or 200), 1000))
-        items = [_event_dict(event) for event in events]
-        return {'items': items, 'stream_id': apiv1_stream(job_id), 'next_seq': None,
-                'last_seq': items[-1]['seq'] if items else after}
+        return api_job_reads.events(self, call)
 
     # -- pools --------------------------------------------------------------
 
@@ -3072,102 +3168,6 @@ class WorkbenchService(apiv1.Service):
         finally:
             workbench.close()
 
-    # -- imports ------------------------------------------------------------
-
-    def _import_source(self, call, workbench):
-        """The import source out of a request body, in the route's own shape.
-
-        ``content`` is the field the route documents; a document format the
-        importer does not own (a Clash or sing-box config) is the CLI's
-        ``import --import-format``, so the two are not two normalizers.
-        """
-        from . import importer
-        body = call.body or {}
-        content = body.get('content')
-        if not isinstance(content, str) or not content:
-            raise apiv1.field_error('content', tr('нужен текст списка', 'the list content is required'))
-        return importer.ImportSource.from_text(content, name=str(body.get('name') or 'api-import'),
-                                               channel='clipboard')
-
-    def _import_collection(self, call):
-        """The collection the route addresses; the body never overrides the path."""
-        return str(call.params.get('id') or (call.body or {}).get('collection_id')
-                   or schema_public_collection())
-
-    def _import_format(self, call):
-        from . import importer
-        wanted = str((call.body or {}).get('format') or 'txt')
-        return wanted if wanted in importer.FORMATS else None
-
-    def _import_policy(self, call):
-        """The endpoint policy of an import, from the request body.
-
-        ``importer.DEFAULT_POLICY`` refuses hostnames, private addresses and the
-        RFC 5737 documentation ranges.  The CLI has ``--allow-private-endpoints``
-        and the GUI has had a checkbox since the defect was found -- but no call
-        from this file ever passed a policy, so a user's own gateway list
-        imported through the API was accepted by the form and dropped by the
-        importer, with no way to say otherwise.  The choice is now an explicit
-        request field, and it is written to the audit log, because "this
-        collection is deliberately local" is a statement about trust.
-        """
-        from . import importer
-        body = call.body or {}
-        wanted = body.get('allow_private_endpoints')
-        if wanted is None:
-            return importer.DEFAULT_POLICY
-        if not isinstance(wanted, bool):
-            raise apiv1.field_error('allow_private_endpoints',
-                                    tr('ожидается true или false', 'expected true or false'))
-        return importer.EndpointPolicy(public_only=not wanted)
-
-    def _audit_import_policy(self, workbench, call, collection_id, policy):
-        """Record the endpoint policy an import ran under."""
-        try:
-            workbench.keys()._audit(
-                getattr(getattr(call, 'principal', None), 'key_id', None),
-                'import.policy',
-                object_kind='collection', object_id=collection_id,
-                scope={'allow_private_endpoints': not policy.public_only,
-                       'credentials': policy.credentials})
-        except Exception:  # noqa: BLE001 - an audit that cannot be written is not an import failure
-            pass
-
-    def _op_imports_preview(self, call):
-        def action(workbench):
-            collection = self._import_collection(call)
-            policy = self._import_policy(call)
-            self._audit_import_policy(workbench, call, collection, policy)
-            plan = workbench.import_preview(self._import_source(call, workbench), collection,
-                                            mode=str((call.body or {}).get('mode') or 'merge'),
-                                            fmt=self._import_format(call), policy=policy)
-            body = plan.to_dict()
-            body['allow_private_endpoints'] = not policy.public_only
-            return body
-        return self._with_workbench(action)
-
-    def _op_imports_commit(self, call):
-        def action(workbench):
-            collection = self._import_collection(call)
-            policy = self._import_policy(call)
-            self._audit_import_policy(workbench, call, collection, policy)
-            plan = workbench.import_preview(self._import_source(call, workbench), collection,
-                                            mode=str((call.body or {}).get('mode') or 'merge'),
-                                            fmt=self._import_format(call),
-                                            idempotency_key=call.idempotency_key,
-                                            policy=policy)
-            if plan.needs_mapping:
-                raise apiv1.ApiError('E_VALIDATION_SCHEMA', status=422,
-                                     details={'needs_mapping': True})
-            report = workbench.import_commit(plan, allow_partial=bool((call.body or {}).get('allow_partial')))
-            # The route is an async job: a long operation answers with a job id
-            # and never holds the request open.
-            body = report.to_dict()
-            body['allow_private_endpoints'] = not policy.public_only
-            body['job_id'] = self._record_job(workbench, 'import', collection, len(report.added or ()))
-            return body
-        return self._with_workbench(action)
-
     def _record_job(self, workbench, kind, collection_id, items):
         """The job an asynchronous operation reports under.
 
@@ -3185,128 +3185,6 @@ class WorkbenchService(apiv1.Service):
         store.start(job.id)
         store.finish(job.id, state='succeeded', reason_code=jobs_module.CODE_OK)
         return job.id
-
-    # -- collections: membership -------------------------------------------
-
-    def _op_collections_member_add(self, call):
-        return self._with_workbench(lambda workbench: self._membership(call, workbench, add=True))
-
-    def _op_collections_member_remove(self, call):
-        return self._with_workbench(lambda workbench: self._membership(call, workbench, add=False))
-
-    def _membership(self, call, workbench, *, add):
-        from . import db as schema
-        collection = str(call.params.get('id') or schema_public_collection())
-        body = call.body or {}
-        # The add route names one endpoint, the remove route names it in the
-        # path; both end up in the same one-call change list.
-        values = _endpoint_values(body)
-        if body.get('endpoint'):
-            values.append(str(body['endpoint']))
-        if call.params.get('endpoint_id'):
-            values.append(str(call.params['endpoint_id']))
-        values = list(dict.fromkeys(values))
-        if not values:
-            raise apiv1.field_error('endpoint', tr('нужен адрес', 'an address is required'))
-        from . import proxytool as engine
-        conn = workbench.conn
-        if conn.execute('SELECT 1 FROM collections WHERE id=?', (collection,)).fetchone() is None:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': collection})
-        changed = []
-        if add:
-            # The one normalizer decides what an address is; a value it cannot
-            # read ("not an endpoint") used to be stored verbatim as a member.
-            # Credentials are refused structurally by it.  Every value is
-            # checked before the first one is written.
-            values = [engine.normalize_custom(value) or value for value in values]
-            bad = [value for value in values if engine.normalize_custom(value) != value]
-            if bad:
-                raise apiv1.ApiError(
-                    'E_VALIDATION_FIELD', status=400,
-                    details={'field': 'endpoint', 'reason': 'not a proxy address',
-                             'value': str(bad[0])[:128]},
-                    action=tr('укажите scheme://host:port', 'send scheme://host:port'))
-        for value in values:
-            if add:
-                canonical = value
-                endpoint = schema.upsert_endpoint(conn, canonical)
-                schema.add_member(conn, collection, endpoint,
-                                  origin=str(body.get('origin') or 'manual'), now=workbench.clock())
-                changed.append(canonical)
-                continue
-            # The path names an endpoint *id*; hashing it again as if it were
-            # an address never matched a row.  An address is still accepted
-            # and resolved through the normalizer.
-            endpoint = value
-            if conn.execute('SELECT 1 FROM endpoints WHERE id=?', (endpoint,)).fetchone() is None:
-                canonical = engine.normalize_custom(value)
-                endpoint = schema.endpoint_id(canonical) if canonical else None
-            if endpoint is None or not schema.remove_member(conn, collection, endpoint):
-                raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404,
-                                     details={'endpoint_id': value, 'collection_id': collection})
-            changed.append(endpoint)
-        conn.commit()
-        return {'collection_id': collection, 'changed': changed, 'added': bool(add)}
-
-    def _op_collections_merge(self, call):
-        """Copy the members of ``from_collection_id`` into this collection.
-
-        The route declares ``from_collection_id`` and no content; the handler
-        used to run an import and demand ``content``, so the documented body
-        was always refused.  Nothing is removed from either collection.
-        """
-        def action(workbench):
-            conn = workbench.conn
-            target = str(call.params.get('id') or '')
-            source = str((call.body or {}).get('from_collection_id') or '').strip()
-            if not source:
-                raise apiv1.field_error('from_collection_id', tr('укажите исходную коллекцию',
-                                                                  'name the source collection'))
-            if source == target:
-                raise apiv1.field_error('from_collection_id',
-                                        tr('коллекция не сливается сама с собой',
-                                           'a collection cannot be merged into itself'))
-            self._check_collection_revision(call, self._collection_row(conn, target))
-            self._collection_row(conn, source)
-
-            def count():
-                return conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
-                                    (target,)).fetchone()[0]
-            before = count()
-            conn.execute('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin) '
-                         "SELECT ?, endpoint_id, ?, 'import' FROM membership WHERE collection_id=?",
-                         (target, workbench.clock(), source))
-            conn.commit()
-            after = count()
-            return {'collection_id': target, 'from_collection_id': source,
-                    'added': after - before, 'members': after,
-                    'job_id': self._record_job(workbench, 'merge', target, after - before)}
-        return self._with_workbench(action)
-
-    def _op_collections_replace(self, call):
-        """Replace the members of one collection with a list, as a job.
-
-        The route is ``async_job``; the report carried no ``job_id``, so a
-        successful replace was answered with 503.
-        """
-        def action(workbench):
-            collection = str(call.params.get('id') or schema_public_collection())
-            self._check_collection_revision(call, self._collection_row(workbench.conn, collection))
-            source = self._import_source(call, workbench)
-            policy = self._import_policy(call)
-            self._audit_import_policy(workbench, call, collection, policy)
-            plan = workbench.import_preview(source, collection, mode='replace',
-                                            fmt=self._import_format(call), policy=policy,
-                                            idempotency_key=call.idempotency_key)
-            if plan.needs_mapping:
-                raise apiv1.ApiError('E_VALIDATION_SCHEMA', status=400,
-                                     details={'needs_mapping': True})
-            report = workbench.import_commit(plan)
-            body = report.to_dict()
-            body['job_id'] = self._record_job(workbench, 'replace', collection,
-                                              len(report.added or ()))
-            return body
-        return self._with_workbench(action)
 
     # -- jobs ---------------------------------------------------------------
 
@@ -3327,6 +3205,105 @@ class WorkbenchService(apiv1.Service):
                                  action=tr('Для продолжения повторите исходную команду run в терминале.',
                                            'To resume, repeat the original run command in the terminal.'))
         return store
+
+    def _op_jobs_batch(self, call):
+        """One explicit action. Never include a related job or retry a refusal."""
+        from . import jobrunner, jobs
+
+        apiv1.require_permission(call.principal, 'jobs.control', self.clock())
+        key = call.idempotency_key
+        if not isinstance(key, str) or not key.strip() or len(key) > 128:
+            raise apiv1.field_error('Idempotency-Key', 'expected a nonempty key of at most 128 characters')
+        body = apiv1.validate_job_batch(call.body)
+        action, ids = body['action'], body['job_ids']
+        desktop = isinstance(call, apiv1.DesktopBatchCall)
+        namespace = 'desktop.jobs.batch' if desktop else 'jobs.batch'
+        identity = apiv1.digest_of((namespace, call.principal.key_id, key))
+        digest = apiv1.digest_of((action, ids, call.snapshots) if desktop else (action, ids))
+        collections = _scope_values(call.principal, 'collections')
+        pools = _scope_values(call.principal, 'pools')
+
+        def visible(store, job_id):
+            try:
+                job = store.job(job_id)
+            except jobs.JobNotFound:
+                return None
+            if collections is not None and job.collection_id not in collections:
+                return None
+            pool = job.scope.filters.get('pool_id')
+            if pools is not None and (pool is not None or job.kind.startswith('pool_')) and pool not in pools:
+                return None
+            return job
+
+        def apply(store, job):
+            if job.cli_owned or job.scope.filters.get('interactive_recheck'):
+                return 'owner'
+            if job.state == 'running':
+                beat = store.checkpoint(job.id, 'heartbeat') or {}
+                if beat.get('state', {}).get('runner') != 'durable':
+                    return 'owner'
+            # Compare inside the same write transaction as the transition.
+            # A replay above this layer must instead recover its first receipt.
+            if desktop and not call.current(store, job):
+                return 'stale'
+            try:
+                if action == 'pause':
+                    updated = store.pause(job.id, reason_code='paused_by_user')
+                elif action == 'resume':
+                    updated = store.resume(job.id)
+                else:
+                    updated = store.cancel(job.id, reason_code='cancelled_by_user')
+            except jobs.StateConflict:
+                return 'conflict'
+            if updated.state == job.state:
+                return 'unchanged'
+            if action == 'resume':
+                wake.append(updated)
+            return 'changed'
+
+        wake = []
+
+        def execute(workbench):
+            store = jobs.JobStore(workbench.conn, clock=self.clock)
+            # A job can already be in the requested state. Its own journal
+            # then has no transition to replay. Record even those no-ops,
+            # and the refusals, in the same transaction as the transitions.
+            with store._write() as conn:
+                conn.execute('CREATE TABLE IF NOT EXISTS api_job_batch_receipt('
+                             'identity TEXT PRIMARY KEY, digest TEXT NOT NULL, outcomes TEXT NOT NULL) WITHOUT ROWID')
+                receipt = conn.execute('SELECT digest, outcomes FROM api_job_batch_receipt WHERE identity=?',
+                                       (identity,)).fetchone()
+                if receipt is not None and receipt[0] != digest:
+                    raise apiv1.ApiError('E_CONFLICT_IDEMPOTENCY', status=409)
+                saved = json.loads(receipt[1]) if receipt is not None else None
+                outcomes = []
+                for index, job_id in enumerate(ids):
+                    job = visible(store, job_id)
+                    if job is None:
+                        outcomes.append('missing')
+                    elif receipt is not None:
+                        outcomes.append(saved[index])
+                    else:
+                        outcomes.append(apply(store, job))
+                if receipt is None:
+                    conn.execute('INSERT INTO api_job_batch_receipt(identity,digest,outcomes) VALUES (?,?,?)',
+                                 (identity, digest, json.dumps(outcomes)))
+            if wake:
+                jobrunner.notify_queued(self.db_path, wake[0])
+            target = {'pause': 'paused', 'resume': 'queued', 'cancel': 'cancelled'}[action]
+            failures = {'missing': (404, 'E_STATE_NOT_FOUND'), 'owner': (409, 'E_CONFLICT_REVISION'),
+                        'stale': (409, 'E_STALE_SELECTION'),
+                        'conflict': (409, 'E_STATE_JOB_TRANSITION')}
+            items = []
+            for job_id, outcome in zip(ids, outcomes):
+                if outcome in ('changed', 'unchanged'):
+                    items.append(dict(job_id=job_id, status=200, state=target, changed=outcome == 'changed'))
+                else:
+                    status, code = failures[outcome]
+                    items.append(dict(job_id=job_id, status=status, code=code))
+            return dict(action=action, items=items)
+
+        return self._with_workbench(execute)
 
     def _op_jobs_pause(self, call):
         return self._with_workbench(lambda workbench: _job_dict(
@@ -3442,7 +3419,23 @@ class WorkbenchService(apiv1.Service):
     def _op_checks_check(self, call):
         return self._submit_collection_job(call, 'check')
 
+    def _op_checks_plan(self, call):
+        from . import private_find_api
+        return private_find_api.plan(self, call)
+
     def _op_checks_run(self, call):
+        body = call.body or {}
+        if body.get('require_robots') and (
+                not body.get('no_sources') or not body.get('profile_revision')
+                or not body.get('profile_id') or body['profile_id'] == 'unprofiled'):
+            raise apiv1.field_error('require_robots', 'requires a stored-only run and a pinned revision')
+        if body.get('private_find') is True:
+            from . import private_find_api
+            return self._with_workbench(lambda workbench: private_find_api.submit(workbench, call, service=self))
+        if 'plan_id' in body or 'confirm_plan' in body or 'advance_from' in body:
+            raise apiv1.field_error('private_find', 'required to confirm a private search plan')
+        if 'countries' in body:
+            raise apiv1.field_error('countries', 'requires private_find=true')
         return self._submit_collection_job(call, 'run')
 
     def _op_checks_quick_test(self, call):
@@ -3498,7 +3491,7 @@ class WorkbenchService(apiv1.Service):
             protocol = body.get('protocol', 'all')
             items = [] if kind == 'run' else collection_check_queue(
                 conn, collection, endpoint=endpoint, limit=budgets.get('max_items'), protocol=protocol)
-            profile_id, revision, _ = jobrunner.resolve_profile(
+            profile_id, revision, raw = jobrunner.resolve_profile(
                 workbench, body.get('profile_id') or self.published_profile_id(),
                 body.get('profile_revision'), active=kind == 'run')
             if kind == 'run' and body.get('profile_revision', revision) != revision:
@@ -3513,9 +3506,17 @@ class WorkbenchService(apiv1.Service):
             for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal', 'reuse_fresh'):
                 if name in body:
                     filters[name] = body[name]
+            digest = profile_id
+            if kind == 'run' and body.get('require_robots'):
+                from . import mcp_robots
+                policy_digest = mcp_robots.require(workbench.data, collection, profile_id, revision, raw)
+                if policy_digest is not None:
+                    filters['robots_digest'] = policy_digest
+                digest = jobrunner._sample_profile_digest(raw)
+                filters['require_robots'] = True
             scope = jobs_module.Scope(collection_id=collection,
                                       profile_id=profile_id, profile_revision=revision,
-                                      profile_digest=profile_id,
+                                      profile_digest=digest,
                                       filters=filters, budgets=budgets)
             idem = call.idempotency_key
             if kind == 'run' and idem:
@@ -3693,7 +3694,6 @@ class WorkbenchService(apiv1.Service):
         §7.13 "Maintained N is restored from the reserve/sources").
         """
         def action(workbench):
-            from . import pools as pools_module
             status = workbench.pool_refill(
                 str(call.params.get('id')),
                 pool_candidate_source(workbench.conn))
@@ -3925,498 +3925,6 @@ class WorkbenchService(apiv1.Service):
                     'counters': self._scheduler(workbench).state(found.id).counters.to_dict(),
                     'runs': [run.as_dict() if hasattr(run, 'as_dict') else dict(run) for run in runs]}
         return self._with_workbench(action)
-
-    # -- sources ------------------------------------------------------------
-
-    def _source_settings(self):
-        """The user's own source list, stored next to the data it feeds.
-
-        It is a separate file from the bundled catalog on purpose: a catalog is
-        read-only research, this file is the user's choice, and neither is
-        rewritten by an update.
-        """
-        return read_source_settings(self.data)
-
-    def _write_source_settings(self, settings):
-        write_source_settings(self.data, settings)
-        return settings
-
-    def _catalog(self):
-        return proxytool.sources_catalog(self.data)
-
-    def _op_sources_catalog(self, call):
-        """The versioned source catalog with its honest evidence states.
-
-        The rows come from ``source_management.build_view`` -- the same view the
-        CLI and the GUI get -- so every row carries the derived fields F13 asks
-        for: ``support`` (supported / needs_adapter / needs_auth /
-        experimental / unsupported) and ``dataset_group``, the key that tells
-        "the same list published twice" from "two independent publishers".  The
-        old handler returned the raw manifest, which has neither, and filtered
-        by scanning the whole JSON of every row.
-        """
-        view = self._source_view(call)
-        rows = view.get('sources') or []
-        end = view.get('offset', 0) + len(rows)
-        # One read of the catalog for the three header fields: an accepted
-        # catalog in the data folder is ~650 KB of JSON that ``_catalog`` parses
-        # and validates on every call, and this used to be done three times.
-        catalog = self._catalog()
-        return {'items': self._guard_objects(rows, call, 'id', 'sources'),
-                'stream_id': 'sources-catalog',
-                'next_seq': end if end < view.get('total', len(rows)) else None,
-                'total': view.get('total', len(rows)),
-                'offset': view.get('offset', 0),
-                'limit': view.get('limit', len(rows)),
-                'filters': view.get('filters'),
-                'facets': view.get('facets'),
-                'access_groups': view.get('access_groups'),
-                'sets': view.get('sets'),
-                'schema_version': catalog.get('schema_version'),
-                'published_at': catalog.get('published_at'),
-                'revision': catalog.get('revision')}
-
-    def _source_view(self, call, *, source_ids=None, query=None):
-        """``source_management.build_view`` over the local database."""
-        from . import source_management
-        db = self._connection_ro()
-        catalog = self._catalog()
-        settings = source_management.selection_of(self._catalog_settings())
-        runtime = source_management.runtime_snapshot(db, now=self.clock(), source_ids=source_ids)
-        try:
-            filters = source_management.parse_query(query) if query else {}
-            filters.update({key: value for key, value in (call.query or {}).items()
-                            if key in ('q', 'set', 'category', 'protocol', 'format', 'access',
-                                       'state', 'sort', 'limit', 'offset')})
-            if call.query.get('cursor_seq') is not None:
-                filters['offset'] = call.query['cursor_seq']
-            if call.query.get('query') and not filters.get('q'):
-                filters['q'] = call.query['query']
-            return source_management.build_view(
-                catalog, settings, runtime=runtime,
-                query=filters,
-                redact=not self._principal_can_read_secrets(call), now=self.clock(), db=db)
-        finally:
-            _close(db)
-
-    def _principal_can_read_secrets(self, call):
-        principal = getattr(call, 'principal', None)
-        return bool(principal is not None and getattr(principal, 'include_secrets', False))
-
-    def _connection_ro(self):
-        try:
-            return self.connection()
-        except sqlite3.Error:
-            return None
-
-    def _catalog_settings(self):
-        """The catalog selection document, migrated from whatever is on disk.
-
-        The API used to work on a *separate* flat URL list (``sources.json``),
-        which meant an id from ``/v1/sources/catalog`` could not be enabled,
-        disabled or refreshed at all: two different notions of "a source" in
-        one product.  Both are migrated into one document here.
-        """
-        from . import source_catalog
-        if proxytool._source_settings_path(self.data).exists():
-            return proxytool.source_catalog_for(self.data)
-        settings = self._source_settings()
-        return source_catalog.migrate_settings(
-            {'sources': settings['sources'], 'download_disabled_ids': settings['disabled']},
-            self._catalog())
-
-    def _write_catalog_settings(self, settings):
-        return proxytool.write_source_settings(self.data, settings)
-
-    def _op_sources_list(self, call):
-        """The user's selection with what the last collection actually saw.
-
-        One row per *catalog source*, not per raw URL: the id a client holds
-        from ``/v1/sources/catalog`` is the id it can act on here, and every
-        row carries the runtime snapshot the tables recorded.
-        """
-        view = self._source_view(call)
-        items = []
-        for row in view.get('sources') or []:
-            item = dict(row)
-            runtime = item.get('runtime') or {}
-            item['addressed'] = int(runtime.get('accepted') or 0)
-            item['seen'] = int(runtime.get('received') or 0)
-            item['http_state'] = runtime.get('http_state')
-            item['last_attempt_at'] = runtime.get('last_attempt_at')
-            items.append(item)
-        selection = view.get('selection') or {}
-        end = view.get('offset', 0) + len(items)
-        return {'items': self._guard_objects(items, call, 'id', 'sources'),
-                'stream_id': 'sources', 'next_seq': end if end < view.get('total', len(items)) else None,
-                'total': view.get('total', len(items)),
-                'offset': view.get('offset', 0), 'limit': view.get('limit'),
-                'selected': list(selection.get('selected_ids', ())),
-                'disabled': list(selection.get('download_disabled_ids', ())),
-                'custom': [item.get('id') for item in selection.get('custom_sources', ())]}
-
-    def _op_sources_get(self, call):
-        from . import source_management
-        wanted = str(call.params.get('id') or '')
-        db = self._connection_ro()
-        try:
-            detail = source_management.detail_view(
-                self._catalog(), self._catalog_settings(), wanted,
-                runtime=source_management.runtime_snapshot(db, now=self.clock(),
-                                                          source_ids=[wanted]),
-                db=db, now=self.clock(),
-                redact=not self._principal_can_read_secrets(call))
-        finally:
-            _close(db)
-        if detail is None:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
-        return detail
-
-    def _op_sources_create(self, call):
-        from . import source_catalog, source_management
-        body = call.body or {}
-        self._source_override_fields(body)
-        url = str(body.get('url') or '').strip()
-        if not url:
-            raise apiv1.field_error('url', tr('нужен URL источника', 'a source URL is required'))
-        settings = self._catalog_settings()
-        selection = settings.setdefault('source_selection', {})
-        try:
-            kind = SOURCE_FORMAT_ALIASES.get(body.get('format'), body.get('format') or 'http')
-            custom = source_catalog.custom_source(url, kind)
-        except ValueError as exc:
-            raise apiv1.field_error('url', str(exc)) from None
-        if custom['id'] in set(selection.get('selected_ids', ())):
-            raise apiv1.ApiError('E_CONFLICT_REVISION', status=409, details={'url': url},
-                                 message=tr('источник уже добавлен', 'the source is already added'))
-        selection.setdefault('custom_sources', []).append(source_catalog.normalize_custom(custom))
-        selection.setdefault('selected_ids', []).append(custom['id'])
-        changed = source_management.select_ids(settings, [custom['id']], self._catalog())
-        self._write_catalog_settings(changed)
-        return {'id': custom['id'], 'url': custom['url'], 'enabled': True, 'created': True,
-                'custom': True, 'format': kind,
-                'sources': len(changed.get('source_selection', {}).get('selected_ids', []))}
-
-    def _op_sources_update(self, call):
-        """Re-point a *custom* source at a new URL; a catalog entry is not editable.
-
-        Silently editing a catalog record would be a lie about what the
-        publisher serves, so only a source the user added themselves can move.
-        """
-        from . import source_catalog
-        wanted = str(call.params.get('id') or '')
-        body = call.body or {}
-        self._source_override_fields(body)
-        settings = self._catalog_settings()
-        selection = settings.get('source_selection', {})
-        customs = selection.get('custom_sources') or []
-        for index, item in enumerate(customs):
-            if isinstance(item, dict) and item.get('id') == wanted:
-                try:
-                    url = str(body.get('url') or item.get('url') or '').strip()
-                    adapter = item.get('adapter') or {}
-                    kind = (SOURCE_FORMAT_ALIASES.get(body.get('format'), body.get('format'))
-                            if body.get('format') else
-                            (adapter.get('config') or {}).get('legacy_kind') or adapter.get('kind') or 'http')
-                    replacement = source_catalog.custom_source(url, kind)
-                    if item.get('name'):
-                        replacement['name'] = item['name']
-                except ValueError as exc:
-                    raise apiv1.field_error('url', str(exc)) from None
-                customs[index] = source_catalog.normalize_custom(replacement)
-                selection['selected_ids'] = [
-                    replacement['id'] if value == wanted else value
-                    for value in selection.get('selected_ids', [])]
-                selection['download_disabled_ids'] = [
-                    replacement['id'] if value == wanted else value
-                    for value in selection.get('download_disabled_ids', [])]
-                selection.get('specs', {}).pop(wanted, None)
-                self._write_catalog_settings(settings)
-                return {'id': replacement['id'], 'url': replacement['url'], 'updated': True,
-                        'custom': True, 'format': kind}
-        raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted},
-                             message=tr('изменить можно только свой источник; запись каталога '
-                                        'описывает опубликованный список',
-                                        'only your own source can be changed; a catalog record '
-                                        'describes a published list'))
-
-    @staticmethod
-    def _source_override_fields(body):
-        """Reject knobs this selection document cannot persist or execute."""
-        for field in ('interval_minutes', 'max_bytes'):
-            if body.get(field) not in (None, 0):
-                raise apiv1.field_error(field, tr(
-                    'Переопределение не поддерживается для источника; используйте настройки задания сбора.',
-                    'This source override is unsupported; configure the collection job instead.'))
-
-    def _op_sources_enable(self, call):
-        return self._source_flag(call, enabled=True)
-
-    def _op_sources_disable(self, call):
-        return self._source_flag(call, enabled=False)
-
-    def _source_flag(self, call, *, enabled):
-        from . import source_management
-        wanted = str(call.params.get('id') or '')
-        settings = self._catalog_settings()
-        selection = settings.get('source_selection', {})
-        known = set(selection.get('selected_ids', ())) | set(selection.get('download_disabled_ids', ()))
-        if wanted not in known:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
-        changed = source_management.set_downloads(settings, [wanted], not enabled, self._catalog())
-        self._write_catalog_settings(changed)
-        result = changed.get('source_selection', {})
-        return {'id': wanted, 'enabled': bool(enabled),
-                'disabled': sorted(result.get('download_disabled_ids', ())),
-                'selected': list(result.get('selected_ids', ()))}
-
-    def _op_sources_refresh_preview(self, call):
-        """What a refresh would decide, with its own reasons.
-
-        The decision comes from ``sourcedesk`` and the *state* comes from the
-        ``source_feed`` row the last collection wrote.  The old handler
-        synthesized a ``FeedState`` out of the last report and therefore always
-        described a source that had never been fetched.
-        """
-        return self._source_refresh_state(call, refresh=False)
-
-    def _op_sources_refresh(self, call):
-        """The refresh decision, reported under a job id as the route promises.
-
-        The route is an async job and the transport requires a ``job_id``; the
-        handler returned the plan without one, so every call answered
-        ``503 E_SERVICE_UNAVAILABLE``.  The decision is recorded as a finished
-        job, the same way imports report, so a client can follow it.
-        """
-        body = self._source_refresh_state(call, refresh=True)
-
-        def action(workbench):
-            return self._record_job(workbench, 'source_refresh',
-                                    str((call.body or {}).get('collection_id')
-                                        or schema_public_collection()), 0)
-        body['job_id'] = self._with_workbench(action)
-        return body
-
-    def _known_source(self, source_id):
-        """Whether a source id names a catalog entry or one of the user's own."""
-        catalog = self._catalog()
-        if any(isinstance(item, dict) and item.get('id') == source_id
-               for item in catalog.get('sources') or ()):
-            return True
-        selection = self._catalog_settings().get('source_selection', {})
-        known = set(selection.get('selected_ids', ())) | set(selection.get('download_disabled_ids', ()))
-        known |= {item.get('id') for item in selection.get('custom_sources') or ()
-                  if isinstance(item, dict)}
-        return source_id in known
-
-    def _feed_state_of(self, source_id, collection_id):
-        """The real ``source_feed`` row of one source, or a state that says so."""
-        from . import sourcedesk
-        state = sourcedesk.FeedState(source_id=source_id, collection_id=collection_id)
-        conn = self._connection_ro()
-        if conn is None:
-            return state
-        try:
-            row = conn.execute('SELECT * FROM source_feed WHERE source_id=? AND collection_id=?',
-                               (source_id, collection_id)).fetchone()
-        except sqlite3.Error:
-            row = None
-        finally:
-            _close(conn)
-        if row is None:
-            return state
-        record = dict(row)
-
-        def listed(name):
-            try:
-                return tuple(json.loads(record.get(name) or '[]'))
-            except (TypeError, ValueError):
-                return ()
-
-        return sourcedesk.FeedState(
-            source_id=source_id, collection_id=collection_id,
-            mode=record.get('mode') or 'replace',
-            active=listed('active_json'), last_good=listed('last_good_json'),
-            last_attempt_at=record.get('last_attempt_at'),
-            last_success_at=record.get('last_success_at'),
-            last_good_at=record.get('last_good_at'),
-            last_validated_at=record.get('last_validated_at'),
-            expires_at=record.get('expires_at'),
-            next_attempt_at=record.get('next_attempt_at'),
-            quarantine_until=record.get('quarantine_until'),
-            consecutive_failures=int(record.get('consecutive_failures') or 0),
-            last_outcome=record.get('last_outcome'),
-            last_error=record.get('last_error'),
-            etag=record.get('etag'), last_modified=record.get('last_modified'),
-            body_sha256=record.get('body_sha256'),
-            retry_after=record.get('retry_after'),
-            access_id=record.get('access_id'),
-            access_revision=int(record.get('access_revision') or 1))
-
-    def _source_refresh_state(self, call, *, refresh):
-        from . import sourcedesk
-        wanted = str(call.params.get('id') or '')
-        if not self._known_source(wanted):
-            # An unknown id used to get a plan of its own ("never fetched").
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
-        state = self._feed_state_of(wanted, schema_public_collection())
-        fetched = bool(state.active or state.last_good or state.last_attempt_at)
-        if not fetched:
-            # A source that has never been fetched has no refresh plan, and
-            # inventing one is what the old handler did: it synthesised a state
-            # out of the last collect report and answered "ok, nothing to do"
-            # for a source nothing had ever asked.  The honest answer names the
-            # absence and says what would create it.
-            return {'source_id': wanted, 'mode': None, 'outcome': 'never_fetched',
-                    'reason_code': None, 'applied': False, 'next_attempt_at': None,
-                    'has_feed_row': False,
-                    'feed': {'active': [], 'last_good': [], 'expires_at': None, 'etag': None,
-                             'last_outcome': None, 'last_error': None,
-                             'consecutive_failures': state.consecutive_failures,
-                             'quarantine_until': state.quarantine_until,
-                             'next_attempt_at': state.next_attempt_at},
-                    'diagnostics': [{'code': 'SOURCE_NEVER_FETCHED',
-                                     'detail': tr('источник ещё ни разу не загружался; '
-                                                  'строки source_feed нет',
-                                                  'this source has never been fetched; there is '
-                                                  'no source_feed row')}]}
-        result = sourcedesk.FeedResult(
-            outcome=state.last_outcome or 'ok',
-            fetched_at=state.last_attempt_at or 0.0,
-            entries=state.active,
-            etag=state.etag, last_modified=state.last_modified,
-            body_sha256=state.body_sha256, retry_after=state.retry_after)
-        plan = sourcedesk.plan_refresh(state, result, now=self.clock())
-        diagnostics = sourcedesk.feed_diagnostics(state, now=self.clock())
-        return {'source_id': wanted, 'mode': plan.mode, 'outcome': plan.outcome,
-                'reason_code': plan.reason_code, 'applied': bool(refresh and plan.applied),
-                'next_attempt_at': plan.next_attempt_at,
-                'has_feed_row': True,
-                'feed': {'active': list(state.active), 'last_good': list(state.last_good),
-                         'expires_at': state.expires_at, 'etag': state.etag,
-                         'last_outcome': state.last_outcome, 'last_error': state.last_error,
-                         'consecutive_failures': state.consecutive_failures,
-                         'quarantine_until': state.quarantine_until,
-                         'next_attempt_at': state.next_attempt_at},
-                'diagnostics': [{'code': item.code, 'detail': item.detail} for item in diagnostics]}
-
-    def _op_sources_refresh_status(self, call):
-        from . import sourcedesk
-        wanted = str(call.params.get('id') or '')
-        if not self._known_source(wanted):
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
-        state = self._feed_state_of(wanted, schema_public_collection())
-        diagnostics = sourcedesk.feed_diagnostics(state, now=self.clock())
-        return {'source_id': wanted, 'job_id': str(call.params.get('job_id') or ''),
-                'outcome': state.last_outcome, 'has_feed_row': bool(state.last_attempt_at),
-                'feed': {'active': list(state.active), 'last_good': list(state.last_good),
-                         'expires_at': state.expires_at, 'etag': state.etag,
-                         'last_error': state.last_error,
-                         'consecutive_failures': state.consecutive_failures,
-                         'quarantine_until': state.quarantine_until},
-                'diagnostics': [{'code': item.code, 'detail': item.detail} for item in diagnostics]}
-
-    def _last_collect_report(self):
-        path = self.data / 'sources-report.json'
-        try:
-            return json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, UnicodeError, ValueError):
-            return None
-
-    # -- source comparison --------------------------------------------
-
-    def _op_sources_compare(self, call):
-        _require_compare_scope(call)
-        return self._with_workbench(lambda workbench: self._compare_sources(workbench, call))
-
-    def _op_sources_compare_suppliers(self, call):
-        _require_compare_scope(call)
-        return self._with_workbench(lambda workbench: self._compare_suppliers(workbench, call))
-
-    def _op_sources_compare_cohorts(self, call):
-        _require_compare_scope(call)
-        return self._with_workbench(lambda workbench: self._compare_cohorts(workbench, call))
-
-    def _comparison_cohort(self, workbench, call, sources, *, default_label=''):
-        """The one cohort these three routes share, built from the same numbers.
-
-        A comparison is only meaningful inside a window, one profile revision
-        and one admission threshold.  Without them a client would be asking
-        two different questions and reading one answer, so the window defaults
-        to the span of the observations that actually exist and a database
-        with none is refused instead of compared over an invented window.
-        """
-        body = call.body or {}
-        spec = dict(body.get('cohort') or {})
-        for name in ('start', 'end', 'profile_id', 'profile_revision', 'collection_id',
-                     'min_success', 'label'):
-            if body.get(name) is not None:
-                spec[name] = body[name]
-        spec.setdefault('label', default_label)
-        return workbench.source_cohort(sources, **spec)
-
-    def _comparison_criterion(self, call):
-        body = call.body or {}
-        return {name: body[name] for name in ('family_jaccard', 'sample_floor')
-                if body.get(name) is not None}
-
-    def _comparison_survival(self, workbench, sources, cohort, call):
-        body = call.body or {}
-        windows = body.get('survival_windows')
-        if not body.get('survival') and not windows:
-            return []
-        from . import sourcedesk
-        steps = sourcedesk.survival_across_windows(
-            workbench.conn, sources=tuple(sorted(sources)),
-            profile_id=cohort.profile_id, profile_revision=cohort.profile_revision,
-            collection_id=cohort.collection_id, min_success=cohort.min_success,
-            start=cohort.start, end=cohort.end, count=max(2, int(windows or 3)))
-        return [step.as_dict() for step in steps]
-
-    def _compare_sources(self, workbench, call):
-        sources = _compare_source_ids(call)
-        cohort = self._comparison_cohort(workbench, call, sources, default_label='window-1')
-        report = workbench.source_comparison(sources, cohort=cohort, **self._comparison_criterion(call))
-        body = report.as_dict()
-        body['survival'] = self._comparison_survival(workbench, sources, cohort, call)
-        return body
-
-    def _compare_suppliers(self, workbench, call):
-        body = call.body or {}
-        left, right = str(body.get('left') or ''), str(body.get('right') or '')
-        sources = _compare_source_ids(call) or [left, right]
-        cohort = self._comparison_cohort(workbench, call, (left, right), default_label='suppliers')
-        report = workbench.source_supplier_comparison(
-            left, right, cohort=cohort, **self._comparison_criterion(call))
-        answer = report.as_dict()
-        answer['survival'] = self._comparison_survival(workbench, (left, right), cohort, call)
-        return answer
-
-    def _compare_cohorts(self, workbench, call):
-        body = call.body or {}
-        sources = _compare_source_ids(call)
-        specs = [item for item in (body.get('cohorts') or ()) if isinstance(item, dict)]
-        cohorts = []
-        for index, item in enumerate(specs):
-            # A window given in the body is used as it stands; one that is not
-            # falls back to the span of the observations, so a client that only
-            # says "the two periods I care about" still gets a real window.
-            spec = {name: item[name] for name in COHORT_KEYS if item.get(name) is not None}
-            spec.setdefault('label', f'window-{index + 1}')
-            cohorts.append(workbench.source_cohort(sources, **spec))
-        # ``compare_cohorts`` refuses to average windows that are not
-        # comparable and says why; the breakdowns still come back, so a client
-        # can show the per-window rows next to the reason.
-        answer = workbench.source_cohort_comparison(
-            sources, tuple(cohorts), **self._comparison_criterion(call))
-        for comparison in answer['cohorts']:
-            comparison['survival'] = self._comparison_survival(
-                workbench, sources,
-                workbench.source_cohort(sources, **{
-                    name: comparison['cohort'][name] for name in COHORT_KEYS
-                    if comparison['cohort'].get(name) is not None}),
-                call)
-        return answer
 
     # -- gateway ------------------------------------------------------------
 
@@ -4860,40 +4368,6 @@ class WorkbenchService(apiv1.Service):
                                  status, now=now)
 
 
-#: Where the user's own source list lives.  It is a separate file from the
-#: bundled catalog so an update never rewrites a choice the user made.
-SOURCE_SETTINGS = 'sources.json'
-SOURCE_FORMAT_ALIASES = {'text': 'http', 'json': 'json-records', 'csv': 'fields',
-                         'page_json': 'page-json', 'html': 'html-table'}
-
-
-def read_source_settings(data):
-    """The user's own source list plus the ones they switched off."""
-    path = Path(data) / SOURCE_SETTINGS
-    try:
-        stored = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, UnicodeError, ValueError):
-        stored = {}
-    if isinstance(stored, list):
-        stored = {'sources': stored}
-    elif not isinstance(stored, dict):
-        stored = {}
-    sources = [str(item) for item in (stored.get('sources') or []) if isinstance(item, str)]
-    disabled = [str(item) for item in (stored.get('disabled') or []) if isinstance(item, str)]
-    return {'sources': sources, 'disabled': disabled}
-
-
-def write_source_settings(data, settings):
-    """Persist the user's source list; an unwritable folder is an error, not a loss."""
-    path = Path(data) / SOURCE_SETTINGS
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + '.tmp')
-    temporary.write_text(json.dumps(dict(settings), ensure_ascii=False, indent=1) + '\n',
-                         encoding='utf-8')
-    temporary.replace(path)
-    return settings
-
-
 def _hhmm(value):
     """``HH:MM`` as local wall-clock minutes; the schedule module owns the bounds."""
     text = str(value).strip()
@@ -5039,7 +4513,6 @@ def pool_candidate_source(conn, *, min_success=1.0):
     Nothing is dialled: a candidate is a stored row, and the measurement that
     turns `sources` into `known` is the `pool_recheck` job.
     """
-    from . import db as schema
     from . import pools as pools_module
     from .reputation import result_allowed
 
@@ -5137,13 +4610,9 @@ def pools_state_for(action, status):
     return replace(status, state=status.state, ready_for_clients=False)
 
 
-def _job_dict(job):
-    """A job as JSON.  ``jobs`` exposes ``to_json()``; nothing else may guess."""
-    return job.to_json() if hasattr(job, 'to_json') else dict(job)
-
-
-def _event_dict(event):
-    return event.to_json() if hasattr(event, 'to_json') else dict(event)
+_job_dict = api_job_reads._job_dict
+_event_dict = api_job_reads._event_dict
+apiv1_stream = api_job_reads.apiv1_stream
 
 
 def _item_dict(item):
@@ -5168,10 +4637,6 @@ def _profile_dict(record):
         'revision': getattr(record, 'revision', None)}
 
 
-def apiv1_stream(job_id):
-    return f'job:{job_id}'
-
-
 def _pool_dict(spec):
     if hasattr(spec, 'as_dict'):
         return spec.as_dict()
@@ -5193,12 +4658,6 @@ def _member_dict(member):
     if hasattr(member, '__dict__'):
         return dict(vars(member))
     return dict(member)
-
-
-#: The API says "own" and "public" in the user's words; the schema stores the
-#: kinds of the contract.  An unknown kind is an error, never a silent default.
-COLLECTION_KINDS = {'own': 'private', 'private': 'private',
-                    'public': 'public', 'legacy': 'public'}
 
 
 def spec_of(body, base=None):
@@ -5238,31 +4697,6 @@ def spec_of(body, base=None):
     return spec
 
 
-def schema_public_collection():
-    from . import db as schema
-    return schema.PUBLIC_COLLECTION_ID
-
-
-def collection_kind(value):
-    text = str(value or 'own').strip().lower()
-    if text not in COLLECTION_KINDS:
-        raise apiv1.field_error('kind', tr('public или own', 'public or own'))
-    return COLLECTION_KINDS[text]
-
-
-#: The routes that really decide whether a collection may hold private addresses.
-#: ``allow_private_endpoints`` reaches ``importer.DEFAULT_POLICY``, is recorded in
-#: the audit log and is the choice the CLI spells ``--allow-private-endpoints``.
-PRIVATE_ENDPOINTS_FIELD = 'allow_private_endpoints'
-
-
-#: The keys of one F21 cohort, in the order ``Workbench.source_cohort`` takes
-#: them.  Read from the engine so a rename there cannot leave this building a
-#: different window than the one the function documents.
-COHORT_KEYS = ('start', 'end', 'profile_id', 'profile_revision', 'collection_id',
-               'min_success', 'label')
-
-
 def _pool_watch_asked(call):
     """Whether ``start`` was asked to keep the pool filled.
 
@@ -5293,88 +4727,7 @@ def call_budget(call):
     return max(0, int(limit))
 
 
-def _compare_source_ids(call):
-    """The publisher ids of a comparison, as the body stated them."""
-    body = call.body or {}
-    raw = body.get('sources') or []
-    if isinstance(raw, str):
-        raw = [raw]
-    wanted = tuple(dict.fromkeys(str(item).strip() for item in raw if str(item).strip()))
-    if not wanted:
-        raise apiv1.field_error(
-            'sources', tr('нужен хотя бы один источник для сравнения',
-                          'at least one source is needed for a comparison'))
-    return wanted
-
-
 _GATEWAY_CONFIG_LOCK = threading.Lock()
-
-
-def _require_compare_scope(call):
-    """Every collection a comparison names must be inside the key's scope.
-
-    The comparison routes take ``collection_id`` at the top level, inside
-    ``cohort`` and inside each of ``cohorts``; none of them was checked, so a
-    key limited to one collection could read the numbers of any other.  A
-    scoped key that names no collection would compare across all of them, so
-    it has to name one of its own.
-    """
-    allowed = _scope_values(call.principal, 'collections')
-    if allowed is None:
-        return
-    body = call.body or {}
-    cohorts = [item for item in body.get('cohorts') or () if isinstance(item, dict)]
-    named = [body.get('collection_id'), (body.get('cohort') or {}).get('collection_id')]
-    named += [item.get('collection_id') for item in cohorts]
-    named = [str(value) for value in named if value]
-    if not named or (not body.get('collection_id')
-                     and any(not item.get('collection_id') for item in cohorts)):
-        raise apiv1.field_error(
-            'collection_id', tr('ключ ограничен коллекциями: укажите одну из них',
-                                'the key is limited to collections: name one of them'))
-    for value in named:
-        apiv1.require_scope(call.principal, 'collection', value)
-
-
-def _refuse_unsupported_allow_private(body):
-    """Refuse a collection-level ``allow_private`` instead of dropping it.
-
-    ``allow_private`` was declared on ``POST /v1/collections`` and
-    ``PATCH /v1/collections/{id}`` while the ``collections`` table has no such
-    column .  The handlers read ``name``
-    and ``kind``, ignored the flag and answered 200, so a client that sent
-    ``{"name": "priv", "kind": "own", "allow_private": true}`` was told the
-    collection was created and then kept sending private addresses to an import
-    that refuses them.  F07 says a parameter is never ignored silently, and
-    the cheaper of the two honest answers is a refusal that names the field
-    that does work.
-
-    Implementing the flag for real is not a matter of adding a column: the
-    policy has to reach every path that writes a member -- ``members``,
-    ``imports``, ``merge`` and ``replace`` -- and each of them is a different
-    writer.  A flag that is stored but not consulted is the same silent lie
-    with a longer fuse, so the field stays refused until the schema and the
-    membership writers can honour it together.
-    """
-    if not isinstance(body, dict) or 'allow_private' not in body:
-        return
-    value = body.get('allow_private')
-    if value is None or value is False:
-        # The schema's own default: nothing was asked for, so nothing is
-        # refused.  Only an affirmative request can be the wrong promise.
-        return
-    raise apiv1.field_error(
-        'allow_private',
-        tr('у коллекции нет такого поля: `collections` хранит только имя и вид, '
-           'а приватные адреса разрешаются импорту',
-           'a collection has no such column: `collections` stores only a name '
-           'and a kind, and private addresses are decided at import time'),
-        action=tr(f'передайте `{PRIVATE_ENDPOINTS_FIELD}: true` в '
-                  f'`POST /v1/collections/{{id}}/imports` или '
-                  f'`POST /v1/collections/{{id}}/imports/preview`',
-                  f'send `{PRIVATE_ENDPOINTS_FIELD}: true` to '
-                  f'`POST /v1/collections/{{id}}/imports` or '
-                  f'`POST /v1/collections/{{id}}/imports/preview` instead'))
 
 
 #: The kinds a key's resource scope is expressed in (the shared contract: a key is
@@ -5421,23 +4774,6 @@ def _scope_values(principal, kind):
     if not values:
         return None
     return set(values)
-
-
-def _schema_rows(conn, table):
-    if conn is None:
-        return []
-    try:
-        return conn.execute(f'SELECT * FROM {table}').fetchall()
-    except sqlite3.Error:
-        return []
-
-
-def _close(conn):
-    if conn is not None:
-        try:
-            conn.close()
-        except sqlite3.Error:
-            pass
 
 
 #: How long a lease lives when the caller did not say.  The route declares
@@ -5718,7 +5054,7 @@ def make_control_api(data, host='127.0.0.1', port=V1_DEFAULT_PORT, token=None,
         if manager is not None:
             manager.conn.close()
         raise
-    server = _with_key_manager(server, manager)
+    server = _with_key_manager(server, manager, service)
     return _with_job_runner(server, data) if execute_jobs else server
 
 
@@ -5885,7 +5221,8 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
             response = control.handle(apiv1.Request(
                 method=self.command, path=url.path, query=url.query,
                 headers=dict(self.headers.items()), body=body,
-                client_host=self.client_address[0]))
+                client_host=self.client_address[0],
+                wait_cancelled=lambda delay: self.server.wait_cancelled(self.connection, delay)))
             if response.stream is None:
                 return self.send(response.status, response.body, response.content_type,
                                  tuple(response.headers))
@@ -6014,7 +5351,7 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
             return self.send_json(200, body, headers=notice)
 
     try:
-        server = LocalHTTPServer((host, port), Handler)
+        server = apiv1.ControlHTTPServer((host, port), Handler)
     except BaseException:
         if manager is not None:
             manager.conn.close()
@@ -6023,12 +5360,13 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
     server.control_api = control
     server.exports = exports
     server.workbench_service = service
-    server = _with_key_manager(server, manager)
+    server = _with_key_manager(server, manager, service)
     return _with_job_runner(server, data) if execute_jobs else server
 
 
-def _with_key_manager(server, manager):
-    """Release the server-owned SQLite connection on every close path."""
+def _with_key_manager(server, manager, service):
+    """Release the server-owned SQLite connections on every close path."""
+    service._reuse_stream_reader = True
     original_close = server.server_close
     closed = False
 
@@ -6039,6 +5377,8 @@ def _with_key_manager(server, manager):
         finally:
             if not closed:
                 closed = True
+                service._close_stream_reader()
+                service._progress_version.close()
                 if manager is not None:
                     manager.conn.close()
 

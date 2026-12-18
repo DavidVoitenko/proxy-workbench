@@ -24,6 +24,18 @@ and nobody else's, and a machine that fell asleep has to be told about it.
 """
 from __future__ import annotations
 
+from pathlib import Path
+import sys
+
+if __name__ == '__main__' and not __package__ and not getattr(sys, 'frozen', False):
+    # A source login runs this file from an arbitrary cwd. Remove the script
+    # directory before any import can mistake our secrets.py for the stdlib.
+    package_dir = Path(__file__).resolve().parent
+    if sys.path and Path(sys.path[0]).resolve() == package_dir:
+        sys.path.pop(0)
+    sys.path.insert(0, str(package_dir.parent))
+    __package__ = 'proxy_workbench'
+
 import argparse
 import contextlib
 from contextlib import closing
@@ -31,26 +43,42 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import os
-from pathlib import Path
 import plistlib
 import re
 import secrets
 import shutil
 import signal
-import socket
 import sqlite3
 import subprocess
-import sys
 import tempfile
 import threading
 import time
 
+from . import desktop_control
+from .desktop_control import (
+    CONTROL_MAX_LINE as CONTROL_MAX_LINE,
+    CONTROL_SOCKET_NAME as CONTROL_SOCKET_NAME,
+    CONTROL_TIMEOUT_S as CONTROL_TIMEOUT_S,
+    INSTANCE_LOCK_NAME as INSTANCE_LOCK_NAME,
+    QUIT_WAIT_S,
+    ControlServer,
+    Instance,
+    InstanceLock,
+    _load_json,
+    _parse_control_address,
+    _restrict as _restrict,
+    control_request,
+    instance_lock_path as instance_lock_path,
+    interface_holder,
+    read_instance,
+)
 from .i18n import tr
 from .paths import PACKAGE
 
 # A marker file next to the executable is the only portable-mode signal: an
 # environment variable is a per-launch override, not a durable decision.
 PORTABLE_MARKER_NAME = 'proxy-workbench-portable.json'
+PORTABLE_PROFILE_ID = '.proxy-workbench-profile-v1'
 DATA_ENV = 'PROXY_WORKBENCH_DATA'
 CACHE_ENV = 'PROXY_WORKBENCH_CACHE'
 LOGS_ENV = 'PROXY_WORKBENCH_LOGS'
@@ -59,7 +87,7 @@ UPDATE_MANIFEST_ENV = 'PROXY_WORKBENCH_UPDATE_MANIFEST'
 # Mirrors db.SCHEMA_VERSION.  The real number is read from db at run time; this
 # value is only the fallback for a tree where the storage layer is absent, and
 # tests/test_desktop_signing.py fails when the two disagree.
-FALLBACK_SCHEMA_VERSION = 20
+FALLBACK_SCHEMA_VERSION = 21
 UPDATE_STATE_NAME = 'update-state.json'
 BACKUP_PREFIX = 'pre-update-'
 READ_CHUNK = 1024 * 1024
@@ -67,27 +95,25 @@ READ_CHUNK = 1024 * 1024
 PREFERENCES_NAME = 'desktop-preferences.json'
 JOURNAL_NAME = 'desktop-journal.jsonl'
 JOURNAL_MAX_RECORDS = 400
-INSTANCE_LOCK_NAME = 'desktop-instance.lock'
-CONTROL_SOCKET_NAME = 'desktop-control.sock'
-CONTROL_MAX_LINE = 64 * 1024
-CONTROL_TIMEOUT_S = 5.0
-#: How long ``--quit`` waits for the instance to let go: the interface gives a
-#: running worker up to 45 seconds to stop before it exits.
-QUIT_WAIT_S = 60.0
 TRAY_HELPER_NAME = 'proxy-workbench-tray'
 TRAY_READY_TIMEOUT_S = 25.0
 PLATFORM_POLL_S = 5.0
 WAKE_GAP_S = 90.0
 AUTOSTART_ID = 'com.proxy-workbench.desktop'
 AUTOSTART_VALUE = 'ProxyWorkbench'
+WINDOWS_RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
 AUTOSTART_DESKTOP_NAME = 'proxy-workbench.desktop'
 #: Flags this host consumes; everything else is passed on to the interface.
 HOST_FLAGS = ('--background', '--no-tray')
+# Only a packaged launcher's in-process choice can pin the active profile.
+# A worker starts at the same launcher and recomputes it from its own location.
+_portable_session = None
 
 __all__ = [
     'DesktopError', 'LayoutError', 'UpdateError',
     'Layout', 'resolve_layout', 'ensure_layout', 'is_writable_dir',
-    'PORTABLE_MARKER_NAME', 'portable_marker', 'is_portable', 'write_portable_marker',
+    'PORTABLE_MARKER_NAME', 'PORTABLE_PROFILE_ID', 'portable_marker', 'is_portable',
+    'write_portable_marker', 'activate_portable',
     'frozen', 'app_root', 'portable_root', 'macos_bundle', 'resource_root', 'resource_path',
     'worker_command', 'child_environment', 'child_cwd', 'describe_environment',
     'MigrationPlan', 'MigrationResult', 'legacy_data_roots', 'plan_migration', 'apply_migration',
@@ -246,7 +272,8 @@ def resolve_layout(environ=None, *, frozen_=None, executable=None, platform=None
                    home=None, package=None):
     """Resolve data, cache and logs for this launch.
 
-    The order is fixed and is the whole contract of this function:
+    A packaged portable launcher pins its profile before dispatch. For other
+    launches and explicit layout calculations the order is:
 
     1. ``PROXY_WORKBENCH_DATA`` - an explicit path, per launch;
     2. ``PROXY_WORKBENCH_PORTABLE=1`` - portable for this launch only;
@@ -260,6 +287,14 @@ def resolve_layout(environ=None, *, frozen_=None, executable=None, platform=None
     its executable, because that place is read-only on macOS and in Program
     Files.
     """
+    if executable is None and (environ is None or environ is os.environ):
+        if _portable_session is None and sys.platform == 'win32' and frozen():
+            from .portable_profile import prepare_windows
+            result = prepare_windows(sys.argv[1:])
+            if result is not None:
+                raise SystemExit(result)
+        if _portable_session is not None:
+            return _portable_session
     environ = os.environ if environ is None else environ
     platform = sys.platform if platform is None else platform
     is_frozen = frozen() if frozen_ is None else bool(frozen_)
@@ -305,6 +340,15 @@ def _portable_requested(environ, root):
 def _portable_layout(root, reason):
     root = Path(root)
     return Layout(root / 'data', root / 'cache', root / 'logs', 'portable', root, reason)
+
+
+def activate_portable(layout):
+    """Keep the CLI, host, GUI and subprocess defaults on one prepared profile."""
+    global _portable_session
+    if not layout.portable:
+        raise LayoutError('A portable profile is required.')
+    _portable_session = layout
+    os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
 
 
 def ensure_layout(layout):
@@ -374,7 +418,7 @@ def describe_environment(layout=None):
     """Everything a diagnostic bundle needs to explain where files went."""
     layout = layout or resolve_layout()
     return dict(layout=layout.as_dict(), frozen=frozen(), executable=str(Path(sys.executable).resolve()),
-                resource_root=str(resource_root()), portable_root=str(portable_root()),
+                resource_root=str(resource_root()), portable_root=str(layout.root if layout.portable else portable_root()),
                 writable=is_writable_dir(layout.data), python=sys.version.split()[0])
 
 
@@ -428,6 +472,24 @@ class MigrationResult:
                     errors=list(self.errors), preview=self.preview, ok=self.ok)
 
 
+def _separate_profile(layout, executable):
+    if layout.portable:
+        return True
+    root = portable_root(executable)
+    if (root / 'data' / PORTABLE_PROFILE_ID).is_file():
+        return True
+    # The per-user Windows installer includes a different portable-README.
+    # Removing a kit marker must never trigger import into that installation.
+    note = root / 'portable-README.txt'
+    if not note.is_file() or note.is_symlink():
+        return False
+    try:
+        with note.open('rb') as stream:
+            return stream.readline(64).rstrip() == b'Proxy Workbench - portable kit'
+    except OSError:
+        return True
+
+
 def legacy_data_roots(layout, *, environ=None, executable=None, package=None):
     """Folders an earlier build may have written into, newest rule first.
 
@@ -435,6 +497,8 @@ def legacy_data_roots(layout, *, environ=None, executable=None, package=None):
     still what an unupgraded copy on disk holds.  The checkout folder is listed
     too because a user who installed the app next to their sources has both.
     """
+    if _separate_profile(layout, executable):
+        return []
     environ = os.environ if environ is None else environ
     package = Path(package) if package is not None else PACKAGE
     found = []
@@ -1282,17 +1346,21 @@ def preferences_path(layout):
     return layout.data / PREFERENCES_NAME
 
 
-def _load_json(path, fallback):
-    """Read JSON that a previous build wrote, tolerating damage."""
-    try:
-        return json.loads(Path(path).read_text(encoding='utf-8'))
-    except (OSError, ValueError, UnicodeError):
-        return fallback
-
-
-def read_preferences(layout):
+def read_preferences(layout, *, strict=False):
     """Durable desktop decisions.  Absent file means "the user decided nothing"."""
-    payload = _load_json(preferences_path(layout), {})
+    if strict:
+        # A failed read must not turn a change of login settings into a
+        # replacement of unrelated desktop decisions with their defaults.
+        try:
+            payload = json.loads(preferences_path(layout).read_text(encoding='utf-8'))
+            if not isinstance(payload, dict):
+                raise ValueError
+        except FileNotFoundError:
+            payload = {}
+        except ValueError as exc:
+            raise DesktopError(tr('Не удалось прочитать настройки.', 'Could not read preferences.')) from exc
+    else:
+        payload = _load_json(preferences_path(layout), {})
     if not isinstance(payload, dict):
         payload = {}
     payload.setdefault('schema', 1)
@@ -1310,11 +1378,15 @@ def save_preferences(layout, payload):
     return payload
 
 
+_preferences_lock = threading.RLock()
+
+
 def update_preferences(layout, **changes):
     """One read-modify-write of the desktop decisions."""
-    payload = read_preferences(layout)
-    payload.update(changes)
-    return save_preferences(layout, payload)
+    with _preferences_lock:
+        payload = read_preferences(layout)
+        payload.update(changes)
+        return save_preferences(layout, payload)
 
 
 def journal_path(layout):
@@ -1367,310 +1439,6 @@ def read_journal(layout, limit=20):
     return found
 
 
-# -- the running instance ---------------------------------------------------
-
-@dataclass(frozen=True)
-class Instance:
-    """Everything a second launch needs to reach the application that is up.
-
-    The control token is in here, in a record only the owner of the data folder
-    can read, and it has to be: the second launch is a separate process, and the
-    control socket is the only way it can ask the first one to show the page.
-    """
-
-    pid: int
-    control: str
-    token: str
-    url: str = ''
-    started_at: float = 0.0
-    tray_pid: int = 0
-    version: str = ''
-    platform: str = ''
-
-    def as_dict(self):
-        return dict(pid=self.pid, control=self.control, token=self.token, url=self.url,
-                    started_at=self.started_at, tray_pid=self.tray_pid,
-                    version=self.version, platform=self.platform)
-
-    @classmethod
-    def from_payload(cls, payload):
-        if not isinstance(payload, dict) or not payload.get('control'):
-            return None
-        try:
-            return cls(pid=int(payload.get('pid') or 0), control=str(payload['control']),
-                       token=str(payload.get('token') or ''), url=str(payload.get('url') or ''),
-                       started_at=float(payload.get('started_at') or 0.0),
-                       tray_pid=int(payload.get('tray_pid') or 0),
-                       version=str(payload.get('version') or ''),
-                       platform=str(payload.get('platform') or ''))
-        except (TypeError, ValueError):
-            return None
-
-
-def instance_lock_path(layout):
-    return layout.data / INSTANCE_LOCK_NAME
-
-
-def read_instance(layout):
-    """The instance record of a running application, or None."""
-    return Instance.from_payload(_load_json(instance_lock_path(layout), None))
-
-
-class InstanceLock:
-    """Exclusive claim on one data folder, released by the kernel on exit.
-
-    The lock is what makes a second launch a second *launch* instead of a second
-    application: it is held for the whole life of the process, so a crash cannot
-    leave a claim behind and a clean exit cannot lose it.
-    """
-
-    def __init__(self, layout):
-        self.path = instance_lock_path(layout)
-        self.handle = None
-
-    def acquire(self) -> bool:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            # Not "a+b": an append handle would put every published record at
-            # the end of the file and the record a second launch reads would be
-            # two JSON objects glued together.
-            # O_CREAT without O_TRUNC also avoids two simultaneous first
-            # launches truncating each other's published record.
-            handle = os.fdopen(os.open(self.path, os.O_RDWR | os.O_CREAT | getattr(os, 'O_BINARY', 0), 0o600), 'r+b')
-        except OSError:
-            return False
-        try:
-            if os.name == 'nt':
-                import msvcrt
-                # Windows byte locks forbid other processes from *reading*
-                # those bytes. Lock beyond the JSON record so second launches
-                # can still read the control address while the owner is alive.
-                handle.seek(0x7FFFFFFF)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            handle.close()
-            return False
-        self.handle = handle
-        return True
-
-    def publish(self, instance):
-        """Write the record a second launch reads, inside the lock we hold."""
-        if self.handle is None:
-            return None
-        payload = json.dumps(instance.as_dict(), ensure_ascii=False).encode('utf-8')
-        try:
-            self.handle.seek(0)
-            self.handle.write(payload)
-            self.handle.truncate()
-            self.handle.flush()
-            os.fsync(self.handle.fileno())
-        except OSError:
-            return None
-        return instance
-
-    def release(self):
-        """Empty the record first: a stale address is worse than no address."""
-        handle, self.handle = self.handle, None
-        if handle is None:
-            return
-        try:
-            handle.seek(0)
-            handle.truncate()
-            handle.flush()
-        except OSError:
-            pass
-        try:
-            if os.name == 'nt':
-                import msvcrt
-                handle.seek(0x7FFFFFFF)
-                with contextlib.suppress(OSError):
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(handle, fcntl.LOCK_UN)
-        finally:
-            with contextlib.suppress(OSError):
-                handle.close()
-
-
-class ControlServer:
-    """The one local socket the tray helper and a second launch both speak to.
-
-    One line of JSON in, exactly one line of JSON out, for every line received -
-    an event line is answered like a command so a client can keep a single
-    request/reply pairing.  A handler that raises answers with an error instead
-    of taking the channel (and with it the background work) down.
-
-    The socket is created inside the data folder with owner-only permissions, so
-    only the user who owns the installation can drive the running instance.  On
-    Windows, where a named pipe needs privileges this product does not ask for,
-    it is a loopback listener guarded by a token instead.
-    """
-
-    def __init__(self, layout, handler, *, platform=None, token=None):
-        self.layout = layout
-        self.handler = handler
-        self.platform = sys.platform if platform is None else platform
-        self.token = token or secrets.token_hex(16)
-        self.address = ''
-        self.socket_path = layout.data / CONTROL_SOCKET_NAME
-        self._socket_dir = None
-        self._socket = None
-        self._thread = None
-        self._stop = threading.Event()
-
-    def start(self) -> str:
-        """Bind and start serving.  Returns the address to publish, or ''."""
-        try:
-            if self.platform == 'win32':
-                self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                self._socket.bind(('127.0.0.1', 0))
-                self.address = f'tcp://127.0.0.1:{self._socket.getsockname()[1]}'
-            else:
-                # macOS permits only 104 bytes for a UNIX socket address.
-                # A normal Unicode home/data path can exceed that limit.
-                if len(os.fsencode(self.socket_path)) > 100:
-                    self._socket_dir = Path(tempfile.mkdtemp(
-                        prefix='pw-control-', dir='/tmp' if Path('/tmp').is_dir() else None))
-                    self.socket_path = self._socket_dir / 'control.sock'
-                self.socket_path.parent.mkdir(parents=True, exist_ok=True)
-                with contextlib.suppress(OSError):
-                    self.socket_path.unlink()
-                self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                self._socket.bind(str(self.socket_path))
-                _restrict(self.socket_path)
-                self.address = f'unix://{self.socket_path}'
-        except OSError:
-            self.stop()
-            return ''
-        self._socket.listen(8)
-        self._socket.settimeout(1.0)
-        self._thread = threading.Thread(target=self._serve, name='desktop-control', daemon=True)
-        self._thread.start()
-        return self.address
-
-    def _serve(self):
-        listener = self._socket
-        while not self._stop.is_set():
-            try:
-                connection, _ = listener.accept()
-            except socket.timeout:
-                continue
-            except OSError:
-                return
-            threading.Thread(target=self._session, args=(connection,), daemon=True).start()
-
-    def _session(self, connection):
-        buffer = b''
-        with connection, contextlib.suppress(OSError):
-            connection.settimeout(CONTROL_TIMEOUT_S)
-            while not self._stop.is_set():
-                chunk = connection.recv(4096)
-                if not chunk:
-                    return
-                buffer += chunk
-                if len(buffer) > CONTROL_MAX_LINE:
-                    return
-                while b'\n' in buffer:
-                    line, buffer = buffer.split(b'\n', 1)
-                    reply = self.answer(line)
-                    connection.sendall(json.dumps(reply, ensure_ascii=False, default=str).encode('utf-8') + b'\n')
-
-    def answer(self, line: bytes) -> dict:
-        """One request line to one answer, whatever the line was."""
-        try:
-            request = json.loads(line.decode('utf-8'))
-        except (ValueError, UnicodeError):
-            return dict(ok=False, error='the request is not valid JSON')
-        if not isinstance(request, dict):
-            return dict(ok=False, error='the request is not a JSON object')
-        if secrets.compare_digest(str(request.get('token') or ''), self.token) is False:
-            return dict(ok=False, error='the control token does not match')
-        try:
-            reply = self.handler(request)
-        except Exception as exc:  # a broken control action must not stop the background work
-            return dict(ok=False, error=f'{type(exc).__name__}: {exc}')
-        return reply if isinstance(reply, dict) else dict(ok=True)
-
-    def stop(self):
-        self._stop.set()
-        connection, self._socket = self._socket, None
-        if connection is not None:
-            with contextlib.suppress(OSError):
-                connection.close()
-        with contextlib.suppress(OSError, ValueError):
-            if self._thread is not None:
-                self._thread.join(timeout=2.0)
-        if self.platform != 'win32':
-            with contextlib.suppress(OSError):
-                self.socket_path.unlink()
-            if self._socket_dir is not None:
-                with contextlib.suppress(OSError):
-                    self._socket_dir.rmdir()
-
-
-def _restrict(path):
-    """Owner-only permissions for a socket that grants control of the process."""
-    with contextlib.suppress(OSError, AttributeError):
-        os.chmod(path, 0o600)
-
-
-def _parse_control_address(address):
-    """``unix:///path`` or ``tcp://127.0.0.1:port`` into connect() arguments."""
-    text = str(address or '')
-    if text.startswith('unix://'):
-        return 'unix', text[len('unix://'):], 0
-    if text.startswith('tcp://'):
-        host, _, port = text[len('tcp://'):].rpartition(':')
-        return 'tcp', (host or '127.0.0.1', int(port or 0)), 0
-    raise ValueError(f'unknown control address: {address!r}')
-
-
-def control_request(address, token, request, *, timeout=CONTROL_TIMEOUT_S):
-    """Send one command to a running instance and return its answer.
-
-    Used by the second launch and by anything else that has to reach the
-    process that is already up.  A failure is a value, not an exception: the
-    caller has to be able to say "the instance that answered is not there
-    anymore" without a traceback.
-    """
-    try:
-        kind, target, _ = _parse_control_address(address)
-    except (TypeError, ValueError):
-        return dict(ok=False, error='the running instance published no usable address')
-    connection = None
-    try:
-        if kind == 'unix':
-            connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            connection.settimeout(timeout)
-            connection.connect(target)
-        else:
-            connection = socket.create_connection(target, timeout=timeout)
-        connection.settimeout(timeout)
-        connection.sendall(json.dumps({**request, 'token': token}).encode('utf-8') + b'\n')
-        buffer = b''
-        while b'\n' not in buffer and len(buffer) <= CONTROL_MAX_LINE:
-            chunk = connection.recv(4096)
-            if not chunk:
-                break
-            buffer += chunk
-        line, _, _ = buffer.partition(b'\n')
-        if not line:
-            return dict(ok=False, error='the running instance closed the connection')
-        answer = json.loads(line.decode('utf-8'))
-        return answer if isinstance(answer, dict) else dict(ok=False, error='the answer is not an object')
-    except (OSError, ValueError, UnicodeError) as exc:
-        return dict(ok=False, error=f'{type(exc).__name__}: {exc}')
-    finally:
-        if connection is not None:
-            with contextlib.suppress(OSError):
-                connection.close()
-
-
 # -- login item -------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -1709,29 +1477,60 @@ def autostart_path(*, platform=None, environ=None):
     return config / AUTOSTART_DESKTOP_NAME
 
 
-def autostart_command(*, platform=None, executable=None):
+def _windows_programs(executable):
+    """Prefer the windowed sibling in this installation, never a PATH lookup."""
+    program = Path(executable or sys.executable).absolute()
+    names = (('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe') if frozen()
+             else ('pythonw.exe', 'python.exe'))
+    if program.name.lower() not in names:
+        return (program,)
+    return tuple(program if name == program.name.lower() else program.with_name(name)
+                 for name in names if name == program.name.lower() or program.with_name(name).is_file())
+
+
+def autostart_command(*, platform=None, executable=None, layout=None):
     """The command a login item runs: no browser, the menu bar is the interface."""
     platform = sys.platform if platform is None else platform
+    if platform in ('linux', 'win32') and layout is not None:
+        # Keep a venv's interpreter path (resolving symlinks loses the venv).
+        program = str(_windows_programs(executable)[0] if platform == 'win32'
+                      else Path(executable or sys.executable).absolute())
+        args = () if frozen() else (str(Path(__file__).resolve()),)
+        return (program, *args, '--background', '--data', str(layout.data.resolve()))
     program = str(Path(executable or sys.executable).resolve())
     if frozen():
         return (program, '--background')
     return (program, '-m', 'proxy_workbench.desktop', '--background')
 
 
-def _windows_run_value(*, command=None):
+def _windows_run_value(key=None):
+    """Keep the type. A REG_EXPAND_SZ with identical text is not our entry."""
+    import winreg
     try:
-        import winreg
-    except ImportError:
-        return False, None
-    key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                         r'Software\Microsoft\Windows\CurrentVersion\Run')
-    try:
-        value, _ = winreg.QueryValueEx(key, AUTOSTART_VALUE)
-        return True, str(value)
+        if key is not None:
+            return winreg.QueryValueEx(key, AUTOSTART_VALUE)
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_RUN_KEY, 0, winreg.KEY_QUERY_VALUE) as key:
+            return winreg.QueryValueEx(key, AUTOSTART_VALUE)
     except FileNotFoundError:
-        return False, None
-    finally:
-        key.Close()
+        return None
+
+
+def _windows_login_status(command, executable, value):
+    import winreg
+    if value is not None:
+        # Previous versions wrote the console path, and older installers
+        # omitted --data. Only accept exact commands from the same directory.
+        for program in _windows_programs(executable):
+            previous = autostart_command(platform='win32', executable=program)
+            for candidate in ((str(program), *command[1:]), previous):
+                if value == (subprocess.list2cmdline(candidate), winreg.REG_SZ):
+                    return AutostartStatus('win32', True, True, None, candidate,
+                                           tr('запуск при входе: ключ Run в профиле пользователя',
+                                              'start at login: the Run key of the current user'))
+        return AutostartStatus('win32', False, False, reason=tr(
+            'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
+    return AutostartStatus('win32', True, False, None, command,
+                           tr('запуск при входе выключен', 'start at login is off'))
 
 
 def autostart_status(layout=None, *, platform=None, environ=None, executable=None):
@@ -1742,17 +1541,32 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
     exists is the thing a user can actually see.
     """
     platform = sys.platform if platform is None else platform
-    command = autostart_command(platform=platform, executable=executable)
+    if layout is not None and layout.portable and platform in ('linux', 'win32'):
+        return AutostartStatus(platform, False, False, reason=tr(
+            'Для переносимой копии автозапуск отключён.', 'Start at login is disabled for portable copies.'))
+    command = autostart_command(platform=platform, executable=executable, layout=layout)
     if platform == 'win32':
-        exists, value = _windows_run_value()
-        wanted = ' '.join(f'"{part}"' if ' ' in part else part for part in command)
-        return AutostartStatus('win32', True, exists and value == wanted, None, command,
-                               tr('запуск при входе: ключ Run в профиле пользователя',
-                                  'start at login: the Run key of the current user')
-                               if exists else tr('запуск при входе выключен',
-                                                 'start at login is off'))
+        try:
+            return _windows_login_status(command, executable, _windows_run_value())
+        except (ImportError, OSError):
+            return AutostartStatus(platform, False, False, reason=tr(
+                'Не удалось прочитать автозапуск.', 'Could not read the login item.'))
     path = autostart_path(platform=platform, environ=environ)
     if platform != 'darwin' and platform.startswith('linux'):
+        if layout is not None and path.is_file():
+            try:
+                lines = path.read_text(encoding='utf-8').splitlines()
+            except (OSError, UnicodeError):
+                return AutostartStatus(platform, False, False, path, reason=tr(
+                    'Не удалось прочитать автозапуск.', 'Could not read the login item.'))
+            previous = autostart_command(platform=platform, executable=executable)
+            legacy = ' '.join(f'"{part}"' if ' ' in part else part for part in previous)
+            if not any(f'Exec={line}' in lines for line in (_linux_exec(command), legacy)):
+                return AutostartStatus(platform, False, False, path, reason=tr(
+                    'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
+            if 'Hidden=true' in lines or 'X-GNOME-Autostart-enabled=false' in lines:
+                return AutostartStatus(platform, True, False, path, command,
+                                       tr('Автозапуск выключен в системе.', 'Login item disabled by the system.'))
         return AutostartStatus(platform, True, path.is_file() if path else False, path, command,
                                tr('запуск при входе включён', 'start at login is on')
                                if path and path.is_file() else tr('запуск при входе выключен',
@@ -1800,25 +1614,114 @@ def _login_environment(layout, platform):
     return environ
 
 
-def enable_autostart(layout, *, platform=None, environ=None, executable=None, now=None):
+def _linux_exec(command):
+    """Quote desktop-entry arguments, including field codes, without a shell."""
+    def quote(arg):
+        if any(c in arg for c in '\r\n\0'):
+            raise DesktopError(tr('Недопустимый путь.', 'Invalid login item path.'))
+        arg = re.sub(r'(["\x60$\\])', r'\\\1', arg)
+        return '"' + arg.replace('\\', '\\\\').replace('%', '%%') + '"'
+    return ' '.join(map(quote, command))
+
+
+def _write_windows_run(key, value):
+    import winreg
+    if value is None:
+        winreg.DeleteValue(key, AUTOSTART_VALUE)
+    else:
+        winreg.SetValueEx(key, AUTOSTART_VALUE, 0, value[1], value[0])
+
+
+@contextlib.contextmanager
+def _windows_run_change(previous, target):
+    """Roll back a failed save only while our value still owns the slot."""
+    import winreg
+    changed = tr('Автозапуск изменился.', 'The login item changed.')
+    if target == previous:
+        # A change of gateway choice alone requires no registry write.
+        if _windows_run_value() != previous:
+            raise DesktopError(changed)
+        yield
+        return
+
+    open_key = winreg.CreateKeyEx if previous is None else winreg.OpenKey
+    with open_key(winreg.HKEY_CURRENT_USER, WINDOWS_RUN_KEY, 0,
+                  winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as key:
+        if _windows_run_value(key) != previous:
+            raise DesktopError(changed)
+        try:
+            _write_windows_run(key, target)
+            if _windows_run_value(key) != target:
+                raise DesktopError(changed)
+            yield
+        except BaseException:
+            try:
+                if _windows_run_value(key) == target:
+                    _write_windows_run(key, previous)
+                    if _windows_run_value(key) != previous:
+                        raise OSError
+            except OSError as exc:
+                raise DesktopError(tr('Не удалось восстановить автозапуск. Проверьте настройки.',
+                                      'Could not restore the login item. Check settings.')) from exc
+            raise
+
+
+def _set_windows_login(layout, enabled, executable, now, tray_enabled, gateway=False):
+    """Commit the Run entry and the choices made in one Apply together."""
+    if layout.portable:
+        raise DesktopError(tr('Для переносимой копии автозапуск отключён.',
+                              'Start at login is disabled for portable copies.'))
+    try:
+        import winreg
+    except ImportError as exc:
+        raise DesktopError(tr('На этой платформе нельзя записать автозапуск.',
+                              'This platform cannot write a start-at-login entry.')) from exc
+    command = autostart_command(platform='win32', executable=executable, layout=layout)
+    line = subprocess.list2cmdline(command)
+    if enabled and len(line.encode('utf-16-le')) > 260 * 2:
+        raise DesktopError(tr('Слишком длинный путь для автозапуска.', 'Login item path is too long.'))
+    target = (line, winreg.REG_SZ) if enabled else None
+    stamp = time.time() if now is None else now
+    with _preferences_lock:
+        previous = _windows_run_value()
+        current = _windows_login_status(command, executable, previous)
+        if not current.supported:
+            raise DesktopError(current.reason)
+        prefs = read_preferences(layout, strict=True)
+        prefs['autostart'] = dict(enabled=enabled, changed_at=stamp, platform='win32',
+                                  gateway=enabled and gateway is True, command=list(command) if enabled else [])
+        if tray_enabled is not None:
+            from .platform_tray import PREFERENCE_KEY
+            tray = prefs.get(PREFERENCE_KEY)
+            prefs[PREFERENCE_KEY] = dict(tray if isinstance(tray, dict) else {},
+                                         enabled=tray_enabled is True, changed_at=stamp)
+
+        with _windows_run_change(previous, target):
+            save_preferences(layout, prefs)
+    if tray_enabled is not None:
+        journal(layout, 'platform_tray.preference', enabled=tray_enabled is True)
+    if enabled:
+        journal(layout, 'autostart.enabled', platform='win32', command=list(command))
+    else:
+        journal(layout, 'autostart.disabled', platform='win32')
+    return autostart_status(layout, platform='win32', executable=executable)
+
+
+def enable_autostart(layout, *, platform=None, environ=None, executable=None, now=None,
+                     gateway=False, tray_enabled=None):
     """Write the login item.  Only ever called from an explicit user action."""
     platform = sys.platform if platform is None else platform
-    command = autostart_command(platform=platform, executable=executable)
     if platform == 'win32':
-        try:
-            import winreg
-        except ImportError as exc:
-            raise DesktopError(tr('На этой платформе нельзя записать автозапуск.',
-                                  'This platform cannot write a start-at-login entry.')) from exc
-        line = ' '.join(f'"{part}"' if ' ' in part else part for part in command)
-        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,
-                                r'Software\Microsoft\Windows\CurrentVersion\Run',
-                                0, winreg.KEY_SET_VALUE) as key:
-            winreg.SetValueEx(key, AUTOSTART_VALUE, 0, winreg.REG_SZ, line)
-    elif platform.startswith('linux'):
+        return _set_windows_login(layout, True, executable, now, tray_enabled, gateway)
+    command = autostart_command(platform=platform, executable=executable, layout=layout)
+    if platform == 'linux':
+        current = autostart_status(layout, platform=platform, environ=environ, executable=executable)
+        if not current.supported:
+            raise DesktopError(current.reason)
+    if platform.startswith('linux'):
         path = autostart_path(platform=platform, environ=environ)
         path.parent.mkdir(parents=True, exist_ok=True)
-        line = ' '.join(f'"{part}"' if ' ' in part else part for part in command)
+        line = _linux_exec(command)
         _write_text(path, '\n'.join([
             '[Desktop Entry]', 'Type=Application', 'Name=Proxy Workbench',
             f'Exec={line}', 'Terminal=false', 'NoDisplay=true',
@@ -1837,30 +1740,26 @@ def enable_autostart(layout, *, platform=None, environ=None, executable=None, no
                               'Start at login is not supported on this platform.'))
     stamp = time.time() if now is None else now
     update_preferences(layout, autostart=dict(enabled=True, changed_at=stamp,
+                                              gateway=gateway is True and platform == 'linux',
                                               platform=platform, command=list(command)))
     journal(layout, 'autostart.enabled', platform=platform, command=list(command))
     return autostart_status(layout, platform=platform, environ=environ, executable=executable)
 
 
-def disable_autostart(layout, *, platform=None, environ=None, now=None):
+def disable_autostart(layout, *, platform=None, environ=None, now=None, executable=None,
+                      tray_enabled=None):
     """Remove the login item.  The user may always take this back."""
     platform = sys.platform if platform is None else platform
     if platform == 'win32':
-        try:
-            import winreg
-        except ImportError:
-            pass
-        else:
-            with contextlib.suppress(OSError):
-                with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                                    r'Software\Microsoft\Windows\CurrentVersion\Run',
-                                    0, winreg.KEY_SET_VALUE) as key:
-                    winreg.DeleteValue(key, AUTOSTART_VALUE)
-    else:
-        path = autostart_path(platform=platform, environ=environ)
-        if path is not None:
-            with contextlib.suppress(OSError):
-                path.unlink()
+        return _set_windows_login(layout, False, executable, now, tray_enabled)
+    if platform == 'linux':
+        current = autostart_status(layout, platform=platform, environ=environ)
+        if not current.supported:
+            raise DesktopError(current.reason)
+    path = autostart_path(platform=platform, environ=environ)
+    if path is not None:
+        with contextlib.suppress(FileNotFoundError):
+            path.unlink()
     stamp = time.time() if now is None else now
     update_preferences(layout, autostart=dict(enabled=False, changed_at=stamp,
                                               platform=platform, command=[]))
@@ -1908,16 +1807,17 @@ class PlatformObserver:
 
     On macOS the menu bar helper forwards the real ``NSWorkspace`` notifications
     and the real network path, because only the system knows when the lid
-    closed.  Underneath that - and on the platforms with no such helper - a poll
+    closed. Linux can receive logind and NetworkManager events over the system
+    bus independently of the tray. Windows registers power and IP Helper
+    callbacks without a window. Underneath the native observers, a poll
     compares the wall clock with the monotonic clock: a machine that slept
     comes back with a wall clock that jumped forward and a monotonic clock that
     did not, and that difference is the slept time.  Windows counts sleep inside
-    its monotonic clock, so there the poll sees nothing; that is stated rather
-    than papered over.
+    its monotonic clock, so the poll alone can miss sleep there.
     """
 
     def __init__(self, on_sleep, on_wake, on_network, *, gap_s=WAKE_GAP_S, poll_s=PLATFORM_POLL_S,
-                 platform=None):
+                 platform=None, initial_network=None):
         self.on_sleep = on_sleep
         self.on_wake = on_wake
         self.on_network = on_network
@@ -1926,21 +1826,38 @@ class PlatformObserver:
         self.platform = sys.platform if platform is None else platform
         self._stop = threading.Event()
         self._thread = None
+        self._clock_lock = threading.Lock()
+        self._native_lock = threading.Lock()
+        self._linux_events = None
+        self._windows_events = None
+        self._native_sleeping = False
         self._origin_wall = time.time()
         self._origin_mono = time.monotonic()
-        self._network = network_fingerprint()
+        self._network = network_fingerprint() if initial_network is None else tuple(initial_network)
         self.clock_gaps_supported = self.platform != 'win32'
 
     def start(self):
-        if self._thread is None:
+        if self._thread is None and not self._stop.is_set():
+            if self.platform == 'linux':
+                from .desktop_linux_events import LinuxEvents
+                self._linux_events = LinuxEvents(self._platform_event)
+                self._linux_events.start()
+            elif self.platform == 'win32':
+                from .desktop_windows_events import WindowsEvents
+                self._windows_events = WindowsEvents(self._platform_event)
+                self._windows_events.start()
             self._thread = threading.Thread(target=self._loop, name='desktop-platform', daemon=True)
             self._thread.start()
         return self
 
     def stop(self):
         self._stop.set()
+        if self._linux_events is not None:
+            self._linux_events.stop()
+        if self._windows_events is not None:
+            self._windows_events.stop()
         thread, self._thread = self._thread, None
-        if thread is not None:
+        if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=self.poll_s + 1.0)
 
     def _loop(self):
@@ -1950,23 +1867,77 @@ class PlatformObserver:
             except Exception:  # a background observer may never take the work down
                 pass
 
-    def _poll(self):
-        wall, mono = time.time(), time.monotonic()
-        drift = (wall - self._origin_wall) - (mono - self._origin_mono)
-        if abs(drift) >= self.gap_s:
+    def _clock_gap(self, *, native=False):
+        with self._clock_lock:
+            wall, mono = time.time(), time.monotonic()
+            drift = (wall - self._origin_wall) - (mono - self._origin_mono)
+            if not native and abs(drift) < self.gap_s:
+                return None
             self._origin_wall, self._origin_mono = wall, mono
             # A backwards jump is a changed clock, not a sleep: nothing slept.
-            self.on_wake(slept_s=max(0.0, drift), source='clock')
-        current = network_fingerprint()
+            return max(0.0, drift)
+
+    def _poll(self):
+        # Leave a pending native sleep to its matching wake. The latter
+        # consumes the elapsed clock gap even when the timer runs first.
+        with self._native_lock:
+            gap = None if self._native_sleeping else self._clock_gap()
+            if gap is not None:
+                self.on_wake(slept_s=gap, source='clock')
+            self._check_network()
+
+    @staticmethod
+    def _sample_routes():
+        try:
+            return network_fingerprint()
+        except (OSError, ValueError):
+            # A failed sample must not swallow a native path interruption.
+            return ()
+
+    def _check_network(self, *, path_changed=False):
+        current = self._sample_routes()
         if current != self._network:
             previous, self._network = self._network, current
             self.on_network(previous=previous, current=current, source='address')
+        elif path_changed:
+            self.on_network(source='path')
+
+    def _platform_event(self, name, body):
+        with self._native_lock:
+            if self._stop.is_set():
+                return
+            if name == 'path':
+                # IP Helper and CoreWLAN signal changes only, even when
+                # the local address and interface have stayed the same.
+                self._check_network(path_changed=True)
+                return
+            if name == 'network' and body.get('status') in ('satisfied', 'internet_access'):
+                # The last five-second route sample can predate sign-in.
+                # Publish both signals together, without a transient release.
+                previous, self._network = self._network, self._sample_routes()
+                self.on_network(previous=previous, current=self._network,
+                                status=body['status'], source='system')
+                return
+            if name == 'wake':
+                try:
+                    # Refresh while a paired sleep still blocks admission.
+                    self._check_network()
+                finally:
+                    self._native_sleeping = False
+                    self.native_event(name, body)
+                return
+            if name == 'sleep':
+                self._native_sleeping = True
+            self.native_event(name, body)
 
     def native_event(self, name, body=None):
-        """A report from the menu bar helper, which sees the real system events."""
+        """A report from the native observer or menu bar helper."""
         body = body or {}
         if name == 'wake':
-            self.on_wake(slept_s=float(body.get('slept_s') or 0.0), source='system')
+            # Consume the clock gap here too. A later poll must not invalidate
+            # a fresh confirmation for a wake already seen by the native helper.
+            gap = self._clock_gap(native=True)
+            self.on_wake(slept_s=float(body.get('slept_s', gap) or 0.0), source='system')
         elif name == 'sleep':
             self.on_sleep(source='system')
         elif name == 'network':
@@ -2092,6 +2063,7 @@ TRAY_HELPER_SOURCE = r'''
 // truth.  It exits when the socket closes, which is what keeps a menu bar icon
 // from outliving the application as an orphan process.
 import Cocoa
+import CoreWLAN
 import Network
 import Darwin
 
@@ -2116,9 +2088,9 @@ func jsonObject(_ data: Data) -> NSDictionary? {
 
 final class Channel {
     private let fd: Int32
-    private let lock = NSLock()
+    private let lock = NSCondition()
     private var writes: [Data] = []
-    private var waiting: [(NSDictionary) -> Void]? = nil
+    private var waiting: [(NSDictionary) -> Void] = []
     private var closed = false
     var onClose: ((String) -> Void)?
 
@@ -2163,8 +2135,7 @@ final class Channel {
     }
 
     /// Every line takes one slot in the reply queue, which is why the
-    /// application answers every line exactly once.  An event has no completion:
-    /// its answer refreshes the menu and is dropped.
+    /// application answers every line exactly once. An event drops its reply.
     private func enqueue(_ payload: [String: Any], completion: ((NSDictionary) -> Void)?) {
         lock.lock()
         if closed {
@@ -2172,8 +2143,8 @@ final class Channel {
             return
         }
         writes.append(json(payload))
-        if waiting == nil { waiting = [] }
-        waiting?.append(completion ?? { _ in })
+        waiting.append(completion ?? { _ in })
+        lock.signal()
         lock.unlock()
     }
 
@@ -2188,14 +2159,18 @@ final class Channel {
     private func loop() {
         var buffer = Data()
         while true {
-            let pending: ([Data], [(NSDictionary) -> Void]?) = lock.withLock { (writes, waiting) }
-            for line in pending.0 {
+            // While idle, wake on enqueue instead of blocking in read for
+            // two seconds. A willSleep notification can have very little time.
+            let pending = lock.withLock { () -> [Data] in
+                while writes.isEmpty && waiting.isEmpty { lock.wait() }
+                let batch = writes
+                writes.removeAll()
+                return batch
+            }
+            for line in pending {
                 if !writeAll(line + Data([0x0a])) {
                     return finish("the control socket was closed")
                 }
-            }
-            if !pending.0.isEmpty {
-                lock.withLock { writes.removeFirst(pending.0.count) }
             }
             var chunk = [UInt8](repeating: 0, count: 8192)
             let count = chunk.withUnsafeMutableBytes { read(fd, $0.baseAddress, 8192) }
@@ -2216,7 +2191,7 @@ final class Channel {
                     logLine("ignored an unsolicited line")
                     continue
                 }
-                let completion = lock.withLock { (waiting?.isEmpty ?? true) ? nil : waiting?.removeFirst() }
+                let completion = lock.withLock { waiting.isEmpty ? nil : waiting.removeFirst() }
                 if let completion = completion {
                     DispatchQueue.main.async { completion(object) }
                 }
@@ -2253,7 +2228,7 @@ final class Channel {
     }
 }
 
-extension NSLock {
+extension NSCondition {
     func withLock<T>(_ body: () -> T) -> T {
         lock()
         defer { unlock() }
@@ -2263,10 +2238,11 @@ extension NSLock {
 
 // MARK: - Menu bar item
 
-@objc final class Tray: NSObject, NSApplicationDelegate {
+@objc final class Tray: NSObject, NSApplicationDelegate, CWEventDelegate {
     private let channel: Channel
     private let statusItem: NSStatusItem
     private let monitor = NWPathMonitor()
+    private let wifi = CWWiFiClient.shared()
     private let queue = DispatchQueue(label: "tray.path")
     private let token: String
     private var lastNetwork = ""
@@ -2329,33 +2305,61 @@ extension NSLock {
 
     private func schedule() {
         pollTimer?.invalidate()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in
             guard let self = self, !self.stop else { return }
             self.channel.request(["action": "status", "token": self.token]) { body in self.apply(body) }
         }
+        // Keep the control channel alive while a menu is tracking a click.
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
     }
 
     private func observePower() {
         let center = NSWorkspace.shared.notificationCenter
-        center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.send("sleep")
+        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.channel.emit(["event": "sleep", "token": self.token])
         }
         center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.send("wake")
+            guard let self = self else { return }
+            self.channel.emit(["event": "wake", "token": self.token])
         }
     }
 
     private func observeNetwork() {
         monitor.pathUpdateHandler = { [weak self] path in
             let state = path.status == .satisfied ? "satisfied"
-                : (path.status == .requiresConnection ? "connecting" : "offline")
-            let value = "\(state):\(path.isExpensive):\(path.isConstrained)"
+                : (path.status == .requiresConnection ? "requires_connection" : "offline")
+            // A switch between Wi-Fi and Ethernet can keep both the status
+            // and the local address. Keep interface indices inside the helper.
+            let interfaces = path.availableInterfaces.filter { path.usesInterfaceType($0.type) }.map { $0.index }.sorted()
+            let value = "\(state):\(path.isExpensive):\(path.isConstrained):\(interfaces)"
             guard let self = self, value != self.lastNetwork else { return }
             self.lastNetwork = value
-            self.send("network", ["status": state, "expensive": path.isExpensive ? 1 : 0])
+            self.channel.emit(["event": "network", "status": state, "token": self.token])
         }
         monitor.start(queue: queue)
+
+        // Roaming between access points can leave NWPath unchanged. Register
+        // independently so an unavailable event does not disable the others.
+        wifi.delegate = self
+        for event in [CWEventType.ssidDidChange, .bssidDidChange, .linkDidChange, .powerDidChange] {
+            try? wifi.startMonitoringEvent(with: event)
+        }
     }
+
+    // Treat notifications (including loss of the notification source) as
+    // invalidations only. Never query or forward any Wi-Fi identifiers here.
+    private func wifiChanged() {
+        channel.emit(["event": "path", "token": token])
+    }
+
+    func ssidDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func bssidDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func linkDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func powerStateDidChangeForWiFiInterface(withName _: String) { wifiChanged() }
+    func clientConnectionInterrupted() { wifiChanged() }
+    func clientConnectionInvalidated() { wifiChanged() }
 
     private func send(_ name: String, _ extra: [String: Any] = [:]) {
         var payload: [String: Any] = ["action": name, "token": token]
@@ -2750,7 +2754,9 @@ def run_startup_migration(layout, *, environ=None, executable=None, package=None
     # A custom data folder is a separate workspace, not permission to import
     # the current checkout or another installation into it.
     previous = environ.get('PROXY_WORKBENCH_PREVIOUS_DATA')
-    if previous:
+    if _separate_profile(layout, executable):
+        roots = ()
+    elif previous:
         roots = (Path(previous).expanduser(),)
     elif layout.mode == 'per-user':
         roots = legacy_data_roots(layout, environ=environ, executable=executable, package=package)
@@ -2786,53 +2792,6 @@ def run_startup_migration(layout, *, environ=None, executable=None, package=None
     journal(layout, 'migration.applied', moved=performed)
     return dict(applied=True, moved=performed,
                 reason=tr('данные перенесены из старой папки', 'the data was moved from the old folder'))
-
-
-def interface_holder(layout):
-    """True when something else already serves this data folder.
-
-    ``gui.App`` holds ``gui-instance.lock`` for its whole life, so a held lock
-    means the interface is up - including when it was started the old way,
-    straight from ``gui.py``, which knows nothing about this host and writes no
-    instance record of its own.  A free lock is a fact, not a guess, which is
-    why this is a lock and not a port probe.
-
-    A folder that cannot be locked at all answers False: the interface will
-    report the real problem itself, in a better sentence than this one.
-    """
-    path = layout.data / 'gui-instance.lock'
-    try:
-        handle = path.open('r+b') if path.exists() else path.open('w+b')
-    except OSError:
-        return False
-    try:
-        if os.name == 'nt':
-            import msvcrt
-            handle.seek(0, os.SEEK_END)
-            if handle.tell() == 0:
-                handle.write(b'\0')
-                handle.flush()
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        handle.close()
-        return True
-    try:
-        if os.name == 'nt':
-            import msvcrt
-            handle.seek(0)
-            with contextlib.suppress(OSError):
-                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle, fcntl.LOCK_UN)
-    finally:
-        with contextlib.suppress(OSError):
-            handle.close()
-    return False
 
 
 def choose_gui_port(message):
@@ -2878,26 +2837,7 @@ def choose_gui_port(message):
 
 def published_url(layout):
     """Reuse a running GUI only while its lock and public launch identifier match."""
-    import httpx
-    path = layout.data / 'gui-address.json'
-    address = _load_json(path, {})
-    if not isinstance(address, dict):
-        return ''
-    port, instance = address.get('port'), address.get('instance')
-    if (type(port) is not int or not 1 <= port <= 65535 or not isinstance(instance, str)
-            or not re.fullmatch('[0-9a-f]{32}', instance) or not interface_holder(layout)):
-        return ''
-    url = f'http://127.0.0.1:{port}/'
-    try:
-        # Never send the expected identifier, any credentials or a probe to
-        # an arbitrary hostname. The active listener identifies itself.
-        reply = httpx.head(url, timeout=2, trust_env=False, follow_redirects=False)
-    except httpx.HTTPError:
-        return ''
-    if (reply.status_code == 200 and reply.headers.get('X-Workbench-Instance') == instance
-            and _load_json(path, {}) == address and interface_holder(layout)):
-        return url
-    return ''
+    return desktop_control.published_url(layout, interface_holder=interface_holder)
 
 
 def unverified_gui():
@@ -2949,6 +2889,31 @@ class DesktopHost:
         self._quitting = False
         self._network_reports = 0
         self._wake_lock = threading.Lock()
+        self.tray_lock = threading.RLock()
+        self._defer_gateway = False
+
+    def gui_arguments(self):
+        """A silent Windows/Linux login has no API or shared listener."""
+        passed = list(self.argv)
+        if not self.background:
+            return passed
+        if '--no-browser' not in passed:
+            passed.insert(0, '--no-browser')
+        if self.platform in ('win32', 'linux'):
+            if '--no-api' not in passed:
+                passed.append('--no-api')
+            # Never derive LAN consent from a preference or an environment
+            # variable. Explicit command-line LAN launches remain separate.
+            if '--no-gateway' not in passed and '--lan' not in passed:
+                auto = read_preferences(self.layout)['autostart']
+                if (auto.get('enabled') is True and auto.get('gateway') is True
+                        and auto.get('platform') == self.platform
+                        and autostart_status(self.layout, platform=self.platform).enabled):
+                    passed.extend(['--gateway-host', '127.0.0.1'])
+                else:
+                    self._defer_gateway = True
+                    passed.append('--no-gateway')
+        return passed
 
     # -- the instance ------------------------------------------------------
 
@@ -2981,11 +2946,9 @@ class DesktopHost:
         """
         running = self.running_instance()
         if running is not None:
-            answer = control_request(running.control, running.token,
-                                     dict(action='activate', source='second-launch', argv=self.argv,
-                                          open_browser=not self.background and '--no-browser' not in self.argv))
-            if answer.get('ok'):
-                url = running.url or str(answer.get('url') or '')
+            url = desktop_control.activate_instance(running, self.argv, background=self.background,
+                                                    send=control_request)
+            if url is not None:
                 print(tr(f'Приложение уже запущено: {url}',
                          f'The application is already running: {url}'), flush=True)
                 journal(self.layout, 'instance.forwarded', pid=running.pid, url=url)
@@ -3060,9 +3023,74 @@ class DesktopHost:
         finally:
             gui.make_server = original
 
+    def _enable_vpn_session(self):
+        """Opt in for this Desktop process, without activating a listener or tunnel."""
+        from . import network_trust_panel
+        from .vpn_preview import Preview
+        observer, app = self.observer, self.app
+        if observer is None or app is None or 'PROXY_WORKBENCH_VPN_PREVIEW' in os.environ:
+            return False
+        with observer._native_lock:
+            if self._quitting or observer._native_sleeping or app.personal.closed:
+                return False
+            if app.vpn_preview is not None:
+                return not app.vpn_preview.closed
+            preview = Preview(app.personal)
+            try:
+                preview.delivery.set_network_state(
+                    route_available=bool(self.platform_state['network']),
+                    network_state=self.platform_state['network_state'] or None)
+                # A session opt-in never starts an environment-configured network watcher.
+                network_trust_panel.attach_session(app, preview)
+            except Exception:
+                preview.close()
+                raise
+            app.vpn_preview = preview
+            return True
+
     def adopt(self, server):
         self.server = server
-        self.app = getattr(server, 'app', None)
+        # start_platform precedes GUI startup. Apply the baseline and any
+        # outstanding native sleep before accepting a subsequent wake.
+        with self.observer._native_lock if self.observer is not None else contextlib.nullcontext():
+            self.app = getattr(server, 'app', None)
+            if (self.observer is not None and hasattr(self.app, '_vpn_session_lock')
+                    and 'PROXY_WORKBENCH_VPN_PREVIEW' not in os.environ):
+                self.app._vpn_session_start = self._enable_vpn_session
+            preview = getattr(self.app, 'vpn_preview', None)
+            if self.observer is not None and preview is not None:
+                preview.delivery.set_network_state(
+                    route_available=bool(self.platform_state['network']),
+                    network_state=self.platform_state['network_state'] or None)
+            if self.observer is not None and self.observer._native_sleeping:
+                from . import host_vpn_panel, vpn_wake
+                vpn_wake.interrupt(self.app, 'sleep')
+                host_vpn_panel.power(self.app, 'sleep')
+        if self.app is not None and self.platform in ('darwin', 'linux') and self.platform == sys.platform:
+            from .wireguard_port_panel import Panel
+            self.app._wireguard_port = Panel(self)
+            if self.platform == 'darwin' and frozen() and macos_bundle() and not self.layout.portable:
+                self.app.version_notice.catalog.bind_installer(self)
+        if self.app is not None and self.platform in ('darwin', 'linux', 'win32') and self.platform == sys.platform:
+            from .node_port_panel import Panel as NodePanel
+            self.app._node_port = NodePanel(self)
+            from .ssh_port_panel import Panel as SshPanel
+            self.app._ssh_port = SshPanel(self)
+        if self.app is not None and self.platform in ('win32', 'linux'):
+            self.app._desktop_host = self
+            if self.platform == 'linux' and sys.platform == 'linux' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
+                from .vpn_linux_controls import Panel as LinuxTunPanel
+                self.app._linux_tun_panel = LinuxTunPanel()
+            if self.platform == 'win32' and sys.platform == 'win32' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
+                from .vpn_windows_service import Panel as WindowsTunPanel
+                self.app._windows_tun_panel = WindowsTunPanel()
+            if self.platform == 'win32' and frozen() and not self.layout.portable:
+                self.app.version_notice.catalog.bind_installer(self)
+            if self._defer_gateway:
+                # The login preference skips opening the listener. Unlike
+                # explicit --no-gateway it permits a later manual local start.
+                from . import gateway
+                self.app.gateway_bind = dict(host='127.0.0.1', port=gateway.DEFAULT_PORT)
         url = f'http://127.0.0.1:{server.server_port}/'
         self.url = url
         if self.instance is not None:
@@ -3071,6 +3099,9 @@ class DesktopHost:
                 started_at=self.started_at, tray_pid=(self.tray.process.pid if self.tray and self.tray.process else 0),
                 version=self.instance.version, platform=self.platform))
         journal(self.layout, 'instance.address', url=url)
+        tray = self.tray
+        if self.platform in ('linux', 'win32') and tray is not None:
+            tray.request_refresh()
 
     # -- status ------------------------------------------------------------
 
@@ -3094,7 +3125,7 @@ class DesktopHost:
         if not progress and self.app is None:
             progress = _load_json(self.layout.data / 'gui-progress.json', {})
             job = _load_json(self.layout.data / 'gui-job.json', {})
-        running = bool(state.get('running')) or bool(progress.get('pid'))
+        running = bool(state['running']) if 'running' in state else bool(progress.get('pid'))
         phase = str(progress.get('phase') or ('running' if running else 'idle'))
         if job.get('stopping'):
             phase = 'stopping'
@@ -3102,6 +3133,8 @@ class DesktopHost:
             phase = 'error'
         run = dict(running=running, phase=phase, job=job, progress=progress, export=export,
                    gateway=state.get('gateway'), error=state.get('error'))
+        recovery = state.get('gateway_recovery') or {}
+        run['gateway_failed'] = recovery.get('code') in ('failed', 'occupied', 'stalled')
         proxy = state.get('system_proxy')
         if isinstance(proxy, dict):
             # Keep system settings, paths and diagnostic text off the helper channel.
@@ -3178,6 +3211,21 @@ class DesktopHost:
             layout=self.layout.as_dict(),
         )
         proxy = run.get('system_proxy')
+        if self.platform in ('linux', 'win32'):
+            failed = (run.get('error') or run['phase'] == 'error' or run.get('gateway_failed')
+                      or (proxy or {}).get('state') in ('recovery', 'error'))
+            result['indicator'] = ('error' if failed else 'checking' if run['running']
+                                   else 'gateway' if gateway else 'idle')
+            if run.get('gateway_failed'):
+                result['headline'] = tr('Ошибка шлюза. Откройте интерфейс.',
+                                        'Gateway error. Open the interface.')
+            elif gateway and not failed and not run['running']:
+                result['headline'] = tr('Шлюз работает', 'Gateway running') + ' · ' + headline
+            bind = getattr(self.app, 'gateway_bind', None) or {}
+            result['gateway']['controllable'] = bool(
+                not self._quitting and not lan and not run.get('error')
+                and bind.get('host') in ('127.0.0.1', '::1')
+                and (proxy or {}).get('state', 'off') == 'off')
         if proxy:
             result['system_proxy'] = proxy
             if proxy['state'] != 'off':
@@ -3189,7 +3237,10 @@ class DesktopHost:
         if notice is not None and self.url:
             with contextlib.suppress(Exception):
                 release = notice.status()
-                if release.get('available'):
+                local = release.get('catalog') or {}
+                if local.get('available'):
+                    result['available_version'] = local['version']
+                elif release.get('available'):
                     result['available_version'] = release['version']
         result['menu'] = tray_menu(result)
         return result
@@ -3216,9 +3267,13 @@ class DesktopHost:
                 self.open_interface(self.url + '?notice=version#help')
             return self.status()
         if action in ('pause', 'stop'):
-            return dict(self.status(), **self.pause_run())
+            outcome = self.pause_run()
+            return dict(self.status(), **outcome)
         if action in ('resume', 'start'):
-            return dict(self.status(), **self.resume_run())
+            outcome = self.resume_run()
+            return dict(self.status(), **outcome)
+        if action in ('gateway-pause', 'gateway-resume') and self.platform in ('linux', 'win32'):
+            return self.gateway_action(action)
         if action == 'system-proxy-stop':
             # A menu click can arrive after another client stopped the proxy.
             # Never turn a stale click into a recovery or forward caller options.
@@ -3234,16 +3289,49 @@ class DesktopHost:
                 return reply
             return self.status()
         if action == 'autostart':
-            wanted = request.get('enabled')
-            if wanted is None:
-                wanted = not autostart_status(self.layout, platform=self.platform).enabled
-            return dict(self.status(), **self.set_autostart(bool(wanted)))
+            with self.tray_lock:
+                if 'enabled' not in request:
+                    wanted = not autostart_status(self.layout, platform=self.platform).enabled
+                elif type(request['enabled']) is bool:
+                    wanted = request['enabled']
+                else:
+                    return dict(ok=False, error='invalid autostart setting')
+                outcome = self.set_autostart(wanted)
+            return dict(self.status(), **outcome)
         if action == 'quit':
             self.quit(str(request.get('reason') or 'menu'))
             return dict(self.status(), bye=True)
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')
+
+    def gateway_action(self, action):
+        """A stale click can never switch direction or restore a LAN listener."""
+        app = self.app
+        denied = dict(ok=False, error=tr('Откройте интерфейс и проверьте состояние шлюза.',
+                                        'Open the interface and check the gateway status.'))
+        if app is None or self._quitting:
+            return denied
+        try:
+            with app.mutex:
+                listener = getattr(app, 'gateway', None)
+                bind = getattr(app, 'gateway_bind', None) or {}
+                proxy = getattr(app, 'system_proxy', None)
+                if (self._quitting or getattr(app, '_gateway_closing', False)
+                        or getattr(listener, 'lan', False)
+                        or bind.get('host') not in ('127.0.0.1', '::1')
+                        or (proxy is not None and proxy.status().get('state') != 'off')):
+                    return denied
+                if action == 'gateway-pause' and listener is not None:
+                    app.stop_gateway()
+                elif action == 'gateway-resume' and listener is None:
+                    app.start_gateway()
+                else:
+                    return denied
+        except Exception:
+            return denied
+        journal(self.layout, 'tray.gateway', action=action)
+        return self.status()
 
     def open_interface(self, url=None):
         """Show the page.  This is not what starts or stops anything."""
@@ -3339,21 +3427,45 @@ class DesktopHost:
     def start_platform(self):
         """Watch the machine and put the menu bar up."""
         self.observer = PlatformObserver(self.on_sleep, self.on_wake, self.on_network,
-                                         platform=self.platform)
+                                         platform=self.platform, initial_network=self.platform_state['network'])
         self.observer.start()
         if self.tray_requested:
             address = self.control.address if self.control else ''
-            if self.platform_options and self.platform_options.wanted(self.platform):
-                from .platform_tray import PlatformTray
-                self.tray = PlatformTray(self.layout, address, self.token,
-                                         options=self.platform_options, platform=self.platform,
-                                         on_event=self.tray_event)
+            if self.platform in ('linux', 'win32'):
+                self.sync_platform_tray()
             else:
                 self.tray = Tray(self.layout, address, self.token, on_event=self.tray_event,
                                  on_spawn=self.tray_spawned)
-            self.tray.reap(self.previous)
-            self.tray.start()
+                self.tray.reap(self.previous)
+                self.tray.start()
         return self
+
+    def sync_platform_tray(self):
+        """Apply a saved tray preference without changing this launch's overrides."""
+        from .platform_tray import PlatformTray, TrayOptions
+        with self.tray_lock:
+            options = self.platform_options
+            if options is None or not self.tray_requested or self._quitting:
+                return
+            stored = read_preferences(self.layout).get('platform_tray')
+            if options.source not in ('argv', 'env'):
+                enabled = isinstance(stored, dict) and stored.get('enabled') is True
+                options = TrayOptions(enabled, options.icon, options.disabled, 'preferences')
+                self.platform_options = options
+            if not options.wanted(self.platform):
+                if self.tray is not None:
+                    self.tray.stop()
+                    self.tray = None
+                return
+            if self.tray is not None:
+                state = self.tray.status()
+                if state['running'] or state.get('starting'):
+                    return
+                self.tray.stop()
+            self.tray = PlatformTray(self.layout, self.control.address if self.control else '',
+                                     self.token, options=options, platform=self.platform,
+                                     on_event=self.tray_event)
+            self.tray.start()
 
     def tray_spawned(self, pid):
         """Publish the helper's pid, so a later launch can reap it if we die."""
@@ -3366,11 +3478,23 @@ class DesktopHost:
         journal(self.layout, 'tray.spawned', pid=pid)
     def tray_event(self, name, body):
         if self.observer is not None:
-            self.observer.native_event(name, body)
+            if self.platform == 'darwin':
+                # Only the three NWPath statuses belong to this helper. An
+                # unknown report cannot offer another platform's access hint.
+                body = body or {}
+                if name == 'network' and body.get('status') not in ('satisfied', 'offline', 'requires_connection'):
+                    body = {'status': 'network_unsettled'}
+                # Serialize with route polling and session adoption. Refresh
+                # routes under the sleep hold and on a positive NWPath.
+                self.observer._platform_event(name, body)
+            else:
+                self.observer.native_event(name, body)
 
     def on_sleep(self, source='clock'):
         from .vpn_wake import interrupt
         interrupt(self.app, 'sleep')
+        from . import host_vpn_panel
+        host_vpn_panel.power(self.app, 'sleep')
         with self._wake_lock:
             self.platform_state['last_sleep'] = time.time()
             marked = mark_jobs_suspended(self.layout)
@@ -3383,6 +3507,8 @@ class DesktopHost:
         from .gateway_recovery import recover_current
         from .vpn_wake import interrupt
         interrupt(self.app, 'wake')
+        from . import host_vpn_panel
+        host_vpn_panel.power(self.app, 'wake')
         listener = getattr(self.app, 'gateway', None)
         with self._wake_lock:
             self.platform_state['last_wake'] = time.time()
@@ -3423,25 +3549,32 @@ class DesktopHost:
         from .gateway_recovery import recover_current
         listener = getattr(self.app, 'gateway', None)
         initial = source == 'system' and self._network_reports == 0
-        self._network_reports += 1
+        if source == 'system':
+            self._network_reports += 1
         changed = current is not None and list(current) != list(self.platform_state.get('network') or [])
         if current is not None:
             self.platform_state['network'] = list(current)
         if status:
             self.platform_state['network_state'] = str(status)
         network_state = str(status) if status and source == 'system' else None
-        if initial and network_state:
+        if initial and network_state and not changed:
             preview = getattr(self.app, 'vpn_preview', None)
             if preview is not None:
-                preview.delivery.set_network_state(network_state=network_state)
-        if not initial and (changed or (status and source == 'system')):
+                preview.delivery.set_network_state(network_state=network_state,
+                                                   route_available=bool(current) if current is not None else None)
+        if changed or source == 'path' or (not initial and status and source == 'system'):
             from .vpn_wake import interrupt
-            interrupt(self.app, 'network', network_state=network_state)
-            self.platform_state['network_changed_at'] = time.time()
-            with contextlib.suppress(ValueError, OSError):
-                recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
+            try:
+                interrupt(self.app, 'network', network_state=network_state,
+                          route_available=bool(current) if current is not None else None)
+            finally:
+                # An independent LAN grant still needs revocation on a failed stop.
+                self.platform_state['network_changed_at'] = time.time()
+                with contextlib.suppress(ValueError, OSError):
+                    recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
+        # Store only cardinality. A route change must not copy local IPs into the journal.
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
-                previous=list(previous or ()), current=list(current or ()))
+                previous_count=len(previous or ()), current_count=len(current or ()))
         return self.platform_state
 
     # -- startup -----------------------------------------------------------
@@ -3560,15 +3693,22 @@ def tray_menu(status):
                           enabled=True, action='version'))
     menu = list(lines) + [dict(separator=True),
                           dict(label=tr('Открыть интерфейс', 'Open the interface'),
-                               action='activate', enabled=bool(status.get('url'))),
-                          dict(label=tr('Пауза проверки', 'Pause the check'), action='pause',
-                               enabled=bool(run.get('running'))),
-                          dict(label=tr('Запустить проверку', 'Start the check'), action='resume',
-                               enabled=not run.get('running') and run.get('phase') != 'error'),
-                          dict(label=tr('Запускать при входе', 'Start at login'), action='autostart',
-                               checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
-                          dict(separator=True),
-                          dict(label=tr('Выход', 'Quit'), action='quit')]
+                               action='activate', enabled=bool(status.get('url')))]
+    gateway = status.get('gateway') or {}
+    if gateway.get('controllable'):
+        if gateway.get('running'):
+            menu.append(dict(label=tr('Приостановить шлюз', 'Pause gateway'), action='gateway-pause'))
+        else:
+            menu.append(dict(label=tr('Запустить локальный шлюз', 'Start local gateway'),
+                             action='gateway-resume'))
+    menu += [dict(label=tr('Пауза проверки', 'Pause the check'), action='pause',
+                  enabled=bool(run.get('running')) and run.get('phase') != 'stopping'),
+             dict(label=tr('Запустить проверку', 'Start the check'), action='resume',
+                  enabled=not run.get('running') and not run.get('error')),
+             dict(label=tr('Запускать при входе', 'Start at login'), action='autostart',
+                  checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
+             dict(separator=True),
+             dict(label=tr('Выход', 'Quit'), action='quit')]
     return menu
 
 
@@ -3626,14 +3766,18 @@ def main(argv=None):
             return deferred
         host.announce_migration()
         host.start_platform()
-        passed = list(host.argv)
-        if host.background and '--no-browser' not in passed:
-            passed.insert(0, '--no-browser')
+        passed = host.gui_arguments()
         with host.gui_handle():
             from . import gui
-            return gui.main(['--data', str(layout.data), *passed])
+            result = gui.main(['--data', str(layout.data), *passed])
     finally:
         host.release()
+    # Only the normal return path reaches this point, after both listeners,
+    # worker shutdown and release of the instance locks.
+    finish = getattr(host, '_finish_update', None)
+    if finish is not None and result in (None, 0):
+        return finish()
+    return result
 
 
 def _host_command(argv):
@@ -3653,16 +3797,21 @@ def _host_command(argv):
         print(tr(f'Portable mode включён: {marker}', f'Portable mode enabled: {marker}'), flush=True)
         return 0
     if command == '--autostart-status':
-        print(json.dumps(autostart_status(layout).as_dict(), ensure_ascii=False, indent=2), flush=True)
+        print(json.dumps(autostart_status(layout).as_dict(), ensure_ascii=sys.platform == 'win32',
+                         indent=2), flush=True)
         return 0
     if command == '--autostart':
-        wanted = 'off' not in argv[1:] and 'false' not in argv[1:]
+        if len(argv) != 2 or argv[1] not in ('on', 'off', 'true', 'false'):
+            print(tr('Укажите --autostart on или --autostart off.',
+                     'Use --autostart on or --autostart off.'), file=sys.stderr, flush=True)
+            return 2
+        wanted = argv[1] in ('on', 'true')
         try:
             status = set_autostart(layout, wanted)
-        except DesktopError as exc:
+        except (DesktopError, OSError) as exc:
             print(str(exc), file=sys.stderr, flush=True)
             return 2
-        print(json.dumps(status.as_dict(), ensure_ascii=False, indent=2), flush=True)
+        print(json.dumps(status.as_dict(), ensure_ascii=sys.platform == 'win32', indent=2), flush=True)
         return 0
     if command == '--migrate-preview':
         sources = legacy_data_roots(layout)
@@ -3722,12 +3871,9 @@ def _quit_running(layout, *, timeout=QUIT_WAIT_S):
                  f'The application did not accept the quit request: {answer.get("error") or answer}'),
               file=sys.stderr, flush=True)
         return 2
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if read_instance(layout) is None:
-            print(tr('Приложение закрыто.', 'The application has quit.'), flush=True)
-            return 0
-        time.sleep(0.2)
+    if desktop_control.wait_for_release(layout, timeout=timeout, read=read_instance):
+        print(tr('Приложение закрыто.', 'The application has quit.'), flush=True)
+        return 0
     print(tr(f'Приложение ещё не закрылось за {timeout:.0f} с.',
              f'The application has not quit within {timeout:.0f}s.'), file=sys.stderr, flush=True)
     return 2

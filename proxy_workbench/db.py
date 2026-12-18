@@ -94,7 +94,7 @@ __all__ = [
 # version identity
 # ---------------------------------------------------------------------------
 
-SCHEMA_VERSION = 20
+SCHEMA_VERSION = 21
 #: Magic number of this package. 0 means "no application id yet" (pre-versioning file).
 APPLICATION_ID = 0x50574231
 DB_FILENAME = "proxies.sqlite3"
@@ -499,12 +499,9 @@ def read_json(path):
 
 
 def sha256_file(path):
-    """Chunked digest: backups are hashed by the megabyte, never slurped into memory."""
-    digest = hashlib.sha256()
+    """Hash backups with a single reusable buffer, regardless of file size."""
     with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def endpoint_id(canonical):
@@ -612,7 +609,7 @@ def describe(conn):
 
 
 # ---------------------------------------------------------------------------
-# migrations 0..18
+# migrations 0..21
 # ---------------------------------------------------------------------------
 
 
@@ -1402,6 +1399,30 @@ def _m20(conn, context):
     conn.execute("CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log(at)")
 
 
+def _m21(conn, context):
+    """Preserve measured exits apart from endpoint metadata and the pool count unit.
+
+    Old measurements have no trusted lookup snapshot. Never reinterpret them
+    with a newer country file or rewrite a potentially very large history.
+    Pool units, in contrast, are determined by their saved policy alone.
+    """
+    _add_column(conn, "endpoints", "hosting_basis", "TEXT")
+    for name in ("exit_ip", "exit_country", "exit_country_source"):
+        _add_column(conn, "observations", name, "TEXT")
+    _add_column(conn, "observations", "exit_country_at", "REAL")
+    if _add_column(conn, "pools", "quota_basis", "TEXT"):
+        from .pools import Policy, PoolError
+        for key, raw in conn.execute("SELECT id, policy_json FROM pools WHERE policy_json IS NOT NULL"):
+            try:
+                policy = json.loads(raw)
+                if not isinstance(policy, dict):
+                    continue
+                basis = Policy.from_dict(policy).quota_basis
+            except (TypeError, ValueError, PoolError, OverflowError, RecursionError):
+                continue
+            conn.execute("UPDATE pools SET quota_basis=? WHERE id=?", (basis, key))
+
+
 MIGRATIONS = (
     Migration(0, "application_id_and_journal", _m0),
     Migration(1, "endpoints", _m1),
@@ -1424,6 +1445,7 @@ MIGRATIONS = (
     Migration(18, "candidate_scope_exclusion", _m18),
     Migration(19, "schedule_activation_and_catch_up", _m19),
     Migration(20, "collection_revision_and_audit_index", _m20),
+    Migration(21, "measured_exit_geography_and_pool_quota", _m21),
 )
 
 #: Migrations that rewrite data they did not create: a `DROP TABLE` plus a copy, so
@@ -1550,8 +1572,18 @@ def assert_current(conn):
     return user_version
 
 
+# A read-only search may use this optional index after a tracked measurement.
+# Malformed / non-canonical legacy labels still need Python's strip and upper.
+# Keep them together in a separate bucket instead of silently skipping them.
+COUNTRY_BUCKET = "CASE WHEN {field} GLOB '[A-Z][A-Z]' THEN {field} ELSE '' END"
+COUNTRY_ROWS = "{field} IS NOT NULL AND {field} != ''"
+COUNTRY_INDEX = ("CREATE INDEX candidate_country_lookup ON candidate_meta("
+                 + COUNTRY_BUCKET.format(field='country') + ",proxy,country) WHERE "
+                 + COUNTRY_ROWS.format(field='country'))
+
+
 def ensure_observation_lookup(conn):
-    """Prepare an optional query index on the first tracked measurement write.
+    """Prepare optional query indexes on the first tracked measurement write.
 
     Resolving the access for each address otherwise scans every access ever
     recorded. The index carries no uniqueness constraint or new data fields.
@@ -1564,6 +1596,7 @@ def ensure_observation_lookup(conn):
         return
     assert_current(conn)
     conn.execute("CREATE INDEX IF NOT EXISTS accesses_by_endpoint ON accesses(endpoint_id)")
+    conn.execute(COUNTRY_INDEX.replace("CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ", 1))
 
 
 def _require_space(directory, required, *, backup=False):

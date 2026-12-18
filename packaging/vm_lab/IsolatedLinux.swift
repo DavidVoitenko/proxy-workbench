@@ -7,14 +7,93 @@ private let usage = """
 Usage:
   IsolatedLinux --help
   IsolatedLinux --check
-  IsolatedLinux --kernel /path/to/Image --initramfs /path/to/tests.cpio.gz --timeout SECONDS
+  IsolatedLinux --kernel /path/to/Image --initramfs /path/to/tests.cpio.gz --timeout SECONDS [--interactive]
 
 Apple Silicon, macOS 12+. Use verified local ARM64 Image and gzip initramfs
 with /init. Timeout 1...3600 seconds. Guest serial output only on stdout.
+Interactive stdin must be a private pipe. Use START, STATUS, APPLY or STOP, each terminated by LF.
 """
 
 private func report(_ message: String) {
     FileHandle.standardError.write(Data(("IsolatedLinux: " + message + "\n").utf8))
+}
+
+// The guest gets a separate pipe. Never attach the caller's descriptor to hvc0.
+private final class CommandInput {
+    private static let stop = Array("STOP\n".utf8)
+    private static let commands = ["START\n", "STATUS\n", "APPLY\n", "STOP\n"].map { Array($0.utf8) }
+    private let pipe: Pipe
+    // Do not create a suspended source until validation has succeeded.
+    private lazy var source = DispatchSource.makeReadSource(fileDescriptor: STDIN_FILENO, queue: .main)
+    private var line: [UInt8] = []
+    private var ended = false
+    var guest: FileHandle { pipe.fileHandleForReading }
+
+    init() throws {
+        // Darwin's anonymous pipes may have group mode bits (Python Popen
+        // normally creates 0660). Check the actual owner, link count and access.
+        var info = stat()
+        let access = fcntl(STDIN_FILENO, F_GETFL)
+        guard fstat(STDIN_FILENO, &info) == 0, info.st_uid == geteuid(),
+              info.st_mode & S_IFMT == S_IFIFO, info.st_nlink == 0,
+              access >= 0, access & O_ACCMODE == O_RDONLY else {
+            throw CocoaError(.fileReadNoPermission)
+        }
+        pipe = Pipe()
+        let output = pipe.fileHandleForWriting.fileDescriptor
+        let flags = fcntl(output, F_GETFL)
+        guard flags >= 0, fcntl(output, F_SETFL, flags | O_NONBLOCK) == 0 else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+
+    func start(finished: @escaping (Bool) -> Void) {
+        source.setEventHandler { [weak self] in
+            guard let self = self, !self.ended else { return }
+            var buffer = [UInt8](repeating: 0, count: 128)
+            let count = buffer.withUnsafeMutableBytes { Darwin.read(STDIN_FILENO, $0.baseAddress, $0.count) }
+            if count < 0 && (errno == EINTR || errno == EAGAIN) { return }
+            if count <= 0 {
+                self.stop()
+                finished(false)
+                return
+            }
+            for byte in buffer.prefix(count) {
+                self.line.append(byte)
+                guard let frame = Self.commands.first(where: { $0.starts(with: self.line) }) else {
+                    self.stop()
+                    finished(false)
+                    return
+                }
+                if frame.count != self.line.count { continue }
+                if frame == Self.stop {
+                    finished(self.stop())
+                    return
+                }
+                guard self.write(frame) else {
+                    self.stop()
+                    finished(false)
+                    return
+                }
+                self.line.removeAll(keepingCapacity: true)
+            }
+        }
+        source.resume()
+    }
+
+    private func write(_ frame: [UInt8]) -> Bool {
+        let fd = pipe.fileHandleForWriting.fileDescriptor
+        // A complete frame fits in PIPE_BUF. Refuse backpressure without blocking the VM queue.
+        return frame.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, $0.count) == $0.count }
+    }
+
+    @discardableResult
+    func stop() -> Bool {
+        guard !ended else { return false }
+        ended = true
+        source.cancel()
+        return write(Self.stop)
+    }
 }
 
 // These format checks do not replace the caller's prior approval of both inputs.
@@ -35,14 +114,14 @@ private func input(_ path: String, kernel: Bool) throws -> URL {
     return url
 }
 
-private func configuration(kernel: URL, initramfs: URL) throws -> VZVirtualMachineConfiguration {
+private func configuration(kernel: URL, initramfs: URL, commands: CommandInput?) throws -> VZVirtualMachineConfiguration {
     let loader = VZLinuxBootLoader(kernelURL: kernel)
     loader.initialRamdiskURL = initramfs
     loader.commandLine = "console=hvc0 rdinit=/init panic=-1"
 
     let console = VZVirtioConsoleDeviceSerialPortConfiguration()
     console.attachment = VZFileHandleSerialPortAttachment(
-        fileHandleForReading: nil, fileHandleForWriting: .standardOutput
+        fileHandleForReading: commands?.guest, fileHandleForWriting: .standardOutput
     )
 
     // A fresh generic configuration has empty device lists. Add only hvc0.
@@ -66,8 +145,12 @@ private final class Lab: NSObject, VZVirtualMachineDelegate {
     private let vm: VZVirtualMachine
     private var signals: [DispatchSourceSignal] = []
     private var cancellation: Int32?
+    private let commands: CommandInput?
+    private var stopping = false
+    private var grace = false
 
-    init(_ configuration: VZVirtualMachineConfiguration) {
+    init(_ configuration: VZVirtualMachineConfiguration, commands: CommandInput?) {
+        self.commands = commands
         vm = VZVirtualMachine(configuration: configuration)
         super.init()
         vm.delegate = self
@@ -82,13 +165,20 @@ private final class Lab: NSObject, VZVirtualMachineDelegate {
             source.resume()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(seconds)) { self.cancel(124) }
+        commands?.start { accepted in
+            if !accepted {
+                self.cancellation = 65
+                report("interactive input ended or rejected")
+            }
+            self.allowShutdown()
+        }
         vm.start { result in
             if case .failure(let error) = result {
                 report("start failed (\((error as NSError).code))")
                 exit(self.cancellation ?? 1)
             }
             // Cancellation can arrive before VZ allows a forced stop.
-            if let code = self.cancellation { self.stopIfRunning(code) }
+            if self.stopping, let code = self.cancellation { self.stopIfRunning(code) }
         }
         dispatchMain()
     }
@@ -96,8 +186,28 @@ private final class Lab: NSObject, VZVirtualMachineDelegate {
     private func cancel(_ code: Int32) {
         guard cancellation == nil else { return }
         cancellation = code
-        DispatchQueue.global().asyncAfter(deadline: .now() + 5) { _exit(code) }
         report(code == 124 ? "timeout" : "interrupted")
+        if let commands = commands {
+            commands.stop()
+            allowShutdown()
+        } else {
+            forceStop(code)
+        }
+    }
+
+    private func allowShutdown() {
+        guard !grace else { return }
+        grace = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+            self.forceStop(self.cancellation ?? 124)
+        }
+    }
+
+    private func forceStop(_ code: Int32) {
+        guard !stopping else { return }
+        stopping = true
+        cancellation = code
+        DispatchQueue.global().asyncAfter(deadline: .now() + 5) { _exit(code) }
         stopIfRunning(code)
     }
 
@@ -130,7 +240,8 @@ if args == ["--check"] {
     print("Virtualization.framework supported")
     exit(0)
 }
-guard args.count == 6, args[0] == "--kernel", args[2] == "--initramfs", args[4] == "--timeout",
+let interactive = args.count == 7 && args.last == "--interactive"
+guard (args.count == 6 || interactive), args[0] == "--kernel", args[2] == "--initramfs", args[4] == "--timeout",
       let seconds = Int(args[5]), (1...3600).contains(seconds) else {
     report(usage)
     exit(64)
@@ -138,8 +249,10 @@ guard args.count == 6, args[0] == "--kernel", args[2] == "--initramfs", args[4] 
 do {
     let kernel = try input(args[1], kernel: true)
     let initramfs = try input(args[3], kernel: false)
-    let config = try configuration(kernel: kernel, initramfs: initramfs)
-    Lab(config).run(seconds: seconds)
+    if interactive { signal(SIGPIPE, SIG_IGN) }
+    let commands = interactive ? try CommandInput() : nil
+    let config = try configuration(kernel: kernel, initramfs: initramfs, commands: commands)
+    Lab(config, commands: commands).run(seconds: seconds)
 } catch {
     report("invalid boot input or VM configuration (\((error as NSError).code))")
     exit(1)

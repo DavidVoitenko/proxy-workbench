@@ -65,7 +65,7 @@ PACKAGED_ICONS = ('tray-icon.png', 'tray-icon.ico')
 #: An image that already exists in a source checkout.
 CHECKOUT_ICON = PACKAGE.parent / 'docs' / 'assets' / 'social-preview.png'
 ICON_SIZE = 64
-#: Windows truncates a notification-area tooltip at 128 characters.
+#: NOTIFYICONDATAW.szTip holds 128 UTF-16 code units, including the terminator.
 TITLE_MAX = 127
 POLL_S = desktop.PLATFORM_POLL_S
 #: Consecutive unanswered status requests after which the instance is gone.
@@ -135,7 +135,7 @@ def options_from(argv=(), environ=None, *, layout=None):
         stored = stored if isinstance(stored, dict) else {}
         if not requested and stored.get('enabled') is True:
             requested, source = True, 'preferences'
-        if icon is None and stored.get('icon'):
+        if icon is None and isinstance(stored.get('icon'), str) and stored['icon']:
             icon = stored['icon']
     return (TrayOptions(requested=requested,
                         icon=Path(icon).expanduser() if icon else None,
@@ -146,9 +146,8 @@ def options_from(argv=(), environ=None, *, layout=None):
 def remember(layout, enabled, icon=None):
     """Store the opt-in in this installation's data folder (not the OS).
 
-    The login item that ``desktop.enable_autostart`` creates runs
-    ``--background`` and nothing else; with the preference stored, that start
-    brings the tray up as well, and the login item stays exactly as it was.
+    A login item for this data folder sees the same preference. Changing
+    the tray alone never changes the login item.
     """
     entry = dict(enabled=bool(enabled), icon=str(Path(icon).expanduser()) if icon else None,
                  changed_at=time.time())
@@ -227,7 +226,11 @@ def tray_title(status):
     if badge and badge != '—':
         parts.append(f'[{badge}]')
     text = ' — '.join(parts[:2]) + (f' {parts[2]}' if len(parts) > 2 else '')
-    return text if len(text) <= TITLE_MAX else text[:TITLE_MAX - 1] + '…'
+    encoded = text.encode('utf-16-le', errors='replace')
+    if len(encoded) <= TITLE_MAX * 2:
+        return encoded.decode('utf-16-le')
+    # A non-BMP character can straddle the truncation boundary.
+    return encoded[:(TITLE_MAX - 1) * 2].decode('utf-16-le', errors='ignore') + '…'
 
 
 # -- backend --------------------------------------------------------------
@@ -249,9 +252,30 @@ class PystrayBackend:
         self.environ = os.environ if environ is None else environ
         self._pystray = None
         self._icon = None
+        self.registered = None  # Set by the Windows shell or native Wayland watcher.
+        self._windows = None
+        self._stopping = threading.Event()
+        self._images = {}
+        self._indicator = 'idle'
         self._items = []
         self._dispatch = None
         self._lock = threading.Lock()
+
+    def _import_pystray(self):
+        try:
+            import pystray
+        except ValueError as exc:
+            # pystray 0.19.5 only falls back on ImportError. PyGObject raises
+            # ValueError on a GTK desktop without the AppIndicator typelib.
+            if (self.platform != 'linux' or 'PYSTRAY_BACKEND' in os.environ
+                    or str(exc) != 'Namespace AyatanaAppIndicator3 not available'):
+                raise
+            os.environ['PYSTRAY_BACKEND'] = 'gtk'
+            try:
+                import pystray
+            finally:
+                os.environ.pop('PYSTRAY_BACKEND', None)
+        return pystray
 
     def probe(self):
         if self.platform not in SUPPORTED_PLATFORMS:
@@ -263,13 +287,25 @@ class PystrayBackend:
             return tr('нет графического сеанса (DISPLAY/WAYLAND_DISPLAY не заданы)',
                       'there is no graphical session (DISPLAY/WAYLAND_DISPLAY are not set)')
         try:
-            import pystray
+            pystray = self._import_pystray()
         except Exception as exc:  # ImportError, or a backend failing to load
             return tr(f'необязательный пакет pystray недоступен: {type(exc).__name__}: {exc}',
                       f'the optional pystray package is unavailable: {type(exc).__name__}: {exc}')
         if not getattr(pystray.Icon, 'HAS_MENU', True):
             return tr('бэкенд pystray этой системы не умеет меню (нужен AppIndicator или GTK)',
                       "this system's pystray backend has no menu (AppIndicator or GTK is needed)")
+        if (self.platform == 'linux' and self.environ.get('WAYLAND_DISPLAY')
+                and pystray.Icon.__module__ in ('pystray._gtk', 'pystray._appindicator')):
+            # DISPLAY may also be set for XWayland. Check GTK's actual display.
+            from gi.repository import Gdk
+            display = Gdk.Display.get_default()
+            if display is None:
+                return tr('GTK не удалось открыть дисплей', 'GTK could not open a display')
+            if display.__gtype__.name == 'GdkWaylandDisplay':
+                if pystray.Icon.__module__ == 'pystray._gtk':
+                    return tr('для Wayland нужен AppIndicator и панель с поддержкой StatusNotifier',
+                              'Wayland needs AppIndicator and a panel with StatusNotifier support')
+                self.registered = False
         self._pystray = pystray
         return ''
 
@@ -293,7 +329,30 @@ class PystrayBackend:
             image = image.crop((left, top, left + side, top + side))
         if image.size[0] > ICON_SIZE:
             image = image.resize((ICON_SIZE, ICON_SIZE))
+        self._images = {'idle': image}
         return image
+
+    def set_indicator(self, state):
+        """Apply the interface's status tint to the existing icon in memory."""
+        if state == self._indicator or not self._images:
+            return
+        if state not in self._images:
+            from PIL import ImageOps
+            tones = {'gateway': '#10b981', 'checking': '#f59e0b', 'error': '#f43f5e'}
+            base = self._images['idle']
+            tinted = ImageOps.colorize(base.convert('L'), '#111827', '#ffffff',
+                                       mid=tones[state], midpoint=100)
+            tinted.putalpha(base.getchannel('A'))
+            self._images[state] = tinted
+        if self._icon is not None:
+            self._icon.icon = self._images[state]
+        self._indicator = state
+
+    def _callback(self, action):
+        # pystray validates the callback's positional argument count.
+        def clicked(icon, item):
+            self._dispatch(action)
+        return clicked
 
     def _menu_items(self):
         pystray = self._pystray
@@ -308,7 +367,7 @@ class PystrayBackend:
             checked = item['checked']
             built.append(pystray.MenuItem(
                 item['label'],
-                (lambda icon, menu_item, name=action: self._dispatch(name)) if action else None,
+                self._callback(action) if action else None,
                 enabled=item['enabled'],
                 checked=(lambda menu_item, value=checked: value) if checked is not None else None,
                 default=item['default']))
@@ -321,16 +380,45 @@ class PystrayBackend:
         self._dispatch = dispatch
         with self._lock:
             self._items = list(items)
-        icon = pystray.Icon('proxy-workbench', image, title,
+        icon = pystray.Icon('proxy-workbench', self._images.get(self._indicator, image), title,
                             menu=pystray.Menu(self._menu_items))
         self._icon = icon
 
-        def setup(created):
-            created.visible = True
-            ready(dict(status_item=True, backend=self.name,
-                       backend_module=type(created).__module__, items=len(items)))
+        report = dict(status_item=True, backend=self.name,
+                      backend_module=type(icon).__module__, items=len(items))
+        announced = False
 
-        icon.run(setup=setup)
+        def connection_changed(connected):
+            nonlocal announced
+            self.registered = bool(connected)
+            if connected and not announced and not self._stopping.is_set():
+                announced = True
+                ready(report)
+
+        if self.platform == 'win32' and type(icon).__module__ == 'pystray._win32':
+            from .tray_windows import WindowsRegistration
+            self.registered = False
+            self._windows = WindowsRegistration(icon)
+        elif self.registered is not None:
+            # Wayland visibility is asynchronous. Wait for the watcher.
+            icon._appindicator.connect('connection-changed',
+                                       lambda indicator, connected: connection_changed(connected))
+
+        def setup(created):
+            if self._stopping.is_set():
+                created.stop()
+                return
+            created.visible = True
+            if self._windows is not None:
+                self._windows.observe(connection_changed)
+            elif self.registered is None:
+                ready(report)
+
+        try:
+            icon.run(setup=setup)
+        finally:
+            if self._windows is not None:
+                self._windows.close()
 
     def update(self, title, items):
         with self._lock:
@@ -342,6 +430,9 @@ class PystrayBackend:
         icon.update_menu()
 
     def stop(self):
+        self._stopping.set()
+        if self._windows is not None:
+            self._windows.close()
         icon = self._icon
         if icon is not None:
             icon.stop()
@@ -375,16 +466,19 @@ class PlatformTray:
         self.last_reply = {}
         self.items = []
         self.title = ''
+        self.indicator = 'idle'
         self._running = False
         self._usable = False
         self._stopped = threading.Event()
         self._ready = threading.Event()
         self._settled = threading.Event()
-        self._shown = ('', [])
+        self._wake_poll = threading.Event()
+        self._shown = ('', [], 'idle')
         self._lock = threading.Lock()
         self._thread = None
         self._poller = None
         self._failures = 0
+        self.issue = ''
 
     # -- channel ---------------------------------------------------------
 
@@ -418,13 +512,18 @@ class PlatformTray:
             return False
         self._failures = 0
         title, items = self._render(status, notice)
+        indicator = status.get('indicator')
+        if indicator not in ('gateway', 'checking', 'error'):
+            indicator = 'idle'
         with self._lock:
             self.last_status = status
             self.reason = ''
-            changed = (title, items) != (self.title, self.items)
-            self.title, self.items = title, items
+            changed = (title, items, indicator) != (self.title, self.items, self.indicator)
+            self.title, self.items, self.indicator = title, items, indicator
         if changed and self._ready.is_set() and not self._stopped.is_set():
             try:
+                if hasattr(self.backend, 'set_indicator'):
+                    self.backend.set_indicator(indicator)
                 self.backend.update(title, items)
             except Exception as exc:
                 with self._lock:
@@ -480,11 +579,14 @@ class PlatformTray:
     def _bring_up(self):
         try:
             try:
+                self.issue = 'backend'
                 reason = self.backend.probe()
                 if reason:
                     raise TrayUnavailable(reason)
+                self.issue = 'icon'
                 self.path = resolve_icon(self.options.icon)
                 image = self.backend.load_icon(self.path)
+                self.issue = ''
             except TrayUnavailable as exc:
                 self.path = None
                 with self._lock:
@@ -502,12 +604,14 @@ class PlatformTray:
             with self._lock:
                 self._usable = True
                 self.started_at = time.time()
-                self._shown = (self.title, list(self.items))
+                self._shown = (self.title, list(self.items), self.indicator)
             self._poller = threading.Thread(target=self._poll, name='desktop-platform-tray-poll',
                                             daemon=True)
             self._poller.start()
             if self._stopped.is_set():
                 return
+            if hasattr(self.backend, 'set_indicator'):
+                self.backend.set_indicator(self._shown[2])
             self.backend.run(image, self._shown[0], list(self._shown[1]), self.dispatch,
                              self._on_ready)
         except Exception as exc:
@@ -518,12 +622,13 @@ class PlatformTray:
         finally:
             self._running = False
             self._stopped.set()
+            self._wake_poll.set()
             self._settled.set()
 
     def _on_ready(self, report):
         with self._lock:
             self.ready = dict(report or {})
-            current = (self.title, list(self.items))
+            current = (self.title, list(self.items), self.indicator)
             stale = current != self._shown
         self._ready.set()
         self._settled.set()
@@ -538,17 +643,30 @@ class PlatformTray:
             # A refresh landed between handing the menu over and the icon
             # appearing; it was not drawn, so draw it now.
             with contextlib.suppress(Exception):
-                self.backend.update(*current)
+                if hasattr(self.backend, 'set_indicator'):
+                    self.backend.set_indicator(current[2])
+                self.backend.update(*current[:2])
+
+    def request_refresh(self):
+        # The GUI can become available during the first status request or
+        # before the backend confirms the icon. Keep the wakeup in either case.
+        self._wake_poll.set()
 
     def _poll(self):
-        if not self._ready.wait(self.ready_timeout) and not self._stopped.is_set():
-            with self._lock:
-                late = tr('трей не подтвердил значок за отведённое время',
-                          'the tray did not confirm its icon in time')
-                self.reason = f'{late}; {self.reason}' if self.reason else late
+        if not self._settled.wait(self.ready_timeout) and not self._stopped.is_set():
+            # The panel may connect later. Its current registration state
+            # supplies a reversible diagnostic in status().
+            if getattr(self.backend, 'registered', None) is None:
+                with self._lock:
+                    late = tr('трей не подтвердил значок за отведённое время',
+                              'the tray did not confirm its icon in time')
+                    self.reason = f'{late}; {self.reason}' if self.reason else late
             self._settled.set()
-        while not self._stopped.wait(self.poll_s):
-            self.refresh()
+        while not self._stopped.is_set():
+            self._wake_poll.wait(self.poll_s)
+            self._wake_poll.clear()
+            if not self._stopped.is_set():
+                self.refresh()
 
     def reap(self, previous=None):
         """``desktop.Tray`` parity: an in-process icon leaves no helper to reap."""
@@ -562,6 +680,7 @@ class PlatformTray:
     def stop(self, timeout=5.0):
         was_running = self._running
         self._stopped.set()
+        self._wake_poll.set()
         try:
             self.backend.stop()
         except Exception:
@@ -575,7 +694,22 @@ class PlatformTray:
         with self._lock:
             reason, ready = self.reason, dict(self.ready)
         running = bool(self._running and self._ready.is_set() and not self._stopped.is_set())
+        issue = self.issue
+        if (self._running and not self._stopped.is_set()
+                and getattr(self.backend, 'registered', None) is False):
+            running = False
+            if self._settled.is_set():
+                ready['status_item'] = False
+                issue = 'explorer' if self.platform == 'win32' else 'backend'
+                if self.platform == 'win32':
+                    reason = tr('Проводник Windows не подтвердил значок в трее',
+                                'Windows Explorer has not acknowledged the tray icon')
+                else:
+                    reason = tr('панель Wayland не подтвердила значок StatusNotifier',
+                                'the Wayland panel has not acknowledged the StatusNotifier item')
         return dict(supported=self._usable, running=running, pid=0, path=str(self.path) if self.path else None,
+                    starting=bool(self._running and not running and not reason),
+                    issue=issue, indicator=self.indicator,
                     backend=getattr(self.backend, 'name', type(self.backend).__name__),
                     reason=reason, ready=ready, started_at=self.started_at)
 

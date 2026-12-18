@@ -23,10 +23,26 @@ class StreamCli(unittest.TestCase):
                 self.assertEqual(code, 0, out.getvalue())
                 self.assertIn('65536/65536 bytes back', out.getvalue())
                 self.assertIn('stream_stalls=2, stream_stall_ms=360', out.getvalue())
+                self.assertNotIn('tcp_recovery_pauses=', out.getvalue())
                 plans.append(int(out.getvalue().split('stream_jitter_ms=')[1].splitlines()[0]))
             self.assertEqual(plans[0], plans[1])
             self.assertGreater(plans[0], 0)
             self.assertFalse(problems)
+
+    def test_recovery_counters_in_text_only_when_enabled(self):
+        with offline_network() as problems, redirect_stdout(io.StringIO()) as out:
+            code = __main__.main(['network-lab', '--self-check', '--profile', 'stream-stalls',
+                                  '--loss-percent', '2'])
+        self.assertFalse(problems)
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn('stream_stalls=2, stream_stall_ms=360', out.getvalue())
+        self.assertIn('tcp_recovery_pauses=2', out.getvalue())
+        counts = lab.LabCounters()
+        summary = dict(group_id='fixture', listen_port=1234, group_port=5678,
+                       counters=counts.snapshot(), settings={'loss_percent': 0})
+        self.assertNotIn('tcp_recovery_', groups._format_summary_line(summary))
+        summary['settings']['loss_percent'] = 2
+        self.assertIn('tcp_recovery_pauses=0 tcp_recovery_ms=0 ', groups._format_summary_line(summary))
 
     def test_validate_stream_limits_before_binding(self):
         cases = [['--self-check', '--udp', '--profile', 'stream-stalls'],

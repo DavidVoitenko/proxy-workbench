@@ -1,18 +1,22 @@
-"""Local Workbench status over MCP. Job submission requires an explicit fixed run."""
+"""Local Workbench status over MCP. Job submission requires explicit approval."""
 from __future__ import annotations
 
 import argparse
-from collections import deque
+from collections import OrderedDict, deque
 from http.client import HTTPConnection, HTTPException
+import hashlib
 import hmac
 import json
 import os
+from pathlib import Path
 import re
 import socket
+import stat
 import sys
 import threading
 import time
 
+from . import mcp_budget
 from .branding import PRODUCT_VERSION
 from .secrets import proxy_authorization, SecretError
 
@@ -36,6 +40,9 @@ _SEARCH_STOPS = (
     'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
 )
 _RUN_PATH = '/v1/checks/run'
+_RUN_ITEMS = 20
+_EXPORT_BYTES = 16 * 1024
+_EXPORT_TIMEOUT = 6.0
 _RUN_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}')
 _RUN_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
 _RUN_JOB = re.compile(r'job-[0-9a-f]{16}')
@@ -48,6 +55,7 @@ LIST_PAGES = 4
 LIST_LIMIT = 50
 _INVALID = {'error': 'invalid_response'}
 _DASHBOARD_TIMEOUT = 3.0
+_HEALTH_SAMPLE = 100
 _DASHBOARD_FIELDS = ('state', 'assigned', 'working', 'working_age_seconds', 'period',
                      'limited', 'reservation_open', 'limit_bytes', 'used_bytes',
                      'used_bytes_lower_bound', 'remaining_bytes')
@@ -63,6 +71,123 @@ def _abort(sock):
 
 def _count(value):
     return type(value) is int and 0 <= value < 2**53
+
+
+def _queue_counts(progress):
+    """Check that the terminal item counts agree with the reported totals."""
+    if not isinstance(progress, dict):
+        return None
+    counts = progress.get('by_state')
+    totals = {field: progress.get(field) for field in ('total', 'finished', 'unfinished')}
+    if (not isinstance(counts, dict) or counts.keys() != set(_ITEM_STATES)
+            or not all(map(_count, counts.values())) or not all(map(_count, totals.values()))
+            or sum(counts.values()) != totals['total']
+            or sum(counts[k] for k in _FINISHED) != totals['finished']
+            or totals['finished'] + totals['unfinished'] != totals['total']):
+        return None
+    return dict(**totals, by_state=counts)
+
+
+def _batch_snapshot(value, job_ids):
+    """Project one ordered selection. Never forward a missing job's metadata."""
+    rows = value.get('items')
+    if (not isinstance(rows, list) or len(rows) != len(job_ids)
+            or not _count(value.get('requested')) or value['requested'] != len(job_ids)):
+        return dict(_INVALID)
+    items, visible = [], 0
+    totals = dict(total=0, finished=0, unfinished=0)
+    for job_id, row in zip(job_ids, rows):
+        if not isinstance(row, dict) or row.get('id') != job_id or type(row.get('status')) is not int:
+            return dict(_INVALID)
+        if row['status'] == 404 and row.get('code') == 'E_STATE_NOT_FOUND':
+            items.append(dict(id=job_id, status=404))
+            continue
+        progress = _queue_counts(row.get('progress'))
+        if (row['status'] != 200 or row.get('state') not in JOB_STATES or progress is None
+                or not _count(row['progress'].get('last_seq'))):
+            return dict(_INVALID)
+        visible += 1
+        for field in totals:
+            totals[field] += progress[field]
+        items.append(dict(id=job_id, status=200, state=row['state'], progress=progress))
+    reported = value.get('totals')
+    if (not _count(value.get('visible')) or value['visible'] != visible or not isinstance(reported, dict)
+            or any(not _count(reported.get(k)) or reported[k] != n for k, n in totals.items())):
+        return dict(_INVALID)
+    return dict(requested=len(items), visible=visible, totals=totals, items=items)
+
+
+def _timestamp(value):
+    return type(value) in (float, int) and 0 < value < 253402300800
+
+
+def _same_health_scope(row, scope):
+    return (type(row) is dict and type(row.get('profile_revision')) is int
+            and all(row.get(field) == expected for field, expected in scope.items()))
+
+
+def _health_rate(job, identifier, scope, age, now):
+    """Only a successful, independently pinned check has a useful denominator."""
+    if identifier is None:
+        return dict(success_rate=None, rate_reason='no_job_selected')
+    if (job.get('id') != identifier or not _same_health_scope(job, scope)
+            or not _same_health_scope(job.get('scope'), scope)
+            or job.get('kind') not in ('check', 'recheck', 'run') or job.get('state') not in JOB_STATES):
+        return dict(success_rate=None, rate_reason='job_scope_unverified')
+    if job['state'] != 'succeeded':
+        return dict(success_rate=None, rate_reason='job_not_succeeded')
+    start, end = job.get('started_at'), job.get('finished_at')
+    if not _timestamp(start) or not _timestamp(end) or not start <= end <= now or now - start >= age:
+        return dict(success_rate=None, rate_reason='job_stale_or_undated')
+    checked, passed = job.get('checked'), job.get('passed')
+    if not _count(checked) or not checked or not _count(passed) or passed > checked:
+        return dict(success_rate=None, rate_reason='job_totals_unavailable')
+    return dict(success_rate=passed / checked, checked=checked, passed=passed, rate_reason=None)
+
+
+def _health_results(page, scope, minimum, age, now):
+    """Use the scoped aggregate. The bounded sample supplies only a conservative review deadline."""
+    state = page.get('state')
+    if state in (None, 'error', 'stale', 'empty') or not page.get('generation'):
+        reason = 'stale_publication' if state == 'stale' else 'no_current_publication'
+        return dict(state='unavailable', reason=reason)
+    total, rows, cursor = page.get('total'), page.get('items'), page.get('next_cursor')
+    limit = min(minimum, _HEALTH_SAMPLE)
+    if (state not in ('complete', 'partial') or type(page['generation']) is not str
+            or not _count(total) or type(rows) is not list or len(rows) != min(total, limit)
+            or (total > limit) != (cursor is not None)
+            or cursor is not None and (type(cursor) is not str or not _CURSOR.fullmatch(cursor))):
+        return dict(state='unavailable', reason='invalid_response')
+    if not total:
+        # A filtered empty page cannot prove that the profile was checked.
+        return dict(state='unavailable', reason='no_matching_results')
+    deadline = page.get('expires_at')
+    if not _timestamp(deadline) or deadline <= now:
+        return dict(state='unavailable', reason='stale_publication')
+    seen = set()
+    for row in rows:
+        if not _same_health_scope(row, scope):
+            return dict(state='unavailable', reason='scope_mismatch')
+        checked, until = row.get('checked_at'), row.get('valid_until')
+        endpoint = row.get('proxy')
+        if (row.get('freshness') != 'fresh' or row.get('time_state') is not None
+                or row.get('ttl_backfilled') is not False or row.get('admission_reason') not in (None, 'OK')
+                or not _timestamp(checked) or not _timestamp(until) or not checked <= now < until
+                or now - checked >= age or type(endpoint) is not str or not 1 <= len(endpoint) <= 512
+                or endpoint in seen):
+            return dict(state='unavailable', reason='unverified_results')
+        seen.add(endpoint)
+        deadline = min(deadline, checked + age, until)
+    enough = total >= minimum
+    if not enough:
+        delay, basis = 0, 'below_minimum'
+    elif len(rows) < minimum:
+        delay, basis = None, 'sample_limit'
+    else:
+        delay, basis = int(deadline - now), 'freshness_deadline'
+    return dict(state='meets_minimum' if enough else 'below_minimum', publication=state,
+                available=total, enough=enough, shortfall=max(0, minimum - total),
+                next_check_in_seconds=delay, next_check_basis=basis)
 
 
 def _dashboard(value, now):
@@ -183,15 +308,106 @@ def _event_page(payload, job_id, after, state, limit):
     return stages, after, state
 
 
+def _result_rows(payload, job_id):
+    """Project only complete, strictly ordered events belonging to this job."""
+    from .apiv1 import encode_cursor
+    from .proxytool import normalize_custom
+    from .route_policy import unique_fields
+
+    stream = 'results:' + job_id
+    if not payload:
+        return []
+    if not payload.endswith(b'\n\n') or payload.count(b'\n\n') > _RUN_ITEMS:
+        raise ValueError
+    results, seen, previous = [], set(), 0
+    for frame in payload[:-2].decode('utf-8').split('\n\n'):
+        lines = frame.split('\n')
+        if len(lines) != 3 or lines[1] != 'event: check.result' or not lines[2].startswith('data: '):
+            raise ValueError
+        event = json.loads(lines[2][6:], object_pairs_hook=unique_fields)
+        if (not isinstance(event, dict) or event.get('stream') != stream or event.get('job_id') != job_id
+                or event.get('type') != 'check.result' or not _count(event.get('seq')) or event['seq'] <= previous
+                or lines[0] != 'id: ' + encode_cursor(stream, event['seq'])):
+            raise ValueError
+        previous = event['seq']
+        data = event.get('data')
+        if (not isinstance(data, dict) or data.get('state') not in ('done', 'unreachable')
+                or type(data.get('reused')) is not bool):
+            raise ValueError
+        address = data.get('proxy')
+        if (not isinstance(address, str) or not address or len(address) > 512 or '@' in address
+                or normalize_custom(address) != address or address in seen):
+            raise ValueError
+        seen.add(address)
+        row = dict(proxy=address, state=data['state'], reused=data['reused'])
+        for key in ('passed', 'confirmed', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+            if key not in data:
+                continue
+            n = data[key]
+            if key in ('passed', 'confirmed'):
+                if type(n) is not bool or (key == 'passed' and data['reused']):
+                    raise ValueError
+            elif type(n) not in (int, float) or not 0 <= n < 2**53:
+                raise ValueError
+            row[key] = n
+        results.append(row)
+    return results
+
+
+def _export_destination(path):
+    """Pin the operator's existing directory. Never create or follow the final entry."""
+    try:
+        raw = os.fspath(path)
+        if not isinstance(raw, str) or raw.startswith(('//', '\\\\')) or '\0' in raw:
+            raise ValueError
+        target = Path(raw)
+        if (not target.is_absolute() or '..' in target.parts or not target.name or ':' in target.name
+                or os.path.lexists(target) or os.name == 'nt' and (
+                    os.path.isreserved(target) if hasattr(os.path, 'isreserved') else target.is_reserved())):
+            raise ValueError
+        parent = target.parent.lstat()
+        if not stat.S_ISDIR(parent.st_mode) or getattr(parent, 'st_file_attributes', 0) & 0x400:
+            raise ValueError
+        return target, parent
+    except (OSError, ValueError, TypeError):
+        raise ValueError('export requires a new absolute file in an existing local directory') from None
+
+
+def _write_export(destination, content):
+    path, original = destination
+    from .corporate_bundle import publish_private_file
+    publish_private_file(path, content, expected_parent=original)
+
+
+def _save_report(destination, report, records, deadline):
+    content = (json.dumps(report, allow_nan=False, separators=(',', ':')) + '\n').encode('ascii')
+    if len(content) > _EXPORT_BYTES:
+        return {'error': 'export_limit'}
+    if time.monotonic() >= deadline:
+        return {'error': 'unavailable'}
+    try:
+        _write_export(destination, content)
+    except FileExistsError:
+        return {'error': 'export_exists'}
+    except (OSError, ValueError, NotImplementedError):
+        return {'error': 'export_unavailable'}
+    return dict(records=records, bytes=len(content))
+
+
 class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
-                 job_summary=False, job_events=False, country_status=False,
-                 allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None,
-                 per_minute=30, max_bytes=8_000_000, now=time.monotonic):
+                 job_summary=False, job_events=False, job_batch=False, country_status=False,
+                 allow_private_search=False, allow_matches=False, match_job=None, match_collection=None,
+                 match_countries=None, match_export_file=None, match_robots_data=None,
+                 collection_health=False, health_collection=None, health_profile=None, health_revision=None,
+                 health_minimum=None, health_max_age=None, health_job=None,
+                 allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None, run_robots=False,
+                 allow_cancel=False, allow_export=False, export_file=None,
+                 per_minute=None, max_bytes=None, now=None, budget_file=None, budget_tool=False):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
-                or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
+                or gateway_port == api_port):
             raise ValueError('invalid monitor limits or ports')
         self.api_port = api_port
         self.gateway_port = gateway_port
@@ -206,51 +422,154 @@ class Monitor:
         if type(country_status) is not bool:
             raise ValueError('invalid country monitor setting')
         self.country_status = country_status
+        self.export_matches = match_export_file is not None
+        self.allow_private_search = allow_private_search
+        self._searches = {}
+        if type(allow_private_search) is not bool or type(allow_matches) is not bool:
+            raise ValueError('invalid private search setting')
+        if allow_private_search:
+            if (allow_run or match_job is not None or match_collection is not None or match_robots_data is not None
+                    or not (allow_matches or self.export_matches) or budget_file is None):
+                raise ValueError('private search requires a shared budget and an output, without a fixed run or job')
+            match_collection = run_collection
+        elif (allow_matches and self.export_matches or self.export_matches != (match_robots_data is not None)):
+            raise ValueError('use --allow-matches or both --match-export-file and --match-robots-data')
+        if not (allow_matches or self.export_matches) and any(
+                x is not None for x in (match_job, match_collection, match_countries)):
+            raise ValueError('match settings require --allow-matches or --match-export-file')
+        self.allow_matches = allow_matches
+        if self.export_matches and not allow_private_search:
+            if not isinstance(match_robots_data, (str, Path)) or not Path(match_robots_data).is_absolute():
+                raise ValueError('match robots data requires an absolute local directory')
+            self._match_data = Path(match_robots_data)
+        if self.export_matches:
+            self._match_export = _export_destination(match_export_file)
+        if allow_matches or self.export_matches:
+            from .geoip import parse_countries
+            if (not allow_private_search and (type(match_job) is not str or not _RUN_JOB.fullmatch(match_job))
+                    or type(match_collection) is not str or not _RUN_NAME.fullmatch(match_collection)
+                    or match_collection == 'public-base' or type(match_countries) is not str
+                    or not re.fullmatch('[A-Za-z]{2}(,[A-Za-z]{2})*', match_countries)):
+                raise ValueError('specify a private search job, private collection and allowed countries')
+            self._match_countries = parse_countries(match_countries)
+            if 'ZZ' in self._match_countries:
+                raise ValueError('unknown country is not allowed')
+            self._match_job, self._match_collection = match_job, match_collection
+        health_options = (health_collection, health_profile, health_revision, health_minimum, health_max_age, health_job)
+        if type(collection_health) is not bool or not collection_health and any(x is not None for x in health_options):
+            raise ValueError('health settings require --collection-health')
+        self.collection_health = collection_health
+        if collection_health:
+            if (not all(type(x) is str and _RUN_NAME.fullmatch(x) for x in (health_collection, health_profile))
+                    or health_collection == 'public-base' or health_profile == 'unprofiled'
+                    or not _count(health_revision) or not health_revision
+                    or not _count(health_minimum) or not health_minimum
+                    or type(health_max_age) is not int or not 1 <= health_max_age <= 30 * 86400
+                    or health_job is not None and (type(health_job) is not str or not _JOB_ID.fullmatch(health_job))):
+                raise ValueError('specify a private collection, profile, revision, minimum and freshness in seconds')
+            self._health_scope = dict(collection_id=health_collection, profile_id=health_profile,
+                                      profile_revision=health_revision)
+            self._health_minimum, self._health_age, self._health_job = health_minimum, health_max_age, health_job
         if type(job_summary) is not bool:
             raise ValueError('invalid job summary setting')
         self.job_summary = job_summary
         if type(job_events) is not bool:
             raise ValueError('invalid job events setting')
         self.job_events = job_events
-        if type(allow_run) is not bool or (not allow_run and any(
+        if type(job_batch) is not bool:
+            raise ValueError('invalid job batch setting')
+        self.job_batch = job_batch
+        self._batch_tags = OrderedDict()
+        if type(allow_run) is not bool or (not (allow_run or allow_private_search) and any(
                 x is not None for x in (run_collection, run_profile, run_revision, run_id))):
-            raise ValueError('run settings require --allow-run')
+            raise ValueError('run settings require --allow-run or --allow-private-search')
+        if type(run_robots) is not bool or run_robots and not allow_run:
+            raise ValueError('--run-robots requires --allow-run')
         self.allow_run = allow_run
+        self.run_robots = run_robots or allow_private_search
         self._run_job = None
-        if allow_run:
+        self._run_binding = None
+        if type(allow_cancel) is not bool or allow_cancel and not allow_run:
+            raise ValueError('--allow-cancel requires --allow-run')
+        self.allow_cancel = allow_cancel
+        self._run_identity = None
+        if allow_run or allow_private_search:
             if (not all(type(x) is str and _RUN_NAME.fullmatch(x) for x in (run_collection, run_profile))
                     or run_profile == 'unprofiled' or type(run_revision) is not int or not 1 <= run_revision < 2**53
                     or type(run_id) is not str or not _RUN_ID.fullmatch(run_id)):
                 raise ValueError('specify --run-collection, --run-profile, --run-revision and --run-id')
-            self._run_key = 'mcp-run:' + run_id
+            self._run_key = ('mcp-search:' if allow_private_search else 'mcp-run:') + run_id
             self._run_scope = dict(collection_id=run_collection, profile_id=run_profile, profile_revision=run_revision)
+        if allow_run:
             self._run_body = json.dumps(dict(
-                **self._run_scope, no_sources=True, want=1, cancel_on_goal=True, reuse_fresh=True,
+                **self._run_scope, **({'require_robots': True} if run_robots else {}),
+                no_sources=True, want=1, cancel_on_goal=True, reuse_fresh=True,
                 max_seconds=30, workers=2, rate=2, max_per_host=1,
-                budget=dict(max_items=20, max_requests=40, max_bytes=1048576)),
+                budget=dict(max_items=_RUN_ITEMS, max_requests=40, max_bytes=1048576)),
                 separators=(',', ':'), sort_keys=True).encode('ascii')
-        self._cursor_key = os.urandom(32) if job_events else None
-        self._now = now
-        self._minutes = deque()
-        self._rate = per_minute
-        self._remaining = max_bytes
+        if (type(allow_export) is not bool or allow_export != (export_file is not None)
+                or allow_export and not allow_run):
+            raise ValueError('export requires --allow-run, --allow-export and --export-file')
+        self.allow_export = allow_export
+        self._export = _export_destination(export_file) if allow_export else None
+        self._cursor_key = os.urandom(32) if job_events or job_batch or allow_cancel or allow_private_search else None
+        if type(budget_tool) is not bool:
+            raise ValueError('invalid budget tool setting')
+        self.budget_tool = budget_tool
+        self._budget = mcp_budget.Budget(budget_file, per_minute, max_bytes, now)
         self._lock = threading.Lock()
 
-    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False):
-        if submit and not (self.allow_run and path == _RUN_PATH and key and strict
+    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False,
+              until=None, batch=None, cancel=False, run_read=False, search=None):
+        if search is not None and not (submit and self.allow_private_search):
+            return {'error': 'disabled'}
+        if submit and not ((self.allow_run or search is not None) and path == _RUN_PATH and key and strict
                            and not gateway and not dashboard and stream is None):
             return {'error': 'disabled'}
+        if cancel and not (self.allow_cancel and self._run_job and path == f'/v1/jobs/{self._run_job}/cancel'
+                           and key and strict and not submit and not gateway and not dashboard
+                           and stream is None and batch is None):
+            return {'error': 'disabled'}
         strict = strict or dashboard or path == '/v1/queue' or stream is not None
-        deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
-        if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if strict else -1):
+        wait_s = 0
+        if batch is not None:
+            job_ids, cursor, wait_s = batch
+        deadline = time.monotonic() + _DASHBOARD_TIMEOUT + wait_s if strict else None
+        if until is not None:
+            deadline = min(deadline, until)
+        if not self._lock.acquire(timeout=max(0, deadline - time.monotonic()) if strict else -1):
             return {'error': 'unavailable'}
         try:
-            now = self._now()
-            while self._minutes and self._minutes[0] <= now - 60:
-                self._minutes.popleft()
-            if len(self._minutes) >= self._rate or self._remaining <= 0:
+            reserved = search['budget'] if search is not None else {}
+            if not self._budget.request(check_only=batch is not None,
+                                        worker_requests=reserved.get('max_requests', 0),
+                                        worker_bytes=reserved.get('max_bytes', 0)):
                 return {'error': 'monitor_limit'}
-            self._minutes.append(now)
+            media = 'text/event-stream' if stream is not None else 'application/json'
+            headers = {'Accept': media, 'Accept-Encoding': 'identity'}
+            if key and not dashboard:
+                token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
+                if not re.fullmatch(r'[!-~]{1,4096}', token):
+                    return {'error': 'job_key_required'}
+                if (self.allow_cancel or self.allow_private_search) and (submit or cancel or run_read):
+                    # Pin the credential used on the actual submission, including a lost 202.
+                    identity = hmac.digest(self._cursor_key, token.encode(), 'sha256')
+                    if submit and self._run_identity is None:
+                        self._run_identity = identity
+                    if self._run_identity != identity:
+                        return {'error': 'access_denied'}
+                headers['Authorization'] = 'Bearer ' + token
+            if batch is not None:
+                # Bind each validator to the credential and ordered IDs. Never cache either.
+                scope = hmac.digest(self._cursor_key, (headers['Authorization'] + '\0' + path).encode(), 'sha256')
+                if cursor is not None:
+                    saved = self._batch_tags.get(cursor)
+                    if saved is None or saved[0] != scope:
+                        return {'error': 'invalid_cursor'}
+                    headers['If-None-Match'] = saved[1]
+                    path += f'&wait_s={wait_s}'
+                if not self._budget.request():
+                    return {'error': 'monitor_limit'}
             port = self.gateway_port if gateway else self.api_port
             if dashboard:
                 port = self.group_metrics_port
@@ -260,13 +579,6 @@ class Monitor:
             conn = HTTPConnection('127.0.0.1', port, timeout=timeout)
             watchdog = None
             try:
-                media = 'text/event-stream' if stream is not None else 'application/json'
-                headers = {'Accept': media, 'Accept-Encoding': 'identity'}
-                if key and not dashboard:
-                    token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
-                    if not re.fullmatch(r'[!-~]{1,4096}', token):
-                        return {'error': 'job_key_required'}
-                    headers['Authorization'] = 'Bearer ' + token
                 if strict:
                     conn.connect()
                     watchdog = threading.Timer(max(0, deadline - time.monotonic()), _abort, args=(conn.sock,))
@@ -277,8 +589,17 @@ class Monitor:
                     if secret:
                         headers['Proxy-Authorization'] = proxy_authorization('workbench', secret)
                 if submit:
-                    headers.update({'Content-Type': 'application/json', 'Idempotency-Key': self._run_key})
-                    conn.request('POST', _RUN_PATH, body=self._run_body, headers=headers)
+                    if search is None:
+                        operation, body = self._run_key, self._run_body
+                    else:
+                        operation = self._run_key + ':' + search['countries']
+                        body = json.dumps(search, sort_keys=True, separators=(',', ':')).encode('ascii')
+                    headers.update({'Content-Type': 'application/json', 'Idempotency-Key': operation})
+                    conn.request('POST', _RUN_PATH, body=body, headers=headers)
+                elif cancel:
+                    headers.update({'Content-Type': 'application/json',
+                                    'Idempotency-Key': 'mcp-cancel:' + self._run_job})
+                    conn.request('POST', path, body=b'{}', headers=headers)
                 else:
                     conn.request('GET', path, headers=headers)
                 with conn.getresponse() as response:
@@ -288,34 +609,52 @@ class Monitor:
                         return {'error': 'service_limit'}
                     if stream is not None and response.status == 409:
                         return {'error': 'invalid_cursor'}
-                    if submit and response.status == 409:
+                    if (submit or run_read) and self.run_robots and response.status == 412:
+                        return {'error': 'robots_refused'}
+                    if (submit or cancel) and response.status == 409:
                         return {'error': 'run_conflict'}
                     if submit and response.status in (400, 404, 422):
                         return {'error': 'run_refused'}
+                    if batch is not None and response.status in (200, 304):
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
+                        tag = response.getheader('ETag', '')
+                        if not re.fullmatch('"[a-f0-9]{32}"', tag):
+                            return dict(_INVALID)
+                        if response.status == 304:
+                            if (tag != headers.get('If-None-Match')
+                                    or response.getheader('Content-Length') not in (None, '0')
+                                    or response.getheader('Transfer-Encoding') is not None):
+                                return dict(_INVALID)
+                            self._batch_tags.move_to_end(cursor)
+                            return dict(changed=False, next_cursor=cursor)
                     if response.status != (202 if submit else 200):
                         return {'error': 'service_unavailable'}
                     if strict and (response.headers.get_content_type() != media
                                       or response.getheader('Transfer-Encoding') is not None
                                       or response.getheader('Content-Encoding', 'identity').lower() != 'identity'):
                         return dict(_INVALID)
-                    cap = min(self._remaining, 256 * 1024)
                     length = response.getheader('Content-Length')
                     if stream is not None:
                         # The local API ends finite SSE pages by closing the connection.
                         if (length is not None or not response.will_close
                                 or response.getheader('X-Workbench-Stream') != stream):
                             return dict(_INVALID)
-                        self._remaining -= cap
+                        cap = self._budget.reserve()
+                        if not cap:
+                            return {'error': 'response_limit'}
                         payload = response.read(cap)
-                        self._remaining += cap - len(payload)
+                        # The watchdog can end a stalled read with a short return like EOF.
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
+                        self._budget.refund(cap - len(payload))
                         if time.monotonic() >= deadline:
                             return {'error': 'unavailable'}
                         if len(payload) == cap:
                             return {'error': 'response_limit'}
                         return payload
-                    if length is None or not length.isdecimal() or not 0 < int(length) <= cap:
+                    if length is None or not length.isdecimal() or not self._budget.reserve(int(length)):
                         return {'error': 'response_limit'}
-                    self._remaining -= int(length)
                     payload = response.read(int(length))
                     if len(payload) != int(length):
                         return {'error': 'invalid_response'}
@@ -331,6 +670,15 @@ class Monitor:
                             return dict(_INVALID)
                     else:
                         value = json.loads(payload)
+                    if batch is not None:
+                        snapshot = _batch_snapshot(value, job_ids)
+                        if 'error' in snapshot:
+                            return snapshot
+                        next_cursor = os.urandom(16).hex()
+                        self._batch_tags[next_cursor] = scope, tag
+                        if len(self._batch_tags) > 64:
+                            self._batch_tags.popitem(last=False)
+                        return dict(changed=True, next_cursor=next_cursor, **snapshot)
                     return value if isinstance(value, dict) else {'error': 'invalid_response'}
             except (OSError, ValueError, RecursionError, HTTPException, SecretError):
                 return {'error': 'unavailable'}
@@ -338,6 +686,8 @@ class Monitor:
                 if watchdog is not None:
                     watchdog.cancel()
                 conn.close()
+        except mcp_budget.BudgetUnavailable:
+            return {'error': 'unavailable'}
         finally:
             self._lock.release()
 
@@ -347,9 +697,17 @@ class Monitor:
             # Even a successful HTTP response can contain untrusted content.
             code = value['error']
             allowed = ('monitor_limit', 'access_denied', 'service_limit', 'service_unavailable',
-                       'response_limit', 'invalid_response', 'unavailable', 'job_key_required')
+                       'response_limit', 'invalid_response', 'unavailable', 'job_key_required', 'robots_refused')
             return {'error': code if code in allowed else 'invalid_response'}
         return {k:value[k] for k in fields if type(value.get(k)) is int and 0 <= value[k] <= 2**63 - 1}
+
+    def budget_status(self):
+        if not self.budget_tool:
+            return {'error': 'disabled'}
+        try:
+            return self._budget.status(details=True)
+        except mcp_budget.BudgetUnavailable:
+            return {'error': 'unavailable'}
 
     def pool(self):
         value = self._read('/v1/health')
@@ -396,6 +754,162 @@ class Monitor:
                     or first.get('country') != code):
                 return dict(_INVALID)
         return dict(available=total, enough=total >= minimum, shortfall=max(0, minimum - total))
+
+    def private_matches(self, country, limit=1):
+        """Read a single current verdict page for the operator's private search."""
+        if not self.allow_matches:
+            return {'error': 'disabled'}
+        return self._select_matches(country, limit)
+
+    def export_private_matches(self, country, limit=1):
+        """Publish only a complete selection, without sharing any addresses with the client."""
+        if not self.export_matches:
+            return {'error': 'disabled'}
+        deadline = time.monotonic() + _EXPORT_TIMEOUT
+        selected = self._select_matches(country, limit)
+        if 'error' in selected:
+            return selected
+        if selected['shortfall']:
+            return dict(records=0, found=selected['found'], shortfall=selected['shortfall'])
+        return _save_report(self._match_export, selected, limit, deadline)
+
+    def _selection_error(self, country, limit):
+        if (type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country)
+                or country.upper() not in self._match_countries):
+            return {'error': 'invalid_country'}
+        if not _count(limit) or not 1 <= limit <= _RUN_ITEMS:
+            return {'error': 'invalid_limit'}
+
+    def start_private_search(self, country, limit=1):
+        if not self.allow_private_search:
+            return {'error': 'disabled'}
+        if error := self._selection_error(country, limit):
+            return error
+        code = country.upper()
+        # The engine marks reaching a ceiling (even on the last response)
+        # partial. Charge one spare slot so a fully confirmed queue can finish.
+        cap = dict(max_items=limit, max_requests=2 * limit + 1, max_bytes=1048576)
+        body = dict(**self._run_scope, private_find=True, no_sources=True, require_robots=True,
+                    countries=code, want=limit, workers=1, rate=2, max_seconds=30, budget=cap)
+        receipt = self._read(_RUN_PATH, key=True, strict=True, submit=True, search=body)
+        if 'error' in receipt:
+            if receipt['error'] in ('run_conflict', 'run_refused'):
+                return {'error': receipt['error']}
+            return self._project(receipt, ())
+        job_id = receipt.get('job_id')
+        if (type(job_id) is not str or not _RUN_JOB.fullmatch(job_id)
+                or receipt.get('kind') != 'run' or receipt.get('state') not in JOB_STATES
+                or receipt.get('no_sources') is not True or receipt.get('private_find') is not True
+                or any(receipt.get(k) != v for k, v in self._run_scope.items())
+                or receipt.get('countries') != [code] or not _count(receipt.get('want')) or receipt['want'] != limit
+                or not _count(receipt.get('items')) or receipt['items'] > limit
+                or receipt.get('budget') != dict(cap, workers=1, rate=2, max_seconds=30)):
+            return dict(_INVALID)
+        digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        with self._lock:
+            self._searches[code] = (job_id, digest, limit)
+        # Replayed receipts have the original state. Ask job_status for current progress.
+        return dict(job_id=job_id, accepted=True)
+
+    def _select_matches(self, country, limit):
+        if error := self._selection_error(country, limit):
+            return error
+        code = country.upper()
+        job_id = self._match_job
+        if self.allow_private_search:
+            with self._lock:
+                search = self._searches.get(code)
+            if not search:
+                return {'error': 'search_required'}
+            job_id, digest, requested = search
+        job = self._read(f'/v1/jobs/{job_id}?matches=true', key=True, strict=True,
+                         run_read=self.allow_private_search)
+        if 'error' in job:
+            return self._project(job, ())
+        scope, matches = job.get('scope'), job.get('matches')
+        if (job.get('id') != job_id or job.get('kind') != 'run'
+                or job.get('collection_id') != self._match_collection or type(scope) is not dict
+                or scope.get('collection_id') != self._match_collection or type(matches) is not dict
+                or job.get('no_sources') is not True or job.get('state') not in JOB_STATES):
+            return dict(_INVALID)
+        if (job['state'] != 'succeeded' or job.get('stop_reason') not in (None, *_SEARCH_STOPS)
+                or 'target_status' in job):
+            return {'error': 'job_not_succeeded'}
+        flags = scope.get('filters')
+        if (type(flags) is not dict or flags.get('no_sources') is not True
+                or type(flags.get('find_request')) is not str
+                or not re.fullmatch('[0-9a-f]{64}', flags['find_request'])):
+            return dict(_INVALID)
+        countries, want = flags.get('countries'), flags.get('want')
+        if (type(countries) is not list or code not in countries
+                or not all(type(c) is str and re.fullmatch('[A-Z]{2}', c) for c in countries)):
+            return {'error': 'invalid_country'}
+        rows, stamp = matches.get('items'), matches.get('as_of')
+        if (not _timestamp(stamp) or not 0 <= time.time() - stamp <= _DASHBOARD_TIMEOUT
+                or not _count(want) or not 1 <= want <= 5000 or type(rows) is not list
+                or not _count(matches.get('found')) or matches['found'] != len(rows) or len(rows) > want):
+            return dict(_INVALID)
+        if self.allow_private_search:
+            if (flags.get('require_robots') is not True or flags.get('reuse_fresh') is not False
+                    or countries != [code] or want != requested or flags['find_request'] != digest
+                    or not re.fullmatch('[a-f0-9]{64}', str(flags.get('robots_digest')))
+                    or any(scope.get(k) != v for k, v in self._run_scope.items())):
+                return dict(_INVALID)
+        elif self.export_matches:
+            from . import mcp_robots
+            if not mcp_robots.permits_export(self._match_data, job):
+                return {'error': 'robots_refused'}
+        from .proxytool import normalize_custom
+        items, seen = [], set()
+        for row in rows:
+            if (type(row) is not dict or row.get('country') not in countries
+                    or self.allow_private_search and row.get('reused') is not False
+                    or row.get('passed', True) is not True or row.get('confirmed', True) is not True):
+                return dict(_INVALID)
+            address, checked, until = row.get('proxy'), row.get('checked_at'), row.get('valid_until')
+            if (type(address) is not str or not 1 <= len(address) <= 512 or '@' in address
+                    or address in seen or normalize_custom(address) != address
+                    or not _timestamp(checked) or not _timestamp(until) or not checked <= stamp < until):
+                return dict(_INVALID)
+            seen.add(address)
+            if row['country'] == code:
+                items.append(dict(proxy=address, country=code, checked_at=checked, valid_until=until))
+        now = time.time()
+        if not 0 <= now - stamp <= _DASHBOARD_TIMEOUT:
+            return dict(_INVALID)
+        items = [row for row in items if row['valid_until'] > now][:limit]
+        return dict(items=items, found=len(items), shortfall=limit - len(items))
+
+    def health(self):
+        """One fixed private collection and profile. Never start, resume or schedule a check."""
+        if not self.collection_health:
+            return {'error': 'disabled'}
+        from urllib.parse import urlencode
+        scope, minimum, age = self._health_scope, self._health_minimum, self._health_age
+        result = dict(state='unavailable', minimum=minimum, max_age_seconds=age,
+                      available=None, enough=None, shortfall=None, next_check_in_seconds=None,
+                      next_check_basis='unavailable', success_rate=None, rate_reason='unavailable')
+        until = time.monotonic() + 6
+        collection = self._read('/v1/collections/' + scope['collection_id'], key=True, strict=True, until=until)
+        if 'error' in collection:
+            return dict(result, reason=self._project(collection, ())['error'])
+        if (collection.get('id') != scope['collection_id'] or collection.get('kind') != 'private'
+                or 'archived_at' not in collection or collection['archived_at'] is not None):
+            return dict(result, reason='private_collection_required')
+        job = None
+        if self._health_job is not None:
+            job = self._read('/v1/jobs/' + self._health_job + '?progress=true', key=True, strict=True, until=until)
+        query = urlencode(dict(scope, max_age_seconds=age, include_age='false', limit=min(minimum, _HEALTH_SAMPLE)))
+        page = self._read('/v1/results?' + query, key=True, strict=True, until=until)
+        now = time.time()
+        if job is not None and 'error' in job:
+            result['rate_reason'] = self._project(job, ())['error']
+        else:
+            result.update(_health_rate(job, self._health_job, scope, age, now))
+        if 'error' in page:
+            return dict(result, reason=self._project(page, ())['error'])
+        result.update(_health_results(page, scope, minimum, age, now))
+        return result
 
     def queue(self):
         if not self.queue_status:
@@ -454,9 +968,10 @@ class Monitor:
                     counters['next_attempt_at'] = stop['next_attempt_at']
         return counters
 
-    def _run_progress(self, job_id):
+    def _run_progress(self, job_id, *, until=None, bind=False):
         # A replayed 202 can be older than the job, including its access scope.
-        value = self._read(f'/v1/jobs/{job_id}?progress=true&eta=true', key=True, strict=True)
+        value = self._read(f'/v1/jobs/{job_id}?progress=true&eta=true', key=True, strict=True,
+                           until=until, run_read=True)
         if 'error' in value:
             return self._project(value, ())
         state, eta = value.get('state'), value.get('eta')
@@ -491,8 +1006,29 @@ class Monitor:
                 return dict(_INVALID)
             estimate[kind + '_s'] = seconds
             estimate[kind + '_reason'] = reason
+        if self.allow_export or self.allow_cancel:
+            binding = self._binding(value)
+            if binding is None:
+                return dict(_INVALID)
+            with self._lock:
+                if bind and self._run_binding is None:
+                    self._run_binding = binding
+                if binding != self._run_binding:
+                    return dict(_INVALID)
         result['eta'] = estimate
         return result
+
+    def _binding(self, value):
+        digest, scope = value.get('input_digest'), value.get('scope')
+        if (not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest)
+                or not isinstance(scope, dict) or type(scope.get('profile_revision')) is not int
+                or any(scope.get(k) != v for k, v in self._run_scope.items())):
+            return None
+        if self.allow_cancel:
+            filters = scope.get('filters')
+            if not isinstance(filters, dict) or filters.get('no_sources') is not True:
+                return None
+        return value.get('id'), digest
 
     def start_run(self):
         """One operator-approved operation. Never retry a submission or follow a redirect."""
@@ -507,18 +1043,81 @@ class Monitor:
             return dict(_INVALID)
         reply = self._read(_RUN_PATH, key=True, strict=True, submit=True)
         if 'error' in reply:
-            return reply if reply['error'] in ('run_conflict', 'run_refused') else self._project(reply, ())
+            if reply['error'] in ('run_conflict', 'run_refused', 'robots_refused'):
+                return {'error': reply['error']}
+            return self._project(reply, ())
         job_id = reply.get('job_id')
         if (not isinstance(job_id, str) or not _RUN_JOB.fullmatch(job_id)
                 or reply.get('kind') != 'run' or reply.get('state') not in JOB_STATES
                 or reply.get('collection_id') != self._run_scope['collection_id']
                 or reply.get('no_sources') is not True):
             return dict(_INVALID)
-        report = self._run_progress(job_id)
+        report = self._run_progress(job_id, bind=True)
         if 'error' in report:
             return dict(report, accepted=True)
         self._run_job = job_id
         return report
+
+    def cancel_run(self):
+        """Cancel only the verified run returned by start_run in this process."""
+        if not self.allow_cancel:
+            return {'error': 'disabled'}
+        job_id = self._run_job
+        if job_id is None:
+            return {'error': 'run_required'}
+        current = self._run_progress(job_id)
+        if 'error' in current:
+            return current
+        if current['state'] == 'cancelled':
+            return {'state': 'cancelled'}
+        if current['state'] not in ('created', 'queued', 'running', 'paused'):
+            return {'error': 'run_finished'}
+        reply = self._read(f'/v1/jobs/{job_id}/cancel', key=True, strict=True, cancel=True)
+        if 'error' in reply:
+            if reply['error'] == 'run_conflict':
+                return {'error': 'run_conflict'}
+            return self._project(reply, ())
+        if (reply.get('state') != 'cancelled' or reply.get('kind') != 'run'
+                or type(reply.get('profile_revision')) is not int
+                or any(reply.get(k) != v for k, v in self._run_scope.items())
+                or self._binding(reply) != self._run_binding):
+            return dict(_INVALID)
+        return {'state': 'cancelled'}
+
+    def export_run(self):
+        """Write one bounded report from this process's approved, successful run."""
+        if not self.allow_export:
+            return {'error': 'disabled'}
+        job_id = self._run_job
+        if job_id is None:
+            return {'error': 'run_required'}
+        until = time.monotonic() + _EXPORT_TIMEOUT
+        first = self._run_progress(job_id, until=until)
+        if 'error' in first:
+            return first
+        if first['state'] != 'succeeded':
+            return {'error': 'run_not_succeeded'}
+        if not _count(first.get('checked')) or not first['checked'] <= first['progress']['total'] <= _RUN_ITEMS:
+            return dict(_INVALID)
+        payload = self._read(f'/v1/jobs/{job_id}/results?wait_s=0&limit={_RUN_ITEMS + 1}',
+                             key=True, stream='results:' + job_id, until=until)
+        if isinstance(payload, dict):
+            return self._project(payload, ())
+        try:
+            rows = _result_rows(payload, job_id)
+        except (ValueError, RecursionError, OverflowError):
+            return dict(_INVALID)
+        if len(rows) != first['checked']:
+            return {'error': 'incomplete_results'}
+        # A closed SSE connection alone cannot prove the last frame arrived.
+        # Recheck the approved job, profile revision and access before writing.
+        current = self._run_progress(job_id, until=until)
+        if 'error' in current:
+            return current
+        if current != first or job_id != self._run_job:
+            return dict(_INVALID)
+        report = dict(job_id=job_id, **self._run_scope, results=rows)
+        return _save_report(self._export, report, len(rows), until)
 
     def summary(self, job_id):
         """Report one check queue from a single scoped snapshot, even without a checkpoint."""
@@ -529,21 +1128,14 @@ class Monitor:
         value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True, strict=True)
         if 'error' in value:
             return self._project(value, ())
-        state, progress = value.get('state'), value.get('progress')
-        if (value.get('id') != job_id or state not in JOB_STATES or not isinstance(progress, dict)
+        state, progress = value.get('state'), _queue_counts(value.get('progress'))
+        if (value.get('id') != job_id or state not in JOB_STATES or progress is None
                 or value.get('kind') not in _CHECK_KINDS):
             return dict(_INVALID)
-        counts = progress.get('by_state')
-        totals = {field: progress.get(field) for field in ('total', 'finished', 'unfinished')}
-        if (not isinstance(counts, dict) or counts.keys() != set(_ITEM_STATES)
-                or not all(map(_count, counts.values())) or not all(map(_count, totals.values()))
-                or sum(counts.values()) != totals['total']
-                or sum(counts[k] for k in _FINISHED) != totals['finished']
-                or totals['finished'] + totals['unfinished'] != totals['total']):
-            return dict(_INVALID)
+        counts = progress.pop('by_state')
         issues = [dict(state=k, count=counts[k]) for k in _ISSUES if counts[k]]
         issues.sort(key=lambda row: -row['count'])
-        result = dict(state=state, paused=state == 'paused', **totals, issues=issues)
+        result = dict(state=state, paused=state == 'paused', **progress, issues=issues)
         if 'pause_reason' in value:
             if state != 'paused' or value['pause_reason'] not in ('paused_by_user', 'heartbeat_timeout'):
                 return dict(_INVALID)
@@ -563,6 +1155,21 @@ class Monitor:
                 return dict(_INVALID)
             result['target_status'] = status
         return result
+
+    def batch(self, job_ids, cursor=None, wait_s=0):
+        """One conditional GET for all selected jobs. The first call never waits."""
+        if not self.job_batch:
+            return {'error': 'disabled'}
+        if (type(job_ids) is not list or not 1 <= len(job_ids) <= LIST_LIMIT
+                or any(type(job) is not str or not _JOB_ID.fullmatch(job) for job in job_ids)
+                or len(set(job_ids)) != len(job_ids)):
+            return {'error': 'invalid_jobs'}
+        if type(wait_s) not in (int, float) or not 0 <= wait_s <= 15:
+            return {'error': 'invalid_wait'}
+        if cursor is not None and (type(cursor) is not str or not re.fullmatch('[a-f0-9]{32}', cursor)):
+            return {'error': 'invalid_cursor'}
+        path = '/v1/jobs/progress?ids=' + ','.join(job_ids)
+        return self._read(path, key=True, strict=True, batch=(job_ids, cursor, wait_s if cursor else 0))
 
     def _event_cursor(self, job_id, seq, state):
         # Bind the verified check kind and current state to this process and job.
@@ -652,15 +1259,34 @@ def build_server(monitor):
     from mcp.server import MCPServer
     from mcp.types import ToolAnnotations
     # The SDK normally drops unknown argument names. Reject them before
-    # a write so a mistaken request never submits the configured run.
+    # a write so a mistaken request cannot start or cancel the configured run.
     class RunServer(MCPServer):
         async def call_tool(self, name, arguments, context=None):
-            if name == 'start_run' and arguments:
+            if name == 'job_batch' and (not isinstance(arguments, dict)
+                    or arguments.keys() - {'job_ids', 'cursor', 'wait_s'}
+                    or type(arguments.get('job_ids')) is not list
+                    or any(type(job) is not str for job in arguments['job_ids'])
+                    or type(arguments.get('wait_s', 0)) not in (int, float)
+                    or arguments.get('cursor') is not None and type(arguments['cursor']) is not str):
                 from mcp.server.mcpserver.exceptions import ToolError
-                raise ToolError('start_run accepts no arguments')
+                raise ToolError('job_batch requires a job_ids list, optional cursor and numeric wait_s')
+            if name in ('start_private_search', 'private_matches', 'export_private_matches') and (
+                    not isinstance(arguments, dict)
+                    or arguments.keys() - {'country', 'limit'} or type(arguments.get('country')) is not str
+                    or type(arguments.get('limit', 1)) is not int):
+                from mcp.server.mcpserver.exceptions import ToolError
+                raise ToolError(name + ' requires country and an optional integer limit')
+            if name in ('start_run', 'cancel_run', 'export_run', 'collection_health', 'budget_status') and arguments:
+                from mcp.server.mcpserver.exceptions import ToolError
+                raise ToolError(name + ' accepts no arguments')
             return await super().call_tool(name, arguments, context)
 
-    server_type = RunServer if getattr(monitor, 'allow_run', False) else MCPServer
+    server_type = RunServer if (getattr(monitor, 'allow_run', False)
+                                or getattr(monitor, 'budget_tool', False)
+                                or getattr(monitor, 'job_batch', False)
+                                or getattr(monitor, 'allow_matches', False)
+                                or getattr(monitor, 'export_matches', False)
+                                or getattr(monitor, 'collection_health', False)) else MCPServer
     server = server_type('Proxy Workbench status', version=PRODUCT_VERSION)
     policy = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
@@ -688,6 +1314,14 @@ def build_server(monitor):
         """
         return monitor.jobs(state, limit)
 
+    if getattr(monitor, 'budget_tool', False):
+        @server.tool(annotations=policy)
+        def budget_status() -> dict:
+            """Read remaining monitor requests and body bytes, next slot release and limits blocking reads.
+            No API call or quota charge. Outstanding reservations are already deducted.
+            """
+            return monitor.budget_status()
+
     if getattr(monitor, 'allow_run', False):
         @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
                                                 idempotentHint=True, openWorldHint=True))
@@ -697,11 +1331,33 @@ def build_server(monitor):
             """
             return monitor.start_run()
 
+    if getattr(monitor, 'allow_cancel', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True,
+                                                idempotentHint=True, openWorldHint=False))
+        def cancel_run() -> dict:
+            """Cancel only the approved run previously returned by start_run. Keeps existing observations."""
+            return monitor.cancel_run()
+
+    if getattr(monitor, 'allow_export', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                idempotentHint=False, openWorldHint=False))
+        def export_run() -> dict:
+            """Save the approved successful run to the operator's new local file. Return counts only."""
+            return monitor.export_run()
+
     if getattr(monitor, 'job_summary', False):
         @server.tool(annotations=policy)
         def job_summary(job_id: str) -> dict:
             """Read one check queue's progress, ranked item issues and reported stop reason, when known."""
             return monitor.summary(job_id)
+
+    if getattr(monitor, 'job_batch', False):
+        @server.tool(annotations=policy)
+        def job_batch(job_ids: list[str], cursor: str | None = None, wait_s: float = 0) -> dict:
+            """Read queue progress for 1–50 distinct job IDs. Pass next_cursor with the same ordered IDs
+            and wait_s up to 15 to wait for changes. Keep your prior snapshot when changed is false.
+            """
+            return monitor.batch(job_ids, cursor, wait_s)
 
     if getattr(monitor, 'job_events', False):
         @server.tool(annotations=policy)
@@ -709,11 +1365,45 @@ def build_server(monitor):
             """Read up to 50 committed check events grouped by job state. Resume with next_cursor."""
             return monitor.events(job_id, cursor, limit)
 
+    if getattr(monitor, 'allow_private_search', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                idempotentHint=True, openWorldHint=True))
+        def start_private_search(country: str, limit: int = 1) -> dict:
+            """Check and confirm 1–20 owned members in one approved country. Reserves quota per call.
+            Poll job_status with the returned ID. Use private_matches or export_private_matches on success.
+            """
+            return monitor.start_private_search(country, limit)
+
+    if getattr(monitor, 'allow_matches', False):
+        @server.tool(annotations=policy)
+        def private_matches(country: str, limit: int = 1) -> dict:
+            """Read fresh owned proxies by endpoint country (e.g. DE) from one approved search. Limit 1–20."""
+            return monitor.private_matches(country, limit)
+
+    if getattr(monitor, 'export_matches', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                idempotentHint=False, openWorldHint=False))
+        def export_private_matches(country: str, limit: int = 1) -> dict:
+            """Save exactly 1–20 fresh owned proxies from one approved search by endpoint country.
+            Enforces local robots rules before export. Returns counts only. No file on shortfall.
+            """
+            return monitor.export_private_matches(country, limit)
+
     if getattr(monitor, 'country_status', False):
         @server.tool(annotations=policy)
         def country_status(country: str, minimum: int = 1) -> dict:
             """Count fresh matches for one two-letter endpoint country and report any shortfall. No addresses."""
             return monitor.country(country, minimum)
+
+    if getattr(monitor, 'collection_health', False):
+        @server.tool(annotations=policy)
+        def collection_health() -> dict:
+            """Read the fixed private collection's published shortfall and recommended review deadline.
+
+            Optional success rate refers to the independently selected completed job only.
+            No identifiers, addresses, settings or automatic checks.
+            """
+            return monitor.health()
 
     if getattr(monitor, 'queue_status', False):
         @server.tool(annotations=policy)
@@ -730,8 +1420,8 @@ def build_server(monitor):
     return server
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+def _parser():
+    parser = argparse.ArgumentParser(prog='proxy-workbench mcp-status', description=__doc__, allow_abbrev=False)
     parser.add_argument('--api-port', type=int, default=8765)
     parser.add_argument('--gateway-port', type=int, default=8899)
     parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
@@ -739,19 +1429,65 @@ def main(argv=None):
                         help='enable job_summary for a scoped local API key with jobs.read')
     parser.add_argument('--job-events', action='store_true',
                         help='enable job_events for a scoped local API key with jobs.read')
+    parser.add_argument('--job-batch', action='store_true',
+                        help='enable job_batch for a scoped local API key with jobs.read')
     parser.add_argument('--queue-status', action='store_true',
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--country-status', action='store_true',
                         help='enable country_status for a scoped local API key with read.results')
+    parser.add_argument('--allow-private-search', action='store_true',
+                        help='check and confirm private members by country under a shared budget and site policy')
+    parser.add_argument('--allow-matches', action='store_true', help='enable read-only private_matches')
+    parser.add_argument('--match-job', help='approved private_find job ID')
+    parser.add_argument('--match-collection', help='approved private collection ID')
+    parser.add_argument('--match-countries', help='allowed endpoint countries, e.g. DE,NL')
+    parser.add_argument('--match-export-file', help='enable export_private_matches to one new absolute JSON file')
+    parser.add_argument('--match-robots-data', help='absolute local API data directory for export policy checks')
+    parser.add_argument('--collection-health', action='store_true', help='enable fixed read-only collection_health')
+    parser.add_argument('--health-collection', help='approved private collection ID')
+    parser.add_argument('--health-profile', help='approved saved profile ID')
+    parser.add_argument('--health-revision', type=int, help='approved positive profile revision')
+    parser.add_argument('--health-minimum', type=int, help='minimum fresh published results')
+    parser.add_argument('--health-max-age', type=int, help='maximum age in seconds, 1 through 2592000')
+    parser.add_argument('--health-job', help='optional approved job ID for success rate (jobs.read)')
     parser.add_argument('--allow-run', action='store_true', help='enable one fixed start_run operation')
-    parser.add_argument('--run-collection', help='existing collection ID for start_run')
-    parser.add_argument('--run-profile', help='approved existing profile ID for start_run')
+    parser.add_argument('--run-collection', help='existing collection ID for a run or private search')
+    parser.add_argument('--run-profile', help='saved profile ID for a run or private search')
     parser.add_argument('--run-revision', type=int, help='approved positive profile revision')
     parser.add_argument('--run-id', help='nonsecret operation label, reused for identical submissions')
-    parser.add_argument('--per-minute', type=int, default=30)
-    parser.add_argument('--max-bytes', type=int, default=8_000_000)
+    parser.add_argument('--run-robots', action='store_true',
+                        help='require local API approval against mcp-robots.json before queuing the fixed run')
+    parser.add_argument('--allow-cancel', action='store_true',
+                        help='enable cancel_run only for this approved run with jobs.control')
+    parser.add_argument('--allow-export', action='store_true', help='enable export_run for this approved run')
+    parser.add_argument('--export-file', help='new local JSON file for export_run, absolute path')
+    parser.add_argument('--per-minute', type=int, help='requests per rolling minute (default 30)')
+    parser.add_argument('--max-bytes', type=int, help='total response body bytes (default 8000000)')
+    parser.add_argument('--budget-tool', action='store_true',
+                        help='enable read-only budget_status for this monitor without using quota')
+    budget = parser.add_mutually_exclusive_group()
+    budget.add_argument('--init-budget', metavar='FILE', help='create a new local agent budget and exit')
+    budget.add_argument('--budget-file', help='share limits and usage through an existing absolute file')
+    budget.add_argument('--budget-status', metavar='FILE', help='show the current shared limits and remaining quota')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
+    options = vars(parser.parse_args(argv))
+    initial = options.pop('init_budget')
+    status = options.pop('budget_status')
     try:
-        monitor = Monitor(**vars(parser.parse_args(argv)))
+        if status is not None:
+            current = mcp_budget.Budget(status, options['per_minute'], options['max_bytes'])
+            print(json.dumps(current.status()))
+            return 0
+        if initial is not None:
+            mcp_budget.initialize(initial, options['per_minute'], options['max_bytes'])
+            return 0
+        monitor = Monitor(**options)
+    except mcp_budget.BudgetUnavailable:
+        parser.error('cannot read the current monitor budget')
     except ValueError as exc:
         parser.error(str(exc))
     try:

@@ -309,6 +309,11 @@ class Policy:
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), sort_keys=True, ensure_ascii=False)
 
+    @property
+    def quota_basis(self) -> str:
+        # Descriptive projection for readers. The policy stays authoritative.
+        return 'exit_ips' if self.quota_limit(QUOTA_EXIT_IP) else 'endpoints'
+
     def quota_limit(self, dimension: str) -> int:
         for name, limit in self.quota:
             if name == dimension:
@@ -650,6 +655,11 @@ class PoolStore:
         row = self.conn.execute('SELECT kind FROM collections WHERE id = ?', (collection_id,)).fetchone()
         return row[0] if row else None
 
+    def _record_basis(self, pool_id, policy):
+        # The store also supports callers using a pre-21 pools table.
+        if any(col[1] == 'quota_basis' for col in self.conn.execute('PRAGMA table_info(pools)')):
+            self.conn.execute('UPDATE pools SET quota_basis=? WHERE id=?', (policy.quota_basis, pool_id))
+
     def create(self, pool_id: str, *, collection_id: str, profile_id: str, profile_revision: int = 1,
                desired: int = 0, minimum: int = 0, reserve: int = 0,
                policy: Mapping | None = None) -> PoolSpec:
@@ -678,6 +688,7 @@ class PoolStore:
                 ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 (pool_id, collection_id, profile_id, revision, parsed.to_json(), target, low, standby,
                  STATE_EMPTY, None, None))
+            self._record_basis(pool_id, parsed)
         return self.get(pool_id)
 
     def get(self, pool_id: str) -> PoolSpec | None:
@@ -713,6 +724,7 @@ class PoolStore:
         parsed = Policy.from_dict(policy)
         with transaction(self.conn):
             self.conn.execute('UPDATE pools SET policy_json = ? WHERE id = ?', (parsed.to_json(), pool_id))
+            self._record_basis(pool_id, parsed)
         return self.get(pool_id)
 
     def members(self, pool_id: str) -> list:

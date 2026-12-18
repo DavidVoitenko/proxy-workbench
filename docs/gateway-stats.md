@@ -66,8 +66,11 @@ group rules to preview.
 
 The answer names the selected group and port. It shows the first matching
 rule's number and type, or explains why the default applies. An installed
-policy blocks unmatched destinations. A group without a policy allows
-destinations by default. An allow decision does not guarantee a free
+policy blocks unmatched destinations. A group without an operator policy allows
+destinations except [protected names](route-policy.md#sensitive-sites-on-shared-pools).
+A protected destination reports `personal_only` without recording the name.
+The operator's local listener state counts these refusals under
+`personal_only_refusals`. An allow decision does not guarantee a free
 upstream or remaining traffic budget. The preview does no DNS lookup,
 does not contact the destination and never picks a proxy.
 
@@ -185,7 +188,13 @@ The counts stay in memory and do not change saved traffic budgets or exports.
 
 `quality.last_5m` and `quality.last_60m` count the requests that finished in
 the last 5 and 60 minutes, to 10-second resolution. Memory is a fixed ring of
-360 buckets. Each window has these counts.
+360 buckets. The table describes the shared pool. The
+[private TCP listener](personal-history.md#private-gateway) uses the same
+fields but counts only confirmed proxy refusals in `connection` and only
+those during setup in `failed_attempts`. A lost route or a silent tunnel
+with outgoing data goes into `unknown`. A client leaving the queue goes
+into `stopped`. A 407 received through an established SOCKS5 tunnel or a
+SOCKS5 destination connection refusal goes into `destination`.
 
 | Field | Meaning |
 | --- | --- |

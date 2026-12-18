@@ -1,5 +1,9 @@
 # Корпоративный центр сертификации для выбранных HTTPS-запросов
 
+Если корпоративный корень уже доступен Python и у вас есть свой HTTPS-сервис,
+начните с [поиска и выбора корня через corporate-setup](corporate-setup.md).
+Ниже описан вариант с готовым файлом от администратора.
+
 Попросите администратора передать публичные сертификаты корпоративного центра сертификации (CA) в одном PEM-файле. Получите SHA-256 этого файла по независимому доверенному каналу. Любой добавленный корень сможет удостоверять имена серверов в пределах выбранного профиля. Подтверждайте только известные вам корни.
 
 ## Предпросмотр и подтверждение
@@ -137,7 +141,7 @@ SSL_CERT_FILE="$PWD/company-ca.pem" curl -q --proto '=https' --max-time 10 \
 Выполняйте команды из каталога пакета, где нет личных файлов.
 
 ```sh
-docker build --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
+docker build --no-cache --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
 docker compose --project-name ca-check -f compose.example.yaml run --rm ca-check
 ```
 

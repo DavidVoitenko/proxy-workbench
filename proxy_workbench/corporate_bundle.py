@@ -40,11 +40,23 @@ Do not place these settings in a profile, global config or system store.
 The optional container examples check that a public CA can be loaded.
 Review the base image and use an approved, already available local image.
 Dockerfile.example uses a BuildKit secret mount for a single build step.
+Keep --no-cache so that the check runs again when the PEM changes.
+--network=none applies to build steps. Use an offline builder if needed.
 compose.example.yaml mounts just the PEM read-only for a single service.
 Neither configures trust for the Docker daemon or registry operations.
 
-    docker build --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
+    docker build --no-cache --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
     docker compose --project-name ca-check -f compose.example.yaml run --rm ca-check
+
+## End this task or withdraw approval
+
+Stop the selected clients, their child processes and any services using
+the mount. Remove the per-command prefix, env-file reference or container
+mount and restart from a clean environment. A running client may cache
+the CA. Deleting the PEM alone cannot revoke it. Retire copies of the
+bundle and ask the administrator about revocation or trust-store policy.
+For a replacement CA, verify the new fingerprint independently and create
+a new bundle. No system trust changes are needed to undo these examples.
 """
 _DOCKERFILE = """FROM python:3.12-slim
 RUN --mount=type=secret,id=company_ca,required=true \\
@@ -136,6 +148,34 @@ def _write(directory_fd, name, content, created):
             raise OSError('incomplete bundle file')
         stream.flush()
         os.fsync(stream.fileno())
+
+
+def publish_private_file(target, content, *, expected_parent=None):
+    """Publish a complete owner-only sibling without overwriting an existing file."""
+    target = local_path(target)
+    parent = target.parent
+    before = parent.lstat()
+    if expected_parent is not None and not os.path.samestat(expected_parent, before):
+        raise ValueError
+    with _directory(parent) as fd:
+        if fd is not None and not os.path.samestat(before, os.fstat(fd)):
+            raise ValueError
+        name = '.pwb-write-' + os.urandom(16).hex()
+        stage = name if fd is not None else parent / name
+        created = {}
+        try:
+            _write(fd, stage, content, created)
+            info = os.stat(stage, dir_fd=fd, follow_symlinks=False)
+            if (not os.path.samestat(info, created[stage]) or info.st_nlink != 1 or info.st_size != len(content)
+                    or not os.path.samestat(before, local_path(target).parent.lstat())):
+                raise ValueError
+            _publish(fd, stage, target.name if fd is not None else target)
+        except BaseException:
+            if stage in created:
+                with suppress(OSError):
+                    if os.path.samestat(created[stage], os.stat(stage, dir_fd=fd, follow_symlinks=False)):
+                        os.unlink(stage, dir_fd=fd)
+            raise
 
 
 def publish(target, pem):

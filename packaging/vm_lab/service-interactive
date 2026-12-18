@@ -1,0 +1,67 @@
+# Sourced only by /init in the NIC-less Linux guest. Console data is
+# consumed by the C gate. The worker sees only authenticated operation IDs.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./service-gate ] || exit 64
+
+interactive_idle() {
+    [ "$(ls /sys/class/net)" = lo ] && auth_no_listeners &&
+        auth_no_direct_target && auth_direct_unreachable || fail interactive_not_idle
+}
+
+interactive_probe() {
+    if [ "$1" = a ]; then
+        sample_bytes start
+        deliver A 19881
+        sample_bytes a
+        note marker_first matched
+    else
+        sample_bytes provider
+        deliver B 19882
+        sample_bytes b
+        note marker_second matched
+    fi
+    service_status "$1"
+    sample "active_$1"
+    ! grep -Fq 'using DIRECT' private.log || fail service_direct
+}
+
+interactive_cleanup_worker() {
+    if [ -n "$pid" ] && [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ]; then
+        kill -TERM "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+    fi
+}
+
+interactive_run() {
+    interactive_idle
+    service_worker interactive <service-commands 3>service-replies &
+    worker=$!
+    ./service-gate >service-commands <service-replies 4>service-client-pid
+    gate_result=$?
+    wait "$worker" || fail service_worker
+    [ "$gate_result" = 0 ] && [ -s service-client-pid ] || fail command_rejected
+    note client_uid 1200
+    note other_uid denied
+    note direct_deliveries 0
+    if [ -s service-old-pid ]; then
+        old_pid=$(cat service-old-pid) || fail service_pid
+        auth_stopped
+    else
+        interactive_idle
+        # The reachability probe uses a short-lived timeout child. Give PID 1
+        # the same reaping window used by the post-TUN cleanup check.
+        for turn in $(seq 1 60); do
+            auth_no_leftover_procs && break
+            sleep 0.05
+        done
+        auth_no_leftover_procs || fail process_leftover
+        auth_snapshot_routes auth-routes-after &&
+            auth_files_equal auth-routes-baseline auth-routes-after || fail route_drift
+        auth_snapshot_dns auth-dns-after &&
+            auth_files_equal auth-dns-baseline auth-dns-after || fail dns_drift
+        auth_check_fds && [ "$auth_fd_count" = "$auth_baseline_fds" ] || fail fd_leak
+        note idle_cleanup verified
+        note done 1
+    fi
+    printf 'PWBCTRL/1 %s STOPPED\n' "$nonce"
+}

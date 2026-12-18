@@ -150,3 +150,20 @@ def snapshot():
         raise ExportError('file_unreadable') from None
     system, fmt = ('macos', 'macos-netstat') if sys.platform == 'darwin' else ('windows', 'windows-route-print')
     return dict(version=1, os=system, routes=dict(format=fmt, text=_decode(raw)))
+
+
+def local_evidence():
+    """Keep live Windows identity data entirely outside the saved-export parser."""
+    if sys.platform != 'win32':
+        return snapshot(), None
+    from . import vpn_windows_connections
+
+    before = vpn_windows_connections.capture()
+    document = snapshot()
+    if before is None:
+        return document, None
+    after = vpn_windows_connections.capture()
+    if before != after:
+        return document, None
+    # Only the ephemeral address/index joins reach the local analyzer.
+    return document, tuple(before.values())

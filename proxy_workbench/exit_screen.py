@@ -1,0 +1,270 @@
+"""One owner-approved IP reputation lookup. Never used on the gateway's network path."""
+from __future__ import annotations
+
+import asyncio
+from collections import deque
+from datetime import datetime, timezone
+import ipaddress
+import json
+from pathlib import Path
+import secrets
+import threading
+import time
+import weakref
+
+import httpx
+
+from . import db, exit_ip2proxy, exit_pauses, region_qa, route_policy, tls
+
+
+_ECHO = 'https://api64.ipify.org?format=json'
+_LOOKUP = 'https://proxycheck.io/v3/?tag=0'
+_PAGE = 32
+_stores = weakref.WeakValueDictionary()
+_lock = threading.Lock()
+
+
+def for_folder(data):
+    """The Desktop and its public listeners share exclusions, including newly opened ports."""
+    key = Path(data).absolute()
+    with _lock:
+        store = _stores.get(key)
+        if store is None:
+            store = _stores[key] = Screen(key)
+        return store
+
+
+def _ip(value):
+    if not isinstance(value, str) or not 1 <= len(value) <= 45 or '%' in value:
+        return None
+    try:
+        addr = ipaddress.ip_address(value)
+    except ValueError:
+        return None
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
+        addr = addr.ipv4_mapped
+    if not addr.is_global or addr.is_reserved or addr.is_multicast or addr.is_unspecified:
+        return None
+    return str(addr)
+
+
+class _Limit(Exception):
+    pass
+
+
+async def _body(client, url, *, ip=None):
+    options = {} if ip is None else {'data': {'ips': ip}}
+    limit = region_qa.MAX_BODY if ip is None else 65536
+    async with client.stream('GET' if ip is None else 'POST', url, **options) as response:
+        if response.status_code == 429:
+            raise _Limit
+        size = response.headers.get('content-length')
+        if (response.status_code != 200 or 'content-range' in response.headers or
+                response.headers.get('content-encoding', 'identity').lower() != 'identity' or
+                size is not None and (not size.isdecimal() or len(size) > 6 or int(size) > limit)):
+            raise ValueError
+        data = bytearray()
+        async for part in response.aiter_bytes():
+            if len(data) + len(part) > limit:
+                raise ValueError
+            data.extend(part)
+        if size is not None and len(data) != int(size):
+            raise ValueError
+        return bytes(data)
+
+
+def _listed(history):
+    """Check explicit expiry in both the v3 console and OpenAPI history formats."""
+    if history is None:
+        return True
+    if type(history) is not dict:
+        return False
+    # The console uses delisted/delist_datetime, OpenAPI uses anonymous.delisted/date.
+    for entry, field in ((history, 'delist_datetime'), (history.get('anonymous'), 'date')):
+        if entry is None:
+            continue
+        if type(entry) is not dict or entry.get('delisted', False) is not False:
+            return False
+        deadline = entry.get(field)
+        if deadline is not None:
+            if not isinstance(deadline, str):
+                return False
+            try:
+                stamp = datetime.fromisoformat(deadline)
+            except ValueError:
+                return False
+            if stamp.tzinfo is None or stamp <= datetime.now(timezone.utc):
+                return False
+    return True
+
+
+def _classify(raw, ip):
+    doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+    if type(doc) is not dict or doc.get('status') not in ('ok', 'warning'):
+        raise ValueError
+    if doc['status'] == 'warning' and not (isinstance(doc.get('message'), str) and doc['message'].strip()):
+        raise ValueError
+    # Match the exact requested address, including alternative IPv6 spellings.
+    rows = [(key, item) for key, item in doc.items() if _ip(key)]
+    if len(rows) != 1 or _ip(rows[0][0]) != ip or type(rows[0][1]) is not dict:
+        raise ValueError
+    row = rows[0][1]
+    result = row.get('detections')
+    if type(result) is not dict:
+        raise ValueError
+    proxy, compromised = result.get('proxy'), result.get('compromised')
+    if any(v is not None and type(v) is not bool for v in (proxy, compromised)):
+        raise ValueError
+    # A list override is policy, not observation. A recent last_updated timestamp
+    # can accompany a detection that has already reached its delist date.
+    if result.get('detections_modified_by'):
+        return 'unknown'
+    if (proxy or compromised) and not _listed(row.get('detection_history')):
+        return 'unknown'
+    if proxy and compromised:
+        return 'flagged'
+    if proxy:
+        return 'proxy'
+    if compromised:
+        return 'compromised'
+    return 'clear' if proxy is False and compromised is False else 'unknown'
+
+
+async def _lookup(ip):
+    # The URL is constant and contains no IP, key, username or query result.
+    # No proxy from the environment, no cookies between providers and no redirect.
+    headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity', 'Cache-Control': 'no-store'}
+    async with asyncio.timeout(18), httpx.AsyncClient(
+            verify=tls.default_context(), trust_env=False, timeout=7, follow_redirects=False,
+            headers=headers) as client:
+        if ip is None:
+            ip = _ip(region_qa.parse_echo(await _body(client, _ECHO)))
+            if not ip:
+                raise ValueError
+            client.cookies.clear()
+        raw = await _body(client, _LOOKUP, ip=ip)
+        return _classify(raw, ip), ip
+
+
+class Screen:
+    """Only explicit lookups touch the network. The public pools see an immutable snapshot."""
+
+    def __init__(self, data):
+        self._review = threading.Lock()
+        self._lock = threading.Lock()
+        self._attempts = deque()
+        self._cache = exit_pauses.Cache(data)
+        self._pending = {}
+
+    @property
+    def blocked(self):
+        """Lock-free immutable snapshot for selection and admission."""
+        return self._cache.blocked
+
+    def snapshot(self):
+        """Off-loop refresh for public listeners and the Desktop."""
+        with self._lock:
+            self._cache.refresh(time.monotonic)
+            return self.blocked
+
+    @staticmethod
+    def exclusions(rows, blocked):
+        if not blocked:
+            return frozenset()
+        # Public IPv4 measurements are already canonical. Only IPv6 can
+        # require a second spelling check (including mapped IPv4 addresses).
+        return frozenset(row['proxy'] for row in rows if isinstance(ip := row.get('exit_ip'), str)
+                         and (ip in blocked or ':' in ip and _ip(ip) in blocked))
+
+    def _pause(self, ip):
+        with self._lock:
+            self._cache.pause(ip, time.monotonic)
+
+    @staticmethod
+    def _current(app):
+        view = app.export_reader._view()
+        if (view.status.get('reader_state') != 'ok' or view.status.get('kind') != 'published'
+                or view.status.get('state') not in ('complete', 'partial')):
+            return None
+        return view
+
+    def _page(self, app, page):
+        if type(page) is not int or page < 0:
+            raise ValueError
+        view = self._current(app)
+        rows = view.fresh if view is not None else ()
+        blocked = self.snapshot()
+        self._pending.clear()
+        items = []
+        entries = []
+        # The token sticks to the verified row, never to its position alone.
+        start = page
+        cursor = None
+        if start > len(rows):
+            raise ValueError
+        for index in range(start, len(rows)):
+            row = rows[index]
+            ip = _ip(row.get('exit_ip'))
+            if not ip or row.get('collection_id') != db.PUBLIC_COLLECTION_ID:
+                continue
+            proxy = row.get('proxy')
+            if not isinstance(proxy, str) or '@' in proxy or len(proxy) > 400:
+                continue
+            if len(items) == _PAGE:
+                cursor = index
+                break
+            token = secrets.token_hex(16)
+            self._pending[token] = (time.monotonic() + 60, weakref.ref(view), index, ip)
+            items.append(dict(position=index + 1, proxy=row['proxy'], token=token,
+                              family=6 if ':' in ip else 4, paused=ip in blocked))
+            entries.append((ip, items[-1]))
+        exit_ip2proxy.annotate(app.data, entries)
+        return dict(ok=True, page=page, next=cursor, items=items)
+
+    def _check(self, app, payload):
+        if payload['action'] == 'risk-page' and payload.keys() == {'action', 'page'}:
+            return self._page(app, payload['page'])
+        fields = {'action', 'consent'}
+        own = payload['action'] == 'risk-self'
+        if (payload.get('consent') is not True or
+                payload.keys() != (fields if own else fields | {'token'})):
+            raise ValueError
+        ip = None
+        if not own:
+            if payload['action'] != 'risk-exit' or type(payload['token']) is not str:
+                raise ValueError
+            pending = self._pending.pop(payload['token'], None)
+            if not pending or pending[0] <= time.monotonic():
+                raise ValueError
+            _, ref, index, ip = pending
+            view = self._current(app)
+            if view is None or ref() is not view or _ip(view.fresh[index].get('exit_ip')) != ip:
+                raise ValueError
+        now = time.monotonic()
+        while self._attempts and now - self._attempts[0] >= 86400:
+            self._attempts.popleft()
+        if len(self._attempts) >= 100:
+            raise _Limit
+        self._attempts.append(now)
+        verdict, ip = asyncio.run(_lookup(ip))
+        if not own:
+            if self._current(app) is not view:
+                raise ValueError
+            if verdict == 'flagged':
+                self._pause(ip)
+        result = dict(ok=True, finding=verdict, family=6 if ':' in ip else 4,
+                      paused=not own and ip in self.snapshot())
+        exit_ip2proxy.annotate(app.data, [(ip, result)])
+        return result
+
+    def check(self, app, payload):
+        if not self._review.acquire(blocking=False):
+            return dict(ok=False, code='busy')
+        try:
+            return self._check(app, payload)
+        except _Limit:
+            return dict(ok=False, code='quota')
+        except (ValueError, KeyError, TypeError, OSError, httpx.HTTPError, RecursionError, region_qa.EchoFailure):
+            return dict(ok=False, code='unavailable')
+        finally:
+            self._review.release()

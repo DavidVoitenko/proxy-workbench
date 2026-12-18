@@ -156,7 +156,16 @@ class LiveConnections(unittest.TestCase):
 
     def test_forward_sanitizes_destination_and_never_adds_live_data_to_status_or_metrics(self):
         listener = self.start()
-        for authority, expected in [('MiXeD.invalid:8080', 'mixed.invalid'), ('secret@fake.invalid:8080', None)]:
+        # Credentials in the target are refused before contacting an upstream.
+        # The refusal must not echo them or create a live connection.
+        _, rejected = self.request(listener,
+            b'GET http://secret@fake.invalid:8080/private HTTP/1.1\r\nHost: hidden.invalid\r\n\r\n')
+        refusal = rejected.read()
+        self.assertIn(b' 400 ', refusal)
+        self.assertNotIn(b'secret', refusal)
+        self.assertNotIn(b'fake.invalid', refusal)
+        self.assertFalse(listener.live_connections())
+        for authority, expected in [('MiXeD.invalid:8080', 'mixed.invalid'), ('ExAmPle.invalid.:8080', 'example.invalid')]:
             payload = (f'GET http://{authority}/secret?private=1 HTTP/1.1\r\n'
                        'Host: hidden.invalid\r\nX-Marker: secret-header\r\n\r\n').encode()
             _, reader = self.request(listener, payload)

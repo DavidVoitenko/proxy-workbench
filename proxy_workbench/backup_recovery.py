@@ -1,0 +1,244 @@
+"""Check and pin standalone Workbench backups without opening the live database."""
+from __future__ import annotations
+
+from contextlib import closing
+from dataclasses import replace
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import stat
+import tempfile
+
+from . import corporate_bundle, db
+from .backup_guard import contains_credential, unique_members
+
+
+def _complete_schema(reader, version):
+    """Derive required tables, keys and columns for the saved version locally."""
+    tables = set(db.tables(reader))
+    with closing(sqlite3.connect(':memory:', isolation_level=None)) as reference:
+        reference.row_factory = sqlite3.Row
+        context = db._MigrationContext(now=0)
+        for migration in db.MIGRATIONS[:version + 1]:
+            migration.apply(reference, context)
+        for table in db.tables(reference):
+            if version == 0 and table == 'schema_migrations':
+                continue  # pre-versioning Workbench
+            required = set(db.columns(reference, table))
+            if version == 0 and table == 'candidate_meta':
+                required.discard('source')
+            if (table not in tables or not required <= set(db.columns(reader, table))
+                    or db.primary_key(reference, table) != db.primary_key(reader, table)):
+                return False
+    return True
+
+
+def _check(manifest):
+    if not db.verify_backup(manifest, deep=False):
+        return 'checksum_mismatch'
+    # A read-only WAL connection can still create sidecars. Inspect only
+    # the standalone main file after checking for pending work.
+    uri = Path(manifest.path).as_uri() + '?mode=ro&immutable=1'
+    with closing(sqlite3.connect(uri, uri=True)) as reader:
+        reader.execute('PRAGMA trusted_schema=OFF')
+        if (reader.execute('PRAGMA integrity_check(1)').fetchone() != ('ok',)
+                or db.read_header(reader) != (manifest.schema_version, manifest.application_id)):
+            return 'invalid_database'
+        if (manifest.application_id not in (0, db.APPLICATION_ID)
+                or not 0 <= manifest.schema_version <= db.SCHEMA_VERSION
+                or not _complete_schema(reader, manifest.schema_version)):
+            return 'incompatible_database'
+        if reader.execute('PRAGMA foreign_key_check').fetchone() is not None:
+            return 'invalid_database'
+        if db.database_contains_credentials(reader):
+            return 'credentials_detected'
+    return None
+
+
+class _Rejected(ValueError):
+    """A local pair cannot be used. Only the reason code goes into the report."""
+
+
+def _pair(artifact):
+    """Validate before BackupManifest.from_dict can round or coerce JSON values."""
+    companion = db.manifest_path(artifact)
+    for path in (artifact, companion):
+        info = path.lstat()
+        if (stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1)):
+            raise _Rejected('linked_file')
+        if not stat.S_ISREG(info.st_mode):
+            raise _Rejected('missing_file')
+    for suffix in ('-journal', '-wal'):
+        try:
+            info = Path(str(artifact) + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(info.st_mode) or info.st_size:
+            raise _Rejected('pending_changes')
+    with companion.open('rb') as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise _Rejected('invalid_manifest')
+    data = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_members)
+    if (not isinstance(data, dict)
+            or any(type(data[key]) is not int for key in
+                   ('bytes', 'schema_version', 'application_id', 'manifest_schema'))
+            or data['manifest_schema'] != db.MANIFEST_SCHEMA
+            or type(data['created_at']) not in (int, float)
+            or not math.isfinite(data['created_at']) or data['created_at'] < 0
+            or any(not isinstance(data[key], str) for key in
+                   ('path', 'source_path', 'reason', 'tool', 'sha256'))
+            or len(data['sha256']) != 64 or any(c not in '0123456789abcdef' for c in data['sha256'])):
+        raise _Rejected('invalid_manifest')
+    if data['bytes'] <= 0 or data['bytes'] != artifact.stat().st_size:
+        raise _Rejected('size_mismatch')
+    manifest = db.BackupManifest.from_dict(dict(data, path=str(artifact)))
+    return manifest, hashlib.sha256(raw).hexdigest()
+
+
+def inspect_pairs(directory, *, before=None, first_only=False):
+    """Check local pairs newest first, breaking timestamp ties by filename."""
+    try:
+        directory = corporate_bundle.local_path(directory)
+        info = directory.lstat()
+    except FileNotFoundError:
+        return [], []
+    if not corporate_bundle._real_directory(info):
+        raise ValueError('invalid backup directory')
+    # An unreadable manifest has no trustworthy timestamp. Account for such
+    # entries separately, including orphaned standard .bak files.
+    names = set()
+    for item in directory.iterdir():
+        if item.name.endswith(db.MANIFEST_SUFFIX):
+            names.add(item.name[:-len(db.MANIFEST_SUFFIX)])
+        elif item.name.endswith('.bak'):
+            names.add(item.name)
+    candidates, skipped, verified = [], [], []
+    for name in sorted(names):
+        if (name in ('', '.', '..') or not name.isprintable() or contains_credential(name)):
+            skipped.append(dict(name=None, reason='unsafe_name'))
+            continue
+        artifact = directory / name
+        try:
+            manifest, _ = _pair(artifact)
+        except _Rejected as exc:
+            reason = str(exc)
+        except FileNotFoundError:
+            reason = 'missing_file'
+        except OSError:
+            reason = 'unreadable_file'
+        except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
+            reason = 'invalid_manifest'
+        else:
+            candidates.append(manifest)
+            continue
+        skipped.append(dict(name=name, reason=reason))
+    for candidate in sorted(candidates, key=lambda m: -m.created_at):
+        if before is not None and candidate.created_at >= before:
+            skipped.append(dict(name=Path(candidate.path).name, reason='at_or_after_cutoff'))
+            continue
+        try:
+            reason = _check(candidate)
+        except OSError:
+            reason = 'unreadable_file'
+        except (sqlite3.Error, ValueError, RecursionError, OverflowError):
+            reason = 'invalid_database'
+        if reason is None:
+            verified.append(candidate)
+            if first_only:
+                break
+        else:
+            skipped.append(dict(name=Path(candidate.path).name, reason=reason))
+    return verified, skipped
+
+
+def select(directory, *, before=None):
+    """Stop deep verification at the first usable backup during recovery."""
+    verified, skipped = inspect_pairs(directory, before=before, first_only=True)
+    return (verified[0] if verified else None), skipped
+
+
+def destination_parent(target):
+    """Locate the volume even when the requested path has missing ancestors."""
+    for parent in target.parents:
+        try:
+            info = parent.lstat()
+        except FileNotFoundError:
+            continue
+        if not corporate_bundle._real_directory(info):
+            raise ValueError('invalid destination parent')
+        return parent
+    raise ValueError('no destination volume')
+
+
+def recovery_space(manifest, parent):
+    # The private, checksum-pinned input is itself the physical snapshot.
+    # Older SQLite also needs the backup API scratch file and a journal.
+    uri = Path(manifest.path).as_uri() + '?mode=ro&immutable=1'
+    with closing(sqlite3.connect(uri, uri=True)) as reader:
+        page = reader.execute('PRAGMA page_size').fetchone()[0]
+        pages = reader.execute('PRAGMA page_count').fetchone()[0]
+        free = reader.execute('PRAGMA freelist_count').fetchone()[0]
+    rebuild = pages - free if sqlite3.sqlite_version_info >= (3, 27) else 3 * pages
+    return manifest.bytes + (rebuild + 2) * page, shutil.disk_usage(parent).free
+
+
+def plan_digest(manifest, target, parent, *, before=None):
+    """Bind approval to the local artifact, its metadata and the output path."""
+    current, metadata = _pair(Path(manifest.path))
+    if current != manifest:
+        raise ValueError('backup changed')
+    info = parent.lstat()
+    payload = ['last-good-v2', manifest.path, manifest.sha256, metadata,
+               str(target), str(parent), info.st_dev, info.st_ino]
+    if before is not None:
+        payload.append({'before': before})
+    return hashlib.sha256(json.dumps(payload).encode()).hexdigest()
+
+
+def restore(manifest, target, confirmation, anchor, *, before=None):
+    """Rebuild from private, checksum-pinned bytes before publishing the result."""
+    if plan_digest(manifest, target, anchor, before=before) != confirmation:
+        raise ValueError('backup changed')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    parent = target.parent.lstat()
+    with (corporate_bundle._directory(target.parent) as fd,
+          tempfile.TemporaryDirectory(prefix='.pwb-recovery-', dir=target.parent) as temp):
+        source = Path(temp) / 'source.sqlite'
+        # SQLite reopens by path. Do not let a changed source or a newly
+        # introduced WAL supply different rows after confirmation.
+        shutil.copyfile(manifest.path, source)
+        if not db.verify_backup(replace(manifest, path=str(source)), deep=False):
+            raise ValueError('backup changed')
+        ready = Path(temp) / 'ready'
+        # Reuse the normal VACUUM INTO path directly on the private copy.
+        # db.restore would make a redundant second physical snapshot here.
+        rebuilt = db.create_backup(source, ready, name=db.DB_FILENAME, reason='restore', verify=True)
+        with (closing(db.connect(source, read_only=True)) as reader,
+              closing(db.connect(rebuilt.path, read_only=True)) as copy):
+            if not db._matching_snapshot(reader, copy):
+                raise ValueError('restore verification failed')
+        destination = target / db.DB_FILENAME
+        result = replace(rebuilt, path=str(destination), source_path=manifest.path)
+        db.write_json(db.manifest_path(rebuilt.path), result.to_dict())
+        # Scan again immediately before publication. A newer valid copy may
+        # have appeared, or the original may have changed during the rebuild.
+        latest, _ = select(Path(manifest.path).parent, before=before)
+        if latest != manifest or plan_digest(manifest, target, anchor, before=before) != confirmation:
+            raise ValueError('backup changed')
+        # Verify the actual pair left on disk after rewriting the paths.
+        if (db.as_manifest(rebuilt.path) != result
+                or not db.verify_backup(rebuilt, deep=False)):
+            raise ValueError('incomplete restore')
+        ready.chmod(0o700)
+        if (target.resolve() != target or not os.path.samestat(parent, target.parent.lstat())
+                or fd is not None and not os.path.samestat(parent, os.fstat(fd))):
+            raise ValueError('destination changed')
+        corporate_bundle._publish(fd, ready if fd is None else ready.relative_to(target.parent),
+                                  target if fd is None else target.name)
+        return result

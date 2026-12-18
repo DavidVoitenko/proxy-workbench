@@ -127,7 +127,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(checks['leaks']['state'], 'unknown')
         self.assertEqual(checks['conflicts']['state'], 'unknown')
         self.assertFalse(report['leak_evidence_complete'])
-        with patch.object(ready, 'os', SimpleNamespace(name='nt')):
+        with patch.object(ready, 'os', SimpleNamespace(name='unsupported')):
             report = ready.assess(self.data, exits=[self.owned])
             self.assertFalse(report['can_check_config'])
             self.assertEqual(self.verify(report)['checker']['code'], 'check_unavailable')

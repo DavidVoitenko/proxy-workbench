@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import ipaddress
 import json
 
 from . import exportsvc, personal, route_policy, vpn_core, vpn_sensitive
@@ -320,6 +321,68 @@ def _transfer(kind, pool, include_credentials, confirm, version, destination_pol
 def udp_policy():
     """Only these profiles install a reject rule, verified in _records."""
     return {kind: 'blocked' if kind in ('clash', 'sing-box') else 'unspecified' for kind in RENDERERS}
+
+
+def render_udp_selection(exits, kind, *, destination_policy=None, include_credentials=False, confirm=False,
+                         service=None, local_port=None, confirm_local=False):
+    """Separate, one-shot export. Do not register this as a subscription renderer."""
+    _check_consent(include_credentials, confirm)
+    if confirm_local is not (local_port is not None):
+        raise VpnError('confirmation_required')
+    if local_port is not None and (service is None or type(local_port) is not int
+                                   or not 49152 <= local_port <= 65535):
+        raise VpnError('invalid_target')
+    pool = _approved(exits)
+    if any(item.udp is not True or item.entry.endpoint.scheme not in ('socks5', 'socks5h') for item in pool):
+        raise VpnError('udp_unavailable')
+    if kind in ('links', 'base64') and destination_policy is None and service is None:
+        return RENDERERS[kind](pool, include_credentials=include_credentials, confirm=confirm)
+    if kind != 'clash' or (destination_policy is None) == (service is None):
+        raise VpnError('invalid_policy')
+    if service is not None:
+        if (len(pool) != 1 or type(service) is not tuple or len(service) != 2 or type(service[0]) is not str
+                or type(service[1]) is not int or not 1024 <= service[1] <= 65535):
+            raise VpnError('invalid_target')
+        try:
+            if str(ipaddress.IPv4Address(service[0])) != service[0]:
+                raise ValueError
+        except ValueError:
+            raise VpnError('invalid_target') from None
+        destinations = ()
+    else:
+        destinations = tuple(_destination_rules(destination_policy))
+        if not any(action == 'allow' for _, action in destinations):
+            raise VpnError('invalid_policy')
+    # Scope the one opt-in UDP profile to exact destinations. No selector
+    # default for other traffic, TCP fallback or direct routes.
+    members = vpn_core._proxies(pool, include_credentials=include_credentials)
+    for member in members:
+        member['udp'] = True
+    rules = ['NETWORK,TCP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve']
+    if service:
+        # The input comes only from Measurements.service after a live probe.
+        host, port = service
+        rules.append(f'AND,((NETWORK,UDP),(IP-CIDR,{host}/32,no-resolve),(DST-PORT,{port})),{_GROUP}')
+    for name, action in destinations:
+        if action == 'allow':
+            rules.append(f'AND,((NETWORK,UDP),(DOMAIN,{name})),{_GROUP}')
+        else:
+            rules.append(f'DOMAIN,{name},REJECT')
+    rules.append('MATCH,REJECT')
+    group = dict(name=_GROUP, type='select', proxies=[row['name'] for row in members])
+    document = {'mode': 'rule', 'allow-lan': False, 'ipv6': False, 'proxies': members,
+                'proxy-groups': [group], 'rules': rules}
+    if local_port is not None:
+        from .browser_origin import public_ipv4
+        try:
+            address = public_ipv4(service[0])
+        except ValueError:
+            raise VpnError('invalid_target') from None
+        # No client-supplied forwarding target. The same service bound to
+        # the owner's live UDP measurement and destination rule is used.
+        document['listeners'] = [dict(name='wb-service', type='tunnel', listen='127.0.0.1',
+                                      port=local_port, network=['udp'], target=f'{address}:{service[1]}')]
+    return vpn_core._encode(document)
 
 
 def _transport(pool, formats):

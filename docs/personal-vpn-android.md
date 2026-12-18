@@ -1,0 +1,361 @@
+# Use a private Android VPN pool
+
+[Workbench VPN](../native/android-vpn/README.md) is a standalone GPL-3.0
+Android client for your own Trojan/TLS servers. The source builds an
+**unsigned** arm64 APK for Android 10 and newer. An optional
+[disposable test build](../native/android-vpn/README.md#build-a-disposable-test-apk)
+has a separate package identifier and a one-time signing key. No publisher-signed release is provided.
+The [Android instrumentation check](../native/android-vpn/README.md#reproducible-android-acceptance-b28)
+can prepare a matched test pair without contacting a device. It requires
+the build cache. The host checks verified the signatures and app payload.
+The Android VPN consent, device routing and recovery tests on a phone remain
+outstanding. See the [build and device checklist](../native/android-vpn/README.md).
+
+## Export from Workbench
+
+Use only [private servers and HTTPS test targets you operate](personal-nodes.md).
+Install the [pinned desktop Mihomo](vpn-distribution.md) before checking.
+The phone has its own embedded core. The imported pool is stored on the device. It needs no
+connection to Desktop.
+
+**The file contains plaintext passwords.** It does not carry desktop
+destination restrictions. When you allow the VPN, other apps can send
+traffic to any destination through the selected server. Use dedicated
+credentials and a secure local transfer.
+
+In the private node panel, run a check. Choose **Android pool**, review the
+passed Trojan rows, and enter their numbers in import order, e.g. `2,1`.
+Choose **Review Android pool**. Confirm ownership, credential export and
+the broader device scope, then choose **Recheck and download pool.txt**.
+
+For the command line, specify a new private output directory and preview first.
+
+```sh
+proxy-workbench node-port --data "$DATA" --conf "$CONF" --target "$TARGET" \
+  --android-pool 2,1 --output "$OUTPUT"
+```
+
+Check the proposed rows and target. Set `APPROVAL` to the preview's
+`confirm` value and repeat within five minutes with the same arguments.
+
+```sh
+proxy-workbench node-port --data "$DATA" --conf "$CONF" --target "$TARGET" \
+  --android-pool 2,1 --output "$OUTPUT" --confirm "$APPROVAL" \
+  --confirm-owner --confirm-credentials --confirm-device-pool
+```
+
+The result is `$OUTPUT/pool.txt` only if all selected rows pass again.
+Each line contains one `trojan://PASSWORD@IPV4:PORT?sni=DNS_NAME` entry.
+Use distinct public IPv4 and port pairs, a lowercase certificate name and
+12–128 ASCII letters, digits, hyphens or underscores for the password.
+Up to eight entries and 4,096 bytes are accepted. An incompatible row
+rejects the entire export. You can also prepare this local file yourself.
+
+## On the phone
+
+1. Open **Открыть файл** and choose the private file. Review the servers,
+   enter the public IPv4 of a DNS resolver you approve, and tap **Подтверждаю**.
+   The resolver must accept TCP and UDP port 53 from your servers. The
+   encrypted pool replaces any previous entries. Remove plaintext copies.
+2. You can [edit the saved pool](#edit-the-saved-pool) before connecting.
+   Choose a server manually or [check the pool first](#check-the-pool-before-connecting).
+   To allow trying the rest of the approved list after
+   a failed DNS check, select **Если проверка DNS не пройдёт…** before
+   connecting. For a [pause on every Wi-Fi network](#pause-on-wi-fi),
+   also select **Только на мобильной сети…**. Tap **Подключить**.
+   Approve Android's VPN prompt.
+   The phone checks a DNS answer through that server at startup and every
+   15 minutes. No public checking service or proxy listener is required.
+3. To [switch servers without disconnecting](#switch-servers-without-disconnecting),
+   choose another row and tap **Переключить сервер**, then **Перейти на №…**.
+   A manual check makes one attempt. During normal operation, automatic
+   recovery retries only the current server unless you approved the rest of the pool. With approval
+   a failed DNS check advances through the list. If all fail, the service
+   normally waits 15 minutes before trying again. A successful TCP DNS
+   check does not verify UDP, IPv6 or every application.
+4. If the default network disappears or Android blocks or suspends it,
+   the VPN keeps its routes and pauses traffic. When that network returns
+   or another eligible one takes over, the app waits at least two seconds and
+   checks DNS again before resuming traffic. This can end the 15-minute
+   wait early. Repeated network changes trigger at most one new pass per
+   minute. Your original backup choice still applies.
+5. Tap **Отключить** in the app or notification to cancel retries and
+   return to ordinary networking. Restoring the network will leave the
+   VPN off. To forget the encrypted pool and its key tap **Удалить пул**.
+
+The app routes both IP families through Android's
+[VpnService](https://developer.android.com/develop/connectivity/vpn) and
+excludes its own UID for the encrypted transport. Ordinary DNS can be
+visible between your server and resolver. There is no always-on mode.
+Revocation or termination of the app can restore ordinary networking.
+
+### Switch servers without disconnecting
+
+With the VPN running and an eligible network available, select another
+number and tap **Переключить сервер**. Check the old and new numbers,
+server names, addresses, DNS and session settings. **Отмена** or leaving
+the app before confirmation discards the review. If the session or
+network changes, review the selection again.
+
+Tap **Перейти на №…**. The VPN keeps its existing Android interface and
+both routes. It closes the old connections and blocks covered traffic
+until the chosen server passes the TCP DNS check. Existing transfers
+can break. Wait for **DNS через туннель работает** next to the new
+number. The pool order, mobile-only restriction and backup permission
+stay the same. Normal recovery resumes after success.
+
+**Отменить переход** cancels a check in progress. After cancellation,
+an error or a network interruption during that check, traffic stays
+blocked. There is no automatic retry, backup attempt or return to the
+previous server, even if the network comes back. On an eligible network
+choose another row, or tap **Переподключить и проверить** and confirm
+**Повторить №…** for one attempt on the displayed row. **Отключить**
+ends the VPN and restores ordinary networking.
+
+### Edit the saved pool
+
+Disconnect the VPN and close any check or USB session. Select a server
+in the list. For pools with at least two entries, choose one action.
+
+* **Сделать первым** moves the selected server to the top. The other
+  entries keep their order. The first row is selected by default.
+* **Исключить сервер** removes that entry and its password from the saved
+  pool on this phone, including future checks and backup attempts. This
+  leaves the source file and server account unchanged. Restoring an entry
+  requires a new import. To remove the last entry use **Удалить пул**.
+
+Review the affected server, new order and unchanged DNS address. Tap
+**Сохранить** to replace the encrypted pool. **Отмена** or leaving the
+app discards the preview. Each save selects the first row and clears
+both the backup and mobile-only choices. Recheck those options as needed
+and tap **Подключить** separately. Editing sends no requests and starts
+no VPN. Android may remember an earlier system VPN permission.
+
+### Check the pool before connecting
+
+While disconnected, select **Только на мобильной сети…** first if the
+check should use mobile data only. Tap **Проверить пул без VPN** and
+then **Проверить все**. This sends one TCP DNS query for the root name
+servers through each imported Trojan/TLS server in order, using your
+approved resolver. Mobile charges can apply. It uses the current default
+network and stops if that network changes, becomes blocked or loses
+eligibility. Mobile-only checks require validated cellular data as the
+default and never wait for Wi-Fi to disconnect.
+
+The report uses the current saved server numbers. **DNS работает**
+means the server returned a matching answer. **DNS не подтверждён**
+means the path check failed. **Ошибка проверки** means the app could
+not complete the measurement. After the pass, **Выбрать №…** selects
+the first successful server. **Закрыть** keeps your selection. If none
+passed, the selection stays unchanged. Tap **Подключить** separately
+to start VPN, which repeats its own check. Backup permission is separate.
+
+Tap **Отмена** or leave the app to stop. The report is discarded on
+close, cancellation, a network change or five minutes after starting.
+There are no background checks, retries or VPN permission prompts from
+this action. A passed check covers only this DNS exchange.
+
+### Pause on Wi-Fi
+
+By default the VPN follows the phone's usable default network. For one
+session, select **Только на мобильной сети…** before connecting. This
+pauses the tunnel on **every Wi-Fi network**, including home and public
+Wi-Fi, and on other non-cellular networks. The app does not identify
+trusted networks by name. While paused, the VPN stays on and **blocks
+traffic from covered apps**, including DNS. To use ordinary Wi-Fi, tap
+**Отключить**. That also cancels automatic return and clears the choice.
+
+The app waits for Android to select and validate cellular data as the
+default. It does not switch networks or change phone settings. Mobile
+data charges can apply. After at least two seconds, subject to the
+one-minute limit above, the app checks DNS through the chosen server.
+Traffic resumes after a successful check. The backup choice is separate.
+Manual retry and server changes keep the mobile restriction. Disconnect
+before changing it.
+
+## Mobile proxy over USB
+
+**Мобильный прокси по USB** is an independent foreground-only mode. It lets
+one client on your trusted computer reach a single HTTPS service you operate
+via your phone's current mobile network. You do not need a Trojan pool.
+Mobile data charges can apply. No IP rotation, tethering or root is involved.
+
+1. Use your own unlocked Android phone and a trusted computer with current
+   ADB platform-tools. Disconnect VPN first. The phone must already have
+   validated mobile data as its default network. A Wi-Fi default is refused.
+   Connect by USB, authorize USB debugging only for that computer and use
+   `adb devices -l` to identify the USB serial. Keep wireless debugging off.
+   Use a local-only ADB server and never expose the forward on the LAN.
+2. Tap **Мобильный прокси по USB**, enter the lowercase ASCII certificate
+   name and a public IPv4 you have independently verified for that service.
+   Tap **Проверить**, review both values and TCP port 443, then tap
+   **Подтверждаю и запускаю**. Keep the app open. It displays the phone's
+   temporary port and a fresh session password. Keep the password private.
+3. For one HTTPS check, use [a temporary forward](#check-with-a-temporary-usb-forward)
+   and skip the manual ADB commands below. To manage your own forward
+   instead, replace `SERIAL` and `PHONE_PORT` with the USB serial and
+   the port displayed on the phone.
+
+   ```sh
+   adb -s SERIAL forward tcp:0 tcp:PHONE_PORT
+   ```
+
+   ADB prints the **computer's** port. Substitute it for `PC_PORT` below
+   and use your approved domain in place of `owned.example`. For a single
+   check use [the Workbench CLI](#verify-a-forward-from-the-computer)
+   with the exact address you approved on the phone. If you need a
+   standard HTTP proxy client, the example below sends Basic credentials
+   to the local port. Verify the forward first. Enter the displayed
+   password at the prompt and keep certificate checks enabled.
+
+   ```sh
+   curl -q --noproxy '' --proxy http://127.0.0.1:PC_PORT --proxy-basic \
+     --proxy-user workbench --max-time 20 https://owned.example/
+   ```
+
+4. Tap **Остановить**, remove this specific forward while connected,
+   and turn off USB debugging when done.
+
+   ```sh
+   adb -s SERIAL forward --remove tcp:PC_PORT
+   ```
+
+The phone listens only on IPv4 loopback. Other local apps could try that port.
+ADB handles the USB transport. The app cannot identify a USB cable from a
+loopback connection, so unplugging alone does not stop the listener. Closing
+the panel, leaving the app, a default network change, loss of mobile service,
+five minutes or 8 MiB of combined TLS traffic ends the session. A forward can
+outlive the session. Remove it to avoid forwarding to a reused phone port.
+
+The app accepts one authenticated CONNECT at a time, checks the first TLS
+ClientHello for the exact visible SNI and dials the approved IP directly.
+Clients with fragmented or encrypted ClientHello are unsupported. The client
+verifies the certificate. The proxy cannot inspect encrypted HTTP headers,
+paths or redirects. Use a service you control and avoid shared endpoints
+that route other domains internally.
+
+### Check with a temporary USB forward
+
+Complete steps 1 and 2 above. Leave the app open. Use the same trusted
+platform-tools installation that ran `adb devices -l`. Its local ADB
+server must already be running on `127.0.0.1:5037`. Replace the absolute
+path to `adb` (`adb.exe` on Windows), the exact serial of your authorized
+USB phone, the port **on the phone**, and both approved service values.
+
+```sh
+proxy-workbench trusted-networks android-usb \
+  --adb /absolute/path/to/platform-tools/adb --serial SERIAL --phone-port PHONE_PORT \
+  --host HOSTNAME --address PUBLIC_IPV4 --confirm-forward --confirm-owned-service
+```
+
+Enter the phone's temporary password at the hidden prompt or use
+`--password-stdin` with a private pipe. Never put it on the command line.
+The serial, service and port arguments can appear in the process list.
+`--confirm-forward` permits the CLI to request a free computer port from
+ADB without rebinding existing ports and remove that forward after the
+check. `--confirm-owned-service` permits the single HTTPS request described
+[below](#verify-a-forward-from-the-computer). The CLI never changes system
+proxy settings or routes. ADB setup and cleanup take additional time.
+
+Keep other tools from editing ADB forwards during the check. The CLI
+checks the USB transport, serial and exact port mapping before use and
+again before removal. ADB cannot combine the last check and removal into
+one atomic operation. On an HTTP response, `"temporary_forward":"removed"`
+confirms cleanup. The CLI also attempts cleanup after pairing, TLS or HTTP
+errors. Stop the session on the phone and disable USB debugging when done.
+
+If USB disconnects, a device changes, the CLI is interrupted, or cleanup
+cannot be confirmed, stop the phone session first. Inspect
+`adb forward --list` and remove only a leftover forward you can positively
+identify as yours using step 4. In particular, `usb_forward_unconfirmed`
+and `usb_forward_cleanup_unconfirmed` mean the port might still be open.
+The command never guesses a port, retries the request or switches devices.
+To try again, check `adb devices -l`, approve a fresh session on the phone
+and rerun the command with its new details and both confirmations.
+
+The temporary forward workflow was tested with a simulated ADB executable
+and a loopback TLS service. Physical USB and mobile data remain untested.
+
+### Verify a forward from the computer
+
+For a manual forward from step 3, use the **computer's** local port and your own approved
+hostname and IPv4. Replace all three placeholders. Use the current
+Android and CLI builds together.
+
+```sh
+proxy-workbench trusted-networks android-usb --port PC_PORT \
+  --host HOSTNAME --address PUBLIC_IPV4 --confirm-owned-service
+```
+
+Enter the temporary password shown by the active Android session when
+prompted. For automation, supply one line through a private pipe with
+`--password-stdin`. Keep the password out of commands, logs and files.
+The hostname and IP in the arguments can appear in the process list.
+
+This command connects only to `127.0.0.1`. The CLI and the phone prove
+knowledge of the session password using separate HMAC-SHA256 challenges
+bound to the approved name and IP. The CLI never sends the password,
+never falls back to Basic authentication, and never opens its own
+connection to the destination. An incorrect password, hostname, IP
+or incompatible listener can produce `usb_pairing_failed`. Check the
+forward and the session details on the phone before trying again.
+
+After pairing, the client verifies the service certificate and sends
+one HTTPS `HEAD /` over the tunnel. The total network deadline is
+20 seconds. There is no redirect or automatic retry. The JSON prints
+the HTTP status and elapsed milliseconds on an HTTP response. Exit 0
+means 2xx, exit 1 means another final status and exit 3 means the check
+was refused or could not complete. A certificate failure does not
+authorize disabling TLS verification. This tests an existing forward.
+Finish with step 4 even if the command fails.
+
+The Java listener and Python client exchanged an authenticated HEAD
+with a local TLS fixture. Wrong names, passwords, pins and untrusted
+certificates were refused. No physical USB or cellular interface was
+involved in that check.
+
+## Verification scope
+
+A Linux ARM64 guest without an external adapter ran Workbench with two
+test servers. The CLI refused missing permissions, rejected a reordered
+selection and issued no pool after an HTTP 429. After two 204 replies,
+the private file was written with mode 0600. The Android Java parser
+read the same bytes and found two servers. The [Desktop scenario](../tests/test_androidpool219.py)
+checked the download in Chrome using simulated measurements.
+
+A later run used a file and an HTTPS subscription with one shared node.
+The CLI required fresh approvals, checked both selected rows again and
+exported them in the requested order. The Android Java parser read both.
+In a Linux ARM64 guest the same Go source checked DNS before opening a
+TUN. Both test servers passed. Cancellation before socket approval and
+an invalid test credential produced no successful result. With a TUN,
+each server then carried HTTPS 204. The guest used a Linux socket binding
+in place of Android's network callback and binding API.
+
+The JVM pool test covered removal, promotion, rejected edits, credential
+redaction in previews, backup order and ordered results for one to eight servers,
+cancellation, expiration and the first successful selection. Local Go
+tests exercised the descriptor-free request, configuration without TUN
+and encrypted DNS on loopback. The panel and Android network binding
+still require device testing.
+
+The JVM recovery test simulated a return to the same network, a change
+during the retry wait, repeated network changes, stale worker results,
+Wi-Fi pauses, loss of cellular validation and a stop with a retry pending.
+It also exercised manual changes, stale confirmations, cancellation,
+failure without retries and backup permission after a successful switch.
+Uninterrupted Android routing and closure of old connections during a
+manual switch still require a device test.
+A loopback test checked that the core waits for socket approval and refuses
+a closed control channel. Cellular socket binding and Wi-Fi transitions on
+Android remain untested. The unsigned arm64 APK and the separate
+`org.proxyworkbench.vpn.test` build both compiled locally. The latter
+passed v2 and v3 signature verification with a disposable test key.
+
+The app's Go core was also compiled for Linux ARM64 and given a real TUN
+descriptor over a Unix socket. Both approved servers delivered HTTPS over IPv4 and IPv6,
+DNS over TCP and UDP, and a QUIC transfer. The isolated link recorded
+238 packets with no unexpected egress and no capture drops. The wrong password failed the DNS check and did not reach the
+service. Closing the control channel stopped the child. These tests cover
+the shared code. They do not prove Android service startup, background
+recovery, Keystore protection, the consent dialog, or device routing.

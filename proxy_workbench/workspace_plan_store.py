@@ -498,10 +498,15 @@ def stage_and_publish(
     *,
     source_catalog_doc: dict[str, Any],
     service_catalog_obj: Any,
+    expected_parent: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     """Build a verified installation in a private sibling directory and publish it atomically."""
     parent = target.parent
     before_parent = parent.lstat()
+    if expected_parent is not None and (
+        expected_parent != (before_parent.st_dev, before_parent.st_ino) or not _is_private_dir(before_parent)
+    ):
+        raise WorkspaceStoreError('target_conflict')
     if not _real_directory(before_parent) or not _is_private_parent(before_parent):
         raise WorkspaceStoreError('data_not_private')
 
@@ -596,6 +601,8 @@ def stage_and_publish(
             file_hashes = {name: _sha256_file(stage_path / name) for name in sorted(data_files)}
             receipt = {
                 'schema': STATE_SCHEMA,
+                **({'account_plans': plan_model.normalized_doc['account_plans']}
+                   if 'account_plans' in plan_model.normalized_doc else {}),
                 'normalized_sha256': plan_model.normalized_sha256,
                 'source_sha256': plan_model.source_sha256,
                 'catalog_revision': source_catalog_doc['revision'],
@@ -611,15 +618,16 @@ def stage_and_publish(
                     with suppress(OSError):
                         os.fsync(stage_fd)
 
-            expected_files = _expected_managed_files(plan_model)
-            actual_files = set(os.listdir(stage_path))
-            if actual_files != expected_files:
+            # Run the same check as the next 'plan' before committing. Once
+            # renamed, the workspace belongs to the user and may already be open.
+            if _read_receipt(stage_path) != receipt:
                 raise WorkspaceStoreError('verification_failed')
-            # Validate the receipt and every file together while the directory
-            # is still private. A bad receipt must never become the live target.
-            if (_read_receipt(stage_path) != receipt or
-                    any(_sha256_file(stage_path / name) != digest for name, digest in file_hashes.items())):
-                raise WorkspaceStoreError('verification_failed')
+            inspection = inspect_existing(
+                stage_path, plan_model, source_catalog_doc=source_catalog_doc,
+                service_catalog_obj=service_catalog_obj,
+            )
+            if inspection['status'] != 'noop':
+                raise WorkspaceStoreError('verification_failed', details={'conflicts': inspection['conflicts']})
 
             if not os.path.samestat(before_parent, parent.lstat()) or not os.path.samestat(
                 made_stat, os.stat(stage_arg, dir_fd=parent_fd, follow_symlinks=False)
@@ -636,10 +644,11 @@ def stage_and_publish(
                         and os.path.samestat(made_stat, stage_path.lstat())):
                     for candidate in (
                         'gui-settings.json',
+                        'gui-settings.json.tmp',
                         'gui-settings.lock',
                         db.DB_FILENAME,
-                        f'{db.DB_FILENAME}-wal',
-                        f'{db.DB_FILENAME}-shm',
+                        *_DB_SIDECARS,
+                        f'{db.DB_FILENAME}-journal',
                         GROUP_PORTS_FILENAME,
                         STATE_FILENAME,
                     ):
@@ -649,16 +658,6 @@ def stage_and_publish(
                                 item_path.unlink()
                     os.rmdir(stage_arg, dir_fd=parent_fd)
             raise
-
-    # Post-publish read-only verification on the published destination
-    post = inspect_existing(
-        target,
-        plan_model,
-        source_catalog_doc=source_catalog_doc,
-        service_catalog_obj=service_catalog_obj,
-    )
-    if post['status'] != 'noop':
-        raise WorkspaceStoreError('verification_failed', details={'conflicts': post.get('conflicts', [])})
 
     return {
         'data': str(target),
@@ -693,6 +692,13 @@ def _read_receipt(target: Path) -> dict[str, Any] | None:
         return None
     required = {'schema', 'normalized_sha256', 'source_sha256', 'catalog_revision',
                 'catalog_sha256', 'service_catalog_sha256', 'profile_refs', 'files', 'canonical_state_sha256'}
+    if 'account_plans' in doc:
+        from . import workspace_accounts
+        try:
+            workspace_accounts.validate(doc['account_plans'])
+        except WorkspaceStoreError:
+            return None
+        required.add('account_plans')
     if (set(doc) != required or type(doc['schema']) is not int or doc['schema'] != STATE_SCHEMA
             or type(doc['catalog_revision']) is not int):
         return None
@@ -742,6 +748,8 @@ def inspect_existing(
     conflicts: list[dict[str, Any]] = []
     if receipt.get('normalized_sha256') != plan_model.normalized_sha256:
         conflicts.append({'code': 'plan_mismatch'})
+    if receipt.get('account_plans') != plan_model.normalized_doc.get('account_plans'):
+        conflicts.append({'code': 'account_plan_mismatch', 'section': 'account_plans'})
     if receipt['source_sha256'] != plan_model.source_sha256:
         conflicts.append({'code': 'source_mismatch'})
     if (receipt['catalog_sha256'] != plan_model.catalog_sha256

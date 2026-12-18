@@ -16,6 +16,17 @@ The operator explicitly declares ownership of one domain. Repeating the domain c
 
 ## Inspect a redirect chain
 
+The standalone command always stays on the confirmed origin. For a chain
+between sites you operate, use the [owned page list in region-run](region-report.md#follow-redirects-between-your-own-sites).
+That mode requires a public IPv4 pin per hostname, including echo, and
+confirmation of the selected personal exits. Chromium never follows a
+cross-origin redirect itself. The check blocks the redirect response,
+closes the old context and tunnel, and opens an exact approved page in a
+new context. This keeps cookies, storage and request headers separate.
+Only the final page is checked for DOM readiness and optional ownership
+metadata. The page request budget covers all hops. These extra options are
+available only through `region-run`.
+
 Add `--trace-redirects` when testing a page you control. Each result gets
 a `redirects` list of main-document responses. An entry records the HTTP
 status, the current path and the next path. A null destination means the
@@ -35,6 +46,13 @@ Use `--viewport phone` for a 390 × 844 CSS pixel viewport, or leave
 browser's identity. This tests responsive layout and cannot reproduce the
 network or browser of a physical phone.
 
+Use `--viewport mobile` for a 390 × 844 screen with a pixel ratio of 3,
+touch input and mobile handling of the page's viewport metadata. The
+[Playwright context](https://playwright.dev/python/docs/api/class-browser#browser-new-context)
+keeps the installed browser's User-Agent. This mode exercises touch-aware
+layouts without claiming the run came from physical hardware. Keep a
+separate report history for each display mode.
+
 ## Browser-initiated network checks
 
 Chrome can attempt a connectivity check of its own when a page has a
@@ -48,6 +66,10 @@ hosts are refused before contacting the group. Browser TLS verification
 stays enabled. Closing the check closes the temporary port and its streams.
 This restriction is local to the check. It does not configure the system
 proxy or isolate other applications on the device.
+
+A page that creates a WebSocket receives a close event without a
+connection to the server or a simulated open event. The DOM check keeps
+running within the same per-port timeout.
 
 ## Optional Playwright Setup (Manual Only)
 
@@ -123,11 +145,26 @@ Opt-in real Chrome loopback tests (synthetic non-forwarding `127.0.0.1` fixtures
 PROXY_WORKBENCH_TEST_CHROME=1 "$P100/clients-venv/bin/python" -B "$OUT/offline.py" tests.test_browser_check
 ```
 
+The plaintext fixture rejects every CONNECT locally with HTTP 403. Its
+page request log excludes Chrome's own connectivity probe to
+`www.google.com:443`. Unexpected tunnel attempts, including preconnects to
+the test domains, still appear in the log. The HTTPS test checks that
+only the confirmed authority reaches the group.
+
 ## Кратко по-русски
+
+Для переходов между своими доменами используйте
+[список разрешённых страниц в region-run](region-report.md#follow-redirects-between-your-own-sites).
+У отдельной команды `browser-check` сохраняется ограничение одним сайтом.
+В режиме списка каждый шаг открывается в новом контексте с проверкой TLS
+по имени и подключением через группу к заданному публичному IPv4. Cookies
+и заголовки предыдущей страницы не переносятся. Готовность DOM и метатег
+проверяются на конечной странице.
 
 `proxy_workbench.browser_check` — самостоятельная опциональная CLI-проверка одной JS-страницы **собственного** HTTPS-сайта через 1–50 явно выбранных локальных портов групп на `127.0.0.1` (через Playwright/Chrome без автоустановки и без новых runtime-зависимостей).
 
 - Требует `https://`, точный единственный домен (`--domain`), явное подтверждение владения (`--confirm-owner`, опционально `--owner-meta`) и признак готовности DOM после выполнения JS (`--ready-selector`, `--ready-text`, `--ready-state`); заголовки страницы (`title`, `head` и т.п.) запрещены.
 - Для каждого порта создаётся свежий изолированный контекст без личных профилей; проверка TLS всегда включена; допускаются только GET и HEAD без тела в пределах одного источника. Блокируются сторонние обращения, `iframe`, загрузки, WebSocket и сторонние редиректы. Отказ сервиса (`401`/`403`/`407`/`451` или `429`) даже на запрос ресурса страницы останавливает проверку. Переходы по разрешённым редиректам расходуют общий лимит запросов порта.
+- При попытке открыть WebSocket страница получает событие `close` без соединения с сервером и без имитации события `open`. Проверка DOM продолжается в пределах исходного тайм-аута порта.
 - Выбирайте элемент внутри `body`, который появляется или обновляется после отрисовки. Совпадение со статическим HTML само по себе не доказывает выполнение JavaScript. Повтор домена означает заявление о владении. Проверка метатега включается отдельно.
 - Отчёт и ошибки выводятся в строго анонимном JSON (только статусы HTTP/DOM, задержки, счётчики блокировок и фиксированные коды причин — без URL, доменов, портов, путей, селекторов, тел ответов и секретов).

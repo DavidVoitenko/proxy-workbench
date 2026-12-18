@@ -1,0 +1,6 @@
+github.com/tailscale/wf v0.0.0-20261217075928-a7e78b7e3968 h1:WXGah/zv35xYgDDKI4aye2zXTSP/AIAGoh/TMuG0Pi8=
+github.com/tailscale/wf v0.0.0-20261217075928-a7e78b7e3968/go.mod h1:gcux/sBODgJElKwnB2kfftDrWLZQeaw4U7NJ56s3GVw=
+go4.org/netipx v0.0.0-20260823151212-3075585bcbeb h1:XBM4hvfwGAttkkiTIFfeigdfcL1xIfdKXqFdgiHGtDs=
+go4.org/netipx v0.0.0-20260823151212-3075585bcbeb/go.mod h1:PLyyIXexvUFg3Owu6p/WfdlivPbZJsZdgWZlrGope/Y=
+golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
+golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=

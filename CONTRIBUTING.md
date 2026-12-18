@@ -9,6 +9,29 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 - **Improve a translation.** Follow the [one-page translation guide](docs/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
 - **Pick up a task:** look for issues labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
+## Maintaining the sponsor link
+
+[GitHub Sponsors](.github/FUNDING.yml) is the only funding platform configured
+in this checkout. The username matches the upstream repository owner. Before
+publishing, confirm that the owner has an active public Sponsors profile and
+that the repository has sponsorships enabled. A link that redirects to a
+normal user profile does not establish that donations are available. Follow
+[GitHub’s sponsor button instructions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+If you maintain a fork, review the recipient before enabling sponsorships.
+Workbench does not process payments, display affiliate offers or change
+the checks available to contributors.
+
+## Keep the guide current
+
+A change to user-visible behavior includes the matching documentation in
+the same pull request. Update [the English manual](docs/manual.en.md) and
+[the Russian manual](docs/manual.ru.md) together if the user action changes.
+Keep the same section identifiers in both languages so language switching
+preserves the reader’s place. Add a link to the specific guide in
+[the documentation index](docs/README.md) for a new feature. Label features
+that require a development checkout. Keep install instructions in both
+READMEs tied to actual releases.
+
 ## Development setup
 
 Use Python 3.11 or newer and Git. The [API guide](docs/api.md) covers job submission, progress, results and retries.

@@ -17,9 +17,9 @@ from .probes import SAFE_HEADERS
 # Match values, not field names in schema documentation, access references,
 # verifier hashes, labels, or the public prefix of an issued workbench key.
 _CREDENTIAL = re.compile(
-    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|proxysellerkey|'
+    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|proxysellerkey|decodokey|iproyalkey|'
     r'privatekey|presharedkey|authorization|cookie|signature|^auth|^credential[s]?)$')
-_PROVIDERS = {'webshare', 'proxycheap', 'proxyseller'}
+_PROVIDERS = {'webshare', 'proxycheap', 'proxyseller', 'decodo', 'iproyal'}
 _REFERENCE = re.compile(r'(?:sec_[0-9a-f]{32}|(?:ref|href|url|auth)-[0-9a-f]{16})\Z')
 _IN_TEXT = re.compile(
     r'://[^/@\s"<>]+@'
@@ -35,7 +35,7 @@ _IN_TEXT = re.compile(
     r'|https?://(?:hooks\.[^/\s"]+/|[^/\s"]+/(?:[^/\s"]+/)*(?:web)?hooks?/)[^\s"<>]+',
     re.IGNORECASE | re.MULTILINE)
 _ASSIGNMENT = re.compile(
-    r'\b(?:(?:webshare|proxy[-_]?(?:cheap|seller)|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
+    r'\b(?:(?:webshare|decodo|iproyal|proxy[-_]?(?:cheap|seller)|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
     r'(?:private|pre[-_ ]?shared)[-_ ]?key|authorization|password|passwd|token|secret|cookie)\s*[:=]\s*(\S+)',
     re.IGNORECASE)
 # A nested URL can introduce another query without an intervening ampersand.
@@ -166,6 +166,13 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
     return False
 
 
+# The two common forms written by db.endpoint_id and the address normalizer.
+# Match whole values only. Any userinfo, escapes, suffix or nested payload
+# must go through the full inspection, even in a column named "id".
+_ENDPOINT_ID = re.compile(r'[0-9a-f]{16}')
+_IPV4_ADDRESS = re.compile(r'(?:https?|socks[45]h?)://(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]+')
+
+
 def database_contains_credentials(conn):
     """Stream rows, including WITHOUT ROWID tables and pre-versioning schemas."""
     for (table,) in conn.execute(
@@ -187,6 +194,10 @@ def database_contains_credentials(conn):
                 if type(value) is int or type(value) is float:
                     if field in numeric_secrets:
                         return True
+                elif type(value) is str and field in ('id', 'endpointid') and _ENDPOINT_ID.fullmatch(value):
+                    continue
+                elif type(value) is str and field in ('canonical', 'proxy') and _IPV4_ADDRESS.fullmatch(value):
+                    continue
                 elif contains_credential(value, field=field):
                     return True
     return False

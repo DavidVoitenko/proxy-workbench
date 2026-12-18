@@ -2,16 +2,15 @@
 """Independent public proxy collector and resumable service benchmark."""
 from __future__ import annotations
 
-import argparse
+import argparse as argparse  # Re-exported for existing CLI callers.
 import asyncio
 import contextlib
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
 import csv
 import errno
 from functools import lru_cache
 from itertools import islice
 import hashlib
-import heapq
 import ipaddress
 import json
 import math
@@ -19,10 +18,10 @@ import os
 from pathlib import Path
 import random
 import re
-import shutil
+import shutil as shutil  # Re-exported for callers patching proxytool.shutil.copyfile.
 import socket
 import sqlite3
-import ssl
+import ssl as ssl  # Backward-compatible module attribute.
 import stat
 import statistics
 import sys
@@ -33,26 +32,91 @@ from urllib.parse import urlsplit, urlunsplit, urljoin, parse_qsl, urlencode
 
 import httpx
 
-from .branding import DEFAULT_REQUEST_PROFILE, PRODUCT_NAME, PRODUCT_VERSION, REQUEST_PROFILES, merge_headers, profile_digest, validate_profile
+from .branding import DEFAULT_REQUEST_PROFILE, PRODUCT_NAME, PRODUCT_VERSION, merge_headers, profile_digest, validate_profile
+from .branding import REQUEST_PROFILES as REQUEST_PROFILES
 from .reputation import Denylist, local_denial, make_policy, result_allowed, screen_proxy, verdict_blocks
 from .maintenance import clear_runtime, exclusive_lock
 from . import anonymity
+from . import cli_messages
+# Preserve existing imports and overrides of the backup commands.
+from .cli_backup import (
+    _backup_target as _backup_target, _cmd_backup, _cmd_backup_cleanup as _cmd_backup_cleanup,
+    _cmd_backup_rebind as _cmd_backup_rebind, _cmd_backup_restore as _cmd_backup_restore,
+    _retention_policy as _retention_policy,
+)
+# Preserve existing imports and overrides of the one-off check command.
+from .cli_direct import (
+    _direct_checks as _direct_checks, _direct_counters as _direct_counters,
+    _direct_inputs as _direct_inputs, _direct_result as _direct_result,
+    _print_direct_json as _print_direct_json, test_proxies,
+)
+from .cli_parser import (
+    EPILOG_EN as EPILOG_EN, EPILOG_RU as EPILOG_RU, _SourcesFile as _SourcesFile,
+    _check_arguments, parser,
+)
+# Preserve existing imports and overrides of the pool commands.
+from .cli_pool import (
+    POOL_SUBCOMMANDS as POOL_SUBCOMMANDS, _cmd_pool,
+    _pool_budget as _pool_budget, _pool_watch_text as _pool_watch_text,
+)
+# Preserve existing command, completion and report imports.
+from .cli_sources import (
+    SOURCE_SUBCOMMANDS as SOURCE_SUBCOMMANDS, _cmd_source, _cmd_source_compare as _cmd_source_compare,
+    _cohorts_text as _cohorts_text, _comparison_text as _comparison_text, _percent as _percent,
+    _source_command as _source_command, _source_comparison_args as _source_comparison_args,
+    _source_comparison_windows as _source_comparison_windows, _source_flag as _source_flag,
+    _source_ids_argument as _source_ids_argument, _source_text as _source_text,
+    _supplier_text as _supplier_text,
+)
 from . import core
 from . import db as schema
 from . import diagnostics
+from . import export_files
+# Preserve the original import paths for CLI, API and desktop readers.
+from .export_files import EXPORT_GENERATION_RETENTION as EXPORT_GENERATION_RETENTION, export_file, export_manifest
+from .export_files import (_restore_bytes as _restore_bytes, current_generation_name as current_generation_name,
+                           prune_export_generations as prune_export_generations)
+from .export_selection import (
+    EXPORT_ORDERS as EXPORT_ORDERS, SORTS as SORTS, _EncodedSamples as _EncodedSamples,
+    _EXPORT_REFERENCE as _EXPORT_REFERENCE, _EXPORT_ROWID as _EXPORT_ROWID,
+    _export_measurements as _export_measurements, _indexed_measurement as _indexed_measurement,
+    _may_have_reference as _may_have_reference, _restore_export_details as _restore_export_details,
+    _row_order as _row_order, _top_export_rows as _top_export_rows, export,
+    sort_rows as sort_rows, uptime_of as uptime_of,
+)
 from . import geoip
 from . import http_outcomes
 from . import socks4
+from . import source_catalog_settings
+# Keep existing CLI, API and job-runner imports of the source planning helpers.
+from .source_catalog_settings import (
+    CATALOG_ADAPTER_KINDS, LINE_KIND as LINE_KIND, SOURCE_KINDS as SOURCE_KINDS, SourcePlan,
+    _collection_specs, _dedupe_sources as _dedupe_sources, _feed_digest,
+    _legacy_aliases as _legacy_aliases, _parse_source_url, _source_settings as _source_settings,
+    _source_settings_path as _source_settings_path, catalog_source_plans as catalog_source_plans,
+    plan_of_legacy_spec as plan_of_legacy_spec, read_sources_file as read_sources_file,
+    source_catalog_for as source_catalog_for, source_key, source_plan_of as source_plan_of,
+    source_selection_view as source_selection_view,
+    source_spec as source_spec, sources_catalog, write_source_settings,
+)
+# Keep the source history API and collector hooks at their original paths.
+from .source_provenance import (
+    _source_state_for_fetch, _source_state_row as _source_state_row, _write_source_provenance,
+    record_source_generation as record_source_generation, record_source_identity,
+    record_source_observation as record_source_observation, record_source_state as record_source_state,
+    source_contributions as source_contributions, stored_generation,
+)
+# GUI result pages and exports share these source lookups and ranking helpers.
+from .source_recommendations import (
+    _source_values as _source_values, listed_counts as listed_counts,
+    recommendation_sources as recommendation_sources, recommender as recommender,
+    source_map as source_map,
+)
 from . import tls
 from . import formats
 from .i18n import tr, utf8_output
 from . import paths
 from .pipeline import AdaptiveConcurrency, MeasurementDeferred, PipelineControl
-
-# ``exportsvc`` imports a handful of constants from this module, so it is
-# imported where it is used instead of here.  One contract, one implementation:
-# the export path below calls the snapshot service rather than writing its own
-# generation directory a second time.
 
 ROOT = paths.PACKAGE
 TLS = tls.default_context()
@@ -147,59 +211,6 @@ def _source_ip_literal(value):
             return ipaddress.ip_address(socket.inet_aton(value))
         except (OSError, TypeError, ValueError, OverflowError):
             return None
-
-
-def _parse_source_url(value):
-    """Parse and syntactically validate an HTTP(S) source URL."""
-    if not isinstance(value, str):
-        raise ValueError('нужен HTTP/HTTPS URL')
-    raw = value.strip()
-    if not raw or '\\' in raw or any(ord(char) < 0x20 or ord(char) == 0x7f or char.isspace() for char in raw):
-        raise ValueError('некорректный URL')
-    try:
-        parsed = urlsplit(raw)
-        hostname = parsed.hostname
-        port = parsed.port
-        username = parsed.username
-        password = parsed.password
-    except (TypeError, ValueError):
-        raise ValueError('некорректный URL или порт') from None
-    if parsed.scheme not in ('http', 'https') or not hostname or username is not None or password is not None:
-        raise ValueError('нужен HTTP/HTTPS URL без логина и пароля')
-    if '#' in raw or parsed.fragment:
-        raise ValueError('fragment в URL источника запрещен')
-
-    # urlsplit accepts an empty explicit port (for example ``host:``); reject it
-    # instead of silently treating it as the scheme default.
-    authority = parsed.netloc.rsplit('@', 1)[-1]
-    if authority.startswith('['):
-        closing = authority.find(']')
-        suffix = authority[closing + 1:] if closing >= 0 else ''
-        if closing < 0 or suffix == ':' or (suffix and not suffix.startswith(':')):
-            raise ValueError('некорректный порт')
-    elif authority.count(':') == 1 and authority.endswith(':'):
-        raise ValueError('некорректный порт')
-
-    if hostname.startswith('.') or '..' in hostname:
-        raise ValueError('некорректный hostname')
-    host = hostname[:-1].lower() if hostname.endswith('.') else hostname.lower()
-    if not host or '%' in host:
-        raise ValueError('некорректный hostname')
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        if any(char in host for char in '[]:'):
-            raise ValueError('некорректный hostname') from None
-        try:
-            host = host.encode('idna').decode('ascii').lower()
-        except (UnicodeError, ValueError):
-            raise ValueError('некорректный hostname') from None
-    if not host or len(host) > 253:
-        raise ValueError('слишком длинный hostname')
-    effective_port = port if port is not None else (443 if parsed.scheme == 'https' else 80)
-    if not 1 <= effective_port <= 65535:
-        raise ValueError('некорректный порт')
-    return parsed, host, effective_port
 
 
 def _is_blocked_source_ip(value):
@@ -557,8 +568,8 @@ def load_local_denylist(data, path=None):
 
 def _require_readable_denylist(denylist):
     if denylist is not None and denylist.error:
-        raise WorkbenchError(tr('Не удалось прочитать локальный список запретов.',
-                                'Could not read the local denylist.'), 'E_VALIDATION_FIELD')
+        raise _PublicRefusal(tr('Не удалось прочитать локальный список запретов. Проверьте --denylist-file и права чтения.',
+                                'Could not read the local denylist. Check --denylist-file and read permissions.'), 'E_VALIDATION_FIELD')
 
 
 def _local_normalizer(allow_private, *, cache_canonical=True, batch=None):
@@ -657,9 +668,10 @@ def atomic(path, content):
     retry_file_access(lambda: temp.replace(path))
 
 
-EXPORT_GENERATION_RETENTION = 3
 SNAPSHOT_SCHEMA_VERSION = 1
 MIN_FRESHNESS_SECONDS = 2 * 60 * 60
+# Worker publication reads this limit at the start of each sample index pass.
+_MAX_SAMPLE_SPANS = 32768
 #: An address with no credentials still has an access identity, and a named one:
 #: an empty id is indistinguishable from a row that never recorded who measured
 #: it, and admission refuses that.  The web
@@ -788,15 +800,17 @@ def _prefer_protocol_index(conn, collection_id, patterns):
 def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None, rowid_window=None):
     """Freeze matching IDs in canonical order, applying the limit after selection."""
     from .jobs import QueueItem
+    keys = collection_queue_keys(conn, collection_id, limit=limit, protocol=protocol,
+                                 exclude_job_id=exclude_job_id, rowid_window=rowid_window)
+    return [QueueItem(key, key, PUBLIC_ACCESS_ID, 1) for key in keys]
+
+
+def collection_queue_keys(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None, rowid_window=None):
+    """Stream ordered membership IDs. Do not mutate the source tables while iterating."""
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
-    if protocol not in PROTOCOLS:
-        raise ValueError('unsupported protocol')
+    patterns = _queue_protocols(protocol)
     if maximum == 0 or (rowid_window is not None and rowid_window[0] >= rowid_window[1]):
-        return []
-    patterns = []
-    if protocol != 'all':
-        patterns = [protocol + '://*']
-        patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
+        return
     if rowid_window is None and exclude_job_id is None and 0 < maximum <= CANDIDATE_PAGE:
         # A dense prefix can fill a short queue without sorting the whole
         # collection. A resume usually already owns this prefix.
@@ -808,8 +822,24 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
             'CROSS JOIN membership m ON m.endpoint_id=e.id WHERE m.collection_id=? '
             'ORDER BY e.canonical LIMIT ?', (*patterns, max(32, maximum * 2), collection_id, maximum)).fetchall()
         if len(rows) == maximum:
-            return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1) for row in rows]
+            for row in rows:
+                yield row[0]
+            return
 
+    query, params = _ordered_member_query(conn, collection_id, patterns, maximum, exclude_job_id, rowid_window)
+    for row in conn.execute(query, params):
+        yield row[0]
+
+
+def _queue_protocols(protocol):
+    if protocol not in PROTOCOLS:
+        raise ValueError('unsupported protocol')
+    if protocol == 'all':
+        return []
+    return [protocol + '://*', *(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)]
+
+
+def _ordered_member_query(conn, collection_id, patterns, maximum, exclude_job_id, rowid_window):
     # A resumed stream already owns both finished and pending items.
     # Exclude them before sorting or applying the queue limit.
     scope = 'm.collection_id=?'
@@ -823,7 +853,7 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
     if rowid_window is None and _prefer_protocol_index(conn, collection_id, patterns):
         # A large collection can seek directly to each scheme in the
         # canonical index. Merge the ordered ranges before applying LIMIT.
-        part = ('SELECT e.id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
+        part = ('SELECT e.id AS endpoint_id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
                 f'AND EXISTS (SELECT 1 FROM membership m WHERE m.endpoint_id=e.id AND {scope})')
         query = ' UNION ALL '.join([part] * len(patterns)) + ' ORDER BY canonical LIMIT ?'
         params = [value for pattern in patterns for value in (pattern, *args)]
@@ -837,135 +867,12 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
             query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
         query += ' ORDER BY e.canonical LIMIT ?'
         params = [*args, *patterns]
-    return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1)
-            for row in conn.execute(query, (*params, maximum))]
-
-
-def export_manifest(directory, pointer='current.json'):
-    """Read one export pointer without ever accepting a path outside ``generations``."""
-    try:
-        manifest = json.loads((Path(directory)/pointer).read_text(encoding='utf-8'))
-        generation = manifest.get('generation') if isinstance(manifest, dict) else None
-        if (isinstance(generation, str) and generation not in ('', '.', '..')
-                and '/' not in generation and '\\' not in generation):
-            return manifest
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        pass
-    return None
-
-
-def current_generation_name(directory, pointer='current.json'):
-    manifest = export_manifest(directory, pointer)
-    return manifest.get('generation') if manifest else None
-
-
-def prune_export_generations(directory, keep=EXPORT_GENERATION_RETENTION, current=None):
-    root = Path(directory)/'generations'
-    if not root.is_dir():
-        return [], [], 0
-    if current is None:
-        current = current_generation_name(directory)
-    entries = [path for path in root.iterdir() if path.is_dir() and path.name.startswith('.generation-')]
-    entries.sort(key=lambda path: path.stat().st_mtime, reverse=True)
-    others = [path for path in entries if path.name != current]
-    keep_others = max(0, keep - (1 if current else 0))
-    removed, failed = [], []
-    for path in others[keep_others:]:
-        try:
-            shutil.rmtree(path)
-            removed.append(path.name)
-        except OSError:
-            failed.append(path.name)
-    remaining = len(entries) - len(removed)
-    return removed, failed, remaining
-
-
-def export_file(directory, name, generation=None, pointer='current.json'):
-    """Resolve a file from one export generation, with a legacy-root fallback.
-
-    Once ``generations/`` exists, falling back to mutable root files after a
-    broken/deleted pointer could mix two snapshots.  Legacy installations with
-    no generation directory continue to work unchanged.
-    """
-    directory = Path(directory)
-    try:
-        name = os.fspath(name)
-    except TypeError:
-        return directory/'generations'/'.missing'/'invalid-export-name'
-    if (not isinstance(name, str) or not name or name in ('.', '..')
-            or '/' in name or '\\' in name or Path(name).name != name):
-        return directory/'generations'/'.missing'/'invalid-export-name'
-    if generation is None:
-        generation = current_generation_name(directory, pointer)
-    if generation:
-        return directory/'generations'/generation/name
-    if (directory/pointer).exists() or (directory/'generations').is_dir():
-        return directory/'generations'/'.missing'/name
-    return directory/name
+    return query, (*params, maximum)
 
 
 def _publish_legacy_files(directory, generation, names, report, before_commit=None):
-    """Publish compatibility root files before switching ``current.json``.
-
-    Root files are legacy conveniences, while API/GUI readers use the
-    immutable generation.  Staging every copy first means an I/O failure
-    cannot expose a new pointer with half-written compatibility files.  Small
-    rename backups provide rollback if a later replace fails (notably on
-    Windows when a reader briefly holds a file open).  ``before_commit`` is
-    called while those backups still exist, so a pointer failure restores the
-    complete previous root set.
-    """
-    directory = Path(directory)
-    legacy_names = list(dict.fromkeys([*names, 'status.json']))
-    staged, backups, installed = {}, {}, []
-    try:
-        for name in legacy_names:
-            source = generation/name
-            temporary = directory/(name+'.publish-tmp')
-            retry_file_access(lambda: temporary.unlink(missing_ok=True))
-            if name == 'status.json':
-                retry_file_access(lambda: temporary.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8'))
-            else:
-                retry_file_access(lambda: shutil.copyfile(source, temporary))
-            staged[name] = temporary
-        for name in legacy_names:
-            target = directory/name
-            if target.exists() or target.is_symlink():
-                backup = directory/('.'+name+'.publish-backup')
-                retry_file_access(lambda: backup.unlink(missing_ok=True))
-                retry_file_access(lambda: target.replace(backup))
-                backups[name] = backup
-        for name, temporary in staged.items():
-            retry_file_access(lambda: temporary.replace(directory/name))
-            installed.append(directory/name)
-        if before_commit is not None:
-            before_commit()
-    except BaseException:
-        for path in reversed(installed):
-            with contextlib.suppress(OSError):
-                path.unlink()
-        for name, backup in reversed(list(backups.items())):
-            with contextlib.suppress(OSError):
-                retry_file_access(lambda: backup.replace(directory/name))
-        raise
-    finally:
-        for temporary in staged.values():
-            with contextlib.suppress(OSError):
-                temporary.unlink()
-        for backup in backups.values():
-            with contextlib.suppress(OSError):
-                backup.unlink()
-    return True
-
-
-def _restore_bytes(path, content):
-    path = Path(path)
-    if content is None:
-        path.unlink(missing_ok=True)
-        return
-    temporary = path.with_name(path.name+'.restore-tmp')
-    temporary.write_bytes(content)
-    temporary.replace(path)
+    return export_files.publish_legacy_files(directory, generation, names, report, before_commit,
+                                             retry_file_access=retry_file_access)
 
 
 def open_db(path, **kwargs):
@@ -1102,24 +1009,27 @@ def ensure_collection(conn, collection_id=None):
     return str(row['id'] if not isinstance(row, tuple) else row[0])
 
 
-def source_key(entry):
-    """Stable short id of a sources.json entry, so reports never contain URLs."""
-    return hashlib.sha256(str(entry).strip().encode()).hexdigest()[:16]
-
-
 def _target_pause_message(state):
     if state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
-        return tr('Система сообщает об отключении сети. Незавершённые проверки отложены.',
-                  'The operating system reports the network is down. Unfinished checks were deferred.')
+        return tr('Система сообщает об отключении сети. Незавершённые проверки отложены. После восстановления связи повторите исходную команду.',
+                  'The operating system reports the network is down. Unfinished checks were deferred. Retry the original command when back online.')
     index = state.get('target_index')
-    label = str(index + 1) if isinstance(index, int) else '?'
-    status = state['target_status']
+    label = str(index + 1) if type(index) is int and 0 <= index < 1_000_000 else '?'
+    status = state.get('target_status')
+    if type(status) is not int or not 100 <= status <= 599:
+        return tr('Проверки отложены. Проверьте доступность цели и состояние задания.',
+                  'Checks were deferred. Check the target availability and job state.')
     message = tr(f'Цель {label} вернула HTTP {status}. Незавершённые проверки отложены.',
                  f'Target {label} returned HTTP {status}. Unfinished checks were deferred.')
-    if state.get('next_attempt_at'):
-        delay = max(0, math.ceil(state['next_attempt_at'] - time.time()))
+    retry = state.get('next_attempt_at')
+    if type(retry) in (float, int) and 0 < retry < 10**12:
+        delay = max(0, math.ceil(retry - time.time()))
         message += tr(f' Повторите не раньше чем через {delay} с.',
                       f' Wait at least {delay} seconds before retrying.')
+    if status == 429:
+        message += tr(' Снизьте частоту запросов через --rate.', 'Reduce the request rate with --rate.')
+    elif status >= 500:
+        message += tr(' Проверьте доступность сервиса перед повтором.', 'Check service availability before retrying.')
     return message
 
 
@@ -1213,20 +1123,6 @@ class Rate:
             return reservation
 
 
-#: The four formats the source catalog knows and the flat ``--sources`` list
-#: could not name.  ``source_spec`` accepted nine shapes; 31 catalog entries use
-#: one of these four, so ``collect`` could not reach them at all.  They are read
-#: by ``source_adapters`` with the profile the catalog carries, never by a
-#: second parser here.
-CATALOG_ADAPTER_KINDS = ('json-records', 'fields', 'page-json', 'html-table')
-#: ``line`` is both: the catalog's own name for a plain list of addresses, and
-#: the streaming reader this tree has always used.  It was missing from the
-#: accepted kinds, and 77 of the 150 catalog records -- including four of the
-#: eight in the ``quick`` set -- name it, so every one of them was dropped from
-#: every selection before the collector was ever asked for it.
-LINE_KIND = 'line'
-SOURCE_KINDS = ('http', 'https', 'socks4', 'socks5', 'socks5h', 'auto', 'text', 'geonode',
-                'http-fields', LINE_KIND) + CATALOG_ADAPTER_KINDS
 DETECT_PROTOCOLS = ('http', 'socks4', 'socks5')
 #: "ip:port:Country Name"; the country is any word of letters, "Türkiye" included.
 HTTP_FIELDS_LINE = re.compile(r"(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}):[^\W\d_](?:[^\W\d_]|[ .'-])*")
@@ -1255,155 +1151,6 @@ LOOSE_ADDRESS = re.compile(r'(?<![\d.])(?:(https?|socks[45]h?)://)?(\d{1,3}(?:\.
 SOURCE_BACKOFF_S = (60.0, 300.0, 1800.0, 7200.0, 21600.0)
 SOURCE_QUARANTINE_AFTER = 3
 SOURCE_QUARANTINE_S = 3600.0
-
-
-class SourcePlan:
-    """One remote source: what it is, how its body is read, where it came from.
-
-    ``kind`` is either a flat-list kind (``http``, ``auto``, ``text``,
-    ``geonode``) or one of :data:`CATALOG_ADAPTER_KINDS`.  A catalog kind
-    carries the adapter profile the catalog record holds, so the catalog's own
-    knowledge of the format -- not a guess made at the fetch site -- decides how
-    the body is parsed.
-    """
-
-    __slots__ = ('source_id', 'url', 'kind', 'profile', 'family_id', 'publisher_id',
-                 'dataset_group', 'name', 'protocol', 'custom', 'legacy_specs', 'fallbacks')
-
-    def __init__(self, source_id, url, kind='http', profile=None, *, family_id=None,
-                 publisher_id=None, dataset_group=None, name=None, protocol='http', custom=False,
-                 legacy_specs=(), fallbacks=()):
-        self.source_id = str(source_id)
-        self.url = str(url)
-        self.kind = str(kind)
-        self.profile = profile
-        self.family_id = family_id
-        self.publisher_id = publisher_id
-        self.dataset_group = dataset_group
-        self.name = name or self.source_id
-        self.protocol = protocol
-        self.custom = bool(custom)
-        #: The flat specs this record used to be addressed by.  A membership
-        #: row written under their hash belongs to this source, not to a
-        #: stranger that happens to share its URL.
-        self.legacy_specs = tuple(legacy_specs or ())
-        #: Other URLs the same publisher serves the same list from.  They are
-        #: the same source: a fallback that answered is not a second source,
-        #: and the provenance must not split into two.
-        self.fallbacks = tuple(fallbacks or ())
-
-    @property
-    def identity(self):
-        return {'source_id': self.source_id, 'name': self.name, 'kind': self.kind,
-                'family_id': self.family_id, 'publisher_id': self.publisher_id,
-                'dataset_group': self.dataset_group, 'custom': self.custom}
-
-    def as_dict(self):
-        return dict(self.identity, url=self.url)
-
-    def __repr__(self):
-        return f'SourcePlan(id={self.source_id!r}, kind={self.kind!r})'
-
-
-def sources_catalog(data_dir=None, path=None):
-    """The accepted source catalog, or the bundled one.
-
-    ``source_catalog.load_catalog`` validates and refuses a manifest that
-    promises what it does not carry, so a hand-edited file cannot push an
-    unparseable source into the collector.
-    """
-    from . import source_catalog
-    if path is not None:
-        return source_catalog.load_catalog(path)
-    if data_dir is not None:
-        candidate = Path(data_dir) / 'source-catalog.json'
-        if candidate.is_file():
-            try:
-                accepted = source_catalog.load_catalog(candidate)
-                bundled = source_catalog.load_bundled()
-                return accepted if accepted['revision'] >= bundled['revision'] else bundled
-            except (ValueError, OSError):
-                pass
-    return source_catalog.load_bundled()
-
-
-def _source_settings_path(data_dir):
-    return Path(data_dir) / 'gui-settings.json'
-
-
-def _source_settings(data_dir):
-    """The stored settings, or an empty document when there are none yet.
-
-    Read without ``gui`` so a headless collection never needs the interface;
-    a document that is not an object is refused instead of being replaced,
-    because silently overwriting a user's settings is worse than a collection
-    that cannot start.
-    """
-    path = _source_settings_path(data_dir)
-    try:
-        raw = path.read_text(encoding='utf-8')
-    except FileNotFoundError:
-        return {}
-    except (OSError, UnicodeError) as exc:
-        raise ValueError(f'Не удалось прочитать {path}: {exc}') from None
-    try:
-        stored = json.loads(raw) if raw.strip() else {}
-    except json.JSONDecodeError:
-        raise ValueError(f'Файл {path} повреждён; исправьте его перед продолжением.') from None
-    if not isinstance(stored, dict):
-        raise ValueError(f'Файл {path} должен содержать объект настроек.')
-    return stored
-
-
-def write_source_settings(data_dir, settings):
-    """Persist through the GUI validator using the accepted local catalog."""
-    from . import source_management
-    return source_management.write_settings(data_dir, settings)
-
-
-def source_selection_view(data_dir=None, catalog=None, *, query='', db=None, now=None, redact=True):
-    """One catalog view for the CLI and the API, built by ``source_management``.
-
-    The CLI, the GUI and ``/v1/sources`` all answer from this, so a source's
-    support status, dataset group, access kind and runtime state are the same
-    numbers everywhere.
-    """
-    from . import source_management
-    catalog = catalog if catalog is not None else sources_catalog(data_dir)
-    settings = source_catalog_for(data_dir) if data_dir is not None else {}
-    runtime = source_management.runtime_snapshot(db, now=now) if db is not None else None
-    return source_management.build_view(catalog, settings, runtime=runtime, query=query,
-                                        redact=redact, now=now, db=db)
-
-
-def source_catalog_for(data_dir):
-    """The migrated settings document the catalog selection lives in."""
-    from . import source_catalog
-    catalog = sources_catalog(data_dir)
-    if not _source_settings_path(data_dir).exists():
-        return source_catalog.default_settings(catalog)
-    return source_catalog.migrate_settings(_source_settings(data_dir), catalog)
-
-
-def catalog_source_plans(settings, catalog=None, *, include_disabled=False):
-    """The user's selection, resolved into fetchable plans.
-
-    ``source_catalog.migrate_settings`` first, so a tree that still holds the
-    old flat URL list keeps every URL and every *pause* -- a source that was in
-    the list and switched off used to come back switched on, which silently put
-    a disabled list back into the run.
-    """
-    from . import source_catalog
-    if catalog is None:
-        catalog = sources_catalog()
-    settings = source_catalog.migrate_settings(settings, catalog)
-    selection = settings.get('source_selection', {}) if isinstance(settings, dict) else {}
-    effective = settings
-    if include_disabled:
-        effective = dict(settings, source_selection=dict(selection, download_disabled_ids=[]))
-    plans = [plan for item in source_catalog.materialize_selection(effective, catalog)
-             if (plan := source_plan_of(item)) is not None]
-    return plans, settings
 
 
 async def fetch_catalog(url, *, current=None, timeout=20, max_bytes=8 * 1024 * 1024,
@@ -1474,192 +1221,10 @@ def bundled_sources_path():
 
 
 def resolve_collect_sources(args, *, data=None, catalog=None):
-    """What ``collect`` and ``run`` actually fetch.
-
-    Three rules, in this order:
-
-    1. ``--no-sources`` fetches nothing.
-    2. An explicit ``--sources FILE`` is authoritative, whatever the file holds.
-       A user who names a list gets that list, never the catalog's opinion.
-    3. Otherwise the user's *selection* is what is fetched, each source as a
-       catalog record so it is read with its own adapter, limits and
-       provenance. A fresh installation selects all supported proxy lists;
-       saved custom selections and pauses are preserved.
-
-    Rule 3 is the one that was missing.  ``--sources`` defaults to the bundled
-    list of 55 URLs, so the flat list was never empty, so the selection was
-    never consulted: a source switched on in the catalog screen and nothing
-    else was silently never downloaded.  The migration written back here is
-    idempotent, which is what turns an old flat-URL tree into a selection once
-    and keeps every existing URL and every existing pause.
-    """
-    from . import source_catalog, source_management
-    data = getattr(args, 'data', None) if data is None else data
-    catalog = catalog if catalog is not None else sources_catalog(data)
-    explicit = getattr(args, 'sources', None)
-    if getattr(args, 'no_sources', False):
-        return []
-    if getattr(args, 'source_bundle', None) is not None:
-        from . import source_bundle
-        return source_bundle.load_bundle(args.source_bundle)[0]
-    # A CLI filename is authoritative, even if it is the catalog file or
-    # a symlink to it. Older programmatic callers pass the bundled path
-    # to mean the saved selection without the CLI's explicit-file flag.
-    if explicit is not None and (getattr(args, '_sources_explicit', False)
-                                 or Path(explicit).resolve() != bundled_sources_path().resolve()):
-        return read_sources_file(explicit)
-    # The effective settings document: the stored one, or the defaults for an
-    # install that has never saved any. ``read_settings`` migrates on the way.
-    # Comparing a restart cursor is a read, not a settings edit. Running
-    # a real collection still migrates the persisted selection as before.
-    persist = getattr(args, 'persist_selection', True)
-    if data is None:
-        settings = source_catalog.default_settings(catalog)
-    elif persist:
-        settings = source_management.read_settings(data)
-    else:
-        settings = source_management.read_settings(data, persist_migration=False)
-    selection = settings.get('source_selection') if isinstance(settings, dict) else None
-    if not isinstance(selection, dict):
-        if settings is None and data is not None and _source_settings_path(data).exists():
-            raise ValueError('Не удалось прочитать настройки источников.')
-        return read_sources_file(explicit or bundled_sources_path())
-    _plans, migrated = catalog_source_plans(settings, catalog)
-    if data is not None and persist:
-        write_source_settings(data, migrated)
-    return source_catalog.materialize_selection(migrated, catalog)
-
-
-def read_sources_file(path):
-    """The collector's ``--sources`` file, as a de-duplicated list of specs."""
-    return list(dict.fromkeys(json.loads(Path(path).read_text(encoding='utf-8'))))
-
-
-def source_plan_of(item, source_id=None, spec=None):
-    """Turn one catalog record into a :class:`SourcePlan`, or ``None``."""
-    from . import source_catalog
-    if isinstance(spec, str) and isinstance(item, dict):
-        item = source_catalog._plan_with_spec(source_id or item.get('id'), item, spec) or item
-    elif isinstance(spec, dict) and spec.get('endpoints'):
-        item = spec
-    if not isinstance(item, dict):
-        return None
-    source_id = source_id or item.get('id')
-    endpoints = item.get('endpoints') or []
-    if not endpoints or not isinstance(endpoints[0], dict):
-        return None
-    url = endpoints[0].get('url') or ''
-    if not url:
-        return None
-    fallbacks = tuple(str(point.get('url')) for point in endpoints[1:]
-                      if isinstance(point, dict) and point.get('url'))
-    adapter = item.get('adapter') or {}
-    kind = str(adapter.get('kind') or 'line')
-    if kind not in SOURCE_KINDS:
-        return None
-    profile = None
-    if kind in CATALOG_ADAPTER_KINDS or kind == LINE_KIND:
-        profile = {'kind': kind, 'profile': str(adapter.get('profile') or 'generic-v1'),
-                   'config': dict(adapter.get('config') or {})}
-    return SourcePlan(
-        source_id, url, kind, profile,
-        family_id=item.get('family_id'), publisher_id=(item.get('publisher') or {}).get('id'),
-        dataset_group=source_catalog.dataset_group_of(item), name=item.get('name'),
-        custom=bool(item.get('custom')),
-        legacy_specs=tuple(item.get('legacy_specs') or ()),
-        fallbacks=fallbacks)
-
-
-def _dedupe_sources(values):
-    """Drop a repeated source without asking a catalog record to be hashable.
-
-    ``dict.fromkeys`` is the obvious way to de-duplicate a source list and it
-    works only while every entry is a string.  A catalog record is a dict, and
-    one dict in the list raised ``TypeError: unhashable type: 'dict'`` before a
-    single byte was fetched, so the whole catalog half of the collector was
-    unreachable through its own documented entry point.  Identity is decided by
-    the same three things :func:`plan_of_legacy_spec` derives -- the id, the
-    URL and the adapter -- so a record and the plain string that names the same
-    list collapse into one fetch instead of two.
-    """
-    result, seen = [], set()
-    for value in values:
-        if isinstance(value, str):
-            key = (value.strip(),)
-        elif isinstance(value, SourcePlan):
-            key = (value.source_id, value.url, value.kind)
-        elif isinstance(value, dict):
-            adapter = value.get('adapter') if isinstance(value.get('adapter'), dict) else {}
-            url = ''
-            endpoints = value.get('endpoints')
-            if isinstance(endpoints, list) and endpoints and isinstance(endpoints[0], dict):
-                url = str(endpoints[0].get('url') or '')
-            key = (str(value.get('id') or ''), url, str(adapter.get('kind') or ''))
-        else:
-            key = (str(value),)
-        if key in seen:
-            continue
-        seen.add(key)
-        result.append(value)
-    return result
-
-
-def plan_of_legacy_spec(value, url, kind, catalog=None):
-    """A flat ``kind URL`` string resolved against the catalog, or ``None``.
-
-    Two things a flat spec must not lose on its way into the collector:
-
-    * the *identity*.  ``source_key`` is a hash of the spec text, so the same
-      list collected from ``sources.json`` and from the catalog screen would be
-      two different sources with two disjoint sets of counters, and every
-      per-source view would show each of them half-empty.  A spec the catalog
-      owns is therefore fetched under the catalog's own id, and the membership
-      rows a previous flat run already wrote under the hash are re-stated under
-      the catalog id before the network is touched (see
-      :func:`adopt_legacy_membership`).
-    * the *format*.  A spec that names one of the four catalog formats and
-      carries no profile is still that format: ``source_adapters`` ships a
-      documented ``generic-v1`` profile for every one of them, and refusing it
-      made ``source add --source-format json-records`` produce a source the
-      collector then declined to read.
-    """
-    from . import source_catalog
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    catalog = catalog if catalog is not None else sources_catalog()
-    aliases = _legacy_aliases(catalog)
-    source_id = aliases.get(text) or aliases.get(kind + ' ' + url)
-    if source_id is not None:
-        item = source_catalog.source_by_id(catalog, source_id)
-        if item is not None:
-            plan = source_plan_of(item, spec=text)
-            if plan is not None:
-                return plan
-    if kind not in CATALOG_ADAPTER_KINDS:
-        return None
-    # A registered format with no profile of its own: the kind's documented
-    # generic profile, never a second parser guessed at the fetch site.  The id
-    # is the catalog's own ``custom-`` form of the spec, so the same URL named
-    # once as a string and once through the catalog is one source, and any
-    # membership an older flat run wrote under the spec hash is adopted by
-    # :func:`adopt_legacy_membership`.
-    custom = source_catalog.custom_id(text)
-    return SourcePlan(custom, url, kind,
-                      {'kind': kind, 'profile': 'generic-v1', 'config': {}},
-                      family_id=custom, publisher_id='local',
-                      name=kind, custom=True, legacy_specs=(text,))
-
-
-def _legacy_aliases(catalog):
-    """``{flat spec: catalog id}``, built once per catalog object.
-
-    The map walks all 150 records; rebuilding it per source turned one run into
-    ``len(sources) x len(catalog)`` work.  ``source_catalog`` owns the cache so
-    the settings reader and the collector share one map instead of two.
-    """
-    from . import source_catalog
-    return source_catalog.legacy_aliases(catalog)
+    """Resolve the CLI selection using the active installation and settings writer."""
+    return source_catalog_settings.resolve_collect_sources(
+        args, data=data, catalog=catalog, bundled_sources_path=bundled_sources_path,
+        write_source_settings=write_source_settings)
 
 
 def adopt_legacy_membership(db, plan):
@@ -1670,7 +1235,6 @@ def adopt_legacy_membership(db, plan):
     the hash run left pointing at itself.  Running it twice, or on a database
     that never had a flat run, changes nothing.
     """
-    from . import source_catalog
     legacy_specs = getattr(plan, 'legacy_specs', None) or ()
     if not legacy_specs:
         return 0
@@ -1706,40 +1270,6 @@ def loose_addresses(line):
     return [f'{(scheme or "http").lower()}://{host}:{port}' for scheme, host, port in LOOSE_ADDRESS.findall(line)]
 
 
-def source_spec(value):
-    """One flat-list source: a ``(kind, url)`` pair.
-
-    The shape is unchanged -- callers across the tree unpack two values -- and a
-    :class:`SourcePlan` passes through, so a caller that already resolved the
-    catalog does not have to render it back to a string the catalog cannot
-    express.  :func:`source_plan_of` is the companion for callers that need the
-    identity the plan carries.
-    """
-    if isinstance(value, SourcePlan):
-        return (value.kind, value.url)
-    if isinstance(value, dict):
-        plan = source_plan_of(value)
-        if plan is None:
-            raise ValueError('Некорректная запись источника.')
-        return (plan.kind, plan.url)
-    if not isinstance(value, str):
-        raise ValueError('Источник должен быть строкой URL или «socks4 URL» / «socks5 URL» / «geonode URL».')
-    parts = value.strip().split(None, 1)
-    kind, url = (parts if len(parts) == 2 else ('http', parts[0] if parts else ''))
-    if kind not in SOURCE_KINDS:
-        raise ValueError('Неизвестный формат источника.')
-    try:
-        _parse_source_url(url)
-    except ValueError as exc:
-        raise ValueError(f'Источник: {exc}.') from None
-    # A catalog kind named as a bare string carries no adapter profile, so it
-    # is accepted here (settings validation and the migration round-trip both
-    # go through this function) and refused at the one place that would have to
-    # guess the format: the fetch.  A settings document that could not be
-    # validated would be far worse than a source that says what it needs.
-    return kind, url
-
-
 def _source_backoff_seconds(failures):
     index = max(0, min(len(SOURCE_BACKOFF_S) - 1, int(failures) - 1))
     return SOURCE_BACKOFF_S[index]
@@ -1758,314 +1288,6 @@ def _source_headers(plan, state):
     if modified:
         headers['If-Modified-Since'] = modified
     return headers
-
-
-def _source_state_row(db, source_id, endpoint_id=''):
-    """The stored state of one source, whatever row factory the caller set.
-
-    ``sqlite3.Row``, a plain tuple and a dict row are all read here, because the
-    same connection is handed in by the CLI, the API and the tests and each of
-    them configures ``row_factory`` its own way.
-    """
-    cursor = db.execute('SELECT s.*, o.status AS generation_status FROM source_state s '
-                        'LEFT JOIN source_generation g ON g.id=s.last_good_generation '
-                        'LEFT JOIN source_observation o ON o.id=g.observation_id '
-                        'WHERE s.source_id=? AND s.endpoint_id=?',
-                        (source_id, endpoint_id or ''))
-    row = cursor.fetchone()
-    if row is None:
-        return None
-    if isinstance(row, sqlite3.Row):
-        return dict(row)
-    if isinstance(row, dict):
-        return dict(row)
-    return dict(zip([item[0] for item in cursor.description], row))
-
-
-def _source_state_for_fetch(db, source_id):
-    """Recover refusals committed before interrupted source_state writes."""
-    state = _source_state_row(db, source_id)
-    # The indexed newest observation normally matches the saved state. Stop
-    # there so an explicit recovery isn't undone. Only a missing suffix of
-    # refusals is relevant, and the backoff saturates after a few attempts.
-    rows = db.execute('SELECT ended_at, status, retry_after FROM source_observation '
-                      'WHERE source_id=? ORDER BY id DESC LIMIT ?', (source_id, len(SOURCE_BACKOFF_S)))
-    missing = []
-    for row in rows:
-        if isinstance(row, dict):
-            row = (row['ended_at'], row['status'], row['retry_after'])
-        ended, status, retry = row
-        if (ended == (state or {}).get('last_attempt_at') or type(ended) not in (int, float)
-                or (status != 429 and status not in http_outcomes.TRANSIENT_TARGET_STATUSES)):
-            break
-        missing.append((ended, retry))
-    for ended, retry in reversed(missing):
-        state = state or {}
-        failures = (state.get('consecutive_failures') or 0) + 1
-        if type(retry) in (int, float) and 0 <= retry <= 253402300799:
-            state['retry_after'] = max(retry, state.get('retry_after') or 0)
-        state['backoff_until'] = max(ended + _source_backoff_seconds(failures), state.get('retry_after') or 0,
-                                     state.get('backoff_until') or 0)
-        if failures >= SOURCE_QUARANTINE_AFTER:
-            state['quarantine_until'] = max(ended + SOURCE_QUARANTINE_S, state.get('quarantine_until') or 0)
-        state.update(consecutive_failures=failures, last_attempt_at=ended)
-    return state
-
-
-def record_source_observation(db, run_id, plan, endpoint_url, *, started_at, ended_at,
-                              http_state, parse_state, cache_state, outcome, status=None,
-                              attempts=0, pages=0, nbytes=0, received=0, recognized=0,
-                              accepted=0, rejected=0, duplicate=0, blocked=0,
-                              new_endpoints=0, partial=0, error=None, retryable=False,
-                              body_sha256=None, profile_digest=None, retry_after=None):
-    """One fetch of one source, with the counters F21 compares sources by.
-
-    Counters are about *this* fetch, not about the source in general: "raw",
-    "valid", "duplicate", "new".  A source that offered nothing is recorded as
-    a run that delivered nothing, which is a different statement from one that
-    was never tried.
-    """
-    db.execute(
-        'INSERT OR REPLACE INTO source_observation(run_id, source_id, endpoint_id, started_at, ended_at,'
-        ' http_state, parse_state, cache_state, outcome, status, attempts, pages, bytes, received,'
-        ' recognized, accepted, rejected, duplicate, duplicates_existing, blocked, new_endpoints,'
-        ' partial, error, retryable, body_sha256, fallback_used, profile_digest, retry_after)'
-        ' VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        (run_id, plan.source_id, endpoint_url, started_at, ended_at, http_state, parse_state,
-         cache_state, outcome, status, int(attempts), int(pages), int(nbytes), int(received),
-         int(recognized), int(accepted), int(rejected), int(duplicate), 0, int(blocked),
-         int(new_endpoints), 1 if partial else 0, error, 1 if retryable else 0, body_sha256,
-         0, profile_digest, retry_after))
-
-
-def stored_generation(db, source_id, now=None, endpoint_id=''):
-    """The last good answer a source gave, with its age, or ``None``.
-
-    Read by the collector when the origin answers ``304 Not Modified``: the
-    conditional request proved the stored answer is still current, so the run
-    reports that answer instead of an empty one.  ``record_count`` is the number
-    the run counted when it was fetched; the age is measured from when it was
-    written, so "delivered 51 936, 4 minutes old" is a statement about the
-    source and not about this run.
-    """
-    clock = now or time.time
-    try:
-        state = _source_state_row(db, source_id, endpoint_id)
-        if state is not None and state.get('generation_status') == 206:
-            return None
-        if state is not None and state.get('last_good_generation'):
-            row = db.execute('SELECT id, record_count, created_at FROM source_generation WHERE id=?',
-                             (state['last_good_generation'],)).fetchone()
-        else:
-            row = db.execute('SELECT g.id, g.record_count, g.created_at FROM source_generation g'
-                             ' LEFT JOIN source_observation o ON o.id=g.observation_id'
-                             ' WHERE g.source_id=? AND g.last_good=1 AND o.status IS NOT 206'
-                             ' ORDER BY g.id DESC LIMIT 1',
-                             (source_id,)).fetchone()
-    except sqlite3.Error:
-        return None
-    if row is None:
-        return None
-    created = float(row['created_at'] if isinstance(row, sqlite3.Row) else row[2] or 0)
-    return {'generation_id': int(row['id'] if isinstance(row, sqlite3.Row) else row[0]),
-            'rows': int(row['record_count'] if isinstance(row, sqlite3.Row) else row[1] or 0),
-            'age_seconds': max(0.0, clock() - created) if created else None}
-
-
-def record_source_generation(db, plan, observation_id, endpoints, *, state, now, endpoint_url=None,
-                             profile_digest=None, estimated_bytes=0, metadata=None):
-    """An immutable snapshot of what one source offered this time.
-
-    A generation is a record of an answer, not a mutable list: a later fetch
-    that fails leaves it alone, which is what "last good" means and what keeps
-    a provider outage from wiping a working collection.
-    """
-    if state in ('304', 'not_modified'):
-        # A 304 is a validation of the transport, not a new answer.  Creating a
-        # generation here is what made "not modified" look like "delivered
-        # nothing" in the source views.
-        return None
-    if not db.in_transaction:
-        db.execute('BEGIN')
-    cursor = db.execute(
-        'INSERT INTO source_generation(source_id, observation_id, state, active, last_good,'
-        ' created_at, record_count, estimated_bytes, profile_digest, endpoint_url)'
-        ' VALUES (?,?,?,0,0,?,?,?,?,?)',
-        (plan.source_id, observation_id, state, now, len(endpoints), int(estimated_bytes),
-         profile_digest, endpoint_url))
-    generation = cursor.lastrowid
-    metadata = metadata or {}
-    db.executemany('INSERT OR IGNORE INTO source_generation_entry(generation_id, endpoint_id,'
-                   ' metadata_json) VALUES (?,?,?)',
-                   ((generation, schema.endpoint_id(value),
-                     json.dumps(metadata[value], ensure_ascii=False) if value in metadata else None)
-                    for value in dict.fromkeys(endpoints)))
-    db.execute('UPDATE source_generation SET active=0, last_good=0 WHERE source_id=? AND id<>?',
-               (plan.source_id, generation))
-    db.execute('UPDATE source_generation SET active=1, last_good=1 WHERE id=?', (generation,))
-    return generation
-
-
-def record_source_state(db, plan, endpoint_url, *, now, etag=None, last_modified=None,
-                        final_url=None, success=False, error=None, retry_after=None,
-                        previous=None, generation=None, not_modified=False, limited=False,
-                        feed_digest=None):
-    """Cache validators, backoff and quarantine of one source.
-
-    A successful fetch clears the backoff and the quarantine; three failures in
-    a row quarantine the source, so a provider that has gone away is asked
-    hourly instead of every collection.  The previous generation is kept and
-    only promoted to ``last_good`` on a real answer -- a 304 is a validation of
-    the transport, not a new one.
-    """
-    previous = previous or {}
-    # 304 is a working transport with a current answer, so it must not spend the
-    # failure budget: counting it as a failure quarantined a perfectly healthy
-    # source after three collections, and every collection after that stopped
-    # asking it at all.
-    answered = bool(success or not_modified)
-    # A body past the user's own limits came from a working transport: it is
-    # neither backed off nor quarantined, so raising the limit takes effect on
-    # the next collection.
-    healthy = answered or bool(limited)
-    failures = 0 if healthy else int(previous.get('consecutive_failures') or 0) + 1
-    # Validators describe the body they came with.  Only a body that was read
-    # whole may replace them; otherwise a later 304 would vouch for a body
-    # that was never stored.  A 304 without validators keeps the stored ones.
-    if not_modified:
-        etag = etag or previous.get('etag')
-        last_modified = last_modified or previous.get('last_modified')
-    elif not success:
-        etag, last_modified = previous.get('etag'), previous.get('last_modified')
-    backoff_until = None
-    quarantine_until = None if healthy else previous.get('quarantine_until')
-    if not healthy:
-        backoff_until = now + _source_backoff_seconds(failures)
-        if retry_after is not None:
-            backoff_until = max(backoff_until, retry_after)
-        if failures >= SOURCE_QUARANTINE_AFTER:
-            quarantine_until = now + SOURCE_QUARANTINE_S
-    current = previous.get('current_generation')
-    last_good = previous.get('last_good_generation')
-    if success and generation:
-        current, last_good = generation, generation
-    values = (plan.source_id, '', final_url or endpoint_url, etag, last_modified, now,
-              now if answered else previous.get('last_success_at'),
-              now if success else previous.get('last_body_at'),
-              now if not_modified else previous.get('last_304_at'),
-              current, last_good, failures, backoff_until, quarantine_until,
-              None if healthy else retry_after, error,
-              feed_digest if success else previous.get('profile_digest'))
-    db.execute(
-        'INSERT INTO source_state(source_id, endpoint_id, final_url, etag, last_modified,'
-        ' last_attempt_at, last_success_at, last_body_at, last_304_at, current_generation,'
-        ' last_good_generation, consecutive_failures, backoff_until, quarantine_until, retry_after,'
-        ' last_error, profile_digest)'
-        ' VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-        ' ON CONFLICT(source_id, endpoint_id) DO UPDATE SET'
-        ' final_url=excluded.final_url, etag=excluded.etag, last_modified=excluded.last_modified,'
-        ' last_attempt_at=excluded.last_attempt_at,'
-        ' last_success_at=excluded.last_success_at, last_body_at=excluded.last_body_at,'
-        ' last_304_at=excluded.last_304_at, current_generation=excluded.current_generation,'
-        ' last_good_generation=excluded.last_good_generation,'
-        ' consecutive_failures=excluded.consecutive_failures, backoff_until=excluded.backoff_until,'
-        ' quarantine_until=excluded.quarantine_until, retry_after=excluded.retry_after,'
-        ' last_error=excluded.last_error, profile_digest=excluded.profile_digest',
-        values)
-
-
-def record_source_identity(db, plan):
-    """Family, publisher and dataset of one source.
-
-    ``dataset_group`` is what F21 needs to tell "the same list published twice"
-    from "two independent publishers"; without it two byte-identical lists look
-    like independent corroboration.
-    """
-    db.execute('INSERT INTO source_identity(source_id, family_id, publisher_id, metadata_json)'
-               ' VALUES (?,?,?,?) ON CONFLICT(source_id) DO UPDATE SET'
-               ' family_id=excluded.family_id, publisher_id=excluded.publisher_id,'
-               ' metadata_json=excluded.metadata_json',
-               (plan.source_id, plan.family_id, plan.publisher_id,
-                json.dumps(plan.identity, sort_keys=True)))
-
-
-def source_contributions(db, source_ids=()):
-    """What each source actually contributed, for the source views.
-
-    ``source_management.attach_contributions`` calls this by name and checks
-    that it exists, so an exclusive set and a shared set are computed from the
-    same numbers on every surface.
-    """
-    # Latest active generations only: historical answers never inflate the
-    # contribution of the current dataset. Legacy rows remain visible as seen.
-    ids = list(dict.fromkeys(source_ids)) if source_ids else [
-        row[0] for row in db.execute('SELECT DISTINCT source FROM candidate_seen')]
-    result = {source_id: {'seen': 0, 'accepted': 0, 'exclusive': 0, 'shared': 0}
-              for source_id in ids}
-    if not ids:
-        return result
-    marks = ','.join('?' for _ in ids)
-    for source_id, count in db.execute(
-            f'SELECT source,COUNT(*) FROM candidate_seen WHERE source IN ({marks}) GROUP BY source', ids):
-        result[source_id]['seen'] = count
-    rows = db.execute('''WITH current AS (
-        SELECT source_id,MAX(id) AS id FROM source_generation WHERE active=1 GROUP BY source_id
-    ), entries AS (
-        SELECT c.source_id,e.endpoint_id FROM current c
-        JOIN source_generation_entry e ON e.generation_id=c.id
-    ), counts AS (
-        SELECT endpoint_id,COUNT(DISTINCT source_id) AS suppliers FROM entries GROUP BY endpoint_id
-    ) SELECT e.source_id,COUNT(*),SUM(c.suppliers=1)
-      FROM entries e JOIN counts c ON c.endpoint_id=e.endpoint_id
-      GROUP BY e.source_id''')
-    for source_id, count, exclusive in rows:
-        if source_id in result:
-            result[source_id].update(accepted=count, exclusive=exclusive, shared=count-exclusive)
-    return result
-
-
-def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_state, parse_state,
-                             outcome, status, attempts, pages, nbytes, received, recognized,
-                             accepted, rejected, duplicate, blocked, new_endpoints, partial,
-                             error, body_sha256, delivered, values, previous, final_url, not_modified,
-                             etag=None, last_modified=None, stale=False, metadata=None, retry_after=None,
-                             feed_digest=None):
-    """Observation, generation and cache state of one fetch, in that order.
-
-    The order matters and is the whole of "last good": the observation is
-    written first because the generation points at it, and the state is written
-    last because a generation id is what it has to store.  A failed or empty
-    fetch writes an observation and touches no generation, so the previous
-    answer survives a provider outage -- and reports itself as
-    ``stale_last_good`` rather than as a source that delivered nothing.
-    """
-    ended = clock()
-    cache_state = 'not_modified' if not_modified else (
-        'last_good' if delivered else ('stale_last_good' if stale else 'none'))
-    record_source_observation(
-        db, run_id, plan, final_url or url, started_at=started_at, ended_at=ended,
-        http_state=http_state, parse_state=parse_state, cache_state=cache_state, outcome=outcome,
-        status=status, attempts=attempts, pages=pages, nbytes=nbytes, received=received,
-        recognized=recognized, accepted=accepted, rejected=rejected, duplicate=duplicate,
-        blocked=blocked, new_endpoints=new_endpoints, partial=partial, error=error,
-        body_sha256=body_sha256, retry_after=retry_after)
-    observation = db.execute('SELECT id FROM source_observation WHERE run_id=? AND source_id=?'
-                             ' AND endpoint_id=?', (run_id, plan.source_id, final_url or url)).fetchone()
-    observation_id = observation[0] if observation is not None else None
-    generation = None
-    if delivered:
-        generation = record_source_generation(
-            db, plan, observation_id, sorted(values), state=outcome, now=ended,
-            endpoint_url=final_url or url, estimated_bytes=nbytes, metadata=metadata)
-    # A successful refill can stop halfway through a list. Leave both its
-    # health history and the validators of its last full answer untouched.
-    if error not in COLLECT_BUDGET_ERRORS and not (partial and error is None):
-        record_source_state(db, plan, url, now=ended, etag=etag, last_modified=last_modified,
-                            final_url=final_url, success=delivered, error=error, previous=previous,
-                            generation=generation, not_modified=not_modified, retry_after=retry_after,
-                            limited=error in SOURCE_LIMIT_ERRORS, feed_digest=feed_digest)
-    return {'observation_id': observation_id, 'generation_id': generation,
-            'cache_state': cache_state, 'outcome': outcome}
 
 
 def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_source, *, membership_candidates=None):
@@ -2159,30 +1381,6 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
     return result
 
 
-def _collection_specs(urls, plans):
-    specs = []
-    for value in _dedupe_sources(list(urls or ()) + list(plans or ())):
-        kind, url = source_spec(value)
-        if isinstance(value, SourcePlan):
-            plan = value
-        elif isinstance(value, dict):
-            plan = source_plan_of(value)
-        else:
-            plan = plan_of_legacy_spec(value, url, kind)
-            if plan is None:
-                plan = SourcePlan(source_key(value), url, kind, custom=True, legacy_specs=(value,))
-        specs.append((kind, url, plan))
-    return specs
-
-
-def _feed_digest(plan, denylist):
-    # A stable catalog ID can acquire a different URL, mirror or parser.
-    # Include the effective local rules, never persist the plan itself.
-    fields = {name: getattr(plan, name) for name in SourcePlan.__slots__}
-    encoded = json.dumps([denylist.digest, fields], sort_keys=True, separators=(',', ':'))
-    return hashlib.sha256(encoded.encode()).hexdigest()
-
-
 async def _matches_local_input(handle, fingerprint, size, expected, expired):
     """Verify on the same descriptor used for parsing if the proof fails."""
     proof = fingerprint.copy()
@@ -2220,7 +1418,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
-                  _completed_feeds=None, _completed_inputs=None, _batches=None):
+                  _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -2660,6 +1858,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     for protocol in DETECT_PROTOCOLS]
         return next((o for o in ('accepted', 'blocked') if o in outcomes), 'invalid')
 
+    def cli_readers_stopped():
+        return _batches is not None and not _batches.single_job and _batches.stopped
+
     def collection_deadline_expired():
         if (_batches is not None and _batches.deadline is not None
                 and time.monotonic() >= _batches.deadline):
@@ -3081,13 +2282,23 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         reject_reasons[name] = reject_reasons.get(name, 0) + number
                         invalid += number
 
+            # A return expression runs before the response's async __aexit__.
+            # None is itself a valid result for a streamed list or a 304.
+            unread = object()
+            page_result = unread
+
+            def received_page(data=None):
+                nonlocal page_result
+                page_result = data
+                return data
+
             async def request_source(request_url, expected_page=None, headers=None):
                 nonlocal attempts
                 current_url = request_url
                 for redirect_count in range(max_source_redirects + 1):
-                    # Preparing source identity, a redirect or waiting for the
-                    # transport semaphore may have used the remaining time.
-                    if collection_deadline_expired():
+                    # A response close can consume cancellation. Check again
+                    # before charging the next page, redirect or retry.
+                    if cli_readers_stopped() or collection_deadline_expired():
                         raise asyncio.CancelledError
                     for limit_name, used_name, code in (
                             ('max_items', 'items', 'SOURCE_ITEM_BUDGET'),
@@ -3121,7 +2332,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             nonlocal not_modified, final_url
                             not_modified = True
                             final_url = current_url
-                            return None
+                            return received_page()
                         if status in SOURCE_REDIRECT_STATUSES:
                             location = response.headers.get('location')
                             location = location.strip() if isinstance(location, str) else location
@@ -3160,8 +2371,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 # A 200 with no bytes is its own outcome, not a
                                 # broken format (area-sources §2.2).
                                 parse_state = 'empty'
-                                return None
-                            return body
+                                return received_page()
+                            return received_page(body)
                         if kind == 'geonode':
                             body = await _read_bounded_body(response, budget, max_source_bytes,
                                                             keep_prefix=bounded_prefix, collection_budget=collection_budget)
@@ -3175,20 +2386,20 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 raise ValueError('Invalid JSON page')
                             if int(data.get('page', expected_page)) != expected_page:
                                 raise ValueError('Wrong page returned')
-                            return data
+                            return received_page(data)
                         if kind == 'text':
                             # Whole page at once: HTML tables often split host and port across lines.
                             consume_line(await _read_bounded_body(response, budget, max_source_bytes,
                                                                  keep_prefix=bounded_prefix,
                                                                  collection_budget=collection_budget))
-                            return None
+                            return received_page()
                         await _read_bounded_lines(response, budget, max_source_bytes, line_limit, consume_line,
                                                    keep_prefix=bounded_prefix, collection_budget=collection_budget)
-                        return None
+                        return received_page()
                 raise SourceFetchError('SOURCE_REDIRECT_TOO_MANY')
 
             async def read_pages():
-                nonlocal active_requests, whole_feed
+                nonlocal active_requests, whole_feed, page_result, interrupted
                 nonlocal pages, error, fallback_used, final_url, http_state, parse_state
                 nonlocal received, status_code, body_digest
                 page = 1
@@ -3215,21 +2426,22 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     candidates = [page_url]
                     if page == 1 and plan.fallbacks:
                         candidates.append(plan.fallbacks[0])
-                    for candidate in candidates:
-                        if candidate is not candidates[0]:
+                    # One baseline per page, shared by retries and the optional mirror.
+                    checkpoint = attempt_checkpoint()
+                    for mirror, candidate in enumerate(candidates):
+                        if mirror:
                             fallback_used = True
                             final_url = candidate
                         for retry in range(2):
-                            if retry or candidate is not candidates[0]:
+                            if retry or mirror:
                                 # A new attempt reads the page from its first
                                 # byte: the bytes and candidates the failed one
                                 # counted are not this source's, and keeping
                                 # them made a large list fail its own size
                                 # limit on the retry.
                                 restore_attempt(checkpoint)
-                            else:
-                                checkpoint = attempt_checkpoint()
                             try:
+                                page_result = unread
                                 seen['defer'] = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
                                 try:
                                     # One slot per active attempt, including its redirects.
@@ -3240,6 +2452,15 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                             data = await request_source(candidate, page, headers)
                                         finally:
                                             active_requests -= 1
+                                except (asyncio.CancelledError, httpx.CloseError) as exc:
+                                    # After EOF a close failure cannot change the
+                                    # page. Apply the normal parser and budgets,
+                                    # then propagate any stop after the commit.
+                                    if not _keep_completed_page or page_result is unread:
+                                        raise
+                                    data = page_result
+                                    if isinstance(exc, asyncio.CancelledError):
+                                        interrupted = exc
                                 finally:
                                     seen['defer'] = False
                                 publish_staged()
@@ -3253,6 +2474,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 error = exc.code if isinstance(exc, SourceFetchError) else type(exc).__name__
                                 if isinstance(exc, SourceFetchError) and not exc.retryable:
                                     break
+                                if cli_readers_stopped():
+                                    raise asyncio.CancelledError
                                 if retry == 0:
                                     # Injected so a test can exercise a retry
                                     # without spending a wall-clock second.
@@ -3387,6 +2610,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         page_url = following
                         page += 1
                         commit()
+                        if interrupted is not None:
+                            raise interrupted
                         if goal_reached:
                             error = 'SOURCE_ITEM_BUDGET'
                             break
@@ -3423,6 +2648,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         break
                     page += 1
                     commit()
+                    if interrupted is not None:
+                        raise interrupted
                     if goal_reached:
                         error = 'SOURCE_ITEM_BUDGET'
                         break
@@ -3568,15 +2795,17 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     schema.prune_source_history(db, source_ids=[key])
             publish()
             if not quiet:
-                print(tr(f'Источник {index}: строк {count}, заблокировано {blocked}, страниц {pages}, ошибка {error or "нет"}',
-                         f'Source {index}: rows {count}, blocked {blocked}, pages {pages}, error {error or "none"}'), flush=True)
+                reason, hint = cli_messages.source_failure(error) if error else (None, None)
+                print(tr(f'Источник {index}: строк {count}, заблокировано {blocked}, страниц {pages}, ошибка {reason or "нет"}',
+                         f'Source {index}: rows {count}, blocked {blocked}, pages {pages}, error {reason or "none"}'), flush=True)
+                if hint:
+                    print(tr(f'Источник {index}. ', f'Source {index}. ') + hint, file=sys.stderr)
         try:
             async with asyncio.TaskGroup() as group:
                 for index, (kind, url, plan) in enumerate(specs, 1):
                     # The CLI can stop checking while a later local file is
                     # still being read, before there were any tasks to cancel.
-                    if (goal_reached or collection_deadline_expired()
-                            or (_batches is not None and not _batches.single_job and _batches.stopped)):
+                    if goal_reached or cli_readers_stopped() or collection_deadline_expired():
                         break
                     if _completed_feeds is not None and digests[index - 1] in _completed_feeds:
                         reports.append(dict(source=index, rows=0, attempts=0, bytes=0, complete=True, resumed=True))
@@ -3669,7 +2898,7 @@ async def preview_collect(db, urls, timeout=60, denylist=None, allow_private_sou
 def target_config(args, denylist=None):
     if getattr(args, 'check_bundle', None) is not None:
         from . import check_bundle
-        config = check_bundle.load_bundle(args.check_bundle).config
+        config = check_bundle.load_bundle(args.check_bundle, options=args).config
     elif args.config:
         config = json.loads(Path(args.config).read_text(encoding='utf-8'))
     else:
@@ -3697,6 +2926,10 @@ def target_config(args, denylist=None):
             validated[key] = True
     if validated.get('confirm_passed') and not probe_plan(validated)[0].checks_transfer:
         raise ValueError('confirm_passed requires HTTP transfer checks')
+    if (getattr(args, 'command', None) in ('test', 'scan', 'run') and getattr(args, 'data', None)
+            and getattr(args, 'check_bundle', None) is None):
+        from . import reference_store
+        reference_store.bind_defaults(args.data, validated)
     return validated
 
 
@@ -3765,6 +2998,7 @@ class _CheckRun(Rate):
         self._pending_status = {}
         self._unavailable = set()
         self.profiles = {}
+        self.references = {}
         self._latencies = {key: [] for key in self._targets} if config.get('adaptive_timeout') else {}
         self.max_latency = None
         self.plan = None
@@ -3774,6 +3008,9 @@ class _CheckRun(Rate):
         self.optional_services = ()
         self.optional_failures = 0
         try:
+            if 'reference_defaults' in config:
+                from . import reference_store
+                self.references = reference_store.indexed(config)
             for key in ('adaptive_timeout', 'confirm_passed'):
                 if type(config.get(key, False)) is not bool:
                     raise ValueError('invalid HTTP option')
@@ -4151,6 +3388,11 @@ class Transport:
                     # A fixed-size iterator loses its buffered tail on timeout.
                     length = response.headers.get('content-length', '')
                     expected = int(length) if re.fullmatch('[0-9]{1,20}', length) else None
+                    # Transfer-Encoding overrides Content-Length. Also avoid
+                    # comparing an already decoded buffer to its encoded size.
+                    if 'transfer-encoding' in response.headers or (
+                            response.is_stream_consumed and response.headers.get('content-encoding')):
+                        expected = None
                     chunks = response.aiter_bytes() if response.is_stream_consumed else response.aiter_raw()
                     async for chunk in chunks:
                         if not chunk:
@@ -4161,11 +3403,17 @@ class Transport:
                             # Do not read past the reservation to discover EOF.
                             trace.truncated = accepted < len(chunk) or expected != trace.bytes
                             break
-                    if expected is not None and trace.bytes != expected:
-                        trace.truncated = True
+                    else:
+                        # Only a natural EOF can establish a short response.
+                        # Reaching our own cap above is not a peer disconnect.
+                        if expected is not None and trace.bytes < expected:
+                            return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
+                        if expected is not None and trace.bytes > expected:
+                            trace.truncated = True
                     return trace.finish(trace.last_byte_at or time.perf_counter())
         except Exception as exc:
-            if trace.bytes and isinstance(exc, (httpx.RemoteProtocolError, httpx.ReadError)):
+            # Headers already arrived even when the first body read failed.
+            if trace.status == 200 and isinstance(exc, (httpx.RemoteProtocolError, httpx.ReadError)):
                 return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
             return trace.fail(diagnostics.classification(exc)[1], time.perf_counter())
 
@@ -4591,10 +3839,12 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
         else:
             profile = _response_profile(target, config['max_bytes'])
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
-        if (profile is None and content_reference is None and body_observer is None
-                and '/.well-known/proxy-workbench/v1/' in target['url']):
-            from . import personal_reference
-            standard = personal_reference.builtin(target)
+        if profile is None and content_reference is None and body_observer is None:
+            if isinstance(rate, _CheckRun) and rate.references:
+                standard = rate.references.get(id(target))
+            if standard is not None or '/.well-known/proxy-workbench/v1/' in target['url']:
+                from . import personal_reference
+                standard = standard or personal_reference.builtin(target)
         if adaptive:
             timeout = rate.timeout_for(target, config['timeout'])
             result['timeout_s'] = timeout
@@ -4603,8 +3853,17 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                               connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
         headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
         async with _http_io(proxy, config, rate, cap, client_factory or proxy_client) as (client, usage):
+            if isinstance(proxy, str):
+                from . import wire_report
+                wire_report.watch(client, proxy, target, result)
+            guard = getattr(rate, 'site_guard', None)
+            if guard is not None:
+                guard.before_request(rate)
             async with client.stream(target['method'], target['url'], headers=headers) as response:
                 result['status'] = response.status_code
+                if guard is not None and (response.status_code >= 300
+                                          or response.headers.get('cf-mitigated') == 'challenge'):
+                    guard.stop(rate, site=True)
                 if response.status_code not in target['statuses']:
                     if isinstance(rate, Rate) and (
                             response.status_code == 429 or response.status_code in http_outcomes.TRANSIENT_TARGET_STATUSES):
@@ -4647,6 +3906,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                     result['bytes'] = usage['bytes']
                     if exact_length:
                         length = _reference_length(target, response, usage)
+                if guard is not None and http_outcomes.verification_form(body, response.headers.get('content-type', '')):
+                    guard.stop(rate, site=True)
                 if profile is not None:
                     from . import probes
                     answer = probes.ProbeResponse(
@@ -5203,7 +4464,14 @@ async def judge_proxy(proxy, config, rate, own_ips):
     the exit address the judge itself labelled.  Both now travel into the row.
     """
     from . import pipeline as chain
+    from . import wire_report
     usage = {}
+    response = None
+
+    def observed(*args, **kwargs):
+        return dict(anonymity.result(*args, **kwargs),
+                    observation=wire_report.judge_fields(response, usage, own_ips))
+
     headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE))
     try:
         async with _http_io(proxy, config, rate, anonymity.MAX_JUDGE_BYTES, proxy_client) as (client, usage):
@@ -5214,16 +4482,16 @@ async def judge_proxy(proxy, config, rate, own_ips):
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except ValueError as exc:
-        return anonymity.result('unknown', error=str(exc), started=usage.get('started'))
+        return observed('unknown', error=str(exc), started=usage.get('started'))
     except Exception as exc:
         # An anonymity check that failed is unknown, never a pass: the level the
         # user asked for is not granted on a failed request.
-        return anonymity.result('unknown', error=diagnostics.classification(exc)[1], started=usage.get('started'))
+        return observed('unknown', error=diagnostics.classification(exc)[1], started=usage.get('started'))
     # ``judge_verified`` says the direct bootstrap really did show one of our
     # addresses.  Without that baseline an echo that leaks nothing proves
     # nothing, and the level stays ``unknown`` rather than ``elite``.
     detail = anonymity.classify_detail(body, own_ips, judge_verified=bool(own_ips))
-    return anonymity.result(detail['level'], detail['signals'], started=usage.get('started'),
+    return observed(detail['level'], detail['signals'], started=usage.get('started'),
                             exit_address=detail.get('exit_ip') or anonymity.exit_ip(body),
                             code=detail.get('code'))
 
@@ -5260,9 +4528,23 @@ def _network_down(exc):
     return exc.errno in NETWORK_DOWN_ERRNOS or getattr(exc, 'winerror', None) == 10050
 
 
-LOCAL_CONNECT_ERRNOS = frozenset(getattr(errno, name) for name in
-                                 ('EMFILE', 'ENFILE', 'ENOBUFS', 'EADDRNOTAVAIL', 'ENOMEM')
-                                 if hasattr(errno, name))
+# Winsock may supply the socket code in either errno or winerror. Some
+# Python builds translate it to the equivalent POSIX errno first.
+_LOCAL_RESOURCES = {10024: 'handles', 10049: 'address', 10055: 'memory'}
+_LOCAL_RESOURCES.update({getattr(errno, symbol): reason for symbol, reason in (
+    ('EMFILE', 'handles'), ('ENFILE', 'handles'), ('EADDRNOTAVAIL', 'address'),
+    ('ENOMEM', 'memory'), ('ENOBUFS', 'memory')) if hasattr(errno, symbol)})
+LOCAL_CONNECT_ERRNOS = frozenset(_LOCAL_RESOURCES)
+
+
+def local_resource(exc):
+    if isinstance(exc, socket.gaierror):
+        if exc.errno is not None and exc.errno == getattr(socket, 'EAI_MEMORY', None):
+            return 'memory'
+        return None
+    if isinstance(exc, OSError):
+        return _LOCAL_RESOURCES.get(getattr(exc, 'winerror', None)) or _LOCAL_RESOURCES.get(exc.errno)
+    return None
 
 
 def local_os_error(exc):
@@ -5270,7 +4552,8 @@ def local_os_error(exc):
     seen = set()
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
-        if isinstance(exc, OSError) and (exc.errno in LOCAL_CONNECT_ERRNOS or _network_down(exc)):
+        if isinstance(exc, OSError) and (local_resource(exc) is not None
+                                       or (not isinstance(exc, socket.gaierror) and _network_down(exc))):
             return exc
         exc = exc.__cause__ or exc.__context__
     return None
@@ -5632,7 +4915,23 @@ def _finished_job_measurements(conn, job_id, scope, access, policy):
             yield proxy, row
 
 
-def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None):
+# Only a unique, ordinary numeric deadline can rule out a fresh verdict
+# before decoding. A stale column alone proves nothing. Escaped or duplicate
+# keys can differ between SQLite's first match and Python's last match.
+# The one-second margin leaves boundary decisions to core.time_state_of.
+# GLOB checks the original text without copying its tail for each key.
+# Treat non-text representations as ambiguous, including SQLite JSONB.
+_KEEP_POSSIBLY_FRESH = r"""
+    AND CASE WHEN r.valid_until > 0 AND r.valid_until < ? AND typeof(r.payload)='text'
+                  AND r.payload NOT GLOB '*\*' AND r.payload NOT GLOB '*"valid_until"*"valid_until"*'
+                  AND json_valid(r.payload)
+             THEN NOT (json_type(r.payload, '$.valid_until') IN ('integer', 'real')
+                       AND json_extract(r.payload, '$.valid_until') IS r.valid_until)
+             ELSE 1 END"""
+
+
+def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None,
+                         fresh_at=None):
     """Stream one matching result per endpoint, including its job references.
 
     With the first four fields fixed, the results primary key orders records
@@ -5643,6 +4942,9 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
     # the stored row, so a recheck need not decode the old attempts.
     summary = _MEASUREMENT_SUMMARY if compact else 'NULL'
     clause, bindings = _result_restriction(window or _collection_window(conn, scope.collection_id))
+    if fresh_at is not None:
+        clause += _KEEP_POSSIBLY_FRESH
+        bindings = (*bindings, fresh_at - 1)
     sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, r.observation_id, {summary}
              FROM results r JOIN endpoints e ON e.id=r.endpoint_id AND e.canonical=r.proxy
              WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
@@ -5856,7 +5158,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
-               _scheduled_quarantine=False):
+               _scheduled_quarantine=False, site_guard=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5908,6 +5210,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if _batches is not None:
             _batches.limiter = limiter
     limiter.max_latency = max_latency
+    limiter.site_guard = site_guard
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -6000,7 +5303,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         return not countries or country_of(proxy) in countries
 
     def counts_as_passed(row):
-        return (result_allowed(row, min_success, denylist=active_denylist, strict=strict, min_anonymity=min_anonymity)
+        # A completed check can have reached the target and failed a later
+        # stage. Its transport success alone cannot seed a resumed search.
+        return (row.get('check_passed', True) is True
+                and result_allowed(row, min_success, denylist=active_denylist, strict=strict, min_anonymity=min_anonymity)
                 and matches_selection(row, protocol, max_latency)
                 and core._country_criterion_reason(row, admission_policy) is None)
 
@@ -6117,8 +5423,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     short_search = ((find.enabled and find.n - seeded <= CANDIDATE_PAGE)
                     or (max_requests is not None and max_requests <= CANDIDATE_PAGE))
     defer_recheck = recheck and not recheck_passing and short_search
+    # A legacy table can hold several jobs per endpoint. Choose its winner
+    # before checking age so an expired newer verdict cannot revive an old one.
+    defer_expired = (not recheck and not recheck_passing and short_search
+                     and tuple(schema.primary_key(db, 'results')) == schema.RESULTS_KEY)
     prior = () if defer_recheck else _scoped_measurements(
-        db, profile, scope, access, admission_policy, frozen=frozen_candidates, compact=True, window=window)
+        db, profile, scope, access, admission_policy, frozen=frozen_candidates, compact=True, window=window,
+        fresh_at=now if defer_expired else None)
     for proxy, row, endpoint_id, prior_observation in prior:
         if recheck_passing:
             if not (selected(proxy) and counts_as_passed(row)):
@@ -6153,7 +5464,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 passed += 1
                 seeded += counted(row)
             continue
-        previous[proxy] = core.measurement_context(row)
+        if not defer_expired:
+            previous[proxy] = core.measurement_context(row)
     flush_items()
     if journal_failures:
         # A stopped or incomplete queue cannot seed another run as complete.
@@ -6266,6 +5578,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                           min_host_interval_s=max(0.0, float(min_host_interval_s)),
                           targets=targets)
     access_store = None
+    observation_location = None
     # What the scope already holds when the run starts.  ``completed`` counts a
     # row from the moment the scope is satisfied, so "how much of the scope is
     # done" is one number throughout the run and not one that jumps when the
@@ -6318,7 +5631,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     if pending_count and tuple(schema.primary_key(db, 'results')) == schema.RESULTS_KEY:
         result_sql = UPSERT_RESULT
     encode_result = json.JSONEncoder(ensure_ascii=False).encode
-    deferred_history = defer_recheck and pending_count > 0 and db.execute(
+    deferred_history = (defer_recheck or defer_expired) and pending_count > 0 and db.execute(
         'SELECT 1 FROM results WHERE profile_id=? AND profile_revision=? '
         'AND access_id=? AND access_revision=? LIMIT 1',
         (profile, scope.profile_revision, access.access_id, access.access_revision)).fetchone() is not None
@@ -6384,7 +5697,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     def write_measurement(proxy, endpoint, merged):
         # A deferred write must retain its original job, not the current
         # batch's scope, input set, history cache or transport.
-        nonlocal access_store
+        nonlocal access_store, observation_location
         observation_id = None
         payload = encode_result(merged)
         # The measurement of record is written first and the result row points
@@ -6393,11 +5706,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if job_store is not None and job_id:
             if access_store is None:
                 schema.ensure_observation_lookup(db)
+                from .observation_geo import Snapshot
                 access_store = _observation_access_store(db)
+                observation_location = Snapshot(db, country_of)
             observation_id = record_observation(
                 db, merged, job_id=job_id, endpoint_id=endpoint, access=access,
                 profile=profile, profile_revision=profile_revision, provider_of=provider_of,
-                access_store=access_store, _result_json=payload)
+                access_store=access_store, _result_json=payload, _location=observation_location)
         db.execute(result_sql, (
             profile, proxy, payload, endpoint,
             access.access_id or '', int(access.access_revision or 0), profile,
@@ -6721,9 +6036,16 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     if probe is _HTTP_CHECKER or service_limits is not None or expensive_probe is not None:
         planned_requests = _requests_per_item(
             config, pending_count, max_requests, judge=expensive_probe is not None and bool(config.get('anonymity')))
+    def found_goal():
+        limiter.want_reached()
+        # A CLI check may still be draining in-flight replies. Stop the
+        # source readers now, before another retry or page is dispatched.
+        if _batches is not None and not _batches.single_job and not _batches.stopped:
+            _batches.stop_readers('want_reached')
+
     config_chain = chain.PipelineConfig(
         sources=(chain.SourceSpec(source_id=f'collection:{collection_id}', fetch=candidates),),
-        budgets=budgets, limits=limits, find=find, on_want_reached=limiter.want_reached,
+        budgets=budgets, limits=limits, find=find, on_want_reached=found_goal,
         cancel_on_goal=cancel_on_goal,
         requests_per_item=planned_requests,
         # What the store already proves in the requested unit.  Those verdicts are
@@ -6991,7 +6313,7 @@ def anonymous_access(db, endpoint_id, scheme, *, store=None):
 
 
 def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile_revision,
-                       provider_of=None, access_store=None, _result_json=None):
+                       provider_of=None, access_store=None, _result_json=None, _location=None):
     """Write one finished measurement as an ``observations`` row and return its id.
 
     The observation is the measurement of record: the row the item refers to and
@@ -7024,16 +6346,21 @@ def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile
     stored = anonymous_access(db, endpoint_id, scheme, store=access_store)
     access = core.Access(stored.id, stored.access_revision)
     observation_id = uuid.uuid4().hex
-    db.execute(
-        '''INSERT OR REPLACE INTO observations(
-               id, job_id, endpoint_id, access_id, access_revision,
-               profile_id, profile_revision, started_at, finished_at, verdict,
-               error_code, error_stage)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''',
-        (observation_id, job_id or None, endpoint_id, access.access_id or '',
-         int(access.access_revision or 0), profile, int(profile_revision or 1),
-         row.get('checked_at'), time.time(), verdict,
-         row.get('error_code'), row.get('error_stage')))
+    if _location is None:
+        from .observation_geo import Snapshot
+        _location = Snapshot(db)
+    values = (observation_id, job_id or None, endpoint_id, access.access_id or '',
+              int(access.access_revision or 0), profile, int(profile_revision or 1),
+              row.get('checked_at'), time.time(), verdict, row.get('error_code'), row.get('error_stage'))
+    sql = ('INSERT OR REPLACE INTO observations(id, job_id, endpoint_id, access_id, access_revision, '
+           'profile_id, profile_revision, started_at, finished_at, verdict, error_code, error_stage')
+    if _location.supported:
+        if has_asn:
+            _location.record_basis(endpoint_id, provider)
+        db.execute(sql + ', exit_ip, exit_country, exit_country_source, exit_country_at) '
+                   'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', values + _location.exit_fields(row))
+    else:
+        db.execute(sql + ') VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', values)
     return observation_id
 
 
@@ -7159,7 +6486,6 @@ def run_pool_recheck(workbench, pool_id, *, job_id, protocol='all', max_seconds=
     :meth:`pools.PoolSpec.find_request` -- the unit is the pool's own, not a
     hard-coded one, so a pool capped per exit-IP is measured in exits.
     """
-    from . import jobs
     store = workbench.jobs()
     spec = workbench.pools().require(pool_id)
     collection = str(spec.collection_id)
@@ -7198,15 +6524,6 @@ def run_pool_recheck(workbench, pool_id, *, job_id, protocol='all', max_seconds=
             'want': want, 'count_what': count_what, 'job_state': terminal}
 
 
-SORTS = ('recommended', 'quality', 'speed', 'stability', 'uptime', 'bandwidth')
-EXPORT_ORDERS = {
-    'quality': 'e.score DESC, e.latency, e.proxy',
-    'speed': 'e.latency, e.reliability DESC, e.proxy',
-    'stability': 'e.jitter, e.latency, e.proxy',
-    'uptime': 'e.uptime DESC, e.checks DESC, e.score DESC, e.proxy',
-    'bandwidth': 'e.bandwidth IS NULL, e.bandwidth DESC, e.score DESC, e.proxy',
-    'recommended': 'e.recommended DESC, e.score DESC, e.proxy',
-}
 # Ready-made formats for other tools, next to the per-protocol host:port lists.
 PROXYCHAINS_TYPES = {'http': 'http', 'socks4': 'socks4', 'socks5': 'socks5'}
 PROTOCOLS = ('all', 'http', 'https', 'socks4', 'socks5')
@@ -7233,6 +6550,8 @@ def country_resolver(db, geo=None, *, job_id=None):
         if proxy not in cache:
             cache[proxy] = meta.get(proxy) or (geo.country_of(proxy) if geo else None)
         return cache[proxy]
+    if isinstance(geo, geoip.CountryDB):
+        country_of._exit_lookup = geo.lookup
     return country_of
 
 
@@ -7242,215 +6561,6 @@ def exit_country(row, country_of=None):
     if not address or not country_of:
         return None
     return country_of(f'http://[{address}]:1' if ':' in address else f'http://{address}:1')
-
-
-def listed_counts(db, *, proxies=None):
-    """Independent publisher families offering each address; mirrors count once."""
-    sql = ("SELECT c.proxy,COUNT(DISTINCT COALESCE(NULLIF(i.family_id,''),c.source)) "
-           "FROM candidate_seen c LEFT JOIN source_identity i ON i.source_id=c.source ")
-    if proxies is not None:
-        addresses = tuple(dict.fromkeys(proxies))
-        counts = {}
-        for start in range(0, len(addresses), 500):
-            page = addresses[start:start + 500]
-            where = 'WHERE c.proxy IN (' + ','.join('?' * len(page)) + ') '
-            try:
-                counts.update(db.execute(sql + where + 'GROUP BY c.proxy', page))
-            except sqlite3.Error:
-                return {}
-        return counts
-    try:
-        return dict(db.execute(sql + 'GROUP BY c.proxy'))
-    except sqlite3.Error:
-        return {}
-
-
-def source_map(db, profile=None, *, proxies=None):
-    """Return every source key associated with a candidate.
-
-    ``candidate_meta.source`` is retained as a first-seen compatibility
-    field, but it is not authoritative: the many-to-many ``candidate_seen``
-    table is what prevents source health and recommendations from depending
-    on collection order.
-
-    With ``profile`` only addresses that have a result in that profile are
-    mapped.  Pass ``proxies`` alone for a page already scoped to a profile:
-    both source tables are indexed by proxy, so no results join is needed.
-    """
-    result = {}
-    if profile is None:
-        meta_sql = 'SELECT proxy, source FROM candidate_meta WHERE source IS NOT NULL'
-        seen_sql = 'SELECT proxy, source FROM candidate_seen'
-        params = ()
-    else:
-        meta_sql = ('SELECT m.proxy, m.source FROM results r JOIN candidate_meta m ON m.proxy = r.proxy '
-                    'WHERE r.profile = ? AND m.source IS NOT NULL')
-        seen_sql = ('SELECT s.proxy, s.source FROM results r JOIN candidate_seen s ON s.proxy = r.proxy '
-                    'WHERE r.profile = ?')
-        params = (profile,)
-
-    def collect(meta, seen, bindings):
-        try:
-            for proxy, source in db.execute(meta, bindings):
-                if source:
-                    result.setdefault(proxy, []).append(source)
-        except sqlite3.Error:
-            pass
-        try:
-            for proxy, source in db.execute(seen, bindings):
-                if not source:
-                    continue
-                values = result.setdefault(proxy, [])
-                if source not in values:
-                    values.append(source)
-        except sqlite3.Error:
-            pass
-
-    if proxies is None:
-        collect(meta_sql, seen_sql, params)
-    else:
-        addresses = tuple(dict.fromkeys(proxies))
-        if not addresses:
-            return {}
-        # Keep each query below SQLite's historical limit of 999 parameters.
-        for start in range(0, len(addresses), 500):
-            page = addresses[start:start + 500]
-            marks = ','.join('?' * len(page))
-            if profile is None:
-                collect(meta_sql + f' AND proxy IN ({marks})', seen_sql + f' WHERE proxy IN ({marks})', page)
-            else:
-                clause = f' AND r.proxy IN ({marks})'
-                collect(meta_sql + clause, seen_sql + clause, params + page)
-    return {proxy: tuple(values) for proxy, values in result.items()}
-
-
-def recommendation_sources(db, proxies, revisions):
-    """Source keys and family counts for one bounded block of matching rows.
-
-    The historical profile join repeats the first source for every result
-    revision. Seen sources are unique by (proxy, source), and secondary keys
-    follow the primary in source order. Keep that weighting for scoring.
-    """
-    addresses = tuple(dict.fromkeys(proxies))
-    if not addresses:
-        return {}, {}
-    marks = ','.join('?' * len(addresses))
-    try:
-        primary = dict(db.execute(f'SELECT proxy, source FROM candidate_meta '
-                                  f'WHERE proxy IN ({marks}) AND source IS NOT NULL', addresses))
-    except sqlite3.Error:
-        primary = {}
-    keys = {p: [source] * revisions.get(p, 1) for p, source in primary.items() if source}
-    families = {}
-    try:
-        rows = db.execute(
-            "SELECT c.proxy, c.source, COALESCE(NULLIF(i.family_id,''),c.source) "
-            "FROM candidate_seen c LEFT JOIN source_identity i ON i.source_id=c.source "
-            f"WHERE c.proxy IN ({marks}) ORDER BY c.proxy, c.source", addresses)
-    except sqlite3.Error:
-        # Older databases may have no source_identity or even no seen table.
-        try:
-            rows = db.execute(f'SELECT proxy,source,NULL FROM candidate_seen WHERE proxy IN ({marks}) '
-                              'ORDER BY proxy,source', addresses)
-        except sqlite3.Error:
-            rows = ()
-    for proxy, source, family in rows:
-        if family is not None:
-            families.setdefault(proxy, set()).add(family)
-        if source and source != primary.get(proxy):
-            keys.setdefault(proxy, []).append(source)
-    return ({p: tuple(values) for p, values in keys.items()},
-            {p: len(values) for p, values in families.items()})
-
-
-def _source_values(value):
-    if isinstance(value, (list, tuple, set)):
-        return tuple(item for item in value if isinstance(item, str) and item)
-    return (value,) if isinstance(value, str) and value else ()
-
-
-def recommender(source_quality, listed, sources, min_success=2/3):
-    """Recommended score: quality, survival across re-checks, rarity across lists and the source's record.
-
-    A proxy offered by one list is used by fewer people than one in twenty lists; a list whose
-    proxies keep working earns trust. Both only reorder proxies that already passed.  A proxy
-    present in several lists gets the mean of those lists' records, rather than an order-dependent
-    credit to whichever collector happened to finish first.
-
-    Call `score.explain(row)` for the numeric factors. Source rates are fixed at
-    construction, but the per-address lookups may be refilled between pages.
-    """
-    def valid_count(value):
-        if type(value) is int:
-            return 0 <= value <= sys.maxsize
-        return type(value) is float and value >= 0 and math.isfinite(value)
-
-    rates = {}
-    for key, stats in source_quality.items() if hasattr(source_quality, 'items') else ():
-        if not isinstance(stats, dict):
-            continue
-        passed, checked = stats.get('passed', 0), stats.get('checked', 0)
-        if valid_count(passed) and valid_count(checked) and passed <= checked:
-            rates[key] = (passed + 1) / (checked + 10)
-    best = max(rates.values(), default=0) or 1
-    family_count = getattr(listed, 'get', None)
-    source_keys = getattr(sources, 'get', None)
-    last_sources = (None, 0, 0.5)
-
-    def calculate(row, explain):
-        nonlocal last_sources
-        proxy = row.get('proxy')
-        if not isinstance(proxy, str):
-            proxy = ''
-        quality = row.get('score') or 0
-        if type(quality) not in (int, float) or not -sys.float_info.max <= quality <= sys.float_info.max:
-            quality = 0
-        try:
-            history = row_history(row, min_success)
-            checks, passes = history['checks'], history['passes']
-        except (AttributeError, KeyError, TypeError, OverflowError):
-            checks = passes = 0
-        if not valid_count(checks) or not valid_count(passes) or passes > checks:
-            checks = passes = 0
-        families = family_count(proxy, 0) if family_count else 0
-        if not valid_count(families):
-            families = 0
-        # Adjacent revisions can share one long immutable tuple. Reuse its
-        # weighted rate by identity only, never by address or mutable list.
-        keys = source_keys(proxy) if source_keys else None
-        cached = last_sources
-        if keys is cached[0]:
-            _, known_sources, source_relative = cached
-        elif keys:
-            if not isinstance(keys, tuple):
-                keys = _source_values(keys)
-            known = [rates[key] for key in keys if isinstance(key, str) and key and key in rates]
-            known_sources = len(known)
-            source_relative = (sum(known) / known_sources) / best if known else 0.5
-            if len(keys) > 1:
-                last_sources = (keys, known_sources, source_relative)
-        else:
-            known_sources, source_relative = 0, 0.5
-        uptime_factor = 0.5 + 0.5 * (passes / checks if checks else 0)
-        rarity_factor = 0.5 + 0.5 * (1 / math.sqrt(families)) if families > 1 else 1.0
-        source_factor = 0.5 + 0.5 * source_relative
-        value = round(quality * uptime_factor * rarity_factor * source_factor, 5)
-        if not explain:
-            return value
-        return dict(quality=quality, checks=checks, passes=passes,
-                    history_estimated=not row.get('history'), families=families,
-                    known_sources=known_sources, source_relative=source_relative,
-                    uptime_factor=uptime_factor, rarity_factor=rarity_factor,
-                    source_factor=source_factor, score=value)
-
-    def score(row):
-        return calculate(row, False)
-
-    def explain(row):
-        return calculate(row, True)
-
-    score.explain = explain
-    return score
 
 
 def provider_resolver(asn_db):
@@ -7579,530 +6689,6 @@ def geo_country_verdict(criterion, row, country_of=None, now=None):
         row = dict(row, country=declared)
     endpoint, exit_fact, _provider = geo.Resolver(now=moment).from_row(row or {})
     return geo.evaluate(criterion, endpoint=endpoint, exit=exit_fact, now=moment)
-
-
-# Private to the selection pass. JSON data can never supply this key.
-_EXPORT_ROWID = object()
-_EXPORT_REFERENCE = object()
-
-
-def _may_have_reference(payload):
-    """JSON with no such keys cannot carry attempt-level reference evidence."""
-    return ('"reference"' in payload or '"reference_length"' in payload or '"exact_length"' in payload
-            or 'HASH_MISMATCH' in payload or 'hash_mismatch' in payload or '\\u' in payload)
-
-
-class _EncodedSamples:
-    """Canonical sample array for this publication only."""
-
-    __slots__ = ('text',)
-
-    def __init__(self, text):
-        self.text = text
-
-
-_MAX_SAMPLE_SPANS = 32768
-
-
-def _indexed_measurement(raw, previous, current, encode):
-    """Reuse only verified offsets, never a cached verdict or a stored secret.
-
-    A worker repeatedly publishes the same profile after individual checks.
-    Index a sample span only after decoding the entire row normally and
-    confirming that the writer's exact JSON encoding occurs in the payload.
-    A change anywhere in the input invalidates the span.
-    """
-    payload = raw.decode('utf-8')
-    key = hashlib.sha256(raw).digest()
-    span = previous.get(key)
-    if span is not None:
-        start, end = span
-        row = json.loads(payload[:start] + 'null' + payload[end:])
-        if 'samples' in row and row['samples'] is None:
-            row['samples'] = _EncodedSamples(payload[start:end])
-            current[key] = span
-            return row
-    row = json.loads(payload)
-    if not isinstance(row, dict) or not isinstance(row.get('samples'), list):
-        return row
-    marker = '"samples": '
-    position = payload.find(marker)
-    if position >= 0:
-        start = position + len(marker)
-        samples = encode(row['samples'])
-        if len(samples) >= 512 and payload.startswith(samples, start):
-            current[key] = (start, start + len(samples))
-            row['samples'] = _EncodedSamples(samples)
-    return row
-
-
-def _export_measurements(db, profile, compact, collection_id, sample_spans=None, *, need_attempts=False, reference_filter=None):
-    """Read summary rows for a slice, or full rows for a complete export."""
-    if compact:
-        table = db.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
-        compact = table and table[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', table[1], re.I)
-    fields = f'r.rowid, {_MEASUREMENT_SUMMARY}' if compact else 'NULL, NULL'
-    long_digits = _long_integer_pattern()
-    if sample_spans is not None and not compact and not need_attempts and not reference_filter:
-        previous_spans = sample_spans.copy()
-        sample_spans.clear()
-        encode = json.JSONEncoder(ensure_ascii=False).encode
-    else:
-        sample_spans = None
-    for proxy, endpoint, raw, rowid, short, member in db.execute(
-            f'SELECT r.proxy, r.endpoint_id, CAST(r.payload AS BLOB), {fields}, '
-            'EXISTS (SELECT 1 FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
-            'WHERE m.collection_id=? AND m.endpoint_id=r.endpoint_id AND e.canonical=r.proxy) '
-            'FROM results r WHERE r.profile=?', (collection_id, profile)):
-        if raw is None:
-            continue
-        try:
-            if sample_spans is not None and len(raw) >= 1024 and len(sample_spans) < _MAX_SAMPLE_SPANS:
-                row = previous = _indexed_measurement(raw, previous_spans, sample_spans, encode)
-            else:
-                row, previous = _decode_measurement(raw, short, long_digits)
-                if (reference_filter and isinstance(previous, str) and isinstance(row, dict)
-                        and _may_have_reference(previous)):
-                    # Do not keep full attempt trees for the entire ranking.
-                    # The temporary decision disappears when reloading winners.
-                    row[_EXPORT_REFERENCE] = http_outcomes.matches(json.loads(previous), reference_filter)
-                if (need_attempts and isinstance(previous, str) and isinstance(row, dict)
-                        and not http_outcomes.has_counts(row)):
-                    # Preserve evidence when the compact projection dropped
-                    # the only copy of a legacy measurement's attempts.
-                    row['outcomes'] = http_outcomes.legacy_counts(json.loads(previous))
-        except (TypeError, ValueError, RecursionError):
-            continue
-        if not isinstance(row, dict) or not proxy or row.get('proxy') != proxy:
-            continue
-        # The column is authoritative, including for rows predating the
-        # endpoint_id field in the payload.
-        if endpoint:
-            row['endpoint_id'] = endpoint
-        if isinstance(previous, str):
-            row[_EXPORT_ROWID] = rowid
-        yield row, member
-
-
-def _restore_export_details(db, profile, rows):
-    """Re-read only the winners within the same SQLite snapshot.
-
-    Read the complete object to preserve field order (including 'samples')
-    and use rowid, since several revisions can share one endpoint.
-    """
-    pending = {row[_EXPORT_ROWID]: row for row in rows if _EXPORT_ROWID in row}
-    ids = list(pending)
-    for start in range(0, len(ids), 500):
-        page = ids[start:start + 500]
-        marks = ','.join('?' * len(page))
-        for rowid, payload, endpoint in db.execute(
-                f'SELECT rowid, payload, endpoint_id FROM results WHERE profile=? AND rowid IN ({marks})',
-                (profile, *page)):
-            row = pending.pop(rowid)
-            row.clear()
-            row.update(json.loads(payload))
-            if endpoint:
-                row['endpoint_id'] = endpoint
-    if pending:
-        raise ValueError('Не удалось восстановить результаты проверки.')
-
-
-def _top_export_rows(rows, top, order, min_success, recommended=None):
-    """Rank without resolving providers or constructing output for losing rows."""
-    key = _row_order(order)
-
-    def rank(row):
-        if order == 'recommended':
-            return key(dict(row, recommended=recommended(row)))
-        if order == 'uptime':
-            history = row_history(row, min_success)
-            return key(dict(row, checks=history['checks'], passes=history['passes']))
-        if order == 'bandwidth':
-            speed = row.get('speed')
-            return key(dict(row, mbps=speed.get('mbps') if isinstance(speed, dict) else None))
-        return key(row)
-
-    return heapq.nsmallest(top, rows, key=rank)
-
-
-def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, denylist=None, local_override=None, min_anonymity='any',
-           protocol='all', max_latency=None, countries=(), country_exclude=(),
-           country_basis='endpoint', country_unknown='exclude',
-           country_of=None, exclude_hosting=False, provider_of=None,
-           watch_minutes=0, allowed_proxies=None, run_state=None, diagnostic=False, query='', quick='',
-           active_profile_path=None, collection_id=None, profile_revision=1, max_age_seconds=None,
-           access=None, credentials='redact', client_target=None, client_binary=None,
-           secret_grant=None, _sample_spans=None):
-    """Write one immutable generation and, for a real run, publish it.
-
-    The files, the status and the pointer are produced by the snapshot service
-    (``exportsvc``).  This function only decides *what* goes into the artifact:
-    the scope, the policy and the rows the current filters select.  Three kinds
-    of artifact exist and only one of them may switch the active pool -- an
-    exported selection, a top-N slice and a search result all stay separate
-    files until the user publishes them explicitly.
-
-    ``diagnostic=True`` never touches the active pointer; ``allowed_proxies``
-    makes the artifact a ``selection``.  A re-export with a different ``--watch``
-    cannot change the lifetime of an already measured address, because
-    ``valid_until`` was written at measurement time.
-    """
-    from . import exportsvc
-
-    config = db.execute('SELECT config FROM profiles WHERE id=?', (profile,)).fetchone()
-    if not config:
-        raise ValueError('Профиль проверки не найден')
-    denylist = denylist or Denylist.empty()
-    selection_requested = None
-    if allowed_proxies is not None:
-        try:
-            requested = list(allowed_proxies)
-        except TypeError:
-            raise ValueError('Некорректный список выбранных прокси.') from None
-        if not 1 <= len(requested) <= 1000:
-            raise ValueError('Выберите от 1 до 1000 прокси.')
-        normalized = [normalize(value) for value in requested]
-        if any(value is None for value in normalized):
-            raise ValueError('Выбранный список содержит неподдерживаемый адрес или credentials.')
-        selection_requested = set(normalized)
-    if not isinstance(query, str) or len(query) > 100:
-        raise ValueError('Некорректный поиск экспорта.')
-    query = query.strip().lower()
-    quick = quick.strip().lower() if isinstance(quick, str) else quick
-    if quick not in http_outcomes.QUICK_FILTERS:
-        raise ValueError('Неизвестный быстрый фильтр экспорта.')
-    attempt_filter = quick in http_outcomes.ATTEMPT_FILTERS
-    reference_filter = quick if quick in http_outcomes.REFERENCE_FILTERS else None
-    cfg = json.loads(config[0])
-    reputation_policy = cfg.get('reputation', {})
-    strict = bool(reputation_policy.get('strict', False))
-    # A minimum anonymity level only applies to profiles that asked a judge.
-    if not cfg.get('anonymity'):
-        min_anonymity = 'any'
-    else:
-        # Defect 13: a level asked of an export without a judge is not a
-        # preference, it is an unprovable claim.  `probes.require_anonymity`
-        # owns the rule; the old behaviour silently dropped the requirement and
-        # wrote the rows out as if the user had got what they asked for.
-        from . import probes
-        judge_url = str((cfg.get('anonymity') or {}).get('judge_url') or '').strip()
-        probes.require_anonymity(min_anonymity,
-                                 probes.validate_judge_spec({'url': judge_url} if judge_url else None))
-    if local_override is False:
-        active_denylist = None
-    elif local_override is True or reputation_policy.get('local_enabled', True):
-        active_denylist = denylist
-    else:
-        active_denylist = None
-    if active_denylist is not None and active_denylist.error:
-        raise ValueError('Не удалось прочитать локальный denylist; экспорт остановлен.')
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    published_at = time.time()
-    collection_id = ensure_collection(db, collection_id)
-    access = as_access(access)
-    max_age_seconds = float(max_age_seconds if max_age_seconds else MIN_FRESHNESS_SECONDS)
-    countries = frozenset(countries or ())
-    network_id = snapshot_network(cfg)
-    # F08 parity: the export now filters with the *same* criterion object the
-    # GUI and the API build, so `basis=exit`, the deliberate "never here" set
-    # and the three `unknown` policies mean the same thing on every surface.
-    # Before this only `basis=endpoint` with an include list was expressible,
-    # and the export dropped a row the table kept (or the other way round).
-    criterion = country_criterion(countries, country_exclude, country_basis, country_unknown)
-    policy = core.Policy(
-        max_age_seconds=max_age_seconds, min_success=policy_min_success(min_success),
-        min_anonymity=min_anonymity, strict=strict, protocol=protocol or None,
-        countries=countries, max_latency_ms=max_latency,
-        country_criterion=criterion, exit_country_of=country_of,
-        exclude_hosting=bool(exclude_hosting),
-        denied=frozenset(active_denylist.proxies) if active_denylist is not None else frozenset(),
-        deny_match=active_denylist.match if active_denylist is not None else None,
-        protocol_of=proxy_protocol, country_of=country_of,
-        hosting_of=(lambda proxy: is_hosting(proxy, provider_of)) if exclude_hosting else None)
-    scope = core.Scope(collection_id, profile, int(profile_revision or 1), network_id)
-    export_scope = exportsvc.ExportScope(identity=scope, protocol=protocol or 'all',
-                                         countries=tuple(sorted(countries)),
-                                         exclude_hosting=bool(exclude_hosting), query=query, quick=quick,
-                                         selection=tuple(sorted(selection_requested or ())),
-                                         top=int(top or 0))
-    kind = 'diagnostic' if diagnostic else ('selection' if selection_requested is not None else 'published')
-
-    local_filtered = 0
-    source_checks = []
-    source_quality = {}
-    status_counts = {'clean': 0, 'listed': 0, 'unknown': 0, 'local_denied': 0}
-    anonymity_counts = {}
-    breakdown = {'protocols': {}, 'countries': {}}
-    if sort not in EXPORT_ORDERS:
-        raise ValueError('Неизвестный порядок сортировки экспорта.')
-    top = top or 0
-
-    def measurements():
-        for row, member in _export_measurements(db, profile, compact, collection_id, _sample_spans,
-                                               need_attempts=attempt_filter, reference_filter=reference_filter):
-            # Source health includes every valid measurement, independently
-            # of the active filters. Keep only the address and this verdict.
-            source_checks.append((row['proxy'], int(result_allowed(row, min_success))))
-            status = reputation_status(row)
-            status_counts[status] = status_counts.get(status, 0) + 1
-            level = (row.get('anonymity') or {}).get('level')
-            if level:
-                anonymity_counts[level] = anonymity_counts.get(level, 0) + 1
-            # A saved success is historical evidence, not proof that this
-            # address is still in the collection at publication time.
-            if member or (legacy_public and not row.get('job_id')):
-                yield row
-
-    # Pin row IDs between ranking and restoring attempts. Release the read
-    # snapshot before rendering or publishing, preserving a caller transaction.
-    db.execute('SAVEPOINT export_selection')
-    try:
-        scope_candidates = db.execute(
-            'SELECT COUNT(*) FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
-            'WHERE m.collection_id=?', (collection_id,)).fetchone()[0]
-        compact = bool(query or quick or selection_requested is not None
-                       or (top > 0 and (not scope_candidates or top < scope_candidates)))
-        candidate_count = db.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]
-        # Older result-only stores have no catalogue at all. Never extend
-        # that compatibility path to a named collection or a live scan.
-        legacy_public = (collection_id == schema.PUBLIC_COLLECTION_ID and not run_state
-                         and not candidate_count and not scope_candidates
-                         and db.execute('SELECT 1 FROM membership LIMIT 1').fetchone() is None)
-        selection = core.select(measurements(), scope, access, policy, published_at, published_at=published_at)
-        stored_checked = len(source_checks)
-        # A small profile may be backed by a much larger shared catalogue.
-        # For dense reads one sequential scan costs less than many lookups.
-        addresses = (p for p, _ in source_checks) if stored_checked * 2 < candidate_count else None
-        sources = source_map(db, proxies=addresses)
-        for proxy, source_passed in source_checks:
-            for source in (_source_values(sources.get(proxy)) or ('unknown',)):
-                quality = source_quality.setdefault(source, {'checked': 0, 'passed': 0})
-                quality['checked'] += 1
-                quality['passed'] += source_passed
-        source_checks.clear()
-        passed = len(selection.admitted)
-        eligible = []
-        selection_eligible = set()
-        for row in selection.admitted:
-            proxy = row.get('proxy', '')
-            if quick == 'clean' and reputation_status(row) != 'clean':
-                continue
-            if quick == 'speed':
-                speed = row.get('speed')
-                mbps = speed.get('mbps', row.get('mbps')) if isinstance(speed, dict) else row.get('mbps')
-                if mbps is None or not mbps > 0:
-                    continue
-            if quick == 'http' and proxy_protocol(proxy) not in ('http', 'https'):
-                continue
-            if attempt_filter and not http_outcomes.matches(row, quick):
-                continue
-            if reference_filter:
-                included = row.pop(_EXPORT_REFERENCE, None)
-                if not (included if included is not None else http_outcomes.matches(row, quick)):
-                    continue
-            if query and query not in proxy.lower():
-                continue
-            if selection_requested is not None and proxy not in selection_requested:
-                continue
-            if active_denylist is not None and active_denylist.match(proxy):
-                local_filtered += 1
-                continue
-            if selection_requested is not None:
-                selection_eligible.add(proxy)
-            eligible.append(row)
-
-        # Only the recommended order needs family counts before taking a slice.
-        limited = 0 < top < len(eligible)
-        winners = eligible
-        if limited and sort != 'recommended':
-            winners = _top_export_rows(eligible, top, sort, min_success)
-        proxies = (r['proxy'] for r in winners) if len(winners) * 2 < max(candidate_count, stored_checked) else None
-        listed = listed_counts(db, proxies=proxies)
-        recommended = recommender(source_quality, listed, sources, min_success)
-        if limited and sort == 'recommended':
-            winners = _top_export_rows(eligible, top, sort, min_success, recommended)
-        if compact:
-            _restore_export_details(db, profile, winners)
-    finally:
-        db.execute('RELEASE export_selection')
-
-    # The breakdown describes every match before the cap. Only exported
-    # rows need the remaining derived fields and offline provider lookup.
-    selected = []
-    for row in winners:
-        proxy = row['proxy']
-        published_row = dict(row)
-        verdict = row.get('reputation') if isinstance(row.get('reputation'), dict) else {}
-        dnsbl = verdict.get('dnsbl') if isinstance(verdict.get('dnsbl'), list) else []
-        published_row['reputation_status'] = reputation_status(row)
-        published_row['reputation_sources'] = ','.join(item.get('zone', '') for item in dnsbl
-                                                       if isinstance(item, dict) and item.get('status') == 'listed')
-        published_row['country'] = row_country(row, country_of) or ''
-        published_row['exit_ip'] = core.exit_address_of_row(row)
-        published_row['listed_in'] = listed.get(proxy, 1)
-        published_row['source_keys'] = list(_source_values(sources.get(proxy)))
-        published_row['recommended'] = recommended(row)
-        published_row['exit_country'] = core.row_exit_country(row, policy) or ''
-        provider = (provider_of(proxy) if provider_of else None) or {}
-        published_row['asn'] = provider.get('asn')
-        published_row['provider'] = provider.get('org')
-        published_row['hosting'] = provider.get('hosting')
-        history = row_history(row, min_success)
-        published_row['checks'] = history['checks']
-        published_row['passes'] = history['passes']
-        published_row['mbps'] = (row.get('speed') or {}).get('mbps') if isinstance(row.get('speed'), dict) else None
-        # An access identity is published only when it points at a credential.
-        # The credential-free public identity is how the row
-        # was *measured*; carrying it as an access reference would make every
-        # plain proxy look password-protected and the compatibility report would
-        # drop it from PAC, Clash and sing-box.  The stored row keeps it either
-        # way, so re-admitting the measurement still matches the scope.
-        if not (row.get('access_ref') or row.get('credentials_state') == 'reference'):
-            published_row.pop('access_id', None)
-            published_row.pop('access_revision', None)
-        selected.append(published_row)
-    if not limited:
-        selected = sort_rows(selected, sort)
-
-    def count_match(proxy, country):
-        for group, value in (('protocols', proxy_protocol(proxy)), ('countries', country or '??')):
-            breakdown[group][value] = breakdown[group].get(value, 0) + 1
-
-    for row in selected:
-        count_match(row['proxy'], row['country'])
-    if limited:
-        returned = {id(row) for row in winners}
-        for row in eligible:
-            if id(row) not in returned:
-                count_match(row['proxy'], row_country(row, country_of))
-    elif top:
-        selected = selected[:top]
-
-    run_state = dict(run_state or {})
-    if not run_state:
-        run_state = dict(state='complete' if stored_checked == scope_candidates else 'partial',
-                         stop_reason='complete' if stored_checked == scope_candidates else 'stopped',
-                         checked=stored_checked, scope_candidates=scope_candidates, passed=passed)
-    if selection.state != core.SELECTION_COMPLETE:
-        # The state describes the set, not the sweep: nothing matched is
-        # "empty", everything expired is "stale", and a set that lost members
-        # is "partial".  Calling all three "complete" is what made one dead
-        # address indistinguishable from a finished run.
-        run_state['state'] = selection.state
-        run_state.setdefault('state_detail', selection.state_detail)
-        run_state.setdefault('stop_reason', 'complete')
-    run_state.setdefault('checked', stored_checked)
-    run_state.setdefault('scope_candidates', scope_candidates)
-    run_state.setdefault('passed', passed)
-    run_state['candidates'] = candidate_count
-    run_state['local_filtered'] = local_filtered
-
-    options = exportsvc.ExportOptions(sort=sort, top=int(top or 0), credentials=credentials,
-                                      client_target=client_target, client_binary=client_binary,
-                                      keep_generations=EXPORT_GENERATION_RETENTION,
-                                      published_at=published_at, set_ttl_seconds=max_age_seconds)
-    extra = dict(
-        targets=[dict(name=t.get('name', ''), url=public_url(t['url'])) for t in cfg.get('targets', [])],
-        request_profile=cfg.get('request_profile', 'workbench'),
-        request_profile_digest=cfg.get('request_profile_digest', ''),
-        reputation=dict(reputation_policy, counts=status_counts),
-        anonymity=dict(enabled=bool(cfg.get('anonymity')), min_level=min_anonymity, counts=anonymity_counts),
-        network_id=network_id,
-        source_quality=source_quality, source_health_basis='fresh_profile_checks',
-        breakdown=breakdown, watch_minutes=float(watch_minutes),
-        min_success=min_success, protocol=protocol, max_latency=max_latency,
-        countries=list(countries or ()), exclude_hosting=bool(exclude_hosting and provider_of),
-        query=query, quick=quick, sort=sort, top=int(top or 0))
-    # The reader must be able to recheck this generation offline, using the
-    # recorded countries even if the local GeoIP database changes later.
-    if criterion.active and (criterion.basis != 'endpoint' or criterion.unknown != 'exclude' or criterion.exclude):
-        extra['country_filter'] = dict(basis=criterion.basis, unknown=criterion.unknown,
-                                       exclude=list(criterion.exclude))
-    artifact = exportsvc.write_snapshot(directory, selected, scope=export_scope, options=options,
-                                        kind=kind, policy=policy, selection=selection, now=published_at,
-                                        run_state=run_state, extra=extra, grant=secret_grant,
-                                        denylist_digest=active_denylist.digest if active_denylist is not None else None)
-    report = artifact.status.as_dict()
-    report['exported'] = len(selected)
-    # ``complete`` answers a different question from ``state``: it says the run
-    # covered its whole scope.  A sweep that finished and rejected a few rows is
-    # still complete -- conflating the two is what made "everything expired" and
-    # "every check finished" look alike.
-    report['complete'] = bool(
-        run_state.get('state') in (core.SELECTION_COMPLETE, core.SELECTION_PARTIAL)
-        and int(run_state.get('checked') or 0) >= int(run_state.get('scope_candidates') or 0)
-        and not report.get('stale'))
-    report['selection_requested'] = len(selection_requested) if selection_requested is not None else 0
-    report['selection_exported'] = len(selected) if selection_requested is not None else 0
-    report['selection_missing'] = sorted(selection_requested - selection_eligible) if selection_requested is not None else []
-    report['selection_truncated'] = max(0, len(selection_eligible) - len(selected)) if selection_requested is not None else 0
-    report['kind'] = kind
-    report['directory'] = str(artifact.directory)
-    report['files'] = list(artifact.files)
-    try:
-        exportsvc.record_artifact(db, artifact)
-        db.commit()
-    except sqlite3.Error:
-        # The artifact is already on disk; refusing to publish because the
-        # bookkeeping table is unavailable would lose the user's work.
-        db.rollback()
-    # Only a published run may repoint an already connected client.  A selected
-    # slice, a top-N cut and a search result are files the user downloads; they
-    # never move the active pool, and they never touch ``last-profile.txt``.
-    # ``exportsvc.publish`` refuses a
-    # selection outright -- the branch below exists so a published run still
-    # gets the legacy compatibility files and the pointer in one rollback-safe
-    # step.
-    pointer_name = exportsvc.DIAGNOSTIC_POINTER_NAME if diagnostic else exportsvc.POINTER_NAME
-    profile_path = Path(active_profile_path) if active_profile_path and not diagnostic else None
-    if kind == 'selection':
-        pass
-    elif not diagnostic:
-        _publish_legacy_files(directory, artifact.directory, artifact.files, report,
-                              before_commit=lambda: exportsvc.publish(artifact, directory, confirm=True,
-                                                                     pointer_name=pointer_name))
-    else:
-        exportsvc.publish(artifact, directory, confirm=True, pointer_name=pointer_name)
-
-    if profile_path is not None:
-        try:
-            profile_path.parent.mkdir(parents=True, exist_ok=True)
-            atomic(profile_path, profile + '\n')
-        except OSError:
-            # The pointer already moved; failing the whole export here would hide
-            # a published generation behind an error.
-            pass
-    return report
-
-
-def sort_rows(rows, order):
-    """Order rows exactly as the SQL statement of the same name used to.
-
-    The published order is part of the artifact's contract (``recommended``
-    first, quality next), so it is applied here in one place instead of being
-    left to a temporary SQLite table.
-    """
-    return sorted(rows, key=_row_order(order))
-
-
-def _row_order(order):
-    keys = {
-        'quality': lambda row: (-(row.get('score') or 0), row.get('latency_ms') if row.get('latency_ms') is not None else math.inf, row.get('proxy') or ''),
-        'speed': lambda row: (row.get('latency_ms') if row.get('latency_ms') is not None else math.inf, -(row.get('reliability') or 0), row.get('proxy') or ''),
-        'stability': lambda row: (row.get('jitter_ms') if row.get('jitter_ms') is not None else math.inf, row.get('latency_ms') if row.get('latency_ms') is not None else math.inf, row.get('proxy') or ''),
-        'uptime': lambda row: (-(uptime_of(row)), -(row.get('checks') or 0), -(row.get('score') or 0), row.get('proxy') or ''),
-        # The published order is ``bandwidth IS NULL`` ascending, so an
-        # unmeasured speed sorts last -- the same order the SQL statement gave.
-        'bandwidth': lambda row: (1 if row.get('mbps') is None else 0, -(row.get('mbps') or 0), -(row.get('score') or 0), row.get('proxy') or ''),
-        'recommended': lambda row: (-(row.get('recommended') or 0), -(row.get('score') or 0), row.get('proxy') or ''),
-    }
-    return keys.get(order, keys['quality'])
-
-
-def uptime_of(row):
-    checks = row.get('checks') or 0
-    return (row.get('passes') or 0) / checks if checks else 0.0
 
 
 class Workbench:
@@ -8528,7 +7114,6 @@ class Workbench:
             return None
 
     def key_actor(self, secret):
-        from . import apikeys
         return self.keys().authenticate(secret)
 
     # -- backups and layout (desktop) --------------------------------------
@@ -8596,514 +7181,14 @@ class WorkbenchError(RuntimeError):
         self.code = code
 
 
-EPILOG_EN = """examples:
-  run --want 20 --country DE,NL --protocol socks5   20 working German/Dutch SOCKS5 proxies, fast
-  run --url https://example.org/health              check against your own service
-  run --check-as-collected --want 5 --confirm-passed   confirm five matches while collecting
-  run --want 50 --watch 30                          find 50 and re-check them every 30 minutes
-  get --protocol socks5 --country DE --top 5        print 5 working German SOCKS5 proxies
-  test --input my-list.txt --url https://example.org/   check your own proxies
-  serve                                             API on http://127.0.0.1:8765
-  gateway --protocol socks5 --country DE            rotating proxy on 127.0.0.1:8899 (HTTP and SOCKS5)
-
-Additional commands (use COMMAND --help)
-  doctor, explain-check, source-assessment       installation and saved evidence
-  web-bot-auth                                  sign and verify requests for your HTTPS service
-  group-metrics, dev-clients                     group usage and developer tools
-  wireguard-profile, trusted-networks            offline profile and network review
-  service-evidence, vpn-platform-evidence        diagnose saved service and platform checks
-  integrity, network-lab                         check saved responses and reproduce local faults
-  integrity-batch, template-transfer             compare samples and transfer export patterns
-  export-events, vpn-grants activity             inspect delivery and subscription history
-  completion, group-plan, profile-gallery        terminal tools and saved settings
-  gallery-bundle                                 review and install local profile batches
-  source-bundle, check-bundle                    inspect and convert local declarations
-  dashboard-widgets                             prepare local group summaries and widgets
-  run-eta                                        estimate time to goal and queue completion
-  history-snapshots                              verify recovery points and estimate retained storage
-  workspace-plan, workspace-transfer            set up or securely move a local workspace
-  browser-check, region-run, region-report     test your site and compare regional results
-  explain-local, evidence-self-check            local model and diagnostic evidence
-  browser-groups, group-network-lab             export group ports or reproduce TCP faults
-  pac-review, workload-proxy                    inspect PAC and prepare workload configuration
-  team-access                                   read-only guest access to shared lists and pools
-  device-usage, provider-cost                   device limits and provider bills
-  audit-compare                                 compare two offline audit periods
-  pool-report                                  standalone HTML of the active pool
-  launch-local                                  start a browser or program with a local gateway
-  exit-sample                                   measure one private port using your HTTPS echo
-  provider-audit, exit-audit, research-report    private reports and aggregate studies
-  pool-alerts, home-metrics                      monitor saved publications
-  orphans                                        review or restore offline memberships
-  corporate-ca, corporate-chain, corporate-check inspect certificates or check one HTTPS origin
-  settings-transfer                             encrypt, decrypt or merge saved views
-  vpn, offline-kit                              verify or stage the separate core
-  vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
-  vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
-  vpn-grants                                    review or revoke local device grants
-  Device VPN is not enabled by these commands.
-
-set PROXY_WORKBENCH_LANG=ru for Russian messages."""
-EPILOG_RU = """примеры:
-  run --want 20 --country DE,NL --protocol socks5   быстро найти 20 рабочих SOCKS5 из Германии/Нидерландов
-  run --url https://example.org/health              проверить на своём сервисе
-  run --check-as-collected --want 5 --confirm-passed   подтвердить пять адресов во время сбора
-  run --want 50 --watch 30                          найти 50 и перепроверять их каждые 30 минут
-  get --protocol socks5 --country DE --top 5        вывести 5 рабочих SOCKS5 из Германии
-  test --input my-list.txt --url https://example.org/   проверить свои прокси
-  serve                                             API на http://127.0.0.1:8765
-  gateway --protocol socks5 --country DE            ротирующий прокси на 127.0.0.1:8899 (HTTP и SOCKS5)
-
-Дополнительные команды (справка по КОМАНДА --help)
-  doctor, explain-check, source-assessment       установка и сохранённые результаты
-  web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
-  group-metrics, dev-clients                     трафик групп и инструменты разработчика
-  wireguard-profile, trusted-networks            локальный разбор профиля и сети
-  service-evidence, vpn-platform-evidence        разбор сохранённых проверок сервисов и ОС
-  integrity, network-lab                         целостность ответов и локальная имитация сбоев
-  integrity-batch, template-transfer             сверка образцов и перенос шаблонов экспорта
-  export-events, vpn-grants activity             история доставки и выдачи подписок
-  completion, group-plan, profile-gallery        автодополнение, группы и профили
-  gallery-bundle                                 сверка и установка локальных профилей
-  source-bundle, check-bundle                    проверка пакетов источников и проверок
-  dashboard-widgets                             сводки и виджеты для локальных групп
-  run-eta                                        прогноз до цели и завершения очереди
-  history-snapshots                              сверка точек восстановления и оценка объёма копий
-  workspace-plan, workspace-transfer            создание и перенос рабочей папки
-  browser-check, region-run, region-report     проверка сайта и сравнение по странам
-  explain-local, evidence-self-check            локальная модель и данные для диагностики
-  browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
-  pac-review, workload-proxy                    проверка PAC и подготовка конфигурации
-  team-access                                   доступ гостя к общим спискам и пулам
-  device-usage, provider-cost                   лимиты устройства и счета провайдеров
-  audit-compare                                 сравнение двух периодов
-  pool-report                                  сводка текущего пула в одном HTML-файле
-  launch-local                                  запуск браузера или программы через локальный шлюз
-  exit-sample                                   проверка стабильности выхода на своём HTTPS-сервисе
-  provider-audit, exit-audit, research-report    стоимость и статистика проверок
-  pool-alerts, home-metrics                      мониторинг сохранённых публикаций
-  orphans                                        архив и возврат адресов на отдельной копии
-  corporate-ca, corporate-chain, corporate-check сертификаты и проверка одного HTTPS-адреса
-  settings-transfer                             шифрование, расшифровка и объединение представлений
-  vpn, offline-kit                              проверка и установка отдельного ядра
-  vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность
-  vpn-leaks, dns-lab, domain-blocklist           данные об утечках и тесты DNS
-  vpn-grants                                    просмотр и отзыв прав устройств
-  Эти команды не включают системный VPN.
-
-PROXY_WORKBENCH_LANG=en — сообщения на английском."""
+class _PublicRefusal(WorkbenchError):
+    """A fixed localized instruction containing no input, paths or exception text."""
 
 
-class _SourcesFile(argparse.Action):
-    def __call__(self, parser, namespace, values, option_string=None):
-        setattr(namespace, self.dest, values)
-        namespace._sources_explicit = True
-
-
-def parser(*, defaults=True):
-    """Build the CLI grammar without resolving local settings for completion."""
-    environ = os.environ if defaults else {}
-    # Installed and `python -m` runs show the command people actually type.
-    prog = None if Path(sys.argv[0]).name == 'proxytool.py' else 'proxy-workbench'
-    p = argparse.ArgumentParser(prog=prog, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(EPILOG_RU, EPILOG_EN),
-                                description=tr(f'{PRODUCT_NAME}: сбор и полная проверка публичных прокси под HTTP-сервис', f'{PRODUCT_NAME}: collect public proxies and fully check them against your HTTP services'))
-    p.add_argument('--version', action='version', version=f'{PRODUCT_NAME} {PRODUCT_VERSION}')
-    p.add_argument('command', type=lambda value: 'source' if value == 'sources' else value,
-                   choices=['collect', 'scan', 'run', 'export', 'get', 'test', 'serve', 'gateway', 'clear-data', 'update-geoip',
-                                      'import', 'source', 'api-key', 'pool', 'schedule', 'profile',
-                                      'preset', 'backup', 'geo', 'diagnose', 'doctor', 'bench'],
-                   help=tr('run — собрать и проверить; collect — только собрать; scan — только проверить; '
-                           'export — пересобрать файлы; get — вывести готовые прокси; test — проверить свои прокси; '
-                           'serve — локальное API; gateway — ротирующий прокси; '
-                           'update-geoip — база стран; bench — замер конвейера на локальной фикстуре; '
-                           'import/source — свои списки и подписки; api-key — ключи локального API; '
-                           'pool/schedule — постоянные пулы и расписания; profile/preset — профили и наборы сервисов; '
-                           'backup — резервные копии; geo — состояние базы стран; doctor — проверка установки; '
-                           'clear-data — удалить результаты',
-                           'run: collect and check; collect: only collect; scan: only check; '
-                           'export: rebuild the files; get: print working proxies; test: check given proxies; '
-                           'serve: local API; gateway: rotating proxy; '
-                           'update-geoip: country database; bench: pipeline benchmark on a local fixture; '
-                           'import/source: your own lists and subscriptions; api-key: local API keys; '
-                           'pool/schedule: steady pools and schedules; profile/preset: profiles and service sets; '
-                           'backup: database backups; geo: country database state; doctor: offline installation check; '
-                           'clear-data: delete results'))
-    p.add_argument('items', nargs='*', metavar='PROXY',
-                   help=tr('test — адреса для проверки в формате схема://хост:порт', 'test — addresses to check in scheme://host:port format'))
-    p.add_argument('--format', choices=['txt', 'hostport', 'json'], default='txt',
-                   help=tr('формат get и test, hostport для test требует --passed-only',
-                           'get and test format, use hostport with test --passed-only'))
-    p.add_argument('--passed-only', action='store_true',
-                   help=tr('test: вывести только прошедшие проверку адреса, сохранив общие счётчики JSON',
-                           'test: print only passing addresses and keep overall JSON counts'))
-    p.add_argument('--random', action='store_true', help=tr('get: в случайном порядке', 'get: in random order'))
-    p.add_argument('--yes', action='store_true', help=tr('подтвердить удаление локальных результатов', 'confirm deleting local results'))
-    p.add_argument('--progress-file', type=Path, help=argparse.SUPPRESS)
-    p.add_argument('--stop-file', type=Path, help=argparse.SUPPRESS)
-    p.add_argument('--selection-file', type=Path, help=argparse.SUPPRESS)
-    p.add_argument('--export-query', default='', help=argparse.SUPPRESS)
-    p.add_argument('--export-hosting', choices=('', 'hide'), default='', help=argparse.SUPPRESS)
-    p.add_argument('--export-quick', choices=http_outcomes.QUICK_FILTERS, default='', help=argparse.SUPPRESS)
-    p.add_argument('--data', type=Path, default=paths.default_data() if defaults else None,
-                   help=tr('папка для базы, настроек и экспорта', 'folder for the database, settings and exports'))
-    p.add_argument('--input', action='append', default=[], help=tr('локальный список прокси; можно повторять', 'local proxy list file; can be repeated'))
-    # Omitted bundle options must not change the digest of a resumable
-    # run started before these two arguments existed.
-    source_input = p.add_mutually_exclusive_group()
-    source_input.add_argument('--source-bundle', metavar='FILE', default=argparse.SUPPRESS,
-                              help=tr('локальный пакет источников версии 1', 'local version 1 source bundle'))
-    source_input.add_argument('--sources', type=Path, action=_SourcesFile, default=bundled_sources_path(),
-                              help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
-    p.add_argument('--detect-protocols', action='store_true',
-                   help=tr('адреса без протокола из --input пробовать как HTTP, SOCKS4 и SOCKS5',
-                           'try addresses without a protocol from --input as HTTP, SOCKS4 and SOCKS5'))
-    p.add_argument('--no-sources', action='store_true', help=tr('не загружать публичные списки', 'do not download public lists'))
-    p.add_argument('--source-timeout', type=float, default=60, help=tr('таймаут загрузки списка, секунд', 'list download timeout, seconds'))
-    p.add_argument('--allow-private-sources', action='store_true',
-                   help=tr('разрешить loopback/private/link-local/reserved/metadata источники (только для локальных mock-сервисов)', 'allow loopback/private/link-local/reserved/metadata sources (local mock services only)'))
-    p.add_argument('--source-max-bytes', '--max-source-bytes', dest='source_max_bytes', type=int,
-                   default=DEFAULT_SOURCE_MAX_BYTES, help=tr('максимум байт одного удалённого источника', 'maximum bytes per remote source'))
-    p.add_argument('--source-max-line-bytes', '--max-source-line-bytes', dest='source_max_line_bytes', type=int,
-                   default=DEFAULT_SOURCE_MAX_LINE_BYTES, help=tr('максимум байт строки списка', 'maximum bytes per list line'))
-    p.add_argument('--source-max-candidates', '--max-source-candidates', dest='source_max_candidates', type=int,
-                   default=DEFAULT_SOURCE_MAX_CANDIDATES, help=tr('максимум кандидатов одного источника', 'maximum candidates per source'))
-    p.add_argument('--source-max-redirects', '--max-source-redirects', dest='source_max_redirects', type=int,
-                   default=DEFAULT_SOURCE_MAX_REDIRECTS, help=tr('максимум redirect hops одного запроса', 'maximum redirect hops per request'))
-    target = p.add_mutually_exclusive_group()
-    target.add_argument('--url', help=tr('свой URL проверки; по умолчанию https://example.com/', 'your URL to check against; default https://example.com/'))
-    target.add_argument('--check-bundle', metavar='FILE', default=argparse.SUPPRESS,
-                        help=tr('локальный пакет проверок версии 1', 'local version 1 check bundle'))
-    target.add_argument('--config', type=Path, help=tr('JSON с targets, HTTP-кодами и проверкой содержимого', 'JSON with targets, status codes and content checks'))
-    p.add_argument('--request-profile', choices=sorted(REQUEST_PROFILES), default=None,
-                   help=tr('нейтральный HTTP request-профиль', 'neutral HTTP request profile'))
-    p.add_argument('--attempts', type=int, default=3, help=tr('попыток на каждый сервис', 'attempts per service'))
-    p.add_argument('--timeout', type=float, default=8, help=tr('полный deadline одного запроса, секунд', 'full deadline of one request, seconds'))
-    p.add_argument('--connect-timeout', type=float, default=4,
-                   help=tr('лимит на подключение к прокси, секунд; мёртвые адреса отсеиваются быстрее', 'limit for connecting to a proxy, seconds; dead addresses are dropped sooner'))
-    p.add_argument('--fail-fast', dest='fail_fast', action='store_true', default=True,
-                   help=tr('прекращать попытки, когда прокси уже не может пройти порог (по умолчанию)', 'stop the attempts once a proxy can no longer pass (default)'))
-    p.add_argument('--no-fail-fast', dest='fail_fast', action='store_false',
-                   help=tr('всегда выполнять все попытки', 'always run every attempt'))
-    p.add_argument('--workers', type=int, default=128, help=tr('одновременных проверок', 'parallel checks'))
-    p.add_argument('--prefilter', type=int, default=512,
-                   help=tr('сколько адресов одновременно проверять быстрым TCP-подключением до полной проверки; 0 — выключено',
-                           'parallel quick TCP connects that drop dead addresses before the full check; 0 = off'))
-    p.add_argument('--prefilter-timeout', type=float, default=3,
-                   help=tr('таймаут быстрого TCP-подключения, секунд', 'timeout of the quick TCP connect, seconds'))
-    p.add_argument('--rate', type=float, default=100, help=tr('максимум стартов запросов/с, 0 — без лимита', 'maximum request starts per second, 0 = unlimited'))
-    p.add_argument('--max-bytes', type=int, default=1048576, help=tr('максимум байт ответа', 'maximum response bytes'))
-    p.add_argument('--denylist-file', type=Path, default=None, help=tr('локальный IP/CIDR/proxy denylist', 'local IP/CIDR/proxy denylist file'))
-    p.add_argument('--local-denylist', dest='local_denylist', action='store_true', default=None,
-                   help=tr('применять локальный denylist', 'apply the local denylist'))
-    p.add_argument('--no-local-denylist', dest='local_denylist', action='store_false', default=None,
-                   help=tr('не применять локальный denylist', 'do not apply the local denylist'))
-    p.add_argument('--dnsbl', dest='dnsbl', action='store_true', default=None,
-                   help=tr('включить публичные DNSBL-проверки', 'enable public DNSBL checks'))
-    p.add_argument('--dnsbl-zone', dest='dnsbl_zones', action='append', default=[],
-                   help=tr('DNSBL-зона; можно указать несколько раз', 'DNSBL zone; can be repeated'))
-    p.add_argument('--reputation-timeout', type=float, default=None, help=tr('таймаут одной DNSBL-зоны, секунд', 'timeout per DNSBL zone, seconds'))
-    p.add_argument('--strict-clean', dest='strict_clean', action='store_true', default=None,
-                   help=tr('не разрешать прокси с неопределённым DNSBL-результатом', 'reject proxies with an unknown DNSBL result'))
-    p.add_argument('--speedtest-url',
-                   help=tr('файл для замера скорости через каждый рабочий прокси (Мбит/с), например '
-                           'https://speed.cloudflare.com/__down?bytes=5000000',
-                           'file downloaded through every working proxy to measure Mbit/s, e.g. '
-                           'https://speed.cloudflare.com/__down?bytes=5000000'))
-    p.add_argument('--speedtest-bytes', type=int, default=SPEEDTEST_BYTES,
-                   help=tr('сколько байт скачивать при замере скорости', 'bytes to download for the speed test'))
-    p.add_argument('--speedtest-timeout', type=float, metavar='SECONDS',
-                   help=tr('общий таймаут одной загрузки для замера скорости (0.1–600 с)',
-                           'total timeout for each speed test download (0.1–600 seconds)'))
-    p.add_argument('--judge-url', help=tr('echo-endpoint для проверки анонимности (transparent/anonymous/elite)', 'echo endpoint for the anonymity check (transparent/anonymous/elite)'))
-    p.add_argument('--min-anonymity', choices=anonymity.MIN_LEVELS, default='any',
-                   help=tr('минимальный уровень анонимности для экспорта; нужен --judge-url', 'minimum anonymity level for the export; needs --judge-url'))
-    p.add_argument('--recheck', action='store_true', help=tr('заново проверить все адреса текущего профиля', 'check every address of the current profile again'))
-    p.add_argument('--recheck-passing', action='store_true',
-                   help=tr('заново проверить только прокси, которые сейчас проходят отбор (быстро освежить список)', 're-check only the proxies that currently pass (quick refresh)'))
-    p.add_argument('--watch', type=float, default=0,
-                   help=tr('после проверки перепроверять рабочие прокси каждые N минут и обновлять экспорт; 0 — выключено', 'after the scan, re-check working proxies every N minutes and refresh the export; 0 = off'))
-    p.add_argument('--top', type=int, default=0, help=tr('сколько сохранить; 0 — все прошедшие', 'how many to save; 0 = all that pass'))
-    # `exportsvc` imports constants from this module, so it is imported inside a
-    # function -- at parse time the module is fully loaded and the cycle is closed.
-    from . import exportsvc as _exportsvc
-    p.add_argument('--credentials', choices=list(_exportsvc.CREDENTIALS_MODES), default='redact',
-                   help=tr('что писать для адресов, измеренных через учётные данные: redact — без доступа, '
-                           'reference — ссылка на запись хранилища (само значение секрета в артефакт не попадает)',
-                           'what to write for addresses measured with credentials: redact writes nothing, '
-                           'reference writes a reference to the vault entry (never the secret value)'))
-    # F20/area-export §2: the sing-box file has two shapes depending on the
-    # client version (rule actions from 1.11, the deprecated `block` outbound
-    # before it).  Without a target the versioned compatibility check cannot
-    # run and the user receives an unverified file that exportsvc itself
-    # refuses for a pinned client.
-    p.add_argument('--client-target', default=environ.get('PROXY_WORKBENCH_SINGBOX_TARGET') or None,
-                   help=tr('версия клиента sing-box, под которую проверяется файл: 1.11.0, latest, legacy-block',
-                           'sing-box client version the export is checked against: 1.11.0, latest, legacy-block'))
-    p.add_argument('--client-binary', default=environ.get('PROXY_WORKBENCH_SINGBOX_BIN') or None,
-                   help=tr('путь к sing-box, которым проверяется сгенерированный файл',
-                           'path to the sing-box binary used to check the generated file'))
-    p.add_argument('--sort', choices=list(SORTS), default='recommended',
-                   help=tr('quality: стабильность + скорость; speed: задержка; stability: разброс; uptime: живучесть; '
-                           'bandwidth: Мбит/с (нужен --speedtest-url); recommended: качество + живучесть + '
-                           'редкость в списках + надёжность источника',
-                           'quality: reliability + speed; speed: latency; stability: jitter; uptime: survived re-checks; '
-                           'bandwidth: Mbit/s (needs --speedtest-url); recommended: quality + survival + '
-                           'rarity across lists + source track record'))
-    p.add_argument('--protocol', choices=list(PROTOCOLS), default='all', help=tr('экспортировать только этот протокол', 'check and export only this protocol'))
-    p.add_argument('--max-latency', type=float, default=0, help=tr('максимальная медианная задержка, мс; 0 — без ограничения', 'maximum median latency, ms; 0 = no limit'))
-    p.add_argument('--country', default='', help=tr('только эти страны (ISO-коды через запятую, например DE,NL); '
-                   'другие адреса не проверяются', 'only these countries (ISO codes, e.g. DE,NL); '
-                   'other addresses are not checked'))
-    p.add_argument('--no-hosting', action='store_true',
-                   help=tr('пропускать адреса хостинг-провайдеров и дата-центров (нужна база провайдеров: update-geoip)',
-                           'skip addresses of hosting providers and data centres (needs the provider database: update-geoip)'))
-    # F08 parity: the same rule the GUI and the API express, now expressible
-    # from the command line too -- an exit country, a "never here" set, and
-    # what an unknown country does.
-    p.add_argument('--country-basis', choices=('endpoint', 'exit', 'either'), default='endpoint',
-                   help=tr('чью страну сравнивать: адреса, выхода или любую из двух',
-                           'which country to compare: the endpoint, the exit, or either'))
-    p.add_argument('--country-exclude', default='',
-                   help=tr('страны, которых быть не должно ни при каком основании (ISO-коды через запятую)',
-                           'countries that must never appear, whatever the basis (ISO codes, comma separated)'))
-    p.add_argument('--country-unknown', choices=('exclude', 'include_unverified', 'require_measurement'),
-                   default='exclude',
-                   help=tr('что делать с адресом, чья страна неизвестна',
-                           'what to do with an address whose country is unknown'))
-    p.add_argument('--want', type=int, default=0,
-                   help=tr('collect: пополнить коллекцию до N адресов. При проверке найти N подходящих прокси. 0 — без ограничения',
-                           'collect: fill the collection to N addresses. During checks find N matches. 0 means no limit'))
-    p.add_argument('--cancel-on-goal', action='store_true',
-                   help=tr('test, scan, run — отменить незавершённые проверки при достижении --want',
-                           'test, scan, run — cancel unfinished checks once --want is reached'))
-    p.add_argument('--adaptive-timeout', action='store_true',
-                   help=tr('подбирать таймаут по задержкам каждой цели в пределах --timeout',
-                           'adjust each target timeout within --timeout using recent successful replies'))
-    p.add_argument('--confirm-passed', action='store_true',
-                   help=tr('подтвердить проход ещё одним успешным HTTP-ответом каждой цели',
-                           'confirm a passing result with another successful HTTP response per target'))
-    p.add_argument('--prioritize-sources', action='store_true',
-                   help=tr('run — сначала источники с большим числом уникальных совпадений за секунду',
-                           'run — prefer sources with more unique matches per second'))
-    p.add_argument('--check-as-collected', action='store_true',
-                   help=tr('run — проверять сохранённые адреса, пока загружаются следующие списки',
-                           'run — check committed addresses while the next lists are loading'))
-    p.add_argument('--max-items', '--collect-max-items', dest='collect_max_items', type=int,
-                   help=tr('collect/run: сколько новых адресов добавить в выбранную коллекцию',
-                           'collect/run: maximum new members to add to the selected collection'))
-    p.add_argument('--collect-max-requests', type=int,
-                   help=tr('collect/run: общий лимит запросов к источникам',
-                           'collect/run: total request limit for source collection'))
-    p.add_argument('--collect-max-bytes', type=int,
-                   help=tr('collect/run: общий лимит байтов из файлов и источников',
-                           'collect/run: total bytes from files and sources'))
-    p.add_argument('--geoip-db', type=Path, default=None,
-                   help=tr('CSV-база DB-IP Country Lite; по умолчанию data/geoip/' + geoip.DB_NAME, 'DB-IP Country Lite CSV; default data/geoip/' + geoip.DB_NAME))
-    p.add_argument('--min-success', type=float, default=2/3, help=tr('минимальная доля успехов КАЖДОГО target, 0..1', 'minimum success share for EACH target, 0..1'))
-    p.add_argument('--host', default='127.0.0.1', help=tr('serve: адрес локального API; по умолчанию только этот компьютер', 'serve: API address; default is this computer only'))
-    p.add_argument('--lan', action='store_true',
-                   help=tr('gateway: явно разрешить прослушивание сетевого адреса',
-                           'gateway: explicitly allow listening on a network address'))
-    p.add_argument('--port', type=int, default=None,
-                   help=tr('serve/gateway: порт; по умолчанию 8765 для API и 8899 для шлюза',
-                           'serve/gateway: port; default 8765 for the API and 8899 for the gateway'))
-    p.add_argument('--rotate', choices=['round-robin', 'random'], default='round-robin',
-                   help=tr('gateway: порядок выбора прокси', 'gateway: how the next proxy is chosen'))
-    p.add_argument('--max-per-proxy', type=int, default=0,
-                   help=tr('gateway: максимум одновременных соединений через один прокси; 0 — без лимита',
-                           'gateway: most simultaneous connections through one proxy; 0 = no limit'))
-    p.add_argument('--session-ttl', type=float, default=10,
-                   help=tr('gateway: сколько минут сессия (session-… в имени пользователя) держит один прокси',
-                           'gateway: minutes a session (session-… in the user name) keeps one proxy'))
-    p.add_argument('--api-token', default=environ.get('PROXY_WORKBENCH_API_TOKEN') or None,
-                   help=tr('serve: токен доступа к API (или переменная PROXY_WORKBENCH_API_TOKEN); '
-                        'обязателен, если API слушает не loopback-адрес', 'serve: API access token (or PROXY_WORKBENCH_API_TOKEN); '
-                        'required when the API listens on a non-loopback address'))
-    # The gateway password is a different identity from the API token.
-    # `gateway` used to read `--api-token`, so one value was
-    # both the rotating-proxy password and the read-only bearer token: whoever
-    # knew the password from a phone in the LAN could read the whole published
-    # snapshot, and a leaked API token was a working proxy.
-    p.add_argument('--gateway-token', default=environ.get('PROXY_WORKBENCH_GATEWAY_TOKEN') or None,
-                   help=tr('gateway: пароль клиентов шлюза (или переменная PROXY_WORKBENCH_GATEWAY_TOKEN); '
-                           'не связан с --api-token; на сетевом bind генерируется, если не задан',
-                           'gateway: client password for the gateway (or PROXY_WORKBENCH_GATEWAY_TOKEN); '
-                           'unrelated to --api-token; generated on a network bind when not given'))
-    # F24: the second half of the requirement was a library nothing could reach.
-    # Every action that changes data is a two-call contract: it prints what would
-    # happen, and only `--apply` performs it.
-    p.add_argument('--apply', action='store_true',
-                   help=tr('backup: выполнить предпросмотренное действие (восстановление, откат, '
-                           'retention, очистка, перепривязка секретов)',
-                           'backup: run the previewed action (restore, rollback, retention, cleanup, '
-                           'secret rebind)'))
-    p.add_argument('--to-data', type=Path, default=None,
-                   help=tr('backup: папка назначения для восстановления или отката',
-                           'backup: target folder for a restore or a rollback'))
-    p.add_argument('--target', default='',
-                   help=tr('backup retention: через запятую observations,results',
-                           'backup retention: observations,results, comma separated'))
-    p.add_argument('--retention-hours', dest='retention_hours', type=float, default=0,
-                   help=tr('backup retention: удалять строки старше N часов',
-                           'backup retention: delete rows older than N hours'))
-    p.add_argument('--include-fresh', action='store_true',
-                   help=tr('backup retention: удалять и ещё не истёкшие строки по возрасту',
-                           'backup retention: delete rows that have not expired yet, by age'))
-    p.add_argument('--protect-history', action='store_true',
-                   help=tr('backup retention: только старые самостоятельные измерения в архиве, без связей',
-                           'backup retention: only unreferenced measurements in the public archive'))
-    p.add_argument('--keep-newest', type=int, default=0,
-                   help=tr('backup retention: сохранить N самых свежих строк',
-                           'backup retention: keep the N newest rows'))
-    p.add_argument('--vacuum', action='store_true',
-                   help=tr('backup retention: выполнить VACUUM после удаления',
-                           'backup retention: run VACUUM after deleting'))
-    p.add_argument('--keep-lock', action='store_true',
-                   help=tr('backup cleanup: не удалять файл блокировки', 'backup cleanup: keep the lock file'))
-    p.add_argument('--mapping', type=Path, default=None,
-                   help=tr('backup rebind: JSON-файл соответствия access_id -> secret_ref',
-                           'backup rebind: JSON file mapping access_id -> secret_ref'))
-
-    # Management commands.  These are the user path to the modules the engine is
-    # built on: an import, a source, a key, a pool, a schedule, a profile, a
-    # preset, a backup, the country database state.  Without them those modules
-    # would be reachable only from their own tests.
-    p.add_argument('--collection', default='', help=tr('имя или id коллекции для сбора и проверки. По умолчанию публичная база',
-                                                       'collection name or ID for collection and checks. Defaults to the public base'))
-    p.add_argument('--name', default='', help=tr('своё имя объекта: коллекции, ключа, пула, расписания, профиля',
-                                                 'your name for a collection, key, pool, schedule or profile'))
-    p.add_argument('--permission', action='append', default=[],
-                   help=tr('api-key create: право ключа; можно повторять (см. proxy-workbench api-key create --help)',
-                           'api-key create: one permission of the key; may be repeated'))
-    p.add_argument('--scope-collection', action='append', default=[],
-                   help=tr('api-key create: коллекция в области видимости ключа',
-                           'api-key create: a collection in the key scope'))
-    p.add_argument('--key-id', default='', help=tr('api-key rotate/revoke/disable/enable/delete: id ключа',
-                                                   'api-key rotate/revoke/disable/enable/delete: the key id'))
-    p.add_argument('--admin-token', default=environ.get(ADMIN_KEY_ENV) or None,
-                   help=tr('административный ключ для команд api-key/pool/schedule; '
-                        'или переменная ' + ADMIN_KEY_ENV,
-                        'administrator key for the api-key/pool/schedule commands; '
-                        'or the ' + ADMIN_KEY_ENV + ' variable'))
-    p.add_argument('--grace', type=float, default=0.0,
-                   help=tr('api-key rotate: секунд, когда старый секрет ещё работает', 'api-key rotate: seconds the old secret still works'))
-    p.add_argument('--ttl-days', dest='ttl_days', type=float, default=None,
-                   help=tr('api-key create: срок жизни ключа, дней; 0 — без срока', 'api-key create: key lifetime in days; 0 = no expiry'))
-    p.add_argument('--profile-id', dest='profile_id', default='',
-                   help=tr('pool/profile: профиль проверки; по умолчанию активный', 'pool/profile: check profile; default is the active one'))
-    p.add_argument('--profile-revision', dest='profile_revision', type=int, default=1,
-                   help=tr('pool: ревизия профиля проверки', 'pool: check profile revision'))
-    p.add_argument('--desired', type=int, default=0, help=tr('pool create: сколько прокси держать', 'pool create: how many proxies to keep'))
-    p.add_argument('--reserve', type=int, default=0, help=tr('pool create: сколько держать в резерве', 'pool create: how many to keep in reserve'))
-    p.add_argument('--minimum', type=int, default=0, help=tr('pool create: минимум, ниже которого пул пуст', 'pool create: the minimum below which the pool is empty'))
-    p.add_argument('--interval', type=float, default=60.0, help=tr('schedule add: интервал запуска, минут', 'schedule add: interval in minutes'))
-    p.add_argument('--timezone', default='UTC', help=tr('schedule add: часовой пояс окна', 'schedule add: timezone of the window'))
-    p.add_argument('--window', default='', help=tr('schedule add: окно запуска ЧЧ:ММ-ЧЧ:ММ в --timezone', 'schedule add: run window HH:MM-HH:MM in --timezone'))
-    p.add_argument('--budget-requests', type=int, default=None, help=tr('schedule add: потолок запросов в период', 'schedule add: request ceiling per period'))
-    p.add_argument('--budget-bytes', type=int, default=None, help=tr('schedule add: потолок байтов в период', 'schedule add: byte ceiling per period'))
-    p.add_argument('--json', action='store_true', help=tr('вывести результат как JSON', 'print the result as JSON'))
-    p.add_argument('--limit', type=int, default=0, help=tr('сколько строк показать; 0 — все', 'how many rows to show; 0 = all'))
-    p.add_argument('--import-format', default='', choices=('', 'auto', 'txt', 'uri', 'csv', 'json', 'clash', 'singbox'),
-                   help=tr('import: формат; clash и singbox читаются через адаптер подписки',
-                           'import: format; clash and singbox are read through the subscription adapter'))
-    p.add_argument('--merge', choices=['merge', 'replace'], default='merge',
-                   help=tr('import: как применить список к выбранной коллекции', 'import: how to apply the list to the chosen collection'))
-    p.add_argument('--allow-partial', action='store_true',
-                   help=tr('import: принять список, часть строк которого отклонена', 'import: accept a list where some rows were rejected'))
-    p.add_argument('--allow-private-endpoints', action='store_true',
-                   help=tr('collect/import/test: ваш локальный список может называть имя хоста или непубличный адрес; '
-                        'удалённые источники остаются строго публичными, а логин и пароль в URL не принимаются никогда',
-                           'collect/import/test: your local list may name a hostname or a non-public address; remote '
-                        'sources stay public-only, and credentials in a URL are never accepted'))
-    p.add_argument('--commit', action='store_true', help=tr('import: применить предпросмотр', 'import: commit the preview'))
-    p.add_argument('--count-what', choices=['endpoint', 'ip', 'exit'], default='endpoint',
-                   help=tr('что считает --want: адреса, IP или подтверждённые выходные IP',
-                           'what --want counts: endpoints, IPs or confirmed exit IPs'))
-    p.add_argument('--deadline', type=float, default=None,
-                   help=tr('общий срок задания, секунд; 0 — без общего срока', 'whole-run deadline in seconds; 0 = no global deadline'))
-    p.add_argument('--max-requests', type=int, default=None,
-                   help=tr('бюджет запросов на задание; 0 — без потолка', 'request budget for the run; 0 = no ceiling'))
-    p.add_argument('--run-max-bytes', dest='run_max_bytes', type=int, default=None,
-                   help=tr('бюджет байтов на задание; 0 — без потолка', 'byte budget for the run; 0 = no ceiling'))
-    p.add_argument('--max-per-host', dest='max_per_host', type=int, default=1,
-                   help=tr('лимит одновременных проверок одного узла, включая разные цели одного прокси (по умолчанию 1)',
-                           'maximum simultaneous checks per host, including independent targets of one proxy (default 1)'))
-    p.add_argument('--min-host-interval', dest='min_host_interval', type=float, default=0.0,
-                   help=tr('минимальная пауза между двумя проверками одного узла, секунд',
-                           'minimum pause between two measurements of one host, seconds'))
-    p.add_argument('--judge-concurrency', dest='judge_concurrency', type=int, default=2,
-                   help=tr('одновременных обращений к judge и замеров скорости; это чужая служба',
-                           'simultaneous judge requests and speed tests; it is somebody else’s service'))
-    p.add_argument('--bench-items', type=int, default=2000,
-                   help=tr('bench: адресов в синтетической фикстуре', 'bench: addresses in the synthetic fixture'))
-    p.add_argument('--bench-n', dest='bench_n', type=int, default=20,
-                   help=tr('bench: какого N достигать в замере', 'bench: which N to reach in the benchmark'))
-    p.add_argument('--text', action='append', default=[],
-                   help=tr('значение для проверки, например source redact URL; можно повторять',
-                           'value to inspect, e.g. source redact URL; may be repeated'))
-    p.add_argument('--include-secret', action='store_true',
-                   help=tr('source redact: показать искомую строку, если она утёкла; по умолчанию только факт',
-                           'source redact: show the searched string if it leaked; by default only the fact'))
-    # source catalog.  `--sources` stays the flat URL list and still wins;
-    # these are for the catalog half, which addresses a source by its stable id.
-    p.add_argument('--id', default='', dest='id',
-                   help=tr('source: идентификатор источника в каталоге', 'source: catalog source id'))
-    p.add_argument('--set-id', dest='set_id', default='',
-                   help=tr('source set: набор каталога', 'source set: catalog set id'))
-    p.add_argument('--source-url', dest='source_url', default='',
-                   help=tr('source add: URL своего списка', 'source add: URL of your own list'))
-    p.add_argument('--source-name', default='',
-                   help=tr('source add: своё имя списка', 'source add: name of your own list'))
-    from . import source_catalog, source_management
-    p.add_argument('--source-format', default='http', choices=list(source_catalog.USER_SOURCE_FORMATS),
-                   help=tr('source add: формат списка', 'source add: list format'))
-    p.add_argument('--source-query', default='', help=tr('source list: поиск', 'source list: search'))
-    p.add_argument('--source-set', default='', help=tr('source list: набор', 'source list: set'))
-    p.add_argument('--source-category', default='', help=tr('source list: категория', 'source list: category'))
-    p.add_argument('--source-protocol', default='', help=tr('source list: протокол', 'source list: protocol'))
-    p.add_argument('--source-format-filter', default='', help=tr('source list: формат', 'source list: format'))
-    p.add_argument('--source-access', default='', help=tr('source list: доступ', 'source list: access'))
-    p.add_argument('--source-state', default='', choices=('', *source_management.FILTER_STATES),
-                   help=tr('source list: состояние', 'source list: state'))
-    p.add_argument('--source-limit', type=int, default=None,
-                   help=tr('source list: максимум строк', 'source list: maximum rows'))
-    p.add_argument('--source-offset', type=int, default=0,
-                   help=tr('source list: смещение', 'source list: offset'))
-    p.add_argument('--path', type=Path, default=None,
-                   help=tr('source update: файл нового каталога', 'source update: file of the new catalog'))
-    p.add_argument('--shared', action='store_true',
-                   help=tr('source exclude-scope: исключить и общие адреса, а не только уникальные',
-                           'source exclude-scope: exclude shared addresses too, not only exclusive ones'))
-    p.add_argument('--query', dest='query', default='',
-                   help=tr('source list: фильтр каталога (имя, набор, категория, формат, состояние)',
-                           'source list: catalog filter (name, set, category, format, state)'))
-    # F21: the comparison.  Without a window a comparison is not a comparison,
-    # so the window and the admission threshold are named here rather than
-    # defaulted to something that would silently widen the question.
-    p.add_argument('--suppliers', default='',
-                   help=tr('source compare: два своих поставщика через запятую — сравнение на одинаковых условиях',
-                           'source compare: two of your own suppliers, comma separated — one comparison, identical terms'))
-    p.add_argument('--cohorts', default='',
-                   help=tr('source compare: окна "start:end,start:end" (unix seconds) для сравнения когорт',
-                           'source compare: "start:end,start:end" windows (unix seconds) to compare cohorts'))
-    p.add_argument('--since', default='',
-                   help=tr('source compare: начало окна измерений (unix seconds); по умолчанию — все наблюдения',
-                           'source compare: start of the measurement window (unix seconds); all observations by default'))
-    p.add_argument('--until', default='',
-                   help=tr('source compare: конец окна измерений (unix seconds)', 'source compare: end of the measurement window (unix seconds)'))
-    p.add_argument('--family-jaccard', dest='family_jaccard', default='',
-                   help=tr('source compare: порог jaccard, по которому два источника считаются одним семейством',
-                           'source compare: the jaccard threshold at which two sources are one family'))
-    p.add_argument('--sample-floor', dest='sample_floor', default='',
-                   help=tr('source compare: сколько conclusive измерений нужно, чтобы выборка считалась достаточной',
-                           'source compare: conclusive measurements a sample needs before it is called sufficient'))
-    p.add_argument('--survival', action='store_true',
-                   help=tr('source compare: кривая выживания по окнам, с отметкой «не проверено»',
-                           'source compare: the survival curve across windows, with censoring kept visible'))
-    p.add_argument('--survival-windows', dest='survival_windows', type=int, default=0,
-                   help=tr('source compare: на сколько окон делить период для кривой выживания; 0 — три',
-                           'source compare: how many windows to split the survival period into; 0 = three'))
-    return p
+def _cli_failure(exc, stage):
+    message = str(exc) if isinstance(exc, _PublicRefusal) else cli_messages.explain(exc, stage)
+    print(message, file=sys.stderr)
+    return 2
 
 
 async def stoppable(coro, stop_file):
@@ -9142,8 +7227,9 @@ async def download_geoip(path, timeout=60, url=None, validate=None):
             path = Path(path)
             path.parent.mkdir(parents=True, exist_ok=True)
             temp = path.with_name(path.name + '.tmp')
-            temp.write_bytes(body)
-            temp.replace(path)
+            with geoip.country_update(path):
+                temp.write_bytes(body)
+                temp.replace(path)
             return month
     raise ValueError(error or 'GEOIP_UNAVAILABLE')
 
@@ -9252,290 +7338,6 @@ def print_proxies(args, countries):
     return 0
 
 
-def _direct_inputs(args):
-    """Read only explicitly named inputs. Never echo a rejected line."""
-    yield from args.items
-    for filename in args.input:
-        remaining = args.source_max_bytes
-        line_limit = args.source_max_line_bytes
-        count = 0
-        with Path(filename).open('rb') as stream:
-            while raw := stream.readline((line_limit if remaining > line_limit else remaining) + 1):
-                size = len(raw)
-                if size > remaining or size > line_limit:
-                    raise ValueError('input size')
-                line = raw.decode('utf-8-sig') if remaining == args.source_max_bytes else raw.decode()
-                remaining -= size
-                value = _local_address(line)
-                if not value:
-                    continue
-                count += 1
-                if count > args.source_max_candidates:
-                    raise ValueError('input count')
-                yield value
-
-
-def _direct_counters(row):
-    fields = ('http_responses', 'outcomes', 'reference_checks', 'reference_length_checks')
-    counts = {key: row[key] for key in fields if key in row}
-    if 'reference_checks' in counts:
-        counts['reference_state'] = http_outcomes.reference_state(counts)
-    return counts
-
-
-def _direct_result(proxy, row, args, *, addresses_only=False):
-    """Keep only measurement fields. Target URLs, headers and response bodies stay private."""
-    ok = result_allowed(row, args.min_success)
-    too_slow = ok and not matches_selection(row, max_latency=args.max_latency or None)
-    if addresses_only:
-        # A plain list only needs the address and the stage's accounting.
-        return dict(proxy=proxy, ok=ok and not too_slow, requests=measurement_requests(row),
-                    outcomes=row.get('outcomes', {}), http_responses=row.get('http_responses', 0),
-                    bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'))
-    errors = {sample['error'] for sample in row.get('samples', ()) if sample.get('error')}
-    if 'confirmed' in row and row.get('error'):
-        errors.add(row['error'])
-    if too_slow:
-        ok = False
-        errors.add('E_STATE_LATENCY')
-    targets = []
-    speed = row.get('speed') or {}
-    speed_fields = ('state', 'code', 'bytes', 'max_bytes', 'mbps', 'partial', 'partial_mbps')
-    tunnels = http_outcomes.tunnel_fields(row.get('samples', ()))
-    for index, target in enumerate(row.get('probe_targets', ())):
-        fields = {name: target.get(name) for name in (
-            'ok', 'code', 'stage', 'status', 'attempts', 'successes', 'reliability', 'skipped', 'bytes', 'total_ms')}
-        if target.get('attempts') == 1:
-            fields.update(tunnels.get(index, {}))
-        targets.append(dict(index=index, **fields, **_direct_counters(target)))
-    extra = {}
-    if ((getattr(args, 'json', False) or getattr(args, 'format', None) == 'json')
-            and any((t['attempts'] or 0) > 1 for t in targets)):
-        extra['attempt_details'] = http_outcomes.direct_attempt_details(row.get('samples', ()))
-    return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok, **extra,
-                successes=row.get('successes', 0), requests=measurement_requests(row),
-                bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
-                jitter_ms=row.get('jitter_ms'), min_target_reliability=row.get('min_target_reliability'),
-                mbps=speed.get('mbps'), aborted=bool(row.get('aborted')),
-                **({'speed': {k: speed[k] for k in speed_fields if k in speed}} if speed else {}),
-                errors=sorted(errors), targets=targets,
-                **_direct_counters(row),
-                **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
-
-
-async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=False):
-    """Use the scan pipeline without opening a database or creating jobs."""
-    from . import pipeline as chain
-    workers = fit_workers(_check_workers(args.workers, len(proxies), config['targets'],
-                                         args.max_per_host, args.min_host_interval))
-    rate = _CheckRun(args.rate, config, min_success=args.min_success)
-    rate.max_latency = args.max_latency or None
-    policy = config.get('reputation') or {}
-    if policy.get('local_enabled', True):
-        _require_readable_denylist(denylist)
-    results = {}
-    interrupted = {}
-    checked = passed = blocked = 0
-    passed_only = getattr(args, 'passed_only', False)
-    addresses_only = stream_items and passed_only and not args.json and args.format != 'json'
-    outcomes = {}
-    http_responses = 0
-
-    def remember(proxy, report, ok):
-        nonlocal checked, passed, http_responses
-        checked += 1
-        passed += int(ok)
-        # Count only settled checks, including rows hidden by --passed-only.
-        http_responses += report.get('http_responses', 0)
-        for outcome, count in report.get('outcomes', {}).items():
-            outcomes[outcome] = outcomes.get(outcome, 0) + count
-        if ok or not passed_only:
-            if addresses_only:
-                report.pop('outcomes')
-                report.pop('http_responses')
-            results[proxy] = report
-
-    async def source():
-        addresses = iter(proxies)
-        size = min(CANDIDATE_PAGE, budgets.max_queue_items + 1)
-        while batch := list(islice(addresses, size)):
-            yield ('\n'.join(batch) + '\n').encode('utf-8')
-
-    async def measure(item, *, stage, limit):
-        nonlocal checked, blocked
-        denied = local_denial(item.endpoint, policy, denylist)
-        if denied:
-            if not passed_only:
-                report = _direct_result(item.endpoint, blocked_result(item.endpoint, denied), args)
-                report.update(errors=['E_SCOPE_DENYLIST'], local_rule=denied['local_rule'])
-                results[item.endpoint] = report
-            checked += 1
-            blocked += 1
-            return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
-        limit.budget.before_request = rate.check
-        with limit.budget:
-            row = await check_proxy(item.endpoint, config, rate)
-            limit.budget.check()
-        report = _direct_result(item.endpoint, row, args, addresses_only=addresses_only)
-        rate.record(item.endpoint, row.get('samples'), report['ok'], report, remember)
-        return chain.StageOutcome(stage, report['ok'], requests=report['requests'], bytes=report['bytes'],
-                                  latency_ms=report['latency_ms'], exit_ip=exit_address_of(row) or None,
-                                  failed_stage=None if report['ok'] else 'target')
-
-    def observe(result):
-        if result.endpoint not in results and not rate.awaiting_evidence(result.endpoint):
-            interrupted[result.endpoint] = result.reason_code or 'INCOMPLETE'
-
-    budgets = _check_budgets(config, workers, source_bytes=sum(map(_candidate_line_bytes, proxies)),
-                             max_requests=args.max_requests or None, max_bytes=args.run_max_bytes or None,
-                             deadline_s=args.deadline or None, max_stored_results=1)
-    plan = chain.PipelineConfig(
-        sources=(chain.SourceSpec(source_id='direct', fetch=source),),
-        requests_per_item=_requests_per_item(config, len(proxies), budgets.max_requests),
-        budgets=budgets, limits=chain.Limits(max_per_host=args.max_per_host,
-                                            min_host_interval_s=args.min_host_interval),
-        find=chain.FindPolicy(n=args.want, what=args.count_what),
-        cancel_on_goal=args.cancel_on_goal,
-        runners=chain.Runners(basic=measure), normalize=_already_canonical,
-        run_cheap=False, run_expensive=False, on_result=None if passed_only else observe,
-        on_want_reached=rate.want_reached)
-    concurrency = EndpointConcurrency(minimum=1, maximum=budgets.worker_ceiling(),
-                                      target_success=0.8, window=16, increase=2, decrease_factor=0.5)
-    run = await chain.Pipeline(plan, concurrency=concurrency, control=rate.control).run()
-    rate.settle_failures(remember)
-    reason = rate.backoff.get('stop_reason', run.reason)
-    pending_reason = reason if reason != 'items_exhausted' else 'INCOMPLETE'
-
-    def ordered_items():
-        # Completion order can differ from input order. Build pending
-        # records only as they are printed, never for a filtered report.
-        for proxy in proxies:
-            if passed_only and not results:
-                break
-            item = results.pop(proxy, None)
-            if item is not None:
-                yield item
-            elif not passed_only:
-                code = interrupted.get(proxy) or pending_reason
-                yield dict(proxy=proxy, state='pending', ok=None, errors=[code])
-
-    if args.want and not run.find.satisfied and reason == 'items_exhausted':
-        reason = 'want_short_' + args.count_what
-    report = dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
-                time_to_first_pass_s=run.metrics.time_to_first_pass_s, time_to_n_s=run.metrics.time_to_n_s,
-                passed=passed, failed=checked - passed, pending=len(proxies) - checked,
-                blocked=blocked, http_responses=http_responses, outcomes=outcomes,
-                requests=run.counters.requests, bytes=run.counters.bytes,
-                peak_inflight=run.metrics.peak_inflight, peak_requests=run.resources.peak_requests,
-                found=run.find.met if args.want else passed,
-                requested=args.want, goal_met=run.find.satisfied if args.want else None,
-                count_what=args.count_what if args.want else 'endpoint',
-                items=ordered_items() if stream_items else list(ordered_items()))
-    if passed_only:
-        report['passed_only'] = True
-    if rate.backoff:
-        report.update(rate.backoff, state='partial')
-    return report
-
-
-def _print_direct_json(result):
-    """Write one JSON document without materializing every pending row or the whole output string."""
-    items = iter(result.pop('items'))
-    encode = json.JSONEncoder(ensure_ascii=False).encode
-    write = sys.stdout.write
-    write(encode(result)[:-1] + ', "items": [')
-    separator = ''
-    while batch := list(islice(items, 256)):
-        write(separator + encode(batch)[1:-1])
-        separator = ', '
-    write(']}\n')
-
-
-def test_proxies(args):
-    """Check user-supplied addresses, preserving first-seen order and storing nothing."""
-    from . import pipeline as chain
-    json_output = args.json or args.format == 'json'
-
-    def invalid(code, ru, en):
-        if json_output:
-            print(json.dumps(dict(state='error', error=code, items=[])))
-        print(tr(ru, en), file=sys.stderr)
-        return 2
-
-    addresses = {}
-    bad = duplicates = 0
-    # The ordered keys already contain every validated canonical URL.
-    # Reserve the small parser cache for aliases such as bare host:port.
-    normalizer = _local_normalizer(args.allow_private_endpoints, cache_canonical=False)
-    try:
-        for value in _direct_inputs(args):
-            if value in addresses:
-                duplicates += 1
-                continue
-            proxy = normalizer(value)
-            if not proxy:
-                bad += 1
-            elif proxy in addresses:
-                duplicates += 1
-            else:
-                addresses[proxy] = None
-    except (OSError, ValueError):
-        return invalid('INVALID_INPUT', 'Проверьте файл адресов, кодировку UTF-8 и лимиты.',
-                       'Check the address list file, UTF-8 encoding and size limits.')
-    if bad:
-        print(tr(f'Пропущено недопустимых адресов: {bad}', f'Invalid addresses skipped: {bad}'), file=sys.stderr)
-    if not addresses:
-        return invalid('NO_VALID_ADDRESSES', 'Укажите адреса прокси или файл через --input.',
-                       'Supply proxy addresses or a list with --input.')
-    if args.want and args.count_what == 'exit':
-        return invalid('JUDGE_REQUIRED', 'Для подтверждения выходных IP используйте scan с --judge-url.',
-                       'Use scan with --judge-url to confirm exit IPs.')
-    try:
-        denylist = load_local_denylist(args.data, args.denylist_file)
-        config = target_config(args, denylist=denylist)
-        if denylist.error and config['reputation'].get('local_enabled', True):
-            return invalid('DENYLIST_UNAVAILABLE', 'Не удалось прочитать локальный список запретов.',
-                           'Could not read the local denylist.')
-        result = asyncio.run(_direct_checks(addresses, config, args, denylist=denylist, stream_items=True))
-    except (ValueError, OSError, chain.ValidationError, WorkbenchError):
-        return invalid('INVALID_CHECK', 'Проверьте конфигурацию и параметры проверки.',
-                       'Check the target configuration and measurement options.')
-    result.update(invalid=bad, duplicates=duplicates)
-    if json_output:
-        _print_direct_json(result)
-    else:
-        if result.get('target_status') or result.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
-            print(_target_pause_message(result), file=sys.stderr)
-        for row in result['items']:
-            if getattr(args, 'passed_only', False):
-                print(row['proxy'].partition('://')[2] if args.format == 'hostport' else row['proxy'])
-                continue
-            if row['state'] == 'pending':
-                print(f"PENDING {row['proxy']}  {row['errors'][0]}")
-                continue
-            if row.get('local_rule'):
-                print(f"BLOCKED {row['proxy']}  E_SCOPE_DENYLIST ({row['local_rule']})")
-                continue
-            latency = f"{row['latency_ms']:.0f} ms" if row['latency_ms'] is not None else '—'
-            speed = f"; {row['mbps']} Mbit/s" if row['mbps'] else ''
-            if (sample := row.get('speed')) and sample.get('partial'):
-                speed = tr(f" · частично, {sample['bytes']} байт", f" · partial, {sample['bytes']} bytes")
-                if sample.get('partial_mbps') is not None:
-                    speed += f" · ~{sample['partial_mbps']} Mbit/s"
-            errors = ', '.join(row['errors'])
-            reference = ''
-            if state := row.get('reference_state'):
-                reference = ' · ' + {
-                    'matched': tr('совпадает с эталоном', 'matches reference'),
-                    'changed': tr('отличается от эталона', 'differs from reference'),
-                    'unverified': tr('сверка не подтверждена', 'reference unverified'),
-                }[state]
-            print(f"{'OK  ' if row['ok'] else 'FAIL'} {row['proxy']}  {row['successes']}/{row['requests']}  "
-                  f"{latency}{speed}{reference}" + (f"  {errors}" if errors else ''))
-    success = result['goal_met'] if args.want else result['passed'] == result['unique']
-    return 0 if success else 1
-
-
 #: Commands that talk to the modules through :class:`Workbench` instead of
 #: driving a scan.  They run under the same data lock, on the same database.
 MANAGEMENT_COMMANDS = ('import', 'source', 'api-key', 'pool', 'schedule', 'profile',
@@ -9581,6 +7383,7 @@ def management_command(args):
     """
     from . import apikeys
     action = (args.items or [''])[0]
+    source_check = args.command == 'source' and action == 'check'
     try:
         with Workbench(args.data) as workbench:
             handler = {
@@ -9591,6 +7394,10 @@ def management_command(args):
             }[args.command]
             return handler(workbench, args, action)
     except WorkbenchError as exc:
+        if args.command == 'import' or source_check:
+            _cli_failure(exc, 'source check' if source_check else 'import')
+            _print_code(exc.code)
+            return 2
         print(tr(f'Ошибка: {exc}', f'Error: {exc}'), file=sys.stderr)
         _print_code(exc.code)
         return 2
@@ -9599,7 +7406,10 @@ def management_command(args):
         _print_code(getattr(exc, 'code', None))
         return 2
     except (schema.DbError, scheduler_error(), secrets_error()) as exc:
-        print(tr(f'Ошибка базы данных: {exc}', f'Database error: {exc}'), file=sys.stderr)
+        if args.command == 'import' or source_check:
+            _cli_failure(exc, 'storage')
+        else:
+            print(tr(f'Ошибка базы данных: {exc}', f'Database error: {exc}'), file=sys.stderr)
         _print_code(getattr(exc, 'code', None))
         return 2
     except importer_error() as exc:
@@ -9607,7 +7417,7 @@ def management_command(args):
         # each one names its own ``E_*`` code.  Enumerating a
         # few of them here is how a ``ImportPartialBlocked`` or a
         # ``ImportBusy`` escaped as a traceback instead of a message.
-        print(tr(f'Ошибка импорта: {exc}', f'Import error: {exc}'), file=sys.stderr)
+        _cli_failure(exc, 'import')
         _print_code(getattr(exc, 'code', None))
         return 2
     except profiles_error() as exc:
@@ -9682,16 +7492,19 @@ def _cli_collection_id(conn, name, *, create=False):
     row = conn.execute('SELECT id, archived_at FROM collections WHERE id=?', (name,)).fetchone()
     if row is not None:
         if row[1] is not None:
-            raise WorkbenchError(tr('Коллекция в архиве.', 'The collection is archived.'))
+            raise _PublicRefusal(tr('Коллекция в архиве. Выберите действующую через --collection.',
+                                    'The collection is archived. Select an active one with --collection.'))
         return row[0]
     matches = conn.execute('SELECT id FROM collections WHERE name=? AND archived_at IS NULL LIMIT 2',
                            (name,)).fetchall()
     if len(matches) > 1:
-        raise WorkbenchError(tr('Найдено несколько коллекций. Укажите ID.', 'Ambiguous collection name. Use its ID.'))
+        raise _PublicRefusal(tr('Найдено несколько коллекций. Укажите ID в --collection.',
+                                'Ambiguous collection name. Use its ID with --collection.'))
     if matches:
         return matches[0][0]
     if not create:
-        raise WorkbenchError(tr('Коллекция не найдена.', 'Collection not found.'))
+        raise _PublicRefusal(tr('Коллекция не найдена. Проверьте --collection и --data.',
+                                'Collection not found. Check --collection and --data.'))
     from . import importer
     return importer.create_collection(conn, name, kind='private')
 
@@ -9722,10 +7535,11 @@ def _cmd_import(workbench, args, action):
                     '\n'.join(f"{row['id']} {row['state']} {row['collection_id']} rev={row['revision']}"
                               for row in rows) or tr('Импортов пока нет.', 'no imports yet'))
     if not args.input:
-        raise WorkbenchError(tr('Укажите файл: --input ФАЙЛ', 'give a file: --input FILE'))
+        raise _PublicRefusal(tr('Укажите файл через --input.', 'Supply a file with --input.'))
     path = Path(args.input[0])
     if not path.is_file():
-        raise WorkbenchError(tr(f'Файл не найден: {path}', f'file not found: {path}'))
+        raise _PublicRefusal(tr('Файл не найден. Проверьте --input и права чтения.',
+                                'File not found. Check --input and read permissions.'))
     # ``--collection NAME`` is how a user names their own list, so a name that
     # does not exist yet becomes an empty private collection instead of a
     # refusal that leaves them with no CLI way to start one.
@@ -9774,607 +7588,6 @@ def _busy_collection(workbench, collection_id):
     if not running:
         return None
     return f'collection {collection_id} is being checked by job {running[0].id}'
-
-
-#: Everything ``source`` can do.  The catalog half, the redaction half
-#: and the comparison half answer different questions about the
-#: same objects, so they share one command instead of two that disagree about
-#: what a source is.
-SOURCE_SUBCOMMANDS = ('list', 'show', 'sets', 'set', 'enable', 'disable', 'add', 'remove',
-                      'check', 'update', 'recover', 'status', 'exclude-scope',
-                      'health', 'redact', 'compare')
-
-
-def _source_flag(args, *names, default=None):
-    for name in names:
-        value = getattr(args, name, None)
-        if value:
-            return value
-    return default
-
-
-def _source_text(args, index=1):
-    items = list(getattr(args, 'items', None) or ())
-    if len(items) > index:
-        return items[index]
-    text = list(getattr(args, 'text', None) or ())
-    return text[0] if text else None
-
-
-def _cmd_source(workbench, args, action):
-    if getattr(args, 'format', 'txt') == 'hostport':
-        raise WorkbenchError(tr('source: формат вывода txt или json.',
-                                'source: output format must be txt or json.'), 'E_VALIDATION_FIELD')
-    if getattr(args, 'format', None) == 'json':
-        args.json = True
-    try:
-        return _source_command(workbench, args, action or 'list')
-    except (ValueError, OSError) as exc:
-        raise WorkbenchError(str(exc), 'E_VALIDATION_FIELD') from None
-
-
-def _source_command(workbench, args, action):
-    """``source <subcommand>`` -- the source catalog and the subscriptions.
-
-    The catalog half reads and writes the *selection* (``source_catalog``), the
-    runtime half reports what the last collection actually did
-    (``source_management`` over the tables ``collect`` wrote), and the
-    redaction half is F27's.  All three are the same object seen from
-    different sides, so they live behind one command.
-    """
-    from . import source_catalog, source_management, sourcedesk
-    if action not in SOURCE_SUBCOMMANDS:
-        raise WorkbenchError(tr(f'Неизвестное действие source: {action}. Возможны: '
-                                + ', '.join(SOURCE_SUBCOMMANDS),
-                                f'unknown source action: {action}. Available: '
-                                + ', '.join(SOURCE_SUBCOMMANDS)), 'E_VALIDATION_FIELD')
-    data = workbench.data
-    catalog = sources_catalog(data)
-    settings = source_catalog_for(data)
-
-    if action == 'redact':
-        # ``--text`` is the option form because argparse keeps a positional run
-        # only while the options do not interrupt it; both forms are accepted.
-        values = list(args.text) + list(args.items[1:])
-        redacted = [sourcedesk.redact_url(value) for value in values if value]
-        leaks = sourcedesk.find_secret_leaks(redacted, values) if redacted else []
-        return emit(args, {'redacted': redacted, 'leaks': list(leaks)},
-                    '\n'.join(redacted) or tr('Нечего редактировать.', 'nothing to redact'))
-
-    if action == 'list':
-        query = source_management.parse_query(args.query or '')
-        for field in ('set', 'category', 'protocol', 'format', 'access', 'state'):
-            value = getattr(args, 'source_' + ('format_filter' if field == 'format' else field), '')
-            if value:
-                query[field] = value
-        if getattr(args, 'source_query', ''):
-            query['q'] = args.source_query
-        limit = getattr(args, 'source_limit', None)
-        if limit is not None or args.limit:
-            query['limit'] = limit if limit is not None else args.limit
-        if getattr(args, 'source_offset', 0):
-            query['offset'] = args.source_offset
-        view = source_selection_view(data, catalog, query=query,
-                                     db=workbench.conn, now=workbench.clock())
-        rows = view.get('sources') or []
-        view = dict(view, shown=len(rows))
-        emit(args, view, '\n'.join(
-            f"{item['id']:<12} {item.get('support', '?'):<14} {item.get('state', '?'):<14}"
-            f" {item.get('name', '')}"
-            + (tr(' — не список прокси-адресов', ' — not a list of proxy addresses')
-               if item.get('not_proxy_source') else '') for item in rows)
-            or tr('Каталог пуст.', 'the catalog is empty'))
-        return 0 if rows else 1
-
-    if action == 'show':
-        source_id = _source_flag(args, 'id', 'name') or _source_text(args)
-        if not source_id:
-            raise WorkbenchError(tr('Укажите источник: source show ИД', 'name a source: source show ID'))
-        detail = source_management.detail_view(catalog, settings, source_id,
-                                               runtime=source_management.runtime_snapshot(
-                                                   workbench.conn, now=workbench.clock(),
-                                                   source_ids=[source_id]),
-                                               db=workbench.conn, now=workbench.clock())
-        if detail is None:
-            raise WorkbenchError(tr(f'Источник не найден: {source_id}', f'source not found: {source_id}'),
-                                 'E_STATE_NOT_FOUND')
-        summary = '\n'.join(f"{key}: {_as_json(detail.get(key))}"
-                            for key in ('id', 'name', 'support', 'dataset_group', 'access',
-                                        'format', 'state', 'runtime')
-                            if detail.get(key) is not None)
-        summary += '\n' + tr('прокси проверены: нет', 'proxies verified: no')
-        summary += '\n' + '\n'.join(f'{key}: {value.get("state", "not_run")}'
-                                     for key, value in detail.get('evidence', {}).items())
-        summary += '\n' + tr('первоисточник условий: ', 'terms: ') + (detail.get('terms_url') or '—')
-        return emit(args, detail, summary)
-
-    if action == 'sets':
-        settings = source_catalog.migrate_settings(settings, catalog)
-        sets = source_management.sets_view(catalog, settings)
-        return emit(args, sets, '\n'.join(
-            f"{item['id']:<16} {item['members']:>4} {item.get('name', '')}" for item in sets))
-
-    if action in ('set', 'enable', 'disable', 'add', 'remove'):
-        settings = source_catalog.migrate_settings(settings, catalog)
-        changed = {}
-        if action == 'set':
-            set_id = _source_flag(args, 'set_id', 'name') or _source_text(args)
-            if not set_id:
-                raise WorkbenchError(tr('Укажите набор: source set ИМЯ',
-                                        'name a set: source set NAME'), 'E_VALIDATION_FIELD')
-            try:
-                changed = source_management.apply_set(settings, set_id, catalog)
-            except ValueError as exc:
-                raise WorkbenchError(str(exc), 'E_VALIDATION_FIELD') from None
-        elif action in ('enable', 'disable'):
-            ids = _source_ids_argument(args)
-            if not ids:
-                raise WorkbenchError(tr('Укажите источник: source enable|disable ИД',
-                                        'name sources: source enable|disable ID'), 'E_VALIDATION_FIELD')
-            selection = settings.get('source_selection') or {}
-            for source_id in ids:
-                if source_catalog.source_by_id(catalog, source_id, selection.get('custom_sources')) is None \
-                        and source_id not in selection.get('selected_ids', []):
-                    raise WorkbenchError(tr(f'Источник не найден: {source_id}',
-                                            f'source not found: {source_id}'), 'E_STATE_NOT_FOUND')
-            changed = source_management.set_downloads(settings, ids, action == 'disable', catalog)
-        elif action == 'add':
-            url = _source_flag(args, 'source_url', 'url') or _source_text(args)
-            if not url:
-                raise WorkbenchError(tr('Укажите URL: source add URL', 'give a URL: source add URL'),
-                                     'E_VALIDATION_FIELD')
-            try:
-                custom = source_catalog.custom_source(
-                    url, getattr(args, 'source_format', 'http'),
-                    allow_unsafe=bool(getattr(args, 'allow_private_sources', False)))
-                custom['name'] = _source_flag(args, 'source_name', 'name') or custom['name']
-                selection = settings.setdefault('source_selection', {})
-                own = {item['id']: item for item in selection.get('custom_sources', [])}
-                own[custom['id']] = source_catalog.normalize_custom(custom)
-                selection['custom_sources'] = list(own.values())
-                selection.setdefault('selected_ids', []).append(custom['id'])
-                changed = source_management.select_ids(settings, [custom['id']], catalog)
-            except ValueError as exc:
-                raise WorkbenchError(str(exc), 'E_VALIDATION_FIELD') from None
-        else:
-            ids = _source_ids_argument(args)
-            if not ids:
-                raise WorkbenchError(tr('Укажите источник: source remove ИД',
-                                        'name sources: source remove ID'), 'E_VALIDATION_FIELD')
-            changed = source_management.remove_sources(settings, ids, catalog)
-        changed = write_source_settings(data, changed)
-        selection = changed.get('source_selection', {}) if isinstance(changed, dict) else {}
-        detail = {
-            'set': tr('Набор применён. Новые источники автоматически не добавляются.',
-                      'Set applied. Nothing was added implicitly.'),
-            'enable': tr('Загрузка включена.', 'Download enabled.'),
-            'disable': tr('Загрузка выключена.', 'Download disabled.'),
-            'add': tr('Источник добавлен.', 'Source added.'),
-            'remove': tr('Удалён из набора.', 'Removed from the set.'),
-        }[action]
-        payload = {'selected': list(selection.get('selected_ids', ())),
-                           'disabled': list(selection.get('download_disabled_ids', ())),
-                           'custom': [item.get('id') for item in selection.get('custom_sources', ())]}
-        if action == 'add':
-            payload.update(id=custom['id'], adapter=custom['adapter']['kind'], added=True)
-        return emit(args, payload, detail + '\n' +
-                    tr(f'Выбрано {len(selection.get("selected_ids", ()))} источников, '
-                       f'выключено {len(selection.get("download_disabled_ids", ()))}',
-                       f'{len(selection.get("selected_ids", ()))} sources selected, '
-                       f'{len(selection.get("download_disabled_ids", ()))} disabled'))
-
-    if action == 'check':
-        source_id = _source_flag(args, 'id', 'name', 'source_url') or _source_text(args)
-        if not source_id:
-            raise WorkbenchError(tr('Укажите источник: source check ИД', 'name a source: source check ID'),
-                                 'E_VALIDATION_FIELD')
-        if '://' in source_id:
-            descriptor = source_catalog.custom_source(
-                source_id, getattr(args, 'source_format', 'http'),
-                allow_unsafe=bool(getattr(args, 'allow_private_sources', False)))
-            source_id, record = descriptor['id'], descriptor['record']
-        else:
-            selection = settings.get('source_selection') or {}
-            record = source_catalog.source_by_id(catalog, source_id, selection.get('custom_sources'))
-            if record and not record.get('endpoints'):
-                record = source_catalog._custom_plan(source_id, record, [])
-            spec = (selection.get('specs') or {}).get(source_id)
-            if record and spec:
-                record = source_catalog._plan_with_spec(source_id, record, spec) or record
-        if record is None:
-            raise WorkbenchError(tr(f'Источник не найден: {source_id}', f'source not found: {source_id}'),
-                                 'E_STATE_NOT_FOUND')
-        if not source_catalog.collectable_source(record):
-            emit(args, {'source_id': source_id, 'collectable': False, 'proxies_checked': 0},
-                 tr('Это не список прокси-адресов, доступный сборщику.',
-                    'This is not a list of proxy addresses available to the collector.'))
-            return 1
-        report = asyncio.run(preview_collect(
-            workbench.conn, [record], timeout=8,
-            allow_private_sources=bool(getattr(args, 'allow_private_sources', False)),
-            max_source_candidates=PREVIEW_CHECK_CANDIDATES))
-        view = source_management.preview_view(report, source_id, record.get('name'))
-        reasons = ', '.join(f'{key}={value}' for key, value in view['reject_reasons'].items())
-        emit(args, view, tr(
-            f'Распознано {view["recognized"]}, принято {view["accepted"]}, отклонено {view["rejected"]}; '
-            'прокси не проверялись.',
-            f'recognized {view["recognized"]}, accepted {view["accepted"]}, rejected {view["rejected"]}; '
-            'no proxy was checked.') + (f'\n{reasons}' if reasons else '')
-            + (f'\n{view["error"]}' if view.get('error') else ''))
-        return 0 if view['accepted'] else 1
-
-    if action == 'update':
-        incoming = Path(args.path or _source_text(args)) if args.path or _source_text(args) else None
-        if incoming is None:
-            raise WorkbenchError(tr('Укажите файл каталога: source update ФАЙЛ',
-                                    'give a catalog file: source update FILE'), 'E_VALIDATION_FIELD')
-        body = incoming.read_bytes()
-        accepted = source_catalog.decode_catalog_bytes(body, current=catalog)
-        verdict = source_catalog.catalog_diff(catalog, accepted)
-        verdict.update(accepted=True, revision=accepted['revision'])
-        target = Path(data) / 'source-catalog.json'
-        atomic(target, json.dumps(accepted, ensure_ascii=False, indent=2) + '\n')
-        return emit(args, dict(verdict, path=str(target)),
-                    tr(f'Каталог обновлён: ревизия {verdict.get("revision", "?")}',
-                       f'catalog updated: revision {verdict.get("revision", "?")}'))
-
-    if action == 'recover':
-        source_id = _source_flag(args, 'id', 'name') or _source_text(args)
-        if not source_id:
-            raise WorkbenchError(tr('Укажите источник: source recover ИД',
-                                    'name a source: source recover ID'), 'E_VALIDATION_FIELD')
-        selection = settings.get('source_selection') or {}
-        record = source_catalog.source_by_id(catalog, source_id, selection.get('custom_sources'))
-        if record is None:
-            return emit(args, {'source_id': source_id, 'known': False, 'recovered': False, 'cleared': 0,
-                               'reason': 'источник не в каталоге или недоступен для сбора'},
-                        tr(f'Восстанавливать нечего: {source_id}', f'nothing to recover: {source_id}'))
-        keys = {source_id, *(source_key(spec) for spec in record.get('legacy_specs', []))}
-        if record.get('url'):
-            keys.add(source_key(record['url']))
-            keys.add(source_key(source_catalog.custom_spec(record['url'], record.get('adapter'))))
-        marks = ','.join('?' for _ in keys)
-        cleared = workbench.conn.execute(
-            'UPDATE source_state SET consecutive_failures=0, backoff_until=NULL,'
-            ' quarantine_until=NULL, retry_after=NULL, last_error=NULL'
-            f' WHERE source_id IN ({marks}) AND (consecutive_failures>0 OR backoff_until IS NOT NULL'
-            ' OR quarantine_until IS NOT NULL OR retry_after IS NOT NULL OR last_error IS NOT NULL)',
-            tuple(keys)).rowcount
-        workbench.conn.commit()
-        return emit(args, {'source_id': source_id, 'known': True, 'recovered': True, 'cleared': cleared},
-                    tr(f'Карантин снят: {source_id}', f'quarantine cleared: {source_id}'))
-
-    if action == 'status':
-        from . import source_management as sm
-        snapshot = sm.runtime_snapshot(workbench.conn, now=workbench.clock())
-        try:
-            from . import proxytool as self_module
-            sm.attach_contributions(snapshot, workbench.conn,
-                                    [key for key in snapshot if key])
-        except Exception:  # noqa: BLE001 - contributions are a nicety, not the state
-            pass
-        rows = [{'source_id': key, **_as_json(value)} for key, value in sorted(snapshot.items())]
-        return emit(args, {'sources': rows, 'count': len(rows)},
-                    '\n'.join(f"{item['source_id']}: {_as_json(item.get('http_state'))} "
-                              f"принято {item.get('accepted', 0)}" for item in rows)
-                    or tr('Источники ещё не собирались.', 'no sources collected yet'))
-
-    if action == 'exclude-scope':
-        from . import db as store
-        source_id = _source_flag(args, 'id', 'name') or _source_text(args)
-        if not source_id:
-            raise WorkbenchError(tr('Укажите источник: source exclude-scope ИД',
-                                    'name a source: source exclude-scope ID'), 'E_VALIDATION_FIELD')
-        include_shared = bool(_source_flag(args, 'shared', default=False))
-        candidates = source_management.source_addresses(
-            workbench.conn, source_id, exclusive=not include_shared)
-        rows = store.scope_exclusions(workbench.conn, now=workbench.clock())
-        already = {item['proxy'] for item in rows}
-        added = 0
-        for value in candidates:
-            if value in already:
-                continue
-            store.add_scope_exclusion(workbench.conn, value, source_id=source_id,
-                                      now=workbench.clock(),
-                                      reason='source_scope', shared=include_shared)
-            added += 1
-        workbench.conn.commit()
-        return emit(args, {'source_id': source_id, 'delivered': len(candidates),
-                           'excluded': added, 'already_excluded': len(candidates) - added,
-                           'shared': include_shared},
-                    tr(f'Исключено {added} адресов источника {source_id}',
-                       f'excluded {added} addresses of source {source_id}'))
-
-    if action == 'health':
-        source_id = _source_flag(args, 'id', 'name') or _source_text(args)
-        if not source_id:
-            raise WorkbenchError(tr('Укажите источник: source health ИД', 'name a source: source health ID'))
-        rows = workbench.conn.execute(
-            'SELECT count(*) FROM candidate_seen WHERE source=?', (source_id,)).fetchone()[0]
-        state = sourcedesk.FeedState(source_id=source_id, collection_id=ensure_public_collection(workbench.conn),
-                                     active=(), last_attempt_at=rows and workbench.clock() or None)
-        diagnostics = sourcedesk.feed_diagnostics(state, now=workbench.clock())
-        return emit(args, [{'code': item.code, 'detail': item.detail} for item in diagnostics],
-                    '\n'.join(f"{item.code}: {item.detail}" for item in diagnostics)
-                    or tr('Диагностик нет.', 'no diagnostics'))
-
-    if action == 'compare':
-        return _cmd_source_compare(workbench, args)
-    raise WorkbenchError(tr(f'Неизвестное действие source: {action}',
-                            f'unknown source action: {action}'), 'E_VALIDATION_FIELD')
-
-
-def _source_comparison_args(args):
-    """The comparison knobs, validated once, in the shape every surface uses."""
-    cohort_spec = {}
-    for name, kind in (('since', 'number'), ('until', 'number'), ('profile_revision', 'int'),
-                       ('min_success', 'number')):
-        value = getattr(args, name, None)
-        if value in (None, ''):
-            continue
-        try:
-            field = {'since': 'start', 'until': 'end'}.get(name, name)
-            cohort_spec[field] = float(value) if kind == 'number' else int(value)
-        except (TypeError, ValueError):
-            raise WorkbenchError(tr(f'Неверное значение {name}: {value!r}',
-                                    f'invalid {name}: {value!r}'), 'E_VALIDATION_FIELD') from None
-    criterion = {}
-    for name, kind in (('family_jaccard', 'number'), ('sample_floor', 'int')):
-        value = getattr(args, name, None)
-        if value in (None, ''):
-            continue
-        try:
-            criterion[name] = float(value) if kind == 'number' else int(value)
-        except (TypeError, ValueError):
-            raise WorkbenchError(tr(f'Неверное значение {name}: {value!r}',
-                                    f'invalid {name}: {value!r}'), 'E_VALIDATION_FIELD') from None
-    return cohort_spec, criterion
-
-
-def _source_comparison_windows(args):
-    """``--cohorts "s:e,s:e"`` as a list of ``(start, end)`` pairs."""
-    raw = _source_flag(args, 'cohorts') or ''
-    spans = []
-    for chunk in str(raw).replace(';', ',').split(','):
-        text = chunk.strip()
-        if not text:
-            continue
-        low, sep, high = text.partition(':')
-        if not sep:
-            raise WorkbenchError(
-                tr(f'Окно {text!r} должно быть парой start:end (unix seconds).',
-                   f'window {text!r} must be a start:end pair (unix seconds).'),
-                'E_VALIDATION_FIELD')
-        try:
-            spans.append((float(low), float(high)))
-        except ValueError:
-            raise WorkbenchError(tr(f'Окно {text!r}: границы должны быть числами.',
-                                    f'window {text!r}: both bounds must be numbers.'),
-                                 'E_VALIDATION_FIELD') from None
-    if len(spans) < 2:
-        raise WorkbenchError(
-            tr('Для сравнения когорт нужно минимум два окна: --cohorts start:end,start:end',
-               'comparing cohorts needs at least two windows: --cohorts start:end,start:end'),
-            'E_VALIDATION_FIELD')
-    return spans
-
-
-def _cmd_source_compare(workbench, args):
-    """``source compare`` -- F21, the comparison a user can actually run.
-
-    Three questions, one command, because they are three readings of the same
-    rows: how do these publishers compare inside one window, do my two
-    suppliers look the same under identical terms, and what happened across
-    the windows in between.  Every one of them prints the overlap, the unique
-    contribution and the named biases next to the pass rate, so the copy case
-    the research found is visible instead of averaged away.
-    """
-    from . import sourcedesk
-    cohort_spec, criterion = _source_comparison_args(args)
-    profile_id = _source_flag(args, 'profile_id', default='') or ''
-    collection_id = _source_flag(args, 'collection', 'collection_id', default='') or ''
-
-    if _source_flag(args, 'suppliers'):
-        pair = _source_ids_argument(args)
-        if len(pair) != 2:
-            raise WorkbenchError(
-                tr('Сравнение поставщиков — это ровно два источника: '
-                   'source compare --suppliers "ИД1,ИД2"',
-                   'a supplier comparison is exactly two sources: '
-                   'source compare --suppliers "ID1,ID2"'), 'E_VALIDATION_FIELD')
-        cohort = workbench.source_cohort(pair, profile_id=profile_id, collection_id=collection_id,
-                                         label='suppliers', **cohort_spec)
-        report = workbench.source_supplier_comparison(pair[0], pair[1], cohort=cohort, **criterion)
-        return emit(args, report.as_dict(), _supplier_text(report.as_dict()))
-
-    if getattr(args, 'cohorts', None):
-        sources = _source_ids_argument(args)
-        if not sources:
-            raise WorkbenchError(
-                tr('Укажите источники: source compare --cohorts ... ИД1 ИД2',
-                   'name the sources: source compare --cohorts ... ID1 ID2'),
-                'E_VALIDATION_FIELD')
-        cohorts = tuple(
-            workbench.source_cohort(sources, profile_id=profile_id,
-                                    collection_id=collection_id,
-                                    label=f'window-{index + 1}', start=low, end=high)
-            for index, (low, high) in enumerate(_source_comparison_windows(args)))
-        body = workbench.source_cohort_comparison(sources, cohorts, **criterion)
-        return emit(args, body, _cohorts_text(body))
-
-    sources = _source_ids_argument(args)
-    if not sources:
-        raise WorkbenchError(
-            tr('Укажите источники: source compare ИД1 ИД2',
-               'name the sources: source compare ID1 ID2'), 'E_VALIDATION_FIELD')
-    if collection_id:
-        collection_id = _cli_collection_id(workbench.conn, collection_id)
-    cohort = workbench.source_cohort(sources, profile_id=profile_id, collection_id=collection_id,
-                                     label='window-1', **cohort_spec)
-    windows = max(0, int(getattr(args, 'survival_windows', 0) or 0))
-    with_survival = bool(getattr(args, 'survival', False)) or bool(windows)
-    # The curve is requested here rather than through ``compare_sources`` so the
-    # number of windows is the user's; ``compare_sources`` would always split
-    # into three, which is a detail of its default, not of the question.
-    report = workbench.source_comparison(sources, cohort=cohort, **criterion)
-    body = report.as_dict()
-    floor = criterion.get('sample_floor', sourcedesk.SAMPLE_FLOOR)
-    if profile_id:
-        selected = collection_id or schema.PUBLIC_COLLECTION_ID
-        body['efficiency_collection'] = selected
-        body['sample_floor'] = max(1, floor)
-        body['efficiency'] = sourcedesk.source_efficiency(
-            workbench.conn, sources, collection_id=selected, profile_id=profile_id,
-            profile_revision=cohort.profile_revision, min_success=cohort.min_success, sample_floor=floor)
-        if with_survival:
-            from dataclasses import replace
-            body['survival_minutes'] = sourcedesk.survival_at_minutes(
-                workbench.conn, sources=sources, cohort=replace(cohort, collection_id=selected), sample_floor=floor)
-    else:
-        body['warnings'].append(tr('Для оценки загрузок и выживаемости по минутам укажите --profile-id.',
-                                   'Set --profile-id for download efficiency and survival by minute.'))
-    if with_survival:
-        body['survival'] = [step.as_dict() for step in sourcedesk.survival_across_windows(
-            workbench.conn, sources=tuple(sorted(sources)),
-            profile_id=cohort.profile_id, profile_revision=cohort.profile_revision,
-            collection_id=cohort.collection_id, min_success=cohort.min_success,
-            start=cohort.start, end=cohort.end, count=max(2, windows or 3))]
-    return emit(args, body, _comparison_text(body))
-
-
-def _percent(value):
-    return '—' if value is None else f'{value * 100:.1f}%'
-
-
-def _comparison_text(body):
-    """One screen a person reads: the rate, then everything that qualifies it."""
-    cohort = body.get('cohort') or {}
-    lines = [f'Окно {cohort.get("start", 0):.0f}..{cohort.get("end", 0):.0f}, '
-             f'профиль {cohort.get("profile_id") or "—"}/r{cohort.get("profile_revision", 1)}, '
-             f'порог {_percent(cohort.get("min_success"))}']
-    for note in body.get('warnings') or ():
-        lines.append(f'! {note}')
-    for row in body.get('rows') or ():
-        lines.append(
-            f'{row["source_id"]:<14} {row.get("status", "?"):<13} отдал {row.get("offered", 0):>6}  '
-            f'измерено {row.get("measured", 0):>6}  прошло {row.get("passed", 0):>6}  '
-            f'неизвестно {row.get("unknown", 0):>6}  пригодно {row.get("admitted", 0):>5}  '
-            f'доля {_percent(row.get("reliability")):>6}  '
-            f'[{_percent(row.get("reliability_low"))}, {_percent(row.get("reliability_high"))}]  '
-            f'своих {row.get("unique_offered", 0):>6} (пригодных {row.get("unique_admitted", 0):>5})  '
-            f'семейство {row.get("family_id") or "—"}')
-        for note in row.get('notes') or ():
-            lines.append(f'    · {note}')
-    for family in body.get('families') or ():
-        if len(family.get('members') or ()) > 1:
-            lines.append(f'семейство {family["family_id"]}: '
-                         f'{" ".join(family["members"])} — адресов {family.get("endpoints", 0)}, '
-                         f'своих {family.get("unique_endpoints", 0)}'
-                         + (' (наборы идентичны)' if family.get('identical_group') else ''))
-    for pair in body.get('overlaps') or ():
-        lines.append(f'пересечение {pair["left"]} / {pair["right"]}: общих {pair.get("shared", 0)}, '
-                     f'jaccard {_percent(pair.get("jaccard"))}, '
-                     f'только в первом {pair.get("left_only", 0)}, '
-                     f'только во втором {pair.get("right_only", 0)}'
-                     + (' — ОДИНАКОВЫЕ НАБОРЫ' if pair.get('identical') else ''))
-    for cost, row in zip(body.get('cost') or (), body.get('rows') or ()):
-        lines.append(f'цена пригодного {row["source_id"]}: секунд {cost.get("seconds")}, '
-                     f'байт {cost.get("bytes")}, попыток {cost.get("attempts")}'
-                     + (f' — {cost["reason"]}' if cost.get('reason') else ''))
-    if body.get('efficiency'):
-        lines.append(f'Сейчас в коллекции {body["efficiency_collection"]}, минимум измерений {body["sample_floor"]}')
-        for row in body['efficiency']:
-            rate = row['per_second']
-            value = f'{rate:.3g}/с' if rate is not None else 'нет оценки'
-            duration = row['download_seconds']
-            elapsed = f'{duration:.3g} с' if duration is not None else 'нет свежей загрузки'
-            lines.append(f'{row["source_id"]}  загрузка {elapsed}, проверено {row["measured"]}, '
-                         f'уникальных пригодных {row["unique_admitted"]}, {value}')
-    for step in body.get('survival_minutes') or ():
-        value = _percent(step['rate']) if step['rate'] is not None else 'нет оценки'
-        lines.append(f'Через {step["minutes"]} мин (проверка в течение минуты) выжило '
-                     f'{step["alive"]} из {step["sample_size"]}, {value}, без проверки {step["censored"]}')
-    for step in body.get('survival') or ():
-        lines.append(f'окно {step["index"] + 1} [{step["start"]:.0f}..{step["end"]:.0f}]: '
-                     f'вошло {step["entered"]}, выжило {step["alive"]}, умерло {step["dead"]}, '
-                     f'не проверено {step["censored"]}, доля {_percent(step.get("rate"))}')
-    for note in body.get('biases') or ():
-        lines.append(f'СМЕЩЕНИЕ {note["code"]}: {note["detail"]}')
-    return '\n'.join(lines)
-
-
-def _supplier_text(body):
-    lines = [f'Поставщики {body["left"]["source_id"]} / {body["right"]["source_id"]}: '
-             f'одинаковые условия: {"да" if body.get("equal_terms") else "нет"}']
-    lines.extend(_comparison_text(body.get('comparison') or {}).splitlines()[1:])
-    overlap = body.get('overlap')
-    if overlap is not None:
-        lines.append(f'пересечение: общих {overlap.get("shared", 0)}, '
-                     f'jaccard {_percent(overlap.get("jaccard"))}'
-                     + (' — ОДИНАКОВЫЕ НАБОРЫ, уникальный вклад второго равен нулю'
-                        if overlap.get('identical') else ''))
-    for note in body.get('warnings') or ():
-        lines.append(f'! {note}')
-    return '\n'.join(lines)
-
-
-def _cohorts_text(body):
-    lines = []
-    for index, comparison in enumerate(body.get('cohorts') or ()):
-        lines.append(f'--- когорта {index + 1} ---')
-        lines.extend(_comparison_text(comparison).splitlines())
-    for note in body.get('warnings') or ():
-        lines.append(f'! {note}')
-    return '\n'.join(lines)
-
-
-
-def _pool_budget(args):
-    """``--max-requests`` as the number ``pools.refill`` counts.
-
-    It used to be wrapped in ``{'max_requests': n}``, which is the shape the
-    ``/v1`` route body carries, and handed to a function whose ``budget`` is an
-    ``int``: ``pool refill --max-requests 2`` died with a ``TypeError`` and a
-    traceback instead of doing a smaller refill.  The limit is applied or the
-    command is refused -- there is no third outcome in which the flag is
-    accepted, silently ignored, and the whole budget is spent.
-    """
-    value = getattr(args, 'max_requests', 0)
-    if not value:
-        return None          # the flag was not given: the pool's own budget applies
-    try:
-        limit = int(value)
-    except (TypeError, ValueError):
-        raise WorkbenchError(tr(f'--max-requests должен быть целым: {value!r}',
-                                f'--max-requests must be a whole number: {value!r}'),
-                             'E_VALIDATION_FIELD') from None
-    if limit <= 0:
-        raise WorkbenchError(tr('--max-requests должен быть больше нуля',
-                                '--max-requests must be greater than zero'),
-                             'E_VALIDATION_FIELD')
-    return limit
-
-
-def _pool_watch_text(status):
-    """Which pools are being kept filled right now, and for how long."""
-    watching = status.get('watching') or {}
-    if not watching:
-        return tr('Ни один пул не наблюдается.', 'no pool is being watched')
-    return '\n'.join(
-        f"{pool_id}: тактов {item.get('ticks', 0)}"
-        + (f" — ошибка {item['error']}" if item.get('error') else '')
-        for pool_id, item in watching.items())
-
-
-def _source_ids_argument(args):
-    """The source ids of one subcommand, in every form the parser accepts."""
-    values = []
-    raw = _source_flag(args, 'id', 'name', 'ids', 'set_id', 'suppliers')
-    if raw:
-        values.extend(part.strip() for part in str(raw).replace(',', ' ').split() if part.strip())
-    for extra in (getattr(args, 'items', None) or ())[1:]:
-        values.extend(part.strip() for part in str(extra).replace(',', ' ').split() if part.strip())
-    return list(dict.fromkeys(values))
 
 
 def _cmd_api_key(workbench, args, action):
@@ -10446,7 +7659,6 @@ def existing_admin_keys(workbench):
     so it has to be able to see whether one already exists -- otherwise every
     invocation would mint another administrator.
     """
-    from . import apikeys
     found = []
     for row in workbench.conn.execute(
             'SELECT id, name, permissions_json, revoked_at, disabled_at, expires_at FROM api_keys').fetchall():
@@ -10501,168 +7713,6 @@ def active_profile_id(workbench):
         return None
     row = workbench.conn.execute('SELECT 1 FROM profiles WHERE id=?', (text,)).fetchone()
     return text if row else None
-
-
-#: Every ``pool`` subcommand.  ``refill`` and ``recheck`` were reachable from
-#: ``/v1`` and the GUI while the CLI could only look at a pool, which is the
-#: same CLI/API gap F18 asks to close.  ``start``/``pause`` are the pair that
-#: owns the watch: a pool started here is watched, a pool paused here is not.
-POOL_SUBCOMMANDS = ('list', 'create', 'status', 'members', 'refill', 'recheck',
-                    'start', 'pause', 'watch')
-
-
-def _cmd_pool(workbench, args, action):
-    """``pool list|create|status|members|refill|recheck`` -- a steady pool of proxies.
-
-    ``refill`` and ``recheck`` are the two halves of keeping a pool up: the
-    first re-admits from what is already measured, the second measures the
-    pool's own collection again.  Both were reachable from ``/v1`` and from the
-    GUI while the CLI could only look at the pool, which is the same CLI/API gap
-    F18 asks to close.
-    """
-    from . import pools
-    if action not in POOL_SUBCOMMANDS:
-        raise WorkbenchError(
-            tr(f'Неизвестное действие pool: {action}. Возможны: ' + ', '.join(POOL_SUBCOMMANDS),
-               f'unknown pool action: {action}. Available: ' + ', '.join(POOL_SUBCOMMANDS)),
-            'E_VALIDATION_FIELD')
-    store = workbench.pools()
-    if action in ('', 'list'):
-        rows = []
-        for spec in store.list():
-            status = store.status(spec.id)
-            rows.append({'id': spec.id, 'collection_id': spec.collection_id,
-                         'profile_id': spec.profile_id, 'desired': spec.desired,
-                         'state': status.state, 'served': status.served,
-                         'count_unit': status.count_unit,
-                         'ready_for_clients': status.ready_for_clients,
-                         'deficit_reason': status.deficit_reason})
-        return emit(args, rows, '\n'.join(
-            f"{row['id']} {row['state']} {row['served']}/{row['desired']} {row['count_unit']}"
-            f" {row['deficit_reason'] or ''}" for row in rows) or tr('Пулов нет.', 'no pools'))
-    pool_id = args.name or ((args.items or ['', ''])[1] if len(args.items) > 1 else '')
-    if action == 'create':
-        if not pool_id:
-            raise WorkbenchError(tr('Укажите имя пула: --name ИМЯ', 'name the pool: --name NAME'))
-        # A pool is bound to one scope: a collection *and* a profile revision.
-        # Both are required, because a pool that could drift to another profile
-        # would serve rows the user never asked for.
-        profile_id = args.profile_id or active_profile_id(workbench)
-        if not profile_id:
-            raise WorkbenchError(tr('Пул привязан к профилю проверки: укажите --profile-id '
-                                    'или сначала выполните run',
-                                    'a pool is bound to a check profile: give --profile-id '
-                                    'or run a check first'), 'E_VALIDATION_FIELD')
-        spec = store.create(pool_id, collection_id=_resolve_collection(workbench, args.collection),
-                            profile_id=profile_id, profile_revision=args.profile_revision or 1,
-                            desired=max(1, args.desired),
-                            minimum=max(0, args.minimum), reserve=max(0, args.reserve))
-        return emit(args, {'id': spec.id, 'desired': spec.desired},
-                    tr(f'Пул {spec.id}: держать {spec.desired}, резерв {spec.reserve}',
-                       f'pool {spec.id}: keep {spec.desired}, reserve {spec.reserve}'))
-    if action == 'watch':
-        # A report about every watched pool, so it needs no pool of its own and
-        # changes nothing: it is how a person asks "is it still maintained?".
-        return emit(args, pools.watch_registry(workbench.data).status(),
-                    _pool_watch_text(pools.watch_registry(workbench.data).status()))
-    if not pool_id:
-        raise WorkbenchError(tr('Укажите пул: --name ИД', 'name the pool: --name ID'))
-    if action == 'status':
-        status = store.status(pool_id)
-        body = {'id': status.pool_id, 'state': status.state,
-                'deficit_reason': status.deficit_reason,
-                'deficit_reasons': list(status.deficit_reasons or ()),
-                'counts': dict(status.counts or {}), 'desired': status.desired,
-                'served': status.served, 'count_unit': status.count_unit,
-                'find': dict(status.find or {}),
-                'minimum': status.minimum, 'reserve': status.reserve,
-                'ready_for_clients': status.ready_for_clients,
-                'next_attempt_at': status.next_attempt_at}
-        return emit(args, body,
-                    tr(f'Пул {status.pool_id}: {status.state} {status.deficit_reason or ""}',
-                       f'pool {status.pool_id}: {status.state} {status.deficit_reason or ""}'))
-    if action == 'members':
-        members = [{'endpoint_id': item.endpoint_id, 'state': item.state,
-                    'admitted_at': item.admitted_at} for item in store.members(pool_id)]
-        return emit(args, members, '\n'.join(
-            f"{item['endpoint_id']} {item['state']}" for item in members)
-            or tr('В пуле нет участников.', 'the pool has no members'))
-    if action == 'refill':
-        # The same call `/v1/pools/{id}/refill` makes, with the same budget
-        # semantics: a spent budget is an honest "nothing was admitted", not a
-        # second implementation with its own rules.
-        from . import api as apisvc
-        report = pools.refill(store, pool_id, apisvc.pool_candidate_source(workbench.conn),
-                              budget=_pool_budget(args), now=workbench.clock())
-        return emit(args, _as_json(report),
-                    tr(f'Пул {pool_id}: обслуживает {report.served}'
-                       f' из {report.desired} ({report.state})'
-                       + (f' — {report.deficit_reason}' if report.deficit_reason else ''),
-                       f'pool {pool_id}: serving {report.served}'
-                       f' of {report.desired} ({report.state})'
-                       + (f' — {report.deficit_reason}' if report.deficit_reason else '')))
-    if action in ('start', 'pause', 'watch'):
-        # Start, pause and the watch are one thing: the loop belongs to the
-        # pool, so the same command that fills it starts watching it and the
-        # same command that pauses it stops the loop.  `watch` on its own only
-        # reports, so a person can ask "is it still being maintained?" without
-        # changing anything.
-        from . import api as apisvc
-        registry = pools.watch_registry(workbench.data)
-        budget = _pool_budget(args)
-        if action == 'pause':
-            moved = apisvc.pools_state_for('pause', store.status(pool_id))
-            store.save_status(pool_id, moved.state, deficit_reason=moved.deficit_reason,
-                              next_attempt_at=moved.next_attempt_at)
-            watch = registry.stop(pool_id)
-            return emit(args, dict(apisvc._status_dict(store.status(pool_id)), watch=watch),
-                        tr(f'Пул {pool_id}: на паузе, наблюдение остановлено '
-                           f'({watch["ticks"]} тактов)',
-                           f'pool {pool_id}: paused, the watch is stopped '
-                           f'({watch["ticks"]} ticks)'))
-        started = apisvc.pools_state_for('start', store.status(pool_id))
-        store.save_status(pool_id, started.state, deficit_reason=started.deficit_reason,
-                          next_attempt_at=started.next_attempt_at)
-        report = pools.refill(store, pool_id, apisvc.pool_candidate_source(workbench.conn),
-                              budget=budget, now=workbench.clock())
-        # A CLI process exits, and a daemon thread dies with it, so this
-        # command starts the loop to prove the path works and then stops it
-        # rather than leaving a thread that will be killed mid-tick.  The watch
-        # that lasts is the one a long-running process owns -- the interface or
-        # the API server -- and it is started by the same start and stopped by
-        # the same pause.  Saying so is better than a command that looks like
-        # it maintains a pool after the shell has exited.
-        watch = registry.start(pool_id, source_factory=apisvc.pool_candidate_source,
-                               budget=budget)
-        registry.stop(pool_id)
-        return emit(args, dict(apisvc._status_dict(report), watch=watch),
-                    tr(f'Пул {pool_id}: обслуживает {report.served} из {report.desired} '
-                       f'({report.state}); наблюдение включается вместе с пулом в постоянном '
-                       f'процессе (интерфейс или API) и выключается вместе с ним',
-                       f'pool {pool_id}: serving {report.served} of {report.desired} '
-                       f'({report.state}); the watch is started with the pool in a long-running '
-                       f'process (the interface or the API) and stopped with it'))
-    if action == 'recheck':
-        from . import jobs as jobs_module
-        spec = store.require(pool_id)
-        job_id = submit_scan_job(
-            workbench, workbench.conn, 'pool_recheck', profile=spec.profile_id,
-            profile_revision=int(spec.profile_revision), collection_id=spec.collection_id,
-            candidates=None,
-            filters={'protocol': args.protocol or 'all'},
-            budgets={'max_seconds': args.deadline or None},
-            idempotency_key=_source_flag(args, 'id') or None)
-        report = run_pool_recheck(workbench, pool_id, job_id=job_id,
-                                  protocol=args.protocol or 'all',
-                                  max_seconds=args.deadline or None)
-        state = report.get('state') or {}
-        return emit(args, _as_json(report),
-                    tr(f'Пул {pool_id}: задание {job_id}, проверено {state.get("checked", 0)}, '
-                       f'прошло {state.get("passed", 0)} ({report.get("job_state")})',
-                       f'pool {pool_id}: job {job_id}, checked {state.get("checked", 0)}, '
-                       f'passed {state.get("passed", 0)} ({report.get("job_state")})'))
-    raise WorkbenchError(tr(f'Неизвестное действие pool: {action}',
-                            f'unknown pool action: {action}'), 'E_VALIDATION_FIELD')
 
 
 def parse_window(value):
@@ -10796,155 +7846,6 @@ def _cmd_preset(workbench, args, action):
         f"{len(row['probes'])} проб" for row in rows) or tr('Наборы не найдены.', 'no sets found'))
 
 
-def _cmd_backup(workbench, args, action):
-    """``backup create|list|verify|preview|restore|rollback|retention|cleanup|rebind``.
-
-    Only `create` and `list` existed, so the rest of F24 -- the restore preview
-    into a new data path, retention/cleanup with a preview, the rollback of a
-    migration and the secret rebind after a restore -- was a library nothing
-    could reach: `grep` over the product found no caller of `db.restore`,
-    `db.retention_preview`, `db.apply_retention`, `db.cleanup`, `db.rollback` or
-    `db.rebind_secrets`.  A `backup create` nobody could use is not a backup.
-    Every destructive step is a two-call contract: the first prints what *would*
-    happen, the second applies it only with ``--apply``.
-    """
-    from . import db as store
-    if getattr(args, 'protect_history', False) and action != 'retention':
-        raise WorkbenchError(tr('Для --protect-history выберите backup retention.',
-                                'Use --protect-history with backup retention.'), 'E_VALIDATION_FIELD')
-    backup_dir = workbench.backup_dir
-    if action in ('create', 'now'):
-        manifest = workbench.backup_create(reason='manual')
-        return emit(args, manifest.to_dict() if hasattr(manifest, 'to_dict') else str(manifest),
-                    tr(f'Резервная копия: {manifest.path} (sha256 {manifest.sha256[:16]}…)',
-                       f'backup: {manifest.path} (sha256 {manifest.sha256[:16]}…)'))
-    if action in ('list', ''):
-        rows = workbench.backup_list()
-        return emit(args, rows, '\n'.join(f"{row['name']} {row['size']} байт" for row in rows)
-                    or tr('Резервных копий нет.', 'no backups yet'))
-    if action == 'verify':
-        found = store.list_backups(backup_dir)
-        if not found:
-            return emit(args, {'checked': 0}, tr('Резервных копий нет.', 'no backups yet'))
-        checked = [{'path': item.path, 'ok': store.verify_backup(item)} for item in found]
-        broken = [item['path'] for item in checked if not item['ok']]
-        if broken:
-            raise WorkbenchError(tr('Копия повреждена или не совпадает: ' + ', '.join(broken),
-                                    'a backup is corrupt or does not match: ' + ', '.join(broken)),
-                                 'E_DATA_BACKUP_FAILED')
-        return emit(args, {'checked': len(checked), 'ok': True},
-                    tr(f'Проверено копий: {len(checked)}', f'backups checked: {len(checked)}'))
-    if action in ('preview', 'restore', 'rollback'):
-        return _cmd_backup_restore(workbench, args, action)
-    if action in ('retention', 'cleanup'):
-        return _cmd_backup_cleanup(workbench, args, action)
-    if action == 'rebind':
-        return _cmd_backup_rebind(workbench, args)
-    raise WorkbenchError(tr(f'Неизвестное действие backup: {action}', f'unknown backup action: {action}'),
-                         'E_VALIDATION_FIELD')
-
-
-def _backup_target(args, workbench):
-    """Where a restore would put its files.  Always explicit: a restore never
-    guesses the folder it overwrites."""
-    target = getattr(args, 'to_data', None)
-    if not target:
-        raise WorkbenchError(tr('Укажите папку назначения: --to-data ПАПКА',
-                                'name the target folder: --to-data PATH'), 'E_VALIDATION_FIELD')
-    return Path(target)
-
-
-def _cmd_backup_restore(workbench, args, action):
-    from . import db as store
-    target = _backup_target(args, workbench)
-    if action == 'rollback':
-        # Rollback restores the file a pre-migration backup recorded, so it takes
-        # that backup by name (or the newest one) and the target folder.
-        # `args.items[0]` is the action itself; a named backup is the first
-        # positional after it.
-        wanted = next((item for item in (args.items or [])[1:] if item), '')
-        if not wanted:
-            found = store.list_backups(workbench.backup_dir)
-            if not found:
-                raise WorkbenchError(tr('Нет резервной копии для отката.',
-                                        'no backup to roll back to.'), 'E_STATE_NOT_FOUND')
-            wanted = found[0]
-        report = store.rollback(wanted, target, apply=bool(args.apply))
-    elif action == 'restore':
-        report = store.restore(workbench.data, target, apply=bool(args.apply),
-                               reason='restore')
-    else:
-        preview = store.restore_preview(workbench.data, target, reason='restore')
-        return emit(args, preview.to_dict(),
-                    tr('Предпросмотр восстановления; добавьте --apply, чтобы выполнить.',
-                       'restore preview; add --apply to run it.'))
-    if not args.apply:
-        return emit(args, report.preview.to_dict(),
-                    tr('Предпросмотр отката; добавьте --apply, чтобы выполнить.',
-                       'rollback preview; add --apply to run it.'))
-    if report.preview.conflicts and not report.verified:
-        raise WorkbenchError(
-            tr('В папке назначения есть файлы с теми же именами: '
-               + ', '.join(report.preview.conflicts),
-               'the target folder already holds files with these names: '
-               + ', '.join(report.preview.conflicts)), 'E_PATH_CONFLICT')
-    return emit(args, report.to_dict(), report.note or tr('Восстановлено.', 'restored.'))
-
-
-def _retention_policy(args):
-    from . import db as store
-    include = tuple(name.strip() for name in (getattr(args, 'target', '') or '').split(',')
-                    if name.strip()) or ('observations', 'results')
-    hours = getattr(args, 'retention_hours', 0) or 0
-    protect = bool(getattr(args, 'protect_history', False))
-    if protect:
-        if (getattr(args, 'target', '') and include != ('observations',)) or getattr(args, 'include_fresh', False):
-            raise WorkbenchError(tr('В этом режиме можно удалять только архивные измерения.',
-                                    'Protected cleanup accepts only archived observations.'), 'E_VALIDATION_FIELD')
-        include = ('observations',)
-    return store.RetentionPolicy(
-        protect_history=protect,
-        max_age_seconds=(hours * 3600 if hours > 0 else None),
-        expired_only=not bool(getattr(args, 'include_fresh', False)),
-        include=include,
-        keep_newest=int(getattr(args, 'keep_newest', 0) or 0))
-
-
-def _cmd_backup_cleanup(workbench, args, action):
-    from . import db as store
-    if action == 'cleanup':
-        if not args.apply:
-            return emit(args, store.cleanup_preview(workbench.data).to_dict(),
-                        tr('Предпросмотр очистки данных; добавьте --apply, чтобы удалить.',
-                           'data cleanup preview; add --apply to delete.'))
-        report = store.cleanup(workbench.data, apply=True,
-                               keep_lock=bool(getattr(args, 'keep_lock', False)))
-        return emit(args, report.to_dict(), tr('Очистка данных выполнена.', 'data cleanup applied.'))
-    policy = _retention_policy(args)
-    # The connection is the workbench's own: it closes it on exit, and closing it
-    # here made `Workbench.close()` fail on an already closed handle.
-    conn = workbench.conn
-    if not args.apply:
-        return emit(args, store.retention_preview(conn, policy).to_dict(),
-                    tr('Предпросмотр retention; добавьте --apply, чтобы удалить.',
-                       'retention preview; add --apply to delete.'))
-    report = store.apply_retention(conn, policy, vacuum=bool(getattr(args, 'vacuum', False)))
-    return emit(args, report.to_dict(), tr('Retention применена.', 'retention applied.'))
-
-
-def _cmd_backup_rebind(workbench, args):
-    """Re-point the vault after a restore into a new data path."""
-    from . import db as store
-    mapping = json.loads(Path(args.mapping).read_text(encoding='utf-8')) \
-        if getattr(args, 'mapping', None) else {}
-    report = store.rebind_secrets(workbench.data, mapping, dry_run=not args.apply)
-    body = report.to_dict() if hasattr(report, 'to_dict') else {'report': str(report)}
-    if not args.apply:
-        return emit(args, body, tr('Предпросмотр перепривязки секретов.',
-                                   'secret rebind preview.'))
-    return emit(args, body, tr('Секреты перепривязаны.', 'secrets rebound.'))
-
-
 def _diagnose_inputs(workbench, args):
     """The pieces every diagnostic reads: stored rows, export status, source reports."""
     from . import diagnostic_read
@@ -11002,7 +7903,7 @@ def _cmd_diagnose(workbench, args, action):
     and `fixture_recipe` appeared in `tests/` and nowhere else, and the module's
     only use in the product was `diagnostics.classification(exc)`.  So a user
     asking "why did I get zero proxies" had a traceback and nothing else.  Every
-    action is a read; `bundle` writes a redacted file and says where.
+    report reads local data. Only an explicit control runs network checks.
     """
     from . import diagnostics
     if action in ('', 'funnel', 'zero', 'bundle'):
@@ -11041,8 +7942,15 @@ def _cmd_diagnose(workbench, args, action):
     if action == 'control':
         config = target_config(args, denylist=Denylist.empty()) if (args.url or args.config) else None
         targets = (config or {}).get('targets') or ()
-        verdict = diagnostics.check_control(targets=targets)
+        limits = diagnostics.ControlLimits(max_redirects=0, request_profile=(config or {}).get('request_profile'))
+        started = workbench.clock()
+        verdict = diagnostics.check_control(targets=targets, limits=limits)
+        finished = workbench.clock()
         body = verdict.to_dict()
+        if config:
+            from . import target_health_history
+            target_health_history.save_control(workbench.conn, config, args.profile_id, args.profile_revision,
+                                               body, started, finished)
         return emit(args, body, tr(
             f'Контроль: {body.get("state")} ({body.get("checked")} проверок, {body.get("code")})',
             f'control: {body.get("state")} ({body.get("checked")} checks, {body.get("code")})'))
@@ -11115,27 +8023,35 @@ def _as_json(value):
     return str(value)
 
 
+class _SelectionError(ValueError):
+    """Public guidance for selecting rows again. The selection is single-use."""
+
+
 def read_selection_file(path):
     """Read and remove the short-lived GUI allowlist passed to an export worker."""
     path = Path(path)
     try:
         if path.stat().st_size > 1_000_000:
-            raise ValueError('Слишком большой список выбранных прокси.')
+            raise _SelectionError(tr('Список выбранных прокси превышает 1 000 000 байт. Уменьшите выборку.',
+                                'The selection exceeds 1,000,000 bytes. Reduce the selection.'))
         values = json.loads(path.read_text(encoding='utf-8'))
     except FileNotFoundError:
-        raise ValueError('Файл выбранных прокси не найден.') from None
+        raise _SelectionError(tr('Файл выбранных прокси не найден. Повторите выбор.',
+                            'Selection file not found. Make a new selection.')) from None
     except (OSError, UnicodeError, json.JSONDecodeError):
-        raise ValueError('Не удалось прочитать список выбранных прокси.') from None
+        raise _SelectionError(tr('Не удалось прочитать список выбранных прокси. Повторите выбор.',
+                            'Could not read the selection. Make a new selection.')) from None
     finally:
         try:
             path.unlink(missing_ok=True)
         except OSError:
             pass
     if not isinstance(values, list) or not 1 <= len(values) <= 1000:
-        raise ValueError('Выберите от 1 до 1000 прокси.')
+        raise _SelectionError(tr('Выберите от 1 до 1000 прокси.', 'Select between 1 and 1000 proxies.'))
     normalized = [normalize(value) for value in values]
     if any(value is None for value in normalized):
-        raise ValueError('Выбранный список содержит неподдерживаемый адрес или credentials.')
+        raise _SelectionError(tr('Выберите поддерживаемые адреса без данных входа.',
+                            'Select supported addresses without credentials.'))
     return list(dict.fromkeys(normalized))
 
 
@@ -11145,87 +8061,106 @@ def main(argv=None):
     if argv[:1] == ['doctor']:
         from . import doctor
         return doctor.main(argv[1:])
-    p = parser()
-    args = p.parse_intermixed_args(argv)
+    try:
+        p = parser()
+        args = _check_arguments(p, argv)
+    except (OSError, sqlite3.Error, schema.DbError, ValueError) as exc:
+        return _cli_failure(exc, 'storage')
+    source_check = args.command == 'source' and (args.items or [])[:1] == ['check']
+    if not source_check and args.command not in ('run', 'scan', 'test', 'collect', 'export', 'import', 'get'):
+        return _dispatch(p, args)
+    # Include startup (data folder, locks, database) and final progress writes.
+    # Parser errors still exit via SystemExit(2), outside this boundary.
+    try:
+        with contextlib.ExitStack() as resources:
+            return _dispatch(p, args, resources)
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        print(tr('Остановлено. Проверьте состояние задания перед повтором.',
+                 'Stopped. Check the job state before retrying.'), file=sys.stderr)
+        return 130
+    except Exception as exc:
+        return _cli_failure(exc, 'source check' if source_check else args.command)
+
+
+def _dispatch(p, args, resources=None):
     if args.command == 'doctor':
         from . import doctor
         if args.items:
-            p.error('doctor takes no positional arguments')
+            p.reject(tr('Уберите позиционные аргументы doctor.', 'doctor takes no positional arguments.'))
         return doctor.run(data=args.data, port=args.port or 0, as_json=args.json)
     if getattr(args, 'check_bundle', None) is not None and args.command not in ('test', 'scan', 'run'):
-        p.error(tr('--check-bundle доступен в test, scan и run.', '--check-bundle requires test, scan or run.'))
+        p.reject(tr('--check-bundle доступен в test, scan и run.', '--check-bundle requires test, scan or run.'))
     if getattr(args, 'source_bundle', None) is not None and (args.command not in ('collect', 'run') or args.no_sources):
-        p.error(tr('--source-bundle требует collect или run без --no-sources.',
+        p.reject(tr('--source-bundle требует collect или run без --no-sources.',
                    '--source-bundle requires collect or run without --no-sources.'))
+    if '@signed' in (getattr(args, 'source_bundle', None), getattr(args, 'check_bundle', None)):
+        from . import asset_catalog_bundles
+        asset_catalog_bundles.pin(args)
     if args.lan and args.command != 'gateway':
-        p.error('--lan is available only for gateway')
+        p.reject(tr('--lan доступен только для gateway.', '--lan is available only for gateway.'))
     if args.passed_only and args.command != 'test':
-        p.error(tr('--passed-only доступен только для test.', '--passed-only is only available for test.'))
+        p.reject(tr('--passed-only доступен только для test.', '--passed-only is only available for test.'))
     if args.cancel_on_goal and (args.command not in ('test', 'scan', 'run') or args.want <= 0):
-        p.error(tr('--cancel-on-goal требует --want больше нуля в test, scan или run.',
+        p.reject(tr('--cancel-on-goal требует --want больше нуля в test, scan или run.',
                    '--cancel-on-goal requires a positive --want in test, scan or run.'))
     if args.check_as_collected and args.command != 'run':
-        p.error(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
+        p.reject(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
     if args.prioritize_sources and args.command != 'run':
-        p.error(tr('--prioritize-sources доступен только для run.', '--prioritize-sources requires run.'))
+        p.reject(tr('--prioritize-sources доступен только для run.', '--prioritize-sources requires run.'))
     if (args.adaptive_timeout or args.confirm_passed) and args.command not in ('test', 'scan', 'run'):
-        p.error(tr('Параметры проверки доступны в test, scan и run.',
-                   'Check options require test, scan or run.'))
+        p.reject(tr('--adaptive-timeout и --confirm-passed доступны в test, scan и run.',
+                    '--adaptive-timeout and --confirm-passed require test, scan or run.'))
     collect_limits = (args.collect_max_items, args.collect_max_requests, args.collect_max_bytes)
     if any(n is not None for n in collect_limits) and args.command not in ('collect', 'run'):
-        p.error(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
+        p.reject(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
     if args.command == 'collect' and args.want and args.count_what != 'endpoint':
-        p.error(tr('collect считает адреса. Для IP используйте scan или run.',
+        p.reject(tr('collect считает адреса. Для IP используйте scan или run.',
                    'collect counts endpoints. Use scan or run for IP-based goals.'))
-    if (min(args.attempts, args.workers, args.max_bytes) < 1 or args.top < 0
-            or any(n is not None and n < 1 for n in collect_limits)
-            or (args.command in ('collect', 'run') and min(args.max_requests or 0, args.run_max_bytes or 0) < 0)
-            or not math.isfinite(args.rate) or args.rate < 0
-            or not math.isfinite(args.timeout) or args.timeout <= 0
-            or not math.isfinite(args.connect_timeout) or args.connect_timeout <= 0
-            or not math.isfinite(args.max_latency) or args.max_latency < 0
-            or not math.isfinite(args.source_timeout) or args.source_timeout <= 0
-            or not 1 <= args.source_max_bytes <= MAX_SOURCE_BYTES
-            or not 1 <= args.source_max_line_bytes <= MAX_SOURCE_LINE_BYTES
-            or not 1 <= args.source_max_candidates <= MAX_SOURCE_CANDIDATES
-            or not 0 <= args.source_max_redirects <= MAX_SOURCE_REDIRECTS
-            or not 0 <= args.min_success <= 1 or args.want < 0 or args.prefilter < 0
-            or not math.isfinite(args.prefilter_timeout) or args.prefilter_timeout <= 0
-            or args.max_per_host < 1 or args.judge_concurrency < 1
-            or not math.isfinite(args.min_host_interval) or args.min_host_interval < 0
-            or not math.isfinite(args.watch) or args.watch < 0):
-        p.error(tr('Неверные числовые параметры', 'Invalid numeric options'))
+    cli_messages.numeric_options(p, args, {
+        'source_max_bytes': (1, MAX_SOURCE_BYTES),
+        'source_max_line_bytes': (1, MAX_SOURCE_LINE_BYTES),
+        'source_max_candidates': (1, MAX_SOURCE_CANDIDATES),
+        'source_max_redirects': (0, MAX_SOURCE_REDIRECTS),
+        'min_success': (0, 1),
+    })
     if getattr(args, 'speedtest_url', None) and getattr(args, 'speedtest_bytes', None) is not None:
         from . import probes
         # Below the smallest honest sample every speed test ends "insufficient":
         # the run would pay for a download on every proxy and never get a number.
         if args.speedtest_bytes < probes.SPEED_LIMITS.min_bytes:
-            p.error(tr(f'--speedtest-bytes должен быть не меньше {probes.SPEED_LIMITS.min_bytes}',
+            p.reject(tr(f'--speedtest-bytes должен быть не меньше {probes.SPEED_LIMITS.min_bytes}',
                        f'--speedtest-bytes must be at least {probes.SPEED_LIMITS.min_bytes}'))
     try:
         countries = geoip.parse_countries(args.country)
         country_exclude = geoip.parse_countries(getattr(args, 'country_exclude', '') or '')
-    except ValueError as exc:
-        p.error(tr(str(exc), 'Countries: use two-letter ISO codes, for example DE,NL.'))
+    except ValueError:
+        p.reject(tr('Для --country и --country-exclude укажите двухбуквенные коды ISO через запятую, например DE,NL.',
+                    'Use comma-separated two-letter ISO codes for --country and --country-exclude, for example DE,NL.'))
     country_basis = getattr(args, 'country_basis', 'endpoint') or 'endpoint'
     country_unknown = getattr(args, 'country_unknown', 'exclude') or 'exclude'
     if args.command != 'export' and (args.selection_file is not None or args.export_query or args.export_hosting or args.export_quick):
-        p.error('--selection-file/--export-query/--export-hosting/--export-quick доступны только для export')
+        p.reject('--selection-file/--export-query/--export-hosting/--export-quick ' +
+                 tr('доступны только для export.', 'require export.'))
     if len(args.export_query) > 100:
-        p.error('Поиск экспорта слишком длинный: максимум 100 символов.')
+        p.reject(tr('Сократите --export-query до 100 символов.', 'Shorten --export-query to 100 characters.'))
     export_query = args.export_query.strip().lower()
     export_quick = args.export_quick.strip().lower()
     allowed_proxies = None
     if args.selection_file is not None:
-        if args.command != 'export':
-            p.error('--selection-file доступен только для export')
         try:
             allowed_proxies = read_selection_file(args.selection_file)
-        except ValueError as exc:
-            p.error(str(exc))
+        except _SelectionError as exc:
+            p.reject(str(exc))
+        except (ValueError, RecursionError):
+            p.reject(tr('Проверьте --selection-file и повторите выбор.', 'Check --selection-file and make a new selection.'))
     if args.command == 'test':
         return test_proxies(args)
     os.umask(0o077)
+    if args.command == 'backup' and args.last_good:
+        # Reads only standalone backup pairs, including from read-only media.
+        # No live database, denylist or workspace lock. Recovery checks the
+        # selection again and publishes exclusively outside the workspace.
+        return management_command(args)
     args.data.mkdir(parents=True, exist_ok=True)
     if args.command == 'serve':
         return serve(args)
@@ -11242,6 +8177,8 @@ def main(argv=None):
     # second, so a worker started from the interface waits for that instead of
     # failing on the first try; only a run that keeps the folder busy is refused.
     lock = (args.data / 'workbench.lock').open('a+b')
+    if resources is not None:
+        resources.callback(lock.close)
     deadline = time.monotonic() + DATA_LOCK_WAIT_S
     while True:
         try:
@@ -11255,13 +8192,14 @@ def main(argv=None):
             break
         except OSError:
             if time.monotonic() >= deadline:
-                print(tr('Эта папка data уже используется другим запуском.', 'This data folder is already used by another run.'), file=sys.stderr)
-                lock.close()
+                print(cli_messages.busy(), file=sys.stderr)
+                if resources is None:
+                    lock.close()
                 return 2
             time.sleep(0.1)
     if args.command == 'clear-data':
         if not args.yes:
-            p.error(tr('clear-data требует явного --yes', 'clear-data needs an explicit --yes'))
+            p.reject(tr('clear-data требует явного --yes', 'clear-data needs an explicit --yes'))
         try:
             with exclusive_lock(args.data/'gui-instance.lock'):
                 removed = clear_runtime(args.data, keep_lock=True)
@@ -11278,7 +8216,8 @@ def main(argv=None):
         try:
             return management_command(args)
         finally:
-            lock.close()
+            if resources is None:
+                lock.close()
     geo_path = args.geoip_db or geoip.default_path(args.data)
     if args.command == 'update-geoip':
         try:
@@ -11306,6 +8245,11 @@ def main(argv=None):
     except (OSError, EOFError, UnicodeError, csv.Error):
         print(tr('База стран повреждена; выполните update-geoip.', 'The country database is damaged; run update-geoip.'), file=sys.stderr)
         geo = None
+    except ValueError:
+        print(tr('База стран не прошла проверку. Проверьте состояние восстановления.',
+                 'The country database could not be verified. Check the restore status.'), file=sys.stderr)
+        lock.close()
+        return 2
     if countries and geo is None:
         print(tr('База стран не найдена: страна известна только для адресов из Geonode. '
               'Скачайте базу командой update-geoip.', 'No country database: countries are known only for Geonode addresses. '
@@ -11316,6 +8260,8 @@ def main(argv=None):
                  'No provider database: --no-hosting has no effect. Download it with the update-geoip command.'),
               file=sys.stderr)
     db = open_db(args.data / 'proxies.sqlite3')
+    if resources is not None:
+        resources.callback(db.close)
     country_of = None
     config = None
     profile = None
@@ -11331,6 +8277,7 @@ def main(argv=None):
     # It is optional, so a read-only run still works.
     scan_workbench = None
     collection_run = None
+    recovered_goal = skip_sources = None
     current_job_id = ['']
     try:
         scan_workbench = Workbench(args.data, db_path=args.data / 'proxies.sqlite3', conn=db)
@@ -11369,11 +8316,13 @@ def main(argv=None):
                                     if credentials == exportsvc.CREDENTIALS_REFERENCE else None),
                       active_profile_path=None if diagnostic else args.data / 'last-profile.txt')
 
+    stage = 'storage'
     try:
         # Normalize the scope before resolving any inputs. The same ID must
         # reach collection, queue construction, checking and publication.
         args.collection = _cli_collection_id(db, args.collection)
         if args.command in ('scan', 'run'):
+            stage = 'config'
             config = target_config(args, denylist=denylist)
             # Reject an unsupported HTTP plan before the combined command
             # starts collection, opens a job or contacts a judge.
@@ -11392,13 +8341,32 @@ def main(argv=None):
                                max_requests=args.max_requests or None,
                                max_bytes=args.run_max_bytes or None)
 
+            scan_selection = dict(
+                rate=args.rate, min_success=args.min_success, denylist=denylist,
+                min_anonymity=args.min_anonymity, protocol=args.protocol,
+                max_latency=args.max_latency or None, countries=countries, country_exclude=country_exclude,
+                country_basis=country_basis, country_unknown=country_unknown,
+                exclude_hosting=args.no_hosting, provider_of=provider_of,
+                collection_id=args.collection or None, count_what=args.count_what)
             if args.command == 'run' and scan_workbench is not None:
                 from .cli_resume import CollectionRun
                 from .overlap import CheckBatches
+                stage = 'resume'
                 collection_run = CollectionRun(scan_workbench, args, profile, job_filters, job_budgets)
                 batches = CheckBatches(**job_budgets)
                 collection_run.restore_checks(batches)
+                if collection_run.recovered:
+                    if args.want:
+                        replay = collection_run.replay_goal(config, geo=geo, **scan_selection,
+                                                            recheck=args.recheck or args.recheck_passing)
+                        recovered_goal = asyncio.run(stoppable(replay, args.stop_file))
+                    if recovered_goal is not None:
+                        skip_sources = 'want_reached'
+                    elif any(limit is not None and batches.summary[key] >= limit for key, limit in
+                             (('requests', batches.request_limit), ('bytes', batches.byte_limit))):
+                        skip_sources = 'E_LIMIT_BUDGET'
         if args.command in ('collect', 'run'):
+            stage = 'collect'
             # F13: without an explicit `--sources` the collection follows the
             # user's *selection* in the source catalog, not the bundled flat
             # list of 55 URLs.  Before this, a run always asked for a list file
@@ -11418,7 +8386,7 @@ def main(argv=None):
                                                          profile_id=profile, min_success=args.min_success)
                 return sources
 
-            def collect_inputs(batches=None):
+            async def collect_inputs(batches=None):
                 options = {}
                 limits = dict(max_items=args.collect_max_items,
                               max_requests=source_limit(args.collect_max_requests, args.max_requests),
@@ -11426,10 +8394,21 @@ def main(argv=None):
                 if collection_run is not None:
                     options.update(_completed_feeds=collection_run.completed,
                                    _completed_inputs=collection_run.completed_inputs,
-                                   on_checkpoint=collection_run.checkpoint)
+                                   on_checkpoint=collection_run.checkpoint, _keep_completed_page=True)
                     for key, counter in (('max_requests', 'requests'), ('max_bytes', 'bytes'), ('max_items', 'added')):
                         limits[key] = collection_run.remaining(counter, limits[key])
-                return collect_to_size(
+                if skip_sources:
+                    # Report this invocation's zero spend without opening a list
+                    # or overwriting the original collection checkpoint.
+                    remaining = limits['max_items']
+                    limits['max_items'] = 0
+                    report = await collect_to_size(db, args.collection, selected_sources, args.input,
+                                                   denylist=collect_denylist, **limits)
+                    report['budget']['max_items'] = remaining
+                    report.update(stop_reason=skip_sources, stopped_early=True,
+                                  sources_total=collection_run.previous.get('sources_total', 0))
+                    return report
+                return await collect_to_size(
                     db, args.collection, selected_sources, args.input,
                     want=args.want if args.command == 'collect' else 0,
                     **limits, **options,
@@ -11457,7 +8436,7 @@ def main(argv=None):
 
             if not args.check_as_collected or scan_workbench is None:
                 async def collect_first():
-                    if collection_run is None or batches.deadline is None:
+                    if collection_run is None or skip_sources or batches.deadline is None:
                         return await collect_inputs()
                     # The normal sequential path has no concurrent checker
                     # to wake and cancel the outstanding source readers.
@@ -11481,6 +8460,7 @@ def main(argv=None):
             # Include country metadata just received during this very run.
             country_of = country_resolver(db, geo)
         if args.command in ('scan', 'run'):
+            stage = 'scan'
             workers = fit_workers(args.workers)
             print(tr(f'Воркеров: {workers}; полный обход; профиль {profile}', f'Workers: {workers}; full pass; profile {profile}'), flush=True)
 
@@ -11504,7 +8484,8 @@ def main(argv=None):
             basic_config = config
             own_ips = ()
             if config.get('anonymity') or config.get('speedtest'):
-                if config.get('anonymity'):
+                if config.get('anonymity') and (not skip_sources or args.watch):
+                    stage = 'judge'
                     try:
                         if collection_run is not None and batches.deadline is not None:
                             async def detect_before_deadline():
@@ -11523,9 +8504,11 @@ def main(argv=None):
                         else:
                             own_ips = asyncio.run(detect_own_ips(config))
                     except (httpx.HTTPError, TimeoutError, OSError, ValueError) as exc:
-                        reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
-                        print(tr(f'Не удалось определить внешний IP через judge URL: {reason}', f'Could not detect the external IP through the judge URL: {reason}'), file=sys.stderr)
-                        raise
+                        raise _PublicRefusal(tr('Не удалось определить внешний IP через --judge-url. ',
+                                                'Could not determine the external IP via --judge-url. ') +
+                                             (tr('Проверьте формат ответа сервиса.', 'Check the response format.')
+                                              if isinstance(exc, ValueError) else cli_messages.explain(exc, stage))) from None
+                    stage = 'scan'
                     print(tr(f'Проверка анонимности: judge {public_url(config["anonymity"]["judge_url"])}', f'Anonymity check: judge {public_url(config["anonymity"]["judge_url"])}'), flush=True)
                 # The profile hash covers the whole profile, judge and speedtest
                 # included, so only the copy the request stage reads is trimmed.
@@ -11569,22 +8552,13 @@ def main(argv=None):
                 scan_interrupted = False
                 scan_in_progress = True
                 try:
-                    await scan(db, config, workers=workers, rate=args.rate,
-                               probe=probe, on_progress=report_progress, min_success=args.min_success,
-                               screen=reputation_check, denylist=denylist,
-                               min_anonymity=args.min_anonymity, protocol=args.protocol,
-                               max_latency=args.max_latency or None, countries=countries,
-                               country_exclude=country_exclude,
-                               country_basis=country_basis,
-                               country_unknown=country_unknown,
+                    await scan(db, config, workers=workers, **scan_selection,
+                               probe=probe, on_progress=report_progress, screen=reputation_check,
                                country_of=country_of, prefilter=prefilter,
-                               exclude_hosting=args.no_hosting, provider_of=provider_of,
                                prefilter_timeout=min(args.prefilter_timeout, args.connect_timeout),
-                               collection_id=args.collection or None,
                                deadline_s=limits.get('deadline_s'),
                                max_requests=limits.get('max_requests'),
                                max_bytes=limits.get('max_bytes'),
-                               count_what=args.count_what,
                                max_per_host=args.max_per_host,
                                min_host_interval_s=args.min_host_interval,
                                target_inflight=args.judge_concurrency,
@@ -11686,10 +8660,15 @@ def main(argv=None):
                     collection_run.collection_done = True
                     return report
 
-                report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
-                collection_run.finish(summary)
+                if recovered_goal is not None:
+                    report, summary = await produce(batches), recovered_goal
+                else:
+                    report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
                 if args.check_as_collected:
+                    # Keep the durable cursor until the atomic rename succeeds.
+                    # A process killed here cannot rely on finally/interrupt().
                     save_collection(report)
+                collection_run.finish(summary, replayed=recovered_goal is not None)
                 country_of = country_resolver(db, geo)
                 update_progress(dict(summary, candidates=summary['scope_candidates'], phase='scanning'))
                 return summary
@@ -11697,14 +8676,19 @@ def main(argv=None):
             first_pass = True
             while True:
                 # A watch round rechecks only the passing set after the initial sweep.
+                stage = 'scan'
                 current_job_id[0] = ''
                 if first_pass and collection_run is not None:
+                    if args.check_as_collected:
+                        stage = 'collect'
                     last_scan_state = asyncio.run(stoppable(check_as_collected(), args.stop_file))
                     collection_run = None
                 else:
                     if first_pass:
                         if scan_workbench is not None:
+                            stage = 'resume'
                             open_job(None)
+                            stage = 'scan'
                         request = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing,
                                            want=args.want, cancel_on_goal=args.cancel_on_goal)
                     else:
@@ -11716,6 +8700,7 @@ def main(argv=None):
                     close_job()
                 deferred = (bool(last_scan_state.get('target_status')) or
                             last_scan_state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE')
+                stage = 'export'
                 last_report = export_now(run_state=last_scan_state, diagnostic=deferred)
                 current_published = not deferred
                 if deferred:
@@ -11739,22 +8724,25 @@ def main(argv=None):
                           flush=True)
                 asyncio.run(stoppable(asyncio.sleep(next_check - now), args.stop_file))
         elif args.command == 'export':
+            stage = 'profile'
             profile = (args.data / 'last-profile.txt').read_text(encoding='utf-8').strip()
+            stage = 'export'
             # A selected slice is its own artifact and leaves the published
             # pointer alone, so the report is the only place the GUI
             # learns where that artifact is.
             last_report = export_now(selected=allowed_proxies)
             update_progress(last_report)
             current_published = last_report.get('kind') == 'published'
-    except WorkbenchError as exc:
-        print(str(exc), file=sys.stderr)
-        code = 2
     except (KeyboardInterrupt, asyncio.CancelledError):
-        if collection_run is not None:
+        if args.command == 'run':
             print(tr('Остановлено. Для продолжения повторите ту же команду run.',
                      'Stopped. Repeat the same run command to continue.'), flush=True)
+        elif args.command == 'scan':
+            print(tr('Остановлено. Для продолжения повторите scan с теми же параметрами и --data.',
+                     'Stopped. Repeat scan with the same options and --data to continue.'), flush=True)
         else:
-            print(tr('Остановлено. Завершённые проверки сохранены; scan продолжит проход.', 'Stopped. Finished checks are saved; the next scan continues where this one stopped.'), flush=True)
+            print(tr('Остановлено. Проверьте уже сохранённые результаты перед повтором.',
+                     'Stopped. Review saved results before retrying.'), file=sys.stderr)
         code = 130
     except Exception as exc:
         if collection_run is not None and collection_run.failed_cost is not None:
@@ -11762,7 +8750,7 @@ def main(argv=None):
                      'E_DATA_WRITE. Could not save collection progress. Check database access and repeat run.'),
                   file=sys.stderr)
         else:
-            print(tr(f'Ошибка: {type(exc).__name__}: проверьте файлы и параметры.', f'Error: {type(exc).__name__}: check the files and options.'), file=sys.stderr)
+            _cli_failure(exc, stage)
         code = 2
     finally:
         try:
@@ -11775,9 +8763,9 @@ def main(argv=None):
                 update_progress(dict(phase='exporting_diagnostic'))
                 try:
                     last_report = export_now(run_state=last_scan_state, diagnostic=True)
-                except Exception as exc:
-                    print(tr(f'Не удалось сохранить диагностический snapshot: {type(exc).__name__}.',
-                             f'Could not save the diagnostic snapshot: {type(exc).__name__}.'), file=sys.stderr)
+                except Exception:
+                    print(tr('Не удалось сохранить диагностический снимок. Проверьте свободное место и права записи.',
+                             'Could not save the diagnostic snapshot. Check free space and write permissions.'), file=sys.stderr)
                 else:
                     update_progress(last_report)
             if current_published and last_report:
@@ -11789,10 +8777,14 @@ def main(argv=None):
                                                   last_scan_state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'):
                 phase = 'partial'
             update_progress(dict(phase=phase, exit_code=code))
-            db.close()
-            lock.close()
+            if resources is None:
+                db.close()
+                lock.close()
     return code
 
 
 if __name__ == '__main__':
+    # Keep the same WorkbenchError when CLI handlers import this module under -m.
+    if __spec__ is not None:
+        sys.modules.setdefault(__spec__.name, sys.modules[__name__])
     raise SystemExit(main())

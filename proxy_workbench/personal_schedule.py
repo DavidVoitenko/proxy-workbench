@@ -1,6 +1,6 @@
 """Session-only repeat plan for explicitly chosen private accesses.
 
-A plan lives only in this process. It is created by an explicit confirmed
+Only an unfinished file queue can survive this process. A plan is created by an explicit confirmed
 request, keeps the selected IDs as given and never widens them. Each run goes
 through the desk's own ``check`` action, so cooldown, quarantine, denylist and
 service backoff stay in one place. Any sign that the vault, the selection or
@@ -17,7 +17,8 @@ import threading
 import time
 import weakref
 
-from .personal import CHECK_RATE, CHECK_WORKERS, PersonalError
+from . import personal_schedule_recovery as recovery
+from .personal import CHECK_RATE, CHECK_WORKERS, PersonalDesk, PersonalError
 
 
 MIN_INTERVAL = 15
@@ -33,10 +34,11 @@ MAX_SLEEP = 60.0
 STORAGES = ('session', 'file')
 UNUSABLE = frozenset({'expired', 'delete_pending', 'unavailable'})
 AUTH_LOST = frozenset({'auth_failed', 'auth_required'})
-SERVICE_ERRORS = frozenset({'target_unavailable', 'network_down', 'unavailable'})
+SERVICE_ERRORS = recovery.SERVICE_ERRORS
 # Desk refusals that mean the stored selection no longer holds.
 PAUSE_CODES = {
     'invalid_selection': 'selection_changed',
+    'check_selection_changed': 'selection_changed',
     'invalid_record': 'selection_changed',
     'invalid_target': 'profile_changed',
     'vault_locked': 'vault_locked',
@@ -109,6 +111,13 @@ class Schedule:
     def close(self):
         with self.lock:
             self.closed = True
+            with self.desk.lock:
+                for plan in self.plans.values():
+                    if 'network_limit' in plan and plan.get('tail') and self.inflight is None:
+                        try:
+                            recovery.update_hold(self.desk, plan)
+                        except PersonalError:
+                            log.warning('private schedule hold could not be saved')
             self.plans.clear()
             self._recovery_until.clear()
             self.inflight = None
@@ -169,6 +178,19 @@ class Schedule:
                     vault=vault, interval_min=minutes, created_at=now,
                     next_at=now + minutes * 60, backoff_until=None, failures=0,
                     state='active', reason=None, last=None)
+        if storage == 'file' and isinstance(self.desk, PersonalDesk):
+            reason = recovery.restore(self.desk, plan)
+            if reason:
+                self._pause(plan, reason)
+            elif plan.get('tail'):
+                # Re-anchor the remaining service wait and the newly confirmed
+                # interval to this process's elapsed clock, never a saved one.
+                wait = max(plan['next_at'], plan['backoff_until']) - now
+                plan['hold_elapsed'] = self._elapsed() + wait
+            for key, (_, _, until) in plan.get('tail', {}).items():
+                if until:
+                    identity = (storage, key, plan['revisions'][key])
+                    self._recovery_until[identity] = max(until, self._recovery_until.get(identity, 0))
         self.plans[plan['id']] = plan
         return plan
 
@@ -184,9 +206,13 @@ class Schedule:
             self._recovery_until = {key: at for key, at in self._recovery_until.items() if key in retained}
         if self.inflight and self.inflight['plan'] == plan['id']:
             run, self.inflight = self.inflight, None
+            if run['scheduled']:
+                run['scheduled'].cancelled = True
             if self.desk.running and run['worker'] is getattr(self.desk, 'worker', None):
                 self.desk.handle('stop', {})
             self._record_finish(max(run['last_seen'], self.clock()))
+        if plan['storage'] == 'file' and isinstance(self.desk, PersonalDesk):
+            recovery.forget(self.desk, plan)
 
     def _file_ref(self):
         """Identity of the unlocked file vault. A relock yields a new object."""
@@ -225,6 +251,14 @@ class Schedule:
                 if retry > now and retry > plan['next_at']:
                     row['backoff_until'] = retry
                 row.update(profile_id=plan['profile_id'], ids=list(plan['ids']))
+                if plan.get('tail'):
+                    row['pending'] = len(plan['tail'])
+                if 'network_limit' in plan or plan.get('requires_network'):
+                    row['network_paused'] = not recovery.permitted(plan)
+                    if row['network_paused']:
+                        # Report a temporary pause without clearing the actual
+                        # deadline, service backoff or permanent pause reasons.
+                        row.update(state='paused', next_at=None, backoff_until=None)
             plans.append(row)
         return dict(plans=plans, thread=self.thread is not None and self.thread.is_alive())
 
@@ -256,6 +290,18 @@ class Schedule:
             # A job cannot have ended before we last saw it running.
             self.inflight['last_seen'] = max(self.inflight['last_seen'], self.clock())
             if self.desk.running and self.inflight['worker'] is getattr(self.desk, 'worker', None):
+                plan = self.plans.get(self.inflight['plan'])
+                limit = plan.get('network_limit') if plan else None
+                if (limit is not None and self.inflight['worker'] is not None
+                        and not self.inflight.get('network_stop') and not limit.allowed()):
+                    self.desk.handle('stop', {})
+                    self.inflight['network_stop'] = True
+                scheduled = self.inflight['scheduled']
+                if scheduled:
+                    try:
+                        scheduled.seal_progress(self.desk)
+                    except PersonalError:
+                        self._pause(plan, 'vault_locked')
                 return result
             result['finished'] = self._finish()
             return result
@@ -296,7 +342,7 @@ class Schedule:
             # worker was running at the initial busy test.
             affected = due if exc.code == 'busy' else (plan,)
             for pending in affected:
-                self._refused(pending, exc.code, now)
+                self._refused(pending, exc.code, now, getattr(exc, 'retry_at', None))
         except Exception:
             # Unknown failures stay visible and need a new explicit plan.
             log.warning('scheduled private check failed to start')
@@ -317,6 +363,10 @@ class Schedule:
 
     def _ready(self, plan, now):
         ready = max(plan['next_at'], plan['backoff_until'] or 0)
+        if 'hold_elapsed' in plan:
+            ready = max(ready, now + max(0, plan['hold_elapsed'] - self._elapsed()))
+        if not recovery.permitted(plan):
+            return max(ready, now + MAX_SLEEP)
         if 'power_until' in plan:
             wait = plan['power_until'] - self._elapsed()
             if 0 < wait <= MAX_SLEEP:
@@ -341,6 +391,8 @@ class Schedule:
                 return 'revision_changed'
             if row['status'] in AUTH_LOST:
                 return 'auth_failed'
+            if key in plan.get('tail', {}) and row['checked_at'] != plan['tail'][key][0]:
+                return 'selection_changed'
         return None
 
     def _selection(self, plan, listing, now):
@@ -348,7 +400,7 @@ class Schedule:
         rows = {row['id']: row for row in listing['items']}
         ids, retries = [], {}
         delay = RECOVERY_INTERVALS * plan['interval_min'] * 60
-        for key in plan['ids']:
+        for key in plan.get('tail', plan['ids']):
             row = rows[key]
             history = row.get('history') or {}
             checked = row.get('checked_at')
@@ -394,24 +446,40 @@ class Schedule:
         if advice is not None and 'recommended_workers' in advice:
             from .eco import check_limits
             options['launch_limits'] = check_limits(CHECK_WORKERS, CHECK_RATE, advice)
+        if isinstance(self.desk, PersonalDesk):
+            options['apply_saved_reference'] = False  # Preserve the approved profile ID.
+            options['scheduled'] = recovery.ScheduledRun(plan, self.clock, retries)
+            body['expected_accesses'] = [[plan['storage'], plan['revisions'][key]] for key in ids]
+        # The network may have changed during profile verification.
+        if not recovery.permitted(plan):
+            return False
         self.desk.handle('check', body, **options)
+        # The worker must acquire the desk lock before taking its first
+        # entry. Save the admitted order and ceilings before releasing it.
+        if options.get('scheduled'):
+            options['scheduled'].seal_progress(self.desk)
         self._recovery_until.update(retries)
         self.inflight = dict(plan=plan['id'], last_seen=now, worker=getattr(self.desk, 'worker', None),
                              retries=tuple(retries), skipped=len(plan['ids']) - len(ids),
-                             outcomes=self.desk.outcomes, progress=self.desk.progress)
+                             outcomes=self.desk.outcomes, progress=self.desk.progress,
+                             scheduled=options.get('scheduled'))
         return True
 
-    def _refused(self, plan, code, now):
-        if code == 'busy':
+    def _refused(self, plan, code, now, retry_at=None):
+        if code == 'check_cooldown':
+            plan['backoff_until'] = retry_at or (now + BUSY_RETRY)
+        elif code == 'busy':
             plan['backoff_until'] = now + BUSY_RETRY
         elif code in ('interval_active', 'disconnect_first'):
             # Nothing to check now. Try again one interval later, no burst.
             plan['next_at'] = now + plan['interval_min'] * 60
             plan['backoff_until'] = None
-            plan['last'] = dict(at=now, outcome=code)
+            if not plan.get('tail'):
+                plan['last'] = dict(at=now, outcome=code)
         else:
             self._pause(plan, PAUSE_CODES.get(code, 'refused'))
-            plan['last'] = dict(at=now, outcome=code)
+            if not plan.get('tail'):
+                plan['last'] = dict(at=now, outcome=code)
 
     def _finish(self):
         run, self.inflight = self.inflight, None
@@ -421,9 +489,20 @@ class Schedule:
         if plan is None:
             return None
         progress, statuses = run['progress'], run['outcomes']
-        checked, passed = sum(statuses.values()), statuses.get('passed', 0)
+        scheduled = run['scheduled']
+        if scheduled:
+            checked, passed = scheduled.counts(statuses)
+            tail = scheduled.pending(progress)
+            if tail:
+                plan['tail'] = tail
+            else:
+                plan.pop('tail', None)
+            skipped = len(plan['ids']) - checked - len(tail)
+        else:
+            checked, passed = sum(statuses.values()), statuses.get('passed', 0)
+            skipped = run['skipped'] + progress.get('skipped', 0)
         plan['last'] = dict(at=now, checked=checked, passed=passed, failed=checked - passed,
-                            skipped=run['skipped'] + progress.get('skipped', 0), error=progress.get('error'))
+                            skipped=skipped, error=progress.get('error'))
         if plan['state'] == 'paused':
             # A vault relock may have been observed before result collection.
             return plan['id']
@@ -435,18 +514,24 @@ class Schedule:
         elif error in SERVICE_ERRORS:
             # Keep the service's refusal (429, 503, network down): grow the
             # wait, never retry sooner than the plan's own interval.
+            plan['backoff_until'] = recovery.deadline(plan, now, progress)
             plan['failures'] += 1
-            delay = min(plan['interval_min'] * 60 * 2 ** min(plan['failures'], 10), MAX_BACKOFF)
-            plan['backoff_until'] = max(now + delay, progress.get('retry_at') or 0)
+            plan['hold_elapsed'] = self._elapsed() + plan['backoff_until'] - now
             for identity in run['retries']:
                 self._recovery_until[identity] = max(self._recovery_until[identity], plan['backoff_until'])
             plan['next_at'] = now + plan['interval_min'] * 60
         else:
             plan['failures'] = 0
+            plan.pop('hold_elapsed', None)
             plan['backoff_until'] = None
             # Counting from the end of the run keeps the desk's cooldown
             # satisfied and collapses runs missed during a sleep into one.
             plan['next_at'] = now + plan['interval_min'] * 60
+        if scheduled and plan.get('tail'):
+            try:
+                recovery.update_hold(self.desk, plan)
+            except PersonalError:
+                self._pause(plan, 'vault_locked')
         return plan['id']
 
     # Background thread -----------------------------------------------

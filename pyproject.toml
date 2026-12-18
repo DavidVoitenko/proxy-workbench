@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "proxy-workbench"
 # Must equal proxy_workbench.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
-version = "3.2.0b2"
+version = "3.2.0b7"
 description = "Local HTTP and SOCKS proxy checks against your services, with a desktop app, CLI, streaming API, scheduled rechecks and exports"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -63,15 +63,21 @@ proxy_workbench = [
   "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json",
   "data/exit-regions.json", "data/service_sets.json",
   "ui/index.html", "ui/style.css",
+  "ui/asset-review.js", "ui/allowlist-from-usage.js", "ui/attempt-report.js", "ui/network-trust.js",
+  "ui/collection-find.js", "ui/desktop-batch.js", "ui/scrapoxy-import.js", "ui/archive-panel.js",
+  "ui/workspace-panel.js", "ui/outage-retry.js", "ui/renewal-panel.js",
+  "ui/phone-control.js", "ui/grants-panel.js", "ui/host-vpn.js", "ui/wireguard-panel.js", "ui/wireguard-port.js", "ui/node-port.js", "ui/ssh-port.js", "ui/dns-gateway.js", "ui/corporate-pac.js", "ui/purchase-claim.js",
+  "ui/personal-ca-panel.js", "ui/observe-panel.js", "ui/device-replacement.js", "ui/tray-settings.js", "ui/blocklist-panel.js", "ui/error-help.js",
+  "ui/connection-review.js", "ui/tailnet-panel.js",
   "ui/alerts.js", "ui/app.js", "ui/bootstrap.js", "ui/check-plan.js",
-  "ui/client-examples.js", "ui/compare.js", "ui/eco.js", "ui/encrypted-views.js",
+  "ui/client-examples.js", "ui/developer-export.js", "ui/region-options.js", "ui/compare.js", "ui/eco.js", "ui/encrypted-views.js",
   "ui/gateway-connections.js", "ui/gateway-lan.js", "ui/gateway-traffic.js",
   "ui/glossary.js", "ui/group-ports.js", "ui/issue-report.js", "ui/local-failures.js",
   "ui/personal.js", "ui/profile-gallery.js", "ui/provider-comparison.js",
-  "ui/provider-trial.js", "ui/providers.js", "ui/quality-changes.js",
-  "ui/quality-report.js", "ui/quality.js", "ui/quick-start.js", "ui/redirect-review.js",
+  "ui/provider-replacement.js", "ui/provider-trial.js", "ui/providers.js", "ui/quality-changes.js",
+  "ui/quality-report.js", "ui/quality.js", "ui/quick-start.js", "ui/redirect-review.js", "ui/owner-archive.js",
   "ui/region-report.js", "ui/selection.js", "ui/share-report.js", "ui/source-compare.js",
-  "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/vpn-preview.js", "ui/device-invite.js", "ui/rtc-review.js", "ui/system-proxy.js",
+  "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/desktop-updates.js", "ui/vpn-preview.js", "ui/vpn-trust.js", "ui/device-invite.js", "ui/rtc-review.js", "ui/reachability.js", "ui/system-proxy.js", "ui/vpn-lab.js",
   "ui/i18n/de.js", "ui/i18n/es.js", "ui/i18n/fr.js", "ui/i18n/it.js", "ui/i18n/ja.js",
   "ui/i18n/pl.js", "ui/i18n/pt.js", "ui/i18n/tr.js", "ui/i18n/uk.js", "ui/i18n/zh.js",
 ]

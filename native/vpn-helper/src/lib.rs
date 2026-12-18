@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Unix command admission and local profile lifecycle. No built-in launcher or system changes.
+//! Unix command admission, local profile lifecycle and a separate macOS launchd entry.
 //!
 //! Peer identity comes from the `vpn-helper-peer` seam (`peer/`), which holds
 //! the only platform FFI. This crate stays `forbid(unsafe_code)`.
@@ -15,11 +15,20 @@ use std::os::unix::fs::FileTypeExt;
 use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::{macos_control, macos_service};
 mod pair;
+pub mod preflight;
+mod process;
 mod session;
 mod sha256;
+mod store;
 pub use pair::{confirm_pair, IssuedPair};
-pub use session::{Attempt, Receipt, Runtime, Session, State};
+pub use process::{is_worker, serve_worker, ProcessRuntime};
+pub use session::{Attempt, CleanupFailed, End, Operation, Receipt, Runtime, Session, State};
+pub use store::ProfileStore;
 
 const FRAME_SIZE: usize = 109;
 const APPROVAL_LIFETIME: Duration = Duration::from_secs(30);

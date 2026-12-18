@@ -87,6 +87,11 @@ lock.release()
         host.defer_to_interface.return_value = -1
         host.argv = ['--no-browser']
         host.background = False
+        # A normal launch has no approved installer callback. MagicMock
+        # would otherwise create one on the first getattr during shutdown.
+        host._finish_update = None
+        # Bind the actual method before replacing DesktopHost with its fixture.
+        host.gui_arguments.side_effect = desktop.DesktopHost.gui_arguments.__get__(host)
         with mock.patch.dict(os.environ, {'HOME': str(self.root), 'USERPROFILE': str(self.root)}, clear=True), \
                 mock.patch.object(desktop, 'DesktopHost', return_value=host) as constructor, \
                 mock.patch.object(gui, 'main', return_value=0) as gui_main:

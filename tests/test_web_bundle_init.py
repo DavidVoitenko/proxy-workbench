@@ -18,14 +18,16 @@ catches the class of failure rather than the one instance.
 
 from __future__ import annotations
 
-import json
+import os
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from tests.web_support import run_node
+from tests.web_support import ServerFixture, run_node
 
 APP_JS = Path(__file__).resolve().parents[1] / "proxy_workbench" / "ui" / "app.js"
 INDEX_HTML = Path(__file__).resolve().parents[1] / "proxy_workbench" / "ui" / "index.html"
@@ -188,7 +190,16 @@ class BundleInitialisationTests(unittest.TestCase):
                       "после перерисовки строк скрытые колонки должны скрываться и в новых ячейках")
 
     def test_every_id_the_script_reaches_for_is_built_somewhere(self):
-        html = INDEX_HTML.read_text(encoding="utf-8")
+        # Desktop injects optional controls in the loopback response before app.js loads.
+        with patch.dict(os.environ, {"PROXY_WORKBENCH_VPN_PREVIEW": "0"}):
+            home = self.enterContext(tempfile.TemporaryDirectory())
+            server = ServerFixture(home)
+            self.addCleanup(server.close)
+            server.app._vpn_session_start = lambda: False
+            response = server.client.get("/")
+            response.raise_for_status()
+            html = response.text
+        self.assertEqual(html.count('id="vpn-session-enable"'), 1)
         present = set(re.findall(r'id="([^"]+)"', html))
         # Rows, dialogs and cards are built at runtime, so an id the script also
         # emits as markup is legitimately absent from index.html.

@@ -15,6 +15,14 @@ CLI::
     python -m proxy_workbench.dns_lab servers --server 127.0.0.1:PORT1 --server 127.0.0.1:PORT2
         --cases cases.json [--transport auto|udp|tcp|dot|doh] [--ca-file ca.pem]
         [--rounds N] [--timeout SECONDS] [--qps N] [--output report.json]
+        [--apply-to-clash INPUT COPY --confirm-owner [--confirm-credentials]
+         [--confirm-mihomo-ca-sha256 HEX]]
+        [--save-lab-profile INPUT SELECTION --confirm-owner]
+    python -m proxy_workbench dns-lab run-profile --profile INPUT SELECTION
+        --ca-file ca.pem --cases cases.json --confirm-owner
+    python -m proxy_workbench dns-lab export-sing-box --profile INPUT SELECTION --ca-file FILE
+        --binding-sha256 HEX --client-version X.Y.Z --output FILE --confirm-owner
+        [--check-client sing-box@X.Y.Z PATH SHA256 --confirm-client-check] [--confirm-export HEX]
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -344,12 +352,21 @@ def _exchange_tcp(port, payload, deadline):
         return _framed(sock, payload, deadline)
 
 
+@dataclass(frozen=True)
+class _PinnedCA:
+    path: Path
+    sha256: str
+
+
 def _lab_context(ca_file):
     from . import corporate_ca
     try:
         # Validate a bounded, certificate-only file. Load that same snapshot
         # into a dedicated store without system roots or client credentials.
-        _, pem = corporate_ca._inspect(Path(ca_file).absolute())
+        if isinstance(ca_file, _PinnedCA):
+            _, pem = corporate_ca._inspect(ca_file.path, ca_file.sha256)
+        else:
+            _, pem = corporate_ca._inspect(Path(ca_file).absolute())
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.verify_mode = ssl.CERT_REQUIRED
@@ -634,6 +651,10 @@ def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0)
     except LabInputError as error:
         return _invalid(error.code, error.index)
     exchange = _exchange_tcp if transport == 'tcp' else _exchange_udp
+    return _run_single(port, exchange, transport, cases, rounds, timeout, qps)
+
+
+def _run_single(port, exchange, transport, cases, rounds, timeout, qps):
     report = _measure({transport: (port, exchange)}, cases, rounds, timeout, _Pacer(qps))[transport]
     return dict(version=VERSION, verdict='fail' if report['summary']['failed'] else 'pass',
                 transport=transport, rounds=rounds, **report)
@@ -947,11 +968,58 @@ def _parser():
                                   help='compare UDP, TCP, DoT and DoH on one local test set')
     servers = commands.add_parser('servers', allow_abbrev=False,
                                   help='compare 2 to 8 local servers using the same transport in parallel')
+    profile = commands.add_parser('run-profile', allow_abbrev=False,
+                                  help='run cases using a saved local DoT or DoH selection')
+    profile.add_argument('--profile', nargs=2, required=True, metavar=('INPUT', 'SELECTION'),
+                         help='original reviewed Workbench Clash export and private DNS Lab selection')
+    export = commands.add_parser('export-sing-box', allow_abbrev=False,
+                                 help='preview or save a sing-box copy with an approved local DoT or DoH selection')
+    export.add_argument('--profile', nargs=2, action='append', required=True, metavar=('INPUT', 'SELECTION'),
+                        help='original Workbench Clash selector and private DNS Lab selection')
+    export.add_argument('--binding-sha256', action='append', metavar='HEX',
+                        help='required independently approved binding_sha256 from selection')
+    signed = commands.add_parser('export-region-sing-box', allow_abbrev=False,
+                                 help='preview, save or refresh a sing-box profile from a signed DNS reference')
+    signed.add_argument('--refresh-from', action='append', nargs=4,
+                        metavar=('PREVIOUS_REVISION', 'PREVIOUS_PROFILE', 'PREVIOUS_SELECTION', 'PREVIOUS_BINDING'),
+                        help='replace only an exact export of this previously approved selection')
+    for command in (export, signed):
+        command.add_argument('--ca-file', action='append', required=True, metavar='FILE',
+                            help='same local PEM file used during selection')
+        command.add_argument('--client-version', action='append', required=True, metavar='X.Y.Z',
+                            help='exact sing-box release with typed DNS servers')
+        command.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
+                            help='check with sing-box@X.Y.Z, absolute executable path and approved file digest')
+        command.add_argument('--confirm-client-check', action='store_true',
+                            help='allow this pinned client to read the private candidate offline, even in preview')
+        command.add_argument('--output', action='append', required=True, metavar='FILE',
+                            help='private sing-box JSON file')
+        command.add_argument('--confirm-export', action='append', metavar='HEX',
+                            help='write the exact plan from profile.preview_sha256 (default: preview only)')
+    region = commands.add_parser('run-region', allow_abbrev=False,
+                                 help='use a signed country reference to an approved local DoT or DoH selection')
+    for command in (region, signed):
+        command.add_argument('--data', required=True, help='local Workbench data directory')
+        command.add_argument('--region-preset', required=True, metavar='COUNTRY')
+        command.add_argument('--region-key', required=True, metavar='HEX', help='trusted Ed25519 public key')
+        command.add_argument('--region-revision', required=True, type=int, help='reviewed installed revision')
+        command.add_argument('--region-sha256', metavar='HEX', required=command is signed,
+                             help='require the exact reviewed signed release file')
+        command.add_argument('--confirm-region', action='store_true', help='approve the regional DNS reference for this run')
+        command.add_argument('--local-profile', nargs=4, action='append', required=True,
+                            metavar=('ID', 'INPUT', 'SELECTION', 'BINDING_SHA256'),
+                            help='approved name, export, saved selection and independently retained binding (repeatable)')
+    region.add_argument('--refresh-desktop-pair', nargs=2, action='append',
+                        metavar=('PREVIOUS_REVISION', 'DESKTOP_BINDING'),
+                        help='replace only the previously approved Desktop and Mihomo pair in DATA '
+                             'after checking a newer signed revision and the old gateway binding')
+    for command in (profile, region):
+        command.add_argument('--ca-file', required=True, help='same local PEM file used during selection')
     for command in (run, compare):
         command.add_argument('--server', required=True, help='UDP/TCP server, exactly 127.0.0.1:PORT')
     servers.add_argument('--server', action='append', required=True, metavar='127.0.0.1:PORT',
                          help='repeat for 2 to 8 distinct loopback ports')
-    for command in (run, compare, servers):
+    for command in (run, compare, servers, profile, region):
         command.add_argument('--cases', required=True, help='v1 JSON cases file, or - for stdin')
         command.add_argument('--rounds', type=int, default=1)
         command.add_argument('--timeout', type=float, default=1.0)
@@ -966,7 +1034,25 @@ def _parser():
                          help='earlier compare JSON report for anonymous regression comparison')
     servers.add_argument('--transport', choices=SERVER_TRANSPORTS, default='auto')
     servers.add_argument('--ca-file', help='Local PEM trust anchors, required for dot and doh')
-    for command in (compare, servers):
+    servers.add_argument('--apply-to-clash', nargs=2, action='append', metavar=('INPUT', 'COPY'),
+                         help='write a new Workbench Mihomo profile with the measured local winner')
+    servers.add_argument('--save-client-pair', nargs=2, action='append', metavar=('INPUT', 'DIRECTORY'),
+                         help='save one measured DoT/DoH selection for both Mihomo and a personal gateway')
+    for command in (servers, region):
+        command.add_argument('--confirm-mihomo-ca-sha256', action='append', metavar='HEX',
+                             help='DoT/DoH export only: my Mihomo client already trusts this PEM file '
+                                  '(SHA-256 of its exact bytes) and verifies the loopback IP')
+        command.add_argument('--save-desktop-pair', nargs=2, action='append', metavar=('INPUT', 'DATA'),
+                             help='prepare a new dns-lab folder in existing Desktop data with the gateway '
+                                  'selection, redacted source, public CA and a separate Mihomo profile')
+    servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
+                         help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
+    for command in (servers, profile, region, export, signed):
+        command.add_argument('--confirm-owner', action='store_true',
+                             help='I own and approve the input exits, local DNS servers and any supplied CA')
+        command.add_argument('--confirm-credentials', action='store_true',
+                             help='I approve a credentialed input and copying any login in plaintext to client exports')
+    for command in (compare, servers, profile, region):
         command.add_argument('--output', metavar='FILE',
                              help='write the JSON report to a new local file instead of stdout')
     check = commands.add_parser('self-test', help='run against the built-in loopback fixture')
@@ -978,19 +1064,25 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     output_path = None
-    if args.command == 'self-test':
+    if args.command in ('export-sing-box', 'export-region-sing-box'):
+        from .dns_lab_sing_box import export
+        try:
+            report = export(args)
+        except LabInputError as error:
+            report = _invalid(error.code)
+    elif args.command == 'self-test':
         report = self_test(args.rounds, args.transport) if 1 <= args.rounds <= MAX_ROUNDS \
             else _invalid('invalid_rounds')
     else:
         try:
             if args.command == 'servers':
                 validate_servers(args.server)
-            else:
+            elif args.command in ('compare', 'run'):
                 parse_server(args.server)
             if args.command == 'compare':
                 parse_server(args.dot)
                 parse_server(args.doh)
-            if args.command in ('compare', 'servers'):
+            if args.command in ('compare', 'servers', 'run-profile', 'run-region'):
                 if args.cases.startswith(('//', '\\\\')):
                     raise LabInputError('cases_unreadable')
                 if args.output is not None:
@@ -1017,6 +1109,15 @@ def main(argv=None):
                         recommend=args.recommend, baseline=args.baseline,
                         include_conditions=args.output is not None, **options,
                     )
+                elif args.command in ('run-profile', 'run-region'):
+                    from .dns_lab_profile import run_profile
+                    report = run_profile(args, cases, **options)
+                elif args.command == 'servers' and (
+                        args.apply_to_clash or args.save_lab_profile or args.save_client_pair
+                        or args.save_desktop_pair or args.confirm_mihomo_ca_sha256
+                        or args.confirm_owner or args.confirm_credentials):
+                    from .dns_lab_profile import compare_for_profile
+                    report = compare_for_profile(args, cases, **options)
                 elif args.command == 'servers':
                     report = compare_servers(
                         args.server, cases, transport=args.transport,
@@ -1029,12 +1130,16 @@ def main(argv=None):
     if output_path is not None and report['verdict'] != 'invalid_input':
         try:
             write_report_file(output_path, report)
-            return EXIT_CODES[report['verdict']]
-        except FileExistsError:
-            report = _invalid('output_exists')
-        except OSError:
-            report = _invalid('output_unwritable')
-    print(json.dumps(report, sort_keys=True, allow_nan=False))
+        except OSError as error:
+            # The private copy may already exist even if the separate report failed.
+            failure = _invalid('output_exists' if isinstance(error, FileExistsError) else 'output_unwritable')
+            if 'profile' in report:
+                failure['profile'] = report['profile']
+            report = failure
+    if output_path is None or report['verdict'] == 'invalid_input':
+        print(json.dumps(report, sort_keys=True, allow_nan=False))
+    if report.get('profile', {}).get('status') == 'refused':
+        return 1
     return EXIT_CODES[report['verdict']]
 
 
@@ -1043,23 +1148,23 @@ if __name__ == '__main__':
     sys.modules.setdefault(__spec__.name, sys.modules[__name__])
 
 from .dns_lab_baseline import (  # noqa: E402
-    MAX_BASELINE_BYTES,
+    MAX_BASELINE_BYTES as MAX_BASELINE_BYTES,
     MISMATCH_OUTCOMES,
     build_case_conditions,
     build_run_conditions,
     compare_with_baseline,
     load_baseline_file,
-    load_baseline_json,
+    load_baseline_json as load_baseline_json,
     recommend_transport,
-    unexpected_failure_count,
+    unexpected_failure_count as unexpected_failure_count,
     validate_baseline_report,
     validate_output_path,
     write_report_file,
 )
 from .dns_servers import (  # noqa: E402
-    MAX_SERVERS,
-    MIN_SERVERS,
-    SERVER_PRIORITY_ORDER,
+    MAX_SERVERS as MAX_SERVERS,
+    MIN_SERVERS as MIN_SERVERS,
+    SERVER_PRIORITY_ORDER as SERVER_PRIORITY_ORDER,
     compare_servers,
     validate_servers,
 )

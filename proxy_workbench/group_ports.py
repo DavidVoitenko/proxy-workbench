@@ -3,12 +3,15 @@ from __future__ import annotations
 
 from contextlib import closing
 from dataclasses import dataclass
+import hmac
 import ipaddress
 import json
+import os
 from pathlib import Path
 import re
 import secrets
 import sqlite3
+import sys
 import threading
 import time
 
@@ -134,12 +137,49 @@ def _tagged(data, tag):
                     for value in item['tags'])}
 
 
+class _ServiceHolds:
+    """Forget reports on Desktop exit. Only group ports in this manager share them."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._until = {}
+        self._key = secrets.token_bytes(32)
+
+    def _pair(self, endpoint, host):
+        name = str(host).lower().removesuffix('.')
+        return hmac.digest(self._key, (endpoint + '\0' + name).encode('utf-8'), 'sha256')
+
+    def pause(self, endpoint, host, seconds):
+        key = self._pair(endpoint, host)
+        with self._lock:
+            now = time.monotonic()
+            live = {k: end for k, end in self._until.items() if end > now}
+            if len(live) >= 32 and key not in live:
+                raise GroupPortError('busy')
+            live[key] = max(live.get(key, 0), now + seconds)
+            self._until = live
+
+    def blocked(self, endpoint, host, port):
+        if port != 443 or not self._until:
+            return False
+        key = self._pair(endpoint, host)
+        with self._lock:
+            end = self._until.get(key)
+            if end is None:
+                return False
+            if end > time.monotonic():
+                return True
+            self._until.pop(key)
+            return False
+
+
 class _GroupPool(gateway.Pool):
     """Filter before installing rows so neither client options nor retries can broaden the group."""
 
     def __init__(self, *args, group, exports, scope, reserved_ports, quarantine_cache=None,
-                 target_index=None, **kwargs):
+                 target_index=None, service_holds=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.service_holds = service_holds
         self.exports = exports
         self.group = group
         self.route_policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
@@ -176,6 +216,7 @@ class _GroupPool(gateway.Pool):
     def refresh(self):
         # /status and the gateway's refresh task may run at the same time.
         with self._refresh_lock:
+            self._screen.snapshot()
             rules = proxytool.load_local_denylist(self.data)
             rows, status, stamp = [], {}, None
             snapshot = (frozenset(), 'not_applicable', None)
@@ -276,10 +317,13 @@ class GroupPorts:
         self._clock = clock
         self._exports = api.Exports(self.data / 'exports')
         self._quarantine_cache = gateway_quarantine.for_folder(self.data)
+        self._service_holds = _ServiceHolds()
         self._target_index = group_targets.TargetIndex(self.data)
         self._groups = {}
         self._listeners = {}
+        self._archive_leases = {}
         self._active_bindings = {}
+        self._router = None
         self._port_reservations = []
         self._lifecycle_hooks = []
         # Last private view per listener. Never retain destinations or persist handles.
@@ -392,7 +436,8 @@ class GroupPorts:
             else:
                 raise GroupPortError('invalid_selection')
         _validate(group)
-        if any(other['port'] == group['port'] and key != identifier for key, other in self._groups.items()):
+        if (self._router and group['port'] == self._router.port
+                or any(other['port'] == group['port'] and key != identifier for key, other in self._groups.items())):
             raise GroupPortError('duplicate_port')
         previous = self._groups.get(identifier)
         if previous and any(group[key] != previous[key] for key in ('period', 'limit_bytes')):
@@ -453,14 +498,16 @@ class GroupPorts:
                                   profile_revision=scope[2])
         return _GroupPool(self.data, filters=filters, default_binding=binding, group=group,
                           exports=self._exports, scope=scope, reserved_ports=self._reserved_ports,
-                          quarantine_cache=self._quarantine_cache, target_index=self._target_index)
+                          quarantine_cache=self._quarantine_cache, target_index=self._target_index,
+                          service_holds=self._service_holds)
 
     def _reserved_ports(self):
         # Edits replace the dictionary as a whole. A gateway refresh must
         # never wait behind close(), which waits for the gateway thread.
         with self._binding_lock:
             providers = list(self._port_reservations)
-        extra = set()
+        router = self._router
+        extra = {router.port} if router and router.port else set()
         for provider in providers:
             try:
                 ports = provider()
@@ -504,6 +551,16 @@ class GroupPorts:
 
     def get_listener_binding(self, group_id):
         """Return a verified in-process ListenerBinding for a live group port, or None."""
+        binding = self._current_binding(group_id)
+        try:
+            if binding and _config_stamp(self.path) == binding.config_stamp:
+                return binding
+        except OSError:
+            pass
+        return None
+
+    def _current_binding(self, group_id):
+        """Check listener identity. The caller must also check its configuration revision."""
         if self._closed or self._damaged or type(group_id) is not str or not _ID.fullmatch(group_id):
             return None
         with self._binding_lock:
@@ -516,8 +573,6 @@ class GroupPorts:
                     or listener.port != binding.port or not listener.thread.is_alive()
                     or not listener.server.is_serving()
                     or getattr(listener.gateway.pool, 'route_binding', None) != binding.route_binding):
-                return None
-            if _config_stamp(self.path) != binding.config_stamp:
                 return None
         except (OSError, AttributeError, RuntimeError):
             return None
@@ -557,6 +612,13 @@ class GroupPorts:
                     or binding.port != group['port'] or not self.verify_listener_binding(binding)):
                 raise GroupPortError('binding_mismatch')
             return binding
+
+    def pause_delivery(self, binding, endpoint, host, seconds):
+        # Only the signed delivery handler can supply this in-process binding.
+        with self._lock:
+            if not self.verify_listener_binding(binding):
+                raise GroupPortError('binding_mismatch')
+            self._service_holds.pause(endpoint, host, seconds)
 
     def resolve_group(self, selector):
         """Resolve a configured group by 16-hex id or exact unique name."""
@@ -610,8 +672,27 @@ class GroupPorts:
                 listener=listener,
                 config_stamp=self._config_stamp,
             )
+        if (os.environ.get('PROXY_WORKBENCH_LOCAL_ARCHIVE') == '1'
+                and (os.name == 'posix' or (os.name == 'nt' and sys.version_info >= (3, 13)))):
+            from .export_events_live import ListenerLease
+            try:
+                self._archive_leases[identifier] = ListenerLease(self, group, listener)
+            except (OSError, ValueError, RuntimeError):
+                # The optional observer cannot prevent the selected port from
+                # running. The CLI refuses to archive without a live lease.
+                pass
+
+    def _stop_router(self):
+        if self._router:
+            self._router.close()
+            self._router = None
 
     def _stop(self, identifier):
+        lease = self._archive_leases.pop(identifier, None)
+        if lease is not None:
+            lease.close()
+        if self._router and identifier in self._router.ports:
+            self._stop_router()
         with self._binding_lock:
             self._active_bindings.pop(identifier, None)
         self._connection_ids.pop(identifier, None)
@@ -704,7 +785,7 @@ class GroupPorts:
             if binding != self.route_binding(group_id) or not binding:
                 return None
             policy = self._listeners[group_id].gateway.pool.route_policy
-            decision = route_policy.dry_run(policy, target)
+            decision = route_policy.dry_run(policy, target, public_gateway=True)
             # Withhold the normalized host and the matching pattern as well.
             number = decision['rule']
             kind = None
@@ -814,8 +895,13 @@ class GroupPorts:
                     if (include_dns and listener and self._connection_listener(identifier) is listener
                             and listener.server.is_serving()):
                         groups[-1]['dns_diagnostics'] = listener.gateway._traffic.target_counts()
-                return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS),
-                            targets=self._targets())
+                result = dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS),
+                              targets=self._targets())
+                if self._router and self._router.stopped():
+                    self._stop_router()
+                if self._router:
+                    result['router'] = self._router.status()
+                return result
         finally:
             for event, group_id in notifications:
                 self._notify_lifecycle(event, group_id)
@@ -827,6 +913,32 @@ class GroupPorts:
         group = self._groups[identifier]
         operation = payload['action']
         fields = set(payload) - {'action', 'id'}
+        if operation in ('corp-pac-preview', 'corp-pac-import', 'corp-pac-restore'):
+            from .corporate_pac_desktop import action
+            if identifier in self._listeners:
+                raise GroupPortError('stop_first')
+            return action(self, payload, include_dns=include_dns)
+        if operation in ('pac-validate', 'pac-preview', 'pac-export', 'router-preview', 'router-start'):
+            from . import route_pac
+            try:
+                result = route_pac.desktop(self, payload)
+                try:
+                    self._check_config()
+                except GroupPortError:
+                    if operation == 'router-start':
+                        self._stop_router()
+                    raise
+                return result
+            except GroupPortError:
+                raise
+            except ValueError as exc:
+                code = str(exc)
+                if code in ('group_not_running_or_mismatch', 'confirmation_mismatch', 'group_port_mismatch',
+                            'discard_port_conflict', 'group_approval_required', 'direct_approval_required',
+                            'local_approval_required', 'invalid_target', 'address_approval_required',
+                            'owner_approval_required', 'router_active'):
+                    raise GroupPortError(code) from None
+                raise GroupPortError('invalid_client_policy') from None
         if operation == 'policy-get' and not fields:
             policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
             return dict(policy=policy.document() if policy is not None else None)
@@ -835,7 +947,7 @@ class GroupPorts:
                 policy = route_policy.Policy(payload['policy'])
             else:
                 policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
-            return route_policy.dry_run(policy, payload['target'])
+            return route_policy.dry_run(policy, payload['target'], public_gateway=True)
         if identifier in self._listeners:
             raise GroupPortError('stop_first')
         updated = group.copy()
@@ -859,9 +971,17 @@ class GroupPorts:
                 if not isinstance(payload, dict):
                     raise GroupPortError('invalid_group')
                 action = payload.get('action')
+                if action == 'router-stop':
+                    if (set(payload) != {'action', 'session'} or not self._router
+                            or self._router.session != payload['session']):
+                        raise GroupPortError('confirmation_mismatch')
+                    self._stop_router()
+                    return dict(stopped=True)
                 if action != 'stop':
                     self._check_config()
-                if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear'):
+                if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear',
+                              'corp-pac-preview', 'corp-pac-import', 'corp-pac-restore',
+                              'pac-validate', 'pac-preview', 'pac-export', 'router-preview', 'router-start'):
                     try:
                         return self._policy_action(payload, include_dns=include_dns)
                     except GroupPortError:
@@ -898,6 +1018,7 @@ class GroupPorts:
             self._active_bindings.clear()
         with self._lock:
             self._closed = True
+            self._stop_router()
             for identifier in list(self._listeners):
                 try:
                     self._stop(identifier)

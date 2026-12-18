@@ -338,8 +338,10 @@ class _Registries:
             self.demo_destinations.setdefault(_normalized_probe_destination(probe), (target_id, label))
 
 
-def _add_item_error(record: dict[str, Any], code: str, message: str) -> None:
+def _add_item_error(record: dict[str, Any], code: str, message: str, *, conflict_with: str | None = None) -> None:
     item = {'code': code, 'message': message}
+    if conflict_with is not None:
+        item['conflict_with'] = conflict_with
     if item not in record['errors']:
         record['errors'].append(item)
 
@@ -484,6 +486,7 @@ def _apply_collision_checks(
             record,
             profile_gallery.E_GALLERY_SHADOW,
             f'{label}: файл уже проверен ранее ({registries.inodes[inode]})',
+            conflict_with=registries.inodes[inode],
         )
         had_collision = True
 
@@ -495,6 +498,7 @@ def _apply_collision_checks(
                     record,
                     profile_gallery.E_GALLERY_SHADOW,
                     f'{label}: id {raw_id!r} уже занят файлом {registries.ids[raw_id]}',
+                    conflict_with=registries.ids[raw_id],
                 )
                 had_collision = True
             raw_profile = parsed.get('profile')
@@ -506,6 +510,7 @@ def _apply_collision_checks(
                         record,
                         profile_gallery.E_GALLERY_SHADOW,
                         f'{label}: имя профиля совпадает с {owner}',
+                        conflict_with=owner,
                     )
                     had_collision = True
         return not had_collision
@@ -521,6 +526,7 @@ def _apply_collision_checks(
                 record,
                 profile_gallery.E_GALLERY_SHADOW,
                 f'{label}: {what} уже занято файлом {table[key]}',
+                conflict_with=table[key],
             )
             had_collision = True
 
@@ -531,6 +537,7 @@ def _apply_collision_checks(
                 record,
                 profile_gallery.E_GALLERY_SHADOW,
                 f'{label}: демо-цель {target_id!r} уже описана иначе в {known[1]}',
+                conflict_with=known[1],
             )
             had_collision = True
         dest = _normalized_probe_destination(probe)
@@ -540,6 +547,7 @@ def _apply_collision_checks(
                 record,
                 profile_gallery.E_GALLERY_SHADOW,
                 f'{label}: адрес демо-цели {target_id!r} повторяет {known_dest[0]!r} из {known_dest[1]}',
+                conflict_with=known_dest[1],
             )
             had_collision = True
 
@@ -713,6 +721,7 @@ def review_gallery(
                         rec,
                         profile_gallery.E_GALLERY_SHADOW,
                         f'{label}: {what} конфликтует с {others[0]}',
+                        conflict_with=others[0],
                     )
 
         items: list[dict[str, Any]] = [rec for _p, _l, rec, _pa, _e, _i, _a in pass1]

@@ -478,6 +478,19 @@ auth_stopped() {
     auth_no_direct_target || fail direct_after
     auth_direct_unreachable || fail direct_after
 
+    if [ "$1" = interrupted ] || [ "$1" = pending ] || [ "$1" = refused ]; then
+        # Every replacement must restore the original pre-start baseline.
+        phase=$1
+        [ "$phase" != interrupted ] || phase=loss
+        note "${phase}_tun_removed" 1
+        note "${phase}_procs" clean
+        note "${phase}_listeners" none
+        note "${phase}_routes" restored
+        note "${phase}_dns" restored
+        note "${phase}_fds" "$auth_fd_count"
+        note "${phase}_direct" unreachable
+        return
+    fi
     rm -f auth-routes-baseline auth-routes-after auth-dns-baseline auth-dns-after auth_addrs
 
     note core_exit clean

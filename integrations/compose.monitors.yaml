@@ -1,0 +1,33 @@
+# Build the two local converters with Docker Compose. At check time Workbench
+# pins the chosen image ID and feeds one approved document on stdin.
+x-worker: &worker
+  network_mode: none
+  pull_policy: never
+  read_only: true
+  user: "65534:65534"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges=true"]
+  logging: {driver: "none"}
+  pids_limit: 64
+  mem_limit: 768m
+  restart: "no"
+  stdin_open: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m
+  environment:
+    HOME: /tmp
+    OPENBLAS_NUM_THREADS: "1"
+
+services:
+  firecrawl:
+    <<: *worker
+    image: localhost/workbench-firecrawl:1af9901a5d61
+    build:
+      context: ./firecrawl
+      dockerfile: Containerfile
+  crawl4ai:
+    <<: *worker
+    image: localhost/workbench-crawl4ai:0.9.0
+    build:
+      context: ./crawl4ai
+      dockerfile: Containerfile

@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import java.io.DataInputStream;
+import java.io.EOFException;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+
+import static org.proxyworkbench.vpn.UsbProtocol.ascii;
+
+/** No test keys or external connections. Only the injected connector sees the reviewed address. */
+public class UsbProxyTest {
+    private static final String HOST = "owned.example";
+    private static final UsbProtocol TARGET = new UsbProtocol(HOST, "8.8.8.8");
+    private static final String REQUEST = "CONNECT owned.example:443 HTTP/1.1\r\nHost: owned.example:443\r\n";
+
+    private static void check(boolean ok) {
+        if (!ok) throw new AssertionError();
+    }
+
+    private static byte[] hello(String host) throws Exception {
+        SSLEngine engine = SSLContext.getDefault().createSSLEngine(host, 443);
+        engine.setUseClientMode(true);
+        engine.beginHandshake();
+        ByteBuffer wire = ByteBuffer.allocate(engine.getSession().getPacketBufferSize());
+        engine.wrap(ByteBuffer.allocate(0), wire);
+        return Arrays.copyOf(wire.array(), wire.position());
+    }
+
+    private static Socket open(UsbProxy proxy) throws Exception {
+        for (int i = 0; i < 200 && proxy.port == 0 && !proxy.closed; i++) Thread.sleep(10);
+        check(proxy.port >= 1024 && !proxy.closed);
+        Socket client = new Socket(Proxy.NO_PROXY);
+        client.connect(new InetSocketAddress("127.0.0.1", proxy.port), 2000);
+        client.setSoTimeout(3000);
+        return client;
+    }
+
+    private static void request(Socket client, String head, int status) throws IOException {
+        client.getOutputStream().write(ascii(head + "\r\n"));
+        StringBuilder response = new StringBuilder();
+        while (response.indexOf("\r\n\r\n") < 0) {
+            int b = client.getInputStream().read();
+            if (b < 0) throw new EOFException();
+            response.append((char) b);
+        }
+        check(response.toString().startsWith("HTTP/1.1 " + status + " "));
+    }
+
+    private static String valid(UsbProxy proxy) {
+        return REQUEST + "Proxy-Authorization: Basic "
+            + Base64.getEncoder().encodeToString(ascii("workbench:" + proxy.password)) + "\r\n";
+    }
+
+    private static void ended(Socket socket) throws IOException {
+        try { check(socket.getInputStream().read() == -1); }
+        catch (SocketException reset) { /* An aborted connection is also closed. */ }
+    }
+
+    private static void receive(Socket socket, byte[] expected) throws IOException {
+        byte[] actual = new byte[expected.length];
+        new DataInputStream(socket.getInputStream()).readFully(actual);
+        check(Arrays.equals(expected, actual));
+    }
+
+    private static void reject(String name, String address) {
+        try {
+            new UsbProtocol(name, address);
+            throw new AssertionError();
+        } catch (IllegalArgumentException invalid) { }
+    }
+
+    private static void rejectReflectedProof() throws Exception {
+        try (UsbProxy proxy = new UsbProxy(TARGET, (socket, target) -> {
+            throw new AssertionError("No connection before client authentication");
+        }, 10, 65536)) {
+            proxy.start();
+            String challenge = "A".repeat(43);
+            String response = null;
+            for (int attempt = 0; attempt < 2; attempt++) {
+                try (Socket client = open(proxy)) {
+                    String auth = REQUEST + "Proxy-Authorization: WorkbenchUSB ";
+                    client.getOutputStream().write(ascii(auth + challenge + "\r\n\r\n"));
+                    StringBuilder head = new StringBuilder();
+                    while (head.indexOf("\r\n\r\n") < 0) {
+                        int b = client.getInputStream().read();
+                        check(b >= 0 && head.length() < 512);
+                        head.append((char) b);
+                    }
+                    check(head.toString().startsWith("HTTP/1.1 407 "));
+                    check(head.indexOf(proxy.password) == -1);
+                    String[] fields = head.toString().split("\r\n")[1].split(" ")[2].split("\\.");
+                    check(fields.length == 2 && fields[0].length() == 43 && fields[1].length() == 43);
+                    if (response == null) response = fields[1];
+                    else check(!fields[1].equals(response));
+                    request(client, auth + response + "\r\n", 403);
+                    ended(client);
+                }
+            }
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        rejectReflectedProof();
+        for (String name : new String[]{"host", "127.0.0.1", "bad.local", "bad.lan", "a.internal",
+                "metadata.azure.com", "other.private", "https://owned.example", "owned.example:443"})
+            reject(name, TARGET.address);
+        for (String pin : new String[]{"127.0.0.1", "10.0.0.1", "169.254.169.254", "224.0.0.1",
+                "01.1.1.1", "100.64.0.1", "168.63.129.16", "198.18.1.1", "203.0.113.1", HOST})
+            reject(HOST, pin);
+
+        byte[] good = hello(HOST), wrong = hello("other.example");
+        AtomicInteger attempts = new AtomicInteger();
+        try (ServerSocket service = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            service.setSoTimeout(3000);
+            UsbProxy.Connector connector = (socket, target) -> {
+                attempts.incrementAndGet();
+                check(target.getAddress().getHostAddress().equals(TARGET.address) && target.getPort() == 443);
+                socket.connect(service.getLocalSocketAddress(), 2000);
+            };
+            String password;
+            try (UsbProxy proxy = new UsbProxy(TARGET, connector, 15, 65536)) {
+                proxy.start();
+                password = proxy.password;
+                check(password.matches("[A-Za-z0-9_-]{43}"));
+                for (String bad : new String[]{REQUEST, REQUEST + "Proxy-Authorization: Basic eDp4\r\n"}) {
+                    try (Socket client = open(proxy)) { request(client, bad, 407); }
+                }
+                String ok = valid(proxy);
+                for (String bad : new String[]{ok.replace("CONNECT", "GET"), ok.replace(":443", ":80"),
+                        ok.replaceFirst("owned", "other"), ok.replace("Host: owned", "Host: other"),
+                        ok + "Host: owned.example\r\n", ok + "Content-Length: 0\r\n",
+                        ok + "Proxy-Authorization: Basic eDp4\r\n"}) {
+                    try (Socket client = open(proxy)) { request(client, bad, 403); }
+                }
+                byte[] fragment = good.clone();
+                fragment[4] ^= 1;
+                byte[] ech = good.clone();
+                int hostname = new String(ech, java.nio.charset.StandardCharsets.ISO_8859_1).indexOf(HOST);
+                check(hostname > 9);
+                ech[hostname - 9] = (byte) 0xfe;
+                ech[hostname - 8] = 0x0d;
+                for (byte[] bad : new byte[][]{wrong, fragment, ech, ascii("plain HTTP")}) {
+                    try (Socket client = open(proxy)) {
+                        request(client, ok, 200);
+                        client.getOutputStream().write(bad);
+                        client.shutdownOutput();
+                        ended(client);
+                    }
+                }
+                check(attempts.get() == 0);
+                try (Socket client = open(proxy)) {
+                    request(client, ok, 200);
+                    client.getOutputStream().write(good);
+                    try (Socket peer = service.accept()) {
+                        peer.setSoTimeout(3000);
+                        receive(peer, good);
+                        byte[] up = ascii("upload"), down = ascii("download");
+                        client.getOutputStream().write(up);
+                        receive(peer, up);
+                        peer.getOutputStream().write(down);
+                        receive(client, down);
+                        check(proxy.remaining == 65536 - good.length - up.length - down.length);
+                        proxy.close();
+                        ended(peer);
+                        ended(client);
+                    }
+                }
+            }
+            try (UsbProxy proxy = new UsbProxy(TARGET, connector, 15, good.length + 1)) {
+                check(!proxy.password.equals(password));
+                proxy.start();
+                try (Socket client = open(proxy)) {
+                    request(client, valid(proxy), 200);
+                    client.getOutputStream().write(good);
+                    try (Socket peer = service.accept()) {
+                        peer.setSoTimeout(3000);
+                        receive(peer, good);
+                        peer.getOutputStream().write(ascii("too large"));
+                        ended(client);
+                        check(proxy.closed);
+                    }
+                }
+            }
+            try (UsbProxy proxy = new UsbProxy(TARGET, connector, 1, 8192)) {
+                proxy.start();
+                try (Socket client = open(proxy)) {
+                    ended(client);
+                    check(proxy.closed);
+                }
+            }
+            try (UsbProxy proxy = new UsbProxy(TARGET, (socket, pin) -> {
+                throw new IOException("No mobile network");
+            }, 10, 8192)) {
+                proxy.start();
+                try (Socket client = open(proxy)) {
+                    request(client, valid(proxy), 200);
+                    client.getOutputStream().write(good);
+                    ended(client);
+                    check(proxy.closed);
+                }
+            }
+            check(attempts.get() == 2);
+        }
+        System.out.println("USB proxy loopback OK");
+    }
+}

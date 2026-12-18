@@ -37,7 +37,7 @@ class RunStream:
     restart, sweep membership once and let the job journal exclude duplicates.
     """
 
-    def __init__(self, runner, workbench, job, store, limits, started, scanner, config, options):
+    def __init__(self, runner, workbench, job, store, limits, started, scanner, config, options, *, finish_only=False):
         self.runner, self.workbench, self.job, self.store = runner, workbench, job, store
         self.conn = workbench.conn
         self.started, self.scanner, self.config, self.options = started, scanner, config, options
@@ -49,7 +49,10 @@ class RunStream:
             self.batches.deadline = started + self.batches.deadline_s
         saved = store.checkpoint(job.id, 'collection')
         self.sources = (saved or {}).get('state') or {}
+        self.resuming = saved is not None
         self.sealed = bool(self.sources.get('queue_ready'))
+        self.finish_only = finish_only
+        self.replay_goal = None
         self.collect_limits = dict(job.scope.filters.get('collect_budget') or {})
         for unit in ('requests', 'bytes', 'items'):
             field = 'max_' + unit
@@ -111,8 +114,16 @@ class RunStream:
         return isinstance(feeds, list) and self.runner._feeds_settled(feeds)
 
     async def collect(self, batches):
-        if self.sealed:
+        if self.sealed or self.finish_only:
             return self.sources
+        if self.replay_goal is not None:
+            # The scanner rebuilds the goal from live observations before
+            # its first await. Sample that count, never the saved total.
+            # An expired or removed match must allow collection to proceed.
+            await self.replay_goal.wait()
+            batches.before_commit()
+            if batches.stopped:
+                return self.sources
         if ((jobrunner._budget_spent(self.collect_limits) or self.collect_limits.get('max_items') == 0)
                 and self._feeds_settled()):
             return self.sources
@@ -133,52 +144,57 @@ class RunStream:
             raise self.failed
         if self.store.job(self.job.id).state != 'running':
             raise asyncio.CancelledError
+        if self.replay_goal is not None:
+            # Release the producer on the first queue turn, even if the
+            # journal is now empty. Never wait for a probe to finish.
+            self.replay_goal.set()
         existing = self.cursor is None and self.conn.execute(
             'SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (self.job.id,)).fetchone() is not None
-        if existing and not self.sealed and self.remaining_items is not None:
-            # A restart must include committed items in every state, not
-            # just the pending checks reported by the last checkpoint.
-            queued = self.conn.execute('SELECT count(*) FROM job_item WHERE job_id=?',
-                                       (self.job.id,)).fetchone()[0]
-            self.remaining_items = max(0, self.job.scope.budgets['max_items'] - queued)
-        added = []
-        if not self.sealed and (existing or self.remaining_items != 0):
-            protocol = self.options['protocol']
-            start = batches.last_row
-            if (self.cursor is None and not existing
-                    and self.remaining_items is None and protocol == 'all' and self.options['want']):
-                # The first full queue is consumed as a job, never a list of
-                # Python items. Keep the durable handoff ahead of the probe.
-                batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
-                if start == batches.last_row:
-                    return []
+        if existing:
+            if not self.sealed:
                 try:
-                    return self.job if self.store.seed_run_queue(self.job.id) else []
+                    batches.last_row, self.remaining_items = self.store.resume_run_queue(self.job.id)
                 except sqlite3.Error as exc:
                     self.failed = exc
                     raise
-            if start is None or self.remaining_items is not None:
-                from .proxytool import collection_queue
-                batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
-                window = None if start is None else (start, batches.last_row)
-                members = collection_queue(self.conn, self.job.collection_id, protocol=protocol,
-                                           limit=self.remaining_items, rowid_window=window,
-                                           exclude_job_id=self.job.id if existing or window is not None else None)
-            else:
-                members = batches.take_queue(self.conn, self.job.collection_id, protocol)
-            if members or existing:
-                try:
-                    added = self.store.append_run_batch(self.job.id, members)
-                except sqlite3.Error as exc:
-                    self.failed = exc
-                    raise
-                # Only this writer can append to the run. The store still
-                # checks the exact limit in its transaction before admitting.
-                if self.remaining_items is not None:
-                    self.remaining_items -= len(added)
-        if existing or (self.cursor is None and added):
             return self.job
-        return added
+        if self.sealed or self.remaining_items == 0:
+            return []
+        start = batches.last_row
+        end = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+        if start == end:
+            return []
+        try:
+            if self.cursor is None and (self.resuming or self.remaining_items is None or self.remaining_items >= 1024):
+                # A failed first admission can leave a committed collection
+                # but no journal. Its ordered seed also supports short caps.
+                count = self.store.seed_run_queue(self.job.id)
+                result = self.job if count else []
+            elif start is not None and end - start >= 1024:
+                count = self.store.append_run_members(self.job.id, rowid_window=(start, end))
+                result = count
+            else:
+                protocol = self.options['protocol']
+                if self.remaining_items is None:
+                    members = batches.take_queue(self.conn, self.job.collection_id, protocol)
+                    end = batches.last_row
+                else:
+                    from .proxytool import collection_queue
+
+                    window = None if start is None else (start, end)
+                    members = collection_queue(self.conn, self.job.collection_id, protocol=protocol,
+                                               limit=self.remaining_items, rowid_window=window,
+                                               exclude_job_id=self.job.id if window is not None else None)
+                added = self.store.append_run_batch(self.job.id, members) if members else []
+                count = len(added)
+                result = self.job if self.cursor is None and added else added
+        except sqlite3.Error as exc:
+            self.failed = exc
+            raise
+        batches.last_row = end
+        if self.remaining_items is not None:
+            self.remaining_items -= count
+        return result
 
     async def check(self, queue, limits, *, exhausted=None):
         state = {}
@@ -222,6 +238,11 @@ class RunStream:
                 summary.update(stop, state='partial', checked=progress['finished'], pending=progress['unfinished'],
                                scope_candidates=progress['total'])
             else:
+                # A pause or a failed queue seal can leave an already
+                # satisfied search with cancelled sibling feeds.
+                found = saved.get('found')
+                if want and type(found) is int and found >= want and self.runner.scan is None:
+                    self.replay_goal = asyncio.Event()
                 _, summary = await self.batches.run(self.collect, self.take_queue, self.check, want)
         except asyncio.CancelledError:
             if self.store.job(self.job.id).state != 'running':

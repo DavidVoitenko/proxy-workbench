@@ -20,6 +20,16 @@ PASSWORD = 'synthetic-password'
 HOST = '192.0.2.23'
 
 
+def adapter_token(source):
+    from proxy_workbench import provider_decodo, provider_lists
+
+    if source == 'proxycheap':
+        return provider_lists.credentials(KEY, 'secret')
+    if source == 'decodo':
+        return provider_decodo.credentials(KEY, 'fixture_user', PASSWORD)
+    return KEY
+
+
 def row(index, **changes):
     return dict(dict(id=f'id-{index}', valid=True, proxy_address=HOST, port=8000,
                      username=f'fixture-user-{index}', password=PASSWORD, country_code='DE'), **changes)

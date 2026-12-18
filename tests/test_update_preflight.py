@@ -17,7 +17,7 @@ from proxy_workbench.branding import PRODUCT_VERSION, PROJECT_URL
 from tests.offline_guard import offline_network
 
 
-class LocalPreview(unittest.TestCase):
+class SignedFixture(unittest.TestCase):
     def setUp(self):
         attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, attempts, [])
@@ -49,12 +49,15 @@ class LocalPreview(unittest.TestCase):
         self.manifest.write_text(json.dumps(payload), encoding='utf-8')
         return payload
 
+
+class LocalPreview(SignedFixture):
     def preview(self, key=None, *, system='darwin', machine='arm64'):
         args = ['--manifest', str(self.manifest), '--artifact', str(self.artifact), '--data', str(self.data)]
         if key != '':
             args += ['--publisher-key', self.key if key is None else key]
         stream = io.StringIO()
-        with patch.object(check.sys, 'platform', system), patch.object(check.platform, 'machine', return_value=machine), \
+        with patch.object(check.sys, 'platform', system), patch.object(check, '_windows_x64_available', return_value=machine.lower() in ('amd64', 'x86_64')), \
+                patch.object(check.platform, 'machine', return_value=machine), \
                 patch.object(desktop, 'signature_of', side_effect=AssertionError('unexpected OS tool')), \
                 patch.object(desktop, 'apply_update', side_effect=AssertionError('unexpected install')), \
                 redirect_stdout(stream):
@@ -113,10 +116,11 @@ class LocalPreview(unittest.TestCase):
         for version in ('1.0.0', PRODUCT_VERSION, '4.0.0rc1'):
             self.sign(version=version)
             self.assertEqual(self.preview()['code'], 'newer_stable_version_required')
-        for schema in (19, 21):
-            self.sign(target_data_schema=schema)
+        next_schema = db.SCHEMA_VERSION + 1
+        for schema in (db.SCHEMA_VERSION - 1, next_schema):
+            self.sign(target_data_schema=schema, max_data_schema=next_schema)
             self.assertEqual(self.preview()['code'], 'unsafe_schema_transition')
-        self.sign(min_data_schema=21, target_data_schema=21)
+        self.sign(min_data_schema=next_schema, max_data_schema=next_schema, target_data_schema=next_schema)
         self.assertEqual(self.preview()['code'], 'unsupported_database')
 
     def test_duplicate_keys_invalid_sha_and_ambiguous_sizes_are_not_accepted(self):

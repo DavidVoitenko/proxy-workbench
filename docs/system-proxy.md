@@ -1,8 +1,9 @@
 # System proxy through a local gateway
 
 The **Gateway** tab offers an experimental system proxy on **unmanaged
-macOS and Windows computers**. It is off by default. To enable the control,
-set `PROXY_WORKBENCH_SYSTEM_PROXY=1` for the desktop process and start the app.
+macOS, Windows and Linux GNOME desktops** during normal startup. The switch
+starts **off**. To disable new sessions, start the desktop process with
+`PROXY_WORKBENCH_SYSTEM_PROXY=0`. Pending recovery stays available.
 Opening the tab and reviewing the proposed port do not read or change native
 proxy settings. Switching requires explicit confirmation.
 
@@ -19,14 +20,18 @@ the switch off.
    Choose a recently checked personal proxy with available traffic. Keep
    the vault unlocked. A password on the upstream personal proxy is separate
    from authentication on the local listener.
-2. On **Gateway**, review the proposed gateway type and port. The personal
-   listener is the default. To use the public pool, explicitly check its
-   separate consent box. A public proxy operator may see unencrypted
+2. On **Gateway**, choose **Use for the whole computer** and review the port
+   in the confirmation dialog. The personal
+   listener is the only choice on GNOME. Start with the GNOME proxy
+   turned off and leave its settings unchanged during the session.
+   On macOS and Windows, to use the public pool, explicitly check its
+   separate consent box before pressing the button. A public proxy operator may see unencrypted
    traffic. The same loopback and listener password requirements apply.
    There is no automatic fallback between pools.
 3. Confirm within **30 seconds**. If the review expires, prepare a new one.
    Workbench checks the original listener instance and its availability,
-   saves the recovery record, applies the change, then verifies the gateway
+   saves the recovery record, waits for a separate recovery process,
+   applies the change, then verifies the gateway
    and reads back the settings before reporting activation. A replacement
    listener on the same port cannot take over the session.
 4. Stop from **Gateway** or choose **Turn off system proxy** in the
@@ -42,8 +47,24 @@ responding. If the tray shows **Proxy!**, open the app to review the state.
 
 ## If the session was interrupted
 
-On startup the app offers recovery when it finds a pending journal, even
-if the feature flag is now off. **Recovery requires explicit confirmation.**
+The confirmation for a session also authorizes an attempt to restore
+that session after a crash. A separate process runs as the same user,
+without elevation. It waits on a private pipe, so reuse of the desktop
+process ID cannot keep an old session alive. The switch stays off if the
+process cannot start or confirm the matching journal. If the recovery
+process exits during use, the desktop ends the session. A normal stop
+disarms the recovery process even if the desktop encounters a conflict.
+If the process fails to exit after disarm, the desktop terminates it.
+
+On a forced desktop exit the pipe closes. The recovery process takes
+the session lock, checks the original journal again and attempts the
+same guarded restore used on a normal stop. It never starts a gateway
+or sets a new route. Closing only the browser tab leaves the desktop
+running. A power loss, terminating the entire process tree or a change
+to the active network can prevent immediate restoration.
+
+**If a journal remains, the next launch offers recovery on any tab.**
+This retry requires explicit confirmation, even with new sessions disabled.
 It works without a running gateway. Keep the original account and network
 service available. The private directory is
 `~/.proxy-workbench/system-proxy`. Do not delete the journal or post its
@@ -51,18 +72,40 @@ contents. It can contain the previous manual proxy host and port.
 
 - Workbench holds a session lock through restoration. Before switching it
   writes, flushes and checks `system-proxy-recovery.json`. The journal
-  contains the original manual fields, platform, local port, scope digest
-  and checksum. The checksum detects corruption but cannot authenticate
+  contains the original manual fields, platform, local port, scope digest,
+  checksum and, for watched sessions, a digest of a one-use session value.
+  Earlier journals are still accepted for confirmed recovery.
+  The checksum detects corruption but cannot authenticate
   edits by someone with write access.
 - If the original settings are already present, Workbench verifies them
   and retires the journal. If the session route remains in the same scope,
   it attempts to restore the previous fields, including absent keys.
   A lost acknowledgement triggers a read-back instead of a blind retry.
+- On Windows, WinINet can briefly report a different manual proxy address
+  or enable flag from the registry. Workbench allows up to three extra
+  checks per read, reopening the registry transaction each time. It stops
+  the check if the account, proxy fields or safeguards change. No write
+  is retried while waiting for the two views to agree.
+- A crash can occur between saving the proxy and making it active. On macOS
+  and Windows, recovery can finish that step only when one view matches
+  the original route and the other matches this session's local gateway.
+  The stored fields must match one complete set, including missing keys.
+  If only the gateway was saved, Workbench restores the original fields.
+  If the original fields were already saved but the gateway remains active,
+  Workbench asks the OS to apply or refresh them without writing them again.
+  It checks the service or account, safeguards and both views again before
+  proceeding. It retires the journal only after a normal read confirms the
+  original settings. Any other persistent mismatch needs review.
+- If an application changes the active route while Workbench prepares the
+  restore, the last check before commit can cancel it. The system can
+  still change the active route independently after that check. A failed
+  verification keeps recovery pending.
 - A different service, a conflicting user edit, unsupported settings or an
   unverified restore blocks automatic replacement. The journal remains
   available for review and prevents a new session. Check the current
   connection and resolve the conflict before retrying recovery. Never
-  force an old snapshot onto a different connection.
+  force an old snapshot onto a different connection. If another desktop
+  instance is still using the session, stop the proxy in that instance first.
 
 ## Platform limits
 
@@ -70,14 +113,14 @@ contents. It can contain the previous manual proxy host and port.
 | --- | --- |
 | [macOS](system-proxy-macos.md) | SystemConfiguration preferences for one unambiguous primary service. Only the six HTTP and HTTPS enable, host and port keys are edited. |
 | [Windows](system-proxy-windows.md) | The current user's default LAN connection. A registry transaction covers `ProxyEnable` and `ProxyServer`. WinINet notifications and read-back follow commit. There is no nontransactional fallback. |
-| [Linux GNOME](system-proxy-gnome.md) | Desktop switching is disabled. Read-only diagnostics and a separate isolated test profile are documented independently. |
+| [Linux GNOME](system-proxy-gnome.md) | Personal gateway only. Uses PyGObject, Gio.Settings and the current user's default dconf profile. Requires the proxy to be off. Publishes mode and both host/port pairs together. GNOME cannot lock out concurrent edits between the last check and commit. |
 
 Exclusions and unrelated settings stay outside the write set. Automatic
 discovery, PAC, policy restrictions, credential markers, ambiguous state
 and unsupported values can prevent switching. The adapters cannot detect
 every configuration manager. Native permissions, notification propagation
 and exact recovery after forcibly closing the app still need verification
-on isolated macOS and Windows systems.
+on isolated macOS, Windows and GNOME systems.
 
 ## Local owner interface
 
@@ -94,9 +137,11 @@ This interface does not accept a replacement settings dictionary.
 | Approve pending recovery | `{"action":"recover","confirm":true}` |
 
 Use the returned `port` for review and pass the returned `review` value
-back unchanged before expiry. For a separately approved public pool,
+back unchanged before expiry. For a separately approved public pool on macOS or Windows,
 use `allow_public: true` in both prepare and start. Keep the review value
 private. Only the app can select the listener and determine its port.
+When status reports `personal_only: true`, pass `allow_public: false`
+for both actions. A public selection is refused even with confirmation.
 
 Start, stop and recovery run asynchronously. Read `status` until the
 transition finishes. Only `active` confirms activation. After stopping,
@@ -111,6 +156,19 @@ settings access or gateway check.
 ```sh
 python -m proxy_workbench.system_proxy --dry-run --platform macos --port 8899
 python -m proxy_workbench.system_proxy --dry-run --platform windows --port 8899
+python -m proxy_workbench.system_proxy --dry-run --platform gnome --port 8899
+```
+
+To test crash recovery without opening a listener or accessing native
+settings, run the isolated process test. It starts a disposable parent and
+a watcher connected by real pipes. Both use temporary files for simulated
+macOS and Windows settings. The test checks startup refusal, normal disarm,
+exact restoration after abrupt parent exit and refusal to overwrite a
+changed journal, connection or route. Native OS recovery still needs
+separate verification on each platform.
+
+```sh
+python -m unittest tests.test_system_proxy_watch150 tests.test_system_proxy_linux177
 ```
 
 The following tests use temporary directories, fake native operations
@@ -119,5 +177,6 @@ edits, listener replacement and recovery after a simulated crash.
 
 ```sh
 python -m unittest tests.test_system_proxy tests.test_system_proxy_recovery136 tests.test_system_proxy_gateway136
-python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_windows136 tests.test_system_proxy_tray136
+python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_tray136
+python -m unittest tests.test_system_proxy_windows136 tests.test_system_proxy_windows195
 ```

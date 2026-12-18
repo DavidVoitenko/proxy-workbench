@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
+from tests.test_vm_console import SHELL_FIXTURE_TIMEOUT
 from tests.test_vm_auth_check import AUTH_CHECK
 from tests.test_vm_console import NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, capture, console
 from tests.test_vm_firewall import CRASH, LEGACY as FIREWALL_LEGACY, TCP_LEGACY
@@ -575,7 +576,7 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
         self.assertIn('[ "$(ls /sys/class/net)" = lo ]', guard)
         self.assertTrue(guard.endswith('|| exit 64'))
         rejected = subprocess.run(['/bin/sh', '-c', guard], cwd=self.root, capture_output=True,
-                                  stdin=subprocess.DEVNULL, timeout=3)
+                                  stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT)
         self.assertEqual(rejected.returncode, 64)
 
         self.assertIn('elif [ -f ./dns-check-lab ]; then', self.init_src)
@@ -607,7 +608,7 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
             (self.root / 'tcp6').write_text(hdr)
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_target + '\ndns_no_direct_target\n'],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertEqual(proc.returncode == 0, ok)
 
@@ -615,24 +616,24 @@ class DnsCheckPreparationAndShellTests(unittest.TestCase):
         (self.root / 'cmeter').write_text('40 56 1 1 1 0 1 1 0\n')
         self.assertEqual(
             subprocess.run(['/bin/sh', '-c', meters + '\ndns_read_client_meter cmeter\n'],
-                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3).returncode,
+                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT).returncode,
             0,
         )
         (self.root / 'cmeter').write_text('40 56 1 1 1 0 1 1\n')
         self.assertNotEqual(
             subprocess.run(['/bin/sh', '-c', meters + '\ndns_read_client_meter cmeter\n'],
-                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3).returncode,
+                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT).returncode,
             0,
         )
         (self.root / 'smeter').write_text('1 40 56 1\n')
         self.assertEqual(
             subprocess.run(['/bin/sh', '-c', meters + '\ndns_read_stub_meter smeter\n'],
-                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3).returncode,
+                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT).returncode,
             0,
         )
         (self.root / 'smeter').write_text('1 40 56 x\n')
         self.assertNotEqual(
             subprocess.run(['/bin/sh', '-c', meters + '\ndns_read_stub_meter smeter\n'],
-                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3).returncode,
+                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT).returncode,
             0,
         )

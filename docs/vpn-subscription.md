@@ -5,10 +5,1038 @@ listener and one-time QR invitation see [Private network sharing](vpn-share-tls.
 It does not expose the desktop or control API.
 
 `proxy_workbench.vpn_subscription.Subscriptions` delivers one owner-approved
-profile to a client running on the same computer. It combines
+profile per device URL. It combines
 [device grants](vpn-grants.md), the [personal pool](vpn-personal.md) and the
-[device exports](vpn-devices.md). This first version listens only on
-`127.0.0.1`. It does not serve the LAN, resolve names or change routes.
+[device exports](vpn-devices.md). Ordinary issues use `127.0.0.1`.
+Invitations use only the separately configured HTTPS listener. The
+subscription server does not resolve names or change routes.
+
+To compare releases on several devices before a change, use the
+[offline subscription check](#compare-core-versions-for-all-active-subscriptions-offline).
+
+## Deliver a measured regional DNS revision to local Mihomo
+
+For several existing links, see [one review for multiple subscriptions](#approve-one-dns-revision-for-several-local-subscriptions).
+For sing-box, see [the separate consent for the client and CA](#deliver-a-measured-regional-dns-revision-to-local-sing-box).
+
+Use one **local Clash subscription** on the same computer as Desktop and
+your loopback DoT or DoH server. Enable VPN preview in Desktop. The
+binding step uses the authenticated owner API. HTTPS invitations, country
+routes, multiple exits and other formats are excluded.
+
+1. [Apply the signed revision in Desktop](dns-lab.md#apply-a-signed-revision-in-desktop).
+   Use a credential-free Clash export of exactly one checked file-vault
+   account with the same site rules as the subscription. Confirm that
+   Mihomo already trusts the approved CA. Check the signed warning, key
+   fingerprint, loopback address, transport, CA and Desktop binding. Choose
+   **Measure and apply DNS**. Continue only after a successful measurement
+   and publication. Keep the approved inputs and all four output files intact.
+2. Use an existing local link for this account or issue one in VPN setup.
+   Keep the URL private. Before the first binding this is an ordinary link
+   without regional DNS. Wait to import it until step 3 succeeds.
+3. In the same unlocked session, POST JSON to `/api/personal/vpn-preview`
+   with the Desktop session's `X-Workbench-Token`. Send `{"action":"status"}`
+   first. Use the full `devices.served[].grant.id` and current
+   `delivery.revision` (use JSON `null` if returned). Confirm this specific
+   grant and substitute the five values from the reviewed `region` result
+   of `region-apply`. Use the **Desktop** binding, which may differ from
+   the source selection binding.
+
+```json
+{
+  "action": "subscription-dns",
+  "id": "<full grant ID>",
+  "delivery_revision": null,
+  "confirm": true,
+  "approval": {
+    "country": "DE",
+    "revision": 7,
+    "publisher_sha256": "<publisher fingerprint>",
+    "release_sha256": "<signed file digest>",
+    "binding_sha256": "<Desktop binding>"
+  }
+}
+```
+
+Check the returned `id`, `dns_revision` and `transport`. Refresh the same
+URL in Mihomo. The profile keeps the grant's existing credential decision
+and site rules. The DNS block uses only the measured local resolver.
+Workbench never starts Mihomo, changes system DNS or installs trust.
+Mihomo uses its own trust store. The CA digest protects the Workbench
+inputs and does not pin the live TLS peer inside Mihomo.
+
+For a newer signed revision from the same publisher and country, repeat
+the Desktop refresh and step 3 for each bound link, or use the batch request below. A catalog update alone
+grants no consent. Every GET, including a conditional GET, rechecks the
+current signed file and saved pair. During an update, on expiry or after a
+file change the server returns an empty `503` instead of sending a stale
+or DNS-free profile. Cached files already on the client remain there.
+Check the files and complete the new review before retrying. An interrupted
+link cannot be restored from the ordinary subscription journal. After
+locking the vault or restarting, measure a fresh revision and issue a new
+link. Revoke a bound link to end delivery.
+
+## Deliver a measured regional DNS revision to local sing-box
+
+Use a **local sing-box subscription** on the Desktop computer that runs
+your trusted loopback DoT or DoH service. A phone would resolve loopback
+to itself. This workflow excludes HTTPS invitations, country routes and
+multiple exits.
+
+1. Complete [the same Desktop measurement](#deliver-a-measured-regional-dns-revision-to-local-mihomo)
+   with the credential-free Clash input for your one checked account. Desktop
+   publishes the same four files for both clients. Keep the files intact.
+2. In **VPN setup**, choose the matching local **sing-box** grant or issue
+   one with the same account and site rules. Keep the URL private. Before
+   binding, the URL serves the ordinary profile without regional DNS.
+3. Use the authenticated `subscription-dns` request above with the sing-box
+   grant ID and current delivery revision. Replace its `approval` object with
+   the following fields. Copy the six regional values from `region-apply`
+   after checking them. Set `client_version` to your installed core's exact
+   release, from 1.12.0 through 1.15.0. This declaration lets Workbench
+   check the profile format. Workbench does not run or inspect your client.
+
+```json
+{
+  "country": "DE",
+  "revision": 7,
+  "publisher_sha256": "<publisher fingerprint>",
+  "release_sha256": "<signed file digest>",
+  "binding_sha256": "<Desktop binding>",
+  "ca_sha256": "<reviewed CA file digest>",
+  "client_version": "1.14.9"
+}
+```
+
+By confirming, you authorize embedding the public CA certificates in
+this profile for the DNS server's TLS connection. No system trust or
+DNS settings change. The profile uses only that resolver for internal
+DNS and outbound hostnames. The selector, credentials decision, UDP
+rejection and site rules stay unchanged.
+
+Check `dns_revision` and `dns_client_version` on the grant in the owner
+status response. Refresh the same URL in your client. For a newer signed
+revision, repeat the measurement and grant approval with the new digests.
+During the change even a conditional GET returns an empty `503` until
+approval succeeds. A stale approval cannot resume delivery. Revoke the
+grant to stop future downloads. Remove any saved client copies separately.
+After a vault lock or restart, measure again and issue a new link.
+
+## Approve one DNS revision for several local subscriptions
+
+Use this when two or more local clients share one measured DNS service,
+checked account and set of site rules. Keep a separate URL for each
+client. All clients must run on the Desktop computer because the measured
+server listens on loopback. HTTPS invitations and country routes are
+excluded. For one link, keep using `subscription-dns` above.
+
+### Use the Desktop panel
+
+1. [Measure and apply the signed revision](dns-lab.md#apply-a-signed-revision-in-desktop).
+   Keep the vault unlocked. Open **Sources → VPN setup → Device access**.
+   With at least two active local Clash or sing-box links for a single
+   exit each, choose **Review regional DNS for local subscriptions**.
+2. Match the country, revision, DoT or DoH transport and four SHA-256
+   fingerprints with your approved publication. Check the nickname, last
+   eight characters of the grant ID, format and credential decision for
+   each intended link. Choose 2–32 subscriptions with the same site rules
+   as the measured profile. A link already using this revision needs no
+   further approval and drops out of the list.
+3. For each sing-box subscription enter the exact installed core version
+   within the displayed range. Check its box to approve embedding the
+   public CA. Editing the version clears that approval. For each Clash
+   link confirm that Mihomo already trusts the CA. Choose **Apply DNS to
+   selected subscriptions** and confirm the list. Workbench checks every
+   profile and the signed revision before changing the group together.
+4. Refresh the original links in the local clients.
+   Choose **Check DNS profile delivery**. Repeat the check after any
+   missing updates. Only full responses since assignment count. A 304
+   alone leaves the file unsent. Verify import in each client separately.
+
+### Reopen a DNS delivery receipt
+
+After closing the panel or reloading the page, open **Sources → VPN setup
+→ Device access → View DNS delivery receipts**. Use the same button to
+pick up assignments made in another tab. Find the country, revision,
+transport and device suffixes, then choose **Check DNS profile delivery**.
+The check includes files sent while the panel was closed. Reopening and
+checking never reapply DNS or ask a device to refresh. For a newer
+publication check its own receipt. Each check reads current results.
+
+For partial delivery choose **Review unfinished rows** on the receipt.
+This also works immediately after approval. It shows only current links
+that still need a full file. For each listed client, match the suffix and
+format before refreshing the original subscription in the app. Let an
+in-progress request finish first. Review a refusal before retrying.
+Choose **Review unfinished rows** again to see who still needs an update.
+If the list is empty, compare the sent count with the group size.
+An expired or revoked link or a superseded revision can leave a shortfall.
+Use **Check DNS profile delivery** to identify those links.
+
+**Forget this receipt** asks for confirmation. It ends this check in all
+tabs, including outstanding waits. The DNS settings and links remain
+active. Keep the original URLs private.
+
+The listener keeps up to 32 recent group receipts in memory, newest
+first. A receipt also disappears when an ended device's report is
+evicted. Closing the listener, locking the vault, restarting Desktop
+or a delivery interruption that replaces the listener clears the list.
+After a vault lock or restart, measure again and issue fresh links.
+Bound links are excluded from automatic restoration.
+
+### Use the authenticated owner API
+
+1. Complete [Desktop measurement](#deliver-a-measured-regional-dns-revision-to-local-mihomo)
+   once. Check the warning, signature fingerprint, resolver, TLS trust and
+   Desktop binding for the new revision. Copy the five common approval
+   values from the successful `region-apply` result.
+2. Request `{"action":"status"}` from the authenticated owner endpoint
+   `/api/personal/vpn-preview`. Review each intended entry in
+   `devices.served`. Copy its full `grant.id`, `kind` as `format`, and
+   `credentials`. That flag must match the existing decision and cannot
+   change it. Include 2–32 distinct, active links. For each sing-box link,
+   check the installed version and authorize embedding the exact public CA
+   as [described above](#deliver-a-measured-regional-dns-revision-to-local-sing-box).
+   Mihomo must already trust the CA.
+   To recover the measured values, send `subscription-dns-review` with
+   just `action` and the current `delivery_revision` to this endpoint.
+   It returns `approval`, `transport`, `ca_sha256`, candidate grant `ids`
+   and `sing_box` version limits. This read makes no DNS requests, opens
+   no proxy credentials and grants no consent. Site rules and complete
+   profile compatibility are checked when you submit the selection.
+3. POST the following JSON to the same endpoint with `X-Workbench-Token`.
+   Use the current `delivery.revision`, including `null` if returned.
+   Confirm each selected link and the whole list.
+
+```json
+{
+  "action": "subscription-dns-batch",
+  "observe": true,
+  "delivery_revision": null,
+  "confirm": true,
+  "approval": {
+    "country": "DE",
+    "revision": 8,
+    "publisher_sha256": "<publisher fingerprint>",
+    "release_sha256": "<signed file digest>",
+    "binding_sha256": "<Desktop binding>"
+  },
+  "devices": [
+    {"id": "<Mihomo grant ID>", "format": "clash", "credentials": false, "confirm": true},
+    {"id": "<sing-box grant ID>", "format": "sing-box", "credentials": false, "confirm": true,
+     "client_version": "1.14.9", "ca_sha256": "<reviewed CA file digest>"}
+  ]
+}
+```
+
+Check `ids` in request order, `dns_revision` and `transport`. A stale
+consent, duplicate, revoked grant or incompatible profile prevents the
+whole batch from changing. Review status again and submit only the links
+that still need the revision. Unselected links keep their own approvals.
+
+Clients pick up the change independently on their next GET to the original
+URL. The approval sends no telemetry and makes no DNS queries. It cannot
+confirm that a client imported the profile. A newer release needs fresh
+measurement and approval. Previously bound links awaiting review return
+an empty `503` even with a matching ETag. Revoking one link returns an
+empty `404` on its next GET and leaves the other approvals intact.
+
+### Check delivery of the approved DNS revision
+
+With `"observe": true`, use the **`wait` object** in the approval response.
+Omitting the flag keeps the original response. The server takes the
+starting counters when it switches the selected profiles to the new
+revision. This includes a GET that starts before the approval response
+reaches you and excludes one already in progress at the switch.
+
+To recover the same request, POST `{"action":"subscription-dns-receipts",
+"delivery_revision":null}` to the authenticated owner endpoint. Use the
+current delivery revision in place of `null` when present. Each entry in
+`receipts` contains `country`, `transport` and the original `wait`. Keep
+these requests in memory. They are absent from ordinary status responses.
+To forget just one group, send `subscription-dns-forget` with the same
+`delivery_revision`, its exact `dns_batch` from `wait` and `"confirm":true`.
+The response is `{"forgotten":true}`. An old request cannot clear a
+new receipt. A forgotten or evicted request fails with `plan_changed`.
+
+Refresh each local subscription. POST the saved object itself to
+`/api/personal/vpn-preview` with the same owner's `X-Workbench-Token`.
+Its shape is shown below. Keep the values from your response.
+
+```json
+{
+  "action": "wait-profiles",
+  "dns_revision": 8,
+  "dns_batch": "<batch proof from the approval response>",
+  "devices": [
+    {"id": "<Mihomo grant ID>", "revision": 2, "after": 4},
+    {"id": "<sing-box grant ID>", "revision": 1, "after": 0}
+  ],
+  "timeout": 3
+}
+```
+
+`dns_revision` names the signed release. Each device has its own profile
+`revision` and starting request counter `after`. The proof binds those
+values and the ordered list to this session. You can change `timeout`
+to 0–10 whole seconds for the group. Zero reads once. For `busy` or
+pending devices, repeat the saved request with the same counters.
+
+Check the returned `dns_revision` and compare `counts.full` with
+`counts.total`. When equal, every selected URL had a complete HTTP 200
+write of the approved profile. A 304 or broken write alone leaves
+`full` empty. A later 304 preserves a previous complete write. Check
+[per-device results](#watch-several-device-refreshes-together) to find
+missing writes. A replaced, expired or changed DNS publication makes
+the old observation `superseded`. Revoked and expired grants also lose
+their writes from the count. Repeat measurement and approval for a new
+release. Verify import in each app separately.
+
+### Follow up on partial delivery
+
+For an immediate snapshot, POST the following to the authenticated owner
+endpoint. Take `dns_batch` from the receipt's `wait` and use the current
+`delivery_revision`. The listener uses the original checkpoints. It accepts
+no device list, URL or replacement counters.
+
+```json
+{
+  "action": "subscription-dns-remaining",
+  "delivery_revision": null,
+  "dns_batch": "<batch proof from the receipt>"
+}
+```
+
+Check `dns_revision`. Each row in `devices` gives the grant `id`, `format`,
+`result` and suggested `next` step in the original order. Only active,
+current links without a full write appear, even if only one remains.
+
+| Result | Next | Owner action |
+| --- | --- | --- |
+| `waiting`, `not_modified`, `write_failed` | `refresh` | Refresh that subscription in its app. For a repeated HTTP 304, request a full download from the original URL. |
+| `started` | `wait` | Let the current request finish, then check again. |
+| `refused` | `review` | Review the subscription and resolve the refusal before retrying. |
+
+Repeat the same request after client updates or a `busy` response.
+A complete group has `counts.full` equal to `counts.total`.
+`counts.excluded` gives separate totals for any `superseded`, `revoked`,
+`expired` or `access_conflict` results. These links receive no refresh
+instruction. Use the full receipt check to see their IDs. The snapshot
+never contacts clients, reads passwords, reapplies DNS or rotates links.
+Verify import separately.
+
+Run `python -m unittest -v tests.test_delivery233 tests.test_dns232 tests.test_subscription231 tests.test_dns230`
+for the offline owner API and loopback delivery checks. With Playwright
+and local Chrome installed, set `PROXY_WORKBENCH_TEST_CHROME=1` to include
+the Desktop flow against a loopback DoH fixture.
+
+### Repeat the two-client test
+
+On macOS, set `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to the local archive
+listed in [the core manifest](../proxy_workbench/vpn-cores.json).
+Set `PROXY_WORKBENCH_TEST_SING_BOX` to a local executable and
+`PROXY_WORKBENCH_TEST_SING_BOX_SHA256` and
+`PROXY_WORKBENCH_TEST_SING_BOX_VERSION` to its verified digest and release.
+Run `python -m unittest -v tests.test_dns218`. Without these inputs the
+corresponding client checks are omitted.
+
+The test uses the owner API, two subscription URLs and temporary DoT and
+DoH servers. Both cores check the downloaded bytes. For live DNS requests
+in the macOS sandbox, sing-box uses the downloaded file unchanged. Mihomo
+uses the same DNS block with a temporary CA and a local authenticated
+controller added for the test. The test refreshes the URLs explicitly.
+It does not exercise a client's background schedule.
+
+## Refresh an activated device
+
+1. In **Sources → VPN setup**, choose your own checked HTTPS proxies.
+   Choose **sing-box**, **Clash** or **Base64**. Use
+   [Invite a device via HTTPS](vpn-share-tls.md#invite-one-device) once
+   per device. Scan the QR, activate and import the URL as a remote
+   subscription. A downloaded file alone cannot refresh. Choose a lifetime
+   longer than the planned refresh interval.
+2. Open **Sources → Device subscription updates**. Match the device by
+   its eight-character ID ending. The panel lists activated subscriptions
+   in this session. Pending invitations and loopback URLs are excluded.
+   Plain URI lists appear without an editor.
+3. Expand **Edit subscription**. Match the ten-character exit codes in
+   VPN setup. Select at least one original exit and set the number to include.
+   To keep a fixed subset, match the number of checked boxes. To update
+   membership automatically, specify a smaller number. For example, check
+   three exits and enter two to send the best two on each request.
+4. Choose a suggested interval from 1 through 24 whole hours. Select
+   **Save for the next update** and confirm the device and exits. The
+   default is one hour. Workbench sends the new suggestion on the next
+   successful response. To pick it up sooner, refresh the subscription
+   in the client. The client decides when to request the URL.
+5. Select **Refresh devices** on the desktop to read the latest server
+   results. The UTC snapshot distinguishes a full profile write, an
+   unchanged reply, a temporary failure and an interrupted write. It
+   shows the latest successful response and its exits separately from
+   the latest full write. A browser check can also request this URL.
+   The server cannot tell whether an app imported or used the file.
+   For the last complete write of each file, [compare the settings revision in VPN setup](#check-which-file-was-sent).
+
+The new settings belong to that activated URL in this session. They
+preserve the grant, original approvals, expiry, format, credential
+decision, limits and site rules. Country routes require the entire
+original mapping. You can still change their interval and core requirements. A different or rotated
+account requires a new invitation. A replacement device gets a fresh
+invitation with the original approved set. To end access use **Revoke**
+in VPN setup. Removing a checkbox only changes future profile contents.
+Copies and credentials already downloaded can still work.
+
+Automatic selection uses the existing **My proxies** results for the same
+check profile. Higher success rate wins, followed by lower average latency.
+Every original account must remain eligible, including unchecked ones.
+The server never runs probes on demand or adds another account from the
+pool. Incomparable check histories can prevent saving a ranked selection.
+Repeat the same checks in **My proxies** or choose a fixed subset.
+
+## Check which file was sent
+
+Open **Sources → VPN setup → Refresh**. Under **Device access**, match
+the ending of the activated device ID. Check **Active settings** and
+**Profile outside the invitation page**. After an edit, refresh the remote
+subscription in the app and select **Refresh** again in VPN setup.
+
+- A full write shows its local time, settings revision and exit codes.
+  For example, a write at r2 with active settings r3 means the server
+  has yet to send the whole profile with r3. Check the exit codes against
+  VPN setup. Automatic ranking can change the exits between requests
+  within one revision.
+- A request in progress, refusal, interrupted response or **HTTP 304**
+  leaves the last complete write in place. The request has its own time
+  and revision. A change to the suggested interval can produce a 304
+  with the new interval and no file. A client with a valid cached copy
+  may already have the right bytes.
+- The invitation page check and the Mihomo startup YAML have separate
+  entries when requested. The startup file contains a private provider
+  link. Look for a subsequent profile request to check the exit list.
+  Workbench uses the request headers to separate these files. It cannot
+  identify the requester or confirm receipt, import or connection.
+  Check those on the device.
+
+After **Replace a lost or retired device**, choose **Check file delivery**
+beside the new device ID. This reads the new link's status without clearing
+the invitation or consuming a download. If activation is pending, ask the
+recipient to activate it and check again. The new link starts with no
+deliveries, even for an identical selection. After leaving the replacement
+panel, use **VPN setup** with the new ID.
+
+The authenticated Desktop status response includes `devices.served[].handoff`
+only for activated links in this session. It carries the active settings
+revision and up to four entries under `files` for `profile`, `page_profile`,
+`startup` and `page_startup`. Each entry tracks the latest attempt and
+its last complete write in `full`. A missing entry or null `full` means
+no complete write for that variant. The summary stays in memory. Reading
+it sends no request to the phone or to the exits.
+
+## Watch one refresh after a core or profile change
+
+Use a separate activated HTTPS link for each client. Save the new settings
+or [verify the installed release](#verify-a-core-upgrade-on-the-same-https-link).
+Before asking the app to refresh, read the authenticated Desktop
+`status` response from `/api/personal/vpn-preview`. Match the full grant ID
+in `devices.served` and record its `profile_refresh.revision` and
+`profile_refresh.number`. The counter advances at the start of an ordinary
+profile request. It excludes invitation page checks, startup YAML and other
+links. The **Last request #** in Device subscription updates counts more
+types of requests and cannot serve as this checkpoint.
+
+Refresh the saved subscription on the device. Read status again. For the
+same revision, a `full.number` **greater than the checkpoint** means the
+server wrote the entire new profile. Check `full.members` against the exit
+endings you approved. A later conditional check can leave this write in
+place. Read `client.status` for the version declaration. A full write with
+`compatible` passed the requested core checks at delivery. With `pinned`
+set, it also matched the locally verified profile and release. A blank
+client or status `off` gives no version assurance.
+
+The authenticated Desktop owner can also send the following JSON to
+`POST /api/personal/vpn-preview`. Use the actual grant ID, revision and
+counter from the owner status. No device token is needed.
+
+```json
+{"action":"wait-profile","id":"<grant id>","revision":1,"after":4,"timeout":5}
+```
+
+Use whole seconds from 0 to 10. Zero returns immediately. At most four
+HTTP requests can wait together. The owner can revoke a link during the
+wait. On a network change, restart or revision conflict, read owner
+status again before waiting. Do not treat a timeout or a 304 as evidence
+of a new file. No request to a device is made by this action.
+
+The in-process owner can wait on the same live service. In this example
+`device` is the matching served entry recorded before the refresh. Run
+the wait outside Desktop request and listener locks.
+
+```python
+checkpoint = device["profile_refresh"]
+reply = preview.subscriptions.wait_for_profile(
+    device["grant"]["id"], revision=checkpoint["revision"],
+    after=checkpoint["number"], timeout=15,
+)
+```
+
+The method reads local state only. It returns on a completed attempt,
+a full write, link termination or timeout. Use 0 through 30 seconds.
+The default of zero reads once. Store access has its own busy timeout.
+With `after`, the method excludes earlier writes from `full` as well as
+earlier attempts from `result`. Omitting it includes the current revision
+since activation. A request already in progress at the checkpoint cannot
+qualify. A second wait for that same refresh should use the same checkpoint.
+
+| Latest result | Meaning |
+| --- | --- |
+| `waiting` or `started` | No qualifying request yet, or the request is still in progress. |
+| `sent` | The server finished writing the ordinary profile. |
+| `not_modified` | HTTP 304 sent no file. Check `full` separately for a complete write since the checkpoint. |
+| `write_failed` | The write was interrupted. Refresh again on the device. |
+| `refused` | Check `http` and `reason`. A 503 with `core_profile` can require reviewing the changed selection or executable again. |
+| `expired`, `revoked` or `access_conflict` | The grant ended or is unavailable. No full write is reported. |
+
+A changed revision or a counter ahead of this link raises `plan_changed`.
+Read fresh status. Retry a `busy` read after the current operation.
+Pending invitations, loopback HTTP and unavailable sessions raise
+`not_active`. Revoking the last device can close the service. An existing
+wait can still report revocation, but a new session has no history of it.
+
+This reports server writes only. Anyone holding the URL could have made
+the request. Verify import, exit membership and connectivity inside the
+client. Workbench makes no call to the device or its exits and spends no
+download use for the observation.
+
+For an offline check run `python -m unittest -v tests.test_snapshot227`.
+Use the [local client inputs](#repeat-the-two-client-test) to include
+both core checks on macOS. One isolated Mihomo process uses a one-second
+timer, temporary CA and authenticated controller. It keeps the previous
+exits during a pin conflict and loads the new selection from the same URL
+after approval. The sing-box check validates the downloaded bytes offline
+and tests refusal after executable replacement. It does not exercise a
+sing-box background timer.
+
+## Watch several device refreshes together
+
+In Desktop, open **VPN setup** after the links have been activated.
+When at least two activated links are available, select 2–32 devices
+under **Check profile updates for selected devices**. Refresh the
+subscriptions on those devices, then press the check button. Desktop
+waits up to three seconds for the selected devices together. The count
+covers full writes since the panel loaded. Press the button again to
+continue with those same starting counters. Refreshing the entire panel
+starts a new observation. An HTTP 304 alone does not count as a file.
+You can still revoke a link while waiting.
+
+After replacing devices or upgrading their cores, activate each new HTTPS
+invitation and finish any settings changes. Before asking the apps to
+refresh, read `{"action":"status"}` from the authenticated Desktop endpoint
+`/api/personal/vpn-preview`. Select 2–32 distinct entries in `devices.served`
+with a `profile_refresh` checkpoint. For each, copy the full `grant.id`,
+`profile_refresh.revision` and `profile_refresh.number` as `after`. A new
+invitation has its own ID and counter even if its exits stayed the same.
+
+POST this JSON to the same endpoint with the Desktop session's
+`X-Workbench-Token`. Never supply a device URL or invitation token.
+
+```json
+{
+  "action": "wait-profiles",
+  "devices": [
+    {"id": "<first grant ID>", "revision": 2, "after": 4},
+    {"id": "<replacement grant ID>", "revision": 0, "after": 0}
+  ],
+  "timeout": 5
+}
+```
+
+Choose 0 through 10 whole seconds for the **entire list**. Zero reads
+once. Each batch uses one of the four shared `wait-profile` and
+`wait-profiles` request slots. You can revoke devices during the wait.
+It ends when every link has a qualifying full write, a completed attempt
+or an end result, or when the common deadline arrives. The server
+rechecks earlier results while other links are pending.
+
+- `devices` follows request order. Match each `id` and use the
+  [single-device results](#watch-one-refresh-after-a-core-or-profile-change).
+  A `superseded` row means the settings changed. Read a fresh checkpoint.
+  That row and ended links such as `expired` and `revoked` have no `full`.
+- `counts.total` gives the list size. `counts.pending` counts links still
+  waiting or in progress without a qualifying write. Keep the original
+  checkpoints to continue watching those refreshes.
+- `counts.by_result` groups the latest results. `counts.full` independently
+  counts devices with a complete write after the checkpoint at the requested
+  revision. A subsequent 304 can leave that write visible. A 304 alone or
+  an interrupted body cannot add to this count. Verify import on each device.
+
+Duplicate IDs and malformed fields invalidate the request. Unknown links
+and pending invitations return `not_active`. Local HTTP subscriptions
+require the [saved DNS batch request](#check-delivery-of-the-approved-dns-revision).
+They return `not_active` in an ordinary HTTPS batch.
+A future revision or counter on a live link returns `plan_changed`.
+Read status again after a session or network change. Retry a `busy`
+request with the same checkpoints. Monitoring consumes no downloads
+and contacts neither the devices nor the exits.
+
+Run `python -m unittest -v tests.test_delivery228` for the offline
+Desktop and loopback HTTPS checks.
+
+## Check an import in Hiddify
+
+After adding the remote URL, check the exit names or addresses inside the
+app. Save a smaller selection in **Device subscription updates**. Refresh
+the saved subscription in Hiddify, then check both the new exit list and a
+higher **Last request #** on the desktop. If the number stays unchanged,
+the client may be showing a saved copy. Reopening an existing profile can
+leave that copy intact. A one-hour interval in the profile is a suggestion.
+
+[Hiddify Core 6.1.0](https://github.com/hiddify/hiddify-core/releases/tag/v6.1.0)
+was tested on Linux ARM64 in a disposable guest with only loopback, a
+temporary CA and synthetic HTTPS exits. Its `profile` command imported
+sing-box, Clash and Base64 from activated Workbench HTTPS links. All three
+kept TLS enabled for the exits. A fresh client database picked up the new
+selection and the change from one to four hours. Repeating `profile` with
+the same database returned the old record without contacting Workbench.
+The command also printed the private URL and could exit successfully on a
+refused import. Keep real device URLs out of commands and logs.
+
+For a **Base64** subscription, the core’s linked-subscription reader
+fetched the same URL again when parsing the same local list. The parsed
+list changed from two exits to one. The next read failed after revocation
+or grant expiry. Files downloaded earlier remained readable. This test
+did not exercise a phone, QR scanning, a background timer, routing rules
+or a live VPN connection.
+
+Developers can repeat the client checks in a disposable Linux ARM64 guest
+with only `lo` and an unprivileged user. Set `PROXY_WORKBENCH_TEST_HIDDIFY`
+to the absolute path of the extracted `hiddify-core` binary from
+`hiddify-core-linux-arm64.tar.gz` in the release above. Run
+`python -m unittest -v tests.test_mobileclient215`. The test verifies
+the executable SHA-256 and uses a private, temporary CA for the child
+process. It advances only the grant store clock to test expiry.
+
+## Schedule exit updates in Mihomo
+
+Use this option with Mihomo 1.19.35 and a client that preserves HTTP
+proxy providers. Both the initial downloader and Mihomo must trust the
+[private HTTPS server](vpn-share-tls.md). Keep certificate checks enabled.
+
+1. Activate a **Clash** invitation without country routes. Choose the
+   interval in **Device subscription updates**. Exact site restrictions
+   are supported. Set the link lifetime longer than the interval.
+2. On the [Android invitation page](device-invite.md#mihomo), choose Clash
+   or automatic selection. After **Check subscription**, expand the Mihomo
+   option and choose **Download private YAML file**. Confirm that you can
+   keep it private. Import the downloaded `pwb-device.yaml` in step 3.
+   For a manual download, request the activated HTTPS subscription URL
+   once with the single header `X-PWB-Mihomo-Profile: 1`. Save the response
+   as a private YAML file. For example, run this Bash command in a private
+   directory. Paste the subscription URL at the hidden prompt. The command
+   uses curl's existing trust settings and keeps the URL out of its arguments.
+
+   ```bash
+   (
+     set -e
+     set +x
+     umask 077
+     read -rs -p 'Activated HTTPS URL> ' link </dev/tty
+     printf '\n'
+     [[ $link =~ ^https://[0-9.]+:[0-9]+/sub/pwg_[a-zA-Z0-9_-]{43}$ ]] || exit 1
+     mkdir pwb-device
+     printf 'url = "%s"\n' "$link" |
+       curl -q --silent --fail --noproxy '*' --proto '=https' \
+         --header 'X-PWB-Mihomo-Profile: 1' --config - --output pwb-device/device.yaml
+   )
+   ```
+
+3. Import the downloaded YAML file as a local configuration. The **Approved** provider
+   fetches the exits at startup and then checks on its own timer, by
+   default every 3,600 seconds. The provider connects directly to the
+   configured private HTTPS listener so site rules cannot block its own
+   download. Device traffic keeps the approved rules and UDP block. An
+   empty group rejects traffic. The file enables no proxy listener or TUN.
+4. Save an exit change on the desktop and check the next request under
+   **Refresh devices**. Exit changes stay pending until the client
+   requests the exit list. The provider uses ordinary GETs and its own
+   ETag. A changed exit list produces a new download. For a new interval,
+   download and import the startup file again in a fresh directory.
+   Changing site rules requires a new invitation.
+
+**Treat the startup file as a password.** It contains the private URL.
+The provider cache can contain proxy credentials. Keep both out of logs,
+support bundles and shared directories. The profile silences core logs
+because a failed download can expose the URL. Check whether the app
+overrides this setting. Revocation stops future downloads. The last
+loaded exits can keep working. Remove the configuration and its cache
+from the device and rotate exposed credentials if needed.
+
+A regular GET returns the original profile without embedding the URL.
+The two representations have independent ETags. The opt-in header is
+refused on loopback HTTP, other formats and country-routed profiles.
+
+## Compare core versions for all active subscriptions offline
+
+Use this check before upgrading clients or changing the server minimum.
+Both Desktop and the CLI compare the versions you enter with a reviewed
+[server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
+Neither runs a client, contacts the server, changes delivery settings
+or verifies an import or a connection.
+
+### In Desktop
+
+1. Open **Sources → VPN setup → Device access → Compare active client versions**.
+   The list covers this session’s active local subscriptions and claimed
+   HTTPS invitations. Pending invitations and ended subscriptions are
+   excluded. No export is needed.
+2. Select the current **server.json** from the server owner. Use UTF-8,
+   at most 4096 bytes. Include the minimum for each core in `minClientVer`.
+   Desktop checks the file contents. The browser cannot verify filesystem
+   permissions, the file’s origin or later changes to the server.
+3. Match each row to the subscription by the last eight characters of its
+   ID. Check the core on the device and enter its **X.Y.Z** version.
+   Leave unknown versions blank. Saved declarations, pinned releases
+   and DNS approvals are requirements, so Desktop never fills them in
+   as evidence of the installed version.
+4. Choose **Check all versions**. Each row shows the required minimum and
+   any discrepancies. A dash means the server minimum is missing. Plain
+   links and Base64 appear with an explanation and prevent an all-clear.
+
+Use only the requirements file. Keep profiles, links and passwords out
+of this check. The browser sends the checked policy text and version entries
+to the local Desktop endpoint with the current list and session revisions.
+Desktop reads the active subscriptions again before and after comparison.
+While the panel is open it periodically checks the list. If a subscription
+is revoked, expires or changes, refresh the list and enter the versions again.
+Select a fresh file whenever the server policy changes.
+
+### With the CLI
+
+The CLI reads two private local files and makes no network requests.
+
+1. Open **Sources → VPN setup → Device access** and select
+   **Download active client requirements**. Desktop requests fresh owner
+   status and downloads `client-requirements.json` only if the list still
+   matches. Review any changes and select the button again. Save the file
+   in a private directory. On macOS and Linux set its permissions with
+   `chmod 600 client-requirements.json`. From the authenticated
+   `/api/personal/vpn-preview` status response, the same field is
+   `devices.client_requirements`. In Python the object is
+   `subs.status()['client_requirements']`. Keep both files private
+   (mode `0600` on POSIX). Never pass a subscription URL, token, profile
+   or the whole Desktop response. The object lists each active local
+   subscription and each claimed HTTPS invitation in this session.
+   Pending invitations and ended grants are excluded. If the object is
+   absent, check for active links, store availability and clock rollback.
+2. Obtain the current reviewed [server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
+   Include the server minimum for every relevant core in `minClientVer`.
+3. Match each full grant ID with its device in the owner's status.
+   Read the core version inside the app. Supply one `--client` per grant
+   in any order, including separate entries for devices using the same
+   program. For example, to check one Clash and two sing-box profiles, run
+
+```sh
+proxy-workbench vpn-compat \
+  --devices ./client-requirements.json --server-requirements ./server.json \
+  --client "$LAPTOP_ID" mihomo 1.19.35 \
+  --client "$PHONE_ID" sing-box 1.14.9 \
+  --client "$TABLET_ID" sing-box 1.13.0
+```
+
+The JSON result lists each `id`, `format`, settings `revision`, saved
+`client` and proposed release. `minimum_version` is the highest of the
+profile minimum, the owner's minimum on that link and the server minimum.
+Clash requires Mihomo. A sing-box profile with measured DNS requires
+at least 1.12.0 and the exact release approved for that DNS revision.
+The verified sing-box maximum still applies. A missing server minimum
+leaves the combined minimum unknown. Plain links and Base64 have no
+supported version check and always return `unversioned_format`.
+
+Exit 0 with `versions_match` means every proposed version met these
+snapshot requirements. **Import remains unverified** even on success.
+For exit 2, inspect each row's `reasons` or the input error `code`.
+Omitting all `--client` arguments lists the requirements with missing
+versions. Duplicate or unrelated IDs are rejected. An unknown saved
+declaration still pauses delivery. A proposed upgrade cannot replace
+a [saved declaration](#require-a-compatible-core-on-an-activated-device),
+a [pinned release](#verify-a-core-upgrade-on-the-same-https-link) or DNS
+approval. Review those settings separately before repeating the check.
+
+Refresh both snapshots after any change. The CLI checks expiry but
+cannot authenticate either file, discover later activations or revocations,
+inspect a pinned executable or confirm delivery to the device.
+
+## Require a compatible core on an activated device
+
+In **Sources → Device subscription updates**, match the device ID and
+expand **sing-box core version** or **mihomo core version**. The invitation
+fixes the format. Clash profiles use Mihomo. Base64 and plain URI lists
+have no core check. A different format requires a new invitation.
+
+1. Select **Require a compatible core for this subscription**. The default
+   minimum comes from [device-bundle](device-bundle.md). You can raise it.
+   Use sing-box 1.11.0 through 1.15.0 or Mihomo 1.19.35 and newer.
+2. Enter **Version on the device** from the app's core information.
+   Use three numbers such as `1.14.0`. Use the core release, even if the
+   app has a different version. Leave it empty to pause delivery until
+   you know the version.
+3. Choose **Save version settings** and confirm the device and versions.
+   An empty version, a release below your minimum or a sing-box release
+   above the verified range pauses delivery. Even a matching conditional
+   GET receives an empty `503` without a tag or usage headers. A malformed
+   version or unsupported minimum leaves the previous settings in place.
+4. After a core upgrade, edit the version here and save again. When the
+   declared version meets the limits, refresh the same URL in the app.
+   To remove a declaration-only check, clear the checkbox and confirm the change.
+
+The check starts when you save it. Existing links and new invitations
+start with it off. Renewal and changes to exits, country or interval keep
+the check for this URL. A replacement needs its own settings. The server
+uses your declaration on each read and ignores `User-Agent`. It cannot
+inspect the installed binary, detect a downgrade or recall a downloaded
+file. Use [offline client validation](device-bundle.md#check-with-installed-clients)
+to test a local executable against an exported profile.
+
+## Verify a core upgrade on the same HTTPS link
+
+Choose a **fixed profile** when you can verify the exact release locally.
+This checks a local file and cannot inspect a phone. For automatic changes
+to the exit list, keep the declaration-only check above.
+
+### Check the installed Mihomo core from Desktop
+
+1. Run Desktop as a regular user on macOS or Linux with offline client
+   isolation available. [Install Mihomo](vpn-distribution.md) in the same
+   Workbench data directory. This check never downloads a file.
+2. Open **Sources → Device subscription updates**. Find the activated
+   Clash invitation and select **Review installed Mihomo**. The preview
+   runs no program. Desktop uses the active Workbench installation and
+   the packaged hash. The page cannot supply a path, binary or hash.
+3. Match the device ID, expiry, exit endings, SHA-256, release and minimum.
+   Desktop uses the saved minimum or 1.19.35 if checks were off. A release
+   below it cannot pass. Confirm that the device uses the same release.
+   Pinning replaces the declared version with the local release.
+4. Choose **Verify and pin this profile** within two minutes only if you
+   trust Mihomo with the **full profile**, including any approved credentials.
+   Desktop checks the release and tests the profile with networking blocked.
+   **Cancel preview** returns to the list without running a program.
+5. Look for **Pinned Mihomo profile**. Refresh the original URL in the
+   device app and check the latest response. A changed exit list, including
+   a different ranking result, cannot update automatically. Repeat the
+   review after a change. To remove the pin, revoke and replace the link.
+
+If verification fails, check the installed core, minimum and freshness
+of the original exits. After an interrupted session, check that the link
+is still active. Select **Refresh devices** before a new review.
+
+### Check a private executable from the owner API
+
+Use the in-process API for sing-box or Mihomo.
+
+Use the live `preview.subscriptions` instance that owns the link. Get the
+full grant ID from the invitation result. Obtain the expected SHA-256 from
+a trusted source. Use a private local executable and the same
+[isolated client checks](device-bundle.md#check-with-installed-clients)
+as for device bundles.
+
+```python
+from proxy_workbench.device_bundle_check import Pin
+
+subs = preview.subscriptions
+options = dict(pin=Pin(absolute_path, trusted_sha256),
+               version="1.14.9", minimum="1.13.0")
+plan = subs.rollover_client(grant_id, **options)
+```
+
+This preview runs no program and consumes no device use. Check the ID,
+exit endings in `members`, credential flag, SHA-256, program, version and
+minimum. Confirm only if you trust this executable with the **entire**
+current profile, including any approved passwords. For Clash, use a
+Mihomo executable and a minimum of at least `1.19.35`.
+
+```python
+result = subs.rollover_client(grant_id, **options, confirm=plan["confirmation"])
+```
+
+Confirmation verifies the binary hash and release and tests the freshly
+rendered profile offline. A different file, version, minimum, composition
+or settings revision requires a fresh preview. A failed check leaves the
+prior settings in force. A successful check returns `checked=True` and
+the updated revision. It preserves the selection, rules, credentials
+decision, expiry and URL. Refresh the same URL on the device.
+
+- The minimum can only increase on a verified link. You can still enter
+  an unknown or older installed version in Desktop to pause delivery.
+  Repeat the local check for another release. To remove the check, revoke
+  this link and issue a new invitation.
+- Every GET rechecks the local file identity and timestamps, selected
+  accounts and exact profile bytes before responding, even with a
+  matching ETag. GET never runs a program. Replacing the binary or
+  changing profile contents pauses delivery with an empty `503` until
+  you repeat the check or restore the verified selection. Review the
+  last attempt in Desktop. An interval change alone is safe.
+- Only the ordinary profile is approved. The optional Mihomo startup
+  file is a different representation and receives `503`. Existing
+  provider downloads use the ordinary profile. Pending invitations,
+  loopback HTTP, Base64 and URI lists cannot use this check.
+
+## Diagnose a failed update on Android or iPhone
+
+Give each device its own invitation. In **Sources → Device subscription
+updates**, match the device ID and note **Last request #**. Refresh the
+remote subscription in the app, then select **Refresh devices** on the
+desktop. The request number increases even if two requests arrive in the
+same second. An unchanged number means the server saw no new request
+it could attribute to this link. Check that the app saved a remote
+subscription and can reach the HTTPS listener.
+
+| Latest server result | What to check |
+| --- | --- |
+| 200 or 304 | The server sent the file or confirmed it was unchanged. If import still fails, verify that the app supports the approved format. Base64 and plain URI lists have no core check. A different format requires a new invitation. |
+| 503 with a core warning | Compare the declaration used for that request with the release shown in the app. A downgrade warning compares it with the last successful version-checked reply. Correct the declaration under **core version**, confirm and retry. A lower version within the allowed range can still work. |
+| 503 with an exit or settings conflict | Review the approved selection and rankings. Repeat comparable checks in **My proxies** and retry. |
+| 429 | Wait one minute and retry on the device. This is the server’s shared refusal limit. |
+| 404 on a recognized link | Check for expiry, revocation, stale proxy checks, exhausted traffic, changed permissions or an incompatible profile. Correct the cause before creating a new invitation. |
+| Interrupted write | Retry on the device. The earlier successful response remains listed separately. |
+
+Saving a correction keeps the old observation until the next request.
+Check for a higher number and a new 200 or 304. A browser can request the
+same URL, so this cannot prove an app imported the file. The server
+does not inspect the phone or infer the core from request headers.
+
+To stop delivery, select **Review revocation for this link**, verify the
+single device and confirm. This also works for a plain URI list. Ended
+links appear without editing controls. Revocation or expiry alone does
+not create a request. Once the token is forgotten, later requests cannot
+be attributed to it.
+
+The authenticated desktop keeps one observation per activated link in
+memory, including recent ended links. Restarting the subscription service
+clears it. The observation contains the request number, time, outcome,
+settings revision and declared version information. It contains no URL,
+client address, request headers, credentials or profile contents. Failed
+device responses stay empty.
+
+## Conditional requests
+
+The device can send a previous `ETag` in `If-None-Match` on its next GET.
+The opaque tag is specific to the device and profile bytes. Authorization,
+eligibility, selection, rendering and the final handoff checks still run.
+A matching request receives a bodyless `304`, otherwise the server writes
+the current profile with `200`. Both include the latest refresh suggestion,
+approved exit count in `announce` and available usage headers. An ordinary
+`304` counts as an authorization and a completed check. Only a complete `200`
+write counts as a file delivery. Clients without conditional requests can
+continue using ordinary GET. Responses retain `Cache-Control: no-store`.
+
+If rankings become incomparable or the owner changes the composition
+during preparation, the device gets an empty `503` with `Retry-After: 60`.
+Review the selection and retry. A `429` asks the client to wait for the
+refusal limit to clear. Neither response supplies an old profile or a tag.
+After a change to the profile bytes, a GET with the previous tag receives
+`200` with the new profile and tag. An interval change alone can yield
+`304` with the new interval. After revocation, both the previous and
+current tags receive an empty `404` while the HTTPS listener remains open.
+The listener can close when the last device is revoked. See device
+activity in VPN setup for retained delivery and refusal events.
+
+## Retry a lost HTTPS refresh
+
+A client that controls its request headers can recover one interrupted
+download from an **activated HTTPS URL**. This applies after the
+[invitation has been claimed](device-invite.md#claim-retry). A normal
+GET continues to count as a new use. Stock clients need no changes.
+
+1. For a new refresh generate a private random ID of 16 bytes encoded as
+   32 lowercase hexadecimal digits. Send one `X-PWB-Refresh: start <id>`
+   header on the GET. Disable automatic transport retries. Every `start`
+   requests a new authorization, even if the ID repeats.
+2. If the connection breaks or the response is lost, immediately repeat
+   the GET once with `X-PWB-Refresh: retry <id>` from the same IP address.
+   Keep the same URL, `If-None-Match` fields and Mihomo startup option.
+   Finish within **30 seconds** of the first write attempt. Use the same
+   trusted HTTPS connection settings. Keep the ID and URL out of logs.
+3. Accept a complete `200` or reuse the local profile for a matching
+   `304`. Discard partial files. A missing, spent or expired retry, a
+   changed composition or an ended grant can return an empty `404`.
+   Check the link with the owner before starting a fresh update. An
+   expired or revoked link needs a new invitation. Respect `Retry-After`
+   on `429` or `503`.
+
+For example, with a private activated URL in memory and the owner's CA
+already trusted by `tls_context`, an HTTPX client can use the following
+pattern. Use it with a Workbench version that supports this header.
+Older servers may ignore it and count the retry as another use.
+
+```python
+import secrets
+import httpx
+
+request_id = secrets.token_hex(16)
+with httpx.Client(verify=tls_context, trust_env=False, timeout=5) as client:
+    try:
+        reply = client.get(url, headers={"X-PWB-Refresh": "start " + request_id})
+    except (httpx.ReadError, httpx.ReadTimeout, httpx.RemoteProtocolError):
+        reply = client.get(url, headers={"X-PWB-Refresh": "retry " + request_id})
+# For this unconditional GET, only install a complete, validated 200 response.
+```
+
+Only the most recent download per link is eligible. A new GET supersedes
+it. A matching retry spends the opportunity before rendering. The server
+rechecks the live grant, credentials, selection, client requirements and
+exact profile. It recalculates usage headers. A retry never adds a second
+`uses` entry. Each successful full write still counts as a delivery, so
+two successful writes can correspond to one authorization. This does
+not refund network traffic. Recovery never extends the grant or restores
+a revoked link. Loopback HTTP refuses this header.
+
+### Automatic recovery on the invitation page
+
+Keep the original tab open on the same network. **Check subscription**
+and a confirmed Mihomo YAML download each make one automatic retry if
+the connection breaks. The page discards partial data and verifies the
+entire new response against the activation snapshot before enabling
+import or saving a file. The retry needs the same IP address and must
+fit both the 30-second recovery window and the original one-minute page
+lifetime. **Stop waiting** cancels recovery. A new tap starts a new use.
+Server refusals, validation failures and a second interruption stop the
+operation. If the owner changed the profile, ask for a new invitation.
+
+These requests include `X-PWB-Invite-Check: 1` and a single `If-Match`
+with the private activation tag for the requested file. The server checks
+the claim, peer, revision and tag before issuing a receipt. A page retry
+cannot substitute for a client retry, request a conditional `304` or
+confirm receipt by an app. This is separate from
+[retrying activation](device-invite.md#claim-retry).
+
+## Verify HTTPS refresh with Mihomo offline
+
+From the repository root, set `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to
+the absolute path of a local archive for this platform matching
+[`vpn-cores.json`](../proxy_workbench/vpn-cores.json), then run
+
+```sh
+python -m unittest -v tests.test_subscription_client151 tests.test_subscriptions199
+```
+
+Both suites use temporary accounts and a temporary certificate on loopback.
+The first activates a Clash subscription, reduces two approved exits to one
+through the desktop API and requests the same URL with the original tag.
+It checks the archive and executable against the manifest and feeds both
+HTTPS response bodies unchanged to Mihomo in separate temporary directories
+with networking disabled (`-t -d . -f config.yaml`).
+
+On macOS, the second suite also starts one sandboxed Mihomo process.
+It adds the temporary CA and an authenticated loopback controller and
+shortens the verified one-hour interval to one second. The only permitted
+outbound connection is to the test HTTPS listener. The test checks the
+empty group during a delivery pause, then the live group membership after
+scheduled downloads, conditional reads and revocation. It does not test
+a physical phone, an hour of elapsed time, tunneling or exit connectivity.
+
+Client validation requires macOS with `sandbox-exec` or Linux with
+`unshare` and permission to create user and network namespaces. With no
+archive specified, the client check is skipped. The HTTPS delivery,
+conditional requests and revocation tests still run.
 
 ## Application interface
 
@@ -60,12 +1088,72 @@ deadline. An expired, revoked or stale grant needs a new issue. If the store
 is temporarily busy, retry with fresh consent while the grant is still
 active. A device GET refused during that outage ends the link permanently.
 
+## Shorten or revoke selected device links
+
+Use the local `vpn-grants` CLI with the owner's existing data directory.
+The `activity` command lists grant IDs and Unix expiry times without device
+names or subscription URLs. A grant ID identifies one issued link. Two
+links using the same login have separate IDs.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" activity
+python -m proxy_workbench vpn-grants --data "$DATA" revoke-batch \
+  --id "$FIRST_ID" --id "$SECOND_ID" --reason retired
+```
+
+The second command opens the grant database read-only and shows a preview.
+Review the selected IDs, existing `expires_at` values, use counts and reason.
+To commit exactly that selection, copy the preview's `confirmation` digest
+and repeat the command with `--confirm`.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" revoke-batch \
+  --id "$FIRST_ID" --id "$SECOND_ID" --reason retired --confirm "$CONFIRMATION"
+```
+
+To select **all active grants expiring in the next 24 hours**, use a time
+window in place of IDs. A window accepts 1 through 2160 whole hours.
+Already expired, stale or revoked grants are excluded. The selection covers
+the whole local grant store, including links from previous sessions.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" revoke-batch \
+  --expires-within-hours 24 --reason expiry
+```
+
+To shorten one or more active links, set a UTC deadline in
+`YYYY-MM-DDTHH:MM:SSZ` form. It must remain at least 60 seconds ahead
+and earlier than every selected expiry at confirmation time. The preview
+shows the new `until` and previous `expires_at` values as Unix seconds.
+The link, approval, destination rules and renewal count stay unchanged.
+Use the existing owner renewal flow to extend access.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" shorten \
+  --id "$FIRST_ID" --until "$UTC_DEADLINE" --reason owner
+```
+
+Both operations accept `owner`, `lost`, `retired` or `expiry` as a fixed
+reason. Only the grant ID and event code, such as `revoked_lost` or
+`shortened_owner`, accompany the journal time and count. An empty preview
+returns a null confirmation. A changed selection, renewal, authorization
+or expiry can invalidate a preview. On `plan_changed`, request a new
+preview and review the differences. Confirmation reads the grant records
+again under the same write transaction as the changes and journal entries.
+The batch commits in full or leaves every grant unchanged.
+
+These commands change future access through Workbench. A downloaded copy
+of a profile can survive revocation. Neither operation modifies the saved
+personal logins or the provider's paid period. For measured traffic limits
+use [device usage](device-usage.md) with the same grant ID.
+
 ## What the server does
 
 - It starts with the first successful `issue()` on a port chosen by the
   kernel. All grants of the session share this port.
 - It accepts only `GET /sub/<token>` with exactly `Host: 127.0.0.1:<port>`,
-  no `Origin` and no query. Other requests get a bodiless `403`, `404` or
+  no `Origin` and no query on loopback. HTTPS uses its own exact host
+  and requires an activated invitation. Other requests get a bodiless `403`, `404` or
   `405`. There are no CORS headers or redirects. Responses carry
   `Cache-Control: no-store`.
 - Each request rechecks revocation, expiry and the access revisions in the
@@ -121,9 +1209,44 @@ Downloaded files can be edited. For enforcement by Workbench itself,
 accepts one current access. Traffic outside Workbench is outside this
 control. See the [Russian instructions and request examples](device-rules.md).
 
+## Allow exact DIRECT exceptions on a local subscription
+
+**DIRECT bypasses the proxy. The sites see your network’s public IP and
+DNS queries may use the local network.** Use only names you control.
+Workbench cannot check domain ownership.
+
+1. In **VPN setup**, choose Clash or sing-box, select one verified exit
+   per country for at least two countries and enable **Assign sites by exit
+   country**. Enter each country and exact domain on a separate line.
+   Keep at least one site per country. Add a line such as
+   `DIRECT own.invalid` for each exception. List subdomains separately.
+2. Check the preview and confirm trust in the exits. Set the lifetime
+   and check **Include DIRECT in this local subscription and every download
+   from its link**. Choose **Create local subscription**. Check the names
+   in every direct connection warning and confirm. Cancel to stop issuance.
+3. For **Change lifetime**, re-enter just the DIRECT names, one per line
+   in the original order, and confirm again. After an interruption,
+   reselect all original exits and re-enter the entire mapping, including
+   the DIRECT lines. Review the names again before replacing the link.
+   For a different mapping or exit set, issue a new link and revoke the old one.
+
+Every download rechecks the approved grant, exit countries and routes.
+UDP and unlisted sites remain blocked. A failing proxy never triggers
+DIRECT. Invitations, router exports, URI lists and Base64 do not support
+these exceptions. Revocation cannot change an imported copy.
+
+The [Desktop request example](country-routes.ru.md#пример-локального-запроса)
+uses `country_routes`. On `issue` and `restore-issue` with DIRECT, send
+`confirm_direct: true`, `confirm_direct_subscription: true` and
+`approved_direct` containing the exact lowercase names without trailing
+dots in rule order. On `renew`, send those three fields again with the
+grant ID, lifetime and regular confirmation. Omit the fields for profiles
+without exceptions. Active subscription status shows `grant.direct_routed`
+for these links and omits the names.
+
 ## Paid term and remaining local traffic
 
-A successful refresh can return two optional numeric headers. The server
+A successful refresh, including a conditional `304`, can return two optional numeric headers. The server
 recalculates them on every GET from the exact selected accesses and the
 current grant. It checks access identity and revocation again before sending
 the response. Refused requests never receive these headers.
@@ -175,8 +1298,8 @@ or track traffic sent outside Workbench.
 
 ## When a subscription ends
 
-The grant is revoked and the token is forgotten when the token is refused for
-any reason. Causes include revocation, expiry, a rotated password, a locked
+The grant is revoked and the token is forgotten when authorization or
+identity validation fails. Causes include revocation, expiry, a rotated password, a locked
 vault, a deleted access, a check older than the pool limit and a store error.
 Unlocking or re-checking afterwards does not restore it. Issue a new one.
 
@@ -202,4 +1325,4 @@ until a successful retry. Old links stay revoked.
 ## Limits
 
 - Ordinary issues use plain HTTP on loopback. Only grants activated through a separate HTTPS invitation are served to a trusted local network. A copy already imported into a client can survive link revocation.
-- The response includes `profile-update-interval: 1` and a static `profile-title`. The optional usage headers above contain no labels, credentials or endpoint addresses. Access can expire before a client refreshes. The server checks authorization on every read.
+- The default is `profile-update-interval: 1` with a static `profile-title`. The optional usage headers above contain no labels, credentials or endpoint addresses. Access can expire before a client refreshes. The server checks authorization on every read.

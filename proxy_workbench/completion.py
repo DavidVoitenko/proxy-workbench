@@ -38,22 +38,46 @@ def _names(stream):
 # before it can read stdin, open a file or run an action. "=" marks a value.
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
-    'wireguard-profile': '--conf= --stdin',
-    'vpn': '--data= --archive= --repair= --download --status --inventory --rollback',
-    'vpn-leaks': '--before= --after= --policy= --timezone',
+    'verify-release': '--all= --commit= --json',
+    'verify-release/save': '--commit= --proof= --json',
+    'verify-release/check': '--commit= --proof= --proof-sha256= --file= --checksums= --platform= --subset --json',
+    'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
+    'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
+    'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
+    'invite-guides': '--data= --install=',
+    'vpn-compat': '--devices= --server-requirements= --client=',
     'vpn-grants': '--data=',
     'run-eta': '--data= --job=',
     'vpn-grants/status': '',
+    'vpn-grants/hours': '--id= --timezone= --days= --window= --minutes= --clear --confirm=',
     'vpn-grants/attention': '--days=',
     'vpn-grants/activity': '',
     'vpn-grants/journal': '',
     'vpn-grants/revoke': '',
     'vpn-grants/revoke-all': '',
+    'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
+    'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
+    'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --reference-sha256= --measurements= --history=',
+    'vpn-policy/explain': '--file= --blocklist= --transport=',
+    'vpn-policy/linux-status': '--verify-firewall --home --wait-recovered=',
+    'ipv6-pair/serve-echo': '--ipv4= --ipv6= --confirm-owned= --port= --seconds= --cert= --key=',
+    'vpn-policy/windows-service': '--profile= --output= --arch= --confirm-owner --confirm=',
+    'vpn-policy/windows-status': '--split-stdin --profile= --confirm-owner',
+    'vpn-policy/macos-status': '',
+    'vpn-policy/macos-status/installed/status': '--profile= --team-id=',
+    'vpn-policy/macos-status/installed/start': '--profile= --team-id=',
+    'vpn-policy/macos-status/installed/stop': '--profile= --team-id=',
+    'vpn-policy/macos-status/installed/pf-arm': '--profile= --team-id= --accept-disconnect',
+    'vpn-policy/macos-status/installed/pf-status': '--team-id=',
+    'vpn-policy/macos-status/installed/pf-release': '--team-id= --accept-direct',
+    'vpn-policy/macos-service': '--profile= --output= --data= --confirm-owner --confirm=',
+    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --resume-on-network-change --pause-on-portal --confirm-resume --confirm-home-resume --home-link= --home-address= --home-client= --confirm-home --confirm-owner --confirm=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
+    'vpn-port-windows': '--data=',
     'vpn-readiness': '--data= --leaks= --conflicts=',
     'group-plan/export': '--data= --group= --tag=',
     'group-plan/check': '--strict',
@@ -61,8 +85,10 @@ _TOOLS = {
     'group-plan/apply': '--data= --confirm= --approve-policy= --approve-create=',
     'domain-blocklist/inspect': _LIST_INPUT,
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
-    'domain-blocklist/check': '--list=',
-    'domain-blocklist/policy': '--list= --base= --output=',
+    'domain-blocklist/check': '--signed-filter= --list=',
+    'domain-blocklist/preset': '--name= --download --except-file= --confirm-sha256= --output=',
+    'domain-blocklist/dns-export': '--signed-filter= --list= --output= --confirm-sha256=',
+    'domain-blocklist/policy': '--signed-filter= --list= --base= --output=',
     'explain-check': '--json --html= --lang= --attempt= --compare= --evidence',
     'evidence-self-check': '--json --lang=',
     'exit-audit': '--log= --terms= --since= --until= --output= --share=',
@@ -81,37 +107,45 @@ _TOOLS = {
 
 def _grammar(names):
     from . import browser_check, corporate_chain, exit_sample, region_report, region_run, workspace_plan, workspace_transfer
-    from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
+    from . import asset_catalog, check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, launch_local, trusted_networks
     from . import local_explanation, device_usage, provider_cost
     from . import team_access, web_bot_auth
     from . import browser_groups, group_network_lab, corporate_pac, workload_proxy
     from . import export_events, target_health, vpn_platform_evidence
-    from . import export_templates, integrity, integrity_batch, network_lab
+    from . import export_templates, integrity, integrity_batch, integrity_pair, network_lab, update_preflight
     from . import gallery_bundle, home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
     verbs = next(action.choices for action in cli._actions if action.dest == 'command')
-    values = set()
+    operands = {}
+    switches = set()
     table = {'root': [*verbs, 'sources'], 'cli': [*verbs, 'sources']}
 
     def flags(parser, path=''):
         result = []
         for action in parser._actions:
             if action.nargs != 0:
-                values.update(action.option_strings)
+                operands.setdefault(path, set()).update(action.option_strings)
+            else:
+                switches.update(action.option_strings)
             if action.help == argparse.SUPPRESS:
                 continue
             if isinstance(action, argparse._SubParsersAction):
                 for sub, child in action.choices.items():
+                    # A slash separates levels and cannot be part of a word.
+                    if not re.fullmatch(r'[\w-]+', sub):
+                        raise ValueError
                     flags(child, path + '/' + sub)
             for flag in action.option_strings:
                 result.append(flag)
                 if action.choices:
                     scope = path + '/' if path else ''
-                    table['value/' + scope + flag] = [v for v in action.choices if v]
-        table['flags/' + path if path else 'flags'] = result
+                    table['value/' + scope + flag] = [
+                        str(v) if type(v) is int else v for v in action.choices if type(v) is int or v
+                    ]
+        table.setdefault('flags/' + path if path else 'flags', []).extend(result)
 
     flags(cli)
     flags(doctor.parser(), 'doctor')
@@ -127,14 +161,37 @@ def _grammar(names):
     flags(audit_compare._parser(), 'audit-compare')
     flags(target_health._parser(), 'service-evidence')
     flags(vpn_platform_evidence._parser(), 'vpn-platform-evidence')
+    from . import har_report_compare, har_report_export, mcp_status, owner_fetch_cli, redirect_report
+    flags(har_report_export._parser(), 'har-export')
+    flags(har_report_compare._parser(), 'har-compare')
+    flags(owner_fetch_cli._parser(), 'owner-har')
+    flags(mcp_status._parser(), 'mcp-status')
+    flags(redirect_report._parser(), 'redirect-report')
     flags(export_events._parser(), 'export-events')
+    from . import export_events_github
+    for verb in ('github-workflow', 'gitea-workflow', 'publish-github', 'publish-gitea'):
+        flags(export_events_github._parser(verb), 'export-events/' + verb)
     flags(integrity._parser(), 'integrity')
     flags(integrity_batch._parser(), 'integrity-batch')
+    flags(integrity_pair._parser(), 'integrity-pair')
+    from . import ipv6_pair, ipv6_pair_export
+    from . import ipv6_pair_domain, ipv6_pair_site
+    flags(ipv6_pair_site._parser(), 'ipv6-pair/site')
+    flags(ipv6_pair_domain._parser(), 'ipv6-pair/domain')
+    flags(ipv6_pair._parser(), 'ipv6-pair')
+    flags(ipv6_pair_export._parser(), 'ipv6-pair/export')
+    from . import provider_invoice
+    flags(provider_invoice._parser(), 'provider-invoice')
+    flags(asset_catalog._parser(), 'asset-catalog')
+    table['value/asset-catalog/create/--asset'] = tuple(asset_catalog._LIMITS)
+    flags(update_preflight._parser(), 'update-preflight')
     flags(export_templates._parser(), 'template-transfer')
     table['value/integrity-batch/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
     flags(network_lab._parser(), 'network-lab')
     flags(browser_groups._parser(), 'browser-groups')
     flags(group_network_lab._parser(), 'group-network-lab')
+    from . import route_policy
+    flags(route_policy._parser(), 'route-policy')
     flags(corporate_pac._parser(), 'pac-review')
     flags(workload_proxy._parser(), 'workload-proxy')
     table['value/integrity/report/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
@@ -143,10 +200,71 @@ def _grammar(names):
     flags(check_bundle._parser(), 'check-bundle')
     flags(source_bundle._parser(), 'source-bundle')
     flags(offline_kit._parser(), 'offline-kit')
+    from . import history_archive, router_profile, region_presets, delivery_signature
+    flags(history_archive._parser(), 'history-archive')
+    flags(router_profile._parser(), 'router-profile')
+    from . import watch_jobs, tailnet_exit, reference_pack, corporate_personal_ca
+    flags(watch_jobs._parser(), 'watch-jobs')
+    flags(tailnet_exit._parser(), 'tailnet-exit')
+    from . import vpn_observe
+    flags(vpn_observe._parser(), 'vpn-observe')
+    flags(reference_pack._parser(), 'reference-pack')
+    flags(corporate_personal_ca._parser(), 'personal-ca')
+    from . import app_routes_cli
+    flags(app_routes_cli._parser(), 'app-routes')
+    from . import host_vpn
+    flags(host_vpn._parser(), 'host-vpn')
+    flags(region_presets._parser(), 'region-presets')
+    from . import allowlist_from_usage, device_bundle, family_kit
+    flags(family_kit._parser(), 'family-kit')
+    flags(device_bundle._parser(), 'device-bundle')
+    flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
+    group_ids = [name for name in names.get('groups', ()) if allowlist_from_usage._GROUP.fullmatch(name)]
+    for action in ('import', 'export', 'clear', 'dry-run', 'from-pac', 'restore'):
+        table[f'value/route-policy/{action}/--group'] = group_ids
+    for action in ('plan', 'apply', 'rollback-plan', 'rollback', 'run'):
+        path = 'allowlist-from-usage/' + action
+        flags(allowlist_from_usage._parser(action), path)
+        table[f'value/{path}/--group'] = group_ids
+    from . import quick_find, pipx_update
+    flags(quick_find._parser(), 'quick-find')
+    flags(quick_find._parser(resume=True), 'quick-find')
+    flags(pipx_update._parser(), 'pipx-update')
+    from . import oci_cache, reference_store
+    flags(oci_cache._parser(), 'oci-cache')
+    flags(reference_store._parser(), 'reference-store')
+    from . import omega_profile, telegram_profile, provider_allowlist, source_sample
+    flags(omega_profile._parser(), 'omega-profile')
+    from . import whatsapp_proxy
+    flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
+    from . import wireguard_port, provider_replacement
+    from . import ssh_host, ssh_port, ssh_port_batch, ssh_port_cost
+    flags(ssh_port._parser(), 'ssh-port')
+    flags(ssh_host.parser(), 'ssh-port/host')
+    flags(ssh_port_cost._parser(), 'ssh-port/estimate')
+    flags(ssh_port_batch._parser(), 'ssh-port/check-saved')
+    from . import node_port
+    flags(node_port._parser(), 'node-port')
+    flags(wireguard_port._parser(), 'wireguard-port')
+    table['value/wireguard-port/--group'] = group_ids
+    flags(provider_replacement._parser(), 'provider-replacement')
+    flags(telegram_profile._parser(), 'telegram-profile')
+    flags(provider_allowlist._parser(), 'provider-allowlist')
+    flags(source_sample._parser(), 'source-sample')
+    from . import change_monitor, mobile_kit, proxybroker, proxy_pool
+    from . import change_monitor_servers
+    flags(change_monitor._parser(), 'change-monitor')
+    flags(change_monitor_servers._parser(), 'change-monitor/server-images')
+    flags(mobile_kit._parser(), 'mobile-kit')
+    flags(proxybroker._parser(), 'proxybroker')
+    flags(proxy_pool._parser(), 'proxy-pool')
+    flags(delivery_signature._parser(), 'delivery-signature')
     flags(browser_check._parser(), 'browser-check')
     flags(region_report._parser(), 'region-report')
     flags(region_run._parser(), 'region-run')
     flags(exit_sample._parser(), 'exit-sample')
+    from . import corporate_setup
+    flags(corporate_setup._parser(), 'corporate-setup')
     flags(corporate_chain._parser(), 'corporate-chain')
     flags(corporate_chain._live_parser(), 'corporate-chain/live')
     flags(local_explanation._parser(), 'explain-local')
@@ -157,28 +275,46 @@ def _grammar(names):
     flags(workspace_transfer._parser(), 'workspace-transfer')
     for path, spec in _TOOLS.items():
         options = spec.split()
-        values.update(word[:-1] for word in options if word.endswith('='))
+        operands[path] = {word[:-1] for word in options if word.endswith('=')}
+        switches.update(word for word in options if not word.endswith('='))
         table['flags/' + path] = ['-h', '--help', *(word.rstrip('=') for word in options)]
     for key in list(table):
         if key.startswith('flags/'):
-            verb, _, sub = key.removeprefix('flags/').partition('/')
-            table['root'].append(verb)
-            if sub:
-                table.setdefault('flags/' + verb, ['-h', '--help'])
-                table.setdefault('after/' + verb, []).append(sub)
-    table['value/group-plan/export/--group'] = names.get('groups', ())
+            # Each completion is a single word, even for nested subparsers.
+            path = key.removeprefix('flags/')
+            while '/' in path:
+                path, sub = path.rsplit('/', 1)
+                table.setdefault('flags/' + path, ['-h', '--help'])
+                table.setdefault('after/' + path, []).append(sub)
+            table['root'].append(path)
+    for path in ('group-plan/export', 'network-lab', 'group-network-lab/run'):
+        table[f'value/{path}/--group'] = names.get('groups', ())
     table['value/group-plan/export/--tag'] = names.get('tags', ())
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
+    from . import release_provenance
+    table['value/verify-release/check/--platform'] = release_provenance.PLATFORMS
+    table['value/vpn-policy/windows-service/--arch'] = ['amd64', 'arm64']
+    table['value/vpn-policy/linux-guard/--systemd'] = ['arm64', 'amd64']
+    table['value/vpn-policy/admission/--transport'] = ['tcp', 'udp', 'quic']
+    table['value/vpn-policy/explain/--transport'] = ['tcp', 'udp', 'quic']
+    from . import filter_presets
+    table['value/domain-blocklist/preset/--name'] = tuple(filter_presets.PRESETS)
     for sub in ('inspect', 'compile'):
         table[f'value/domain-blocklist/{sub}/--format'] = domain_blocklist.FORMATS
         table[f'value/domain-blocklist/{sub}/--plain'] = domain_blocklist.PLAIN
     table['value/explain-check/--lang'] = ('en', 'ru')
     table['value/evidence-self-check/--lang'] = ('en', 'ru')
     table['value/source-assessment/--source-format'] = table['value/--source-format']
-    table['value/source-assessment/--collection'] = names.get('collections', ())
-    table['value/source-assessment/--profile'] = names.get('profiles', ())
+    for path in ('source-assessment', 'source-sample', 'proxy-pool', 'quick-find',
+                 'export-events/github-workflow', 'export-events/gitea-workflow'):
+        table[f'value/{path}/--collection'] = names.get('collections', ())
+        table[f'value/{path}/--profile'] = names.get('profiles', ())
+    table['value/quick-find/--profile-id'] = names.get('profiles', ())
+    for path in ('team-access/preview', 'team-access/issue'):
+        table[f'value/{path}/--collection'] = names.get('collections', ())
+        table[f'value/{path}/--pool'] = names.get('pools', ())
     table['value/profile-gallery/export/--name'] = names.get('profiles', ())
     codes = set(diagnostics.CODES) | set(i18n.CODES) | set(doctor_explain._ALIASES) | set(apiv1.MESSAGES)
     codes.update(('PORT_UNAVAILABLE', 'DATABASE_VERSION', 'DATABASE_BUSY', 'DEPENDENCY_MISSING', 'DISK_LOW',
@@ -207,23 +343,14 @@ def _grammar(names):
     for sub in set(proxytool.POOL_SUBCOMMANDS) - {'list', 'create', 'watch'}:
         table['arg/pool/' + sub] = names.get('pools', ())
 
-    # --status takes a number for integrity rules and bundles. In other tools it
-    # switches on status output and the next token is still an option.
-    values.discard('--status')
-    table['operand/integrity/rule'] = ('--status',)
-    table['operand/integrity/bundle'] = ('--status',)
-    # 'orphans --archive' is a switch, while 'vpn --archive' takes a file.
-    # A transfer pack takes a confirmation switch. Plans and archive
-    # operations require an explicit confirmation identifier instead.
-    values.discard('--confirm')
-    for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'browser-groups/export', 'orphans'):
-        table['operand/' + verb] = ('--confirm',)
-    values.discard('--archive')
-    table['operand/vpn'] = ('--archive',)
-    # vpn-conflicts --local is a switch, settings-transfer expects a path.
-    values.discard('--local')
-    table['operand/settings-transfer'] = ('--local',)
-    table['operand/settings-transfer/merge-views'] = ('--local',)
+    # Some flags take an operand only in certain parsers. For example,
+    # --text consumes a value in the shared CLI but is a provider-cost switch.
+    # An empty path denotes the shared CLI, including options before the verb.
+    values = set().union(*operands.values()) - switches
+    for path, options in operands.items():
+        scoped = options & switches
+        if scoped:
+            table['operand/' + path] = scoped
     # Never interpolate help text, defaults, paths or arbitrary choice syntax.
     if any(not re.fullmatch(r'[\w/-]+', key) for key in table):
         raise ValueError
@@ -233,6 +360,8 @@ def _grammar(names):
     return sorted(values), {key: sorted(set(words)) for key, words in sorted(table.items())}
 
 
+# In all four shells, verb tracks the full parser path. Sub and tail
+# track positional arguments (e.g. pool status NAME) after that path.
 # Both shells expose a token array. Never reparse COMP_LINE or BUFFER.
 _POSIX = r"""_proxy_workbench_complete() {
     local cur word verb='' sub='' tail='' scope='' expect='' key='' head='' item
@@ -245,13 +374,19 @@ _POSIX = r"""_proxy_workbench_complete() {
             [[ $word == '=' ]] || expect=''
             continue
         fi
-        case "$verb/$sub/$word" in @OPERANDS@) expect=$word; continue ;; esac
+        case "$scope/$word" in @OPERANDS@) expect=$word; continue ;; esac
         case "$word" in
             --) return 0 ;;
             @VALUES@) expect=$word ;;
             -*) ;;
-            *) if [[ -z $verb ]]; then verb=$word
-               elif [[ -z $sub ]]; then sub=$word
+            *) if [[ -z $verb ]]; then
+                   verb=$word
+                   case "$verb" in @TOOLS@) scope=$verb ;; esac
+               elif [[ -z $sub ]]; then
+                   case "$verb/$word" in
+                       @NESTED@) verb="$verb/$word"; scope=$verb ;;
+                       *) sub=$word ;;
+                   esac
                else tail=1; fi ;;
         esac
     done
@@ -261,8 +396,6 @@ _POSIX = r"""_proxy_workbench_complete() {
         @BREAKS@
         cur=${cur#*=}
     fi
-    case "$verb" in @TOOLS@) scope=$verb ;; esac
-    case "$verb/$sub" in @NESTED@) scope="$verb/$sub" ;; esac
     if [[ -n $expect && -n $scope ]]; then key="value/$scope/$expect"
     elif [[ $expect == --name ]]; then key="name/$verb"
     elif [[ -n $expect ]]; then key="value/$expect"
@@ -307,7 +440,7 @@ _FISH = r"""function __proxy_workbench_complete
             set expect ''
             continue
         end
-        switch "$verb/$sub/$word"
+        switch "$scope/$word"
             case @OPERANDS@
                 set expect "$word"
                 continue
@@ -322,8 +455,16 @@ _FISH = r"""function __proxy_workbench_complete
             case '*'
                 if test -z "$verb"
                     set verb "$word"
+                    if contains -- "$verb" @TOOLS@
+                        set scope "$verb"
+                    end
                 else if test -z "$sub"
-                    set sub "$word"
+                    if contains -- "$verb/$word" @NESTED@
+                        set verb "$verb/$word"
+                        set scope "$verb"
+                    else
+                        set sub "$word"
+                    end
                 else
                     set tail 1
                 end
@@ -333,12 +474,6 @@ _FISH = r"""function __proxy_workbench_complete
         set -l parts (string split -m 1 '=' -- "$cur")
         set expect "$parts[1]"
         set head "$expect="
-    end
-    if contains -- "$verb" @TOOLS@
-        set scope "$verb"
-    end
-    if contains -- "$verb/$sub" @NESTED@
-        set scope "$verb/$sub"
     end
     if test -n "$expect"; and test -n "$scope"
         set key "value/$scope/$expect"
@@ -387,18 +522,19 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName proxy-workbenc
         $word = $node.Extent.Text
         if ($expect) { $expect = ''; continue }
         if ($word -eq '--') { return }
-        $operandKey = if ($sub) { "operand/$verb/$sub" } else { "operand/$verb" }
-        if ($values -ccontains $word -or $table[$operandKey] -ccontains $word) { $expect = $word; continue }
+        if ($values -ccontains $word -or $table["operand/$scope"] -ccontains $word) { $expect = $word; continue }
         if ($word.StartsWith('-')) { continue }
-        if (!$verb) { $verb = $word } elseif (!$sub) { $sub = $word } else { $tail = '1' }
+        if (!$verb) { $verb = $word }
+        elseif (!$sub -and $table.ContainsKey("flags/$verb/$word")) { $verb = "$verb/$word" }
+        elseif (!$sub) { $sub = $word }
+        else { $tail = '1' }
+        if ($table.ContainsKey("flags/$verb")) { $scope = $verb }
     }
     if (!$expect -and $wordToComplete -cmatch '^(--[a-z0-9-]+)=(.*)$') {
         $expect = $Matches[1]
         $head = "$expect="
         $wordToComplete = $Matches[2]
     }
-    if ($table.ContainsKey("flags/$verb/$sub")) { $scope = "$verb/$sub" }
-    elseif ($table.ContainsKey("flags/$verb")) { $scope = $verb }
     if ($expect -and $scope) { $key = "value/$scope/$expect" }
     elseif ($expect -eq '--name') { $key = "name/$verb" }
     elseif ($expect) { $key = "value/$expect" }
@@ -459,7 +595,7 @@ def render(shell, names=None):
     else:
         raise ValueError
     paths = [key.removeprefix('flags/') for key in table if key.startswith('flags/')]
-    operands = [key.removeprefix('operand/') + ('//' if key.count('/') == 1 else '/') + word
+    operands = [key.removeprefix('operand/') + '/' + word
                 for key, words in table.items() if key.startswith('operand/') for word in words]
     replacements = {'TOOLS': [path for path in paths if '/' not in path],
                     'NESTED': [path for path in paths if '/' in path],

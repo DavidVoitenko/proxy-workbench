@@ -23,7 +23,7 @@ dns_files_equal() {
 }
 
 dns_no_direct_target() {
-    ip addr show >dns_addrs 2>/dev/null && ! grep -q '192[.]0[.]2[.]53/' dns_addrs || return 1
+    ip addr show >dns_addrs 2>/dev/null && ! grep -Eq '192[.]0[.]2[.]53/|2001:db8::53/' dns_addrs || return 1
     awk '
         FNR == 1 {
             if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
@@ -193,6 +193,7 @@ dns_snapshot_dns() {
 dns_direct_unreachable() {
     ! ip -4 route get 192.0.2.53 >/dev/null 2>&1 || return 1
     ! ip -6 route get 2001:db8::1 >/dev/null 2>&1 || return 1
+    ! ip -6 route get 2001:db8::53 >/dev/null 2>&1 || return 1
     printf 'direct-probe\n' >dns_cmd || return 1
     ./dns-check-helper <dns_cmd >dns_direct_out 2>>dns-private.log || return 1
     [ "$(cat dns_direct_out)" = unreachable ]
@@ -242,7 +243,7 @@ dns_emit_stub_metrics() {
 }
 
 dns_prepare() {
-    note experiment tun_dns_check
+    note experiment "${1:-tun_dns_check}"
     [ "$(ls /sys/class/net)" = lo ] || fail not_isolated
     dns_no_leftover_procs || fail baseline_procs
     dns_no_listeners || fail baseline_listeners
@@ -251,7 +252,9 @@ dns_prepare() {
 
     if [ ! -e /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ]; then
         mkdir -p /etc || fail baseline_dns
-        printf 'nameserver 192.0.2.53\noptions ndots:1\n' >/etc/resolv.conf || fail baseline_dns
+        dns_target_ip=192.0.2.53
+        if [ -f dot6-target ]; then dns_target_ip=2001:db8::53; fi
+        printf 'nameserver %s\noptions ndots:1\n' "$dns_target_ip" >/etc/resolv.conf || fail baseline_dns
     fi
     [ -f /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ] || fail baseline_dns
 
@@ -385,10 +388,15 @@ dns_run() {
     dns_run_with_stub_stage wrong 39 55 0 1 wrong_answer
     dns_run_with_stub_stage restore 41 57 1 0 delivered
 
+    dns_cleanup
+}
+
+dns_cleanup() {
     old_pid=$pid
     kill -TERM "$pid" || fail shutdown
     wait "$pid" || fail exit_code
     pid=''
+    if [ "$dot_check_lab" = 1 ]; then dot_remove; fi
     pinned_listener=''
     endpoint=''
     port=''

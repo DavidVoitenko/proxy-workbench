@@ -227,7 +227,7 @@ class PersonalTest(unittest.TestCase):
         ids = [row['id'] for row in self.add('\n'.join(
             f'{name}.invalid:8123:{name}:{PASSWORD}' for name in names))['items']]
 
-        async def resolve(endpoint):
+        async def resolve(endpoint, *, dual=False):
             if endpoint.host == 'dns.invalid':
                 raise socket.gaierror(PASSWORD)
             return '192.0.2.1'

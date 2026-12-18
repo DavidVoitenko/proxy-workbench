@@ -200,8 +200,16 @@ class NetworkRecoveryTests(unittest.TestCase):
                 with self.assertRaises(ConnectionRefusedError):
                     socket.create_connection((lab.HOST, port), timeout=1).close()
 
+        # The budget-only test above includes time spent opening sockets.
+        # Here both listeners must be open before the clock expires, even
+        # on a loaded runner. Expire an actual deadline at the first probe.
+        async def expire_during_probe(proxy, target, config, rate):
+            async with asyncio.timeout(0):
+                await asyncio.Event().wait()
+
         with patch.object(lab, 'listen', track_listen):
-            budget_fail = asyncio.run(recovery.run_recovery_check(budget_seconds=0.05, stub_factory=make_stub))
+            budget_fail = asyncio.run(recovery.run_recovery_check(
+                request_fn=expire_during_probe, stub_factory=make_stub))
         self.assertEqual((budget_fail['verdict'], budget_fail['diagnosis']), ('fail', 'stand_overloaded'))
         assert_all_closed()
 

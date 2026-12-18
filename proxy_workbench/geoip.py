@@ -9,12 +9,16 @@ from __future__ import annotations
 
 from array import array
 from bisect import bisect_right
+from contextlib import contextmanager
 import csv
 import datetime
 import gzip
+import hashlib
 import io
 import ipaddress
+import os
 import re
+import zlib
 from pathlib import Path
 
 DB_NAME = 'dbip-country-lite.csv.gz'
@@ -26,6 +30,81 @@ COUNTRY_CODE = re.compile(r'[A-Z]{2}')
 
 def default_path(data):
     return Path(data) / 'geoip' / DB_NAME
+
+
+def _managed(path):
+    """Keep the loose CSV reader for workspaces without signed history."""
+    path = path.absolute()
+    if _has_history(path):
+        return True
+    if path.is_symlink():
+        try:
+            resolved = path.resolve(strict=True)
+        except FileNotFoundError:
+            return False
+        if _has_history(resolved):
+            raise ValueError('unsafe_path')
+    return False
+
+
+def _has_history(path):
+    if path.name.casefold() != DB_NAME or path.parent.name.casefold() != 'geoip':
+        return False
+    try:
+        (path.parent / '.signed-country').lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def _file_revision(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def country_revision(path, *, revalidate=False):
+    """A pending restore has no readable generation, even when the file is unchanged."""
+    path = Path(path).absolute()
+    if _managed(path):
+        from . import asset_catalog_restore
+        return asset_catalog_restore.country_revision(path, revalidate=revalidate)
+    return _file_revision(path.stat()), None, None
+
+
+@contextmanager
+def country_reader(path, raw, *, revision=None):
+    """Pin the open file and reject a switch that overlaps indexing."""
+    before = revision or country_revision(path, revalidate=True)
+    stamp, _, expected = before
+    if stamp != _file_revision(os.fstat(raw.fileno())):
+        raise ValueError('geoip_changed')
+    if expected:
+        body = raw.read(MAX_DOWNLOAD_BYTES + 1)
+        if len(body) != stamp[2] or hashlib.sha256(body).hexdigest() != expected:
+            raise ValueError('geoip_changed')
+        raw = io.BytesIO(body)
+    yield raw
+    if before != country_revision(path, revalidate=True):
+        raise ValueError('geoip_changed')
+
+
+@contextmanager
+def country_update(path):
+    """Exclude a direct download while a set restore owns the country files."""
+    path = Path(path).absolute()
+    if not _managed(path):
+        yield
+        return
+    from . import asset_catalog_geoip as country, geo, offline_kit as kit
+    from .vpn_exits import VpnError
+    target, history = country._paths(path.parent.parent)
+    with kit._errors('geoip_changed'), country._writer(target, country._stamps(target)):
+        highest = country._history_version(history)
+        if highest and country._stamp(history / f'v{highest}' / 'set-restored'):
+            raise VpnError('set_restore_changed')
+        for item in (target, geo.meta_path(target)):
+            if country._stamp(item.with_name(item.name + '.tmp')):
+                raise VpnError('unsafe_path')
+        yield
 
 
 def parse_countries(value):
@@ -93,14 +172,26 @@ class CountryDB:
     @classmethod
     def from_file(cls, path):
         path = Path(path)
+        if _managed(path):
+            from . import vpn_distribution as dist
+            revision = country_revision(path, revalidate=True)
+            source = dist._read(dist._local(path), private=False)
+            with source as (stream, _), country_reader(path, stream, revision=revision) as raw:
+                with gzip.open(raw, 'rt', encoding='utf-8', newline='') as handle:
+                    result = cls(_parse_rows(handle), source=path)
+                    result._country_revision = revision
+                    return result
         opener = gzip.open if path.suffix == '.gz' else open
         with opener(path, 'rt', encoding='utf-8', newline='') as handle:
-            return cls(_parse_rows(handle), source=path)
+            result = cls(_parse_rows(handle), source=path)
+        if _managed(path):
+            raise ValueError('geoip_changed')
+        return result
 
     @classmethod
     def load_optional(cls, path):
         """The database, or None when the file does not exist."""
-        return cls.from_file(path) if path and Path(path).is_file() else None
+        return cls.from_file(path) if path and (_managed(Path(path)) or Path(path).is_file()) else None
 
     def lookup(self, address):
         try:
@@ -152,6 +243,64 @@ def validate_download(body):
         raise ValueError('GEOIP_INVALID') from exc
     if not any(True for _ in _parse_rows(head)):
         raise ValueError('GEOIP_INVALID')
+
+
+# Signed releases must survive full validation before they can replace live data.
+# Keep the more permissive legacy reader unchanged for manually supplied files.
+MAX_COUNTRY_BYTES = 128 * 1024 * 1024
+MAX_COUNTRY_ROWS = 2_000_000
+
+
+def _country_lines(body):
+    """Stream one bounded gzip member and require its CRC and exact end."""
+    if not 0 < len(body) <= MAX_DOWNLOAD_BYTES:
+        raise ValueError('GEOIP_INVALID')
+    decoder = zlib.decompressobj(31)
+    total = 0
+    tail = b''
+    try:
+        for index in range(0, len(body), 65536):
+            block = body[index:index + 65536]
+            while block:
+                chunk = decoder.decompress(block, 65536)
+                block = decoder.unconsumed_tail
+                total += len(chunk)
+                if total > MAX_COUNTRY_BYTES or decoder.unused_data:
+                    raise ValueError('GEOIP_INVALID')
+                *lines, tail = (tail + chunk).split(b'\n')
+                if len(tail) > 96:
+                    raise ValueError('GEOIP_INVALID')
+                for line in lines:
+                    yield line.removesuffix(b'\r')
+    except zlib.error as exc:
+        raise ValueError('GEOIP_INVALID') from exc
+    if not decoder.eof:
+        raise ValueError('GEOIP_INVALID')
+    if tail:
+        yield tail
+
+
+def inspect_country_asset(body):
+    """Validate all DB-IP Country Lite ranges in lookup order, without building an index."""
+    last = {4: -1, 6: -1}
+    counts = {4: 0, 6: 0}
+    countries = set()
+    for number, line in enumerate(_country_lines(body), 1):
+        if number > MAX_COUNTRY_ROWS or len(line) > 96 or b'%' in line:
+            raise ValueError('GEOIP_INVALID')
+        start, end, code = line.decode('ascii').split(',')
+        first, final = ipaddress.ip_address(start), ipaddress.ip_address(end)
+        family = first.version
+        if (final.version != family or not last[family] < int(first) <= int(final)
+                or not COUNTRY_CODE.fullmatch(code)):
+            raise ValueError('GEOIP_INVALID')
+        last[family] = int(final)
+        if code != 'ZZ':  # CountryDB skips unassigned ranges.
+            counts[family] += 1
+            countries.add(code)
+    if not countries:
+        raise ValueError('GEOIP_INVALID')
+    return dict(countries=len(countries), ipv4_ranges=counts[4], ipv6_ranges=counts[6])
 
 
 # Provider (ASN) database: DB-IP "IP to ASN Lite", lines of first_ip,last_ip,asn,organization.

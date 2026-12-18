@@ -109,6 +109,24 @@ class OutageClientTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(visits, [f'GET http://fixture.invalid/check-{i} HTTP/1.1'.encode()
                                       for i in (1, 2, 3, 6, 7, 8, 11)])
 
+    @unittest.skipIf(sys.platform == 'win32', 'POSIX inherited signal disposition')
+    async def test_cli_shutdown_with_inherited_ignored_sigint(self):
+        child = await asyncio.create_subprocess_exec(
+            sys.executable, '-c',
+            'import signal, runpy; signal.signal(signal.SIGINT, signal.SIG_IGN); '
+            'runpy.run_module("proxy_workbench", run_name="__main__")',
+            'network-lab', '--gateway-port', '1', '--profile', 'periodic-outage',
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        try:
+            self.assertIn(b'Network lab 127.0.0.1:', await asyncio.wait_for(child.stdout.readline(), 5))
+            child.send_signal(signal.SIGINT)
+            self.assertEqual(await asyncio.wait_for(child.communicate(), 5), (b'', b''))
+            self.assertEqual(child.returncode, 0)
+        finally:
+            if child.returncode is None:
+                child.kill()
+                await child.wait()
+
     async def test_cli_shutdown_interrupts_both_delayed_directions(self):
         peers = asyncio.Queue()
         async with asyncio.timeout(15), await asyncio.start_server(

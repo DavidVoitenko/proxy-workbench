@@ -4,7 +4,6 @@ from contextlib import ExitStack
 import hashlib
 from http.client import HTTPException
 import json
-import os
 from pathlib import Path
 import stat
 import subprocess
@@ -82,6 +81,22 @@ def exercise_approved_pool(controller, data):
             # third entry to keep the process alive after the last grant expires.
             return dict(approved_counts=[2, 1], stop_on_expiry=True)
         raise VpnError('expiry_not_enforced')
+
+
+def _wait_mixed(child, port, deadline):
+    """The controller can be ready before the separate HTTP/SOCKS listener."""
+    from proxy_workbench.vpn_app_routes_macos import _owns
+
+    while child.poll() is None:
+        if time.monotonic() >= deadline:
+            raise VpnError('listener_unverified')
+        try:
+            if _owns(child.pid, port) and child.poll() is None:
+                return
+        except (OSError, subprocess.SubprocessError):
+            raise VpnError('listener_unverified') from None
+        time.sleep(.04)
+    raise VpnError('core_exited')
 
 
 def _stop(child):
@@ -178,6 +193,8 @@ def run(archive, *, relay_test=False, pool_watch=False, pool_failure=False):
                     if exc.code != 'unavailable' or time.monotonic() >= deadline:
                         raise
                     time.sleep(.04)
+            if relays:
+                _wait_mixed(child, bindings.mixed_port, deadline)
             if controller.provider_ids() != tuple(entry.id for entry in starting):
                 raise VpnError('unexpected_initial_membership')
             if supervised:

@@ -45,12 +45,12 @@ integer timeout from 1 to 3600 seconds. Use only verified test inputs.
 - The kernel command line is fixed at `console=hvc0 rdinit=/init panic=-1`.
   No additional boot arguments or guest commands are accepted.
 
-The guest gets two virtual CPUs, 1 GiB RAM and an output-only serial port.
+In the default mode the guest gets two virtual CPUs, 1 GiB RAM and an output-only serial port.
 There are no virtual network adapters, disks, host directories, host sockets,
 graphics or input devices. The boot loader reads only the two supplied
 artifacts. Guest console bytes go directly to stdout. Capture them as
 untrusted data in a file. The launcher never interprets these bytes. Its
-own diagnostics go to stderr. There is no guest input channel.
+own diagnostics go to stderr. Only the [interactive desktop mode](vpn-lab-desktop.md) enables the four-command guest input channel.
 
 ## Shutdown and results
 
@@ -285,6 +285,111 @@ python3 packaging/vm_lab/verify_console.py --dns-check --nonce "$(cat "$guest/no
 5. **Restore and cleanup (`positive_restore`, `cleanup`):** The stub returns the expected `198.51.100.54` record for `restore.dns.pwb.invalid`, the guest stops the core with `SIGTERM`, and verifies clean exit, removal of `pwbtest0`, zero leftover processes or listeners, exact restoration of guest routes and DNS files, stable FD count and renewed direct unreachability.
 
 Exit `0` from `verify_console.py --dns-check` emits a redacted `proxy-workbench.vm-dns-report` JSON receipt (`dns_check_verified: true`) with `vpn_setup_handoff.protection_confirmed: false` and `dns_protection_measured_in_guest_only: true`. This measures disposable NIC-less guest behavior only and does not confirm host-wide DNS or VPN protection.
+
+## Personal split TUN with DNS over TLS
+
+Choose **one** client DNS destination per profile, either an IPv4 /32 or
+an IPv6 /128. Without `tun_dns`, both DNS and TUN stay disabled. Rendering
+creates private bytes and starts no service. This example uses the disposable
+guest's addresses and an already approved pool of exits with numeric IPv4
+addresses.
+
+```python
+from proxy_workbench.vpn_core import TunDns, render_supervised
+
+profile = TunDns(upstream_ip="127.0.0.1", dns_ip="2001:db8::53", targets=("192.0.2.1",))
+config, provider = render_supervised(exits, bindings, tun_dns=profile)
+```
+
+Use `dns_ip="192.0.2.53"` for the IPv4 experiment below. Pass a canonical
+address without brackets, port, prefix or zone. IPv6 accepts unicast
+addresses in `2000::/3` or `fc00::/7`, excluding Teredo, 6to4 and the TUN
+link `fd00:7777::/126`. A mapped IPv4 address is invalid.
+
+The same keyword works with `render_config` for inline exits. In the isolated
+test environment, `checker.check(exits, tun_dns=profile)` on a pinned
+`Mihomo` instance tests inline syntax only. For a provider replacement use
+`render_provider(exits, tun_dns=profile)` to check the new addresses against
+the active routes. Keep all output private. A supervised session reads its
+provider from `./approved.json`.
+
+- The profile opens only the authenticated loopback controller. It routes
+  the chosen DNS IP and 1–256 distinct IPv4 targets as individual host routes.
+  TCP traffic to those targets uses Personal. Other traffic entering this
+  TUN is rejected, including TCP/53 and UDP outside the DNS interception.
+- Clients must send UDP/53 to `dns_ip`. The core intercepts those questions
+  and contacts one resolver directly over TLS on port 853. Its certificate
+  must cover `upstream_ip` and chain to a trusted root. All resolver lists
+  use that numeric endpoint. There is no plaintext bootstrap or fallback.
+  The resolver and exits must be reachable over IPv4 outside the captured
+  routes. Selecting IPv6 changes only how the client reaches DNS in the TUN.
+  AAAA resolution and IPv6 forwarding through Personal stay disabled.
+- This profile does not select the system resolver, change DNS files, send
+  DNS through a proxy, or capture all traffic. Queries addressed elsewhere
+  and traffic after core exit are outside this guarantee.
+
+### Check the IPv6 destination in a disposable guest
+
+Run the [guest commands below](#verify-the-profile-in-the-isolated-arm64-guest)
+with `--dot6-check` in **both** commands instead of `--dot-check`.
+The guest sends four different A questions over IPv6 UDP to
+`[2001:db8::53]:53`. It checks the destination route before each question
+and refuses any additional UDP/53 or TCP/53 packet in either IP family.
+
+In the isolated Linux ARM64 run, automatic routing left the IPv6
+destination unreachable. The guest added only `2001:db8::53/128` to
+`pwbtest0`, confirmed the route and checked that it disappeared on exit.
+The receipt showed `dns_transport: ipv6`, `dns_route: explicit`, two
+correct answers, two SERVFAIL replies and no plaintext fallback.
+The IPv4 control used an automatic route. Receipts for the two modes
+are not interchangeable. The TLS resolver and personal TCP exit in
+both experiments used IPv4. Neither experiment changes the host network.
+
+### Verify the profile in the isolated ARM64 guest
+
+Use the verified Alpine ISO, boot files, core archive and launcher from the
+[offline experiment](#repeat-the-offline-tun-experiment), the pinned
+`alpine_root` and compiler tools from the [firewall experiment](#separate-guest-firewall-crash-experiment)
+and Python with `cryptography`. Run from the repository root. Never run
+guest code on the host. The private ramdisk contains a disposable leaf key.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --dot-check "$iso" "$alpine_root")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 90 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --dot-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation uses the supervised renderer above and changes only the
+interface name to match the guest's counters. The isolated guest supplies
+one disposable CA, checks the configuration with the pinned core and
+queries four distinct synthetic names. The local responder accepts TLS
+1.2 or newer and never forwards traffic.
+
+| Stage | Required evidence |
+| --- | --- |
+| Trusted issuer | Exact DNS question inside TLS and expected A record via TUN |
+| Foreign issuer, same leaf key and address | Fatal certificate alert before application data and an explicit SERVFAIL reply |
+| Resolver stopped | Fresh TCP connection attempt to port 853 with no listener and an explicit SERVFAIL reply |
+| Trust restored | Fresh TLS question and a different expected A record via the same TUN |
+
+The guest matches reply sources, transaction IDs and question names.
+A timeout fails. During the core's lifetime, guest nftables counts outbound
+packets without blocking them. Exactly one UDP/53 packet to the designated
+address through TUN is allowed per stage. Any additional outbound UDP/53
+or TCP/53 packet in either IP family fails the run. The counters observe
+packets reaching the output hook, so they cannot detect an attempt that
+failed before routing or identify DNS on arbitrary ports.
+
+Finally the guest requires authenticated delivery via the personal HTTP
+exit and cleanup of the observer, core, TUN, listeners and routes. Require
+normal launcher exit and `dot_check_verified: true`, with two TLS answers,
+two SERVFAIL replies and `plaintext_fallback_packets: 0`. The receipt keeps
+`protection_confirmed: false` because this checks only the NIC-less Linux
+guest. The host network and external resolvers remain untested.
 
 ## Separate guest TUN pool expiry experiment
 
@@ -826,3 +931,204 @@ signals a sampled PID or interface change and exit 2 rejects incomplete or
 inconsistent evidence. The test uses a scripted approval sequence and its
 own Linux packet transport. It does not execute the Rust stream library,
 install a service or demonstrate host-wide VPN operation.
+
+## Control client death and a fresh guest session
+
+The `--service-disconnect` experiment uses the [guest admission helper and
+worker](#separate-guest-helper-and-unprivileged-client) and the same pinned
+local inputs. Use only the isolated launcher. Never run or source guest
+programs on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --service-disconnect)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --service-disconnect --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. The guest client drops privileges to UID/GID 1200, confirms start and
+   requests status. The controller must report the selected exit. Marker L
+   must arrive over TUN before the interruption.
+2. On receipt of the next challenge the client sends itself SIGKILL before
+   replying. The gate requires a kernel socket hangup and a zero-length
+   receive. It immediately closes the worker's command pipe and checks the
+   child's signal termination with `wait4`. No stop command is submitted.
+   The worker reacts to EOF while active, verifies the executable of its
+   own child, sends SIGTERM and requires a clean core exit.
+3. Before any new admission, PID 1 checks that TUN, listeners and child
+   processes are gone. It compares guest routes, DNS files and descriptor
+   count with the pre-start baseline and checks direct unreachability.
+4. Only after these checks does the harness revalidate the pinned inputs
+   and explicitly start a fresh admission cycle. A new client and a new
+   core must have distinct PIDs and TUN must have a new interface index.
+   The replacement must complete the original service check, including
+   markers A and B across hot apply, normal stop and a second cleanup
+   against the original baseline.
+
+Require normal launcher exit and `service_disconnect_verified: true`.
+The verifier rejects an ordinary client exit, timeout, missing signal or
+hangup evidence, absent delivery, incomplete cleanup or reused identities.
+Counters for the interrupted session and replacement are separate.
+**Shutdown is automatic on command-channel EOF. The harness explicitly
+requests the restart.** This test covers client death between commands
+inside one guest. It does not cover a hung client with an open socket,
+a crash during apply, the Rust stream library or host service behavior.
+
+## Control client death during apply and a refused profile
+
+The `--service-apply` mode runs three sessions in one diskless ARM64 guest
+using the [fixed guest helper and worker](#separate-guest-helper-and-unprivileged-client).
+Use the same pinned inputs and cross-build tools. Keep the ramdisk private.
+Never run or source guest programs on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --service-apply)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --service-apply --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+**Pending request.** After a successful marker on profile A, the UID 1200
+client confirms apply. The test pauses the guest core after it accepts the
+verified controller connection. It submits the complete authenticated
+`PUT /configs` for profile B. Before signalling progress, the worker requires
+the exact request length in the receive queue of that core-owned socket and
+an empty response. The client then sends itself SIGKILL. The gate requires
+socket hangup and signal termination. On command EOF, the worker rechecks
+the queue, discards the connection and resumes the core only for shutdown.
+The result is `revision: unconfirmed` and `ack: absent`. This establishes
+loss with a submitted request pending. The experiment cannot determine
+whether B was ever committed while the core was shutting down.
+
+**Explicit refusal.** A new client and core start from A. After the worker
+verifies the approved files, the harness temporarily withdraws B. The same
+authenticated request to the fixed path must return an explicit error
+(HTTP 400 in the observed run). The worker reads back A, stops the core and
+returns an error to the waiting client. A timeout, a success response or
+an unknown selection cannot satisfy this check.
+
+**Recovery.** Before each new session the harness checks for no remaining
+core, TUN, child processes or listeners. It compares DNS, routes and the
+descriptor count against the original baseline and checks direct
+unreachability. It restores the withheld file and verifies the hashes.
+The third session must deliver marker A, apply B over the same TUN and
+deliver marker B, then stop normally. All three client and core PIDs must
+be distinct and each session must have a new TUN index.
+
+Require normal launcher exit and `service_apply_verified: true`. The top-level
+result covers the experiment. Inspect `pending`, `refused` and `restart`
+separately. Only the last session confirms the new revision. Restarts are
+explicit requests by the harness. This is a guest test of the C gate and
+fixed worker, with no host service or physical sleep event.
+
+## Interactive guest service
+
+Prepare a fresh private image with the same pinned local files and compiler
+as the [guest service experiment](#separate-guest-helper-and-unprivileged-client).
+Only the interactive launcher mode provides guest input. The Linux guest
+still has no NIC, shared directories or host sockets. Keep the ramdisk and
+serial capture private. Never execute the guest programs on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --service-interactive)
+```
+
+The manager starts `IsolatedLinux --kernel IMAGE --initramfs RAMDISK
+--timeout 180 --interactive` with a pipe for standard input. Use the generated
+`Image` and `tests.cpio.gz`. Capture stdout separately from launcher stderr.
+The guest sends an initial `PWBCTRL/1 <nonce> READY` line after preflight
+and admission. Match the 32 hexadecimal characters from the image's
+`nonce` file. Wait for one reply per command. Ignore non-control lines for
+display and retain them for verification.
+
+| Exact ASCII command followed by LF | Allowed current state | Reply after checks |
+| --- | --- | --- |
+| `START` | `READY` | `ACTIVE_A` after TUN creation and marker A |
+| `STATUS` | `READY`, `ACTIVE_A`, `ACTIVE_B` | Same state after a fresh check |
+| `APPLY` | `ACTIVE_A` | `ACTIVE_B` after authenticated reload and marker B |
+| `STOP` | Any of the three states | `STOPPED` after cleanup, then poweroff |
+
+The gate opens guest `/dev/hvc0` without terminal echo and accepts only
+those four commands. A complete line must arrive within 90 seconds of
+the previous reply. Input never becomes a shell argument or a path.
+The guest uses the same UID 1200 confirmer, one-time challenges and fixed
+worker as the service check. A malformed command, invalid transition,
+timeout or failed check causes `ERROR` and shutdown. Send an explicit
+`STOP` even when skipping the profile change.
+
+Require a normal launcher exit **and** successful verification of the full
+stdout capture. With `verify_console(raw, nonce, service_interactive=True)`,
+require `service_interactive_verified: true`, `final_status: STOPPED` and
+the expected `commands` list. The equivalent CLI is
+`python3 packaging/vm_lab/verify_console.py --service-interactive --nonce NONCE SERIAL`.
+A stop before start has zero markers. A stop after start alone has one.
+Require two for evidence of both profiles. Each active state must follow
+the corresponding marker and controller checks. The host network is
+outside this experiment.
+
+## Separate guest client behind a TUN gateway
+
+This experiment places a second client in a **separate Linux network
+namespace** inside the diskless ARM64 guest. A veth pair connects it to
+the guest's original namespace, which runs the core and TUN. There are no
+virtual NICs to the outside, host shares, external servers or general proxy
+listeners. The client has a connected link and one IPv4 host route, with no
+default route. The sole test destination is `192.0.2.1:80` over TCP.
+
+Use the same pinned local Alpine library directory and compiler tools as
+the [guest firewall experiment](#separate-guest-firewall-crash-experiment).
+The pinned Alpine modloop supplies `veth`, `tun` and `nf_tables`. Preparation
+cross-builds the guest-only helper that creates the veth pair. Never run or
+source guest programs on the host. A run can take over a minute while the
+guest waits for the local control socket to leave TCP `TIME_WAIT`.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --home-check "$alpine_root")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --home-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. **Forwarding.** The guest checks the namespace identities and installs
+   a dedicated nftables table before bringing the veth ends up. It permits
+   only the test flow from the specified client through TUN and its return
+   direction. The client cannot connect to gateway-local services. An
+   authenticated HTTP CONNECT responder on gateway loopback returns marker A
+   without forwarding traffic. Both forwarding counters and TUN byte
+   counters must increase.
+2. **Loss.** The harness kills the core and verifies that TUN and the
+   controller are gone. It temporarily binds a non-forwarding receiver to
+   the same test address in the gateway namespace. Two new client requests
+   must each increase the input drop counter, with no receipt at the
+   receiver and no application reply. The gateway itself then sends a
+   distinct local control marker to that same receiver. This proves it
+   could receive data during the trial. A missing route alone cannot pass.
+3. **Restart and cleanup.** The harness removes the fallback address,
+   requires all listeners gone and waits only for closed, unowned sockets
+   in `TIME_WAIT`. The original strict direct-target check must pass again.
+   It explicitly restarts the core and checks for new process, controller
+   socket and TUN identities. The same client namespace must receive marker
+   R with fresh forwarding in both directions. The guest disables forwarding
+   on the test interfaces, terminates the client namespace, verifies removal
+   of the veth pair, removes its nftables table and stops the core. It checks
+   for remaining processes, sockets and interfaces and compares routes,
+   DNS files and descriptor count against the baseline.
+
+Require a normal launcher exit and `home_check_verified: true`. The
+`client_direct_deliveries` count excludes the gateway's local control.
+Packet counts may exceed the number of requests because TCP carries
+handshakes, acknowledgements and retransmissions. This test does not cover
+a physical LAN, Wi-Fi, external DNS, UDP or IPv6 forwarding, multiple
+devices, automatic restart or host gateway operation.

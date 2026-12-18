@@ -4,6 +4,64 @@
 
 ## New in the development checkout
 
+In **Gateway**, [check your own IP or a published exit](connection-review.md#check-my-ip-or-a-measured-exit).
+Online lookups require explicit permission to share the address. In **Results**,
+[identify a service that returned a gateway error](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service)
+without repeating requests. On Linux you can [upgrade an AppImage alongside its previous version](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy).
+
+In Desktop, [import several profiles together](asset-catalog.md#import-selected-profiles-in-desktop),
+[resume a saved Webshare queue](provider-replacement.md#work-through-a-webshare-queue-in-desktop)
+or [export a personal gateway for ZeroOmega](omega-profile.md#download-from-desktop).
+After an outage, [compare saved DNS checks](target-health.md#distinguish-dns-failures-from-connection-loss).
+A dedicated Linux home gateway can [restore active sharing on the same uplink](vpn-linux-tun.md#restore-active-home-sharing).
+
+The [Windows tunnel service](vpn-windows-service.md) is experimental and
+requires a separate [administrator kit](windows-tunnel-kit.md). Keep
+[local recovery instructions](vpn-windows-service.md#local-recovery) offline.
+The computer can stay disconnected after a crash. Filter enforcement still
+needs testing on Windows. You can also
+[check a client upgrade](vpn-subscription.md#check-the-installed-mihomo-core-from-desktop)
+or [download a signed update from your mirrors](update-mirrors.md#download-in-desktop).
+
+In **Results**, [show the latest private TLS node checks](personal-nodes.md#see-live-results-and-continue-a-stopped-check)
+or [inspect a partial direct comparison](control-intervals.md). Use
+**Gateway → Personal TLS nodes → Review unfinished rows** after cancellation.
+On a dedicated Linux machine, [authorize automatic tunnel recovery](vpn-linux-tun.md#recover-after-a-network-change)
+only if you accept reconnecting through a different network.
+
+Open **Gateway → Personal TLS nodes** to [check your own VLESS, VMess
+or Trojan links](personal-nodes.md#check-nodes-in-desktop) against your
+HTTPS service. Under **Sources → My proxies** you can [save an SSH
+profile](ssh-port.md#my-ssh-servers-in-my-proxies) for a future connection.
+
+For repeated failures, [compare connectivity across saved jobs](target-health.md#check-whether-connectivity-returned)
+before removing an address. [Compare target and exit families](personal-history.md#compare-exit-and-target-families-in-one-run)
+with your own HTTPS echo endpoint. On Linux you can [stop sharing with
+LAN devices](vpn-linux-tun.md#control-home-sharing-in-desktop) while keeping the host tunnel.
+
+Open **Results → Local check failures → Compare the whole job** for a
+[diagnosis across all intervals](target-health.md#read-the-overall-diagnosis).
+If one path failed, open its history from the summary. To maintain a private
+collection, [add new records and change selected passwords together](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list).
+
+[Check both IP families in Desktop](personal-history.md#check-both-families-in-desktop),
+[choose a port for a trusted network](trusted-networks.md#choose-a-private-exit-for-each-trusted-network)
+or [allow private searches over MCP](mcp-status.md#let-an-agent-check-its-own-collection).
+Before setting up a [home gateway](vpn-linux-tun.md#use-a-dedicated-home-gateway)
+read the Linux installation and local recovery steps. The gateway can
+block all other forwarding on that machine.
+
+You can [compare IPv4 and IPv6 in one command](personal-history.md#run-both-checks-now-from-the-cli),
+[follow a local IPRoyal export](iproyal.md) or
+[compare saved Decodo counters](provider-invoice.md#compare-two-saved-decodo-readings).
+For an authorized site, use [local Compose workers](change-monitor.md#run-the-converters-with-docker-compose)
+or [Crawlee's native configuration](crawlee.md#use-a-native-crawlee-configuration).
+
+On Windows, [set up quiet sign-in](windows-login.md) and
+[check the routes selected for your personal tunnel](vpn-windows-status.md#read-routes-in-desktop).
+After a Wi-Fi change, [confirm the connection again](vpn-wake.md#events-and-limits)
+before resuming a personal port.
+
 You can [compare a private check with a trusted file](integrity.md),
 [export group ports for your browser](browser-groups.md) and
 [test client recovery on a separate port](network-lab.md).
@@ -35,7 +93,7 @@ See [DNS lab](dns-lab.md) for `proxy-workbench dns-lab compare` with a saved bas
 
 Under **Sources**, [import a bundled profile](profile-gallery.md) for the API and CLI. In the opt-in VPN panel you can name a device, review supported formats and [renew its local subscription](vpn-subscription.md). Network changes invalidate old links.
 
-Link [Webshare, Proxy-Cheap or Proxy-Seller](personal.md) in **Sources**. Expand a personal entry's score to inspect seven days of results, gaps and recent failure series. A gap does not establish downtime.
+Link [Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential](personal.md) in **Sources**. Expand a personal entry's score to inspect seven days of results, gaps and recent failure series. A gap does not establish downtime.
 
 Use `proxy-workbench service-evidence --file checks.json` to read [saved service observations](target-health.md). Inspect the [local export notification history](export-events.md) with `proxy-workbench export-events --data ./data --status`. Neither command makes network requests.
 
@@ -318,7 +376,11 @@ Once the requested collection size is saved, `collect --want` and API collect jo
 
 The [combined run deadline](run-overlap.md#whole-run-deadline) includes the wait for the first list, setup and checks in both modes. A resumed run retains the time and requests it already spent.
 
-**Start checking while lists are loading.** Use `run --check-as-collected --want 5 --cancel-on-goal` with your configured lists and check profile. Existing members and local inputs can start the first batch. Later batches contain newly saved members of the selected collection. Each batch has a fixed job queue. The check request and byte limits, host spacing, rate and match count span all batches. The check deadline starts with the first batch and includes waits between batches. Source limits remain separate. Once the goal is met, remaining downloads stop. Add `--cancel-on-goal` to close unfinished checks too. Without `--check-as-collected`, `run` waits for collection to finish.
+In the full Desktop form, **Check addresses while collecting** is on by default for **Find and check**. To finish an interrupted collection, use the same button again with the same settings. **Continue** only checks the database. Clear the checkbox to wait for every source before the first check. [Recovery details](run-stream-recovery.md#обычный-поиск-из-desktop)
+
+If a run stops after reaching `--want` but before saving the final report, repeat the same command or use **Find and check** with the same settings. Workbench checks the saved results against current membership, freshness and filters. If enough matches still qualify, it finishes without opening lists or repeating checks, even when the final check used the last allowed request. The report shows `want_reached`, retains the check costs and counts unchecked addresses as pending. If the goal is still short, the remaining budget applies. [CLI recovery details](resume-collection.md)
+
+**Start checking while lists are loading.** Use `run --check-as-collected --want 5 --cancel-on-goal` with your configured lists and check profile. Existing members and local inputs can start the first batch. Later batches contain newly saved members of the selected collection. Each batch has a fixed job queue. The check request and byte limits, host spacing, rate and match count span all batches. The run deadline includes the wait for the first list and the gaps between batches. Source limits remain separate. When the goal is met, list downloads stop even while earlier checks are finishing. A redirect or retry waiting at that point cannot start another download. Add `--cancel-on-goal` to close unfinished checks too. Without `--check-as-collected`, `run` waits for collection to finish.
 
 Resuming a paused API collection skips lists that finished successfully in that job. Interrupted lists and changed source plans or local filtering rules require a fresh request. Starting a new job reads the selected lists again.
 

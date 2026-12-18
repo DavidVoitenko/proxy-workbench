@@ -17,13 +17,34 @@ API_TOKEN = 'PROXY_WORKBENCH_API_TOKEN'
 GATEWAY_TOKEN = 'PROXY_WORKBENCH_GATEWAY_TOKEN'
 
 
+def _credential(env, name):
+    token = env.get(name, '')
+    if not (token and token.isascii() and token.isprintable() and token == token.strip()):
+        raise ValueError(f'Set {name} to printable ASCII without surrounding whitespace.')
+    if name == GATEWAY_TOKEN and len(token) > SOCKS5_FIELD_MAX:
+        raise ValueError('The gateway password must fit SOCKS5 (255 bytes).')
+    return token
+
+
+def gateway_options(env):
+    from .gateway import STRATEGIES
+
+    _credential(env, GATEWAY_TOKEN)
+    strategy = env.get('PW_ROTATE', 'round-robin')
+    try:
+        limit = int(env.get('PW_MAX_PER_PROXY', '0'))
+        ttl = float(env.get('PW_SESSION_TTL', '10')) * 60
+    except ValueError:
+        raise ValueError('Invalid PW_MAX_PER_PROXY or PW_SESSION_TTL.') from None
+    if strategy not in STRATEGIES or limit < 0 or not math.isfinite(ttl) or ttl < 0:
+        raise ValueError('Invalid PW_ROTATE, PW_MAX_PER_PROXY or PW_SESSION_TTL.')
+    return dict(strategy=strategy, max_per_proxy=limit, session_ttl=ttl)
+
+
 def preflight(data, env):
-    api = env.get(API_TOKEN, '')
-    gateway = env.get(GATEWAY_TOKEN, '')
-    if not all(token and token.isascii() and token.isprintable() and token == token.strip()
-               for token in (api, gateway)) or len(gateway) > SOCKS5_FIELD_MAX:
-        raise ValueError('Set two printable ASCII credentials without surrounding whitespace. '
-                         'The gateway password must fit SOCKS5 (255 bytes).')
+    api = _credential(env, API_TOKEN)
+    gateway_options(env)
+    gateway = env[GATEWAY_TOKEN]
     if api == gateway:
         raise ValueError('The API token and gateway password must differ.')
     # A one-shot check with restart: unless-stopped would run continuously.

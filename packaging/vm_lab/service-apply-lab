@@ -1,0 +1,106 @@
+# Sourced only by /init in the NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f drop-apply ] && [ -x ./service-gate ] || exit 64
+
+# Keep one authenticated PUT in the receive queue of the verified guest
+# controller. A partial write, an arbitrary sleep or a timeout is not proof.
+service_queued() {
+    awk -v inode="$peer" -v bound="$endpoint" -v count="$request_bytes" '
+        $2 == bound && $4 == "01" && $10 == inode {
+            if ($5 != sprintf("00000000:%08X", count)) exit 1
+            n++
+        }
+        END { if (n != 1) exit 1 }
+    ' /proc/net/tcp
+}
+
+service_pending() {
+    controller_owned || fail pending_owner
+    nc -n -w 15 127.0.0.1 "$port" <api_input >pending-response 2>/dev/null 3>&- &
+    pending_client=$!
+    exec 8>api_input
+    current_peer && controller_owned || fail pending_peer
+    kill -STOP "$pid" || fail pending_pause
+    for attempt in $(seq 1 100); do
+        grep -Eq '^State:[[:space:]]+T' "/proc/$pid/status" && break
+        sleep 0.02
+    done
+    grep -Eq '^State:[[:space:]]+T' "/proc/$pid/status" || fail pending_not_paused
+    body='{"path":"/run/pwb/switched.json"}'
+    {
+        printf 'PUT /configs HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nConnection: close\r\n' "$port"
+        printf 'Authorization: Bearer %s\r\n' "$auth"
+        printf 'Content-Type: application/json\r\nContent-Length: %s\r\n\r\n%s' "${#body}" "$body"
+    } >pending-request || fail pending_request
+    request_bytes=$(file_bytes pending-request) || fail pending_length
+    [ "$request_bytes" -gt 0 ] && cat pending-request >&8 || fail pending_submit
+    for attempt in $(seq 1 100); do
+        service_queued && break
+        sleep 0.02
+    done
+    service_queued && owned_socket "$peer" && [ ! -s pending-response ] || fail pending_queue
+    note pending_put queued
+    # A progress indication only. SIGKILL is injected by the UID 1200 client.
+    printf P >&3 || fail pending_barrier
+    if IFS= read -r unexpected; then fail pending_extra_command; fi
+    service_queued && owned_socket "$peer" && [ ! -s pending-response ] || fail pending_ambiguous
+    note pending_worker eof
+    note pending_revision unconfirmed
+    kill -TERM "$pending_client" || fail pending_socket
+    wait "$pending_client" 2>/dev/null
+    exec 8>&-
+    [ ! -s pending-response ] && [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail pending_reply
+    # Resume only for teardown. No assumption about committed controller state.
+    kill -TERM "$pid" && kill -CONT "$pid" && wait "$pid" || fail pending_shutdown
+    ! grep -Fq 'using DIRECT' private.log || fail service_direct
+    note pending_shutdown clean
+}
+
+service_refused() {
+    # Withdraw the approved file after the integrity check and before PUT.
+    # No substitute file, alternate path or unapproved profile is submitted.
+    mv switched.json withheld.json || fail refused_setup
+    status=''
+    if api PUT /configs 204 '{"path":"/run/pwb/switched.json"}'; then fail refused_accepted; fi
+    case "$status" in
+        'HTTP/1.1 400 '*) note refused_http 400 ;;
+        'HTTP/1.1 500 '*) note refused_http 500 ;;
+        *) fail refused_not_explicit ;;
+    esac
+    service_status a
+    note refused_selection original
+    note refused_revision failed
+    [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail refused_owner
+    kill -TERM "$pid" && wait "$pid" || fail refused_shutdown
+    ! grep -Fq 'using DIRECT' private.log || fail service_direct
+    note refused_shutdown clean
+    printf E >&3 || fail refused_ack
+}
+
+service_fault_result() {
+    note "$1_client" "$client_pid"
+    if [ "$1" = pending ]; then
+        [ "$gate_result" = 88 ] || fail pending_signal
+        note pending_client_exit sigkill
+        note pending_socket hangup
+        note pending_ack absent
+    else
+        [ "$gate_result" = 92 ] || fail refused_gate
+        note refused_ack error
+    fi
+    auth_stopped "$1"
+    mv private.log "$1-private.log" || fail service_log
+}
+
+service_fault_cycles() {
+    service_cycle pending
+    rm -f drop-apply
+    service_integrity
+    note refused_inputs verified
+    service_cycle refused
+    mv withheld.json switched.json || fail restore_profile
+    service_integrity
+    note restart_inputs verified
+    service_cycle replacement
+    note replacement_client "$client_pid"
+}

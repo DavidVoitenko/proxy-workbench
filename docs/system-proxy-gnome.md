@@ -1,24 +1,61 @@
-# GNOME proxy diagnostics and isolated sessions
+# GNOME system proxy
 
 ## Linux desktop
 
-`system_proxy_gnome.Operations()` is **read-only**. Construction and
-`GNOME.target(port)` perform no settings access. An explicit `read()` on a
-Linux GNOME desktop queries `gsettings` for manual HTTP and HTTPS routes,
-writability, automatic configuration and authentication flags. It does
-not query usernames or passwords. It rejects unsupported routes such as
-shared proxy settings and configured SOCKS or FTP endpoints. Treat the
-result as a diagnostic sample. Separate reads can observe different times.
+Use **Gateway → Use for the whole computer** with the
+[usual confirmation and recovery steps](system-proxy.md). Only a personal
+gateway on `127.0.0.1` is eligible. The switch starts off. Leave the GNOME
+proxy turned off before starting. Do not edit the system proxy during use.
 
-`write_supported` is false and `compare_exchange` returns false without
-calling a writer. The [Switch contract](system-proxy.md) requires the same
-operation to compare the expected scope, flags and fields and commit the
-replacement. [GSettings writability](https://docs.gtk.org/gio/method.Settings.is_writable.html)
-only describes whether a key can be changed. [GSettings apply](https://docs.gtk.org/gio/method.Settings.apply.html)
-commits pending edits, and the [backend tree operation](https://docs.gtk.org/gio/vfunc.SettingsBackend.write_tree.html)
-takes new values without an expected prior snapshot. A private application lock
-cannot coordinate with GNOME Settings or other desktop writers. The adapter
-therefore provides no live desktop switch or desktop recovery action.
+Desktop requires a regular GNOME login, the standard session bus at
+`/run/user/<uid>/bus`, the default user dconf profile and the GNOME proxy
+schemas. The Python runtime needs PyGObject with Gio 2.0. A missing binding,
+custom profile, redirected configuration directory, other backend or
+privileged account can make the switch unavailable. No administrator access
+is requested. Only applications following GNOME HTTP and HTTPS settings
+can use this route.
+
+### What changes
+
+After approval, `DesktopOperations` reads GSettings through Gio. It verifies
+writability and rejects automatic configuration, an explicit shared proxy override, active
+authentication and configured SOCKS or FTP routes. It never requests proxy
+usernames or passwords. It saves only explicit user overrides for mode and
+the two HTTP and HTTPS host/port pairs and the shared-proxy flag.
+During use, Workbench turns off the inherited option to use HTTP settings
+for all protocols. On exit it resets the key if previously absent or
+restores the explicit false value. Exclusions stay untouched.
+
+The app arms its recovery process before the first change. It calls
+[GSettings.delay](https://docs.gtk.org/gio/class.Settings.html#delay-apply-mode)
+on the parent and then opens the
+[child settings](https://docs.gtk.org/gio/method.Settings.get_child.html).
+The children inherit delay mode. A single apply publishes the six fields
+together. The app synchronizes the backend and checks a fresh view before
+reporting the connection. There is no sequence of individual command-line
+writes to the desktop.
+
+A batch commit cannot compare the old values atomically with the write.
+The app checks the account, mode, permissions and fields again immediately
+before applying. Another program can still race the final check. Avoid
+running another proxy manager during the session.
+
+### Recovery
+
+Stopping, losing the gateway or an unexpected desktop exit triggers guarded
+restoration. The app restores only from the exact local route in the original
+scope. It resets previously absent keys. If the initial values are already
+present it only retires the journal. A changed route, incomplete write or
+uncertain result can leave recovery pending. Check GNOME settings in the
+original account. Once the original values or the unchanged session route
+are present, confirm recovery in the app. A manual retry works even with
+`PROXY_WORKBENCH_SYSTEM_PROXY=0`.
+
+### Diagnostic interface
+
+The existing `system_proxy_gnome.Operations()` remains read-only. Its
+explicit `read()` uses the `gsettings` command for a diagnostic sample.
+The diagnostic and isolated adapters do not enable desktop switching.
 
 ## Explicitly isolated profile
 
@@ -55,10 +92,33 @@ journal for review.
 
 ## Verification
 
-Run `python -m unittest tests.test_system_proxy_gnome136`. The diagnostic
+In an isolated Debian ARM64 guest with no external network adapter, the
+Desktop manager selected an authenticated personal gateway. A separate
+libsoup 3 client had no proxy arguments. The GNOME resolver selected
+the Workbench port and the client's connected socket matched that port.
+The origin returned a unique marker through the local Mihomo SOCKS
+listener. Stopping the session restored the original six values and
+removed the recovery journal. Only the earlier account check was seeded.
+This exercise did not change the Mac host or use the public internet.
+
+Run `python -m unittest tests.test_system_proxy_linux177` for the desktop
+workflow with a simulated Gio tree, session bus identity and recovery pipe.
+The tests cover grouped writes, permission and mode failures, partial writes,
+conflicting edits, recovery after relaunch and watcher recovery.
+
+A disposable Debian ARM64 guest with no external network adapter ran
+the real dconf service, Gio and GNOME settings schemas as an ordinary
+user. The gateway readiness signal was simulated. An independent
+`gsettings` process saw both loopback endpoints during use and the
+original values after a normal stop. After a second owner process exited
+abruptly, the watcher also restored those values, including the inherited
+shared-proxy setting, and cleared the journal. This did not exercise a
+graphical desktop or application traffic.
+
+For the other adapters, run `python -m unittest tests.test_system_proxy_gnome136`. The diagnostic
 test injects command results. The integration checks use temporary schemas
 compiled with `glib-compile-schemas` and native `gsettings` on a temporary
 keyfile. Without the tools, those cases are skipped. The tests cover an
 empty profile, original manual routes, cancellation, exclusions, a failed
 staged edit and a conflicting writer. These checks ran on macOS with GLib.
-No real GNOME session, D-Bus service or desktop setting was exercised.
+The isolated keyfile tests do not involve a desktop session.

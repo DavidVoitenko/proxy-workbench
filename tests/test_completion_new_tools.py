@@ -38,9 +38,11 @@ show exit-sample --echo-url ''
 show exit-sample --echo-url https://echo.invalid/ --con
 show exit-sample --confirm-owner ''
 show exit-sample --confirm-owner echo.invalid --sam
+show proxybroker serve --max-tries ''
+show vpn-policy linux-guard --confirm-home-r
 """
         lines = self.shell([shutil.which('bash'), '--noprofile', '--norc'], script.getvalue() + commands)
         self.assertEqual(lines, [
             'launch-local', '--port', '--choose-browser', '--browser', 'chrome chromium edge',
-            'chrome chromium', '', 'exit-sample', '--echo-url', '', '--confirm-owner', '', '--samples',
+            'chrome chromium', '', 'exit-sample', '--echo-url', '', '--confirm-owner', '', '--samples', '1 2 3', '--confirm-home-resume',
         ])

@@ -1,4 +1,4 @@
-"""Preview completed publications or explicitly post counts to a loopback webhook."""
+"""Preview completed publications, archive counts locally or post them to a loopback webhook."""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,8 @@ from .maintenance import exclusive_lock
 WEBHOOK_ENV = 'PROXY_WORKBENCH_EXPORT_WEBHOOK'
 JOURNAL = 'export-events.sqlite3'
 LOCK = 'export-events.lock'
+INBOX = 'export-inbox.sqlite3'
+INBOX_LOCK = 'export-inbox.lock'
 POLL_SECONDS = 3
 TIMEOUT = 5
 # Journal schema 2 adds the last confirmed summary, a receiver backoff and a
@@ -87,7 +89,7 @@ def _status(root, pointer, generation=None):
     return folder, status
 
 
-def _verify_files(folder, status):
+def _verify_files(folder, status, *, protocols=None):
     """Check every manifest file's type, size and checksum. Raise ValueError on a mismatch."""
     # Hash in bounded blocks, only once per new publication. A malformed
     # manifest must not turn a filename into an arbitrary path to read.
@@ -95,6 +97,7 @@ def _verify_files(folder, status):
     allowed = exportsvc._REPORT_FILES
     if not isinstance(manifest, dict) or not allowed <= manifest.keys() <= allowed | {'singbox.json'}:
         raise ValueError
+    buckets = {v: k for k, v in exportsvc.PROTOCOL_EXPORTS.items()} if protocols is not None else {}
     for name, entry in manifest.items():
         path = folder / name
         info = path.lstat()
@@ -102,7 +105,7 @@ def _verify_files(folder, status):
                 or type(entry.get('bytes')) is not int or info.st_size != entry['bytes']):
             raise ValueError
         with path.open('rb') as handle:
-            if name == 'proxies.txt':
+            if name == 'proxies.txt' or name in buckets:
                 # status.json is outside its own manifest. Check exported
                 # against the exact bytes being hashed, one address per line.
                 digest = hashlib.sha256()
@@ -113,17 +116,21 @@ def _verify_files(folder, status):
                     digest.update(block)
                     lines += block.count(b'\n')
                     at_start = block.endswith(b'\n')
-                if not at_start or lines != status['exported']:
+                if not at_start or (name == 'proxies.txt' and lines != status['exported']):
                     raise ValueError
+                if name in buckets:
+                    protocols[buckets[name]] = lines
             else:
                 digest = hashlib.file_digest(handle, 'sha256')
             if digest.hexdigest() != entry.get('sha256'):
                 raise ValueError
 
 
-def _event(root, pointer, generation=None):
+def _event(root, pointer, generation=None, *, protocols=None):
     """Read only fixed fields of a committed generation. Never read legacy root files."""
     folder, status = _status(root, pointer, generation)
+    if protocols is not None and status['collection_id'] != pointer['collection_id']:
+        raise ValueError
     reason = status.get('stop_reason')
     if (status['state'] not in ('complete', 'partial', 'empty') or reason not in _FINISHED
             or status.get('selection_requested') != 0):
@@ -135,7 +142,9 @@ def _event(root, pointer, generation=None):
         raise ValueError
     if reason != 'want_reached' and counts['checked'] < counts['scope_candidates']:
         return None
-    _verify_files(folder, status)
+    _verify_files(folder, status, protocols=protocols)
+    if protocols is not None and sum(protocols.values()) != counts['exported']:
+        raise ValueError
     return dict(published_at=at, **counts)
 
 
@@ -296,12 +305,12 @@ def _resume(db, names, now, *, legacy=False):
     return names[-1:]
 
 
-def _pending(db, pointer, previous, pending, first):
+def _pending(db, pointer, previous, pending, first, inbox=None):
     """Keep the unsent suffix in publication order, bounded by the current pointer."""
     now = time.time()
     names = list(exportsvc._publication_window(pointer)) or [pointer['generation']]
     if first:
-        names = _resume(db, names, now)
+        names = _resume(db, names, now) if inbox is None else _resume_inbox(inbox, names)
     elif previous in names:
         start = names.index(previous) + 1
         names = [name for name in names[:start] if name in pending] + names[start:]
@@ -311,8 +320,8 @@ def _pending(db, pointer, previous, pending, first):
     return {name: pending.get(name, now) for name in names}
 
 
-def _watch(root, once, db=None, endpoint=None):
-    """Replay only the bounded, still committed window in continuous send mode."""
+def _watch(root, once, db=None, endpoint=None, *, inbox=None):
+    """Replay only the bounded, still committed window when sending or collecting."""
     first, waiting = True, False
     seen, pending = None, {}
     while True:
@@ -325,10 +334,10 @@ def _watch(root, once, db=None, endpoint=None):
             pending.clear()
         elif pointer != seen:
             active = pointer['generation']
-            if once or db is None:
+            if once or (db is None and inbox is None):
                 pending = {active: time.time()}
             else:
-                pending = _pending(db, pointer, seen and seen['generation'], pending, first)
+                pending = _pending(db, pointer, seen and seen['generation'], pending, first, inbox)
             waiting = False
         first, seen = False, pointer
         while pending:
@@ -354,6 +363,13 @@ def _watch(root, once, db=None, endpoint=None):
                 event = _read_event(root, pointer, name)
                 if event is None:
                     _log('incomplete')
+                elif inbox is not None:
+                    if _pointer(root) != pointer:
+                        if once:
+                            _superseded(None, name)
+                        break
+                    result, seq = _collect(inbox, key, event)
+                    _log(result, seq=seq, event_id=key)
                 elif db is None:
                     _log('preview', event=event)
                 else:
@@ -504,6 +520,63 @@ def _safe_key(key):
     return key if isinstance(key, str) and re.fullmatch('[0-9a-f]{64}', key) else None
 
 
+_INBOX_SCHEMA = """CREATE TABLE inbox(
+    seq INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE,
+    received_at INTEGER NOT NULL, summary TEXT NOT NULL)"""
+
+
+def _check_inbox(db, *, create=False):
+    schema = db.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").fetchall()
+    if not schema and create:
+        db.execute(_INBOX_SCHEMA)
+    elif schema != [(_INBOX_SCHEMA,)] or db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+        raise ValueError
+
+
+def _resume_inbox(db, names):
+    # The receipt is the row itself. Catch up only from a known generation in
+    # the current publication window, even if several have identical times.
+    for index in range(len(names) - 1, -1, -1):
+        if db.execute('SELECT 1 FROM inbox WHERE event_id=?', (_event_id(names[index]),)).fetchone():
+            return names[index + 1:] or names[-1:]
+    return names[-1:]
+
+
+def _collect(db, key, event):
+    """Commit summary, receipt and retention together before reporting success."""
+    raw = json.dumps(event, sort_keys=True)
+    if not _safe_key(key) or _summary(raw) is None:
+        raise ValueError
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        existing = db.execute('SELECT seq, summary FROM inbox WHERE event_id=?', (key,)).fetchone()
+        if existing:
+            if _summary(existing[1]) != event:
+                raise ValueError
+            return 'already_collected', existing[0]
+        seq = db.execute('INSERT INTO inbox(event_id, received_at, summary) VALUES(?,?,?)',
+                         (key, int(time.time()), raw)).lastrowid
+        db.execute('DELETE FROM inbox WHERE seq <= ?', (seq - OUTCOME_LIMIT,))
+    return 'collected', seq
+
+
+def _inbox_report(path, limit):
+    if not path.exists():
+        return dict(result='inbox', retained=0, latest_seq=None, events=[])
+    with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+        db.execute('BEGIN')
+        _check_inbox(db)
+        count, latest = db.execute('SELECT COUNT(*), MAX(seq) FROM inbox').fetchone()
+        events = []
+        for seq, key, at, raw in db.execute(
+                'SELECT seq, event_id, received_at, summary FROM inbox ORDER BY seq DESC LIMIT ?', (limit,)):
+            event = _summary(raw)
+            if not _safe_key(key) or _int(at) is None or event is None:
+                raise ValueError
+            events.append(dict(seq=seq, event_id=key, received_at=at, summary=event))
+        return dict(result='inbox', retained=count, latest_seq=latest, events=events[::-1])
+
+
 def _report(data, limit, *, diagnose=False):
     """Read the journal without creating, locking or changing it. Never prints the webhook."""
     journal = data / JOURNAL
@@ -574,32 +647,133 @@ def _limit(value):
     return number
 
 
+def _archive_once(args, inbox):
+    from .export_events_archive import update
+
+    root = args.data / 'exports'
+    pointer = _pointer(root)
+    if pointer is None:
+        return _log('no_publication')
+    if pointer['collection_id'] != args.collection:
+        return _log('other_collection')
+    protocols = {}
+    event = _event(root, pointer, protocols=protocols)
+    if event is None:
+        return _log('incomplete')
+    if _pointer(root) != pointer:
+        return _log('superseded')
+    _, seq = _collect(inbox, _event_id(pointer['generation']), event)
+    result = update(args, event, protocols)
+    _log(result, seq=seq)
+
+
 def _parser():
-    parser = _Parser(prog='proxy-workbench export-events', description=__doc__, allow_abbrev=False)
+    parser = _Parser(prog='proxy-workbench export-events', description=__doc__, allow_abbrev=False,
+                     epilog='Use github-workflow or gitea-workflow --help to prepare a private scheduled export.')
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
     parser.add_argument('--once', action='store_true', help='inspect the current publication once and exit')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
+    mode.add_argument('--collect', action='store_true', help='save verified summaries to the local inbox')
+    mode.add_argument('--archive', metavar='DIR',
+                      help='archive aggregate reports or selected local group ports')
+    parser.add_argument('--local-port', action='append', metavar='PORT',
+                        help='select a saved loopback group port for --archive (repeat to select more)')
+    parser.add_argument('--watch-local', action='store_true',
+                        help='preview or run a time-limited archive of running local ports (macOS, Linux, Windows with Python 3.13+)')
+    parser.add_argument('--local-repo', action='store_true',
+                        help='preview a new or continuing private Git history for --watch-local, or run with both confirmations')
+    parser.add_argument('--local-bundle', action='store_true',
+                        help='preview or create one private Git bundle of running ports (--once and --local-until)')
+    parser.add_argument('--local-until', type=int, metavar='UNIX',
+                        help='exclusive Unix deadline for --watch-local or --local-bundle, up to 24 hours ahead')
+    parser.add_argument('--confirm-local', metavar='SHA256',
+                        help='write exactly the private files approved in the --local-port preview')
+    parser.add_argument('--collection', help='required collection ID for aggregate reports')
+    parser.add_argument('--confirm-commit', action='store_true',
+                        help='allow local Git commits of reports or approved --local-repo or --local-bundle snapshots')
+    parser.add_argument('--publish-local', metavar='DIR',
+                        help='publish reports to a dedicated local bare Git repository (requires --confirm-commit)')
+    parser.add_argument('--interval', type=int, metavar='SECONDS',
+                        help='--archive refresh interval in seconds (1–86400, default 3600)')
+    mode.add_argument('--inbox', action='store_true', help='read recent local summaries as JSON and exit')
     mode.add_argument('--status', action='store_true',
                       help='print the last confirmed summary, backoff and recent outcomes, then exit')
     mode.add_argument('--diagnose', action='store_true',
                       help='inspect the last confirmation and local delivery queue without sending')
     parser.add_argument('--limit', type=_limit, default=STATUS_LIMIT,
-                        metavar=f'0..{OUTCOME_LIMIT}', help='number of recent outcomes shown by --status')
+                        metavar=f'0..{OUTCOME_LIMIT}', help='recent entries shown by --status or --inbox')
     return parser
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ('github-workflow', 'publish-github', 'gitea-workflow', 'publish-gitea'):
+        from . import export_events_github
+        return export_events_github.main(argv)
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.publish_local is not None and (not args.publish_local.strip() or not args.confirm_commit):
+        parser.error('local report publication requires a destination and confirmed commits')
+    local_git = args.local_repo or args.local_bundle
+    if local_git and (args.local_repo != args.watch_local or args.local_bundle != args.once
+                      or args.publish_local is not None or args.confirm_commit != (args.confirm_local is not None)):
+        parser.error('local Git requires matching mode and confirmations')
+    if local_git or args.local_port or args.confirm_local is not None or args.watch_local or args.local_until is not None:
+        if (not args.local_port or not (args.archive or '').strip() or args.once == args.watch_local
+                or args.collection is not None or (args.confirm_commit and not local_git)):
+            parser.error('local ports require a separate archive')
+        if args.watch_local:
+            if args.local_until is None or not 1 <= (args.interval or 0) <= 86400:
+                parser.error('missing deadline or invalid interval')
+        elif args.interval is not None or args.local_bundle != (args.local_until is not None):
+            parser.error('one-shot archives require a deadline only for bundles and no interval')
+    elif args.archive is not None:
+        if not (args.collection or '').strip() or not args.archive.strip():
+            parser.error('missing archive path or collection')
+        if args.interval is not None and (args.once or not 1 <= args.interval <= 86400):
+            parser.error('invalid archive interval')
+    elif args.collection is not None or args.confirm_commit or args.interval is not None:
+        parser.error('archive mode required')
     root = args.data / 'exports'
     try:
+        if args.watch_local:
+            from .export_events_local import watch_ports
+
+            watch_ports(args, _log)
+            return 0
+        if args.local_bundle:
+            from .export_events_bundle import bundle_ports
+
+            _log(**bundle_ports(args))
+            return 0
+        if args.local_port:
+            from .export_events_local import archive_ports
+
+            _log(**archive_ports(args.data, args.archive, args.local_port, args.confirm_local))
+            return 0
         if args.status or args.diagnose:
             report = _report(args.data, 0 if args.diagnose else args.limit, diagnose=args.diagnose)
             print(json.dumps(report), flush=True)
             return 0 if report['journal'] in ('ok', 'missing', 'legacy') else 2
         if not args.data.is_dir():
             raise ValueError
+        if args.collect or args.inbox or args.archive is not None:
+            path, lock = args.data / INBOX, args.data / INBOX_LOCK
+            if path.is_symlink() or lock.is_symlink():
+                raise ValueError
+            if args.inbox:
+                print(json.dumps(_inbox_report(path, args.limit)), flush=True)
+                return 0
+            with exclusive_lock(lock), closing(sqlite3.connect(path)) as inbox:
+                _check_inbox(inbox, create=True)
+                if args.archive is not None:
+                    while True:
+                        _archive_once(args, inbox)
+                        if args.once:
+                            return 0
+                        time.sleep(args.interval or 3600)
+                return _watch(root, args.once, inbox=inbox)
         if not args.send:
             return _watch(root, args.once)
         endpoint = _endpoint(os.environ.get(WEBHOOK_ENV))

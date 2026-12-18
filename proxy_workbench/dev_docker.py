@@ -85,6 +85,15 @@ def files(record, binding):
             'config.json': json.dumps({'proxies': {'default': defaults}}, sort_keys=True, indent=2) + '\n'}
 
 
+def review_binding(project, base_compose, service, network, port):
+    """Only approve the declaration at the root of the selected project."""
+    source = _private_path(base_compose)
+    if source.parent != _private_path(project):
+        raise ValueError
+    digest = _review(source, service, network, port)
+    return dict(service=service, network=network, compose=source.name, digest=digest)
+
+
 def manage(action, directory, *, confirm=False, project=None, base_compose=None,
            service=None, network=None, port=None):
     root = _private_path(directory)
@@ -93,8 +102,7 @@ def manage(action, directory, *, confirm=False, project=None, base_compose=None,
         source = _private_path(base_compose)
         project = source.parent
         if action == 'create':
-            digest = _review(source, service, network, port)
-            binding = dict(service=service, network=network, compose=source.name, digest=digest)
+            binding = review_binding(project, source, service, network, port)
     else:
         project = _private_path(project)
     port, saved = dev_profile.manage(action, root, project, confirm=confirm, port=port,

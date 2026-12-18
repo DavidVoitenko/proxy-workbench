@@ -20,8 +20,32 @@ service_status() {
 service_worker() {
     fail() { note fail "$1"; exit 91; }
     state=idle
+    if [ "$interactive_lab" = 1 ]; then
+        pid=''
+        trap interactive_cleanup_worker EXIT
+    fi
+    case "$1" in
+        interrupted) phase=original; tag=L ;;
+        pending) phase=pending; tag=P ;;
+        refused) phase=refused; tag=F ;;
+        *) phase='' ;;
+    esac
     while IFS= read -r operation; do
         case "$state/$operation" in
+            idle/4|checked/4|verified/4)
+                [ "$interactive_lab" = 1 ] || fail service_unexpected_command
+                case "$state" in
+                    idle) interactive_idle; reply=R ;;
+                    checked) service_status a; reply=A ;;
+                    verified) service_status b; reply=B ;;
+                esac
+                note status_checked "$reply" ;;
+            idle/2)
+                [ "$interactive_lab" = 1 ] || fail service_unexpected_command
+                interactive_idle
+                note stop idle
+                state=complete
+                reply=0 ;;
             idle/1)
                 service_integrity
                 ./core -d "$HOME" -f "$HOME/config.json" </dev/null 3>&- >private.log 2>&1 &
@@ -37,30 +61,60 @@ service_worker() {
                 port=$(printf '%d' "0x${endpoint#*:}") || fail service_port
                 [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail service_port
                 service_status a
-                sample start
-                controller_check start
-                note auth 401
-                note start active
+                if [ -n "$phase" ]; then
+                    sample "$phase"
+                    controller_check "$phase"
+                    note "${phase}_start" active
+                else
+                    sample start
+                    controller_check start
+                    note auth 401
+                    note start active
+                fi
                 state=started
+                if [ "$interactive_lab" = 1 ]; then
+                    interactive_probe a
+                    state=checked
+                fi
                 reply=A ;;
             started/4)
                 service_status a
-                note status_first active
-                sample_bytes start
-                deliver A 19881
-                sample_bytes a
-                note marker_first matched
+                if [ -n "$phase" ]; then
+                    note "${phase}_status" active
+                    sample_bytes "${phase}_start"
+                    deliver "$tag" 19881
+                    sample_bytes "${phase}_end"
+                    note "${phase}_marker" matched
+                else
+                    note status_first active
+                    sample_bytes start
+                    deliver A 19881
+                    sample_bytes a
+                    note marker_first matched
+                fi
                 state=checked
                 reply=A ;;
             checked/3)
                 service_integrity
                 service_status a
+                if [ "$phase" = pending ]; then
+                    service_pending
+                    return
+                fi
+                if [ "$phase" = refused ]; then
+                    service_refused
+                    return
+                fi
                 api PUT /configs 204 '{"path":"/run/pwb/switched.json"}' || fail service_apply
                 service_status b
                 sample apply
                 controller_check apply
                 note apply active
                 state=applied
+                if [ "$interactive_lab" = 1 ]; then
+                    interactive_probe b
+                    state=verified
+                fi
                 reply=B ;;
             applied/4)
                 service_status b
@@ -73,12 +127,21 @@ service_worker() {
                 controller_check final
                 state=verified
                 reply=B ;;
-            verified/2)
-                service_status b
+            checked/2|verified/2)
+                if [ "$state" = checked ]; then
+                    [ "$interactive_lab" = 1 ] || fail service_unexpected_command
+                    service_status a
+                else
+                    service_status b
+                fi
                 ! grep -Fq 'using DIRECT' private.log || fail service_direct
                 kill -TERM "$pid" && wait "$pid" || fail service_shutdown
                 note stop confirmed
                 state=stopped
+                if [ "$interactive_lab" = 1 ]; then
+                    pid=''
+                    state=complete
+                fi
                 reply=0 ;;
             stopped/4)
                 [ ! -e "/proc/$pid" ] && [ "$(ls /sys/class/net)" = lo ] &&
@@ -90,7 +153,40 @@ service_worker() {
         esac
         printf '%s' "$reply" >&3 || fail service_ack
     done
-    [ "$state" = complete ] || fail service_incomplete
+    # No command is accepted after EOF. End the owned active core even
+    # when the admission helper itself went away unexpectedly.
+    case "$state" in
+        complete) return 0 ;;
+        started|checked|applied|verified)
+            [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail service_owner
+            note worker_channel eof
+            kill -TERM "$pid" && wait "$pid" || fail service_auto_shutdown
+            ! grep -Fq 'using DIRECT' private.log || fail service_direct
+            note automatic_stop clean
+            return 0 ;;
+        *) fail service_incomplete ;;
+    esac
+}
+
+service_cycle() {
+    service_worker "$1" <service-commands 3>service-replies &
+    worker=$!
+    ./service-gate >service-commands <service-replies 4>service-client-pid
+    gate_result=$?
+    wait "$worker" || fail service_worker
+    old_pid=$(cat service-old-pid) || fail service_pid
+    client_pid=$(cat service-client-pid) || fail service_client_pid
+    if [ "$1" = pending ] || [ "$1" = refused ]; then
+        service_fault_result "$1"
+    elif [ "$1" = interrupted ]; then
+        [ "$gate_result" = 88 ] || fail service_missing_signal
+        note original_client "$client_pid"
+        note owner_exit sigkill
+        note owner_socket hangup
+        note stop_request absent
+    else
+        [ "$gate_result" = 0 ] || fail "service_gate_$gate_result"
+    fi
 }
 
 service_run() {
@@ -100,11 +196,26 @@ service_run() {
     done
     note pinned_profiles 2
     mkfifo service-commands service-replies || fail service_pipes
-    service_worker <service-commands 3>service-replies &
-    worker=$!
-    ./service-gate >service-commands <service-replies || fail "service_gate_$?"
-    wait "$worker" || fail service_worker
-    old_pid=$(cat service-old-pid) || fail service_pid
+    if [ "$interactive_lab" = 1 ]; then
+        interactive_run
+        return
+    elif [ -f ./service-apply-lab ]; then
+        service_fault_cycles
+    elif [ -f drop-client ]; then
+        service_cycle interrupted
+        auth_stopped interrupted
+        previous_client=$client_pid
+        previous_core=$old_pid
+        rm -f drop-client
+        mv private.log private-interrupted.log || fail service_log
+        service_integrity
+        note restart_inputs verified
+        service_cycle replacement
+        [ "$previous_client" != "$client_pid" ] && [ "$previous_core" != "$old_pid" ] || fail service_reuse
+        note replacement_client "$client_pid"
+    else
+        service_cycle regular
+    fi
     note client_uid 1200
     note other_uid denied
     note invalid_opcode denied

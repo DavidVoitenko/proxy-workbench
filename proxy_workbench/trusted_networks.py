@@ -1,9 +1,8 @@
-"""Trusted networks and sleep: a local, advisory policy. Nothing is applied here.
+"""Trusted networks and sleep: a local, advisory policy. The optional modem port is separate.
 
-The module never reads SSIDs, BSSIDs, MAC addresses or routes from the system,
-opens no socket, starts no core and changes no setting. It classifies network
-snapshots that the caller explicitly supplies and answers two questions for
-the supervisor. The supervisor remains responsible for any action.
+The tracker classifies supplied snapshots and answers two questions for
+the supervisor. Only opt-in observations invoke the local Linux, macOS or
+Windows reader. No reader activates a connection or changes settings.
 
 Integration contract (all failures are VpnError with a fixed code):
 
@@ -19,7 +18,7 @@ Integration contract (all failures are VpnError with a fixed code):
 elsewhere. This module never approves a profile and never widens trust. Create
 a new tracker when the observer restarts: a tracker begins in `hold`, and the
 event sequence numbers must increase strictly.
-CLI: python -m proxy_workbench.trusted_networks {init,show,trust,forget,check,interactive}
+CLI: python -m proxy_workbench.trusted_networks {init,show,trust,forget,check,interactive,modems,android-usb}
 """
 from __future__ import annotations
 
@@ -140,6 +139,24 @@ def stamped(value, *, seq, observed_at):
     document.setdefault('seq', seq)
     document.setdefault('observed_at', observed_at)
     return document
+
+
+def current_network(*, seq, with_path=False):
+    """Explicit local operation. The caller must not store or expose the raw event."""
+    from .trusted_networks_linux import snapshot
+    return snapshot(seq, with_path=with_path)
+
+
+def current_mac_wifi(*, seq):
+    """Private Desktop-only reading. A route alone cannot rule out a login page."""
+    from .trusted_networks_macos import snapshot
+    return snapshot(seq)
+
+
+def current_windows_wifi(*, seq):
+    """Private opt-in reading. Never persist or expose the raw event."""
+    from .trusted_networks_windows import snapshot
+    return snapshot(seq)
 
 
 def parse_event(value):
@@ -356,6 +373,7 @@ class NetworkTracker:
         self._key = secrets.token_bytes(32)       # journal refs, never persisted
         self._journal = deque(maxlen=JOURNAL_SIZE)
         self._sleeping = False
+        self._observation_deadline = None
         self._last_seq = -1
         self._last_observed = None
         self._floor = None                         # observations before this wall time are stale
@@ -373,7 +391,15 @@ class NetworkTracker:
         return wall, mono
 
     def _hold(self, reason, mono):
+        self._observation_deadline = None
         self._state = _State(reason=reason, since=mono)
+
+    def limit_observation(self, seq, deadline):
+        """Bound a desktop decision by the lifetime of separate operator evidence."""
+        with self._lock:
+            if self._last_seq != seq or self._sleeping:
+                raise VpnError('stale_review')
+            self._observation_deadline = deadline
 
     def _tick(self):
         """Detect a wall clock moved back (rollback) or forward (sleep)."""
@@ -394,6 +420,8 @@ class NetworkTracker:
             self._hold('woke_from_sleep', mono)
         elif self._state.state == 'paused' and mono >= self._state.pause_until:
             self._hold('pause_expired', mono)
+        elif self._observation_deadline is not None and mono >= self._observation_deadline:
+            self._hold('state_expired', mono)
         return wall, mono
 
     def _decide(self, action, outcome, reason, seq=None, would=None):
@@ -651,17 +679,43 @@ def _parser():
     parser = _Parser(prog='python -m proxy_workbench.trusted_networks', description=__doc__.split('\n')[0],
                      allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
+    from . import android_usb
+    usb = commands.add_parser('android-usb', allow_abbrev=False,
+                              help='check an approved service over an existing or temporary Android USB forward')
+    android_usb.add_arguments(usb)
+    modems = commands.add_parser('modems', allow_abbrev=False, help='inspect active Linux USB modems or serve one owned HTTPS destination')
+    modems.add_argument('--select', type=int, help='one-based USB profile (primary only for inspection)')
+    modems.add_argument('--gateway', type=int, help='also check this metered Desktop port (owner session on stdin)')
+    modems.add_argument('--preflight', type=int, nargs='+', action='extend', metavar='SLOT',
+                        help='check routes and socket binding without connecting or opening listeners')
+    modems.add_argument('--start-ports', type=int, nargs='+', action='extend', metavar='SLOT',
+                        help='serve reviewed Linux USB slots together (private JSON with per-slot credentials and limits)')
+    modems.add_argument('--require-review', action='store_true',
+                        help='require a matching preflight review on stdin before starting a port or rechecking')
+    modems.add_argument('--diagnostic-port', type=int, help='Linux loopback CONNECT port, 0 for automatic')
+    modems.add_argument('--seconds', type=int, help='diagnostic lifetime (1–900 seconds)')
+    modems.add_argument('--max-bytes', type=int, help='combined tunnel limit (1–67108864 bytes)')
+    modems.add_argument('--confirm-owned-service', action='store_true',
+                        help='approve selected modems and one owned HTTPS service (private JSON on stdin)')
     for name in ('init', 'show', 'trust', 'forget', 'check', 'interactive'):
         sub = commands.add_parser(name, allow_abbrev=False)
         sub.add_argument('--policy', required=True, type=Path)
-    commands.choices['trust'].add_argument('--snapshot', required=True)
+    for name in ('trust', 'check'):
+        source = commands.choices[name].add_mutually_exclusive_group(required=True)
+        source.add_argument('--snapshot')
+        source.add_argument('--network-manager', action='store_true',
+                            help='read the current Linux NetworkManager connection locally without a scan')
+        source.add_argument('--windows-wifi', action='store_true',
+                            help='read current Wi-Fi on Windows only (Windows may ask for location access)')
+        commands.choices[name].add_argument('--connectivity', choices=('online', 'portal'),
+                                            help='with --windows-wifi only, confirm internet without sign-in '
+                                                 '(online) or a pending sign-in page (portal)')
     commands.choices['trust'].add_argument('--label', required=True)
     commands.choices['trust'].add_argument('--vpn', choices=VPN_RULES, default='optional')
     commands.choices['trust'].add_argument('--profile')
     commands.choices['forget'].add_argument('--label', required=True)
     for name in ('trust', 'forget'):
         commands.choices[name].add_argument('--confirm-change', action='store_true')
-    commands.choices['check'].add_argument('--snapshot', required=True)
     for name in ('check', 'interactive'):
         commands.choices[name].add_argument('--profile', dest='check_profile')
         commands.choices[name].add_argument('--approved', action='append', default=[])
@@ -669,11 +723,46 @@ def _parser():
     return parser
 
 
+def _cli_event(args):
+    if args.windows_wifi:
+        event, _ = current_windows_wifi(seq=1)
+        if args.connectivity is None:
+            return event
+        online = args.connectivity == 'online'
+        return dict(event, online=online, captive='no' if online else 'yes')
+    if args.connectivity:
+        raise VpnError('invalid_arguments')
+    if args.network_manager:
+        return current_network(seq=1)
+    if args.command == 'trust':
+        return stamped(_read(args.snapshot), seq=0, observed_at=0.0)
+    return stamped(_read(args.snapshot), seq=1, observed_at=time.time())
+
+
 def main(argv=None, *, stdin=None, stdout=None):
     stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == 'android-usb':
+            from . import android_usb
+            result = android_usb.check(args, stdin)
+            _emit(stdout, dict(result, command='android-usb', applied=False))
+            return 0 if result['outcome'] == 'passed' else 1
+        if args.command == 'modems':
+            if (args.preflight is not None or args.start_ports is not None or args.require_review
+                    or args.confirm_owned_service
+                    or args.diagnostic_port is not None or args.seconds is not None or args.max_bytes is not None):
+                from . import trusted_modems_port
+
+                def report(**event):
+                    _emit(stdout, dict(command='modems', applied=False, **event))
+
+                return trusted_modems_port.run(args, stdin, report)
+            from . import trusted_modems
+            result = trusted_modems.inspect(args.select, args.gateway, stdin)
+            _emit(stdout, dict(command='modems', applied=False, **result))
+            return 0
         if args.command == 'init':
             _write_policy(args.policy, TrustPolicy.new(), create=True)
             _emit(stdout, dict(command='init', networks=[], applied=False))
@@ -686,7 +775,14 @@ def main(argv=None, *, stdin=None, stdout=None):
             if not args.confirm_change:
                 raise VpnError('confirmation_required')
             if args.command == 'trust':
-                snapshot = parse_event(stamped(_read(args.snapshot), seq=0, observed_at=0.0))
+                snapshot = parse_event(_cli_event(args))
+                if args.network_manager or args.windows_wifi:
+                    fields = (args.label, args.profile or '') if args.windows_wifi else (args.label,)
+                    for field in fields:
+                        compact = re.sub('[^0-9a-f]', '', field.lower())
+                        if ((snapshot.name and snapshot.name.strip().casefold() in field.casefold())
+                                or any(mac.replace(':', '') in compact for mac in snapshot.anchors)):
+                            raise VpnError('label_reveals_network')
                 policy = policy.with_network(snapshot, label=args.label, vpn=args.vpn, profile=args.profile)
             else:
                 policy = policy.without(args.label)
@@ -696,7 +792,7 @@ def main(argv=None, *, stdin=None, stdout=None):
         approved = frozenset(args.approved)
         if args.command == 'check':
             # Omitted seq/observed_at are stamped with the current time.
-            event = stamped(_read(args.snapshot), seq=1, observed_at=time.time())
+            event = _cli_event(args)
             mode = 'sample' if event.get('type') == 'sample' else 'operator'
             tracker = NetworkTracker(policy, mode=mode)
             report = dict(command='check', mode=mode, observe=tracker.observe(event).public(),

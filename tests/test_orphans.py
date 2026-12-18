@@ -107,9 +107,9 @@ class OrphanReportTests(unittest.TestCase):
         self.assertEqual(self.cli('--data', str(self.home))[0], 0)
 
     def test_foreign_or_newer_schema_is_not_migrated(self):
-        for pragma in ('user_version=21', 'application_id=0'):
+        for pragma in (f'user_version={db.SCHEMA_VERSION + 1}', 'application_id=0'):
             with closing(sqlite3.connect(self.path)) as conn:
-                conn.execute('PRAGMA user_version=20')
+                conn.execute(f'PRAGMA user_version={db.SCHEMA_VERSION}')
                 conn.execute('PRAGMA ' + pragma)
             before = self.snapshot()
             self.assertEqual(self.cli('--data', str(self.home))[0], 2)

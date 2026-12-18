@@ -1,0 +1,120 @@
+{
+  "name": "Workbench — find approved private matches by country",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "nodes": [
+    {
+      "id": "41e66865-93b0-43a8-8466-625ffeac19c2",
+      "name": "Manual start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "227504be-2e98-4a2d-97fe-9d8d47d886b3",
+      "name": "Check saved members",
+      "type": "n8n-nodes-proxy-workbench.proxyWorkbenchChecks",
+      "typeVersion": 1,
+      "position": [230, 0],
+      "retryOnFail": false,
+      "parameters": {
+        "operation": "start",
+        "privateFind": true,
+        "countries": "DE,NL",
+        "allowRun": false,
+        "requestId": "find-001",
+        "maxItems": 10,
+        "maxSeconds": 30,
+        "want": 2
+      }
+    },
+    {
+      "id": "8c5f22fe-ab54-4b1f-b268-2022eea7e02c",
+      "name": "Wait five seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [460, 0],
+      "parameters": {"resume": "timeInterval", "amount": 5, "unit": "seconds"}
+    },
+    {
+      "id": "3303da49-9305-47cb-bf9a-3ca7eabd1c37",
+      "name": "Read progress",
+      "type": "n8n-nodes-proxy-workbench.proxyWorkbenchChecks",
+      "typeVersion": 1,
+      "position": [690, 0],
+      "retryOnFail": false,
+      "parameters": {"operation": "progress", "jobId": "={{ $json.job_id }}"}
+    },
+    {
+      "id": "8d905313-3fe0-4408-8062-480bb498169b",
+      "name": "Search finished",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [920, 0],
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2},
+          "conditions": [{
+            "id": "42446eda-3137-4b24-b976-cb767e4cd317",
+            "leftValue": "={{ ['succeeded', 'partial', 'timed_out'].includes($json.state) }}",
+            "rightValue": "",
+            "operator": {"type": "boolean", "operation": "true", "singleValue": true}
+          }],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "285a0ac8-b964-4977-87be-7a8a32e4a55c",
+      "name": "Still active and under twelve polls",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1150, 195],
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2},
+          "conditions": [{
+            "id": "6802ac4b-18ac-4ff7-ac0c-d6425bf06fb7",
+            "leftValue": "={{ ['created', 'queued', 'running'].includes($json.state) && $runIndex < 11 }}",
+            "rightValue": "",
+            "operator": {"type": "boolean", "operation": "true", "singleValue": true}
+          }],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7ffb2b30-5f27-490e-b0aa-bc03a3ac1a65",
+      "name": "Read fresh results",
+      "type": "n8n-nodes-proxy-workbench.proxyWorkbenchChecks",
+      "typeVersion": 1,
+      "position": [1150, -100],
+      "retryOnFail": false,
+      "parameters": {
+        "operation": "getList",
+        "privateFind": true,
+        "countries": "DE,NL",
+        "jobId": "={{ $json.job_id }}",
+        "allowResults": false,
+        "resultLimit": 2
+      }
+    }
+  ],
+  "connections": {
+    "Manual start": {"main": [[{"node": "Check saved members", "type": "main", "index": 0}]]},
+    "Check saved members": {"main": [[{"node": "Wait five seconds", "type": "main", "index": 0}]]},
+    "Wait five seconds": {"main": [[{"node": "Read progress", "type": "main", "index": 0}]]},
+    "Read progress": {"main": [[{"node": "Search finished", "type": "main", "index": 0}]]},
+    "Search finished": {"main": [[{"node": "Read fresh results", "type": "main", "index": 0}], [{"node": "Still active and under twelve polls", "type": "main", "index": 0}]]},
+    "Still active and under twelve polls": {"main": [[{"node": "Wait five seconds", "type": "main", "index": 0}], []]}
+  }
+}

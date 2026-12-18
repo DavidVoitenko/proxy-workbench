@@ -19,6 +19,7 @@ import time
 
 from . import db, personal
 from .vpn_exits import Exit, Trust, VpnError
+from .vpn_tun_dns import TunDns
 
 
 _LOOPBACK = '127.0.0.1'
@@ -63,7 +64,7 @@ def _encode(data):
                                      separators=(',', ':')) + '\n').encode('utf-8'))
 
 
-def _proxies(exits, *, include_credentials=True):
+def _proxies(exits, *, include_credentials=True, tun_dns=None):
     if type(exits) not in (tuple, list) or not 1 <= len(exits) <= personal.MAX_ROWS:
         raise VpnError('invalid_pool')
     result = {}
@@ -87,34 +88,109 @@ def _proxies(exits, *, include_credentials=True):
         if include_credentials and entry.username is not None:
             proxy.update(username=entry.username, password=entry.password)
         result[item.id] = proxy
-    return [result[key] for key in sorted(result)]
+    proxies = [result[key] for key in sorted(result)]
+    if tun_dns is not None:
+        if type(tun_dns) is not TunDns:
+            raise VpnError('invalid_tun_dns')
+        tun_dns.validate_proxies(proxies)
+    return proxies
 
 
-def render_provider(exits) -> PrivateConfig:
+def render_provider(exits, *, tun_dns: TunDns | None = None) -> PrivateConfig:
     """Serialize a private provider payload, without configuring any refresh URL."""
-    return _encode({'proxies': _proxies(exits)})
+    return _encode({'proxies': _proxies(exits, tun_dns=tun_dns)})
 
 
-def render_config(exits, bindings: Bindings) -> PrivateConfig:
+def render_config(exits, bindings: Bindings, *, tun_dns: TunDns | None = None) -> PrivateConfig:
     """Pure JSON (valid YAML) for the same exits and the same session bindings."""
     if type(bindings) is not Bindings:
         raise VpnError('invalid_ports')
-    proxies = _proxies(exits)
-    return _encode({
+    config = _inline(exits, tun_dns)
+    config.update({'mixed-port': bindings.mixed_port, 'authentication': ['workbench:' + bindings.password],
+                   'external-controller': f'{_LOOPBACK}:{bindings.control_port}', 'secret': bindings.secret})
+    if tun_dns is not None:
+        tun_dns.apply(config)
+    return _encode(config)
+
+
+def _inline(exits, tun_dns):
+    proxies = _proxies(exits, tun_dns=tun_dns)
+    return {
         'mode': 'rule', 'allow-lan': False, 'bind-address': _LOOPBACK,
-        'mixed-port': bindings.mixed_port, 'authentication': ['workbench:' + bindings.password],
-        'external-controller': f'{_LOOPBACK}:{bindings.control_port}', 'secret': bindings.secret,
         'log-level': 'silent', 'ipv6': False, 'tun': {'enable': False}, 'dns': {'enable': False},
         'geo-auto-update': False, 'profile': {'store-selected': False},
         'proxies': proxies,
         'proxy-groups': [dict(name='Personal', type='select', proxies=[p['name'] for p in proxies])],
         'rules': ['NETWORK,UDP,REJECT', 'MATCH,Personal'],
-    })
+    }
 
 
-def render_supervised(exits, bindings: Bindings) -> tuple[PrivateConfig, PrivateConfig]:
+def _device_document(config, target, *, whole_device):
+    if target == 'macos':
+        # The pinned Darwin backend allocates the next free utun. Do not copy
+        # a Linux name or choose a number by reading the exporter's devices.
+        del config['tun']['device']
+        config['tun']['dns-mode'] = 'native' if whole_device else 'disabled'
+    elif target == 'windows':
+        # The split case must not opt the whole device into resolver changes.
+        # Both exports retain the same name used by the local route inspector.
+        config['tun']['dns-mode'] = 'hijack' if whole_device else 'disabled'
+        config['tun']['strict-route'] = whole_device
+    elif target != 'linux':
+        raise VpnError('invalid_target')
+    return _encode(config)
+
+
+def split_document(exits, tun_dns: TunDns, *, target='linux') -> PrivateConfig:
+    """One external-client file. It must not expose any controller or proxy listener."""
+    if type(tun_dns) is not TunDns or type(exits) not in (tuple, list) or len(exits) != 1:
+        raise VpnError('invalid_tun_dns')
+    config = _inline(exits, tun_dns)
+    tun_dns.apply(config)
+    return _device_document(config, target, whole_device=False)
+
+
+def default_route_document(exits, resolver: str, *, target='linux') -> PrivateConfig:
+    """One trusted TLS exit. No direct path, local listeners, or controller in this file."""
+    from .browser_origin import public_ipv4
+
+    if type(exits) not in (tuple, list) or len(exits) != 1:
+        raise VpnError('invalid_selection')
+    config = _inline(exits, None)
+    entry, = config['proxies']
+    if entry['type'] != 'http' or entry.get('tls') is not True or entry.get('skip-cert-verify') is not False:
+        raise VpnError('https_exit_required')
+    try:
+        if public_ipv4(entry['server']) == public_ipv4(resolver):
+            raise ValueError
+    except ValueError:
+        raise VpnError('invalid_tun_dns') from None
+    # Use a literal endpoint on both sides. No DNS is needed to reach the
+    # exit or the resolver. Bind actual lookups to the only approved proxy.
+    doh = f'https://{resolver}/dns-query#Personal'
+    config['dns'] = {
+        'enable': True, 'ipv6': False, 'prefer-h3': False,
+        'use-hosts': False, 'use-system-hosts': False, 'fallback': [],
+        'enhanced-mode': 'fake-ip', 'fake-ip-range': '198.19.0.1/16', 'fake-ip-filter': [],
+        'nameserver': [doh], 'default-nameserver': [doh],
+        'proxy-server-nameserver': [doh], 'direct-nameserver': [doh],
+    }
+    config['ipv6'] = True  # Capture IPv6 too, then reject it in the rules.
+    config['tun'] = {
+        'enable': True, 'device': 'pwbtun0', 'stack': 'gvisor', 'strict-route': True,
+        'auto-route': True, 'auto-detect-interface': True, 'auto-redirect': False,
+        'inet6-address': ['fd00:7777::1/126'], 'dns-hijack': ['any:53', 'tcp://any:53'],
+    }
+    config['rules'] = [
+        'NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve', 'DST-PORT,53,REJECT',
+        'NETWORK,TCP,Personal', 'MATCH,REJECT',
+    ]
+    return _device_document(config, target, whole_device=True)
+
+
+def render_supervised(exits, bindings: Bindings, *, tun_dns: TunDns | None = None) -> tuple[PrivateConfig, PrivateConfig]:
     """Prepare a pinned file-backed private pool. Caller owns the approved.json lifetime."""
-    config = json.loads(render_config(exits, bindings).to_bytes())
+    config = json.loads(render_config(exits, bindings, tun_dns=tun_dns).to_bytes())
     # One snapshot, one set of credentials. Do not retain inline copies
     # after a failed member has been removed from the running provider.
     provider = _encode({'proxies': config.pop('proxies')})
@@ -222,16 +298,40 @@ class Mihomo:
     expected_version: str | None = field(default=None, kw_only=True)
     timeout: float = field(default=5, kw_only=True)
 
-    def check(self, exits) -> CheckStatus:
+    def check(self, exits, *, tun_dns: TunDns | None = None, split_file=False,
+              default_resolver: str | None = None, target='linux') -> CheckStatus:
+        """Check the selected inline profile. A syntax check does not exercise routes or TLS."""
         if type(self.sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', self.sha256):
             return CheckStatus.INVALID_PIN
-        if (os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW') or
-                type(self.timeout) not in (int, float) or not 0 < self.timeout <= 30):
+        if type(self.timeout) not in (int, float) or not 0 < self.timeout <= 30:
+            return CheckStatus.CHECK_UNAVAILABLE
+        windows = os.name == 'nt'
+        if windows:
+            from contextlib import nullcontext
+            from . import vpn_core_windows
+            if not vpn_core_windows.supported():
+                return CheckStatus.CHECK_UNAVAILABLE
+            # Syntax-only placeholders. Windows preflight never opens a socket.
+            ports = nullcontext(Bindings(1080, 9090))
+        elif os.name == 'posix' and hasattr(os, 'O_NOFOLLOW'):
+            ports = reserve_ports()
+        else:
             return CheckStatus.CHECK_UNAVAILABLE
         pin = self.sha256.lower()
         try:
-            with reserve_ports() as bindings:
-                config = render_config(exits, bindings)
+            with ports as bindings:
+                if default_resolver is not None:
+                    if split_file or tun_dns is not None:
+                        return CheckStatus.INVALID_POOL
+                    config = default_route_document(exits, default_resolver, target=target)
+                elif split_file:
+                    config = split_document(exits, tun_dns, target=target)
+                elif target != 'linux':
+                    return CheckStatus.INVALID_POOL
+                else:
+                    config = render_config(exits, bindings, tun_dns=tun_dns)
+                if windows:
+                    return vpn_core_windows._check(self, config)
                 with tempfile.TemporaryDirectory(prefix='pwb-core-') as name:
                     base = Path(name)
                     if stat.S_IMODE(base.stat().st_mode) != 0o700:

@@ -105,15 +105,19 @@
         }
       },
 
-      async matchesProxy(group) {
+      async matchesProxy(group, script) {
         const { value, levelOfControl } = await getProxyDetails();
+        if (script) {
+          return levelOfControl === "controlled_by_this_extension" && value?.mode === "pac_script" &&
+            value.pacScript?.data === script && value.pacScript.mandatory !== false;
+        }
         const endpoint = value?.rules?.singleProxy;
         return levelOfControl === "controlled_by_this_extension" && value?.mode === "fixed_servers" &&
           endpoint?.host === "127.0.0.1" && endpoint.port === group.port &&
           (endpoint.scheme || "http") === group.scheme;
       },
 
-      enableProxy: async function (group) {
+      enableProxy: async function (group, script) {
         if (
           !group ||
           group.host !== "127.0.0.1" ||
@@ -131,7 +135,7 @@
           return { ok: false, error: current };
         }
 
-        const config = {
+        const config = script ? {mode:"pac_script", pacScript:{data:script, mandatory:true}} : {
           mode: "fixed_servers",
           rules: {
             singleProxy: {
@@ -153,12 +157,15 @@
         }
       },
 
-      disableProxy: async function () {
+      disableProxy: async function (expected, script) {
         const current = await this.getControlState();
         if (current !== "controlled_by_self") {
           return { ok: false, error: current };
         }
         try {
+          if (expected && !await this.matchesProxy(expected, script)) {
+            return { ok: false, error: "proxy_state_mismatch" };
+          }
           await callChrome(chromeApi, function (arg, cb) {
             return chromeApi.proxy.settings.clear(arg, cb);
           }, { scope: "regular" });
@@ -166,6 +173,22 @@
         } catch (_err) {
           return { ok: false, error: "proxy_clear_failed" };
         }
+      },
+
+      async scheduleEnd(name, when) {
+        const alarms = chromeApi.alarms;
+        // create() returned void on earlier MV3 builds. Read back the
+        // registered alarm before making the browser override active.
+        await alarms.create(name, { when, periodInMinutes: 1 });
+        const alarm = await callChrome(chromeApi, alarms.get.bind(alarms), name);
+        if (!alarm || alarm.name !== name || !Number.isFinite(alarm.scheduledTime)) {
+          throw new Error("alarm_unavailable");
+        }
+      },
+
+      async cancelEnd(name) {
+        const alarms = chromeApi.alarms;
+        await callChrome(chromeApi, alarms.clear.bind(alarms), name);
       },
 
       loadState: async function (key) {

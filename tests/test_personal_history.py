@@ -204,6 +204,43 @@ class PersonalHistoryTests(unittest.TestCase):
         self.assertEqual(groups, history.compare_many([self.conn, second], NOW))
         self.assertNotIn('fixture.invalid', json.dumps(groups))
 
+    def test_summary_discovers_new_diagnostics_once_per_read_and_drops_stale_details(self):
+        target = dict(url=URL, reference=dict(bytes=12, sha256='ab' * 32))
+        self.add('b')
+        for key in ('a', 'b'):
+            self.observe('passed', NOW - 2, key=key, target=target, reference_status='matched')
+
+        def selected(limit):
+            queries = []
+            self.conn.execute('PRAGMA query_only=ON')
+            self.conn.set_trace_callback(queries.append)
+            try:
+                rows = history.summary(self.conn, NOW, access_ids=iter(['a', 'b']))
+            finally:
+                self.conn.set_trace_callback(None)
+                self.conn.execute('PRAGMA query_only=OFF')
+            self.assertEqual(sum('sqlite_master' in sql for sql in queries), 1)
+            self.assertLessEqual(len(queries), limit)
+            return rows['a']['sites'][0], rows['b']['sites'][0]
+
+        before, _ = selected(2)
+        self.assertEqual(before['reference_status'], 'matched')
+        self.assertNotIn('has_lesson', before)
+        for key in ('a', 'b'):
+            self.observe('passed', NOW - 1, key=key, target=target, reference_status='matched',
+                         reference_encoding='gzip', lesson=dict(ok=True, method='GET'))
+        for site in selected(4):
+            self.assertTrue(site['has_lesson'])
+            self.assertEqual((site['reference_encoding'], site['reference_expected_bytes']), ('gzip', 12))
+
+        self.observe('proxy_error', NOW, target=target)
+        current, unchanged = selected(4)
+        self.assertEqual((current['status'], current['checks']), ('proxy_error', 3))
+        self.assertNotIn('has_lesson', current)
+        self.assertNotIn('reference_encoding', current)
+        self.assertTrue(unchanged['has_lesson'])
+        self.assertEqual(unchanged['reference_encoding'], 'gzip')
+
     def test_restart_and_bounded_reads(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'synthetic.sqlite3'
         persistent = self.database(path)

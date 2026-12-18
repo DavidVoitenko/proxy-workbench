@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import hashlib
 import ipaddress
@@ -14,7 +15,7 @@ import stat
 import sys
 import time
 
-from . import domain_blocklist, proxytool as engine, route_policy, vpn_core, vpn_sensitive
+from . import domain_blocklist, proxytool as engine, route_policy, vpn_core, vpn_sensitive, vpn_trust
 from .vpn_exits import Exit, Source, Trust, VpnError
 
 
@@ -130,7 +131,8 @@ class Policy:
     _policy: route_policy.Policy
     _rules: tuple
     _blocklist: domain_blocklist.Blocklist | None
-    _sensitive: frozenset[str]
+    _local_sensitive: Mapping[str, str]
+    _name_required: bool
 
     def __init__(self, value, *, blocklist=None):
         try:
@@ -148,11 +150,12 @@ class Policy:
                 raise ValueError
             policy = route_policy.Policy(dict(schema=value['schema'], rules=value['rules']))
             document = dict(policy.document(), app=value['app'], exit_ids=sorted(ids))
-            sensitive = frozenset()
+            local = {}
             if 'sensitive_domains' in value:
-                document['sensitive_domains'], sensitive = vpn_sensitive.parse(value['sensitive_domains'])
+                local, sensitive = vpn_sensitive.parse(value['sensitive_domains'])
                 if not all(_domain(name) for name in sensitive):
                     raise ValueError
+                document['sensitive_domains'] = local
             canonical = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()
             if len(canonical) > route_policy.MAX_BYTES:
                 raise ValueError
@@ -160,16 +163,22 @@ class Policy:
             raise VpnError('invalid_policy') from None
         _validate(policy.rules)
         digest = hashlib.sha256(b'pwb-vpn-policy-v1\0' + canonical)
+        # A check from before a catalog update must never authorize the new scope.
+        digest.update(b'\0sensitive-v1\0')
+        digest.update(json.dumps(dict(vpn_sensitive.BUILTIN), sort_keys=True, separators=(',', ':')).encode('ascii'))
         if blocklist is not None:
             try:
                 blocklist = domain_blocklist.Blocklist.from_document(blocklist)
             except domain_blocklist.BlocklistError as exc:
                 raise VpnError(exc.code) from None
             # Bind both the denials and the owner's exceptions to ExitCheck.
-            # Unfiltered policy IDs retain their original byte representation.
             digest.update(b'\0blocklist-v1\0')
             digest.update(json.dumps(blocklist.document(), separators=(',', ':')).encode('ascii'))
-        object.__setattr__(self, '_sensitive', sensitive)
+        # Do not let a parallel CIDR permission sidestep a protected allow rule.
+        name_required = bool(local) or any(
+            action == 'allow' and vpn_sensitive.covers_builtin(pattern) for pattern, action in policy.rules)
+        object.__setattr__(self, '_local_sensitive', vpn_sensitive.index(local))
+        object.__setattr__(self, '_name_required', name_required)
         object.__setattr__(self, '_blocklist', blocklist)
         object.__setattr__(self, '_app', value['app'])
         object.__setattr__(self, '_ids', frozenset(ids))
@@ -181,8 +190,8 @@ class Policy:
         result = dict(valid=True, rule_count=len(self._policy.rules), exit_count=len(self._ids))
         if self._blocklist is not None:
             result['blocklist_count'] = len(self._blocklist)
-        if self._sensitive:
-            result['sensitive_count'] = len(self._sensitive)
+        if self._local_sensitive:
+            result['sensitive_count'] = len(self._local_sensitive)
         return result
 
     def _context(self, app, exit_id):
@@ -192,8 +201,12 @@ class Policy:
             return 'exit_not_listed'
         return None
 
-    def _verified(self, app, exit, revision, check, now, profile_id):
-        if type(exit) is not Exit or exit.source is not Source.OWNER_APPROVED or exit.trust is not Trust.OWN:
+    def _verified(self, app, exit, revision, check, now, profile_id, transport='tcp'):
+        trust = exit.trust if type(exit) is Exit else None
+        reasons = vpn_trust.restrictions(trust, transport)
+        if reasons:
+            return reasons[0]
+        if type(exit) is not Exit or exit.source is not Source.OWNER_APPROVED:
             return 'unapproved_exit'
         error = self._context(app, exit.id)
         if error:
@@ -240,11 +253,10 @@ class Policy:
             # The base parser accepts ASCII DNS labels. Apply the same IDNA
             # round-trip check to every target label as to the protected list,
             # including prefixes admitted by a broad wildcard.
-            if self._sensitive:
-                try:
-                    vpn_sensitive._name(host)
-                except ValueError:
-                    return Decision('block', 'invalid_target', rule)
+            try:
+                vpn_sensitive._name(host)
+            except ValueError:
+                return Decision('block', 'invalid_target', rule)
             if self._blocklist is not None:
                 # A list can only narrow the base policy. Exceptions continue
                 # through all ordinary name, address and exit checks.
@@ -255,7 +267,7 @@ class Policy:
                     return Decision('block', 'invalid_target', rule)
             # _verified already requires an owner-approved exit. Protected
             # destinations additionally disallow profile-free local checks.
-            if (self._sensitive and vpn_sensitive.matches(host, self._sensitive)
+            if ((vpn_sensitive.matches(host) or vpn_sensitive.matches(host, self._local_sensitive))
                     and (check is None or check.profile_id is None)):
                 return Decision('block', 'sensitive_profile_required', rule)
             if (type(resolution) is not Resolution or type(resolution.host) is not str or resolution.host != host
@@ -267,7 +279,7 @@ class Policy:
                     return Decision('block', 'resolution_mismatch', rule)
             answers = resolution.addresses
         else:
-            if self._sensitive:
+            if self._name_required:
                 return Decision('block', 'sensitive_name_required', rule)
             if resolution is not None:
                 return Decision('block', 'unexpected_resolution', rule)
@@ -292,9 +304,7 @@ class Policy:
                profile_id=None):
         """For a trusted caller. Pin one of the returned addresses for this connection only."""
         now = time.time() if now is None else now
-        if type(transport) is not str or transport != 'tcp':
-            return Decision('block', 'unsupported_transport')
-        error = self._verified(app, exit, revision, check, now, profile_id)
+        error = self._verified(app, exit, revision, check, now, profile_id, transport)
         if error:
             return Decision('block', error)
         decision = self._destination(target, resolution, now, check)
@@ -317,12 +327,32 @@ class Policy:
         result = self._destination(target, resolution, time.time() if now is None else now)
         return result if result.action == 'block' else Decision('block', 'verification_required', result.rule)
 
+    def explain(self, target, *, transport='tcp'):
+        """Local, destination-only explanation. Never include these categories in events."""
+        if type(transport) is not str or transport not in ('tcp', 'udp', 'quic'):
+            raise VpnError('invalid_arguments')
+        decision = self._destination(target, None, time.time())
+        if decision:
+            decision = Decision('block', 'verification_required', decision.rule)
+        report = dict(decision.public(), simulation=True, required_exit='owner_approved',
+                      transport=transport, sensitive=None, builtin_categories=[], local_categories=[])
+        host = None if decision.reason == 'invalid_target' else route_policy._target(target)
+        if isinstance(host, str):
+            builtin = vpn_sensitive.categories(host, vpn_sensitive.BUILTIN)
+            local = vpn_sensitive.categories(host, self._local_sensitive)
+            report.update(sensitive=bool(builtin or local), builtin_categories=builtin,
+                          local_categories=local)
+        report['classes'] = vpn_trust.explain_classes(
+            target, transport=transport, sensitive=report['sensitive'], reason=decision.reason)
+        report['reason'] = report['classes'][Trust.OWN.value]['reasons'][0]
+        return report
+
     def mihomo_rules(self, *, app, exit, revision, check=None, now=None, profile_id=None):
         """Offline fixture only. IPv4 literals on both sides, no remote rule sets or groups."""
         error = self._verified(app, exit, revision, check, time.time() if now is None else now, profile_id)
         if error:
             raise VpnError(error)
-        if self._blocklist is not None or self._sensitive:
+        if self._blocklist is not None or self._name_required:
             raise VpnError('unsupported_rules')
         server = ipaddress.IPv4Address(exit.entry.endpoint.host)
         lines = ['NETWORK,UDP,REJECT']
@@ -418,26 +448,167 @@ class _Parser(argparse.ArgumentParser):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['windows-status']:
+        from . import vpn_windows_status
+        return vpn_windows_status.main(argv[1:])
+    if argv[:1] == ['macos-status']:
+        from . import vpn_macos_status
+        return vpn_macos_status.main(argv[1:])
+    if argv[:1] == ['linux-status']:
+        from . import vpn_linux_status
+        return vpn_linux_status.main(argv[1:])
     parser = _Parser(prog='python -m proxy_workbench.vpn_policy', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
+    linux = commands.add_parser('linux-status', allow_abbrev=False,
+                                help='Read Linux units, interface and route status without sending network traffic')
+    linux.add_argument('--home', action='store_true',
+                       help='Require the active dedicated home forwarding service')
+    linux.add_argument('--verify-firewall', action='store_true',
+                       help='Require the matching fresh administrator snapshot')
+    linux.add_argument('--wait-recovered', metavar='SECONDS',
+                       help='Wait 3 to 120 seconds for a new supervised recovery and firewall verification')
+    windows = commands.add_parser('windows-status', allow_abbrev=False,
+                                  help='Read the Windows adapter and selected routes without sending test traffic')
+    windows.add_argument('--split-stdin', action='store_true',
+                         help='Read up to 256 approved IPv4 service addresses from stdin')
+    windows.add_argument('--profile', type=Path, help='Compare the private default-route export with local routes')
+    windows.add_argument('--confirm-owner', action='store_true', help='Confirm the profile is your own')
+    status = commands.add_parser('macos-status', allow_abbrev=False,
+                                 help='Read the local tunnel or prepare an administrator command')
+    installed = status.add_subparsers(dest='scope').add_parser('installed', allow_abbrev=False)
+    controls = installed.add_subparsers(dest='operation', required=True)
+    for operation in ('status', 'start', 'stop', 'pf-arm', 'pf-status', 'pf-release'):
+        action = controls.add_parser(operation, allow_abbrev=False)
+        if operation not in ('pf-status', 'pf-release'):
+            action.add_argument('--profile', required=True)
+        action.add_argument('--team-id', required=True)
+        if operation == 'pf-arm':
+            action.add_argument('--accept-disconnect', action='store_true', required=True)
+        elif operation == 'pf-release':
+            action.add_argument('--accept-direct', action='store_true', required=True)
+    service = commands.add_parser('windows-service', allow_abbrev=False,
+                                  help='Prepare the approval digest for the administrator-installed Windows tunnel')
+    service.add_argument('--profile', type=Path, required=True, help='Exact private Windows default-route export')
+    service.add_argument('--output', type=Path, required=True, help='New approval directory')
+    service.add_argument('--arch', choices=('amd64', 'arm64'), required=True)
+    service.add_argument('--confirm-owner', action='store_true', required=True)
+    service.add_argument('--confirm', help='Write only the approved digest, without credentials')
+    mac = commands.add_parser('macos-service', allow_abbrev=False,
+                              help='Check a macOS profile and prepare launchd files. Never installs or starts')
+    mac.add_argument('--profile', type=Path, required=True, help='Exact macos-personal-default-tun.yaml')
+    mac.add_argument('--data', type=Path, required=True, help='Workbench folder containing the verified Mac core')
+    mac.add_argument('--output', type=Path, required=True, help='New folder under a private directory')
+    mac.add_argument('--confirm-owner', action='store_true', required=True, help='I control this profile and exit')
+    mac.add_argument('--confirm', help='Write only the reviewed plist and checksum without credentials')
+    guard = commands.add_parser('linux-guard', allow_abbrev=False,
+                                help='Review or save a Linux firewall pair for a personal default TUN profile')
+    guard.add_argument('--profile', type=Path, required=True, help='Exact private personal-default-tun.yaml')
+    guard.add_argument('--output', type=Path, required=True, help='New folder under a private directory')
+    guard.add_argument('--core-uid', type=int, required=True, help='Dedicated non-root Linux service UID')
+    guard.add_argument('--confirm-owner', action='store_true', required=True,
+                       help='I control this profile and exit. Installing these rules affects every local user')
+    guard.add_argument('--systemd', choices=('arm64', 'amd64'),
+                       help='Also prepare systemd units for a dedicated Linux UID and GID with the same number')
+    guard.add_argument('--always-on', action='store_true',
+                       help='Prepare the guard for startup before network setup. Requires --systemd and '
+                            '--confirm-network-loss. The tunnel still starts manually')
+    guard.add_argument('--confirm-network-loss', action='store_true',
+                       help='I have local console access and accept losing network access for all users on every boot')
+    guard.add_argument('--resume-on-network-change', action='store_true',
+                       help='Prepare recovery of the running Linux TUN after an uplink change. '
+                            'Requires --systemd and --confirm-resume. Home sharing also requires --confirm-home-resume')
+    guard.add_argument('--pause-on-portal', action='store_true',
+                       help='Require full cached NetworkManager connectivity for host recovery. '
+                            'Requires --resume-on-network-change. Keeps the firewall closed')
+    guard.add_argument('--confirm-resume', action='store_true',
+                       help='I allow this running tunnel to reconnect on another uplink with the same active guard')
+    guard.add_argument('--confirm-home-resume', action='store_true',
+                       help='Authorize recovery for active home sharing on the same uplink only')
+    guard.add_argument('--home-link', help='Dedicated LAN interface (Ethernet only)')
+    guard.add_argument('--home-address', help='Static LAN gateway IPv4/prefix, /24 to /30')
+    guard.add_argument('--home-client', action='append', metavar='IP@MAC',
+                       help='One authorized device by private IPv4 and lower-case MAC, repeat up to 16 times')
+    guard.add_argument('--confirm-home', action='store_true',
+                       help='I control this dedicated LAN. Block all other forwarding. Requires --always-on')
+    guard.add_argument('--confirm', help='Write only the reviewed files. Does not change network settings')
     validate = commands.add_parser('validate', allow_abbrev=False)
     validate.add_argument('file', type=Path, help='Local JSON file or - for stdin')
+    explain = commands.add_parser('explain', allow_abbrev=False,
+                                  help='Show the destination rule, sensitive categories and trust restrictions')
+    explain.add_argument('target', help='Host, IP or HTTP(S) URL without credentials or query')
+    explain.add_argument('--transport', choices=('tcp', 'udp', 'quic'), action='append',
+                         help='Traffic to explain (default TCP). Never opens a connection.')
+    explain.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
+    admission = commands.add_parser('admission', allow_abbrev=False,
+                                    help='Compare offline canary captures for a batch of exits. Never grants a route')
+    admission.add_argument('target', help='Host, IP or HTTP(S) URL without credentials or query')
+    admission.add_argument('--transport', choices=('tcp', 'udp', 'quic'), action='append')
+    admission.add_argument('--file', type=Path, required=True, action='append', help='Local policy or - for stdin')
+    admission.add_argument('--app', required=True, action='append')
+    admission.add_argument('--reference', type=Path, required=True, action='append',
+                           help='Independent canary captures and local screening snapshot')
+    admission.add_argument('--reference-sha256', action='append',
+                           help='Require the independently approved SHA-256 of the exact reference file')
+    admission.add_argument('--measurements', type=Path, required=True, action='append',
+                           help='Saved observations on one network')
+    admission.add_argument('--history', type=Path, action='append',
+                           help='Earlier, disjoint observations for the same exits and network (up to 8 files)')
     preview = commands.add_parser('dry-run', allow_abbrev=False)
     preview.add_argument('target', help='Host or IP, never include credentials')
     preview.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
     preview.add_argument('--app', required=True)
     preview.add_argument('--exit-id', required=True)
     preview.add_argument('--answer', action='append', help='Synthetic DNS answer, repeat for every address')
-    for command in (validate, preview):
+    for command in (validate, explain, admission, preview):
         command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
     try:
         args = parser.parse_args(argv)
+        if args.command == 'windows-service':
+            from . import vpn_windows_service
+            print(json.dumps(vpn_windows_service.prepare(args.profile, args.output, args.arch,
+                             confirm_owner=args.confirm_owner, confirm=args.confirm)))
+            return 0
+        if args.command == 'macos-service':
+            from . import vpn_macos_service
+            plan = vpn_macos_service.plan(args.profile, args.output, args.data,
+                                           confirm_owner=args.confirm_owner, confirm=args.confirm)
+            print(json.dumps(plan))
+            return 0
+        if args.command == 'linux-guard':
+            from . import vpn_linux_guard
+            plan = vpn_linux_guard.plan(args.profile, args.output, args.core_uid,
+                                        confirm_owner=args.confirm_owner, confirm=args.confirm, systemd=args.systemd,
+                                        always_on=args.always_on, confirm_network_loss=args.confirm_network_loss,
+                                        home_link=args.home_link, home_address=args.home_address,
+                                        home_clients=args.home_client, confirm_home=args.confirm_home,
+                                        resume_on_network_change=args.resume_on_network_change,
+                                        pause_on_portal=args.pause_on_portal,
+                                        confirm_resume=args.confirm_resume, confirm_home_resume=args.confirm_home_resume)
+            print(json.dumps(plan))
+            return 0
         if args.blocklist and len(args.blocklist) != 1:
             raise VpnError('invalid_arguments')
         blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None
+        if args.command == 'admission':
+            if any(len(values) != 1 for values in (args.file, args.app, args.reference, args.measurements,
+                                                    args.transport or ['tcp'], args.reference_sha256 or [None])):
+                raise VpnError('invalid_arguments')
+            args.file = args.file[0]
         policy = _read(args.file, blocklist=blocklist)
         if args.command == 'validate':
             result = policy.summary()
+        elif args.command == 'admission':
+            from . import vpn_admission
+            result = vpn_admission.report(policy, args.target, app=args.app[0],
+                                          transport=args.transport[0] if args.transport else 'tcp',
+                                          reference=args.reference[0], measurements=args.measurements[0],
+                                          history=args.history or (),
+                                          reference_sha256=args.reference_sha256[0] if args.reference_sha256 else None)
+        elif args.command == 'explain':
+            if args.transport and len(args.transport) != 1:
+                raise VpnError('invalid_arguments')
+            result = policy.explain(args.target, transport=args.transport[0] if args.transport else 'tcp')
         else:
             answer = None
             if args.answer:

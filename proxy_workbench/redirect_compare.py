@@ -306,14 +306,14 @@ def trace_delta(before, after):
         elif index >= len(right):
             fields = ['removed']
         else:
-            fields = [key for key in ('status', 'from', 'to')
-                      if left[index][key] != right[index][key]
-                      and 'hidden' not in (left[index][key], right[index][key])]
+            fields = [key for key in ('status', 'from', 'to', 'page', 'next_page')
+                      if left[index].get(key) != right[index].get(key)
+                      and 'hidden' not in (left[index].get(key), right[index].get(key))]
         if fields:
             steps.append({'step': index + 1, 'fields': fields})
-    final = [key for key in ('http_status', 'code', 'verdict', 'resource', 'break_step')
-             if before['final'][key] != after['final'][key]
-             and 'hidden' not in (before['final'][key], after['final'][key])]
+    final = [key for key in ('http_status', 'code', 'verdict', 'resource', 'break_step', 'page')
+             if before['final'].get(key) != after['final'].get(key)
+             and 'hidden' not in (before['final'].get(key), after['final'].get(key))]
     if final:
         steps.append({'step': 'final', 'fields': final})
     unknown = before.get('issue') or after.get('issue')

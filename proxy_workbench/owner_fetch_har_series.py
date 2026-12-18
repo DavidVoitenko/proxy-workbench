@@ -1,0 +1,297 @@
+"""Compare private dated owner HAR series or pinned JSON journals offline."""
+from __future__ import annotations
+
+from collections import defaultdict
+from fractions import Fraction
+import hashlib
+import hmac
+import json
+import re
+from statistics import median
+
+from . import har_report_compare, owner_fetch_har as har
+from .route_policy import unique_fields
+
+
+def limit(value, maximum):
+    if value is None:
+        return Fraction(0)
+    if not re.fullmatch(r'[0-9]{1,16}(?:\.[0-9]{1,3})?', value):
+        raise ValueError
+    number = Fraction(value)
+    if number > maximum:
+        raise ValueError
+    return number
+
+
+def review_monitor(document):
+    """Rebuild and validate each diagnostic, including shared HAR metadata."""
+    log = document['log']
+    rows = log['entries']
+    if (set(document) != {'log'} or log['comment'] != har.MONITOR_COMMENT or type(rows) is not list
+            or not 1 <= len(rows) <= har.MAX_TIMELINE_ENTRIES):
+        raise ValueError
+    samples = []
+    for row in rows:
+        sample = dict(log=dict(log, comment=har.DIAGNOSTIC_COMMENT, entries=[row]))
+        har_report_compare.analyze(sample, 'journal', {'owner.invalid'})
+        samples.append(sample)
+    return har.review_failures(samples)
+
+
+def fixture_samples(document, pin):
+    """Require one approved body and request scope throughout the entire export."""
+    if type(pin) is not str or not re.fullmatch('[a-f0-9]{64}', pin):
+        raise ValueError('invalid_fixture_pin')
+    records = har.unpack_fixture_log(document, approved_sha256=pin)
+    expected = None
+    seals = set()
+    samples = []
+    for sample, seal in records:
+        har_report_compare.analyze(sample, 'journal', {'owner.invalid'})
+        log = sample['log']
+        scope = log[har.SCOPE_FIELD], log[har.FIXTURE_SCOPE_FIELD], log['entries'][0]['request']['headers']
+        if seal in seals or expected is not None and scope != expected:
+            raise ValueError('inconsistent_fixture_log')
+        expected = scope
+        seals.add(seal)
+        samples.append(sample)
+    return samples
+
+
+def parse_fixture(raw, pin, *, offline):
+    """Use the same strict decoder for CLI files and Desktop selections."""
+    if type(pin) is not str or not re.fullmatch('[a-f0-9]{64}', pin):
+        raise ValueError('invalid_fixture_pin')
+    document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    if offline and har.SCOPE_FIELD not in document['log']:
+        return fixture_samples(document, pin)
+    if len(raw) > har.MAX_HAR_BYTES or har.FIXTURE_SCOPE_FIELD not in document['log']:
+        raise ValueError
+    har.check_layout(document, fixture_sha256=pin)
+    har_report_compare.analyze(document, 'recording', {'owner.invalid'})
+    return document
+
+
+def compare_fixture_logs(before, after, *, first=0, second=0):
+    # All rows in each validated log have the same request headers and exact
+    # pinned bytes. Compare the fields once and include every timing.
+    if set(map(har.recording_digest, before)).intersection(map(har.recording_digest, after)):
+        raise ValueError('overlapping_fixture_logs')
+    report = har.compare_fixtures(before[first], after[second])
+    report['kind'] = 'owner_fixture_log_compare'
+    for name, samples in (('before', before), ('after', after)):
+        stats, _, _, _ = _summary([sample['log']['entries'][0] for sample in samples])
+        report[name] = {key: stats[key] for key in ('samples', 'median_ms', 'p95_ms')}
+    return report
+
+
+def _load(paths, read):
+    if not 1 <= len(paths) <= har.MAX_TIMELINE_ENTRIES:
+        raise ValueError
+    size = har.MAX_HAR_BYTES * (har.MAX_TIMELINE_ENTRIES if len(paths) == 1 else 1)
+    scope = None
+    seen = set()
+    rows = []
+    for path in paths:
+        raw = read(path, size)
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+        log = doc['log']
+        if log['comment'] == har.MONITOR_COMMENT:
+            if len(paths) != 1:
+                raise ValueError
+            review_monitor(doc)
+            return log[har.SCOPE_FIELD], False, log['entries']
+        timeline = log['comment'] == har.TIMELINE_COMMENT
+        if timeline:
+            if len(paths) != 1:
+                raise ValueError
+        elif log['comment'] != har.DIAGNOSTIC_COMMENT or len(raw) > har.MAX_HAR_BYTES:
+            raise ValueError
+        # Checks the full recorder layout, status, result, sizes and scope for every row.
+        har_report_compare.analyze(doc, 'series', {'owner.invalid'})
+        if scope is not None and log[har.SCOPE_FIELD] != scope:
+            raise ValueError
+        scope = log[har.SCOPE_FIELD]
+        if not timeline:
+            digest = har.recording_digest(doc)
+            if digest in seen or rows and log['entries'][0]['_observedAt'] < rows[-1]['_observedAt']:
+                raise ValueError
+            seen.add(digest)
+        rows.extend(log['entries'])
+    return scope, timeline, rows
+
+
+def _summary(rows):
+    failures = defaultdict(list)
+    times = []
+    for index, row in enumerate(rows, 1):
+        if row['_result'] == 'success':
+            # Decimal milliseconds and even-sample midpoints must compare exactly at a CI limit.
+            times.append(Fraction(str(row['time'])))
+        else:
+            info = har.diagnosis(row)
+            key = info['source'], row['response']['status'], row['_result'], info['diagnosis']
+            failures[key].append(index)
+    times.sort()
+    n = len(times)
+    rate = Fraction(100 * n, len(rows))
+    middle = median(times) if n else None
+    summary = dict(samples=len(rows), successes=n, failures=len(rows) - n, success_pct=round(float(rate), 4),
+                   median_ms=float(middle) if n else None, p95_ms=float(times[(95 * n - 1) // 100]) if n else None)
+    return summary, failures, rate, middle
+
+
+def compare(before, after, read, max_drop, max_rise):
+    return _compare(_load(before, read), _load(after, read), max_drop, max_rise)
+
+
+def _compare(before, after, max_drop, max_rise):
+    scope, timeline, left = before
+    other, later_timeline, right = after
+    stamp = 'startedDateTime' if timeline else '_observedAt'
+    if scope != other or timeline != later_timeline or left[-1][stamp] >= right[0][stamp]:
+        raise ValueError
+
+    first, old, old_rate, old_median = _summary(left)
+    last, new, new_rate, new_median = _summary(right)
+    types = []
+    for key in sorted(old.keys() | new.keys()):
+        source, status, result, diagnosis = key
+        earlier, later = old.get(key, []), new.get(key, [])
+        types.append(dict(source=source, status=status, result=result, diagnosis=diagnosis,
+                          before_entries=earlier, after_entries=later,
+                          delta_pp=round(100 * (len(later) / len(right) - len(earlier) / len(left)), 4)))
+
+    change = new_rate - old_rate
+    reasons = []
+    if change < -max_drop:
+        reasons.append('success_rate_drop')
+    delta = None
+    if old_median is None or new_median is None:
+        reasons.append('no_success_timing_pair')
+    else:
+        delta = new_median - old_median
+        if delta > max_rise:
+            reasons.append('median_time_rise')
+    return dict(schema=1, kind='owner_series_compare', mode='timeline' if timeline else 'diagnostics',
+                before=first, after=last, success_delta_pp=round(float(change), 4),
+                median_delta_ms=float(delta) if delta is not None else None, failure_types=types,
+                max_success_drop_pp=float(max_drop), max_median_rise_ms=float(max_rise),
+                review_required=bool(reasons), review_reasons=reasons)
+
+
+def _uploaded(text, maximum):
+    # Browser selections are content only. Never interpret a string as a path.
+    if type(text) is not str or not 0 < len(text) <= maximum:
+        raise ValueError
+    raw = text.encode('utf-8')
+    if len(raw) > maximum:
+        raise ValueError
+    return raw
+
+
+def _observations(rows):
+    return [dict(source=har.diagnosis(row)['source'], status=row['response']['status'],
+                 result=row['_result'], time_ms=row['time']) for row in rows]
+
+
+def _fixture_selection(item):
+    if type(item) is not dict or set(item) != {'har', 'sha256', 'entry'}:
+        raise ValueError
+    raw = _uploaded(item['har'], har.MAX_HAR_BYTES * har.MAX_FIXTURE_ENTRIES)
+    data = parse_fixture(raw, item['sha256'], offline=True)
+    journal = type(data) is list
+    samples = data if journal else [data]
+    entry = item['entry']
+    if type(entry) is not int or not 1 <= entry <= len(samples):
+        raise ValueError
+    return journal, samples, entry - 1
+
+
+def _desktop_fixtures(payload):
+    journal, before, first = _fixture_selection(payload['before'])
+    other, after, second = _fixture_selection(payload['after'])
+    if journal != other:
+        raise ValueError
+    if journal:
+        report = compare_fixture_logs(before, after, first=first, second=second)
+    else:
+        report = har.compare_fixtures(before[0], after[0])
+    for side, samples, index in (('before', before, first), ('after', after, second)):
+        row = samples[index]['log']['entries'][0]
+        report.setdefault(side, {}).update(entry=index + 1, time_ms=row['time'])
+    return report
+
+
+def _journal_reference(text, entry):
+    # No network access. Preserve the original text for duplicate-key checks.
+    raw = _uploaded(text, har.MAX_HAR_BYTES * har.MAX_FIXTURE_ENTRIES)
+    doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    records = har.unpack_fixture_log(doc, read_only=True)
+    for sample, _ in records:
+        har_report_compare.analyze(sample, 'journal', {'owner.invalid'})
+    if type(entry) is not int or not 1 <= entry <= len(records):
+        raise ValueError
+    journal_id = har.journal_ids(har.fixture_proofs(records))[-1]
+    return dict(journal=har.journal_selection(journal_id, entry))
+
+
+def review_exchange(raw, digest, pin, *, plain):
+    """Verify original file bytes and approved body separately for CLI and Desktop."""
+    if (not 0 < len(raw) <= har.MAX_HAR_BYTES
+            or any(type(value) is not str or not re.fullmatch('[a-f0-9]{64}', value) for value in (digest, pin))
+            or not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest)):
+        raise ValueError('invalid_exchange_digest')
+    document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    har.check_layout(document, fixture_sha256=pin, text_role='primary' if plain else None, exchange=True)
+    har_report_compare.analyze(document, 'recording', {'owner.invalid'})
+    item, = document['log']['entries']
+    response = item['response']
+    report = dict(kind='owner_exchange', result=item['_result'], status=response['status'],
+                  received_bytes=response['_receivedBytes'], time_ms=item['time'], **har.response_sizes(response),
+                  request=item['request'], response=response, timings=item['timings'],
+                  route=item['_workbenchRoute'], redaction=item['_workbenchRedaction'])
+    return document['log'][har.SCOPE_FIELD], report
+
+
+def _exchange_selection(item):
+    if type(item) is not dict or set(item) not in (
+            {'har', 'har_sha256', 'fixture_sha256'}, {'har', 'har_sha256', 'text_sha256'}):
+        raise ValueError
+    plain = 'text_sha256' in item
+    return review_exchange(_uploaded(item['har'], har.MAX_HAR_BYTES), item['har_sha256'],
+                           item['text_sha256' if plain else 'fixture_sha256'], plain=plain)
+
+
+def _desktop_exchange(payload):
+    scope, before = _exchange_selection(payload['before'])
+    result = dict(kind='owner_exchange_review', before=before)
+    if 'after' in payload:
+        other, after = _exchange_selection(payload['after'])
+        result.update(after=after, same_scope=scope == other)
+    return result
+
+
+def desktop(payload):
+    """Inspect a saved series or compare two, without the live fetch service."""
+    if (type(payload) is dict and payload.get('mode') == 'exchange'
+            and set(payload) in ({'mode', 'before'}, {'mode', 'before', 'after'})):
+        return _desktop_exchange(payload)
+    if type(payload) is dict and set(payload) == {'mode', 'har', 'entry'} and payload['mode'] == 'journal_reference':
+        return _journal_reference(payload['har'], payload['entry'])
+    if type(payload) is dict and set(payload) == {'mode', 'before', 'after'} and payload['mode'] == 'fixtures':
+        return _desktop_fixtures(payload)
+    if (type(payload) is not dict or set(payload) not in ({'before'}, {'before', 'after'})
+            or any(type(items) is not list for items in payload.values())):
+        raise ValueError
+    before = _load(payload['before'], _uploaded)
+    if 'after' in payload:
+        after = _load(payload['after'], _uploaded)
+        report = _compare(before, after, 0, 0)
+        report['after_entries'] = _observations(after[2])
+    else:
+        report = dict(schema=1, kind='owner_series_review', mode='timeline' if before[1] else 'diagnostics',
+                      before=_summary(before[2])[0])
+    report['before_entries'] = _observations(before[2])
+    return report

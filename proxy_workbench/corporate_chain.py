@@ -534,8 +534,7 @@ def _live_chains(tls):
     return [x509.load_der_x509_certificate(der) for der in presented], verified
 
 
-def diagnose_live(*, origin, confirm_owner, ca_files, confirm_sha256=None, bundle_dir=None):
-    """One direct, verified TLS handshake for an explicitly authorized corporate service."""
+def _live_parameters(origin, confirm_owner, confirm_sha256, bundle_dir):
     from . import corporate_roots
 
     host, port = _live_destination(origin, confirm_owner)
@@ -552,12 +551,52 @@ def diagnose_live(*, origin, confirm_owner, ca_files, confirm_sha256=None, bundl
             raise CorporateCAError('local_bundle_required') from None
         else:
             raise CorporateCAError('bundle_exists')
-    host_kind, host_val = _parse_host(host)
-    _validate_ca_files(ca_files)
     verification = _load_verifier_api()
     if not all(callable(getattr(ssl.SSLSocket, name, None))
                for name in ('get_unverified_chain', 'get_verified_chain')):
         raise CorporateCAError('unsupported_verification')
+    return host, port, pin, verification
+
+
+def _strict_client():
+    # Avoid loading client keys or enabling session-key logging from the environment.
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.hostname_checks_common_name = False
+    context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    context.verify_flags |= ssl.VERIFY_X509_STRICT
+    return context
+
+
+def _probe_live(context, host, port):
+    if not context.check_hostname or context.verify_mode != ssl.CERT_REQUIRED:
+        raise CorporateCAError('unsupported_verification')
+    try:
+        with socket.create_connection((host, port), timeout=5) as conn:
+            with context.wrap_socket(conn, server_hostname=host) as tls:
+                return _live_chains(tls)
+    except CorporateCAError:
+        raise
+    except ssl.SSLCertVerificationError as exc:
+        # OpenSSL verification codes for DNS and IP mismatches.
+        code = 'hostname_mismatch' if getattr(exc, 'verify_code', None) in (62, 64) else 'tls_certificate_rejected'
+        raise CorporateCAError(code) from None
+    except ssl.SSLError:
+        raise CorporateCAError('tls_handshake_failed') from None
+    except OSError:
+        raise CorporateCAError('connection_failed') from None
+    except UnsupportedAlgorithm:
+        raise CorporateCAError('unsupported_verification') from None
+    except (ValueError, TypeError, x509.DuplicateExtension, x509.UnsupportedGeneralNameType):
+        raise CorporateCAError('invalid_certificate') from None
+
+
+def diagnose_live(*, origin, confirm_owner, ca_files, confirm_sha256=None, bundle_dir=None):
+    """One direct, verified TLS handshake for an explicitly authorized corporate service."""
+    from . import corporate_roots
+
+    host, port, pin, verification = _live_parameters(origin, confirm_owner, confirm_sha256, bundle_dir)
+    host_kind, host_val = _parse_host(host)
+    _validate_ca_files(ca_files)
 
     # Use one in-memory snapshot for both validators. Never import trust from
     # the peer, a default store, or a CA file re-opened after the handshake.
@@ -579,29 +618,16 @@ def diagnose_live(*, origin, confirm_owner, ca_files, confirm_sha256=None, bundl
             raise CorporateCAError('pem_pin_mismatch')
         trust = approved[0]
     try:
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        context.hostname_checks_common_name = False
-        context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
-        context.verify_flags |= ssl.VERIFY_X509_STRICT
+        context = _strict_client()
         context.load_verify_locations(cadata=trust.decode('ascii'))
     except (OSError, ValueError):
         raise CorporateCAError('ca_load_failed') from None
+    presented, verified = _probe_live(context, host, port)
     try:
-        with socket.create_connection((host, port), timeout=5) as conn:
-            with context.wrap_socket(conn, server_hostname=host) as tls:
-                presented, verified = _live_chains(tls)
         result = _diagnose_presented(verification, host_kind, host_val, presented, candidates,
                                      tls_path=verified)
     except CorporateCAError:
         raise
-    except ssl.SSLCertVerificationError as exc:
-        # OpenSSL verification codes for DNS and IP mismatches.
-        code = 'hostname_mismatch' if getattr(exc, 'verify_code', None) in (62, 64) else 'tls_certificate_rejected'
-        raise CorporateCAError(code) from None
-    except ssl.SSLError:
-        raise CorporateCAError('tls_handshake_failed') from None
-    except OSError:
-        raise CorporateCAError('connection_failed') from None
     except UnsupportedAlgorithm:
         raise CorporateCAError('unsupported_verification') from None
     except (ValueError, TypeError, x509.DuplicateExtension, x509.UnsupportedGeneralNameType):

@@ -14,9 +14,91 @@ stops its test session. The desktop never starts a stopped group on your
 behalf. It applies delays, limits and connection-level failures in user
 space. This does not model packet loss in the operating system.
 
+Choose **3G** or **Weak Wi-Fi** for the group presets below. Before starting,
+the panel previews the selected effects. **Custom settings** accepts four
+whole numbers. Set any effect to zero to disable it and leave at least one
+enabled.
+
+| Effect | Range | Application |
+| --- | --- | --- |
+| One-way delay | 0–10,000 ms | Each direction |
+| Shared speed limit | 0–1,048,576 KiB/s | All test clients and both directions combined |
+| Simulated loss | 0–100% | TCP recovery pauses, plus an optional isolated UDP check |
+| Disconnect after | 0–9,007,199,254,740,991 bytes | Close each connection when either direction reaches this count |
+
+For example, set just the loss to 10% and transfer 100 KiB through the
+test port. On the first connection each direction waits 200 ms before
+blocks 10, 20, …, 100. A block here is a logical 1 KiB of the TCP stream.
+The first byte triggers the wait, including in an incomplete block. The
+schedule advances one slot per admitted connection, so repeated short
+requests also encounter pauses. For other percentages the number of waits
+in the first N blocks of the first connection is floor(N × percentage / 100).
+Actual IP packets and retransmissions are outside the lab's control.
+Even at 100% TCP resumes after each wait. Use the byte cutoff for an
+interrupted transfer.
+
+The panel distinguishes planned connection resets, stream cuts and
+completed recovery pauses. The latter count only after forwarding resumes.
+Their total time sums programmed waits in both directions. Editing a
+setting leaves the current session intact until **Switch test**. Reconnect
+your client to the displayed test port after switching.
+
+While a session with nonzero simulated loss is running, choose **Check UDP
+loss locally** to exercise that percentage with the UDP self-check below.
+It sends 10–100 test markers in whole cycles with an eight-second budget.
+Only the loss percentage carries over. The panel reports received replies,
+deliberately skipped replies, the planned loss count and unexpected results.
+The check never sends UDP to the group, whose HTTP and SOCKS5 connections
+are TCP-only. Stopping or switching the session invalidates pending results.
+
 Use a separate loopback port to test how a client handles a slow proxy or a
 truncated TCP stream. Only traffic sent to this port goes through the lab.
 The usual gateway port stays available for comparison.
+
+## Compare TCP and UDP with one group profile
+
+Run either command to check the full [integrated group profile](#integrated-group-profiles)
+on temporary loopback fixtures, even when every group is stopped.
+
+```sh
+python -m proxy_workbench network-lab --compare-check --profile 3g
+python -m proxy_workbench network-lab --compare-check --profile poor-wifi
+```
+
+The check uses synthetic data on `127.0.0.1`. It never opens a group,
+reads its data directory or forwards to a gateway. It rejects port options,
+`--group`, `--data` and other check modes. TCP runs first, then UDP, with
+a separate 60-second budget each. One JSON report includes both results
+even if a socket fails. Repeat the command for the same schedule. Elapsed
+times and the amount echoed before a cutoff can vary.
+
+- **TCP** sends a 64 KiB payload per attempt. Under `poor-wifi`, expect
+  a cut, two complete echoes, a reset (`failed`) and a complete echo.
+  `tcp.attempts` compares each finished attempt against its plan.
+  `tcp.echo_bytes` sums bytes returned to the client on those attempts.
+  `tcp.counters.bytes_up` and `bytes_down` measure bytes forwarded by
+  the lab, including partial transfers. `tcp_recovery_pauses` counts
+  completed waits and `tcp_recovery_ms` sums their programmed durations.
+  TCP keeps the bytes in order. A cutoff above 64 KiB appears in
+  `tcp.untested` because the payload cannot reach it.
+- **UDP** uses the same base delay, jitter and loss percentage. Only
+  one marker travels at a time, so the lower active speed cap applies.
+  TCP connection resets, outage cycles, cutoffs and stream pauses are
+  listed in `udp.unsupported` when enabled. The percentage alone determines
+  withheld replies. Expect 19 replies to 20 requests for `poor-wifi` and
+  49 to 50 for `3g`. `udp.request_bytes` and `udp.reply_bytes` count
+  validated markers at their respective receivers. For `poor-wifi` these
+  are 420 and 399 bytes. Check `udp.rtt_ms` for delivery timings.
+- **Overrides** work as in group mode. With no profile or impairments,
+  `3g` applies. Supplying impairments alone builds a custom profile.
+  By default UDP runs whole loss cycles covering at least ten attempts.
+  `--datagrams` sets an explicit count from 1 to 100. A short run can
+  finish before the first planned loss. With TCP-only settings,
+  `udp.verdict` is `unavailable` and no markers are sent.
+- **Exit codes** are 0 when both checks pass, 1 for `partial` (only
+  one passes) or `fail` (neither passes), 2 for invalid options and
+  130 on interruption. A pass confirms the observed schedule for this
+  run. It does not measure real network packet loss.
 
 ## UDP self-check
 
@@ -38,6 +120,10 @@ python -m proxy_workbench network-lab --self-check --udp --datagrams 7 \
   --outage-cycle 3:1 --delay-ms 20 --jitter-ms 10
 ```
 
+- `--loss-percent 7` with `--self-check --udp` skips seven replies per
+  100 attempts and defaults to 100 attempts. Use either a nonzero loss
+  percentage or an outage cycle for UDP. With a shorter run the number
+  of skipped replies rounds down.
 - `--datagrams` accepts 1–100 attempts. `--outage-cycle N:M` drops the
   last M replies of each N attempts, starting at attempt 1. Use
   `1 <= M < N <= 100`. Set `0:0` to turn off losses while keeping another
@@ -110,6 +196,11 @@ the cutoff disabled.
   forwarded N bytes. Each direction starts counting from zero on every new
   connection. The count includes proxy negotiation, headers and TLS records.
   Zero disables the cutoff. The receiving client may observe EOF or a reset.
+- `--loss-percent N` (0–100) applies the TCP recovery pauses described
+  above. It works alone or with delay, rate limits, cutoffs and resets.
+  The self-check compares delivered bytes, timing and pause counts.
+  The self-check and group CLI print TCP recovery counters in text only
+  when loss is enabled. Group JSON counters remain available at zero loss.
 
 ## Fault scenarios
 
@@ -277,6 +368,68 @@ python -m proxy_workbench.group_network_lab profiles
 python -m proxy_workbench.group_network_lab run --group "DE" --profile 3g --json
 ```
 
+### Test a local UDP client
+
+Close the desktop app and choose a configured group with an available
+member. This example starts the group's usual TCP listener and a separate
+UDP echo port for one local client. The echo service never uses the TCP
+listener or any proxy, and the echo bytes do not consume the group's
+traffic budget. While waiting for a datagram, the lab checks that the
+group is still running without cancelling an in-progress receive.
+A binding change or expired session still prevents a reply.
+
+```sh
+python -m proxy_workbench group-network-lab run --group "DE" --profile poor-wifi --udp-echo --datagrams 20 --udp-seconds 60 --json
+```
+
+In the first JSON line, find `session.listen_port`. Send 20 datagrams
+from **one** UDP socket to `127.0.0.1` on that port. For example, run
+the following in a second terminal and enter the printed port.
+
+```python
+import socket
+
+target = ("127.0.0.1", int(input("UDP lab port? ")))
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+    client.bind(("127.0.0.1", 0))
+    client.settimeout(1)
+    for number in range(1, 21):
+        message = f"probe-{number}".encode()
+        client.sendto(message, target)
+        try:
+            print(number, client.recvfrom(1200) == (message, target))
+        except TimeoutError:
+            print(number, "no reply")
+```
+
+Expect 19 matching echoes and silence on request 20. The UDP lab uses
+the [comparison check](#compare-tcp-and-udp-with-one-group-profile)
+settings for one exchange at a time. Each direction adds the profile delay,
+repeatable jitter and transfer time at the lower nonzero rate cap.
+`poor-wifi` omits every 20th reply and `3g` every 50th. Override these
+effects with `--loss-percent`, `--delay-ms`, `--jitter-ms`, `--rate-kib-s`
+or `--shared-rate-kib-s`. TCP cutoffs, resets and pauses do not apply.
+
+- Use non-sensitive test data. The first valid sender on `127.0.0.1`
+  claims the session. Other senders, empty messages and datagrams over
+  1200 bytes receive no reply. Rejections count against the receive limit
+  and leave the loss sequence unchanged. The service echoes bytes only
+  to the sender and accepts no forwarding target.
+- The lab closes after `--datagrams` receives (1–100, default 100), at
+  `--udp-seconds` (1–120, default 60), on Ctrl+C or when the group binding
+  changes. The CLI releases both ports and the data lock. A time limit
+  before completion or a lost binding returns exit code 1.
+- The final `summary.counters` separates `received`, `rejected`,
+  `intentional_losses`, `delivered` and `unfinished`. Each intentional loss
+  is an accepted message whose echo the lab withheld. `delivered` counts
+  successful socket sends. Only the client can verify receipt. Compare
+  these counters with its timeouts. `request_bytes` covers accepted messages
+  and `reply_bytes` covers sent echoes. Reports omit message contents
+  and client addresses.
+
+The effect is confined to this UDP port. The command leaves system network
+settings, other applications' traffic and TCP delivery unchanged.
+
 ### Integrated group profiles
 
 When used with `--group` (or `group_network_lab`), `3g` and `poor-wifi` enable
@@ -284,18 +437,19 @@ full connection-level impairments, including shared throughput across all
 active clients, a partial mid-stream cutoff, and periodic connection-level
 failures with recovery:
 
-| Profile | Delay + jitter | Per-connection / shared cap | Partial drop | Connection outage cycle |
-| --- | --- | --- | --- | --- |
-| `3g` | 120 ms + 0..60 ms | 128 KiB/s / 128 KiB/s | 1st stream cut at 32 KiB | Reset 1 of every 5 |
-| `poor-wifi` | 60 ms + 0..80 ms | 512 KiB/s / 512 KiB/s | 1st stream cut at 64 KiB | Reset 1 of every 4 |
+| Profile | Delay + jitter | Per-connection / shared cap | TCP recovery waits | Partial drop | Connection outage cycle |
+| --- | --- | --- | --- | --- | --- |
+| `3g` | 120 ms + 0..60 ms | 128 KiB/s / 128 KiB/s | 2% | 1st stream cut at 32 KiB | Reset 1 of every 5 |
+| `poor-wifi` | 60 ms + 0..80 ms | 512 KiB/s / 512 KiB/s | 5% | 1st stream cut at 64 KiB | Reset 1 of every 4 |
 
 - Individual options (`--delay-ms`, `--jitter-ms`, `--rate-kib-s`,
   `--shared-rate-kib-s`, `--disconnect-after-bytes`, `--disconnect-connections`,
-  `--fail-first-connections`, `--outage-cycle`) override the selected profile.
+  `--fail-first-connections`, `--outage-cycle`, `--loss-percent`) override the
+  selected profile. Use `--loss-percent 0` to omit the recovery pauses.
 - All scenarios (`slow-response`, `mid-stream-drop`, `recover-after-failures`,
   `periodic-outage`, `stream-stalls`) are also supported. Both group CLI
   entry points accept `--stream-jitter-ms` and `--stall-ms`.
-- All impairments operate at the TCP connection and stream level. TCP mode does
+- In the default TCP mode, impairments operate at the connection and stream level. TCP mode does
   not emulate IP packet loss, does not alter HTTP or SOCKS5 protocol framing,
   and never reads or logs addresses, payloads or credentials.
 
@@ -319,7 +473,8 @@ failures with recovery:
   in the CLI stops both the lab port and any group listener it started, saves
   metered group traffic counters, and prints a counters summary (`connections_accepted`,
   `connections_completed`, `connections_reset_planned`, `connections_cut_planned`,
-  `connections_rejected_binding`, `bytes_up`, `bytes_down`, `duration_s`).
+  `connections_rejected_binding`, `bytes_up`, `bytes_down`, `tcp_recovery_pauses`,
+  `tcp_recovery_ms`, `duration_s`).
 
 ## HTTP recovery check
 
@@ -348,6 +503,8 @@ stages:
 
 - `--recovery-check` accepts no host, URL, port, profile or UDP options and
   rejects extra flags with exit code 2 before binding any socket.
+- A timeout closes the temporary listeners and their accepted connections,
+  including connections waiting for a handler to start.
 - Execution is bounded by a 25-second total budget and a 64 KiB response limit.
   All stub and lab listeners close deterministically on exit or error
   (`listeners_closed: true`).

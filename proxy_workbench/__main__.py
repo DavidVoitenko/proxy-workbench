@@ -140,9 +140,53 @@ def _start(module, argv):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    # Internal bootloader callback, outside the user's command grammar.
+    if argv and argv[0] == '--ssh-desktop':
+        from .ssh_port_panel import worker
+        return worker(argv[1:])
+    if argv and argv[0] == '--wireguard-desktop':
+        from .wireguard_port_panel import worker
+        return worker(argv[1:])
+    if argv and argv[0] == '--wireguard-guard':
+        if not getattr(sys, 'frozen', False):
+            return 2
+        from . import wireguard_port_guard
+        return wireguard_port_guard.main(argv[1:])
+    if argv == ['--windows-update-watch']:
+        if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
+            return 2
+        from .desktop_updates_windows import watch_setup
+        return watch_setup()
+    if argv == ['--system-proxy-watch']:
+        from .system_proxy_watch import main as watch_main
+        return watch_main()
+    if argv[:1] == ['asset-catalog']:
+        from . import asset_catalog
+        return asset_catalog.main(argv[1:])
+    if argv[:1] == ['update-preflight']:
+        from . import update_preflight
+        return update_preflight.main(argv[1:])
+    if argv[:1] == ['verify-release']:
+        from . import release_provenance
+        return release_provenance.main(argv[1:])
+    if argv[:1] == ['corporate-setup']:
+        from . import corporate_setup
+        return corporate_setup.main(argv[1:])
     if argv[:1] == ['vpn']:
         from . import vpn_distribution
         return vpn_distribution.main(argv[1:])
+    if argv[:1] == ['ssh-port']:
+        from . import ssh_port
+        return ssh_port.main(argv[1:])
+    if argv[:1] == ['node-port']:
+        from . import node_port
+        return node_port.main(argv[1:])
+    if argv[:1] == ['wireguard-port']:
+        from . import wireguard_port
+        return wireguard_port.main(argv[1:])
+    if argv[:1] == ['provider-replacement']:
+        from . import provider_replacement
+        return provider_replacement.main(argv[1:])
     if argv[:1] == ['wireguard-profile']:
         from . import wireguard_profile
         return wireguard_profile.main(argv[1:])
@@ -152,6 +196,12 @@ def main(argv=None):
     if argv[:1] == ['integrity']:
         from . import integrity
         return integrity.main(argv[1:])
+    if argv[:1] == ['integrity-pair']:
+        from . import integrity_pair
+        return integrity_pair.main(argv[1:])
+    if argv[:1] == ['ipv6-pair']:
+        from . import ipv6_pair
+        return ipv6_pair.main(argv[1:])
     if argv[:1] == ['integrity-batch']:
         from . import integrity_batch
         return integrity_batch.main(argv[1:])
@@ -164,6 +214,9 @@ def main(argv=None):
     if argv[:1] == ['group-network-lab']:
         from . import group_network_lab
         return group_network_lab.main(argv[1:])
+    if argv[:1] == ['route-policy']:
+        from . import route_policy
+        return route_policy.main(argv[1:])
     if argv[:1] == ['pac-review']:
         from . import corporate_pac
         return corporate_pac.main(argv[1:])
@@ -200,12 +253,96 @@ def main(argv=None):
     if argv[:1] == ['vpn-leaks']:
         from . import vpn_leaks
         return vpn_leaks.main(argv[1:])
+    if argv[:1] == ['invite-guides']:
+        from . import vpn_invite_guides
+        return vpn_invite_guides.main(argv[1:])
+    if argv[:1] == ['vpn-compat']:
+        from . import vpn_subscription_compat
+        return vpn_subscription_compat.main(argv[1:])
     if argv[:1] == ['vpn-grants']:
         from . import vpn_grants
         return vpn_grants.main(argv[1:])
     if argv[:1] == ['run-eta']:
         from . import run_eta
         return run_eta.main(argv[1:])
+    if argv[:1] == ['history-archive']:
+        from . import history_archive
+        return history_archive.main(argv[1:])
+    if argv[:1] == ['router-profile']:
+        from . import router_profile
+        return router_profile.main(argv[1:])
+    if argv[:1] == ['change-monitor']:
+        from . import change_monitor
+        return change_monitor.main(argv[1:])
+    if argv[:1] == ['mobile-kit']:
+        from . import mobile_kit
+        return mobile_kit.main(argv[1:])
+    if argv[:1] == ['proxybroker']:
+        from . import proxybroker
+        return proxybroker.main(argv[1:])
+    if argv[:1] == ['proxy-pool']:
+        from . import proxy_pool
+        return proxy_pool.main(argv[1:])
+    if argv[:1] == ['omega-profile']:
+        from . import omega_profile
+        return omega_profile.main(argv[1:])
+    if argv[:1] == ['whatsapp-proxy']:
+        from . import whatsapp_proxy
+        return whatsapp_proxy.main(argv[1:])
+    if argv[:1] == ['telegram-profile']:
+        from . import telegram_profile
+        return telegram_profile.main(argv[1:])
+    if argv[:1] == ['provider-allowlist']:
+        from . import provider_allowlist
+        return provider_allowlist.main(argv[1:])
+    if argv[:1] == ['source-sample']:
+        from . import source_sample
+        return source_sample.main(argv[1:])
+    if argv[:1] == ['oci-cache']:
+        from . import oci_cache
+        return oci_cache.main(argv[1:])
+    if argv[:1] == ['reference-store']:
+        from . import reference_store
+        return reference_store.main(argv[1:])
+    if argv[:1] == ['quick-find']:
+        from . import quick_find
+        return quick_find.main(argv[1:])
+    if argv[:1] == ['pipx-update']:
+        from . import pipx_update
+        return pipx_update.main(argv[1:])
+    if argv[:1] == ['family-kit']:
+        from . import family_kit
+        return family_kit.main(argv[1:])
+    if argv[:1] == ['device-bundle']:
+        from . import device_bundle
+        return device_bundle.main(argv[1:])
+    if argv[:1] == ['allowlist-from-usage']:
+        from . import allowlist_from_usage
+        return allowlist_from_usage.main(argv[1:])
+    if argv[:1] == ['watch-jobs']:
+        from . import watch_jobs
+        return watch_jobs.main(argv[1:])
+    if argv[:1] == ['vpn-observe']:
+        from . import vpn_observe
+        return vpn_observe.main(argv[1:])
+    if argv[:1] == ['tailnet-exit']:
+        from . import tailnet_exit
+        return tailnet_exit.main(argv[1:])
+    if argv[:1] == ['reference-pack']:
+        from . import reference_pack
+        return reference_pack.main(argv[1:])
+    if argv[:1] == ['personal-ca']:
+        from . import corporate_personal_ca
+        return corporate_personal_ca.main(argv[1:])
+    if argv[:1] == ['host-vpn']:
+        from . import host_vpn
+        return host_vpn.main(argv[1:])
+    if argv[:1] == ['region-presets']:
+        from . import region_presets
+        return region_presets.main(argv[1:])
+    if argv[:1] == ['delivery-signature']:
+        from . import delivery_signature
+        return delivery_signature.main(argv[1:])
     if argv[:1] == ['history-snapshots']:
         from . import history_snapshots
         return history_snapshots.main(argv[1:])
@@ -221,12 +358,18 @@ def main(argv=None):
     if argv[:1] == ['dns-lab']:
         from . import dns_lab
         return dns_lab.main(argv[1:])
+    if argv[:1] == ['app-routes']:
+        from . import app_routes_cli
+        return app_routes_cli.main(argv[1:])
     if argv[:1] == ['vpn-policy']:
         from . import vpn_policy
         return vpn_policy.main(argv[1:])
     if argv[:1] == ['vpn-conflicts']:
         from . import vpn_conflicts
         return vpn_conflicts.main(argv[1:])
+    if argv[:1] == ['vpn-port-windows']:
+        from . import vpn_port_windows
+        return vpn_port_windows.main(argv[1:])
     if argv[:1] == ['vpn-readiness']:
         from . import vpn_readiness
         return vpn_readiness.main(argv[1:])
@@ -302,6 +445,9 @@ def main(argv=None):
     if argv[:1] == ['team-access']:
         from . import team_access
         return team_access.main(argv[1:])
+    if argv[:1] == ['provider-invoice']:
+        from . import provider_invoice
+        return provider_invoice.main(argv[1:])
     if argv[:1] == ['provider-audit']:
         from . import provider_audit
         return provider_audit.main(argv[1:])
@@ -317,6 +463,21 @@ def main(argv=None):
     if argv[:1] == ['pool-alerts']:
         from . import pool_alerts
         return pool_alerts.main(argv[1:])
+    if argv[:1] == ['mcp-status']:
+        from . import mcp_status
+        return mcp_status.main(argv[1:])
+    if argv[:1] == ['har-export']:
+        from . import har_report_export
+        return har_report_export.main(argv[1:])
+    if argv[:1] == ['owner-har']:
+        from . import owner_fetch_cli
+        return owner_fetch_cli.main(argv[1:])
+    if argv[:1] == ['har-compare']:
+        from . import har_report_compare
+        return har_report_compare.main(argv[1:])
+    if argv[:1] == ['redirect-report']:
+        from . import redirect_report
+        return redirect_report.main(argv[1:])
     if argv[:1] == ['export-events']:
         from . import export_events
         return export_events.main(argv[1:])

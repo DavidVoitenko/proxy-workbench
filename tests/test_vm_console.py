@@ -11,6 +11,9 @@ import unittest
 from tests.offline_guard import offline_network
 
 
+# Guard shell fixtures against hangs. These start several local POSIX utilities
+# per invocation and do not measure protocol or production VM time limits.
+SHELL_FIXTURE_TIMEOUT = 30
 SCRIPT = Path(__file__).resolve().parents[1] / 'packaging' / 'vm_lab' / 'verify_console.py'
 spec = importlib.util.spec_from_file_location('verify_console', SCRIPT)
 console = importlib.util.module_from_spec(spec)
@@ -168,7 +171,7 @@ class ConsoleTests(unittest.TestCase):
 
         def run():
             return subprocess.run(['/bin/sh', '-c', command], cwd=directory, capture_output=True,
-                                  stdin=subprocess.DEVNULL, timeout=5)
+                                  stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT)
 
         (directory / 'rx_bytes').write_bytes(b'0\n')
         self.assertEqual(run().returncode, 7)

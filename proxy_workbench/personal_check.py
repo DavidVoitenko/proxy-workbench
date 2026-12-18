@@ -1,5 +1,6 @@
 """One explicit private access per request, isolated from public discovery."""
 import asyncio
+from contextlib import asynccontextmanager
 import ipaddress
 import json
 import socket
@@ -9,8 +10,72 @@ from types import SimpleNamespace
 import httpcore
 import httpx
 
-from . import proxytool as engine, secrets as vaults
+from . import http_outcomes, personal_dial, proxytool as engine, secrets as vaults
 from .exit_country import Evidence
+
+
+def with_saved_reference(data, body, connections=None):
+    """Bind the owner default once, before profile identity and cooldown checks."""
+    if 'reference_pair' in body:
+        from . import personal_pair
+        return personal_pair.snapshot(data, body, connections)
+    if ('reference' in body or body.get('exit_lookup', False) is not False
+            or body.get('contains') is not None or body.get('expected_status', 200) != 200
+            or body.get('method', 'GET') != 'GET' or body.get('headers') or body.get('sha256') is not None):
+        return body
+    from . import reference_store
+    reference = reference_store.lookup(data, body.get('target'))
+    return body if reference is None else dict(body, reference=reference)
+
+
+def content_reference(config):
+    """Use the same comparison for dispatch, skipped attempts and history."""
+    if config.get('exit_lookup'):
+        return None
+    target = config['targets'][0]
+    if 'reference_pair' in target:
+        return target['reference_pair']
+    if 'reference' in target:
+        return target['reference']
+    if '/.well-known/proxy-workbench/v1/' in target['url']:
+        from . import personal_reference
+        return personal_reference.builtin(target)
+    return None
+
+
+def bind_manual_ca(data, task, config):
+    """Pin only an owner-approved manual check. Never load a CA from the request body."""
+    from . import corporate_personal_ca, personal_history
+    if len(config['targets']) != 1 or '_manual_ca' in config:
+        raise ValueError('invalid_target_tls')
+    target = config['targets'][0]
+    if '_personal_ca_id' in target:
+        raise ValueError('invalid_target_tls')
+    if config.get('exit_lookup') is not False:
+        return task
+    binding = corporate_personal_ca.binding_for(data, target)
+    if binding is None:
+        return task
+    if 'reference_pair' in target:
+        # Approval is scoped to one exact URL, never to the companion files.
+        raise ValueError('invalid_target_tls')
+    target['_personal_ca_id'] = binding.identity
+    config['_manual_ca'] = binding
+    return personal_history.profile_id(target)
+
+
+def require_current_ca(config):
+    """Fail closed if a bound run has lost its approval or changed its destination."""
+    from .corporate_personal_ca import Binding
+    binding = config.get('_manual_ca')
+    if type(binding) is not Binding or len(config['targets']) != 1 or config.get('exit_lookup') is not False:
+        raise ValueError('invalid_target_tls')
+    target = config['targets'][0]
+    if (target.get('_personal_ca_id') != binding.identity or target.get('method') != 'GET'
+            or target.get('headers') or any(not 200 <= n < 300 for n in target['statuses'])):
+        raise ValueError('invalid_target_tls')
+    binding.require_current(target['url'])
+    return binding
 
 
 def check_config(target, *, status=None, contains=None):
@@ -32,7 +97,7 @@ def check_config(target, *, status=None, contains=None):
     return engine.validate_targets([rule], args)
 
 
-async def resolve_address(endpoint):
+async def resolve_address(endpoint, *, dual=False):
     """Pin one public address only after validating every resolution."""
     if endpoint.is_hostname:
         if engine._is_blocked_source_hostname(endpoint.host):
@@ -45,8 +110,16 @@ async def resolve_address(endpoint):
     if not addresses:
         raise socket.gaierror('empty answer')
     for address in addresses:
-        if engine._is_blocked_source_ip(address):
+        if '%' in address or engine._is_blocked_source_ip(address):
             raise ValueError('non-public proxy')
+    if dual and len(addresses) > 1:
+        first = ipaddress.ip_address(addresses[0])
+        first = getattr(first, 'ipv4_mapped', None) or first
+        for address in addresses[1:]:
+            other = ipaddress.ip_address(address)
+            other = getattr(other, 'ipv4_mapped', None) or other
+            if first.version != other.version:
+                return personal_dial.Pair(str(first), str(other))
     return addresses[0]
 
 
@@ -54,11 +127,11 @@ async def _check_address(endpoint, limiter):
     """Share only a live lookup in this run. getaddrinfo supplies no TTL."""
     pending = getattr(limiter, 'pending_dns', None)
     if not pending or not endpoint.is_hostname or endpoint.canonical not in pending:
-        return await resolve_address(endpoint)
+        return await resolve_address(endpoint, dual=True)
     key = endpoint.canonical
     lookup = pending[key]
     if lookup is None or lookup.task.done():
-        lookup = SimpleNamespace(task=asyncio.create_task(resolve_address(endpoint)), waiters=0)
+        lookup = SimpleNamespace(task=asyncio.create_task(resolve_address(endpoint, dual=True)), waiters=0)
         pending[key] = lookup
     lookup.waiters += 1
     try:
@@ -74,16 +147,58 @@ async def _check_address(endpoint, limiter):
                 lookup.task.cancel()
 
 
+@asynccontextmanager
+async def _until_pause(limiter):
+    """Interrupt only pre-connection work. Never cancel a connected stream."""
+    if limiter is None:
+        yield
+        return
+    limiter.check()
+
+    # The same signal wakes workers waiting for a QPS slot. Keep the actual
+    # dial in this task so a concurrent Stop cannot orphan a returned socket.
+    async def interrupt(timer):
+        await limiter._interrupted.wait()
+        timer.reschedule(asyncio.get_running_loop().time())
+
+    try:
+        async with asyncio.timeout(None) as timer:
+            watcher = asyncio.create_task(interrupt(timer))
+            try:
+                yield
+            finally:
+                watcher.cancel()
+    except TimeoutError:
+        # Only our own deadline means a pause. Outer deadlines and explicit
+        # cancellation retain their normal timeout and Stop semantics.
+        if timer.expired():
+            limiter.check()
+        raise
+
+
 class _PinnedBackend:
     """Keep the original hostname for HTTPS certificate verification."""
 
-    def __init__(self, base, endpoint, address):
+    def __init__(self, base, endpoint, address, limiter=None):
         self.base, self.endpoint, self.address = base, endpoint, address
+        self.limiter = limiter
 
     async def connect_tcp(self, host, port, **kwargs):
         if host != self.endpoint.host or port != self.endpoint.port:
             raise httpx.ConnectError('unexpected proxy destination')
-        return await self.base.connect_tcp(host=self.address, port=port, **kwargs)
+        async with _until_pause(self.limiter):
+            if isinstance(self.address, personal_dial.Route):
+                stream = await self.address.connect_tcp(self.base, port, **kwargs)
+            else:
+                stream = await self.base.connect_tcp(host=self.address, port=port, **kwargs)
+        # A dial can become ready on the same loop turn as the pause, before
+        # its watcher runs. Close it before HTTPcore can send credentials.
+        if self.limiter is not None and self.limiter.backoff:
+            try:
+                await stream.aclose()
+            finally:
+                self.limiter.check()
+        return stream
 
     async def sleep(self, seconds):
         return await self.base.sleep(seconds)
@@ -92,9 +207,15 @@ class _PinnedBackend:
 def private_client(endpoint, address, auth, config, *, target_context=None, target_url=None):
     """Only an explicitly scoped request can use separate trust inside the proxy tunnel."""
     hooks = {}
+    binding = None
+    if '_manual_ca' in config:
+        if target_context is not None or target_url is not None:
+            raise ValueError('invalid_target_tls')
+        binding = require_current_ca(config)
+        target_context, target_url = binding.context, binding.url
     if target_context is not None or target_url is not None:
         if (not isinstance(target_context, ssl.SSLContext) or not target_context.check_hostname
-                or target_context.verify_mode != ssl.CERT_REQUIRED or auth is not None
+                or target_context.verify_mode != ssl.CERT_REQUIRED or (auth is not None and binding is None)
                 or target_context.minimum_version < ssl.TLSVersion.TLSv1_2 or not target_url):
             raise ValueError('invalid_target_tls')
         expected = httpx.URL(target_url)
@@ -103,7 +224,7 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
 
         async def restrict(request):
             if (request.method != 'GET' or request.url != expected
-                    or request.headers.get('host') != expected.netloc.decode('ascii')
+                    or request.headers.get_list('host') != [expected.netloc.decode('ascii')]
                     or any(name in request.headers for name in ('authorization', 'proxy-authorization', 'cookie'))
                     or 'sni_hostname' in request.extensions):
                 raise ValueError('unexpected_target')
@@ -115,9 +236,17 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
                                          trust_env=False, proxy=proxy, retries=0)
     # HTTPX does not expose a resolver parameter. A transport version
     # without this hook must fail closed instead of resolving again.
-    if endpoint.is_hostname:
+    limiter = config.get('_private_rate')
+    targets = config.get('targets') or []
+    if any('ipv6_pin' in target or '_ipv4_pin' in target for target in targets):
+        from . import personal_check_ipv6
+        if len(targets) != 1 or (target_url is not None and target_url != targets[0]['url']):
+            raise ValueError('unexpected_target')
+        backend = _PinnedBackend(transport._pool._network_backend, endpoint, address, limiter)
+        transport._pool = personal_check_ipv6.pool(proxy, backend, targets[0], target_context or engine.TLS)
+    elif endpoint.is_hostname or limiter is not None:
         pool = transport._pool
-        pool._network_backend = _PinnedBackend(pool._network_backend, endpoint, address)
+        pool._network_backend = _PinnedBackend(pool._network_backend, endpoint, address, limiter)
     return httpx.AsyncClient(transport=transport, timeout=engine.request_timeout(config),
                              trust_env=False, follow_redirects=False, event_hooks=hooks)
 
@@ -149,7 +278,7 @@ def echo_facts(body, countries, *, observer=None):
 
 
 def _tcp_failure(exc):
-    """Only a refusal or a timeout during the proxy TCP dial is conclusive."""
+    """Locate a refusal or deadline at the TCP dial, independently of scoring."""
     seen = set()
     timed_out = False
     while isinstance(exc, BaseException) and id(exc) not in seen:
@@ -159,7 +288,9 @@ def _tcp_failure(exc):
         if isinstance(exc, ssl.SSLError):
             return 'unknown'
         if isinstance(exc, ConnectionRefusedError) or getattr(exc, 'winerror', None) == 10061:
-            return 'proxy_error'
+            # A deadline can retain an earlier refusal as exception context.
+            # It does not confirm the same refusal for the current attempt.
+            return 'proxy_timeout' if timed_out else 'proxy_error'
         if isinstance(exc, (TimeoutError, httpcore.ConnectTimeout, httpx.ConnectTimeout)):
             timed_out = True
         elif isinstance(exc, OSError) and exc.errno is not None:
@@ -170,9 +301,16 @@ def _tcp_failure(exc):
 
 
 def _outcome(sample, mode, target, tcp_failure):
-    """Return the existing desk status and the evidence to use for scoring."""
+    """Return the desk status and the observed failure stage, before scoring."""
     status, proxy_status = sample.get('status'), sample.get('proxy_status')
     error, kind = sample.get('error'), sample.get('outcome')
+    if status == 407 and proxy_status is None:
+        # Only the final GET/HEAD sets headers_sent. HTTPS sends it after
+        # CONNECT and TLS. SOCKS5 authentication never uses an HTTP status.
+        wire = sample.get('wire') or {}
+        if ((sample.get('headers_sent') is True and target.get('url', '').lower().startswith('https://'))
+                or wire.get('reply') == [5, 0]):
+            return 'failed', 'service_error'
     if (status == 407 or proxy_status == 407
             or (status is None and proxy_status is None and kind == 'proxy_auth')):
         auth = 'auth_required' if mode == vaults.MODE_NONE else 'auth_failed'
@@ -206,44 +344,92 @@ def _outcome(sample, mode, target, tcp_failure):
     return 'failed', 'unknown'
 
 
-def _network_down(limiter):
+def _deferred(limiter):
+    reason = {'LOCAL_NETWORK_UNAVAILABLE': 'network_down', 'NETWORK_UNCERTAIN': 'network_uncertain'}.get(
+        limiter.backoff.get('stop_reason'), 'target_unavailable')
+    return reason, None, None, reason, 0, None
+
+
+def _network_down(limiter, cause=None):
+    """Stop admission without cancelling other checks or replacing a service hold."""
     if isinstance(limiter, engine.Rate):
+        if limiter.backoff:
+            return _deferred(limiter)
         try:
             limiter.network_down()
         except engine.MeasurementDeferred:
-            pass
+            resource = engine.local_resource(cause)
+            if resource and limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
+                limiter.backoff['local_resource'] = resource
+            return _deferred(limiter)
     return 'network_down', None, None, 'network_down', 0, None
 
 
 class _Measurement(tuple):
     """Preserve the six public result fields and attach optional measured evidence."""
     reference_status = None
+    reference_encoding = None
     https_connect = None
     country_evidence = None
+    lesson = None
+    no_reply = False
 
 
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
+    if 'reference_pair' in config['targets'][0]:
+        from . import personal_pair
+        return await personal_pair.measure(store, access, endpoint, config, limiter, rules)
+    return await _single(store, access, endpoint, config, limiter, rules,
+                         countries=countries, exit_observer=exit_observer)
+
+
+async def _single(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None,
+                  address=None, share_address=False):
     country = family = None
     target = config['targets'][0]
+    bound = '_manual_ca' in config
+    if bound:
+        require_current_ca(config)
+    elif '_personal_ca_id' in target:
+        raise ValueError('invalid_target_tls')
     observe_exit = config.get('exit_lookup') is True and target['url'].lower().startswith('https://')
 
     def observe(body):
         nonlocal country, family
+        if target.get('_family_pair') is True:
+            from . import personal_check_ipv6
+            family = personal_check_ipv6.peer_family(body)
+            if family is not None:
+                return
         notify = (lambda packed: exit_observer(access.id, packed)) if exit_observer is not None else None
         country, family = echo_facts(body, countries, observer=notify)
 
     if rules.match(endpoint.canonical):
         return 'blocked', None, None, 'local_denied', 0, None
+    rate = limiter if isinstance(limiter, engine.Rate) and limiter.control is not None else None
     try:
-        async with asyncio.timeout(config['connect_timeout']):
-            address = await _check_address(endpoint, limiter)
-        numeric = f'[{address}]' if ':' in address else address
-        if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
+        if address is None:
+            async with asyncio.timeout(config['connect_timeout']), _until_pause(rate if endpoint.is_hostname else None):
+                address = await _check_address(endpoint, limiter)
+        def recheck():
+            limiter.check()
+            if bound:
+                require_current_ca(config)
+
+        address = personal_dial.select(endpoint, address, rules, recheck)
+        if address is None:
             return 'blocked', None, None, 'local_denied', 0, None
+    except engine.MeasurementDeferred:
+        return _deferred(limiter)
     except OSError as exc:
-        if engine._network_down(exc):
-            return _network_down(limiter)
-        return 'dns_error', None, None, 'dns_error', 0, None
+        if rate is not None and rate.backoff:
+            return _deferred(rate)
+        if (local := engine.local_os_error(exc)) is not None:
+            return _network_down(limiter, local)
+        measurement = _Measurement(('dns_error', None, None, 'dns_error', 0, None))
+        measurement.no_reply = isinstance(exc, TimeoutError) or (
+            isinstance(exc, socket.gaierror) and exc.errno == socket.EAI_AGAIN)
+        return measurement
     except ValueError:
         return 'blocked', None, None, 'local_denied', 0, None
     # HTTPX uses ConnectError and ConnectTimeout for TLS as well as TCP.
@@ -251,9 +437,20 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     # which can include credentials during SOCKS negotiation.
     connecting = False
     tcp_failure = None
+    local_failure = False
 
     async def trace(event, info):
-        nonlocal connecting, tcp_failure
+        nonlocal connecting, tcp_failure, local_failure
+        if bound and event.endswith(('.connect_tcp.started', '.start_tls.started')):
+            # HTTPX dispatch can wait for pacing after the initial client hooks.
+            # No trace payload or upstream credential enters the approval record.
+            require_current_ca(config)
+        # HTTPcore can drop the OS cause when reraising a transport error.
+        # Keep just the signal and close admission before transport cleanup.
+        if (event.endswith('.failed') and not event.endswith(('.close.failed', '.response_closed.failed'))
+                and (local := engine.local_os_error(info.get('exception'))) is not None):
+            local_failure = True
+            _network_down(limiter, local)
         if event.endswith('.connect_tcp.started'):
             connecting = info.get('host') in (endpoint.host, address) and info.get('port') == endpoint.port
             tcp_failure = None
@@ -266,42 +463,64 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     async def watch(request):
         request.extensions.setdefault('trace', trace)
 
+    reference = content_reference(config)
+    encoding = None
+
+    async def observe_encoding(response):
+        # Record only a fixed category. The existing bounded reader still
+        # owns the stream, decoding, framing checks and final comparison.
+        nonlocal encoding
+        if response.status_code == 200:
+            coding = response.headers.get('content-encoding', 'identity').strip(' \t').lower()
+            encoding = coding if coding in ('identity', 'gzip', 'deflate') else 'unsupported'
+
     try:
         with store.resolve(access.id, access_revision=access.access_revision) as resolved:
             def client(proxy, settings):
                 if proxy != endpoint.canonical:
                     raise ValueError('unexpected endpoint')
                 auth = resolved.auth if access.mode != vaults.MODE_NONE else None
-                instance = private_client(endpoint, address, auth, settings)
+                # Keep the run handle local to this transport, outside the saved profile.
+                instance = private_client(endpoint, address, auth, dict(settings, _private_rate=rate))
                 instance.event_hooks['request'].append(watch)
+                if reference is not None:
+                    instance.event_hooks['response'].append(observe_encoding)
                 return instance
 
-            extra = {}
-            if 'reference' in target:
-                extra['content_reference'] = target['reference']
-            elif not observe_exit and '/.well-known/proxy-workbench/v1/' in target['url']:
-                from . import personal_reference
-                if reference := personal_reference.builtin(target):
-                    extra['content_reference'] = reference
+            extra = {'content_reference': reference} if reference is not None else {}
             sample = await engine.request_once(endpoint.canonical, target, config,
                                                limiter, client_factory=client,
                                                body_observer=observe if observe_exit else None, **extra)
+            if bound:
+                # The engine catches transport exceptions as failed samples.
+                # Revocation must instead stop the batch before recording one.
+                require_current_ca(config)
+            if local_failure:
+                return _network_down(limiter)
             # Preserve the last completed evidence during an outage, even
             # when the reference service gave no explicit Retry-After.
             refusal = sample.get('proxy_status') or sample.get('status')
             if extra and refusal in (429, 503) and isinstance(limiter, engine.Rate):
-                limiter.defer(target, refusal, {}, require_pause=True)
+                previous = limiter.backoff
+                try:
+                    limiter.defer(target, refusal, {}, require_pause=True)
+                finally:
+                    # Reference checks retain their existing pause policy.
+                    # Attribute a new pause to the peer that sent the reply.
+                    if sample.get('proxy_status') and limiter.backoff is not previous:
+                        limiter.backoff['proxy_status'] = refusal
     except vaults.SecretError:
         return 'vault_locked', None, None, 'vault_locked', 0, None
     except engine.MeasurementDeferred:
-        reason = ('network_down' if limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'
-                  else 'target_unavailable')
-        return reason, None, None, reason, 0, None
+        return _deferred(limiter)
     except (OSError, httpx.TransportError) as exc:
-        local = engine.local_os_error(exc)
-        if local is not None and engine._network_down(local):
-            return _network_down(limiter)
+        if (local := engine.local_os_error(exc)) is not None:
+            return _network_down(limiter, local)
         raise
+    if isinstance(address, personal_dial.Route) and address.used_other and tcp_failure == 'proxy_error':
+        # The first address could not be reached from this network. Do not
+        # quarantine a whole account on a refusal from the other family.
+        tcp_failure = 'unknown'
     status, observation = _outcome(sample, access.mode, target, tcp_failure)
     if status != 'passed':
         country = family = None
@@ -309,12 +528,34 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     if evidence:
         country = evidence.country
     measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
+    # A plain HTTP proxy can originate a gateway error itself. Count only
+    # target replies inside verified TLS, never errors negotiating the tunnel.
+    if observation == 'service_error' and target['url'].lower().startswith('https://'):
+        measurement.target_refusal = http_outcomes.temporary_refusal(sample)
+    # A refused TCP dial, rejected tunnel, TLS error or partial HTTP reply
+    # must not contribute to a streak of silent endpoints.
+    wire = sample.get('wire') or {}
+    measurement.no_reply = (
+        observation in ('proxy_timeout', 'unknown', 'dns_error')
+        and not sample.get('bytes') and sample.get('status') is None
+        and not sample.get('proxy_status') and not sample.get('socks5_rep')
+        and not wire.get('status') and not wire.get('selection')
+        and (tcp_failure in ('proxy_timeout', 'unknown', 'dns_error')
+             or sample.get('error') in ('TimeoutError', 'ConnectTimeout', 'ReadTimeout', 'WriteTimeout'))
+    )
+    from .wire_report import private_sample
+    # Only companion GETs in this same check may reuse the pinned address.
+    if share_address and status == 'passed':
+        measurement.proxy_address = address.address if isinstance(address, personal_dial.Route) else address
+    measurement.lesson = private_sample(sample, endpoint.scheme, target['url'].partition(':')[0].lower())
     measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')
+    measurement.reference_encoding = encoding
     # Only an actual HTTPS response through an HTTP proxy proves CONNECT.
     # A rejected proxy handshake does not have a target status.
     if (endpoint.scheme in ('http', 'https') and target['url'].lower().startswith('https://')
-            and type(sample.get('status')) is int and sample['status'] != 407
+            and type(sample.get('status')) is int
+            and (sample['status'] != 407 or observation == 'service_error')
             and sample.get('proxy_status') is None):
         measurement.https_connect = True
     return measurement

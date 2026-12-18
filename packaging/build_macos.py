@@ -119,6 +119,23 @@ def require_signature(path, identity):
     return info
 
 
+def remove_empty_helper_link(bundle):
+    """Drop only the redundant resource link created for a nested EXECUTABLE."""
+    name = explanation_helper(bundle).parent.name
+    frameworks = bundle / 'Contents' / 'Frameworks'
+    if frameworks.resolve() != bundle.resolve() / 'Contents' / 'Frameworks':
+        raise BuildError('The Frameworks directory is redirected.')
+    link = frameworks / name
+    if not link.is_symlink() or link.exists():
+        return False
+    # PyInstaller has already placed and verified the helper in Contents/MacOS.
+    # A broken link to anything else indicates an invalid bundle.
+    if os.readlink(link) != f'../Resources/{name}':
+        raise BuildError(f'Unexpected helper link: {link}')
+    link.unlink()
+    return True
+
+
 def sign_app(bundle, identity):
     """PyInstaller signs nested libraries. Sign both Swift tools before the outer bundle."""
     helper = tray_helper.in_bundle(bundle)
@@ -494,8 +511,15 @@ def main(argv=None):
         bundle = build_app(root, dist, arch=args.arch, pyinstaller=args.pyinstaller, identity=identity)
         helper, fixed = make_executable(bundle, desktop.TRAY_HELPER_NAME)
         verify_bundle(bundle)
+        changed = remove_empty_helper_link(bundle)
         if args.sign:
             sign_app(bundle, identity)
+        elif changed:
+            # Removing the link changes the resource seal. Local previews use
+            # no publisher identity, timestamp service or network connection.
+            run(['codesign', '--force', '--sign', '-', '--timestamp=none', bundle])
+        if changed:
+            run(['codesign', '--verify', '--deep', '--strict', bundle])
         launch = None if args.no_verify else verify_launch(bundle, want_tray=not args.no_tray)
         notarized = args.notarize and notarize(bundle, notarization.profile)
         bundle_signature = require_signature(bundle, identity) if args.sign else desktop.signature_of(bundle)
@@ -505,7 +529,7 @@ def main(argv=None):
         if not args.no_dmg:
             dmg = make_dmg(bundle, dist / f'proxy-workbench-{PRODUCT_VERSION}-macos-{args.arch}.dmg')
             if args.sign:
-                run(['codesign', '--force', '--timestamp', '--sign', identity, dmg])
+                run(['codesign', '--force', '--timestamp', '--identifier', dmg.name, '--sign', identity, dmg])
                 require_signature(dmg, identity)
             if args.notarize:
                 notarize(dmg, notarization.profile)

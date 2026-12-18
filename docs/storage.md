@@ -10,6 +10,20 @@ Lock the file before copying it to a separate backup location. Restore only with
 
 ## Workbench database backups
 
+**Source checkout.** Schema 21 adds six optional fields for endpoint hosting
+evidence, measured exit geography and the pool quota unit. On first opening
+an existing schema 20 workspace, Workbench verifies a pre-migration backup.
+Keep that backup and the matching older application together. Do not open
+the upgraded file in an older build or edit the version number manually.
+
+Existing measurements keep their original verdicts. The four new observation
+fields remain empty for them. A present-day database cannot establish what an
+old measurement showed. Existing valid pool policies supply their count unit.
+The [history archive](orphans.md) supports both versions and retains original
+fields when restoring a version 20 transfer into an upgraded workspace.
+A new scan can record an exit IP already present in the judge response in a
+separate database column. Keep the workspace, its backups and archives private.
+
 An ordinary Workbench backup copies the scan database. Keep your encrypted
 file separate. A checksum confirms the contents of a copy, but old copies
 can still contain sensitive fields.
@@ -26,6 +40,113 @@ Opaque references, public keys, masked values and device lists without
 credentials can still be copied. These files can contain private addresses
 and notes. Review them before sharing. The check cannot recognize every
 secret in free text or arbitrary binary data.
+
+### Verify every local database backup
+
+**Source checkout.** Close Workbench and point `--data` at the workspace
+that contains `backups`. You can use a read-only copy of the workspace
+even if the live database is missing or damaged.
+
+```sh
+python -m proxy_workbench backup verify --all --data ./work --json
+```
+
+Omit `--json` for a readable list. The command applies the recovery checks
+below to every local pair, including older copies. It checks each
+`*.manifest.json` against its adjacent file and reports orphaned `.bak`
+files too. It never opens the live database or creates a workspace, lock,
+SQLite journal or restore target. Use a direct local path without links.
+
+- `checked` counts all entries, including incomplete pairs.
+- `verified` lists usable copies by descending manifest time, with ties
+  resolved by filename. Identical copies are verified independently.
+  `duplicate_of` names the first verified file with the same SHA-256.
+- `skipped` gives a reason for each rejected pair. Unsafe names are hidden.
+- `selected` identifies the newest usable copy or is `null` if none passed.
+
+Exit status **0** means at least one copy was found and all passed. Status
+**2** means a pair failed, the directory was unavailable or no backups
+were found. A failed audit can still identify a usable copy. Review the
+reasons before starting a separate recovery preview. Use `--all` on its
+own with `backup verify`. For a time limit, use `--last-good --before`
+as described below.
+
+### Recover the last good database backup
+
+**Source checkout.** If the newest technical backup is damaged, close other
+Workbench processes. Run these commands from a terminal even if the GUI
+cannot start. Point `--data` at the workspace containing the `backups`
+folder. The live database can be missing or damaged. Recovery reads the
+local backup pairs without creating the workspace, opening the live database
+or writing a lock file. A read-only copy of the workspace also works.
+Choose a new folder outside that workspace.
+
+```sh
+python -m proxy_workbench backup list --last-good --data ./work
+python -m proxy_workbench backup verify --last-good --data ./work
+python -m proxy_workbench backup preview --last-good --data ./work --to-data ./recovered --json
+```
+
+With `--last-good`, each command checks local backups in descending manifest
+time order, breaking ties by filename. It stops at the first usable copy.
+The report lists rejected entries in `skipped`. Missing or unreadable pairs
+are reported separately because their dates can be unavailable. Linked
+files, pending journals, size or SHA-256 mismatches, failed SQLite or foreign
+key checks, missing required tables, keys or columns, incompatible versions
+and detected plaintext credentials prevent selection.
+The path recorded inside a manifest cannot redirect recovery outside the
+local folder. If no copy qualifies, the command exits with status 2.
+
+Review `selected`, `skipped` and `target_path`. If a recent pair is
+unreadable, check its permissions before accepting an older copy. The
+preview reports `required_bytes` and `available_bytes` on the destination
+volume. On SQLite 3.27 and newer, allow room for a private snapshot and
+the rebuilt database, usually a little more than twice the backup size.
+Older SQLite may need room for two additional copies. If space is short,
+the command exits with status 2 and `insufficient_space`. Free space or
+choose another volume and preview again.
+
+Replace `PLAN_SHA256` below with the complete `restore_sha256` from the
+preview. The file checksum alone cannot confirm a restore.
+
+```sh
+python -m proxy_workbench backup restore --last-good --data ./work --to-data ./recovered --apply --confirm-restore PLAN_SHA256
+```
+
+Keep `--last-good` on both commands. Plain `backup restore` copies the live
+database. Recovery checks the selection again and requires a fresh preview
+if the selected file, its manifest or the destination changes. An existing
+destination, even an empty folder, is refused. The verified database and its
+manifest appear together in one exclusive rename.
+
+**Recover from an accidental edit.** A backup made after the edit can pass
+every integrity check. If you know when the incident happened, use
+`--before YYYY-MM-DDTHH:MM:SSZ` with `--last-good` on `list`, `verify`,
+`preview` and `restore`. Convert the incident time to UTC and include the
+final `Z`. For example, to recover the newest verified backup from before
+14:30 UTC on 15 December 2026, preview and then use that preview's digest.
+
+```sh
+python -m proxy_workbench backup preview --last-good --before 2026-12-15T14:30:00Z --data ./work --to-data ./recovered --json
+python -m proxy_workbench backup restore --last-good --before 2026-12-15T14:30:00Z --data ./work --to-data ./recovered --apply --confirm-restore PLAN_SHA256
+```
+
+Check `before_utc` in the report. Only manifest `created_at` times strictly
+earlier than the cutoff qualify. Copies at that instant or later appear
+in `skipped` with `at_or_after_cutoff`. If no earlier copy passes verification,
+the command exits with status 2. Keep the same cutoff when applying the plan.
+Changing or removing it requires a new preview even if the same file wins.
+Review the recovered data for any later changes you need to reapply.
+
+If recovery stops before reporting success, check whether the destination
+exists. If it is absent, repeat the preview and restore. If it exists,
+preserve it and use another new destination for a retry. A leftover
+`.pwb-recovery-*` directory can contain private data. Leave it separate
+from `backups`. Workbench never resumes an interrupted copy from it.
+
+After verification, open the recovered workspace with
+`python -m proxy_workbench --data ./recovered`. Your original workspace
+stays in place. Reconnect the separate credential store if needed.
 
 ### Deleted rows and recovery space
 

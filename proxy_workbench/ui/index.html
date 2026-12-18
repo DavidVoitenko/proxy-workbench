@@ -7,26 +7,39 @@
   <script src="/bootstrap.js"></script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
+  <script src="/error-help.js" defer></script>
   <script src="/thresholds.js" defer></script>
   <script src="/check-plan.js" defer></script>
   <script src="/start-guide.js" defer></script>
   <script src="/quick-start.js" defer></script>
   <script src="/personal.js" defer></script>
+  <script src="/personal-ca-panel.js" defer></script>
+  <script src="/tray-settings.js" defer></script>
+  <script src="/blocklist-panel.js" defer></script>
   <script src="/providers.js" defer></script>
   <script src="/profile-gallery.js" defer></script>
   <script src="/gateway-traffic.js" defer></script>
+  <script src="/dns-gateway.js" defer></script>
+  <script src="/corporate-pac.js" defer></script>
+  <script src="/connection-review.js" defer></script>
   <script src="/gateway-connections.js" defer></script>
   <script src="/local-failures.js" defer></script>
   <script src="/gateway-lan.js" defer></script>
+  <script src="/desktop-updates.js" defer></script>
   <script src="/version-notice.js" defer></script>
   <script src="/issue-report.js" defer></script>
   <script src="/client-examples.js" defer></script>
+  <script src="/developer-export.js" defer></script>
+  <script src="/region-options.js" defer></script>
   <script src="/glossary.js" defer></script>
   <script src="/group-ports.js" defer></script>
+  <script src="/allowlist-from-usage.js" defer></script>
+  <script src="/attempt-report.js" defer></script>
   <script src="/provider-comparison.js" defer></script>
   <script src="/provider-trial.js" defer></script>
   <script src="/region-report.js" defer></script>
   <script src="/redirect-review.js" defer></script>
+  <script src="/owner-archive.js" defer></script>
   <script src="/eco.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
@@ -36,6 +49,14 @@
   <script src="/compare.js" defer></script>
   <script src="/encrypted-views.js" defer></script>
   <script src="/alerts.js" defer></script>
+  <script src="/collection-find.js" defer></script>
+  <script src="/desktop-batch.js" defer></script>
+  <script src="/scrapoxy-import.js" defer></script>
+  <script src="/archive-panel.js" defer></script>
+  <script src="/workspace-panel.js" defer></script>
+  <script src="/outage-retry.js" defer></script>
+  <script src="/renewal-panel.js" defer></script>
+  <script src="/purchase-claim.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -170,6 +191,8 @@
         <b id="page-label">Scan</b>
       </div>
       <div class="header-actions">
+        <button type="button" class="button light" id="recent-errors" hidden
+                aria-haspopup="dialog" aria-controls="recent-errors-dialog">Error details</button>
         <span id="alerts-indicator"></span>
         <span id="version-notice" hidden></span>
         <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
@@ -782,6 +805,12 @@
 
             <button type="button" class="button light" id="open-check-plan" data-tool-destination data-i18n="plan.title">Review check settings</button>
 
+            <label class="check-label">
+              <input type="checkbox" id="check-as-collected" aria-describedby="check-as-collected-hint" checked>
+              <span data-i18n="workspace.overlap.start">Check addresses while collecting</span>
+            </label>
+            <p id="check-as-collected-hint" class="hint" data-i18n="workspace.overlap.hint">Find and check can start with saved addresses while the selected lists are still loading. To continue after a stop, run it again with the same settings. Continue checks only the database.</p>
+
             <!-- Main Big Action Button -->
             <button class="button primary full mission-btn-start" id="start">
               <span data-i18n="monitor.start">Find and check</span> <span class="arrow-icon">↗</span>
@@ -901,8 +930,9 @@
             <button type="button" class="filter-chip" data-filter="proxy_auth" data-i18n="filter.proxy_auth">Proxy authentication</button>
             <button type="button" class="filter-chip" data-filter="rate_limit" data-i18n="filter.rate_limit">Rate limit (429)</button>
             <button type="button" class="filter-chip" data-filter="http_5xx" data-i18n="filter.http_5xx">HTTP 5xx</button>
-            <button type="button" class="filter-chip" data-filter="reference_matched" data-i18n="filter.reference_matched">Matches reference</button>
+            <button type="button" class="filter-chip" data-filter="reference_matched" data-i18n="workspace.integrityNow.honest">Only honest proxies</button>
             <button type="button" class="filter-chip" data-filter="reference_changed" data-i18n="filter.reference_changed">Differs from reference</button>
+            <button type="button" class="filter-chip" data-filter="reference_unverified" data-i18n="workspace.verify.uncertain">Reference check incomplete</button>
             <button type="button" class="filter-chip" data-filter="hash_mismatch" data-i18n="filter.hash_mismatch">SHA-256 mismatch</button>
             <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">🔒 SOCKS5</button>
             <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">🌐 HTTP/S</button>
@@ -1180,6 +1210,10 @@
           <p class="hint" role="status"></p>
           <div class="table-wrap"></div>
         </section>
+      </details>
+      <details class="advanced-accordion" id="owner-archive-panel">
+        <summary data-i18n="workspace.ownerArchive.title">Owner HAR journals</summary>
+        <section class="card" id="owner-archive"></section>
       </details>
       <details class="advanced-accordion" id="redirect-review-panel">
         <summary data-i18n="workspace.redirectReview.title">Regional redirect review (HAR)</summary>
@@ -1469,6 +1503,8 @@
 
       <p class="hint" id="gateway-archive-warning" role="status" hidden></p>
       <section class="card" id="gateway-traffic"></section>
+      <section class="card" id="dns-gateway"></section>
+      <section class="card" id="corporate-pac"></section>
       <section class="card" id="gateway-connections"></section>
       <section class="card" id="group-ports"></section>
       <!-- Split View: Config Tabs + Mobile QR Box -->
@@ -2310,6 +2346,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <details class="advanced-accordion" id="jobs-detail-box">
           <summary data-i18n="jobs.detailTitle">Progress and events of the selected job</summary>
           <div class="field-grid" id="jobs-progress"></div>
+          <div id="jobs-forecast" hidden></div>
           <div class="button-row" id="job-events-controls" hidden>
             <span class="mono" id="job-events-job"></span>
             <label class="tb-mini-field">
@@ -2809,6 +2846,9 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </section>
       </div>
+
+      <div id="workspace-panel" class="card"></div>
+      <section id="archive-panel"></section>
 
       <!-- Retention, restore and the data folder: every one describes first -->
       <section class="card" id="retention-card">
@@ -3725,6 +3765,9 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
     </details>
     <div id="details-body" aria-live="polite"></div>
+  </dialog>
+  <dialog id="recent-errors-dialog" aria-labelledby="recent-errors-title">
+    <h2 id="recent-errors-title" data-i18n="workspace.helpErrors.title">Error details</h2>
   </dialog>
 </body>
 </html>

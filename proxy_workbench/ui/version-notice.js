@@ -21,6 +21,9 @@
   dialog.setAttribute('aria-labelledby', 'version-title');
   document.body.append(dialog);
 
+  // One tab may follow its own download to the backup dialog. No secrets
+  // or installer tokens are retained here, in sessionStorage, or on disk.
+  const installFlow = {};
   let data, timer, busy = false, sequence = 0, message = '';
   let fromMenu = location.search === '?notice=version' && location.hash === '#help';
   function revealSettings() {
@@ -28,7 +31,7 @@
     fromMenu = false;
     history.replaceState(null, '', location.pathname + '#help');
     settings.scrollIntoView({block: 'center'});
-    if (data.available) details();
+    if (data.available && !data.catalog?.available) details();
   }
   const available = () => uiLabel('notice.available', {version:data.version});
 
@@ -80,10 +83,12 @@
     status.setAttribute('role', 'status');
     const title = uiLabel('notice.versionNotifications');
     settings.replaceChildren(node('h3', title + ' · ' + data.current_version), label, hint, actions, status);
+    globalThis.pwbDesktopUpdates?.({data: data.catalog, settings, header, button, node, busy, update, installFlow});
   }
 
-  async function update(payload) {
+  async function update(payload, guided = false) {
     if (busy) return;
+    if (payload && !guided) delete installFlow.waiting;
     const ticket = ++sequence;
     clearTimeout(timer);
     if (payload) {
@@ -108,10 +113,11 @@
             uiLabel('notice.youHaveTheLatestVersion');
       }
     } catch {
+      delete installFlow.waiting;
       if (payload) {
         if (dialog.open) dialog.close();
         message = uiLabel('notice.couldNotCompleteTheRequestTry');
-        if (payload.action === 'configure') {
+        if (payload.action === 'configure' || payload.action.startsWith('catalog-')) {
           try { data = await api(path); } catch { /* retain the last known setting */ }
         }
       }
@@ -121,8 +127,9 @@
         render();
         revealSettings();
         // These are local status reads. Only the server schedules remote checks.
-        if (data?.enabled || data?.checking || !data) {
-          timer = setTimeout(() => update(), data?.checking || payload?.enabled ? 1000 : 60000);
+        const active = data?.checking || data?.catalog?.checking;
+        if (data?.enabled || data?.catalog?.enabled || data?.catalog?.available || active || !data) {
+          timer = setTimeout(() => update(), active || payload?.enabled ? 1000 : 60000);
         }
       }
     }
@@ -134,6 +141,9 @@
     render();
     if (dialog.open) details();
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) delete installFlow.waiting;
+    else update();
+  });
   update();
 })();

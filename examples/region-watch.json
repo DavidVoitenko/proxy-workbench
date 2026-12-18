@@ -1,0 +1,22 @@
+{
+  "schema": "region-run-plan/1",
+  "url": "https://app.your-site.example/offer",
+  "domain": "app.your-site.example",
+  "echo_url": "https://echo.your-site.example/ip",
+  "ready_selector": "#offer-ready",
+  "profile": {
+    "schema": 1,
+    "host": "127.0.0.1",
+    "ports": [
+      {"name": "de-edge", "port": 8901, "country": "DE"},
+      {"name": "us-edge", "port": 8902, "country": "US"}
+    ]
+  },
+  "limits": {
+    "samples": 1,
+    "timeout_s": 15,
+    "total_timeout_s": 180,
+    "max_requests": 40,
+    "channel": "chrome"
+  }
+}

@@ -823,6 +823,10 @@ class HostLimiter:
         if self.try_acquire(host):
             return
         self.waits += 1
+        if not self._waiting:
+            # Conditions bind to the loop on first wait. Keep host history
+            # across restarts, sharing a condition only among live waiters.
+            self._cond = asyncio.Condition()
         self._waiting[host] = self._waiting.get(host, 0) + 1
         try:
             while True:
@@ -1301,9 +1305,9 @@ class SourceSpec:
     """A source as the pipeline consumes it: a *factory* of a byte stream.
 
     A factory (not a live stream) is what makes a resumed run correct: a pause
-    stops the chain, and resuming calls the factory again instead of trying to
-    rewind a half-read connection.  Endpoints already admitted are recognised by
-    the ledger and reported as ``resume_skips``, never measured twice.
+    stops the chain, and resuming reopens an incomplete stream. A fully read
+    source needs only its unfinished queue entries. Use a new configuration
+    if the inputs or admission rules change between calls.
     """
 
     source_id: str
@@ -1347,36 +1351,47 @@ class PipelineControl:
     """
 
     def __init__(self):
-        self._paused = asyncio.Event()
-        self._cancelled = asyncio.Event()
+        self._paused = False
+        self._cancelled = False
+        self._timers: set[asyncio.Event] = set()
 
     @property
     def paused(self) -> bool:
-        return self._paused.is_set()
+        return self._paused
 
     @property
     def cancelled(self) -> bool:
-        return self._cancelled.is_set()
+        return self._cancelled
 
     def pause(self) -> None:
-        self._paused.set()
+        self._paused = True
+        for timer in self._timers:
+            timer.set()
 
     def resume(self) -> None:
-        self._paused.clear()
+        self._paused = False
 
     def cancel(self) -> None:
-        self._cancelled.set()
+        self._cancelled = True
+        for timer in self._timers:
+            timer.set()
 
     def reset(self) -> None:
-        self._paused.clear()
-        self._cancelled.clear()
+        self._paused = False
+        self._cancelled = False
 
     async def wait_interval(self, delay: float, stopped: asyncio.Event) -> None:
         """Only a host pause needs a timer interruptible by both the run and its caller."""
-        waits = [asyncio.create_task(event.wait()) for event in (stopped, self._paused, self._cancelled)]
+        if self.paused or self.cancelled:
+            return
+        # The control survives a resume on a new loop, each timer does not.
+        timer = asyncio.Event()
+        self._timers.add(timer)
+        waits = [asyncio.create_task(event.wait()) for event in (stopped, timer)]
         try:
             await asyncio.wait(waits, timeout=delay, return_when=asyncio.FIRST_COMPLETED)
         finally:
+            self._timers.discard(timer)
             for task in waits:
                 task.cancel()
             await asyncio.gather(*waits, return_exceptions=True)
@@ -1441,9 +1456,9 @@ class RunResult:
     ``remaining`` is the endpoints this run *committed to but did not measure* —
     admitted to the ledger and never finished.  It is not a work list: a run that
     stopped early never read the rest of the source, so those endpoints are not in
-    it.  ``feed_complete`` says which case this is, and a resume covers both: the
-    source is read again, the endpoints in ``remaining`` and the ones never read
-    are measured, and the ones already measured are reported as ``resume_skips``.
+    it. A resume restores unfinished entries from fully read sources and
+    rereads incomplete sources. Already measured endpoints encountered during
+    rereading are reported as ``resume_skips``.
     """
 
     state: str
@@ -1705,8 +1720,8 @@ class Pipeline:
     """The chain, over an arbitrary set of injected sources and runners.
 
     One :class:`Pipeline` may be run more than once: a run after a pause
-    continues the same ledger, so no endpoint is measured twice, and a cancel
-    ends it for good.
+    continues the same ledger, so no finished endpoint is measured twice.
+    A cooperative cancel remains in effect until the control is reset.
     """
 
     #: How long the feeder waits for room in the queue before it looks at the
@@ -1770,6 +1785,13 @@ class Pipeline:
         self._measured = 0
         self._feed_complete = False
         self._admitted_at_start: set[str] = set()
+        # Positions distinguish two factories with the same display ID.
+        # Keep only unfinished endpoint references in admission order.
+        self._source_plan = config
+        self._completed_sources: set[int] = set()
+        self._pending_sources: dict[str, int] = {}
+        self._source_index = 0
+        self._source_error = False
         self._deadline: float | None = None
         #: What the caller had already confirmed when the chain was built.  It
         #: remains a fixed base across runs; new results are cumulative as well.
@@ -1934,10 +1956,26 @@ class Pipeline:
 
     async def _execute(self, emit) -> RunResult:
         config = self.config
-        self._stopped.clear()
         self._reason = None
         self._state = None
         self._counters.stage_failures.pop('stop', None)
+        if self.last_result is not None:
+            # A caller may resume with a new asyncio.run(). Once awaited,
+            # these per-run signals belong to the previous event loop.
+            self._stopped = asyncio.Event()
+            self._drained = asyncio.Event()
+            self._target_cond = asyncio.Condition()
+            # Task cancellation can bypass a worker's normal release and
+            # discard queued or parked work. Only finished admissions survive.
+            for endpoint in self.last_result.remaining:
+                self.ledger.release(endpoint)
+            if config is not self._source_plan or self.last_result.state not in ('paused', 'partial', 'cancelled'):
+                self._completed_sources.clear()
+            # A partial stream must repopulate its own entries on reread.
+            # An old prefix must never become part of a later EOF checkpoint.
+            self._pending_sources = {endpoint: index for endpoint, index in self._pending_sources.items()
+                                     if index in self._completed_sources}
+        self._source_plan = config
         self._admitted_at_start = set(self.ledger.admitted)
         self._started = self.clock.monotonic()
         self._first_at = self._first_pass_at = self._time_to_n = None
@@ -1962,7 +2000,6 @@ class Pipeline:
         self._feed_complete = False
         self._closing = False
         self._abandoned.clear()
-        self._drained.clear()
         self._target_inflight.clear()
         self._target_used.clear()
         # A small request limit should fund complete checks, not just
@@ -2046,11 +2083,25 @@ class Pipeline:
             await self._seed_priors()
             if not self._check_control():
                 return
-            for source in self.config.sources:
-                if self._stopped.is_set() or not self._check_control():
+            replay = {}
+            for endpoint, index in self._pending_sources.items():
+                replay.setdefault(index, []).append(endpoint)
+            for index, source in enumerate(self.config.sources):
+                if not self._check_control():
                     return
+                self._source_index = index
+                if index in self._completed_sources:
+                    for endpoint in replay.get(index, ()):
+                        if endpoint in self.ledger.admitted:
+                            continue
+                        if not await self._enqueue(self._build_item(endpoint, source.source_id)):
+                            return
+                    continue
+                self._source_error = False
                 if not await self._feed_source(source, emit):
                     return
+                if not self._source_error:
+                    self._completed_sources.add(index)
             # Only a source that was read to its very end makes the feed complete.
             self._feed_complete = True
         except BudgetExhausted as exc:
@@ -2181,7 +2232,9 @@ class Pipeline:
                 self._counters.source_bytes += len(chunk)
                 document += chunk
             await self._feed_tokens(self._parse(bytes(document)), source, emit)
-        return True
+        # A document or final unterminated line can still be interrupted
+        # while handing its parsed tokens to the bounded queue after EOF.
+        return not self._stopped.is_set()
 
     def _reject_long_line(self) -> None:
         self._counters.parsed += 1
@@ -2200,6 +2253,7 @@ class Pipeline:
         except Exception as exc:
             # A parser that cannot read one line is recorded and skipped, not
             # turned into a silent empty result.
+            self._source_error = True
             self._counters.stage_failures.setdefault(STAGE_PARSE, type(exc).__name__)
             return ()
 
@@ -2238,12 +2292,14 @@ class Pipeline:
         except BudgetExhausted:
             raise
         except Exception as exc:
+            self._source_error = True
             self._counters.stage_failures.setdefault('queue', type(exc).__name__)
 
     def _normalize(self, token: str) -> str | None:
         try:
             value = self.config.normalize(token)
         except Exception as exc:
+            self._source_error = True
             self._counters.stage_failures.setdefault(STAGE_NORMALIZE, type(exc).__name__)
             return None
         return value if isinstance(value, str) and value else None
@@ -2286,6 +2342,8 @@ class Pipeline:
                 except TimeoutError:
                     continue
             self.ledger.admit(item.endpoint)
+            if item.source_id is not None:
+                self._pending_sources[item.endpoint] = self._source_index
             self._count_addresses(item)
             self._queue_high_water = self._gate.note_queue(self._queue.qsize(), self._queue_high_water)
             return True
@@ -2362,6 +2420,8 @@ class Pipeline:
             self.ledger.finish(item.endpoint, type(exc).__name__)
         finally:
             if not parked:
+                if item.endpoint in self.ledger.finished:
+                    self._pending_sources.pop(item.endpoint, None)
                 self._queue.task_done()
         return True
 

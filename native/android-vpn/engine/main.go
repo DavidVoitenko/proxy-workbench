@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// This process has no listening socket. One app-owned connection supplies
+// the VPN fd, the selected node and the lifetime of the parent service.
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/netip"
+	"os"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/metacubex/mihomo/component/dialer"
+	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/hub/executor"
+	"github.com/metacubex/mihomo/listener"
+	"github.com/metacubex/mihomo/log"
+	"github.com/miekg/dns"
+)
+
+type node struct {
+	Server, Password, SNI, DNS string
+	Port                       int
+	CellularOnly               bool
+}
+
+// A check-only request carries no descriptor and never applies a configuration.
+const checkOnly = -1
+
+func (n node) config(fd int) (*config.Config, error) {
+	if fd != checkOnly && fd < 3 {
+		return nil, errors.New("invalid descriptor")
+	}
+	// Only the app's fixed schema reaches the core. Never parse an
+	// imported file as a Mihomo profile or allow direct fallback.
+	profile := map[string]any{
+		"mode": "rule", "log-level": "silent", "ipv6": true, "find-process-mode": "off",
+		"profile": map[string]any{"store-selected": false, "store-fake-ip": false},
+		"dns":     map[string]any{"enable": false},
+		"proxies": []any{map[string]any{"name": "Owned", "type": "trojan", "network": "tcp",
+			"server": n.Server, "port": n.Port, "sni": n.SNI, "password": n.Password,
+			"udp": true, "skip-cert-verify": false}},
+		"rules": []string{"MATCH,Owned"},
+	}
+	if fd != checkOnly {
+		profile["tun"] = map[string]any{"enable": true, "file-descriptor": fd, "mtu": 1280,
+			"stack": "gvisor", "auto-route": false, "auto-detect-interface": false,
+			"dns-hijack": []string{}, "dns-mode": "disabled", "disable-icmp-forwarding": true}
+	}
+	cfg, err := json.Marshal(profile)
+	if err != nil {
+		return nil, err
+	}
+	return executor.ParseWithBytes(cfg)
+}
+
+// A completed TLS handshake alone does not establish that the credential
+// works. Require a matching DNS response through the actual selected proxy.
+func check(ctx context.Context, p C.Proxy, resolver netip.Addr) bool {
+	conn, err := p.DialContext(ctx, &C.Metadata{NetWork: C.TCP, DstIP: resolver, DstPort: 53})
+	if err != nil {
+		return false
+	}
+	defer conn.Close()
+	deadline, ok := ctx.Deadline()
+	if !ok || conn.SetDeadline(deadline) != nil {
+		return false
+	}
+	q := new(dns.Msg).SetQuestion(".", dns.TypeNS)
+	var id [2]byte
+	if _, err = rand.Read(id[:]); err != nil {
+		return false
+	}
+	q.Id = binary.BigEndian.Uint16(id[:])
+	stream := &dns.Conn{Conn: conn}
+	if stream.WriteMsg(q) != nil {
+		return false
+	}
+	a, err := stream.ReadMsg()
+	return err == nil && a.Response && a.Id == q.Id && !a.Truncated && a.Rcode == dns.RcodeSuccess &&
+		len(a.Question) == 1 && a.Question[0] == q.Question[0] && len(a.Answer) > 0
+}
+
+func receive(conn *net.UnixConn) (int, error) {
+	var b [1]byte
+	ancillary := make([]byte, syscall.CmsgSpace(4))
+	n, k, flags, _, err := conn.ReadMsgUnix(b[:], ancillary)
+	invalid := errors.New("invalid VPN handoff")
+	if err == nil && n == 1 && b[0] == 2 && k == 0 && flags&syscall.MSG_CTRUNC == 0 {
+		return checkOnly, nil
+	}
+	if err != nil || n != 1 || b[0] != 1 || flags&syscall.MSG_CTRUNC != 0 {
+		return -1, invalid
+	}
+	control, err := syscall.ParseSocketControlMessage(ancillary[:k])
+	if err != nil || len(control) != 1 {
+		return -1, invalid
+	}
+	files, err := syscall.ParseUnixRights(&control[0])
+	if err != nil || len(files) != 1 || files[0] < 3 {
+		return -1, invalid
+	}
+	return files[0], nil
+}
+
+// Serialize descriptor handoffs so a bind acknowledgment always belongs
+// to this socket. Abort the channel on timeout to discard any late reply.
+func cellularHook(conn *net.UnixConn, bound <-chan struct{}) dialer.SocketControl {
+	var mu sync.Mutex
+	return func(_, _ string, raw syscall.RawConn) error {
+		mu.Lock()
+		defer mu.Unlock()
+		var sent error
+		err := raw.Control(func(fd uintptr) {
+			_, _, sent = conn.WriteMsgUnix([]byte{'B'}, syscall.UnixRights(int(fd)), nil)
+		})
+		if err != nil {
+			return err
+		}
+		if sent != nil {
+			return sent
+		}
+		select {
+		case _, ok := <-bound:
+			if ok {
+				return nil
+			}
+		case <-time.After(5 * time.Second):
+			conn.Close()
+		}
+		return errors.New("cellular bind unavailable")
+	}
+}
+
+func watchParent(conn *net.UnixConn, bound chan<- struct{}) {
+	if bound != nil {
+		defer close(bound)
+	}
+	var b [1]byte
+	for {
+		if _, err := io.ReadFull(conn, b[:]); err != nil || bound == nil || b[0] != 'B' {
+			return
+		}
+		select {
+		case bound <- struct{}{}:
+		default:
+			return
+		}
+	}
+}
+
+func run(conn *net.UnixConn) {
+	conn.SetDeadline(time.Now().Add(10 * time.Second))
+	fd, err := receive(conn)
+	if err != nil {
+		return
+	}
+	var n node
+	if json.NewDecoder(io.LimitReader(conn, 2048)).Decode(&n) != nil {
+		return
+	}
+	resolver, err := netip.ParseAddr(n.DNS)
+	if err != nil || !resolver.Is4() {
+		return
+	}
+	conn.SetDeadline(time.Time{})
+	// Close the process and every copy of the fd even if the parent is killed
+	// during initialization or a network operation.
+	var bound chan struct{}
+	if n.CellularOnly || fd == checkOnly {
+		bound = make(chan struct{}, 1)
+		dialer.DefaultSocketHook = cellularHook(conn, bound)
+	}
+	go func() {
+		watchParent(conn, bound)
+		os.Exit(0)
+	}()
+	cfg, err := n.config(fd)
+	if err != nil {
+		return
+	}
+	ready := false
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		ok := check(ctx, cfg.Proxies["Owned"], resolver)
+		cancel()
+		if !ok {
+			// A refused or unreachable node cannot read the device tunnel.
+			_, _ = conn.Write([]byte{'!'})
+			return
+		}
+		if fd == checkOnly {
+			_, _ = conn.Write([]byte{'+'})
+			return
+		}
+		if !ready {
+			executor.ApplyConfig(cfg, true)
+			if !listener.GetTunConf().Enable {
+				return
+			}
+			ready = true
+		}
+		if _, err = conn.Write([]byte{'+'}); err != nil {
+			return
+		}
+		time.Sleep(15 * time.Minute)
+	}
+}
+
+func main() {
+	if len(os.Args) != 2 {
+		return
+	}
+	log.SetLevel(log.SILENT)
+	dir, err := os.Getwd()
+	if err != nil {
+		return
+	}
+	C.SetHomeDir(dir)
+	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: "@" + os.Args[1], Net: "unix"})
+	if err != nil {
+		return
+	}
+	defer conn.Close()
+	run(conn)
+}

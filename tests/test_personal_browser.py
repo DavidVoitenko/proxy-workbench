@@ -84,7 +84,7 @@ class PersonalBrowser(unittest.TestCase):
         self.button(panel, 'VPN setup').click()
         self.button(panel, 'Check component files').click()
         expect(panel).to_contain_text('Selected version')
-        panel.locator('input[type=checkbox]').first.check()
+        panel.get_by_role('checkbox', name=f"Local · {row['id'][-10:]} · 10 ms", exact=True).check()
         panel.get_by_label('I trust these personal proxies for this operation.').check()
         self.button(panel, 'Check export formats').click()
         expect(panel).to_contain_text('Compatible entries 1')
@@ -142,6 +142,49 @@ class PersonalBrowser(unittest.TestCase):
         files.first.set_input_files([])
         expect(analyze).to_be_disabled()
         expect(self.button(area, 'Download redacted checks')).to_have_count(0)
+
+    def test_separate_browser_observations_fill_only_missing_channels_for_the_same_run(self):
+        from playwright.sync_api import expect
+        from tests.test_vpn_leak_pair import split_documents
+
+        panel = self.page.locator('#vpn-preview')
+        self.button(panel, 'VPN setup').click()
+        area = panel.locator('details').filter(has_text='Compare two separate snapshots').last
+        area.locator('summary').first.click()
+        files = area.locator('input[type=file]')
+        analyze = self.button(area, 'Analyze selected files')
+
+        def upload(index, document):
+            files.nth(index).set_input_files(dict(name=f'{index}.json', mimeType='application/json',
+                                                  buffer=json.dumps(document).encode()))
+
+        def compare():
+            with self.page.expect_response(lambda r: r.url.endswith('/api/personal/vpn-preview')
+                                           and r.request.post_data_json.get('action') == 'paired-evidence') as result:
+                analyze.click()
+            self.assertEqual(result.value.status, 200)
+            report = result.value.json()
+            self.assertFalse(report['can_enable_tunnel'])
+            for marker in ('PRIVATE', '192.0.', '198.51.', '203.0.', '2001:'):
+                self.assertNotIn(marker, json.dumps(report))
+            return report['checks']['leaks']
+
+        *required, browser_before, browser_after = split_documents(time.time())
+        for index, document in enumerate(required):
+            upload(index, document)
+        upload(3, browser_before)
+        partial = compare()
+        self.assertEqual(partial['channels']['webrtc']['after_state'], 'unknown')
+        self.assertFalse(partial['complete'])
+        expect(area).to_contain_text('No confirmed observation')
+        upload(4, browser_after)
+        complete = compare()
+        self.assertTrue(complete['complete'])
+        self.assertEqual(complete['channels']['webrtc']['state'], 'passed')
+        expect(area).to_contain_text('WebRTC · No leak observed in this sample')
+        upload(4, dict(browser_after, run_id='other'))
+        expect(self.button(area, 'Download redacted checks')).to_have_count(0)
+        self.assertEqual(compare()['code'], 'invalid_input')
 
     def test_redacted_export_is_invalidated_by_a_new_file(self):
         from playwright.sync_api import expect
@@ -221,7 +264,7 @@ class PersonalBrowser(unittest.TestCase):
 
         self.server.app.personal.sync.transport = httpx.MockTransport(respond)
         panel = self.page.locator('#personal-providers')
-        self.button(panel, 'Providers · Webshare · Proxy-Cheap · Proxy-Seller').click()
+        self.button(panel, 'Providers · Webshare · Proxy-Cheap · Proxy-Seller · Decodo · IPRoyal Datacenter').click()
         panel.locator('select:has(option[value=proxyseller])').select_option('proxyseller')
         field = panel.get_by_label('Proxy-Seller API key', exact=True)
         expect(panel).to_contain_text('HTTPS path')
@@ -262,8 +305,8 @@ class PersonalBrowser(unittest.TestCase):
         until = area.get_by_label('Added through (UTC)', exact=True)
         future = datetime.now(timezone.utc) + timedelta(days=1)
         # Include the entire current second, even for an entry added a moment ago.
-        until.fill((future - timedelta(hours=23)).strftime('%Y-%m-%dT%H:%M:%S'))
-        deadline.fill(future.strftime('%Y-%m-%dT%H:%M:%S'))
+        until.fill(web_support.datetime_input(future - timedelta(hours=23)))
+        deadline.fill(web_support.datetime_input(future))
         self.button(area, 'Build report').click()
         expect(area).to_contain_text('No checks')
         save = self.button(area, 'Save report as JSON')

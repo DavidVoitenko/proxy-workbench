@@ -110,9 +110,13 @@ def _address(literal, channel):
     return address
 
 
+def _unknown(value):
+    return value is None or value == 'unknown' or value == []
+
+
 def _sample(value, section, channel):
     """Only explicit evidence of blocking can satisfy a block policy."""
-    if value is None or value == 'unknown' or value == []:
+    if _unknown(value):
         return 'unknown', set()
     if value == 'unavailable' and channel == 'ipv6' and section != 'expected':
         return 'unavailable', set()
@@ -153,7 +157,8 @@ def _check(channel, expected, before, after):
     else:
         verdict = 'no_leak_observed'
         reason = 'block_observed' if policy == 'blocked' else 'within_allowlist'
-    return dict(verdict=verdict, reason=reason, before_count=len(direct), after_count=len(actual),
+    return dict(verdict=verdict, reason=reason, before_state=baseline, after_state=observed,
+                before_count=len(direct), after_count=len(actual),
                 baseline_matches=len(overlap), outside_count=len(outside) if policy != 'unknown' else None)
 
 
@@ -234,32 +239,67 @@ def evaluate_json(raw: bytes):
     return evaluate(document)
 
 
-def evaluate_pair(before_bytes, after_bytes, policy_bytes, *, now=None):
-    """Compare two original snapshots against an independent, time-bounded policy."""
+def _pair_shape(doc, fields):
+    return (type(doc) is dict and doc.keys() == fields
+            and type(doc['version']) is int and doc['version'] == 1
+            and type(doc['revision']) is int and doc['revision'] >= 1
+            and all(type(doc[k]) is str and _IDENTIFIER.fullmatch(doc[k]) for k in ('device_id', 'run_id')))
+
+
+def observation_policy(raw):
+    """Validate an independent v1 policy before collecting any live evidence."""
+    doc = _decode(raw)
+    if not _pair_shape(doc, _POLICY):
+        raise ValueError('invalid_policy')
+    start, end = doc['valid_from'], doc['valid_until']
+    if (type(start) is not int or type(end) is not int
+            or not 0 < start < end < _TIME_LIMIT or end - start > MAX_WINDOW_SECONDS):
+        raise ValueError('invalid_policy_window')
+    review = evaluate({'version': 1, 'expected': doc['expected']})
+    if (review['verdict'] == 'invalid_input' or review['address_kind'] != 'public_only'
+            or not any(_sample(doc['expected'].get(k), 'expected', k)[0] != 'unknown'
+                       for k in ('ipv4', 'ipv6', 'dns'))):
+        raise ValueError('invalid_observer_policy')
+    return doc
+
+
+def evaluate_pair(before_bytes, after_bytes, policy_bytes, *, webrtc_before=None, webrtc_after=None, now=None):
+    """Compare original snapshots, optionally filling missing WebRTC evidence from separate v1 files."""
     try:
         before, after, policy = map(_decode, (before_bytes, after_bytes, policy_bytes))
+        browser = {phase: _decode(raw) for phase, raw in (('before', webrtc_before), ('after', webrtc_after))
+                   if raw is not None}
     except ValueError as exc:
         return _invalid(str(exc))
-    for doc, fields in ((before, _SNAPSHOT), (after, _SNAPSHOT), (policy, _POLICY)):
-        if (type(doc) is not dict or doc.keys() != fields
-                or type(doc['version']) is not int or doc['version'] != 1
-                or type(doc['revision']) is not int or doc['revision'] < 1
-                or any(type(doc[key]) is not str or not _IDENTIFIER.fullmatch(doc[key])
-                       for key in ('device_id', 'run_id'))):
-            return _invalid('invalid_pair_document')
-    if before['phase'] != 'before' or after['phase'] != 'after':
+    observer = {'before': before, 'after': after}
+    snapshots = [*observer.items(), *browser.items()]
+    if not _pair_shape(policy, _POLICY) or any(not _pair_shape(doc, _SNAPSHOT) for _, doc in snapshots):
+        return _invalid('invalid_pair_document')
+    if any(doc['phase'] != phase for phase, doc in snapshots):
         return _invalid('invalid_phase')
-    if any(not (before[key] == after[key] == policy[key]) for key in _COMMON):
+    if any(doc[key] != policy[key] for _, doc in snapshots for key in _COMMON):
         return _invalid('pair_mismatch')
 
+    # Each source can be internally ordered while their two phases overlap.
     start, end = policy['valid_from'], policy['valid_until']
-    first, last = before['captured_at'], after['captured_at']
+    first = [doc['captured_at'] for phase, doc in snapshots if phase == 'before']
+    last = [doc['captured_at'] for phase, doc in snapshots if phase == 'after']
     now = time.time() if now is None else now
     if (type(now) not in (int, float) or not 0 < now < _TIME_LIMIT
-            or any(type(stamp) is not int for stamp in (start, first, last, end))
-            or not 0 < start <= first < last < end < _TIME_LIMIT or last > now
+            or any(type(stamp) is not int for stamp in (start, *first, *last, end))
+            or not 0 < start <= min(first) or max(first) >= min(last)
+            or not max(last) < end < _TIME_LIMIT or max(last) > now
             or end - start > MAX_WINDOW_SECONDS):
         return _invalid('invalid_pair_time')
+
+    for phase, snapshot in browser.items():
+        fields = snapshot['channels']
+        target = observer[phase]['channels']
+        if type(fields) is not dict or fields.keys() != {'webrtc'} or type(target) is not dict:
+            return _invalid('invalid_webrtc_snapshot')
+        if not _unknown(target.get('webrtc')):
+            return _invalid('conflicting_webrtc_evidence')
+        target['webrtc'] = fields['webrtc']
     return _evaluate(dict(version=1, expected=policy['expected'],
                           before=before['channels'], after=after['channels']), stale=now >= end)
 
@@ -267,27 +307,30 @@ def evaluate_pair(before_bytes, after_bytes, policy_bytes, *, now=None):
 def _from_files(argv):
     from .vpn_conflicts import ExportError, read_export
 
-    flags = ('--before', '--after', '--policy')
-    if len(argv) != 6 or set(argv[::2]) != set(flags):
-        return _invalid('invalid_arguments' if any(arg in flags for arg in argv) else 'stdin_only')
+    required = {'--before', '--after', '--policy'}
+    flags = required | {'--webrtc-before', '--webrtc-after'}
     paths = dict(zip(argv[::2], argv[1::2]))
+    if len(argv) != 2 * len(paths) or not required <= paths.keys() <= flags:
+        return _invalid('invalid_arguments' if any(arg in flags for arg in argv) else 'stdin_only')
     if any(not path or path.startswith('-') or path.replace('\\', '/').startswith('//')
            for path in paths.values()):
         return _invalid('unsafe_path')
     try:
-        raw = [read_export(paths[flag]) for flag in flags]
+        raw = {flag: read_export(path) for flag, path in paths.items()}
     except ExportError as exc:
         return _invalid(exc.reason)
     except (OSError, ValueError):
         return _invalid('read_failed')
-    return evaluate_pair(*raw)
+    return evaluate_pair(raw['--before'], raw['--after'], raw['--policy'],
+                         webrtc_before=raw.get('--webrtc-before'), webrtc_after=raw.get('--webrtc-after'))
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv in (['--help'], ['-h']):
         print('python -m proxy_workbench.vpn_leaks < observations.json\n'
-              'python -m proxy_workbench.vpn_leaks --before PATH --after PATH --policy PATH\n'
+              'python -m proxy_workbench.vpn_leaks --before PATH --after PATH --policy PATH '
+              '[--webrtc-before PATH] [--webrtc-after PATH]\n'
               'python -m proxy_workbench.vpn_leaks --timezone < tab.json\n'
               'Offline only. See docs/vpn-leaks.md for the v1 JSON contract.')
         return 0

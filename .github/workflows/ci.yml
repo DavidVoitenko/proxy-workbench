@@ -5,6 +5,8 @@ on:
     branches:
       - main
   pull_request:
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,54 @@ jobs:
     name: Python ${{ matrix.python-version }} / ${{ matrix.os }}${{ matrix.shard-count > 1 && format(' / shard {0}', matrix.shard-index) || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    # Only the matching row exports a nonempty result. Read the runner’s
+    # outcome directly so a test writing GITHUB_OUTPUT cannot mark other rows.
+    outputs:
+      ubuntu-311-0: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      ubuntu-312-0: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      ubuntu-314-0: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      macos-311-0: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      macos-312-0: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      macos-314-0: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      windows-311-0: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-311-1: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-311-2: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-312-0: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-312-1: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-312-2: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-314-0: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-314-1: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-314-2: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -65,20 +115,13 @@ jobs:
       # The test suite uses temporary data and local HTTP/DNS mocks.
       # Do not replace this command with a live proxy scan or network check.
       - name: Run local mock unit tests
+        id: tests
         env:
           ALL_PROXY: ""
           HTTP_PROXY: ""
           HTTPS_PROXY: ""
           NO_PROXY: "127.0.0.1,localhost"
         run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }}
-
-      - name: Check UI dictionaries and JavaScript syntax
-        shell: bash
-        run: |
-          python packaging/locale_coverage.py --strict --summary
-          for file in proxy_workbench/ui/*.js proxy_workbench/ui/i18n/*.js; do
-            node --check "$file"
-          done
 
   accessibility:
     name: Accessibility / Chrome
@@ -94,6 +137,14 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - name: Check UI dictionaries and JavaScript syntax
+        shell: bash
+        run: |
+          python packaging/locale_coverage.py --strict --summary
+          for file in proxy_workbench/ui/*.js proxy_workbench/ui/i18n/*.js; do
+            node --check "$file"
+          done
 
       - name: Install audit dependencies for the runner's Chrome
         run: |
@@ -126,13 +177,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Builds what users install and runs a GUI -> check -> API -> gateway flow against local mocks.
-  # macOS is intentionally covered as an installed wheel/source-package path; this job does
-  # not claim to produce or validate a signed .app/.dmg.
+  # Exercise the installed wheel and the source launcher on each OS.
   package:
     name: Package / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    outputs:
+      ubuntu-latest: ${{ steps.smoke.outputs.ubuntu-latest }}
+      macos-latest: ${{ steps.smoke.outputs.macos-latest }}
+      windows-latest: ${{ steps.smoke.outputs.windows-latest }}
     strategy:
       fail-fast: false
       matrix:
@@ -182,36 +235,34 @@ jobs:
           "$bin/python" -m pip install dist/*.whl
           echo "INSTALLED=$bin/proxy-workbench" >> "$GITHUB_ENV"
 
-      - name: Smoke test the installed command
-        run: python packaging/smoke.py ${{ env.INSTALLED }}
-
-      - name: Smoke test the source entry point
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-        run: python packaging/smoke.py python -m proxy_workbench
-
-      - name: Build the Windows executable
-        if: runner.os == 'Windows'
+      - name: Smoke test the installed command and then the source entry point
+        id: smoke
+        shell: bash
         run: |
-          python -m pip install pyinstaller==6.22.3
-          pyinstaller --noconfirm packaging/proxy-workbench.spec
+          python packaging/smoke.py "$INSTALLED"
+          PYTHONPATH="$GITHUB_WORKSPACE" python packaging/smoke.py python -m proxy_workbench
+          echo "${{ matrix.os }}=success" >> "$GITHUB_OUTPUT"
 
-      - name: Smoke test the Windows executable
-        if: runner.os == 'Windows'
-        run: python packaging/smoke.py dist/proxy-workbench.exe
-
+  # Reuse the two native Linux runners for the CLI image and the desktop AppImage.
   docker-image:
-    name: Docker image / linux/${{ matrix.arch }}
+    name: Docker and AppImage / linux/${{ matrix.arch }}
+    outputs:
+      amd64: ${{ steps.smoke.outputs.amd64 }}
+      arm64: ${{ steps.smoke.outputs.arm64 }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-24.04
             arch: amd64
+            runtime: x86_64
+            sha256: 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
           - os: ubuntu-24.04-arm
             arch: arm64
+            runtime: aarch64
+            sha256: 9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -243,6 +294,38 @@ jobs:
             -e PROXY_WORKBENCH_API_TOKEN=fixture-api -e PROXY_WORKBENCH_GATEWAY_TOKEN=fixture-gateway \
             proxy-workbench:ci -m proxy_workbench.container_health preflight
 
+      - name: Set up Python for the AppImage
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Prepare the native AppImage build tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          if ! command -v mksquashfs || ! command -v unsquashfs; then
+            apt-get download squashfs-tools
+            dpkg-deb -x squashfs-tools_*.deb squashfs
+            echo "$PWD/squashfs/usr/bin" >> "$GITHUB_PATH"
+          fi
+          curl --disable --fail --silent --show-error --location --proto '=https' --max-time 90 --retry 2 \
+            --output runtime "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.runtime }}"
+
+      - name: Build and launch the frozen AppImage without FUSE
+        id: smoke
+        env:
+          ALL_PROXY: ""
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          NO_PROXY: "127.0.0.1,localhost"
+        run: |
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+          image="$RUNNER_TEMP/Proxy Workbench.AppImage"
+          receipt="$RUNNER_TEMP/build.json"
+          python packaging/build_linux_appimage.py --appimage "$image" \
+            --runtime "$RUNNER_TEMP/runtime" --runtime-sha256 "${{ matrix.sha256 }}" > "$receipt"
+          python packaging/ci_appimage.py "$image" "$receipt"
+          echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
+
   # The .app users install.  This job builds it on a real macOS runner,
   # starts it, and checks the page it serves, its per-user data folder, a second
   # start and the untouched bundle.  It is unsigned - no identity exists in
@@ -257,6 +340,9 @@ jobs:
     name: macOS .app / ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    outputs:
+      arm64: ${{ steps.smoke.outputs.arm64 }}
+      x86_64: ${{ steps.smoke.outputs.x86_64 }}
     strategy:
       fail-fast: false
       matrix:
@@ -285,22 +371,6 @@ jobs:
       - name: Build and verify the .app
         run: python packaging/build_macos.py --dist dist --arch ${{ matrix.arch }} --no-dmg --no-tray
 
-      - name: Smoke test the built application
-        run: python packaging/smoke.py "dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench"
-
-      # Verify bundled public roots even when system roots are unavailable,
-      # then exercise the frozen collector against a local TLS server.
-      - name: Verify the bundled trust store and HTTPS source collection
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import ssl
-          bundle = Path('dist/Proxy Workbench.app/Contents')
-          roots = next(bundle.rglob('certifi/cacert.pem'))
-          assert ssl.create_default_context(cafile=str(roots)).cert_store_stats()['x509_ca'] > 50
-          PY
-          python packaging/verify_https.py "dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench"
-
       - name: Report what the build recorded
         run: |
           python - <<'PY'
@@ -314,8 +384,25 @@ jobs:
           assert manifest['menu_bar']['helper'], 'the menu bar helper is not in the bundle'
           PY
 
-      - name: Verify the manifest against the files on disk
-        run: python packaging/verify_release.py "$(ls dist/*.manifest.json)"
+      - name: Verify the manifest and run the application from the delivered ZIP
+        id: smoke
+        run: |
+          python packaging/verify_release.py dist/*.manifest.json
+          extracted=$(mktemp -d)
+          ditto -x -k dist/proxy-workbench-*-macos-${{ matrix.arch }}.zip "$extracted"
+          app="$extracted/Proxy Workbench.app"
+          binary="$app/Contents/MacOS/Proxy Workbench"
+          codesign --verify --deep --strict "$app"
+          python packaging/smoke.py "$binary"
+          python - "$app/Contents" <<'PY'
+          from pathlib import Path
+          import ssl, sys
+          roots = next(Path(sys.argv[1]).rglob('certifi/cacert.pem'))
+          assert ssl.create_default_context(cafile=str(roots)).cert_store_stats()['x509_ca'] > 50
+          PY
+          python packaging/verify_https.py "$binary"
+          codesign --verify --deep --strict "$app"
+          echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
 
       - name: Upload the artifact
         uses: actions/upload-artifact@v7
@@ -323,7 +410,6 @@ jobs:
           name: proxy-workbench-macos-${{ matrix.arch }}
           if-no-files-found: error
           path: |
-            dist/Proxy Workbench.app
             dist/proxy-workbench-*.zip
             dist/proxy-workbench-*.manifest.json
 
@@ -404,3 +490,74 @@ jobs:
       - name: Validate gallery catalog
         if: github.event_name != 'pull_request'
         run: python -I -B packaging/check_gallery.py examples/gallery
+
+  windows-artifact:
+    name: Windows desktop
+    uses: ./.github/workflows/windows.yml
+    with:
+      check-delivery: true
+
+  # Keep the check name stable across matrix changes. A skipped gate can
+  # satisfy branch rules, so run even when a prerequisite did not pass.
+  pr-ready:
+    name: PR ready
+    needs:
+      - local-mock-unit-tests
+      - accessibility
+      - package
+      - docker-image
+      - macos-artifact
+      - gallery-review
+      - windows-artifact
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Require every CI result
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+        shell: python
+        run: |
+          import json, os
+
+          checks = json.loads(os.environ["CHECKS"])
+          required = {"local-mock-unit-tests", "accessibility", "package", "docker-image",
+                      "macos-artifact", "gallery-review", "windows-artifact"}
+          if checks.keys() != required:
+              raise SystemExit(f"Unexpected or missing CI jobs: {checks.keys() ^ required}")
+          # A combined matrix result alone does not enumerate the runners.
+          targets = {
+              "local-mock-unit-tests": [
+                  f"{system}-{version}-{index}"
+                  for system, count in (("ubuntu", 1), ("macos", 1), ("windows", 3))
+                  for version in ("311", "312", "314")
+                  for index in range(count)
+              ],
+              "package": ("ubuntu-latest", "macos-latest", "windows-latest"),
+              "docker-image": ("amd64", "arm64"),
+              "macos-artifact": ("arm64", "x86_64"),
+          }
+          failures = []
+          for name, check in checks.items():
+              print(f"{name}: {check.get('result')}")
+              if check.get("result") != "success":
+                  failures.append(name)
+              for target in targets.get(name, ()):
+                  result = check.get("outputs", {}).get(target)
+                  print(f"  {target}: {result}")
+                  if result != "success":
+                      failures.append(f"{name}/{target}")
+          if failures:
+              raise SystemExit("Required CI checks did not succeed: " + ", ".join(failures))
+
+      - name: Require Windows launches from this run
+        env:
+          LAUNCHES: ${{ needs.windows-artifact.outputs.launches }}
+        shell: bash
+        run: |
+          test "$LAUNCHES" = "$GITHUB_SHA/$GITHUB_RUN_ID/portable-kit,portable-zip,installed"
+
+      - name: Reject a cancelled workflow
+        if: ${{ cancelled() }}
+        run: exit 1

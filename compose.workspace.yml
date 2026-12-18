@@ -41,6 +41,8 @@ services:
   api: &workspace-api
     <<: *local
     profiles: [api]
+    # Let serve close its SQLite connections before a stopped-volume export.
+    stop_signal: SIGINT
     volumes:
       - workspace-data:/app/data
     environment:

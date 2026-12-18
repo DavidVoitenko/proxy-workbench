@@ -1,0 +1,199 @@
+name: Package manager manifests
+
+on:
+  release:
+    types: [published]
+  # Source release uses GITHUB_TOKEN and publishes before attaching SHA256SUMS.
+  workflow_run:
+    workflows: [Source release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  macos:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.path == '.github/workflows/release.yml' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: macos-15
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.verify.outputs.tag }}
+      report: ${{ steps.verify.outputs.report }}
+      tools: ${{ steps.tools.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        id: tools
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Verify all release attestations, disk images and archived applications
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || (github.event_name == 'release' && github.sha) || '' }}
+        run: python packaging/package_managers_release.py --proof release-attestations.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.verify.outputs.tag != ''
+        with:
+          name: package-proof-${{ steps.verify.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: release-attestations.json
+          if-no-files-found: error
+          retention-days: 30
+
+  prepare:
+    needs: macos
+    if: needs.macos.outputs.tag != ''
+    runs-on: windows-2022
+    outputs:
+      winget: ${{ steps.generate.outputs.winget_sha256 }}
+      tap: ${{ steps.generate.outputs.tap_sha256 }}
+      artifact: ${{ steps.kits.outputs.artifact-id }}
+      portable: ${{ steps.portable.outputs.artifact-id }}
+    timeout-minutes: 30
+    steps:
+      - name: Require the same trusted tools revision
+        shell: pwsh
+        env:
+          TOOLS_SHA: ${{ needs.macos.outputs.tools }}
+        run: |
+          if ($env:TOOLS_SHA -notmatch '^[0-9a-f]{40}$') { throw "Missing generator commit" }
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.macos.outputs.tools }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Locate the SDK signature verifier
+        shell: pwsh
+        run: |
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $tool) { throw "Windows SDK signtool required" }
+          $tool.DirectoryName >> $env:GITHUB_PATH
+      - name: Verify Windows binaries and prepare the review bundle
+        id: generate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MACOS_REPORT: ${{ needs.macos.outputs.report }}
+        run: python packaging/package_managers_release.py --out review --catalogs catalogs --scoop-input portable --winget-input setup --require-proof
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: package-managers-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: review/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: kits
+        with:
+          name: package-catalogs-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: catalogs/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: portable
+        with:
+          name: package-portable-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: |
+            portable/
+            setup/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  validate-windows:
+    needs: [macos, prepare]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      validated: ${{ steps.native.outputs.validated_sha256 }}
+      scoop: ${{ steps.native.outputs.scoop_sha256 }}
+      install: ${{ steps.native.outputs.winget_install_sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.macos.outputs.tools }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: catalogs
+      - name: Locate the runner's installed WinGet when its execution alias is absent
+        shell: pwsh
+        run: |
+          if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+            $app = Get-AppxPackage Microsoft.DesktopAppInstaller | Select-Object -First 1
+            if (-not $app) { throw "WinGet not checked. App Installer is unavailable." }
+            $app.InstallLocation >> $env:GITHUB_PATH
+          }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.portable }}
+          merge-multiple: true
+          path: windows-inputs
+      - name: Validate WinGet and test Windows installs, CLI and removal
+        id: native
+        env:
+          WINGET_SHA256: ${{ needs.prepare.outputs.winget }}
+          TAP_SHA256: ${{ needs.prepare.outputs.tap }}
+          SCOOP_INPUT: windows-inputs/portable
+          WINGET_INPUT: windows-inputs/setup
+        run: python packaging/package_managers_native.py catalogs --winget-install
+
+  # Only this job produces a catalog bundle with native validation evidence.
+  validated:
+    needs: [macos, prepare, validate-windows]
+    runs-on: macos-15
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.macos.outputs.tools }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: catalogs
+      - name: Load the signed release cask in Homebrew and verify both catalog trees
+        env:
+          WINGET_SHA256: ${{ needs.prepare.outputs.winget }}
+          TAP_SHA256: ${{ needs.prepare.outputs.tap }}
+          VALIDATED_SHA256: ${{ needs.validate-windows.outputs.validated }}
+          SCOOP_SHA256: ${{ needs.validate-windows.outputs.scoop }}
+          WINGET_INSTALL_SHA256: ${{ needs.validate-windows.outputs.install }}
+        run: python packaging/package_managers_native.py catalogs --winget-install
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: package-validated-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: catalogs/
+          if-no-files-found: error
+          retention-days: 30

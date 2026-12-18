@@ -1,0 +1,560 @@
+# Watch existing checks and resume reading results
+
+Use `watch-jobs` with 1–50 distinct IDs from your own `run`, `check`,
+`recheck` or `quick-test` jobs. The client only reads the local
+[control API](api.md). It never submits, resumes or cancels work.
+To [inspect a saved wait offline](#inspect-a-saved-wait-offline), you
+only need the private checkpoint file.
+
+Use a trusted Workbench listener on `127.0.0.1` and supply its scoped API
+key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read`, `read.results` and
+`read.results.detail` for the relevant collections and pools. There is
+no key argument, host override, redirect handling or environment proxy.
+The API enforces the key's visibility on every request. It does not attest
+who submitted a job. Select only your own IDs and use a narrow scope.
+
+## Follow two jobs
+
+Replace the example IDs with the IDs returned by your API. Use a private
+local directory you already own for the cursor file.
+
+```sh
+./run.sh watch-jobs --job job-001 --job job-002 \
+  --resume "$HOME/checks.cursor" --format jsonl --max-seconds 300
+```
+
+Repeat the same command after interruption. Keep the port, workspace
+and set of IDs together. Use a new cursor file for a different workspace,
+a retry with a new job ID or a separate consumer. A paused job can keep
+the reader waiting until the time limit. Press Ctrl-C to stop watching.
+
+For progress and page counts, omit `--format jsonl` or use
+`--format summary`. Both formats write one JSON object per line.
+
+* `jsonl` emits one `check.result` per measurement in completion order
+  within each job. Use the pair `(job_id, seq)` for deduplication.
+  Journal sequence numbers can have gaps. For example,
+  `{"type":"check.result","job_id":"job-001","seq":19,"state":"done","reused":false,"passed":true}`.
+  Optional fields include `confirmed`, `checked_at`, `valid_until`,
+  `latency_ms` and `min_target_reliability`.
+* `summary` emits a `progress` row for each changed job and a `results`
+  row per delivered group with `count`, `first_seq`, `last_seq`, `passed`,
+  `failed` and `reused`. Pass and fail counts require an explicit verdict.
+  A reused observation has no new verdict. Progress counts describe the
+  queue, and the result stream excludes removed collection members.
+
+By default both formats discard addresses, credentials, item IDs and free text.
+Treat job IDs and timestamps as private. A cursor advances in either
+format. Use separate files if you want both views of the same history.
+
+## See partial results of one private search
+
+After [submitting your private search](api.md#find-matches-in-an-approved-private-collection),
+use its returned job ID and a key with `jobs.read`, `read.results` and
+`read.results.detail` for that collection. **This option prints private
+addresses to stdout.** Use a private terminal and keep the output out of
+shared logs.
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --wait-s 12 --max-seconds 45
+```
+
+With exactly one `--job`, `--matches` adds a `matches` line in either
+format before the usual measurements. The first snapshot can be empty.
+Each changed list **replaces** the previous one, including when `found`
+drops to zero. The line contains `job_id`, `as_of`, `found`, `missing`,
+`reused` and `items`. Each item carries a credential-free `proxy`,
+`country` (possibly null), `checked_at`, `valid_until` and `reused`.
+Times are Unix seconds. Check `valid_until` again before use. A result can
+expire or leave the collection while the check is still running.
+
+The first `GET /v1/jobs/{id}?progress=true&matches=true` returns immediately.
+With a weak ETag the client [waits for changes](api.md#poll-the-results-of-a-private-job)
+using `If-None-Match` and `wait_s`. Set `--wait-s` to 1–15 seconds per
+request (default 12). A completed check or an expired match can wake the
+client early. An unchanged `304` prints nothing and makes no result request.
+An untagged response clears the validator and the client falls back to
+half-second polling. A changed sample time alone does not repeat the list.
+An error stops the read without replaying an old answer.
+
+`--resume` and `--max-events` still apply to measurements. Match snapshots
+use the same request, time and byte limits but never advance the cursor.
+Restarting with `--matches` requests a new snapshot even when all earlier
+measurements have been delivered. In Python use `matches=True`.
+
+### Select by measured latency
+
+With either address option, add `--sort latency` to see the fastest
+current addresses first. Unknown timings follow measured ones. Within a tie the API lists
+reused items first and sorts each group by address. Use
+`--max-latency-ms 150` to require a measured latency of at most 150 ms.
+The limit accepts fractions and must be greater than zero and at most
+600000. Either option includes `latency_ms` when available.
+
+Both options work independently and with `--until-matches` or
+`--until-unique`. The API applies
+them to eligible measurements before each queue limit and the original
+search goal. They leave the worker's stopping rule, progress and the
+`check.result` stream unchanged. For example, to take the first two
+qualifying addresses as soon as both are available, run
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --sort latency --max-latency-ms 150 --min-valid-seconds 60
+```
+
+In Python pass `sort="latency"` and `max_latency_ms=150` alongside
+`matches=True`. A later check may yield a faster address after the reader
+has exited.
+
+For short ranked lists from long queues, the API can avoid decoding
+measurements that cannot win. Simultaneous readers can [share a ranking](api.md#concurrent-reads-of-a-running-job)
+without sharing permissions, time limits or the cursor file.
+
+### Select by remaining lifetime
+
+Add `--min-valid-seconds S` to either address option for a continuous
+watch or to `--matches` for a single complete selection. Use a whole
+number from 0 through 86400.
+For example, to see results with more than two minutes left, run
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --min-valid-seconds 120 --wait-s 5
+```
+
+Use a matching version of the server. It [applies the cutoff](api.md#require-time-left-before-selecting-a-job-result)
+before limiting the list, so a later fresh result can replace one that
+expires too soon. The client checks again using the local clock. Progress
+and measurement events still cover all rows. This option does not extend
+the original job or its deadlines. For a saved wait use the same value
+when resuming. In Python pass `min_valid_seconds=120` with `matches=True`.
+
+## Take one private snapshot
+
+For one or more approved jobs, use [one HTTP snapshot](api.md#read-private-matches-for-several-jobs-together)
+to get the current lists and exit. This prints private proxy addresses.
+Keep output away from shared logs.
+
+```sh
+./run.sh watch-jobs --snapshot-matches --job "${first_id:?}" --job "${second_id:?}" \
+  --match-limit 20 --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --max-requests 1
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+match_limit=20, max_requests=1)`. The client writes one `matches.snapshot`
+JSON line with a common `as_of` and a `jobs` array in request order.
+Each job has its `job_id`, current `items`, `found`, `missing`, `reused`
+and `progress`. A short list is valid. Inspect `missing` for each job.
+The client validates all rows before printing. An unavailable job,
+malformed response or lack of access stops the request without partial output.
+
+The optional `--match-limit` sets a smaller goal for each read. The API
+allows up to 50 IDs and 1000 addresses in total. The client's response
+limit of 256 KiB also applies. Lower the goal or split large requests if
+needed. This mode reads no event pages and does not accept `--resume`.
+Match checkpoints require `--until-matches` or `--until-unique`. For continuous updates use
+`--batch-matches`.
+
+### Wait for every selected job
+
+Add `--until-matches N` to `--snapshot-matches` when your application
+needs N usable results from **each** job at the same time.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-matches 5 --sort latency \
+  --max-latency-ms 150 --min-valid-seconds 120 --max-seconds 45
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+until_matches=5, sort="latency", max_latency_ms=150, min_valid_seconds=120,
+max_seconds=45)`. The client requests one whole group at a time. A weak
+ETag lets the server wait for a change in any job. Until all jobs meet
+the goal together, nothing is printed. A result that disappeared from
+an earlier snapshot cannot complete the group. No events or cursors are
+read. A proxy can match more than one job.
+
+Choose N no larger than any job's approved goal. The number of IDs times
+N must not exceed 1000. Omit `--match-limit` or use the same N.
+Exit 4 means a terminal job has too few current matches. A shared time,
+request or byte budget ending first gives exit 3. Use only output with
+exit 0. If the output stream stalls until a measurement expires, the
+command reports `matches_expired` with exit 2. Discard the entire line.
+Check validity again when you use the results.
+
+### Wait for distinct addresses across jobs
+
+Use `--snapshot-matches --until-unique N` when any of the selected jobs
+can supply the addresses. For example, one job could supply all five,
+or two jobs could supply three and two.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-unique 5 --sort latency \
+  --max-latency-ms 150 --min-valid-seconds 120 --max-seconds 45
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+until_unique=5, sort="latency", max_latency_ms=150, min_valid_seconds=120,
+max_seconds=45)`. Both formats print one private `matches.union` JSON line
+and the Python call returns `None`. The line contains the common `as_of`,
+`found` equal to N, `missing` equal to zero, a `reused` count and exactly N
+`items`. Each item includes the source `job_id` alongside its match fields.
+
+By default the client asks the [group API](api.md#read-one-set-of-distinct-private-addresses)
+for just the N selected addresses. While the group falls short, the API
+sends counts and progress without addresses. The client checks the source
+jobs, addresses, counts, order, quotas and remaining lifetime before printing.
+It uses one ETag for the exact group and filters. An unchanged response
+prints nothing.
+
+Selection follows command order and keeps the first occurrence of each
+full `proxy` address, including scheme and port. With `--sort latency`
+all candidates are ranked together before removing duplicates. Lower measured
+times win, unknown times come last and ties follow the API's reused-first
+and address order. Equal copies keep the earlier job's measurement.
+
+Choose N from 1 through 1000. The per-job `--match-limit` defaults to N.
+Each job's approved goal still applies. The sum of the effective limits
+must cover N. The API accepts at most 1000 returned addresses before
+deduplication. Reduce `--match-limit` if the group would exceed that cap.
+A lower limit can hide results behind duplicates. Use only one of
+`--until-unique` and `--until-matches`.
+
+Every address must qualify in the same response. If even one job is
+unavailable, the whole read fails without printing the others. An empty
+completed job does not stop a wait while another job can still contribute.
+Exit 4 means all jobs have ended and the current selection falls short.
+The group shares one deadline and request and byte budgets. Use the line
+only on exit 0 and recheck each `valid_until` before use.
+
+The client can still select locally from one full set of per-job lists.
+If only one request remains when starting or resuming, it requests these
+lists immediately so it can replace a result that expires before output.
+It also requests fresh lists if a selected address expires locally, if an
+older API explicitly rejects the new query parameters, or if a quota
+shortfall involves both finished and active jobs. In the last case, the
+lists show whether the finished jobs can meet their minima together.
+Switching formats discards the ETag. Both requests and both response
+bodies count against the same limits. Access errors and invalid responses
+stop the wait.
+
+### Require a minimum contribution from each job
+
+Add `--min-per-job M` to `--snapshot-matches --until-unique N` to require
+at least M of the N distinct addresses from **each** selected job. For
+example, the following wait needs five addresses, with at least two from
+each job. Either job can supply the fifth.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-unique 5 --min-per-job 2 \
+  --sort latency --min-valid-seconds 60 --max-seconds 45
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+until_unique=5, min_per_job=2, sort="latency", min_valid_seconds=60,
+max_seconds=45)`. The same private `matches.union` line reports the
+chosen source in each item's `job_id`.
+
+Each address counts once. If the first job has A and B and the second
+has only A, a minimum of one assigns B to the first job and A to the
+second. The reader can change several assignments to meet all minima.
+It then fills any remaining places in the usual order, skipping reserved
+addresses. The final list follows that order and keeps the measurement
+from the assigned job, even if another job had a faster copy.
+
+M must be a positive integer within every job's approved goal and the
+per-job read limit. M times the number of jobs must fit within N.
+The reader uses only the filtered candidates returned in one authorized
+snapshot. A low `--match-limit` can hide alternatives. Exit 4 also applies
+when finished jobs cannot meet their minima together, even if another
+job is still running. No partial selection is printed.
+
+### Resume a group wait
+
+Choose a new checkpoint in a private local directory. To keep the same
+wait across interruptions, run the first command once. Run the second
+only after an interruption.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-matches 5 --min-valid-seconds 120 \
+  --max-seconds 300 --match-checkpoint "$HOME/group.wait"
+
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-matches 5 --min-valid-seconds 120 \
+  --max-seconds 300 --resume-matches "$HOME/group.wait"
+```
+
+For a distinct-address wait, replace `--until-matches 5` with
+`--until-unique 5` in both commands. Keep the same per-job limit and,
+if used, the same `--min-per-job` value in both commands.
+The checkpoint stores no addresses. Every restart repeats the whole
+selection and deduplication on a fresh response.
+
+Keep the same workspace, API key, port, job IDs **in order**, filters
+and limits. Use a server that supplies [`match_scope`](api.md#read-private-matches-for-several-jobs-together).
+The first GET after a restart requests the whole group without an ETag.
+After the first validated snapshot, the reader checks the workspace and
+job identities, the common sample time and each job's journal position.
+A replaced job or a rollback stops the wait before output. Only current
+results from one response can satisfy the goal.
+
+In Python add `match_checkpoint=path` to the group call above, then use
+`resume_matches=path` in its place. Success writes one `matches.snapshot`
+line for a per-job goal or one `matches.union` line for a distinct-address
+goal and returns `None`. The [checkpoint rules](#continue-an-interrupted-wait-for-matches)
+apply to the whole group, including time away and all previous requests.
+
+## Follow several private searches
+
+Use `--batch-matches` for 2–50 distinct private search jobs of your own.
+**Both output formats print private addresses.** Keep stdout private.
+Omit both address options to watch measurements alone.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --batch-matches --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --format jsonl --resume "$HOME/searches.cursor"
+```
+
+In Python use `await watch_jobs([first_id, second_id], batch_matches=True,
+sort="latency", max_latency_ms=150, min_valid_seconds=60)`. The call
+streams records and returns `None` on success.
+
+Each job emits its own initial `matches` record, then replacements only
+when its selection changes. Use `job_id` to replace just that job's list,
+even when it becomes empty. Jobs can report in any order. Filters apply
+independently to each search. The client checks remaining lifetime again
+before writing. Check `valid_until` before use, including after a job has
+finished and its updates have stopped. Access failure stops the whole
+watch. Discard earlier selections in that case.
+
+Each job has its own conditional GET and ETag. Up to four requests can
+run at once. With more than four jobs left, the client skips long waits
+and polls unchanged selections at half-second intervals. With four or
+fewer it waits up to `--wait-s` per tagged read, shortened to the next
+local validity cutoff. A slow job can still be waiting while another
+delivers results. Finished jobs leave the watch after their results drain.
+
+All jobs share one deadline and all request, retry, byte and event limits.
+Allow at least one request per job for the first snapshots, plus requests
+for result pages and updates. Only measurements count toward `--max-events`
+and advance `--resume`. Restarting reads all selections afresh.
+For a shared goal, switch to [a snapshot wait](#wait-for-every-selected-job).
+Match checkpoints work with `--until-matches` in the single-job and
+group snapshot modes, and with `--until-unique` in the group snapshot mode.
+
+## Stop after the first N current matches
+
+Use `--matches --until-matches N` with one private job to get a single
+usable list as soon as the job has enough results. The job keeps running.
+For example, to wait up to 30 seconds for two addresses with more than
+one minute of validity left, run
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --min-valid-seconds 60 --max-seconds 30
+```
+
+Both formats print one private `matches` line on success. It contains
+the first N qualifying items in API order from **one** snapshot.
+`found` is N, `missing` is zero relative to this request and `reused`
+counts the selected items. The client checks `valid_until > local time + S`
+immediately before writing. It uses one current server response.
+N must be 1–1000 and within the original search goal. The optional
+`--min-valid-seconds S` accepts 0–86400 and defaults to zero.
+
+The reader skips progress output and the measurement stream, so there
+are no partial lists or measurement acknowledgments. A supplied
+`--resume` cursor is checked and stays in place. `--max-events` counts
+only measurements. Request, byte and time limits still apply.
+
+Exit 0 in this mode means the list was delivered. Exit 4
+(`match_shortfall`) means the job ended with too few qualifying matches.
+Limits still return 3 and errors return 2. Check the exit code before
+using the line. A slow output stream can receive bytes before a failed
+flush, a deadline or `matches_expired` during delivery. Discard the
+output in that case. Check validity again when using the addresses.
+
+In Python the same call writes the line and returns the decoded record.
+Use a private output stream to keep addresses off the terminal.
+
+```python
+from io import StringIO
+from proxy_workbench.watch_jobs import watch_jobs
+
+async def first_pair(job_id):
+    result = await watch_jobs([job_id], matches=True, until_matches=2,
+                              min_valid_seconds=60, max_seconds=30, output=StringIO())
+    return result["items"]
+```
+
+As with ordinary reads, failures raise `WatchError`. The error code for
+a terminal shortfall is `match_shortfall`.
+
+## Continue an interrupted wait for matches
+
+To keep one wait across client restarts, choose a new file in a trusted
+local directory. Start the wait with `--match-checkpoint FILE`.
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --max-requests 20 --max-seconds 300 --match-checkpoint "$HOME/pair.wait"
+```
+
+After an interruption, repeat the command with `--resume-matches FILE`
+in place of `--match-checkpoint FILE`. Use the same API key, local port,
+ordered job IDs, mode, filters, format and limits. Keep stdout private on both runs.
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --max-requests 20 --max-seconds 300 --resume-matches "$HOME/pair.wait"
+```
+
+The first request after restart is a fresh, authorized GET without an
+ETag. It checks each job's identity, scope and journal position against
+the last validated snapshot. The reader selects from the new reply alone.
+The versioned file holds times and budget counters, retry state, journal
+positions, a completion flag and keyed authentication codes. For a group
+it also records whether the reader already requested a replacement for
+a result that expired in transit. It omits the API key, job IDs,
+addresses, ETags and response bodies. The same private file and lock
+rules as for measurement cursors apply. Use only one of the three file
+options per invocation. In Python use `match_checkpoint=path` for the
+first call and `resume_matches=path` for the next one.
+
+The deadline includes time spent away. Requests, response bytes and
+retries already spent stay charged. Any outstanding retry delay still
+applies. The reader reserves one request and up to 256 KiB before each
+GET. An abrupt process kill during the request can leave the unused
+part of that reservation charged. An orderly interruption returns unused
+bytes. Exhausted request, byte or time limits return 3 across restarts.
+
+A successful flush and final validity check, terminal shortfall or
+exhausted retries close the checkpoint. To start a separate wait, use
+a new file. A crash between delivery and recording completion can cause
+a second delivery on resume. Discard output after any nonzero exit.
+Exit 2 covers a missing, existing, malformed, incompatible, changed or
+closed checkpoint. For example, `checkpoint_mismatch` means the key,
+options, file contents or job identity differ. Check the original
+command and workspace before starting another wait.
+
+## Inspect a saved wait offline
+
+After an interruption, check how much of the original wait remains.
+Use `--inspect-matches FILE` alone for either a single job or a group.
+
+```sh
+./run.sh watch-jobs --inspect-matches "$HOME/group.wait"
+```
+
+This reads a private `--match-checkpoint` file without using an API key,
+contacting the server, changing the file or spending any requests.
+Time away still counts. Keep the checkpoint in a private local directory
+and stop the original reader first. A measurement cursor from `--resume`
+has a different format.
+
+Exit 0 means the command printed one `matches.checkpoint` JSON line,
+even for a closed or expired wait. Check the following fields.
+
+* `mode` is `matches` or `snapshot-matches`. `bound` indicates whether
+  the reader recorded job identity from a validated reply. `job_count`
+  is 1 for a single wait. For a group it stays `null` until that first
+  reply. Group reports include `refilled` for the one replacement read.
+* `remaining_seconds` and `retry_after_seconds` round up to whole seconds.
+  The reader observes any remaining delay automatically. Both fields
+  are `null` if the clock is behind the last update.
+* `remaining_requests`, `remaining_bytes` and `remaining_retries` include
+  all previous charges. Zero retries still allows a request if the other
+  limits permit one.
+* `blockers` lists local reasons the wait cannot proceed. Check the
+  clock for `clock_rollback`. Start a new wait for `checkpoint_closed`,
+  `time_limit`, `request_limit`, `byte_limit` or `retry_at_deadline`
+  (the retry delay consumes all time left).
+
+An empty `blockers` list means the local checks passed. The report always
+says `"authenticated":false`. A changed file can still look plausible.
+Follow `resume_requires` and repeat the original command with
+[`--resume-matches`](#continue-an-interrupted-wait-for-matches), keeping
+the workspace, key, port, ordered jobs, mode, options and limits the same.
+Only resume verifies the authentication code and requests fresh authorized
+results. The report omits IDs, addresses, absolute times, journal positions,
+file paths and authentication codes. A missing, busy, unsafe, malformed
+or incompatible file gives exit 2 and a fixed error code on stderr.
+
+## What survives a restart
+
+With `--resume FILE`, the client locks a sibling `.lock` file for the
+session. The parent directory must exist. On POSIX it must belong to
+you and disallow writes by group and others. The cursor file must be a
+private regular file. On macOS keep it outside `/Volumes`.
+The file holds a schema identifier, port and one result cursor per job.
+It contains no key, response body or progress ETag. Use a separate file
+for each server even if you reuse a port.
+
+The client flushes each result line or summary group to the text output,
+then writes and syncs a temporary file and atomically replaces the
+checkpoint. Progress alone never moves a result cursor. A crash between
+output and replacement can replay a line. Flushing a pipe does not
+acknowledge processing by its reader. Without `--resume`, each invocation
+starts from the earliest available result.
+
+By default one conditional `GET /v1/jobs/progress` watches the selection with
+`If-None-Match` and `wait_s`. An unchanged snapshot costs no result
+requests. The client fetches up to 64 events per job per round through
+`GET /v1/jobs/{id}/results`. On HTTP 409 it refreshes that job's progress
+and replays its stream from the start once per snapshot, skipping already
+delivered sequence numbers. Access denial, an unavailable job, a cursor
+ahead of the journal or an invalid page stops the reader.
+
+## Limits and exit status
+
+| Option | Default | Range |
+| --- | ---: | ---: |
+| `--api-port` | 8765 | 1–65535 |
+| `--wait-s` per long poll | 12 | 1–15 |
+| `--max-seconds` including retry waits | 300 | 1–3600 |
+| `--max-requests` including all attempts | 120 | 1–1000 |
+| `--max-events` delivered measurements | 1000 | 1–10000 |
+| `--max-bytes` response body bytes read | 8388608 | 1–67108864 |
+| `--retries` across the session | 3 | 0–10 |
+
+Each successful response body is capped at 256 KiB. Transport failures,
+incomplete frames and HTTP 429, 502, 503 or 504 use bounded backoff.
+The reader honors `Retry-After` in seconds or HTTP date form. The session
+deadline also covers that delay. A blocked local output sink can delay
+shutdown.
+
+For a continuous watch, exit 0 means all selected jobs reached terminal states and the reader
+drained the available results. Inspect `progress.state` in summary mode
+to tell successful jobs from failed, cancelled or partial jobs. Exit 3
+indicates a time, request, event or byte limit. Exit 2 indicates a refusal,
+invalid input, exhausted retries or an output or checkpoint failure.
+Diagnostics use fixed JSON codes on stderr. Ctrl-C returns 130.
+
+## Python
+
+```python
+import asyncio
+from pathlib import Path
+from proxy_workbench.watch_jobs import WatchError, watch_jobs
+
+async def follow():
+    try:
+        await watch_jobs(["job-001", "job-002"], format="summary",
+                         resume=Path.home() / "summary.cursor", max_seconds=90)
+    except WatchError as exc:
+        if str(exc) != "time_limit":
+            raise
+
+asyncio.run(follow())
+```
+
+Use `await watch_jobs(...)` directly inside an existing event loop. An
+optional `output` text stream must support `write` with a character count
+and `flush`. The client uses synchronous writes to preserve delivery order.

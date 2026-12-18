@@ -38,6 +38,13 @@ class WheelResources(unittest.TestCase):
                 self.assertNotRegex(name, r'[*?\[]')
         self.assertTrue(verify(sample_wheel()))
 
+    def test_every_gui_asset_is_declared(self):
+        from proxy_workbench import gui
+        expected = {'ui/index.html', 'ui/app.js', 'ui/style.css'}
+        expected.update('ui' + path for path, (file, _) in gui.UI_ASSETS.items() if file.parent == gui.ROOT / 'ui')
+        expected.update('ui/i18n/' + pack.name for pack in (ROOT / 'proxy_workbench/ui/i18n').glob('*.js'))
+        self.assertEqual(expected, {name for name in SETUP['package-data']['proxy_workbench'] if name.startswith('ui/')})
+
     def test_rejects_stale_build_data(self):
         for name in ('private.json', 'data/session.json', 'gallery/personal.json',
                      'ui/client.key', 'ui/i18n/user.env'):
@@ -45,7 +52,8 @@ class WheelResources(unittest.TestCase):
                 verify(sample_wheel(extra=f'proxy_workbench/{name}'))
 
     def test_rejects_missing_modules_and_assets(self):
-        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js'):
+        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js', 'ui/wireguard-panel.js', 'ui/wireguard-port.js', 'ui/ssh-port.js', 'ui/dns-gateway.js', 'ui/corporate-pac.js', 'ui/asset-review.js',
+                     'ui/provider-replacement.js', 'ui/collection-find.js', 'ui/allowlist-from-usage.js', 'ui/network-trust.js', 'ui/phone-control.js'):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{name}'))
 
@@ -55,6 +63,62 @@ class WheelResources(unittest.TestCase):
                        'device_policy_review', 'vpn_devices', 'vpn_grants', 'vpn_subscription',
                        'vpn_country_plan', 'vpn_country_routes', 'country_route_review', 'vpn_pool_update',
                        'vpn_controller', 'vpn_personal', 'portable_wheels',
-                       'dns_lab', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
+                       'asset_catalog', 'pipx_mirror', 'allowlist_from_usage_group', 'quick_find', 'quick_find_plan',
+                       'personal_pair', 'private_find_plan', 'trusted_networks_windows', 'wireguard_service', 'device_bundle_check',
+                       'phone_control_page', 'mcp_status',
+                       'dns_lab', 'dns_lab_profile', 'integrity_pair', 'update_preflight',
+                       'update_preflight_recovery', 'update_preflight_rehearsal', 'personal_pair_default',
+                       'mcp_budget', 'mcp_robots', 'redirect_report', 'har_report_compare', 'har_report_export',
+                       'allowlist_from_usage_run', 'allowlist_from_usage_linux', 'allowlist_from_usage_limits',
+                       'browser_origin', 'desktop_updates_macos',
+                       'gui_views', 'host_vpn_panel', 'wireguard_panel',
+                       'gui_result_pages', 'source_catalog_settings', 'api_sources', 'desktop_control',
+                       'android_pool', 'app_routes_cli',
+                       'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
+                       'vpn_linux_home_resume', 'dns_lab_windows', 'export_events_repo',
+                       'export_events_bundle', 'export_events_github', 'vpn_linux_portal', 'mcp_playwright_windows',
+                       'change_monitor_snapshot', 'exit_screen', 'ipv6_pair_export', 'portable_upgrade',
+                       'desktop_updates_database', 'asset_catalog_restore', 'ipv6_pair_checkpoint',
+                       'telegram_probe', 'vpn_linux_recovery', '_node_yaml',
+                       'asset_catalog_filter', 'target_health_https', 'ssh_port_cost',
+                       'ssh_host', 'ssh_host_worker', 'vpn_trust_panel', 'vpn_invite_guides',
+                       'match_union', 'backup_recovery',
+                       'owner_fetch_har_series', 'cli_sources', 'cli_direct', 'cli_backup', 'cli_pool', 'source_provenance',
+                       'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
+                       'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
+                       'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections',
+                       'api_page_rows', 'api_result_index', 'community_gallery', 'asset_catalog_mirrors',
+                       'export_events_gitea', 'ipv6_pair_site', 'trusted_modems', 'trusted_modems_port', 'android_usb',
+                       'android_usb_forward', 'personal_pair_recheck', 'vpn_subscription_compat',
+                       'export_selection',
+                       'asset_catalog_prepare', 'asset_catalog_core', 'desktop_updates_bundle', 'device_bundle_running', 'ssh_port_batch',
+                       'node_port_resume', 'scrapoxy_saved', 'scrapoxy_profiles', 'personal_vpn_macos',
+                       'ipv6_pair_domain', 'vpn_subscription_dns',
+                       'corporate_pac_policy',
+                       'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',
+                       'desktop_updates_download', 'export_files',
+                       'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache', 'oci_fleet',
+                       'broker_limits', 'corporate_pac_gssapi', 'exit_ip2proxy',
+                       'proxybroker', 'proxybroker_serve', 'router_profile', 'router_profile_refresh',
+                       'asset_catalog_panel', 'dns_gateway', 'export_events_archive', 'export_events_local',
+                       'change_monitor_crawl4ai', 'change_monitor_servers',
+                       'router_profile_home', 'desktop_updates_catalog',
+                       'network_trust_routes', 'vpn_app_routes_macos',
+                       'telegram_profile', 'whatsapp_proxy', 'wireguard_port', 'wireguard_port_runtime',
+                       'system_proxy_gnome', 'personal_udp', 'owner_fetch_pause', 'personal_schedule_recovery', 'local_failures',
+                       'provider_allowlist_desktop', 'personal_udp_desktop', 'personal_via', 'corporate_pac_fetch',
+                       'route_listener', 'dns_lab_sing_box',
+                       'ssh_port', 'ssh_port_panel', 'desktop_updates_receipt', 'dns_gateway_desktop', 'personal_history_family',
+                       'owner_fetch_cli', 'corporate_pac_desktop', 'target_health_batch',
+                       'vpn_port_windows', 'export_events_live', 'vpn_two_hop', 'vpn_trust',
+                       'host_vpn_windows', 'host_vpn_windows_api', 'private_find_advance',
+                       'corporate_pac_gateway', 'asset_catalog_geoip', 'corporate_pac_port',
+                       'personal_check_ipv6', 'observation_geo', 'vpn_tun_dns',
+                       'provider_replacement', 'provider_replacement_webshare', 'provider_sync_pages', 'route_pac', 'owner_fetch_har',
+                       'wireguard_port_guard', 'wireguard_port_panel', 'wireguard_schedule', 'desktop_linux_events', 'desktop_windows_events',
+                       'desktop_updates_windows', 'desktop_updates_install', 'target_health_history',
+                       'target_health_transfer',
+                       'update_preflight_mirrors',
+                       'region_presets', 'region_mirrors', 'history_partition', 'grants_panel', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
             with self.subTest(module=module), self.assertRaisesRegex(ValueError, module + r'\.py is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{module}.py'))

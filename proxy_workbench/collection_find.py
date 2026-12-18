@@ -1,0 +1,549 @@
+"""Desktop quick-find. Read private measurements or run approved frozen queues."""
+from __future__ import annotations
+
+from contextlib import closing
+import heapq
+import json
+import math
+from types import SimpleNamespace
+import time
+from urllib.parse import urlsplit
+
+from . import db, geoip, jobrunner, jobs, proxytool, quick_find
+from . import quick_find_plan as plan
+from .http_outcomes import service_stop
+from .source_assessment import Refusal
+
+
+_SEARCH_FIELDS = frozenset({'action', 'collection_id', 'profile_id', 'profile_revision',
+                            'protocol', 'countries', 'want', 'max_items'})
+_START_FIELDS = _SEARCH_FIELDS | {'confirm', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate'}
+_SAVED_FIELDS = _SEARCH_FIELDS | {'max_latency_ms', 'min_valid_seconds'}
+
+
+def _integer(value, high):
+    if type(value) is not int or not 1 <= value <= high:
+        raise Refusal('invalid')
+    return value
+
+
+def _identity(value):
+    if (type(value) is not str or not value.strip() or len(value) > 256
+            or any(ord(char) < 32 for char in value)):
+        raise Refusal('invalid')
+    return value
+
+
+def _search_args(payload):
+    profile = _identity(payload.get('profile_id'))
+    protocol = payload.get('protocol', 'all')
+    if '@' in profile or profile == 'unprofiled' or protocol not in proxytool.PROTOCOLS:
+        raise Refusal('invalid')
+    text = payload.get('countries', '')
+    if type(text) is not str or len(text) > 512:
+        raise Refusal('countries')
+    try:
+        countries = geoip.parse_countries(text)
+    except ValueError:
+        raise Refusal('countries') from None
+    if (text.strip() and not countries) or 'ZZ' in countries:
+        raise Refusal('countries')
+    want = _integer(payload.get('want'), 1000)
+    cap = _integer(payload.get('max_items', 5000), 5000)
+    if cap < want:
+        raise Refusal('invalid')
+    return SimpleNamespace(
+        collection=_identity(payload.get('collection_id')), profile=profile,
+        profile_revision=_integer(payload.get('profile_revision'), 2**31 - 1),
+        protocol=protocol, countries=countries, want=want, max_items=cap)
+
+
+def _settings(payload):
+    if set(payload) - _START_FIELDS or payload.get('confirm') is not True:
+        raise Refusal('permission')
+    return SimpleNamespace(
+        **vars(_search_args(payload)),
+        max_requests=_integer(payload.get('max_requests', 100), 1_000_000),
+        max_bytes=_integer(payload.get('max_bytes', 8 * 1024**2), 1024**3),
+        deadline=_integer(payload.get('deadline', 60), 86400),
+        workers=_integer(payload.get('workers', 8), 64), rate=_integer(payload.get('rate', 8), 100))
+
+
+def _saved(app, payload):
+    if set(payload) - _SAVED_FIELDS:
+        raise Refusal('invalid')
+    args = _search_args(payload)
+    limit = payload.get('max_latency_ms')
+    if 'max_latency_ms' in payload and (type(limit) not in (int, float) or not 0 < limit <= 600000):
+        raise Refusal('invalid')
+    minimum = payload.get('min_valid_seconds', 0)
+    if type(minimum) is not int or not 0 <= minimum <= 86400:
+        raise Refusal('invalid')
+    # cached owns its read transaction. app.read_connection() would begin a nested one.
+    with closing(db.connect(app.data / db.DB_FILENAME, read_only=True)) as conn:
+        result = quick_find.cached(proxytool.Workbench(app.data, conn=conn), args, args.countries,
+                                   cap=args.max_items, sort='latency', max_latency_ms=limit,
+                                   min_valid_seconds=minimum)
+    result.update(protocol=args.protocol, countries=sorted(args.countries), sort='latency', max_latency_ms=limit)
+    return result
+
+
+def _recent(conn):
+    # Bound JSON work even for a long-lived installation. Use the existing
+    # creation index rather than decoding every retained scope on each visit.
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone():
+        return []
+    rows = conn.execute("""
+        WITH candidates AS (
+          SELECT id,state,collection_id,created_at,scope_json,kind FROM job
+          ORDER BY created_at DESC,id DESC LIMIT 200
+        )
+        SELECT j.id,j.state,c.name,j.created_at FROM candidates j
+        JOIN collections c ON j.collection_id=c.id AND c.archived_at IS NULL AND c.kind='private'
+        WHERE j.kind='run' AND CASE WHEN json_valid(j.scope_json) THEN
+          json_type(j.scope_json,'$.filters.desktop_find')='true' AND
+          json_type(j.scope_json,'$.filters.no_sources')='true' ELSE 0 END
+        ORDER BY j.created_at DESC,j.id DESC LIMIT 20""")
+    return [dict(id=key, state=state, name=name, created_at=created)
+            for key, state, name, created in rows]
+
+
+def _options(app):
+    choices = dict(collections=[], profiles=[], worker=app._job_runner is not None,
+                   current=getattr(app, '_collection_find_job', None))
+    conn = app.read_connection()
+    if conn is None:
+        return choices
+    with closing(conn):
+        recent = choices['recent'] = _recent(conn)
+        if recent and not choices['current']:
+            choices['current'] = recent[0]['id']
+        for key, name, size in conn.execute("""
+                SELECT c.id,c.name,count(m.endpoint_id) FROM collections c
+                JOIN membership m ON m.collection_id=c.id AND m.origin IN ('manual','import')
+                WHERE c.kind='private' AND c.archived_at IS NULL
+                GROUP BY c.id ORDER BY c.name,c.id"""):
+            choices['collections'].append(dict(id=key, name=name, size=size))
+        seen = set()
+        for key, name, revision in conn.execute("""
+                SELECT id,name,revision FROM profiles WHERE archived_at IS NULL
+                ORDER BY name,id,revision DESC"""):
+            if type(key) is not str or type(revision) is not int or revision < 1:
+                continue
+            base = key.removesuffix(f'@{revision}')
+            if not base or base == 'unprofiled' or '@' in base or (base, revision) in seen:
+                continue
+            seen.add((base, revision))
+            choices['profiles'].append(dict(id=base, revision=revision, name=name or base))
+    return choices
+
+
+def _wizard_settings(app, payload):
+    """Build one immutable web check. Never inherit source, account or header settings."""
+    from . import browser_check
+    fields = dict(payload)
+    if 'profile_id' in fields or 'profile_revision' in fields or fields.get('confirm') is not True:
+        raise Refusal('permission')
+    purpose = fields.pop('purpose', None)
+    url = fields.pop('url', '')
+    if purpose == 'telegram' and not url and fields.get('protocol') == 'socks5':
+        target = dict(name='Telegram', url='https://telegram.org/', statuses=[200], contains='Telegram')
+    elif purpose == 'youtube' and not url:
+        target = dict(name='YouTube', url='https://www.youtube.com/generate_204', statuses=[204])
+    elif purpose in ('site', 'extract', 'custom') and isinstance(url, str):
+        try:
+            parts = urlsplit(url)
+            host = browser_check.normalize_domain(parts.hostname or '')
+            canonical, origin = browser_check.parse_target_url(url, host)
+            if origin[2] != 443 or '?' in url:
+                raise ValueError
+        except ValueError:
+            raise Refusal('invalid_profile') from None
+        target = dict(name=host, url=canonical, statuses=[200])
+    else:
+        raise Refusal('invalid_profile')
+    args = SimpleNamespace(attempts=1, timeout=8, max_bytes=256 * 1024, fail_fast=True,
+                           min_success=1.0, local_denylist=True, dnsbl=False)
+    rules = proxytool.load_local_denylist(app.data)
+    proxytool._require_readable_denylist(rules)
+    config = proxytool.validate_targets([target], args, denylist=rules)
+    digest = jobrunner._sample_profile_digest(config)
+    key = 'quick-' + digest[:32]
+    fields.update(profile_id=key, profile_revision=1)
+    return _settings(fields), (key, target['name'], config, digest)
+
+
+def _ensure_wizard_profile(conn, profile):
+    key, name, config, digest = profile
+    # Never overwrite an edited or archived revision or let an @1 row
+    # shadow the content-addressed URL profile in resolve_profile.
+    if conn.execute("SELECT 1 FROM profiles WHERE id=?", (key + '@1',)).fetchone():
+        raise Refusal('changed')
+    row = conn.execute('SELECT config,archived_at,revision FROM profiles WHERE id=?', (key,)).fetchone()
+    if row:
+        if row[1] is not None or row[2] != 1 or jobrunner._sample_profile_digest(json.loads(row[0])) != digest:
+            raise Refusal('changed')
+        return
+    conn.execute('INSERT INTO profiles(id,name,config,digest,revision,created_at,is_default) VALUES(?,?,?,?,1,?,0)',
+                 (key, name, json.dumps(config, sort_keys=True), digest, time.time()))
+
+
+def _start(app, payload):
+    if payload.get('action') == 'wizard':
+        args, wizard = _wizard_settings(app, payload)
+    else:
+        args, wizard = _settings(payload), None
+    if app._job_runner is None:
+        raise Refusal('worker')
+    started = time.monotonic()
+    geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if args.countries else None
+    with app.collection_write() as conn:
+        wb = proxytool.Workbench(app.data, conn=conn)
+        store = wb.jobs()
+        with store._write():
+            previous = getattr(app, '_collection_find_job', None)
+            if (previous and store.job(previous).state in ('queued', 'running')
+                    or any(row['state'] in ('queued', 'running') for row in _recent(conn))):
+                raise Refusal('busy')
+            # A fresh button press must not defeat the last service pause.
+            previous_run = conn.execute("""
+                SELECT id FROM job WHERE collection_id=? AND profile_id=? AND profile_revision=?
+                AND kind='run' ORDER BY created_at DESC,id DESC LIMIT 1""",
+                (args.collection, args.profile, args.profile_revision)).fetchone()
+            if previous_run:
+                counters = (store.checkpoint(previous_run[0], 'execution') or {}).get('state') or {}
+                if (counters.get('next_attempt_at') or 0) > time.time():
+                    raise Refusal('cooldown')
+            if wizard:
+                _ensure_wizard_profile(conn, wizard)
+            job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True)
+            pointer = plan._policy(wb, job, desktop=True)[0]
+            store.save_checkpoint(job.id, 'quick_plan', dict(
+                digest=plan._digest(pointer), collection_revision=plan._collection_revision(wb, job)), emit=False)
+        app._collection_find_job = job.id
+    jobrunner.notify_queued(app.data / db.DB_FILENAME, job)
+    return dict(job_id=job.id, state=job.state, requested=args.want, eligible=len(selected),
+                profile_id=job.profile_id, profile_revision=job.profile_revision)
+
+
+def _owned(store, key):
+    job = store.job(key)
+    flags = job.scope.filters
+    if (job.kind != 'run' or flags.get('desktop_find') is not True or flags.get('no_sources') is not True
+            or job.collection_id != job.scope.collection_id):
+        raise Refusal('changed')
+    return job
+
+
+def _marker(store, job):
+    return (store.checkpoint(job.id, 'quick_plan') or {}).get('state') or {}
+
+
+def _chain(store, job):
+    """Follow only paired, committed links. Earlier reports never include a later approval."""
+    chain = [job]
+    if job.scope.filters.get('desktop_queue') is not True:
+        return chain
+    seen = {job.id}
+    while True:
+        parent = _marker(store, job).get('previous')
+        if not parent:
+            if job.idempotency_key:
+                raise Refusal('changed')
+            return chain[::-1]
+        if parent in seen or job.idempotency_key != 'quick-advance:' + parent:
+            raise Refusal('changed')
+        earlier = _owned(store, parent)
+        if (earlier.scope.canonical() != job.scope.canonical() or earlier.state != 'succeeded'
+                or _marker(store, earlier).get('next') != job.id):
+            raise Refusal('changed')
+        seen.add(parent)
+        chain.append(earlier)
+        job = earlier
+
+
+def _validate(wb, chain):
+    store = wb.jobs()
+    root = chain[0]
+    if _marker(store, root).get('collection_revision') != plan._collection_revision(wb, root):
+        raise Refusal('changed')
+    after = None
+    for job in chain:
+        current = plan._policy(wb, job, desktop=True)
+        selected = current[1]
+        if (plan._digest(current[0]) != _marker(store, job).get('digest')
+                or after is not None and (not selected or min(selected) <= after)
+                or job != chain[-1] and (len(selected) != job.scope.budgets['max_items'] or store.unfinished(job.id))):
+            raise Refusal('changed')
+        after = max(selected, default=None)
+    return current
+
+
+def dispatch_goal(wb, job):
+    """Revalidate the sealed queue after waiting for the worker or resuming from pause."""
+    store = wb.jobs()
+    with store._write():
+        chain = _chain(store, job)
+        current = _validate(wb, chain)
+        if len(chain) == 1:
+            return job.scope.filters['want']
+        # A missing or rolled-back handoff must never restore the full allowance.
+        prior = (store.checkpoint(chain[-2].id, 'execution') or {}).get('state') or {}
+        saved = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+        plan._budgets(job, current[3], prior)
+        plan._budgets(job, current[3], saved)
+        if any(saved[key] < prior[key] for key in ('requests', 'bytes', 'seconds')):
+            raise Refusal('changed')
+        remaining = _combined(wb, wb.conn, chain[:-1])['missing']
+        if not remaining:
+            raise Refusal('changed')
+        return remaining
+
+
+def _next_queue(wb, chain, state, *, preview):
+    store = wb.jobs()
+    job = chain[-1]
+    if (job.scope.filters.get('desktop_queue') is not True or job.state != 'succeeded'
+            or _marker(store, job).get('next') or store.unfinished(job.id)):
+        raise Refusal('changed')
+    if service_stop(state, now=time.time(), started=job.created_at).get('next_attempt_at') is not None:
+        raise Refusal('cooldown')
+    current = _validate(wb, chain)
+    _, left = plan._budgets(job, current[3], state)
+    members = plan._next_members(wb, chain[0], job, current[1], state, left, preview=preview)
+    return members, left
+
+
+def _resume(app, key, seq, *, advance=False):
+    if app._job_runner is None:
+        raise Refusal('worker')
+    if type(seq) is not int or seq < 0:
+        raise Refusal('invalid')
+    with app.collection_write() as conn:
+        wb = proxytool.Workbench(app.data, conn=conn)
+        store = wb.jobs()
+        with store._write():
+            job = _owned(store, key)
+            if job.state != ('succeeded' if advance else 'paused') or store.last_seq(key) != seq:
+                raise Refusal('changed')
+            recent = _recent(conn)
+            if any(row['state'] in ('queued', 'running') for row in recent) or store.jobs(state='running', limit=1):
+                raise Refusal('busy')
+            state = (store.checkpoint(key, 'execution') or {}).get('state') or {}
+            if (state.get('next_attempt_at') or 0) > time.time():
+                raise Refusal('cooldown')
+            if advance:
+                if key != getattr(app, '_collection_find_job', None) and not any(row['id'] == key for row in recent):
+                    raise Refusal('changed')
+                chain = _chain(store, job)
+                members, left = _next_queue(wb, chain, state, preview=False)
+                if not members or not _combined(wb, conn, chain)['missing']:
+                    raise Refusal('changed')
+                queued, _ = plan._successor(wb, job, members, state, left, desktop=True)
+            else:
+                jobrunner.check_desktop_queue(conn, job)
+                if job.scope.filters.get('desktop_queue') is True:
+                    dispatch_goal(wb, job)
+                else:
+                    profile, revision, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
+                    if ((profile, revision) != (job.profile_id, job.profile_revision) or
+                            jobrunner._sample_profile_digest(raw) != job.scope.profile_digest):
+                        raise Refusal('changed')
+                queued = store.resume(key, expected_seq=seq)
+        app._collection_find_job = queued.id
+    jobrunner.notify_queued(app.data / db.DB_FILENAME, queued)
+    return dict(job_id=queued.id, state=queued.state)
+
+
+def _stop(app, key):
+    # The worker owns workbench.lock. Send its usual durable cancellation
+    # on another connection so stop cannot queue behind the running check.
+    with closing(db.connect(app.data / db.DB_FILENAME)) as conn:
+        store = jobs.JobStore(conn)
+        with store._write():
+            job = _owned(store, key)
+            if not job.terminal:
+                job = store.cancel(key)
+    return dict(job_id=key, state=job.state)
+
+
+def _combined(app, conn, chain, *, now=None):
+    return _results(app, conn, chain[-1], now=now, history=chain)
+
+
+def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, sort=None, max_latency_ms=None,
+             min_valid_seconds=0):
+    """The caller validates each queue in history against the same approved scope."""
+    from . import private_matches
+
+    flags = job.scope.filters
+    if want is None:
+        want = flags['want']
+    _integer(want, 1000)
+    if (history is not None and not conn.in_transaction) or job.collection_id != job.scope.collection_id:
+        raise Refusal('changed')
+    if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                        (job.collection_id,)).fetchone():
+        raise Refusal('changed')
+    wb = proxytool.Workbench(app.data, conn=conn)
+    profile, revision, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
+    if ((profile, revision) != (job.profile_id, job.profile_revision)
+            or jobrunner._sample_profile_digest(raw) != job.scope.profile_digest):
+        raise Refusal('changed')
+    config, named, _ = jobrunner._scan_config(wb, raw)
+    minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
+    countries = flags['countries']
+    geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
+    # Both the Desktop reader and API hold a single read snapshot. Page the
+    # finished queue without retaining every matching address in Python.
+    desktop_read = flags.get('desktop_find') is True and flags.get('no_sources') is True
+    if conn.in_transaction and (history is not None or desktop_read or (flags.get('find_request') and now is not None)):
+        now = time.time() if now is None else now
+        queues = (job,) if history is None else history
+        accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want, poll=poll,
+                                            sort=sort, max_latency_ms=max_latency_ms,
+                                            min_valid_seconds=min_valid_seconds)
+        if accepted is None:
+            return None
+    else:
+        if sort is not None or max_latency_ms is not None or min_valid_seconds:
+            raise Refusal('changed')
+        _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
+                                               owned_only=True, finished_job=job)
+        now = time.time() if now is None else now
+        accepted = quick_find._accepted(wb, job, selected, config, minimum, now)
+    items = heapq.nsmallest(want, accepted, key=private_matches.order(sort))
+    return dict(items=items, as_of=now, found=len(items), missing=want - len(items),
+                reused=sum(item['reused'] for item in items))
+
+
+def _current(result, at, *, min_valid_seconds=0):
+    # A slow snapshot can outlive an observation. Also fail closed on clock rollback.
+    cutoff = at + min_valid_seconds
+    items = [item for item in result['items'] if result['as_of'] <= at and item['valid_until'] > cutoff]
+    want = result['found'] + result['missing']
+    result.update(items=items, as_of=at, found=len(items), missing=want - len(items),
+                  reused=sum(item['reused'] for item in items))
+    return result
+
+
+def _read(app, key, *, result):
+    conn = app.read_connection()
+    if conn is None:
+        raise Refusal('changed')
+    with closing(conn):
+        store = jobs.JobStore(conn)
+        job = _owned(store, key)
+        progress = store.queue_progress(job)
+        execution = (store.checkpoint(key, 'execution') or {}).get('state') or {}
+        eta = store._run_eta_snapshot(job, execution=execution, progress=progress)
+        flags = job.scope.filters
+        target = flags['want']
+        chain = _chain(store, job)
+        found = eta['found'] or 0
+        prior = (len(chain) - 1) * job.scope.budgets.get('max_items', 0)
+        for previous in chain[:-1]:
+            counts = store._run_eta_snapshot(previous)
+            found += counts['found'] or 0
+            for name in ('new_checks', 'reused_checks'):
+                eta[name] = None if None in (eta[name], counts[name]) else eta[name] + counts[name]
+        found = min(target, found)
+        stop = execution.get('stop_reason')
+        reason = ('target' if stop in ('RATE_LIMITED', 'TARGET_UNAVAILABLE') else
+                  'network' if stop == 'LOCAL_NETWORK_UNAVAILABLE' else
+                  'deadline' if stop == 'DEADLINE_EXCEEDED' else
+                  'budget' if stop == 'E_LIMIT_BUDGET' else
+                  'empty' if progress['total'] == 0 else 'short')
+        report = dict(job_id=job.id, state=job.state, last_seq=progress['last_seq'], collection_id=job.collection_id, profile_id=job.profile_id,
+                      profile_revision=job.profile_revision, protocol=flags['protocol'], countries=flags['countries'],
+                      requested=target, eligible=prior + progress['total'], checked=prior + progress['finished'],
+                      pending=progress['unfinished'], found=found, missing=max(0, target - found),
+                      new_checks=eta['new_checks'], reused_checks=eta['reused_checks'],
+                      eta_s=None if prior else eta['eta_goal_s'], reason=reason, can_advance=False,
+                      limits={key: job.scope.budgets[key] for key in
+                              ('max_seconds', 'max_requests', 'max_bytes', 'workers', 'rate')})
+        if 'max_items' in job.scope.budgets:
+            report['limits']['max_items'] = job.scope.budgets['max_items']
+        for field in ('requests', 'bytes', 'seconds', 'next_attempt_at'):
+            value = execution.get(field)
+            if type(value) in (float, int) and 0 <= value <= 2**53 and math.isfinite(value):
+                report[field] = value
+        if result:
+            if not job.terminal and job.state != 'paused':
+                raise Refusal('busy')
+            report.update(_combined(app, conn, chain))
+            if report['missing'] and flags.get('desktop_queue') is True:
+                wb = proxytool.Workbench(app.data, conn=conn)
+                try:
+                    members, _ = _next_queue(wb, chain, execution, preview=True)
+                    report['can_advance'] = bool(members)
+                except Refusal:
+                    # Changed rights can preclude more checks while other results remain usable.
+                    pass
+            _current(report, time.time())
+            if report['found'] < min(target, found):
+                report['reason'] = 'expired'
+        return report
+
+
+def _manual_clash(items):
+    """A local selection only. No gateway, background URL tests or DIRECT rule."""
+    from . import formats
+    proxies = []
+    for row in items:
+        scheme, host, port = formats.split(row['proxy'])
+        if scheme in formats.CLASH_TYPES:
+            proxies.append(dict(name=f'private-{len(proxies) + 1}', type=formats.CLASH_TYPES[scheme],
+                                server=host, port=port))
+        if len(proxies) == formats.CLASH_LIMIT:
+            break
+    if not proxies:
+        return ''
+    return json.dumps({'mixed-port': 7890, 'allow-lan': False, 'mode': 'rule', 'proxies': proxies,
+                       'proxy-groups': [dict(name='private', type='select', proxies=[p['name'] for p in proxies])],
+                       'rules': ['MATCH,private']}, ensure_ascii=False, indent=2) + '\n'
+
+
+def handler(app, payload):
+    """Respond to authenticated local POSTs with fixed error codes and a narrow result shape."""
+    try:
+        if type(payload) is not dict:
+            raise Refusal('invalid')
+        action = payload.get('action')
+        if payload == {'action': 'options'}:
+            value = _options(app)
+        elif action == 'saved':
+            value = _saved(app, payload)
+        elif action in ('start', 'wizard'):
+            value = _start(app, payload)
+        elif action in ('resume', 'advance') and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:
+            if payload['confirm'] is not True:
+                raise Refusal('permission')
+            value = _resume(app, _identity(payload['job_id']), payload['last_seq'], advance=action == 'advance')
+        elif action in ('status', 'result', 'clash', 'stop') and set(payload) == {'action', 'job_id'}:
+            key = _identity(payload['job_id'])
+            if key != getattr(app, '_collection_find_job', None):
+                conn = app.read_connection()
+                if conn is None:
+                    raise Refusal('changed')
+                with closing(conn):
+                    if not any(row['id'] == key for row in _recent(conn)):
+                        raise Refusal('changed')
+            value = _stop(app, key) if action == 'stop' else _read(app, key, result=action in ('result', 'clash'))
+            if action == 'clash':
+                value['clash'] = _manual_clash(value['items'])
+        else:
+            raise Refusal('invalid')
+        return dict(ok=True, **value)
+    except Refusal as exc:
+        code = {'worker_busy': 'busy', 'unknown_collection': 'changed',
+                'unknown_profile_revision': 'changed'}.get(str(exc), str(exc))
+        if code.startswith('plan_') or code == 'stale_advance':
+            code = 'changed'
+    except (jobs.JobNotFound, jobs.Validation, jobs.Conflict, jobs.StateConflict):
+        code = 'changed'
+    except (jobs.Busy, RuntimeError):
+        code = 'busy'
+    except Exception:
+        code = 'unavailable'
+    return dict(ok=False, code=code)

@@ -1,6 +1,6 @@
 """Offline walkthrough of one saved check of the built-in HTTP client (roadmap N38).
 
-Input: the JSON the engine already writes, without any new fields:
+Input: saved engine JSON, including optional structural observations:
 
 * a result row, as stored in ``results.payload`` by ``proxytool.check_proxy``
   (``proxy``, ``samples[]``, ``probe_targets[]``, ``is_working``, ``code``,
@@ -42,7 +42,7 @@ import os
 import re
 import sys
 
-from . import diagnostics, i18n, probes
+from . import diagnostics, i18n, probes, wire_report
 
 SCHEMA = 'proxy-workbench/check-explanation'
 VERSION = 1
@@ -441,11 +441,41 @@ def _stages(kind, failed_at, target_scheme, code, timings, *, proxy_scheme=None,
     return result
 
 
+def _legacy_gateway_hash_error(sample):
+    """A legacy assertion identifies the failed rule, without a verified digest outcome."""
+    codes = [sample[k] for k in ('error', 'error_code', 'code') if sample.get(k) is not None]
+    return (_status(sample.get('status')) in _UNAVAILABLE_CODES and sample.get('ok') is False
+            and sample.get('outcome') is None and sample.get('error_stage') in (None, 'assertion', 'assert')
+            and bool(codes) and all(code == 'HASH_MISMATCH' for code in codes)
+            and sample.get('reference', 'mismatch') == 'mismatch'
+            and 'reference_length' not in sample and 'exact_length' not in sample
+            and sample.get('budget_limited', False) is False)
+
+
 def _has_conflicting_markers(raw, entry, proxy_scheme):
     if any(raw.get(k) is not None and _status(raw[k]) is None for k in ('status', 'proxy_status')):
         return True
     if entry['proxy_status'] is not None and proxy_scheme in ('socks5', 'socks5h', 'socks4'):
         return True
+    wire = entry.get('wire', {})
+    if wire:
+        if wire.get('conflict'):
+            return True
+        early_failures = ('dns', 'tcp', 'device_network')
+        if raw.get('error_stage') in early_failures or entry['kind'] in early_failures:
+            return True
+        if 'status' in wire and raw.get('proxy_status') not in (None, wire['status']):
+            return True
+        if 'reply' in wire:
+            rep = wire['reply'][1]
+            if (raw.get('socks5_rep') not in (None, rep)
+                    or (entry['code'] in _SOCKS_REPLIES and rep != int(entry['code'][-1]))
+                    or (rep and (raw.get('ok') or entry['status'] is not None or raw.get('method')))
+                    or raw.get('outcome') == 'proxy_auth'):
+                return True
+        if 'selection' in wire and wire['selection'][1] not in wire['hello'][2:]:
+            if raw.get('ok') or entry['status'] is not None or raw.get('method') or 'socks5_rep' in raw:
+                return True
     if 'socks5_rep' in raw:
         rep = raw['socks5_rep']
         if (type(rep) is not int or not 1 <= rep <= 8 or proxy_scheme not in ('socks5', 'socks5h')
@@ -474,10 +504,12 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
                 or raw.get('error_stage') in ('dns', 'tcp', 'device_network', 'auth', 'handshake')
                 or entry['status'] == 407 or entry['kind'] == 'proxy_auth'
                 or (entry['status'] is not None and raw.get('error_stage') == 'tls')
-                or (entry['status'] is None and entry['kind'] != 'tls')):
+                or (entry['status'] is None and entry['kind'] != 'tls' and 'status' not in wire)):
             return True
-    if raw.get('ok') is True and ((raw.get('proxy_status') is not None and not accepted)
-                                   or raw.get('outcome') not in (None, 'passed')):
+    if (entry['proxy_status'] is not None and not accepted
+            and (raw.get('ok') is True or raw.get('headers_sent') is True)):
+        return True
+    if raw.get('ok') is True and raw.get('outcome') not in (None, 'passed'):
         return True
     if raw.get('ok') is False and raw.get('outcome') == 'passed':
         return True
@@ -510,7 +542,7 @@ def _has_conflicting_markers(raw, entry, proxy_scheme):
                     or raw.get('error_stage') not in (None, 'assertion', 'assert')
                     or not (raw['ok'] or text_rule)):
                 return True
-    if entry.get('integrity') == 'unverified':
+    if entry.get('integrity') == 'unverified' and not _legacy_gateway_hash_error(raw):
         # A claimed match, mismatch or direction rejected by _integrity
         # conflicts with the other marks. A plain unverified result need not.
         if ('reference_length' in raw or ('reference' in raw and 'exact_length' in raw)
@@ -542,17 +574,33 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
         'status': _status(sample.get('status')), 'proxy_status': _status(sample.get('proxy_status')),
         'total_ms': timings.get('total_ms'), 'bytes': _count(sample.get('bytes')),
     }
+    if wire := wire_report.clean(sample.get('wire'), proxy_scheme, target_scheme):
+        entry['wire'] = wire
+        # A separate observation does not alter the engine's proxy_status,
+        # which admission and retry logic reserve for tunnel refusals.
+        if 'status' in wire:
+            entry['proxy_status'] = wire['status']
+            if wire['status'] >= 300 and not sample['ok']:
+                kind, failed_at, owner, verdict, help_code = _classify(
+                    dict(sample, proxy_status=wire['status']), target_scheme, known)
+                entry.update(kind=kind, owner=owner, verdict=verdict, help_code=help_code)
     integrity = _integrity(sample)
     if code == 'REFERENCE_UNVERIFIED' and integrity is None:
         integrity = 'unverified'
     if integrity is not None:
         entry['integrity'] = integrity
     if _has_conflicting_markers(sample, entry, proxy_scheme):
+        if 'wire' in entry:
+            entry['wire'] = {'conflict': True}
+            entry['proxy_status'] = None
         entry.update(kind='other', owner='unknown', verdict='undetermined', help_code=None)
         if integrity is not None:
             entry['integrity'] = 'unverified'
         entry['stages'] = _stages('other', None, None, None, {})
     else:
+        if (sample.get('headers_sent') is True and sample.get('method') in probes.METHODS
+                and failed_at not in ('dns', 'connect', 'handshake', 'tls')):
+            entry['sent_method'] = sample['method']
         if 'socks5_rep' in sample:
             # Preserve the engine's original error and outcome in the input.
             # The walkthrough can interpret this additional refusal marker.
@@ -561,8 +609,25 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
                          verdict='undetermined', help_code=None)
         if code == 'REFERENCE_UNVERIFIED' and entry['status'] is not None and kind == 'other':
             failed_at = 'transfer'
+        wire = entry.get('wire', {})
+        # The engine uses "target" as a fallback even for failures before
+        # any HTTP request. A partial CONNECT or SOCKS exchange establishes
+        # TCP, but cannot prove tunnel success or locate a read deadline.
+        if (failed_at == 'response' and entry['status'] is None and 'sent_method' not in entry
+                and (kind == 'other' or (wire and kind in ('timeout', 'target_unavailable', 'rate_limit')))):
+            failed_at = None
+            if kind == 'timeout':
+                entry.update(owner='unknown', help_code=None)
         entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings,
                                   proxy_scheme=proxy_scheme, proxy_status=entry['proxy_status'])
+        if wire and failed_at is None and kind != 'passed':
+            for stage in entry['stages'][:2]:
+                stage['status'] = 'passed'
+        if 'status' in wire or 'reply' in wire:
+            handshake = next(s for s in entry['stages'] if s['stage'] == 'handshake')
+            if handshake['status'] == 'unknown':
+                refused = wire.get('status', 200) >= 300 or ('reply' in wire and wire['reply'][1])
+                handshake['status'] = 'failed' if refused else 'passed'
         if code == 'REFERENCE_UNVERIFIED' and kind == 'other':
             # Receipt of a status proves neither body completion nor a failed read.
             for stage in entry['stages'][-2:]:
@@ -585,10 +650,16 @@ def _integrity(sample):
     if ((sample.get('proxy_status') is not None and not _accepted_connect(_status(sample['proxy_status'])))
             or sample.get('budget_limited', False) is not False
             or (sample.get('status') is not None and status is None)
-            or status in (407, 429, 503)
+            or status in (407, 429)
             or any(not isinstance(code, str) or code != codes[0] for code in codes)):
         return 'unverified'
     ok, outcome = sample['ok'], sample.get('outcome')
+    # A gateway response may be allowed by the profile. Require a completed
+    # comparison outcome before using a failed attempt as digest evidence.
+    if status in _UNAVAILABLE_CODES and not ok and (
+            outcome not in ('assertion', 'hash_mismatch')
+            or sample.get('error_stage') not in (None, 'assertion', 'assert')):
+        return 'unverified'
     code = codes[0] if codes else None
     if 'exact_length' in sample:
         if 'reference' in sample or 'reference_length' in sample or status != 200:
@@ -850,6 +921,9 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
     if kind == 'rate_limit' and owner == 'proxy':
         reason = _t('Прокси ответил HTTP 429 на CONNECT. Ограничение сработало до открытия туннеля.',
                     'The proxy returned HTTP 429 to CONNECT. Rate limiting occurred before the tunnel opened.', lang)
+    if kind == 'rate_limit' and owner == 'unknown':
+        reason = _t('Записано ограничение частоты запросов. Отдельный статус ответа сервиса не записан.',
+                    'A rate limit was reported. No separate service status was recorded.', lang)
     if kind == 'dns' and help_code == 'DNS_TIMEOUT':
         reason = _t('Время ожидания ответа DNS истекло. Подключение к прокси не проверено.',
                     'DNS resolution timed out. The proxy connection was not tested.', lang)
@@ -858,6 +932,9 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
         if kind == 'proxy_rejected':
             reason = _t(f'Прокси ответил HTTP {status} на запрос CONNECT. Клиент не получил ответа сайта.',
                         f'The proxy replied HTTP {status} to CONNECT. The client received no site response.', lang)
+        elif kind == 'target_unavailable' and owner == 'unknown':
+            reason = _t(f'Код ошибки указывает на HTTP {status}. Отдельный статус ответа сервиса не записан.',
+                        f'The error code indicates HTTP {status}. No separate service status was recorded.', lang)
         elif kind == 'target_unavailable':
             reason = _t(f'Получен ответ HTTP {status}. По одной попытке нельзя определить причину сбоя.',
                         f'The request returned HTTP {status}. One attempt cannot establish the cause.', lang)
@@ -1065,7 +1142,50 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
     if include_evidence:
         from . import check_evidence
         result['evidence_report'] = check_evidence.analyze(report, result, lang=lang, attempt=attempt)
+        if source == 'result_row':
+            _observations(report, result, result['lang'])
     return result
+
+
+def _observations(report, result, lang):
+    evidence = result['evidence_report']
+    judge = evidence['anonymity']
+    if judge['status'] == 'evaluated':
+        obs = report['anonymity'].get('observation')
+        if type(obs) is dict and type(obs.get('baseline')) is bool:
+            fields = {'baseline': obs['baseline']}
+            if status := _status(obs.get('status')):
+                fields['status'] = status
+                if type(obs.get('bytes')) is int and 0 <= obs['bytes'] <= 262144:
+                    fields['bytes'] = obs['bytes']
+            judge['observation'] = fields
+            if judge['level'] != 'unknown' and (not fields['baseline'] or
+                                                 'status' in fields and not 200 <= fields['status'] < 300):
+                judge.update(basis='contradictory_evidence', confirmed=False, consistent=False,
+                             explanation=_t('Данные судьи противоречат оценке. Уровень не подтверждён.',
+                                            'The judge observations conflict with the rating. It is unconfirmed.', lang))
+    for item, observed in zip(result['attempts'], evidence['stage_trace']['attempts']):
+        wire, hs = item.get('wire'), observed['handshake']
+        if not wire or not hs or wire.get('conflict'):
+            continue
+        hs['observed'] = wire
+        if 'hello' in wire:
+            fields = {'VER'}
+            if 'selection' in wire:
+                fields.add('METHOD')
+            if 'reply' in wire:
+                rep = wire['reply'][1]
+                fields.add('REP')
+                meaning = (_SOCKS_REPLIES[f'SOCKS5_REJECTED_{rep}'] if rep else
+                           ('запрос на туннель принят', 'tunnel request accepted'))
+                hs.update(step='connect_reply', reply_byte=rep, provenance='recorded_mark',
+                          explanation=f'REP 0x{rep:02X} · ' + _t(*meaning, lang))
+            hs['unrecorded_fields'] = [key for key in hs['unrecorded_fields'] if key not in fields]
+        if 'status' in wire or 'reply' in wire:
+            stage = next(s for s in observed['stages'] if s['stage'] == 'handshake')
+            stage['provenance'] = 'recorded_mark'
+            if 'status' in wire and 'proxy_status' not in stage['marks']:
+                stage['marks'].append('proxy_status')
 
 
 # --- text --------------------------------------------------------------------
@@ -1149,6 +1269,42 @@ def _check_facts(e, lang):
     return ' · '.join(facts)
 
 
+def _wire_lines(item, lang, *, include_method=True):
+    wire = item.get('wire')
+    method = item.get('sent_method') if include_method else None
+    if (not wire and not method) or (wire and wire.get('conflict')):
+        return []
+    wire = wire or {}
+    sent = _t('Клиент отправил', 'Client sent', lang)
+    received = _t('Прокси ответил', 'Proxy replied', lang)
+    lines = [_t('Записанные поля этой попытки', 'Recorded fields of this attempt', lang)]
+    if wire.get('connect'):
+        lines.append(sent + ' · CONNECT')
+        if 'status' in wire:
+            lines.append(received + ' · ' + wire.get('version', 'HTTP') + ' ' + str(wire['status']))
+    for key, direction, names in (('hello', sent, 'VER NMETHODS METHODS'), ('selection', received, 'VER METHOD'),
+                                  ('command', sent, 'VER CMD'), ('reply', received, 'VER REP')):
+        if key in wire:
+            octets = ' '.join(f'0x{value:02X}' for value in wire[key])
+            lines.append(f'{direction} · {names} = {octets}')
+    if method:
+        lines.append(_t('Отправлены заголовки запроса к сервису', 'Service request headers sent', lang) + ' · ' + method)
+    return lines
+
+
+def _judge_observation(anon, lang):
+    obs = anon.get('observation')
+    if not obs:
+        return ''
+    parts = [_t('Прямой ответ для сравнения получен.', 'Direct baseline available.', lang)
+             if obs['baseline'] else _t('Нет прямого ответа для сравнения.', 'No direct baseline.', lang)]
+    if 'status' in obs:
+        parts.append(_t('Ответ судьи', 'Judge reply', lang) + f" · HTTP {obs['status']}")
+    if 'bytes' in obs:
+        parts.append(_t('Счётчик прочитанных байтов', 'Bytes read', lang) + f" · {obs['bytes']}")
+    return ' · '.join(parts)
+
+
 def render(explanation, lang=None):
     lang = lang or explanation.get('lang')
     e = explanation
@@ -1177,6 +1333,8 @@ def render(explanation, lang=None):
     for item in e['attempts']:
         head = _attempt_heading(item, e['decisive_attempt'], lang)
         lines.append(head)
+        if 'evidence_report' in e:
+            lines.extend('  ' + line for line in _wire_lines(item, lang))
         if 'integrity' in item:
             message = _t(*_INTEGRITY_NAMES[item['integrity']], lang)
             if item['integrity'] in ('longer', 'shorter', 'hash_mismatch'):
@@ -1190,6 +1348,8 @@ def render(explanation, lang=None):
         from . import check_evidence
         lines.append('')
         lines.append(check_evidence.render(e['evidence_report'], lang))
+        if observation := _judge_observation(e['evidence_report']['anonymity'], lang):
+            lines.append(observation)
     return '\n'.join(lines)
 
 
@@ -1259,6 +1419,62 @@ def _html_header(title, lang, *, comparison=False):
     ]
 
 
+def _exchange(report, explanation, item, observed):
+    """Keep the request's evidence separate from a CONNECT reply or a target summary."""
+    method = None
+    conflict = False
+    if explanation['source_format'] == 'result_row':
+        sample = report['samples'][item['index'] - 1]
+        if sample.get('method') in probes.METHODS:
+            method = sample['method']
+        conflict = _has_conflicting_markers(sample, item, explanation['proxy_scheme'])
+    response = next(stage for stage in observed['stages'] if stage['stage'] == 'response')
+    if not conflict and item.get('sent_method'):
+        sent = 'sentHeaders'
+    elif (conflict or response['status'] == 'unknown'
+            or item['status'] is not None and observed['response_origin'] == 'proxy'):
+        sent = 'sendUnknown'
+    elif item['status'] is not None and response['status'] != 'not_reached':
+        sent = 'sendInferred'
+    elif response['status'] == 'not_reached':
+        sent = 'sendStopped'
+    else:
+        sent = 'sendUnknown'
+    return dict(method=method, sent=sent, conflict=conflict)
+
+
+def _html_exchange(report, explanation, item, observed, lang):
+    exchange = _exchange(report, explanation, item, observed)
+    method = exchange['method'] or _t('метод не записан', 'method not recorded', lang)
+    sent = {
+        'sentHeaders': ('Клиент отправил заголовки запроса.', 'The client sent the request headers.'),
+        'sendUnknown': ('Отправка не подтверждена.', 'Transmission is unconfirmed.'),
+        'sendInferred': ('Об отправке можно судить по статусу HTTP.', 'The HTTP status implies a request was sent.'),
+        'sendStopped': ('Проверка остановилась до запроса к сервису.', 'The check stopped before the service request.'),
+    }
+    request = _t('Запрос к сервису', 'Service request', lang)
+    facts = [request, method, _t(*sent[exchange['sent']], lang)]
+    if item['bytes'] is not None and item['status'] is not None:
+        facts.append(_t(f"Счётчик прочитанных байтов {item['bytes']}. Полный размер может быть больше.",
+                        f"Bytes read {item['bytes']}. The full body may be larger.", lang))
+    return '<p>' + escape(' · '.join(facts)) + '</p>'
+
+
+def _html_judge(anon, lang):
+    # The terminal explanation for this one basis lists header names.
+    # Even those allowlisted names stay out of shared HTML.
+    text = anon['explanation']
+    if anon['basis'] == 'proxy_headers_detected':
+        text = _t('Уровень anonymous. Обнаружены признаки прокси в заголовках. Утечка адреса не зафиксирована.',
+                  'Level anonymous. Proxy header markers were detected without a recorded device address leak.', lang)
+    title = _t('Анонимность · отдельный замер для всей проверки',
+               'Anonymity · separate measurement for the whole check', lang)
+    details = _judge_observation(anon, lang)
+    if details:
+        text = details + ' · ' + text
+    return f'<section><h2>{title}</h2><p>{escape(text)}</p></section>'
+
+
 def render_html(report, *, lang=None, attempt=None, include_evidence=False):
     """Build the print view from a decoded report. Only explain() projections reach markup."""
     from . import check_evidence as evidence
@@ -1294,6 +1510,9 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
     for item, observed in zip(e['attempts'], trace['attempts']):
         heading = _attempt_heading(item, None, lang)
         lines.append(f'<section><h2>{escape(heading)}</h2>')
+        if include_evidence:
+            lines.extend('<p>' + escape(line) + '</p>' for line in _wire_lines(item, lang, include_method=False))
+            lines.append(_html_exchange(report, e, item, observed, lang))
         origin = _t(*evidence._RESPONSE_ORIGIN_TEXT[observed['response_origin']], lang)
         lines.append(f'<p>{escape(origin)}</p>')
         if item['index'] != e['decisive_attempt'] and item['result'] == 'failed':
@@ -1307,8 +1526,18 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
         lines.append(_html_stages(observed['stages'], lang, include_evidence))
         lines.append('</section>')
     if include_evidence:
+        lines.append(_html_judge(analysis['anonymity'], lang))
         for reference in analysis['protocol_reference']:
             lines.append('<section><h2>' + escape(reference['title']) + '</h2><ul>')
+            if reference['protocol'] == 'http_connect':
+                lines.append('<li>' + _t('В HTTP/1.1 слово CONNECT занимает первые семь байтов запроса. '
+                                         'После версии в строке ответа идут пробел и три цифры статуса.',
+                                         'In HTTP/1.1 the first seven request bytes spell CONNECT. '
+                                         'The reply version is followed by a space and three status digits.', lang)
+                             + ' CONNECT = 43 4F 4E 4E 45 43 54 (hex).</li>')
+            elif reference['protocol'] == 'socks5':
+                lines.append('<li>VER NMETHODS METHODS → VER METHOD. '
+                             'VER CMD RSV ATYP → VER REP RSV ATYP.</li>')
             lines.extend('<li>' + escape(field) + '</li>' for field in reference['fields'])
             lines.append('</ul></section>')
     if include_evidence and analysis['missing_evidence']:

@@ -10,7 +10,7 @@ import httpx
 
 from proxy_workbench import version_notice
 from tests import test_provider_usage as usage, test_service_result_acceptance as services
-from tests.web_support import ServerFixture
+from tests.web_support import ServerFixture, datetime_input
 
 
 def chrome(case, tab):
@@ -41,6 +41,34 @@ class FailureBrowser(unittest.TestCase):
     setUp = services.ServiceResults.setUp
     client = services.ServiceResults.client
     run_job = services.ServiceResults.run_job
+
+    def test_closing_one_result_does_not_clear_a_reopened_measurement(self):
+        from playwright.sync_api import expect
+        self.run_job(services.ARTICLE, services.ARTICLE)
+        page = chrome(self, 'results')
+        page.locator('#results-view-tabs [data-view="all"]').click()
+        rows = page.locator('#result-rows [data-details]')
+        expect(rows).to_have_count(2)
+        second = page.locator('#result-rows [data-proxy]').nth(1).get_attribute('data-proxy')
+        rows.first.click()
+        expect(page.locator('#attempt-report-open')).to_be_visible()
+        # Select the next row after the native close and before the browser
+        # delivers its queued close event. The previous row must not erase it.
+        page.evaluate("""() => {
+            const card = document.querySelector('#details-dialog')
+            const observer = new MutationObserver(() => {
+              if (card.open) return
+              observer.disconnect()
+              document.querySelectorAll('#result-rows [data-details]')[1].click()
+            })
+            observer.observe(card, {attributes:true, attributeFilter:['open']})
+        }""")
+        page.keyboard.press('Escape')
+        expect(page.locator('#details-title')).to_have_text(second)
+        expect(page.locator('#attempt-report-open')).to_be_visible()
+        page.locator('#attempt-report-open').click()
+        expect(page.locator('#attempt-report-body tbody tr')).to_have_count(7)
+        self.assertEqual(len(self.calls),2)
 
     def test_only_stable_download_after_five_real_queue_runs_and_clear(self):
         from playwright.sync_api import expect
@@ -81,7 +109,7 @@ class FailureBrowser(unittest.TestCase):
         page.locator('#open-local-failures').click()
         dialog = page.locator('#local-failures-dialog')
         dialog.locator('[data-reason="proxy_auth"]').click()
-        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
         detail = dialog.locator('#local-attempt-detail')
         expect(detail.locator('li')).to_have_count(7)
         expect(detail).to_contain_text('Proxy authentication required')
@@ -91,8 +119,8 @@ class FailureBrowser(unittest.TestCase):
             self.assertNotIn(marker, detail.inner_html())
         detail.get_by_role('button', name='Close', exact=True).click()
         expect(detail).to_be_hidden()
-        expect(dialog.locator('[aria-controls="local-attempt-detail"]')).to_be_focused()
-        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        expect(dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])')).to_be_focused()
+        dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
         dialog.locator('[data-reason="blocked"]').click()
         expect(detail).to_be_hidden()
         expect(detail).to_be_empty()
@@ -109,7 +137,7 @@ class FailureBrowser(unittest.TestCase):
         page = chrome(self, 'results')
         page.locator('#open-local-failures').click()
         dialog = page.locator('#local-failures-dialog')
-        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        dialog.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
         detail = dialog.locator('#local-attempt-detail')
         expect(detail).to_contain_text('The response is longer than expected.')
         expect(dialog).not_to_contain_text('private-text')
@@ -259,7 +287,18 @@ class UsageBrowser(unittest.TestCase):
         area.get_by_role('button',name='Check provider usage').click()
         area.locator('select').select_option('system')
         area.locator('input[type=text]').first.fill(usage.LABEL)
-        date = lambda ts: datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+
+        def date(ts):
+            return datetime_input(datetime.fromtimestamp(ts, timezone.utc))
+
+        def download_report():
+            with page.expect_download() as downloaded:
+                area.get_by_role('button', name='Save report as JSON').click()
+            content = downloaded.value.path().read_text()
+            for value in ('private.invalid', 'private-password', 'alpha', 'visited-path'):
+                self.assertNotIn(value, content.lower())
+            return json.loads(content)
+
         dates = area.locator('input[type=datetime-local]')
         dates.first.fill(date(usage.START-60))
         dates.last.fill(date(self.now))
@@ -272,17 +311,21 @@ class UsageBrowser(unittest.TestCase):
         expect(area.locator('table')).to_have_count(0)
         build.click()
         expect(area.locator('tr').filter(has_text='Billed minus').locator('td')).to_have_text('17')
-        with page.expect_download() as downloaded:
-            area.get_by_role('button',name='Save report as JSON').click()
-        content = downloaded.value.path().read_text()
-        report = json.loads(content)
+        report = download_report()
+        self.assertEqual((report['start'], report['end']), (usage.START, self.now))
+        self.assertEqual(report['state'], 'complete')
         self.assertEqual(report['gateway_bytes'], total+failed)
         self.assertEqual(report['failed_bytes'],failed)
+        self.assertEqual(report['billed_bytes'], total + failed + 17)
         self.assertEqual(report['billed_minus_gateway_bytes'],17)
-        for value in ('private.invalid', 'private-password', 'alpha', 'visited-path'):
-            self.assertNotIn(value, content.lower())
         dates.last.fill(date(self.now-2))
         expect(area.locator('table')).to_have_count(0)
         build.click()
         expect(area).to_contain_text('Incomplete coverage')
         expect(area).not_to_contain_text('Billed minus')
+        partial = download_report()
+        self.assertEqual(partial['state'], 'partial')
+        self.assertIn('session_overlap', partial['reasons'])
+        self.assertEqual((partial['sessions'], partial['gateway_bytes'], partial['failed_bytes']), (0, 0, 0))
+        self.assertNotIn('billed_bytes', partial)
+        self.assertNotIn('billed_minus_gateway_bytes', partial)

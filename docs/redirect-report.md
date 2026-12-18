@@ -93,6 +93,141 @@ The report contains status codes, categories, counters, your region labels and i
 - Redirects served from the browser cache appear only if the browser wrote them to the HAR file.
 - If the same URL is requested again, each redirect is linked to the first unused later request, so a reloaded page forms a second chain.
 
+## Export saved runs to HAR
+
+Use `har-export` to open a saved [regional check](region-report.md) of your own
+site in a local HAR viewer. It reads a linked `region-report/1` JSON file
+(up to 256 KiB) with redirect tracing enabled. The command works offline.
+The summaries produced by `redirect-report` lack the original trace and
+cannot be used here.
+
+```sh
+proxy-workbench har-export --input site.json --output site.har
+```
+
+For a before/after comparison, export **both runs together**. Use distinct
+reports in time order from the same traced series with the same page binding,
+viewport, slow threshold and countries. Use new file names for both outputs.
+
+```sh
+proxy-workbench har-export --input run-000001.json --output first.har \
+  --after run-000002.json --after-output second.har
+proxy-workbench har-compare --domain trace.invalid --before first.har \
+  --after second.har --output changes.json
+```
+
+- The HAR 1.2 files contain one main-document history per country. Identical
+  observations within a country collapse to one. The entries follow the saved
+  redirect order and include the final HTTP response when observed. A blocked
+  redirect can lack a destination. A stopped chain has no invented final request.
+- In the viewer, `https://trace.invalid/c1/start` identifies the first country’s
+  initial request. `r2-1` means the first visit to destination 2. Destination
+  numbers match across the pair. They distinguish approved pages in owned chains.
+  Ordinary traces omit queries, so query-only changes can go undetected. A random
+  export identifier lets `har-compare` reject separately numbered files.
+- The files omit original addresses, country names, labels, run and page IDs,
+  IPs, headers, cookies and bodies. Keep the files private because response codes
+  and route patterns remain visible.
+- Request methods, HTTP versions, sizes and per-request timing are unknown.
+  Viewers may show `UNKNOWN`, empty fields, size −1, the Unix epoch or zero
+  durations. These are placeholders. `har-compare` reads `_timingsUnavailable`
+  and reports missing times, so **exit 1 is expected even for unchanged routes**.
+  Check `totals` and `changes` in the comparison.
+
+Export exits 0 on success and 2 on error. Output uses new files with mode
+`0600` on POSIX. Missing traces, stale or unverified observations, conflicting
+routes, redacted paths and countries with no recorded HTTP responses prevent
+export. Use the original regional report to investigate these gaps.
+
+## Before and after a network change
+
+With Workbench installed, use `proxy-workbench har-compare` for two files
+or `proxy-workbench redirect-report` for one redirect-chain report.
+The options are identical to the module commands below.
+
+Compare two local HAR exports of the same workflow in your own application.
+This command includes direct requests and intermediate redirect steps. It works
+offline and never sends requests. Keep the original HAR files private.
+
+```sh
+python -m proxy_workbench.har_report_compare --domain example.test \
+    --before exports/before.har --after exports/after.har \
+    --output changes.json
+```
+
+Omit `--output` to print JSON. The output file must be new and is created with
+mode `0600` on POSIX. You can repeat `--domain` up to 16 times. Each UTF-8 HAR
+1.1 or 1.2 file can contain up to 200,000 entries and 64 MiB. Use `--max-bytes`
+to lower the per-file limit. The redirect chain limit is `--max-steps` (1–50,
+default 10).
+
+1. Check `before` and `after` for the number of in-scope requests, redirects,
+   broken chains, HTTP errors, unanswered requests and missing durations. Entries
+   with a missing URL or non-integer status are counted as `malformed` and skipped.
+   A non-positive status means `no_response`. A status of 400–599 means
+   `http_error`. Other positive codes outside 100–599 are rejected in scope.
+2. Check `totals` for added, removed, changed and unchanged requests. The command
+   pairs occurrences by method and normalized URL in the order described under
+   [How chains are built](#how-chains-are-built). Missing or blank methods
+   default to GET. The first occurrence matches the first, the second matches
+   the second, and so on. If a repeat disappears or a query changes, check the
+   original files before drawing conclusions. A gap describes what was recorded.
+   It cannot prove a network failure or identify its cause.
+3. Find each change using `before.entry` and `after.entry`, the **one-based
+   positions in the original HAR entries arrays**, even if timestamps changed
+   the comparison order. A null side means the request was added or removed.
+   For matched pairs, `new_failures` and `recovered` count transitions into
+   and out of the two failure categories. `redirect` in `fields` flags a changed
+   redirect code, destination or chain outcome. `redirect_target_changed` also
+   detects a new destination when both responses have the same redirect code.
+   Only chain starts carry a `chain_outcome`.
+4. Read `delta_ms` as the later HAR entry's `time` minus the earlier one.
+   A positive value means the request took longer. `phase_changes_ms` lists
+   changed values for blocked, DNS, connect, SSL, send, wait and receive.
+   Durations are in milliseconds rounded to three decimal places. Missing,
+   negative or unusable durations are `null`. They never count as zero or
+   contribute to `faster` or `slower`. A missing phase may simply be unmeasured.
+
+The report includes counts for all in-scope entries. `changes` lists up to
+200 rows by default (`--max-rows` accepts 1–5,000). Changes to status, redirects
+and request presence appear before timing-only differences. `totals.omitted`
+counts additional changed rows. No URLs, domain names, methods, headers, cookies,
+bodies, error strings, absolute timestamps or file names appear in the report.
+
+Exit `0` means no observed changes or warnings. Exit `1` writes a report with
+`review_required` set for any change, failure, broken chain, malformed entry,
+missing total duration or capture with no in-scope requests. Exit `2` signals an
+input or output error.
+
+### Signed desktop GET recordings
+
+For two [private recordings from /api/fetch](owner-fetch.md#record-one-private-har),
+use the placeholder domain alone. Keep the same page, signing identity,
+group, country option and [named preset](owner-fetch.md#named-request-presets).
+
+~~~sh
+proxy-workbench har-compare --domain owner.invalid --before before.har --after after.har
+~~~
+
+The offline command compares opaque scope tags and requires one GET per
+recording. It never needs a real domain, key, credential or running desktop.
+A different scope, missing tag on a legacy recording, malformed signed GET
+or pairing with a browser HAR returns exit 2. A matching tag cannot prove
+that a file is genuine. Compare your own unmodified exports.
+
+For these files, changed rows also include `result`, `request_header_bytes`,
+`response_header_bytes`, `transfer_bytes`, `received_bytes` and `body_bytes`
+for each side. On older recordings the first two response wire counts
+are unknown (−1). See [what is counted](owner-fetch.md#record-one-private-har).
+The last field is −1 for
+an incomplete or skipped body. The corresponding field names in `fields`
+identify changes. Each summary counts `transfer_errors`, including errors
+after a successful HTTP status. These require review even when the error
+repeats unchanged. A failure after a 2xx status appears as `transfer_error`
+and counts toward `new_failures` or `recovered` on a transition. A missing
+response retains `no_response`. The report omits the scope tag. Redirect
+targets are withheld in these recordings, so they cannot be compared.
+
 ## Comparing regions
 
 `proxy_workbench.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.

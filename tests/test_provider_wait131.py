@@ -102,7 +102,7 @@ class ProviderWaitTests(unittest.TestCase):
     def test_retry_after_on_an_unrelated_error_is_not_a_rate_limit(self):
         self.account.connect()
         self.call('configure', automatic=True, confirm=True)
-        self.account.pages.append(httpx.Response(503, headers={'Retry-After': '10800'}))
+        self.account.pages.append(httpx.Response(500, headers={'Retry-After': '10800'}))
         with self.assertRaisesRegex(personal.PersonalError, '^provider_unavailable$') as caught:
             self.call('refresh')
         self.assertFalse(hasattr(caught.exception, 'retry_at'))

@@ -125,10 +125,23 @@ def _check_no_symlink_parts(path: Path, stop_at: Path | None = None) -> None:
         current = current.parent
 
 
-def _validate_csp(csp: str) -> None:
+def _echo_directive(host: str | None) -> str:
+    if host is None:
+        return "connect-src 'none'"
+    if (len(host) > 253 or not re.fullmatch(
+            r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}', host)
+            or re.search(r'(?:^|\.)(?:localhost|local|lan|home\.arpa)$', host)):
+        raise ExtensionBuildError('invalid_echo_host', 'Expected your HTTPS DNS name only')
+    return f'connect-src https://{host}/ip'
+
+
+def _validate_csp(csp: str, echo_host: str | None = None) -> None:
     if not isinstance(csp, str) or not csp.strip():
         raise ExtensionBuildError('invalid_csp', 'Missing content_security_policy')
-    lowered = csp.lower()
+    directive = _echo_directive(echo_host)
+    if [d.strip() for d in csp.split(';') if d.strip().lower().startswith('connect-src')] != [directive]:
+        raise ExtensionBuildError('invalid_csp', 'Unexpected connection policy or missing --echo-host')
+    lowered = csp.replace(directive, "connect-src 'none'", 1).lower()
     for bad in ('unsafe-inline', 'unsafe-eval', 'http:', 'https:', 'ws:', 'wss:', '*'):
         if bad in lowered:
             raise ExtensionBuildError('invalid_csp', f'Forbidden CSP token: {bad}')
@@ -144,7 +157,21 @@ def _validate_csp(csp: str) -> None:
             raise ExtensionBuildError('invalid_csp', f'CSP missing directive: {required}')
 
 
-def _validate_manifest_bytes(target: str, raw: bytes) -> dict:
+def _browser_version(target: str) -> str:
+    """Chrome has four numeric fields. Keep the final release above all previews."""
+    version = branding.PRODUCT_VERSION
+    if target == 'firefox':
+        return version
+    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d{1,4}))?', version)
+    if not match or any(int(part) > 65535 or str(int(part)) != part for part in match.groups()[:3]):
+        raise ExtensionBuildError('version_mismatch', 'Unsupported browser release number')
+    suffix = 65535
+    if match[4]:
+        suffix = {'a': 10000, 'b': 20000, 'rc': 30000}[match[4]] + int(match[5])
+    return '.'.join((*match.groups()[:3], str(suffix)))
+
+
+def _validate_manifest_bytes(target: str, raw: bytes, echo_host: str | None = None) -> dict:
     try:
         manifest = json.loads(raw.decode('utf-8'))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -156,15 +183,16 @@ def _validate_manifest_bytes(target: str, raw: bytes) -> dict:
     if forbidden:
         raise ExtensionBuildError('forbidden_manifest_key', f'Forbidden manifest keys: {", ".join(forbidden)}')
 
-    if manifest.get('version') != branding.PRODUCT_VERSION:
+    if (manifest.get('version') != _browser_version(target)
+            or (target == 'chrome' and manifest.get('version_name') != branding.PRODUCT_VERSION)):
         raise ExtensionBuildError(
             'version_mismatch',
-            f'Manifest version {manifest.get("version")!r} != {branding.PRODUCT_VERSION!r}',
+            f'Manifest version does not match product release {branding.PRODUCT_VERSION!r}',
         )
 
     permissions = manifest.get('permissions')
-    if permissions != ['proxy', 'storage']:
-        raise ExtensionBuildError('invalid_permissions', f'Expected exact permissions [proxy, storage], got {permissions!r}')
+    if permissions != ['proxy', 'storage', 'alarms']:
+        raise ExtensionBuildError('invalid_permissions', 'Expected exact permissions [proxy, storage, alarms]')
 
     if target == 'chrome':
         if manifest.get('manifest_version') != 3:
@@ -178,7 +206,7 @@ def _validate_manifest_bytes(target: str, raw: bytes) -> dict:
         csp_obj = manifest.get('content_security_policy')
         if not isinstance(csp_obj, dict):
             raise ExtensionBuildError('invalid_csp', 'Chrome extension_pages CSP required')
-        _validate_csp(csp_obj.get('extension_pages', ''))
+        _validate_csp(csp_obj.get('extension_pages', ''), echo_host)
     elif target == 'firefox':
         if manifest.get('manifest_version') != 2:
             raise ExtensionBuildError('invalid_manifest', 'Firefox extension requires manifest_version 2')
@@ -195,7 +223,7 @@ def _validate_manifest_bytes(target: str, raw: bytes) -> dict:
             raise ExtensionBuildError('invalid_manifest', 'Firefox browser_specific_settings.gecko.id required')
         if 'update_url' in gecko:
             raise ExtensionBuildError('forbidden_manifest_key', 'Firefox update_url is not permitted')
-        _validate_csp(manifest.get('content_security_policy', ''))
+        _validate_csp(manifest.get('content_security_policy', ''), echo_host)
     else:
         raise ExtensionBuildError('unknown_target', f'Unknown target: {target}')
 
@@ -212,6 +240,8 @@ def _validate_text_member(member_name: str, raw: bytes) -> None:
     except UnicodeDecodeError:
         raise ExtensionBuildError('invalid_utf8', f'{member_name} is not valid UTF-8') from None
     for code, pattern in _FORBIDDEN_TEXT_PATTERNS:
+        if code == 'fetch_api' and member_name == 'popup.js':
+            text = text.replace('root.fetch(echoUrl, {', '', 1)
         if pattern.search(text):
             raise ExtensionBuildError('forbidden_pattern', f'{member_name} matched forbidden pattern ({code})')
 
@@ -306,6 +336,7 @@ def build_extension(
     out_dir: Path | str = DEFAULT_OUT_DIR,
     overwrite: bool = False,
     unpack: bool = False,
+    echo_host: str | None = None,
 ) -> dict:
     """Verify sources and build deterministic ZIP archive(s) plus ``.sha256`` sidecars."""
     bundles = verify_sources(source_dir, target=target)
@@ -319,6 +350,10 @@ def build_extension(
     version = branding.PRODUCT_VERSION
     for t in sorted(bundles):
         members = bundles[t]
+        if echo_host is not None:
+            members['manifest.json'] = members['manifest.json'].replace(
+                b"connect-src 'none'", _echo_directive(echo_host).encode('ascii'), 1)
+            _validate_manifest_bytes(t, members['manifest.json'], echo_host)
         zip_bytes = _pack_deterministic_zip(members)
         digest = hashlib.sha256(zip_bytes).hexdigest()
         zip_name = f'proxy-workbench-browser-{t}-{version}.zip'
@@ -330,6 +365,7 @@ def build_extension(
         entry = {
             'target': t,
             'version': version,
+            'browser_version': _browser_version(t),
             'zip': str(zip_path),
             'sha256': digest,
             'bytes': len(zip_bytes),
@@ -373,6 +409,7 @@ def verify_archive(
     *,
     target: str | None = None,
     expected_sha256: str | None = None,
+    echo_host: str | None = None,
 ) -> dict:
     """Verify an existing extension ZIP archive offline."""
     path = Path(archive_path)
@@ -479,7 +516,7 @@ def verify_archive(
                     'problem': 'Archive member set does not match expected files',
                 }
 
-            manifest = _validate_manifest_bytes(detected_target, contents['manifest.json'])
+            manifest = _validate_manifest_bytes(detected_target, contents['manifest.json'], echo_host)
             for name in sorted(contents):
                 if name != 'manifest.json':
                     _validate_text_member(name, contents[name])
@@ -487,7 +524,8 @@ def verify_archive(
             return {
                 'ok': True,
                 'target': detected_target,
-                'version': manifest['version'],
+                'version': branding.PRODUCT_VERSION,
+                'browser_version': manifest['version'],
                 'sha256': actual_sha256,
                 'bytes': len(raw_archive),
                 'members': sorted(names),
@@ -546,6 +584,8 @@ def _parser(prog: str = 'proxy-workbench browser-extension') -> argparse.Argumen
     )
 
     verify_p = sub.add_parser('verify', help='Verify a built browser extension ZIP archive offline')
+    for command in (build_p, verify_p):
+        command.add_argument('--echo-host', help='Pin your HTTPS echo host for manual GET /ip')
     verify_p.add_argument('archive', help='Path to extension ZIP archive')
     verify_p.add_argument(
         '--target',
@@ -573,6 +613,7 @@ def main(argv: list[str] | None = None, *, stdout=None, stderr=None) -> int:
                 out_dir=Path(args.out),
                 overwrite=bool(args.overwrite),
                 unpack=bool(args.unpack),
+                echo_host=args.echo_host,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2), file=out_stream)
             return 0
@@ -581,6 +622,7 @@ def main(argv: list[str] | None = None, *, stdout=None, stderr=None) -> int:
                 Path(args.archive),
                 target=args.target,
                 expected_sha256=args.sha256,
+                echo_host=args.echo_host,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2), file=out_stream)
             return 0 if result.get('ok') else 1

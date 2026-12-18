@@ -5,9 +5,11 @@
   if (!launch || !dialog) return;
   const path = '/api/results/local-failures';
   const text = key => uiLabel('failures.' + key);
-  const filters = ['blocked', 'proxy_auth', 'rate_limit', 'transport_error', 'http_5xx',
+  const comparisons = ['reference_changed', 'reference_unverified'];
+  const filters = [...comparisons, 'blocked', 'proxy_auth', 'rate_limit', 'transport_error', 'http_5xx',
     'hash_mismatch', 'other', 'unavailable'];
-  const reason = key => key === 'unavailable' ? text(key) :
+  const reason = key => comparisons.includes(key) ? quickFilterLabel(key) :
+    key === 'unavailable' ? text(key) :
     key === 'other' ? t('targetHealth.other') : t('filter.' + key);
   const stamp = at => new Date(at * 1000).toLocaleString(lang);
   const limit = 25;
@@ -44,43 +46,523 @@
   }
   function localExplanation(selection, current) {
     const label = key => explainLabel('ai.' + key);
+    const local = key => uiLabel('localReason.' + key);
     const output = node('div', '');
     output.setAttribute('role', 'status');
     const language = lang === 'ru' ? 'ru' : 'en';
+    const backend = node('select', '');
+    backend.append(new Option(local('apple'), 'apple_foundation_models'), new Option(local('ollama'), 'ollama'));
+    const model = node('input', '');
+    model.type = 'text';
+    model.autocomplete = 'off';
+    model.spellcheck = false;
+    model.autocapitalize = 'none';
+    model.placeholder = local('example');
+    model.maxLength = 96;
+    const modelField = node('label', '', local('model'), model);
+    const note = node('p', 'hint');
+    const resetChoice = () => {
+      const ollama = backend.value === 'ollama';
+      modelField.hidden = !ollama;
+      model.disabled = !ollama;
+      note.textContent = (ollama ? local('scope') : label('scope')) +
+        (lang === language ? '' : ' ' + label('language'));
+      output.replaceChildren();
+      ask.textContent = ollama ? local('ask') : label('ask');
+    };
     const ask = button(label('ask'), async () => {
       if (!current() || ask.disabled) return;
+      const engine = backend.value;
+      const ollama = engine === 'ollama';
+      const payload = {...selection, lang:language};
+      if (ollama) {
+        const tag = model.value.trim();
+        if (!/^[a-z0-9][a-z0-9._-]{0,62}:[a-z0-9][a-z0-9._-]{0,31}$/.test(tag) ||
+            /cloud|remote|\.\./.test(tag)) {
+          output.textContent = local('invalid');
+          model.focus();
+          return;
+        }
+        Object.assign(payload, {backend:engine, model:tag});
+      }
+      backend.disabled = model.disabled = true;
       ask.disabled = true;
       output.textContent = label('wait');
       try {
-        const data = await api('/api/results/local-explanation', {...selection, lang:language},
-          {timeoutMs:22000});
+        const data = await api('/api/results/local-explanation', payload, {timeoutMs:22000});
         if (!current()) return;
         if (data.schema !== 'proxy-workbench/local-explanation' || data.version !== 1 ||
-            data.action !== 'explain' || data.lang !== language || data.network_used !== false ||
-            data.backend !== 'apple_foundation_models') throw new Error();
-        if (data.ok === false && data.available === false) {
-          output.textContent = typeof data.message === 'string' && data.message || label('unavailable');
+            data.action !== 'explain' || data.lang !== language || data.backend !== engine ||
+            (ollama ? data.transport !== 'loopback' || data.external_network_used !== false :
+              data.network_used !== false)) throw new Error();
+        const fallback = data.ok === false && (!ollama || data.available === false) &&
+          data.explanation === null && !!data.fallback;
+        if (!fallback && data.ok === false && data.available === false) {
+          output.textContent = label('unavailable');
           return;
         }
-        const {probable_cause, safe_hint} = data.explanation || {};
-        if (data.ok !== true || data.available !== true ||
+        const {probable_cause, safe_hint} = (fallback ? data.fallback : data.explanation) || {};
+        if ((!fallback && (data.ok !== true || data.available !== true)) ||
             ![probable_cause, safe_hint].every(value => typeof value === 'string' && value.trim() && value.length <= 800))
           throw new Error();
-        output.replaceChildren(node('h4', '', label('cause')), node('p', '', probable_cause),
-          node('h4', '', label('hint')), node('p', '', safe_hint), node('p', 'hint', label('warning')));
+        const localizedFallback = fallback && language !== lang;
+        if (fallback && !ollama) {
+          const message = language === lang && typeof data.message === 'string' ? data.message : label('unavailable');
+          output.replaceChildren(node('p', '', message), node('strong', '', local('fallback')),
+            node('p', '', localizedFallback ? failureDescription(data.code, true) : safe_hint));
+          return;
+        }
+        output.replaceChildren(...(fallback ? [node('p', '', label('unavailable')), node('strong', '', local('fallback'))] :
+          ollama ? [node('p', 'hint', local('selected'))] : []),
+          node('h4', '', label('cause')), node('p', '', localizedFallback ? failureDescription(data.code) : probable_cause),
+          node('h4', '', label('hint')), node('p', '', localizedFallback ? failureDescription(data.code, true) : safe_hint),
+          node('p', 'hint', label('warning')));
       } catch (error) {
-        if (current()) output.textContent = label(error?.code === 'explanation_busy' ? 'busy' : 'unavailable');
+        if (current()) output.textContent = error?.code === 'explanation_busy' ? label('busy') :
+          ollama ? local('failed') : label('unavailable');
       } finally {
         if (current()) {
+          backend.disabled = false;
+          model.disabled = !ollama;
           ask.textContent = label('retry');
           ask.disabled = false;
         }
       }
     });
-    const note = label('scope') + (lang === language ? '' : ' ' + label('language'));
-    return node('section', '', node('p', 'hint', note), ask, output);
+    backend.addEventListener('change', resetChoice);
+    model.addEventListener('input', resetChoice);
+    resetChoice();
+    return node('section', '', node('div', 'button-row', node('label', '', local('engine'), backend), modelField),
+      note, ask, output);
   }
-  async function show() {
+  const controlLabel = (key, values) => uiLabel('directControl.' + key, values);
+  function directRead(read, selected = false) {
+    const body = read.direct_body;
+    const parts = [read.direct_status == null ? controlLabel('noStatus') : 'HTTP ' + read.direct_status,
+      controlLabel('bodyCount', {count:fmt(body.bytes), limit:fmt(body.limit_bytes)}),
+      controlLabel('body.' + body.state)];
+    if (selected) parts.unshift(controlLabel('selectedBody'));
+    if (selected && read.direct_comparison) {
+      const range = read.min_bytes === read.max_bytes ? fmt(read.min_bytes)
+        : fmt(read.min_bytes) + '–' + fmt(read.max_bytes);
+      parts.push(controlLabel('proxyRange', {range}));
+    }
+    parts.push(controlLabel(read.direct_comparison || 'direct_unconfirmed'));
+    return node('p', '', parts.join(' · '));
+  }
+  function directCheck(selection, current, refresh, targets, recoveryUntil = 0) {
+    const route = '/api/results/direct-control';
+    const recover = recoveryUntil > 0;
+    const panel = node('section');
+    const status = node('div');
+    status.setAttribute('role', 'status');
+    const service = node('select');
+    for (const target of targets) {
+      service.add(new Option(t('targetHealth.service', {number:fmt(target.target)}), String(target.target)));
+    }
+    const number = () => Number(service.value || 1);
+    let timer;
+    function busy(value) {
+      service.disabled = preview.disabled = value;
+      bodyPreview.disabled = value || number() !== 1;
+    }
+    service.addEventListener('change', () => {
+      clearTimeout(timer);
+      status.replaceChildren();
+      busy(false);
+    });
+    function failed(error) {
+      if (!current()) return;
+      const code = error?.code;
+      const known = ['control_preview','control_changed','control_unavailable','control_busy','control_exists',
+        'control_first','control_recovery','control_expired','control_target','control_dns','control_address','control_unsaved'];
+      status.replaceChildren(controlLabel(known.includes(code) ? code : 'unknown'));
+      busy(false);
+      if (recover && (performance.now() >= recoveryUntil ||
+          ['control_recovery','control_expired','control_exists','control_changed'].includes(code))) preview.disabled = true;
+      if (recover && !preview.disabled) armExpiry();
+    }
+    function armExpiry() {
+      clearTimeout(timer);
+      timer = setTimeout(() => failed({code:'control_expired'}), recoveryUntil - performance.now());
+    }
+    async function openPreview(measure) {
+      if (!current() || preview.disabled || (measure && number() !== 1)) return;
+      const chosen = number();
+      const request = chosen === 1 && !recover ? selection : {...selection, service:chosen};
+      if (recover && performance.now() >= recoveryUntil) return failed({code:'control_expired'});
+      clearTimeout(timer);
+      busy(true);
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const start = performance.now();
+        const action = recover ? 'preview_recovery' : measure ? 'preview_body' : 'preview';
+        const data = await api(route, {...request, action});
+        if (!current()) return;
+        if (chosen !== number() || (recover ? data.service : data.service ?? 1) !== chosen)
+          return failed({code:'control_changed'});
+        const deadline = Math.min(start + data.expires_ms, recoveryUntil || Infinity);
+        const remaining = deadline - performance.now();
+        if (!(remaining > 0 && remaining <= 30000)) return failed({code:'control_preview'});
+        if (measure && !(Number.isSafeInteger(data.limit_bytes) && data.limit_bytes > 0))
+          return failed({code:'control_preview'});
+        const owner = node('input'), consent = node('input');
+        const approved = () => owner.checked && (!(measure || recover) || consent.checked);
+        const run = button(controlLabel(recover ? 'runRecovery' : measure ? 'runBody' : 'run'), async () => {
+          if (!current() || !approved() || run.disabled || !status.contains(run) || chosen !== number()) return;
+          if (recover && performance.now() >= recoveryUntil) return failed({code:'control_expired'});
+          if (performance.now() >= deadline) return failed({code:'control_preview'});
+          run.disabled = true;
+          busy(true);
+          clearTimeout(timer);
+          status.textContent = controlLabel('wait');
+          try {
+            const action = recover ? {action:'run_recovery', confirm_recovery:consent.checked} : measure
+              ? {action:'run_body', confirm_body:consent.checked, limit_bytes:data.limit_bytes}
+              : {action:'run'};
+            const result = await api(route, {...request, ...action, preview_token:data.preview_token,
+              owner:owner.checked, confirm:true});
+            if (!current()) return;
+            if (result.saved !== true || (recover ? result.service : result.service ?? 1) !== chosen) throw new Error();
+            await refresh(result);
+          } catch (error) { failed(error); }
+        });
+        run.disabled = true;
+        for (const input of [owner, consent]) {
+          input.type = 'checkbox';
+          input.autocomplete = 'off';
+          input.addEventListener('change', () => { run.disabled = !approved(); });
+        }
+        if (deadline === recoveryUntil) armExpiry();
+        else timer = setTimeout(() => failed({code:'control_preview'}), remaining);
+        const info = controlLabel(chosen === 1 && !recover ? 'target' : 'serviceReview',
+          {number:fmt(chosen), revision:fmt(data.revision), seconds:fmt(Math.ceil(remaining / 1000))});
+        const actions = node('div', 'button-row', node('label', '', owner, controlLabel('owner')));
+        if (recover) actions.append(node('label', '', consent, controlLabel('recoveryConsent', {number:fmt(chosen)})));
+        if (measure) actions.append(node('label', '', consent, controlLabel('bodyConsent', {limit:fmt(data.limit_bytes)})));
+        actions.append(run);
+        status.replaceChildren(node('p', '', info), node('code', '', data.target),
+          node('p', '', controlLabel('warning')), actions);
+        busy(false);
+      } catch (error) { failed(error); }
+    }
+    const preview = button(controlLabel(recover ? 'previewRecovery' : 'preview'), () => openPreview(false));
+    const bodyPreview = button(controlLabel('previewBody'), () => openPreview(true));
+    if (targets.length > 1) {
+      panel.append(node('label', '', controlLabel('serviceChoice'), service),
+        node('p', 'hint', controlLabel('oneOnly')));
+    }
+    panel.append(node('div', 'button-row', preview, ...(recover ? [] : [bodyPreview])), status);
+    if (recover) armExpiry();
+    return panel;
+  }
+  const batchLabel = (key, values) => uiLabel('batchHealth.' + key, values);
+  function batchSignal(key) {
+    if (/^http_[1-5]\d\d$/.test(key)) return 'HTTP ' + key.slice(5);
+    if (['unknown', 'passed', 'unstable', 'connection', 'unavailable', 'device_network'].includes(key)) return text(key);
+    if (key === 'rate_limit') return t('targetHealth.rate_limit');
+    if (key === 'repeated_interruption') return text('interruption');
+    if (key === 'conflict' || key === 'inconsistent_observations') return text('unstable');
+    if (key === 'missing' || key === 'control_missing') return text('pairedMissing');
+    if (key.startsWith('control_')) return batchLabel('unusable');
+    return batchLabel(key);
+  }
+  function diagnosisReason(code) {
+    if (code === 'first_control_missing') return text('pairedMissing');
+    if (code === 'no_observations') return text('unknown');
+    if (code === 'control_conflict') return text('unstable');
+    const label = batchSignal(code);
+    return label.startsWith('workspace.') ? batchLabel('unsupported') : label;
+  }
+  function gatewayResponse(data) {
+    if (!Number.isSafeInteger(data.target) || data.target <= 0 || ![502, 503, 504].includes(data.status))
+      return text('pairedUnknown');
+    return [t('targetHealth.service', {number:fmt(data.target + 1)}), 'HTTP ' + data.status,
+      batchLabel('gateway_response'), batchLabel('target_control_missing')].join(' · ');
+  }
+  function verdict(data, total, recovery, history) {
+    const fields = [];
+    let action;
+    // failed_item is an original queue number, even inside a partial interval.
+    if (data.finding === 'path' && Number.isSafeInteger(data.failed_item) &&
+        data.failed_item > 0 && data.failed_item <= total) {
+      fields.push(text('item') + ' ' + fmt(data.failed_item), text('pairedConnection'));
+      if (recovery) action = recovery(data.failed_item);
+    } else if (data.finding === 'target') {
+      fields.push(t('targetHealth.service', {number:fmt(data.target + 1)}),
+        'HTTP ' + data.status, text('pairedTarget'));
+    } else if (data.finding === 'gateway_response') {
+      fields.push(gatewayResponse(data));
+    } else if (data.finding === 'dns_failure') {
+      fields.push(batchLabel('dns_failure'));
+    } else if (data.finding === 'internet_connection') {
+      fields.push(batchLabel('connectionLoss'));
+    } else if (data.finding === 'possible_internet_connection') {
+      fields.push(batchLabel('shared_connection'), text('pairedDevice'), batchLabel('insufficient_control_times'));
+    } else if (data.finding === 'passed') {
+      fields.push(text('pairedPass'));
+    } else if (data.finding === 'unstable') {
+      fields.push(text('unstable'));
+    } else {
+      fields.push(text('pairedUnknown'));
+      if (data.reason) fields.push(diagnosisReason(data.reason));
+    }
+    const headline = node('p', '', node('strong', '', fields.join(' · ')));
+    if (data.latest_window_fresh === false)
+      headline.append(node('span', 'hint', ' ' + batchLabel('historyOnly')));
+    if (action) headline.append(' ', action);
+    if (history) {
+      const checks = history.windows.reduce((n, win) => n + win.control_times, 0);
+      const scope = batchLabel('priorScope', {jobs:fmt(history.jobs), checks:fmt(checks)});
+      const delay = history.episodes.at(-1)?.time_to_recovery_s;
+      if (data.event === 'recovery' && Number.isFinite(delay))
+        headline.append(' ', batchLabel('connectionBack', {seconds:fmt(delay)}));
+      headline.append(node('span', 'hint', ' ' + scope));
+    }
+    return headline;
+  }
+  const numbers = items => items.map(n => fmt(n)).join(', ');
+  function timeline(history) {
+    const totals = batchLabel('events', {incidents:fmt(history.incidents),
+      recoveries:fmt(history.recoveries), recurrences:fmt(history.recurrences)});
+    const list = node('ol');
+    let episode = 0;
+    for (const win of history.windows) {
+      // These indices refer to jobs in this history, never queue positions.
+      const fields = [batchLabel('observed', {jobs:numbers(win.rows), start:fmt(win.start_offset_s),
+        end:fmt(win.end_offset_s), checks:fmt(win.control_times)})];
+      if (win.selected) fields.push(text('anchor'));
+      if (win.event === 'recovery') {
+        const delay = history.episodes[episode++]?.time_to_recovery_s;
+        fields.push(delay == null ? text('recovery') : uiLabel('failures.recoveredAfter', {seconds:fmt(delay)}));
+      } else if (win.finding === 'gateway_response') {
+        fields.push(gatewayResponse(win));
+      } else if (win.event) {
+        fields.push(text(win.event));
+      } else {
+        fields.push(win.finding === 'path' ? text('pairedConnection') : batchSignal(win.finding));
+      }
+      const line = node('li', '', fields.join(' · '));
+      if (win.gap_before) line.prepend(node('div', 'hint', batchLabel('gap')));
+      if (win.finding === 'unknown') line.append(node('div', 'hint', win.reasons.map(diagnosisReason).join(' · ')));
+      list.append(line);
+    }
+    const block = node('details', 'advanced-accordion', node('summary', '', totals), list);
+    block.open = !!history.partial_jobs;
+    if (history.stopped_at) block.append(node('p', 'hint', diagnosisReason(history.stopped_at)));
+    return block;
+  }
+  function familySummary(data) {
+    const split = data.finding === 'asymmetry';
+    const family = split ? data.failed_family : data.recovered_family;
+    const message = split
+      ? batchLabel('familySplit', {failed:family, passed:data.passed_family})
+      : batchLabel('familyBack', {family});
+    const section = node('section', '',
+      node('h4', '', batchLabel('familySummary', {v4:fmt(data.ipv4_hosts), v6:fmt(data.ipv6_hosts)})),
+      node('p', '', node('strong', '', message)));
+    section.dataset.endpointFamilies = data.finding;
+    if (split) section.append(node('p', '', batchLabel('familyAdvice', {family})));
+    section.append(node('p', 'hint', batchLabel('familyScope')));
+    return section;
+  }
+  const httpsLabels = {path:'httpsPath', proxy_paths:'httpsProxies', direct_only:'httpsDirect',
+    shared:'httpsShared', passed:'httpsPassed'};
+  function httpsSummary(info) {
+    if (!info || !Object.hasOwn(httpsLabels, info.finding)) return null;
+    const title = info.target ? batchLabel('httpsSelected', {number:fmt(info.target + 1)}) : batchLabel('httpsTitle');
+    const section = node('section', '', node('h4', '', title),
+      node('p', '', batchLabel(httpsLabels[info.finding], {item:info.failed_item})));
+    section.dataset.httpsComparison = info.finding;
+    addHttpsStage(section, info);
+    return section;
+  }
+  function addHttpsStage(section, info) {
+    if (info.stage === 'http') section.append(node('p', '', batchLabel('httpsHttp', {status:info.http_status})));
+    if (info.stage === 'tls_negotiation') section.append(node('p', '', batchLabel('httpsHandshake')));
+    if (info.stage === 'certificate_verification') section.append(node('p', '', batchLabel('httpsCertificate')));
+    if (info.latest_window_fresh === false) section.append(node('p', 'hint', batchLabel('historyOnly')));
+  }
+  function serviceReview(info, offer) {
+    const review = info.review;
+    const area = node('section');
+    area.dataset.serviceReview = review.finding;
+    if (review.event) area.dataset.serviceEvent = review.event;
+    if (review.finding === 'unknown') {
+      area.append(node('p', 'hint', batchLabel('reviewUnknown')));
+      return area;
+    }
+    const fields = [batchLabel('reviewJobs', {count:fmt(review.jobs)})];
+    if (review.stage === 'none') fields.push('HTTP ' + review.http_status);
+    const recovered = review.event === 'paths_recovered' || review.event === 'recovery';
+    if (!recovered) fields.push(batchLabel(review.finding === 'paths_passed' ? 'reviewPaths' : httpsLabels[review.finding],
+      {item:review.failed_item}));
+    area.append(node('p', '', fields.join(' · ')));
+    if (recovered) {
+      const message = batchLabel(review.event === 'recovery' ? 'reviewRecovered' : 'reviewPathsBack',
+        {status:review.previous_status, seconds:fmt(review.elapsed_s)});
+      area.append(node('strong', '', message));
+    } else if (review.event === 'unconfirmed') {
+      area.append(node('p', '', batchLabel('reviewDifferent')));
+    }
+    if (review.finding === 'shared' && review.http_status >= 500)
+      area.append(node('p', '', batchLabel('reviewGateway')));
+    // Keep the selected queue's proxy counts separate from the reviewed interval.
+    if (review.stage !== info.stage || review.http_status !== info.http_status)
+      addHttpsStage(area, review);
+    else if (!review.latest_window_fresh && info.latest_window_fresh)
+      area.append(node('p', 'hint', batchLabel('historyOnly')));
+    if (review.event === 'paths_recovered' && review.finding === 'paths_passed' &&
+        review.latest_window_fresh === true && info.recovery_ms > 0)
+      area.append(offer(info));
+    return area;
+  }
+  function httpsByService(rows, offer) {
+    const comparable = rows.some(info => info.finding !== 'unknown');
+    const block = node(comparable ? 'details' : 'section', comparable ? 'advanced-accordion' : '',
+      node(comparable ? 'summary' : 'h4', '', batchLabel('reviewServices')),
+      node('p', 'hint', batchLabel('httpsScope')));
+    const list = node('ul', '');
+    for (const info of rows) {
+      const label = t('targetHealth.service', {number:fmt(info.target + 1)});
+      const item = node('li', '', node('strong', '', label), ' · ');
+      item.dataset.proxyService = String(info.target + 1);
+      if (info.finding === 'unknown') {
+        item.append(batchLabel('httpsUnclear'));
+      } else {
+        item.append(batchLabel('httpsTotals', {passed:fmt(info.passed_paths), failed:fmt(info.failed_paths)}));
+        if (info.failed_item) item.append(' · ', batchLabel('httpsPosition', {item:fmt(info.failed_item)}));
+        addHttpsStage(item, info);
+      }
+      if (info.review) item.append(serviceReview(info, offer));
+      list.append(item);
+    }
+    block.append(list);
+    if (comparable)
+      block.open = rows.some(info => info.failed_paths > 0 || info.review?.event || info.review?.finding === 'direct_only');
+    return block;
+  }
+  function followUpSection(review) {
+    const steps = ['wait_for_pause', 'confirm_before_retry', 'check_network', 'inspect_path', 'review_service'];
+    const step = steps.includes(review.next_step) ? review.next_step : 'review_gaps';
+    const block = node('details', 'advanced-accordion',
+      node('summary', '', batchLabel('attention', {items:fmt(review.items), checks:fmt(review.checks)})),
+      node('p', '', batchLabel(step)));
+    block.dataset.followUp = step;
+    block.open = true;
+    const list = node('ul', '');
+    for (const [reason, group] of Object.entries(review.reasons)) {
+      const counts = [];
+      group.by_target.forEach((count, index) => {
+        if (count) counts.push(t('targetHealth.service', {number:fmt(index + 1)}) + ' × ' + fmt(count));
+      });
+      list.append(node('li', '', node('strong', '', diagnosisReason(reason)), ' · ', counts.join(' · ')));
+    }
+    block.append(list);
+    return block;
+  }
+  function batchSummary(report, recovery, offer) {
+    const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
+      const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
+      return (match ? text(match) : batchSignal(key)) + ' × ' + fmt(n);
+    }).join(' · ');
+    const summary = node('div', '', node('p', 'hint', batchLabel('scope')),
+      node('p', '', batchLabel('total', {total:fmt(report.total), missing:fmt(report.unavailable),
+        untimed:fmt(report.untimed), hosts:fmt(report.target_hosts)})));
+    const families = report.endpoint_families;
+    if (families && ['asymmetry', 'recovery'].includes(families.finding))
+      summary.prepend(familySummary(families));
+    const overall = report.diagnosis;
+    if (overall) {
+      const headline = verdict(overall, report.total, recovery, report.connectivity);
+      headline.dataset.diagnosis = overall.finding;
+      summary.prepend(node('h4', '', batchLabel('whole')), headline);
+    }
+    const pause = report.service_pause;
+    if (pause) {
+      const cause = pause.http_status === 429 ? 'stopRate' :
+        pause.delay === 'unspecified' ? 'stopRepeated' : 'stopGateway';
+      const message = batchLabel(cause, {number:fmt(pause.target + 1), status:pause.http_status});
+      const delay = pause.delay === 'active' ? batchLabel('stopWait', {seconds:fmt(pause.remaining_s)}) :
+        batchLabel(pause.delay === 'expired' ? 'stopExpired' : 'stopUnspecified');
+      const section = node('section', '', node('p', '', node('strong', '', message), ' ', delay),
+        node('p', 'hint', batchLabel('stopScope', {count:fmt(pause.pending)})));
+      section.dataset.servicePause = pause.delay;
+      summary.prepend(section);
+    }
+    if (report.follow_up?.items) summary.append(followUpSection(report.follow_up));
+    const https = httpsSummary(report.https_comparison);
+    if (https) summary.append(https);
+    for (const row of report.https_comparisons || []) {
+      if (!row.target) continue;
+      const selected = httpsSummary(row.direct_comparison);
+      if (selected) summary.append(selected);
+    }
+    if (report.https_comparisons?.length)
+      summary.append(httpsByService(report.https_comparisons, offer));
+    if (report.connectivity) summary.append(timeline(report.connectivity));
+    const win = report.control_window;
+    if (win) {
+      const partial = node('section', '', node('h4', '', batchLabel('partial')),
+        node('p', '', batchLabel('coverage', {rows:fmt(win.rows), total:fmt(report.total),
+          before:fmt(win.before), after:fmt(win.after), seconds:fmt(win.control_offset_s)})),
+        node('p', 'hint', batchLabel('range', {start:fmt(win.start_offset_s), end:fmt(win.end_offset_s),
+          rows:fmt(win.rows), hosts:fmt(win.endpoint_hosts) + (win.hosts_capped ? '+' : '')})),
+        verdict(win.diagnosis, report.total, recovery));
+      partial.dataset.controlWindow = win.diagnosis.finding;
+      summary.append(partial);
+    }
+    const history = report.control_history;
+    if (history) {
+      const observed = node('section', '', node('h4', '', batchLabel('intervals')));
+      observed.dataset.controlHistory = history.diagnosis.finding;
+      if (history.partial_jobs.length)
+        observed.append(node('p', 'hint', batchLabel('intervalScope', {jobs:numbers(history.partial_jobs)})));
+      observed.append(verdict(history.diagnosis, report.total, null, history), timeline(history));
+      summary.append(observed);
+    }
+    if (!report.windows.length) {
+      summary.append(node('p', '', text('unknown') + ' · ' + batchLabel('untimed_items')));
+      return summary;
+    }
+    summary.append(node('h4', '', batchLabel('windows', {seconds:fmt(report.window_seconds)})),
+      node('p', '', counts(report.findings)));
+    if (report.omitted_windows) summary.append(node('p', 'hint', batchLabel('omitted', {count:fmt(report.omitted_windows)})));
+    const service = target => t('targetHealth.service', {number:fmt(target + 1)});
+    for (const win of report.windows.slice().reverse()) {
+      const title = [batchSignal(win.finding)];
+      if (win.failed_item) title.push(text('item') + ' ' + fmt(win.failed_item));
+      if (win.failed_targets) title.push(win.failed_targets.map(service).join(', '));
+      const range = batchLabel('range', {start:fmt(win.start_offset_s), end:fmt(win.end_offset_s),
+        rows:fmt(win.rows), hosts:fmt(win.endpoint_hosts) + (win.hosts_capped ? '+' : '')});
+      const block = node('details', 'advanced-accordion', node('summary', '', title.join(' · '), node('br'), range));
+      block.open = win === report.windows.at(-1);
+      if (win.finding !== 'passed') {
+        const cause = {target:'pairedTarget', path:'pairedConnection', device_network:'pairedDevice'}[win.cause];
+        block.append(node('p', '', text(cause || 'pairedUnknown')));
+        if (!cause && win.corroborated_target === 0) block.append(node('p', '', service(0) + ' · ' + text('pairedTarget')));
+      }
+      if (win.reasons.length) block.append(node('p', 'hint', win.reasons.map(batchSignal).join(' · ')));
+      block.append(node('ul', '', ...win.targets.map(row => {
+        const item = node('li', '', service(row.target) + ' · ' + counts(row.counts));
+        const read = row.interruption;
+        if (read) {
+          if (read.finding !== win.finding) item.append(node('div', '', batchSignal(read.finding)));
+          item.append(node('div', '', batchLabel('readRange', {count:fmt(read.attempts), low:fmt(read.min_bytes),
+            high:fmt(read.max_bytes), limit:fmt(read.limit_bytes)})));
+          if (read.direct_body) item.append(directRead(read));
+          else if (read.direct_status) item.append(node('div', 'hint', batchLabel('directStatus', {status:read.direct_status})));
+        }
+        return item;
+      })));
+      if (Object.keys(win.first_target_pairs).length) {
+        block.append(node('p', 'hint', batchLabel('pairs') + ' · ' + counts(win.first_target_pairs, true)));
+      }
+      summary.append(block);
+    }
+    return summary;
+  }
+  async function show(initial = '') {
     const id = ++revision;
     const title = node('h2', '', text('title'));
     title.id = 'local-failures-title';
@@ -90,9 +572,10 @@
     status.setAttribute('role', 'status');
     status.textContent = uiLabel('provider.loading');
     jobs.disabled = true;
-    dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', text('hint')),
-      node('div', 'button-row', node('label', '', text('job'), jobs), button(t('common.refresh'), show)),
-      controls, status, results, pager);
+    const jobActions = node('div', 'button-row', node('label', '', text('job'), jobs),
+      button(t('common.refresh'), () => show(initial)));
+    dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', controlLabel('hint')),
+      jobActions, controls, status, results, pager);
     if (!dialog.open) dialog.showModal();
     try {
       const report = await api(path, {});
@@ -113,10 +596,126 @@
     detail.hidden = true;
     results.before(detail);
     let request = 0;
+    function openDetail(trigger, title, ticket, job_id) {
+      const serial = ++request;
+      const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
+      compare.disabled = trigger === compare;
+      const dismiss = button(t('common.close'), () => { hideAttempt(); trigger.focus(); });
+      const content = node('div', '', uiLabel('provider.loading'));
+      content.setAttribute('role', 'status');
+      detail.replaceChildren(node('div', 'dialog-heading', node('h3', '', title), dismiss), content);
+      detail.hidden = false;
+      detail.focus();
+      return {current, content};
+    }
+    async function compareJob(earlier, direct = null) {
+      if (compare.disabled || !dialog.open) return;
+      const job_id = jobs.value;
+      const title = batchLabel(earlier ? 'priorJobs' : 'open');
+      const {current, content} = openDetail(compare, title, revision, job_id);
+      if (direct) {
+        const status = direct.status == null ? controlLabel('noStatus') : 'HTTP ' + direct.status;
+        content.before(node('p', '', controlLabel('recoverySaved', {number:fmt(direct.service), status})));
+      }
+      try {
+        const body = {job_id, batch:true};
+        if (earlier) body.connectivity = true;
+        const start = performance.now();
+        const report = await api(path, body, {timeoutMs:60000});
+        if (!current()) return;
+        content.replaceChildren(batchSummary(report,
+          item => historyButton({item}, revision, job_id, compare),
+          info => directCheck({job_id, item:1}, current, result => compareJob(true, result),
+            [{target:info.target + 1}], start + info.recovery_ms)));
+        if (direct) {
+          const block = content.querySelector(`[data-proxy-service="${direct.service}"]`)?.closest('details');
+          if (block) block.open = true;
+        }
+        if (!earlier && jobs.options.length > 1)
+          content.prepend(button(batchLabel('priorJobs'), () => compareJob(true)));
+        if (earlier && !report.connectivity) content.prepend(node('p', 'hint', text('unknown')));
+      } catch (error) {
+        if (current()) content.textContent = error?.code === 'batch_unavailable' ? batchLabel('profile') : text('failed');
+      } finally {
+        if (current()) compare.disabled = false;
+      }
+    }
+    const compare = button(batchLabel('open'), () => compareJob(false));
+    compare.id = 'compare-local-job';
+    jobActions.append(compare);
     function hideAttempt() {
       ++request;
+      compare.disabled = false;
       detail.hidden = true;
       detail.replaceChildren();
+    }
+    function historyButton(row, ticket, job_id, returnFocus) {
+      const label = (name, args) => uiLabel('failures.' + name, args);
+      const show = button(text('history'), async () => {
+        const title = label('historyTitle', {item:fmt(row.item)});
+        // Preserve the actual comparison, including the state of every disclosure.
+        const previous = detail.querySelector('[data-diagnosis]') ? [...detail.children] : null;
+        const {current, content} = openDetail(returnFocus || show, title, ticket, job_id);
+        if (previous) {
+          const back = button(batchLabel('back'), () => {
+            if (!current()) return;
+            ++request;
+            compare.disabled = false;
+            detail.replaceChildren(...previous);
+            show.focus();
+          });
+          detail.querySelector('.dialog-heading').append(back);
+        }
+        async function refresh(direct) {
+          try {
+            const report = await api(path, {job_id, item:row.item, recovery:true});
+            if (!current()) return;
+            content.replaceChildren(node('p', 'hint', text('scope')),
+              node('p', '', label('historyCount', {used:fmt(report.used), total:fmt(report.total)})));
+            if (direct) {
+              const result = direct.status == null ? controlLabel('noStatus') : 'HTTP ' + direct.status;
+              content.append(node('p', '', result + ' · ' + controlLabel('saved')));
+            } else if (!returnFocus && !report.selected_read) {
+              content.append(directCheck({job_id, item:row.item}, current, refresh, report.targets));
+            }
+            if (report.selected_read) content.append(directRead(report.selected_read, true));
+            for (const target of report.targets) {
+              const heading = label('historyTarget', {n:fmt(target.target), incidents:fmt(target.incidents),
+                recoveries:fmt(target.recoveries), recurrences:fmt(target.recurrences)});
+              const list = node('ol');
+              let episode = 0;
+              for (const win of target.windows) {
+                const fields = [label('atOffset', {seconds:fmt(win.offset)})];
+                if (win.selected) fields.push(text('anchor'));
+                if (win.event === 'recovery') {
+                  const delay = target.episodes[episode++]?.time_to_recovery_s;
+                  fields.push(delay == null ? text('recovery') : label('recoveredAfter', {seconds:fmt(delay)}));
+                } else {
+                  if (win.event) fields.push(text(win.event));
+                  const name = {repeated_interruption:'interruption', rate_limit:'pause'}[win.finding] || win.finding;
+                  fields.push(/^http_50[234]$/.test(name) ? 'HTTP ' + name.slice(5) : text(name));
+                }
+                const cause = {target:'pairedTarget', path:'pairedConnection', device_network:'pairedDevice'}[win.cause];
+                if (win.direct === 'passed') {
+                  fields.push(text(win.service_event === 'recovery' ? 'pairedRecovery' : 'pairedPass'));
+                } else if (cause) {
+                  fields.push(text(cause));
+                } else if (win.finding !== 'passed') {
+                  fields.push(text(win.missing ? 'pairedMissing' : 'pairedUnknown'));
+                }
+                list.append(node('li', '', fields.join(' · ')));
+              }
+              content.append(node('h4', '', heading), list);
+            }
+          } catch {
+            if (current()) content.textContent = text('historyGone');
+          }
+        }
+        await refresh();
+      });
+      show.setAttribute('aria-controls', detail.id);
+      show.dataset.recovery = String(row.item);
+      return show;
     }
     function picker(row, ticket, job_id) {
       if (!row.attempt_numbers?.length) return '—';
@@ -125,16 +724,9 @@
       numbers.setAttribute('aria-label', explainLabel('pick') + ' · ' + text('item') + ' ' + fmt(row.item));
       numbers.addEventListener('change', hideAttempt);
       const open = button(explainLabel('open'), async () => {
-        const serial = ++request;
         const attempt = Number(numbers.value);
-        const heading = node('h3', '', explainLabel('title', {row:fmt(row.item), attempt:fmt(attempt)}));
-        const dismiss = button(t('common.close'), () => { hideAttempt(); open.focus(); });
-        const content = node('div', '', uiLabel('provider.loading'));
-        content.setAttribute('role', 'status');
-        detail.replaceChildren(node('div', 'dialog-heading', heading, dismiss), content);
-        detail.hidden = false;
-        detail.focus();
-        const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
+        const title = explainLabel('title', {row:fmt(row.item), attempt:fmt(attempt)});
+        const {current, content} = openDetail(open, title, ticket, job_id);
         try {
           const data = await api(path, {job_id, item:row.item, attempt});
           if (!current()) return;
@@ -147,11 +739,12 @@
         }
       });
       open.setAttribute('aria-controls', detail.id);
-      return node('div', 'button-row', numbers, open);
+      return node('div', 'button-row', numbers, open, historyButton(row, ticket, job_id));
     }
     for (const key of ['', ...filters]) {
       const b = button(key ? reason(key) : text('all'), () => load(key));
       b.dataset.reason = key;
+      b.hidden = comparisons.includes(key);
       controls.append(b);
       choices.set(key, b);
     }
@@ -169,17 +762,34 @@
         const data = await api(path, {job_id, quick, offset, limit, include_attempts:true}, {timeoutMs:60000});
         if (!dialog.open || ticket !== revision) return;
         if (data.job_id !== job_id || data.quick !== quick || data.offset !== offset) throw new Error();
-        for (const key of filters) choices.get(key).textContent = reason(key) + ' · ' + fmt(data.counts[key]);
+        for (const key of filters) {
+          const choice = choices.get(key);
+          choice.hidden = comparisons.includes(key) && key !== quick && !data.counts[key];
+          choice.textContent = reason(key) + ' · ' + fmt(data.counts[key] || 0);
+        }
         const end = offset + data.rows.length;
         const range = data.total ? fmt(offset + 1) + '–' + fmt(end) + ' / ' + fmt(data.total)
           : uiLabel('traffic.noEntriesYet');
         status.textContent = (data.rate_limited ? text('limited') + ' ' : '') + range;
         if (!data.rows.length) return;
+        if (data.rows.some(row => row.reference_state)) {
+          results.append(node('p', 'hint', uiLabel('verify.info')));
+        }
         const line = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
         const headers = [text('item'), uiLabel('traffic.localTime'), uiLabel('traffic.attempts'), t('targetHealth.reasons'), explainLabel('pick')];
+        function reasons(row) {
+          const summary = node('div', '', row.reasons.map(reason).join(' · '));
+          const label = referenceLabel(row.reference_state);
+          if (label) {
+            const style = row.reference_state === 'changed' ? 'badge warn' : 'badge subtle';
+            const badge = node('span', 'reference-state ' + style, label);
+            summary.prepend(badge, node('br', ''));
+          }
+          return summary;
+        }
         results.append(node('table', 'imp-table', node('thead', '', line('th', headers)),
           node('tbody', '', ...data.rows.map(r => line('td', [fmt(r.item), r.checked_at ? stamp(r.checked_at) : '—',
-            fmt(r.attempts), r.reasons.map(reason).join(' · '), picker(r, ticket, job_id)])))));
+            fmt(r.attempts), reasons(r), picker(r, ticket, job_id)])))));
         if (data.total > limit) {
           const prev = button(uiLabel('traffic.previous'), () => load(quick, offset - limit));
           const next = button(uiLabel('traffic.next'), () => load(quick, end));
@@ -194,8 +804,8 @@
         }
       }
     }
-    jobs.addEventListener('change', () => load());
-    await load();
+    jobs.addEventListener('change', () => load(initial));
+    await load(initial);
   }
   function reset() {
     ++revision;
@@ -205,7 +815,10 @@
     launch.hidden = false;
   }
   dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
-  launch.addEventListener('click', show);
+  launch.addEventListener('click', () => show());
+  launch.addEventListener('pwb:reference-issues', event => {
+    if (comparisons.includes(event.detail)) show(event.detail);
+  });
   document.addEventListener('pwb:language', reset);
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'results') reset(); });
   window.addEventListener('pagehide', reset);

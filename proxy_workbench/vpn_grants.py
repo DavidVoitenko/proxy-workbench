@@ -20,13 +20,13 @@ HTTP adapter (everything below raises only VpnError with a fixed code):
 `available` is the current candidate list (extra keys ignored). authorize()
 raises VpnError('denied') for every refusal; the reason goes to the journal
 only. The adapter must rate-limit failed requests and never log the token or
-the request URL. CLI: status, activity, journal, revoke and revoke-all only;
-no token is accepted on or printed to the command line.
+the request URL. The maintenance CLI never accepts or prints a token.
 """
 from __future__ import annotations
 
 import argparse
 from contextlib import closing, contextmanager
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
@@ -61,6 +61,7 @@ QUIET_AFTER = 3 * DAY
 
 _SCHEMA = 1
 _POLICY_SCHEMA = 2
+_HOURS_SCHEMA = 3
 _DIR = 'vpn-grants'
 _FILE = 'grants.sqlite3'
 _PREFIX = 'pwg_'
@@ -99,11 +100,14 @@ _DDL = (
         event TEXT NOT NULL,
         count INTEGER NOT NULL DEFAULT 1)""",
 )
+_REASONS = ('owner', 'lost', 'retired', 'expiry')
 # Journal rows hold only a time, an opaque grant ID and one of these codes.
 EVENTS = frozenset({
+    'replaced', 'not_modified', 'write_failed', 'refresh_pending',
+    'hours_set', 'hours_cleared',
     'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'sent', 'stale', 'clock_rollback', 'clock_reset',
     'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
-})
+}) | frozenset(f'{event}_{reason}' for event in ('revoked', 'shortened') for reason in _REASONS)
 
 # Journal codes that mean a device request was refused, with the reported reason.
 # 'stale' is logged once, by the request or renewal that saw the changed access.
@@ -129,8 +133,16 @@ def _policy_text(document):
         raise VpnError('invalid_policy') from None
 
 
-def _policy_digest(grant_id, text):
-    return hashlib.sha256(grant_id.encode('ascii') + b'\0' + text.encode('ascii')).digest()
+def _policy_digest(grant_id, text, *, direct_proof=None, selection=None):
+    data = grant_id.encode('ascii') + b'\0' + text.encode('ascii')
+    if direct_proof is not None:
+        # A plain destination allowlist cannot represent DIRECT. Bind the grant
+        # to its in-memory country plan and exact accesses, including vault proofs.
+        # Older readers and ordinary renewals cannot validate this digest.
+        if type(direct_proof) is not bytes or len(direct_proof) != 32 or type(selection) is not str:
+            raise VpnError('invalid_policy')
+        data += b'\0direct-v1\0' + direct_proof + selection.encode('utf-8')
+    return hashlib.sha256(data).digest()
 
 
 def _unrestricted(row):
@@ -139,8 +151,10 @@ def _unrestricted(row):
                  (row['destination_policy'] is None and row['destination_digest'] is None)))
 
 
-def _checked_policy(row):
+def _checked_policy(row, *, direct_proof=None):
     if _unrestricted(row):
+        if direct_proof is not None:
+            raise VpnError('invalid_policy')
         return None
     verifier = row['verifier']
     if (type(verifier) is not bytes or len(verifier) != 33 or not verifier.startswith(_RESTRICTED)
@@ -149,7 +163,8 @@ def _checked_policy(row):
     text, digest = row['destination_policy'], row['destination_digest']
     try:
         if (type(digest) is not bytes or type(text) is not str or len(text) > route_policy.MAX_BYTES
-                or not hmac.compare_digest(digest, _policy_digest(row['id'], text))):
+                or not hmac.compare_digest(digest, _policy_digest(
+                    row['id'], text, direct_proof=direct_proof, selection=row['selection']))):
             raise ValueError
         return route_policy.Policy(text)
     except (ValueError, RecursionError):
@@ -160,11 +175,14 @@ def _schema(conn):
     version = conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()
     columns = {row[1] for row in conn.execute('PRAGMA table_info(grants)')}
     policy = {'destination_policy', 'destination_digest'}
+    hours = {'hours_policy', 'hours_revision', 'hours_digest'}
     if version is not None:
-        if version[0] == _SCHEMA and columns.isdisjoint(policy):
+        if version[0] == _SCHEMA and columns.isdisjoint(policy | hours):
             return _SCHEMA
-        if version[0] == _POLICY_SCHEMA and policy <= columns:
+        if version[0] == _POLICY_SCHEMA and policy <= columns and columns.isdisjoint(hours):
             return _POLICY_SCHEMA
+        if version[0] == _HOURS_SCHEMA and policy | hours <= columns:
+            return _HOURS_SCHEMA
     raise VpnError('unsupported_store')
 
 
@@ -309,7 +327,7 @@ class GrantStore:
     SQLite transaction, so revocation by any thread, process or earlier run is
     seen by the very next authorize()."""
 
-    def __init__(self, data, *, clock=time.time, read_only=False):
+    def __init__(self, data, *, clock=time.time, read_only=False, existing_only=False):
         if os.name == 'nt' and sys.version_info < (3, 13):
             # Older Windows builds ignore the private directory mode.
             raise VpnError('private_storage_unavailable')
@@ -318,7 +336,7 @@ class GrantStore:
             raise VpnError('unsafe_path')
         self._clock = clock
         self._read_only = read_only
-        if read_only:
+        if read_only or existing_only:
             root = data / _DIR
             try:
                 _check_dir(data, private=False)
@@ -363,7 +381,7 @@ class GrantStore:
     # -- storage ---------------------------------------------------------
 
     @contextmanager
-    def _transaction(self, *, write=True, initialize=False):
+    def _transaction(self, *, write=True, initialize=False, usage=None):
         if self._read_only and write:
             raise VpnError('read_only')
         _check_file(self._path)
@@ -379,10 +397,38 @@ class GrantStore:
                 conn.execute('PRAGMA synchronous=FULL')
                 conn.execute('PRAGMA trusted_schema=OFF')
                 conn.execute('PRAGMA foreign_keys=ON')
+                if usage is not None:
+                    # The only extra database allowed in this transaction is
+                    # the same workspace's private device accounting ledger.
+                    from . import device_usage
+                    path = self._path.parent.parent / device_usage._DIR / device_usage._FILE
+                    if usage._path != path or write and usage._read_only:
+                        raise VpnError('unsupported_meter')
+                    device_usage._check_dir(path.parent, private=True)
+                    device_usage._check_file(path)
+                    before = path.lstat()
+                    if before.st_dev != self._path.lstat().st_dev:
+                        raise VpnError('unsupported_meter')
+                    conn.execute('ATTACH DATABASE ? AS meter', (path.as_uri() + mode,))
+                    conn.execute('PRAGMA meter.synchronous=FULL')
+                    if not os.path.samestat(before, path.lstat()):
+                        raise VpnError('unsupported_meter')
                 conn.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
                 try:
                     if not initialize:
                         _schema(conn)
+                    if usage is not None:
+                        # Atomic commits across attached files require disk
+                        # rollback journals. Never change a user's journal mode.
+                        for database in ('main', 'meter'):
+                            if conn.execute(f'PRAGMA {database}.journal_mode').fetchone()[0] not in (
+                                    'delete', 'truncate', 'persist'):
+                                raise VpnError('unsupported_meter')
+                        if (conn.execute("SELECT value FROM meter.meta WHERE key='schema'").fetchone()[0]
+                                != device_usage._SCHEMA or conn.execute(
+                                    "SELECT 1 FROM main.sqlite_master WHERE lower(name) IN "
+                                    "('device_policies','device_journal','sessions','usage_segments')").fetchone()):
+                            raise VpnError('unsupported_meter')
                     yield conn
                 except BaseException:
                     conn.execute('ROLLBACK')
@@ -439,17 +485,25 @@ class GrantStore:
 
     # -- application API -------------------------------------------------
 
-    def issue(self, selection, *, available, ttl=DEFAULT_TTL, confirm=False, destination_policy=None) -> IssuedGrant:
+    def issue(self, selection, *, available, ttl=DEFAULT_TTL, confirm=False, destination_policy=None,
+              listener_hours=None, direct_proof=None) -> IssuedGrant:
         """Bind a new device token to the exact access IDs and revisions."""
         if confirm is not True:
             raise VpnError('confirmation_required')
         policy = _policy_text(destination_policy)
         keys = vpn_personal._selection(selection)
+        if direct_proof is not None and (policy is None or len(keys) < 2):
+            raise VpnError('invalid_policy')
         ttl = _ttl(ttl)
         current = _current(available)
         if any(key not in current or current[key][:2] != (rev, storage) for key, rev, storage in keys):
             raise VpnError('invalid_selection')
         keys = [(key, *current[key]) for key, _, _ in keys]
+        if listener_hours is not None:
+            from . import grant_hours
+            if len(keys) != 1 or len(keys[0]) != 4:
+                raise VpnError('invalid_selection')
+            listener_hours = grant_hours.normalize(listener_hours)
         token = _PREFIX + secrets.token_urlsafe(TOKEN_BYTES)
         grant_id = 'grt_' + secrets.token_hex(12)
         error = None
@@ -469,13 +523,19 @@ class GrantStore:
                     if _schema(conn) == _SCHEMA:
                         _upgrade_policies(conn)
                     verifier = _RESTRICTED + verifier
+                selected = json.dumps(sorted(keys))
                 conn.execute('INSERT INTO grants(id, verifier, selection, state, created_at, expires_at) '
                              "VALUES (?, ?, ?, 'active', ?, ?)",
-                             (grant_id, verifier, json.dumps(sorted(keys)), now, now + ttl))
+                             (grant_id, verifier, selected, now, now + ttl))
                 if policy is not None:
                     conn.execute('UPDATE grants SET destination_policy=?, destination_digest=? WHERE id=?',
-                                 (policy, _policy_digest(grant_id, policy), grant_id))
+                                 (policy, _policy_digest(grant_id, policy, direct_proof=direct_proof,
+                                                         selection=selected), grant_id))
+                if listener_hours is not None:
+                    grant_hours.store(conn, grant_id, 0, listener_hours)
                 self._log(conn, now, grant_id, 'issued')
+                if listener_hours is not None:
+                    self._log(conn, now, grant_id, 'hours_set')
                 row = conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone()
                 public = self._public(row, now)
         if error:
@@ -496,7 +556,7 @@ class GrantStore:
             raise VpnError('not_active')
         return row
 
-    def listener_snapshot(self, grant_id, expected_key):
+    def listener_snapshot(self, grant_id, expected_key, *, include_hours=False):
         """Read the exact single-access binding and destination rules from the same row."""
         try:
             row = self._active_grant(grant_id)
@@ -506,19 +566,22 @@ class GrantStore:
             raise
         if _keys(row['selection']) != [expected_key]:
             raise VpnError('denied')
+        if include_hours:
+            from . import grant_hours
+            return float(row['expires_at']), _checked_policy(row), grant_hours.read(row)
         return float(row['expires_at']), _checked_policy(row)
 
-    def destination_policy(self, grant_id) -> route_policy.Policy | None:
+    def destination_policy(self, grant_id, *, direct_proof=None) -> route_policy.Policy | None:
         """Resolve the current rules for an active grant. Only an unrestricted grant returns None."""
-        return _checked_policy(self._active_grant(grant_id))
+        return _checked_policy(self._active_grant(grant_id), direct_proof=direct_proof)
 
-    def authorize(self, token, *, available) -> Authorization:
+    def authorize(self, token, *, available, direct_proof=None) -> Authorization:
         """Check revocation, expiry and binding on every request; count the use."""
         current = _current(available)
         verifier = _verifier(token) if type(token) is str and _TOKEN.fullmatch(token) else None
         result = None
         with self._transaction() as conn:
-            now, _ = self._tick(conn)
+            now, rolled = self._tick(conn)
             row = None
             if verifier is not None:
                 matches = conn.execute('SELECT * FROM grants WHERE verifier IN (?, ?)',
@@ -534,6 +597,8 @@ class GrantStore:
                     event = 'denied_' + row['state']
                 elif now >= row['expires_at']:
                     event = 'denied_expired'
+                elif rolled:
+                    event = 'denied_unavailable'
                 else:
                     binding = _binding(keys, current)
                     if binding == 'stale':
@@ -543,7 +608,7 @@ class GrantStore:
                         event = 'denied_unavailable'
                     else:
                         try:
-                            policy = _checked_policy(row)
+                            policy = _checked_policy(row, direct_proof=direct_proof)
                         except VpnError:
                             event = 'denied_unavailable'
                         else:
@@ -556,21 +621,22 @@ class GrantStore:
             raise VpnError('denied')
         return result
 
-    def _still_active(self, grant: Authorization) -> bool:
+    def _still_active(self, grant: Authorization, *, direct_proof=None) -> bool:
         """Check the exact authorization again without recording another use."""
         with self._transaction(write=False) as conn:
-            now, _ = self._tick(conn, write=False)
+            now, rolled = self._tick(conn, write=False)
             row = conn.execute("SELECT * FROM grants WHERE id=? AND state='active' AND expires_at>?",
                                (grant.grant_id, now)).fetchone()
             try:
-                if row is None or tuple(_keys(row['selection'])) != grant._keys:
+                if rolled or row is None or tuple(_keys(row['selection'])) != grant._keys:
                     return False
-                text = row['destination_policy'] if _checked_policy(row) is not None else None
+                policy = _checked_policy(row, direct_proof=direct_proof)
+                text = row['destination_policy'] if policy is not None else None
                 return text == grant._policy
             except VpnError:
                 return False
 
-    def renew(self, grant_id, *, available, ttl=DEFAULT_TTL) -> dict:
+    def renew(self, grant_id, *, available, ttl=DEFAULT_TTL, direct_proof=None) -> dict:
         """Extend an active, unexpired grant to now + ttl. Refused after a clock rollback."""
         grant_id = _grant_id(grant_id)
         ttl = _ttl(ttl)
@@ -589,7 +655,7 @@ class GrantStore:
             elif now >= row['expires_at']:
                 error = 'expired'
             else:
-                _checked_policy(row)
+                _checked_policy(row, direct_proof=direct_proof)
                 binding = _binding(_keys(row['selection']), current)
                 if binding == 'stale':
                     self._end(conn, row, now, 'stale')
@@ -631,6 +697,107 @@ class GrantStore:
                                  (now,)).rowcount
             self._log(conn, now, None, 'revoked_all')
         return count
+
+    def batch(self, action, *, reason, ids=None, expires_within_hours=None, until=None, confirm=None):
+        """Preview or atomically apply a restriction to exactly the reviewed active grants."""
+        return self._batch(action, reason=reason, ids=ids, expires_within_hours=expires_within_hours,
+                           until=until, confirm=confirm)
+
+    def _batch(self, action, *, reason, ids=None, expires_within_hours=None, until=None, confirm=None,
+               before_commit=None):
+        """A local owner panel can also require the same live review at commit time."""
+        if (type(action) is not str or action not in ('revoke-batch', 'shorten')
+                or type(reason) is not str or reason not in _REASONS):
+            raise VpnError('invalid_request')
+        applying = confirm is not None
+        if applying and (type(confirm) is not str or not re.fullmatch('[0-9a-f]{64}', confirm)):
+            raise VpnError('invalid_confirmation')
+        if (ids is None) == (expires_within_hours is None):
+            raise VpnError('invalid_selection')
+        if ids is not None:
+            if type(ids) not in (list, tuple) or not 1 <= len(ids) <= MAX_ACTIVE:
+                raise VpnError('invalid_selection')
+            selected = {_grant_id(key) for key in ids}
+            if len(selected) != len(ids):
+                raise VpnError('invalid_selection')
+        elif (type(expires_within_hours) is not int or
+              not 1 <= expires_within_hours <= MAX_TTL // 3600):
+            raise VpnError('invalid_threshold')
+        if action == 'shorten':
+            if ids is None or type(until) is not int:
+                raise VpnError('invalid_lifetime')
+        elif until is not None:
+            raise VpnError('invalid_request')
+
+        # Applying reselects from scratch under BEGIN IMMEDIATE. No journal entry
+        # or clock update can commit on a stale preview or partial write.
+        with self._transaction(write=applying) as conn:
+            now, rolled = self._tick(conn, write=applying)
+            if rolled:
+                raise VpnError('clock_rollback')
+            rows = conn.execute("SELECT * FROM grants WHERE state='active' AND expires_at>? "
+                                "ORDER BY id LIMIT ?", (now, MAX_ACTIVE + 1)).fetchall()
+            if len(rows) > MAX_ACTIVE:
+                raise VpnError('store_unavailable')
+            if any(type(row['expires_at']) not in (int, float) or not math.isfinite(row['expires_at'])
+                   for row in rows):
+                raise VpnError('store_unavailable')
+            if ids is not None:
+                rows = [row for row in rows if row['id'] in selected]
+                if len(rows) != len(selected):
+                    raise VpnError('plan_changed' if applying else 'not_active')
+            else:
+                cutoff = now + expires_within_hours * 3600
+                rows = [row for row in rows if row['expires_at'] <= cutoff]
+
+            plan = dict(action=action, reason=reason, expires_within_hours=expires_within_hours,
+                        until=until, count=len(rows), grants=[])
+            # Include the private binding in the fingerprint, never in the
+            # preview. Do not bind unrelated device activity or the wall clock.
+            digest = hashlib.sha256(b'pwb-device-restriction-v1\0' + os.fsencode(self._path) + b'\0')
+            for row in rows:
+                key = _grant_id(row['id'])
+                expiry = row['expires_at']
+                if (type(row['verifier']) is not bytes or type(row['selection']) is not str
+                        or any(type(row[field]) is not int or row[field] < 0 for field in ('uses', 'renewals'))
+                        or any(type(row[field]) not in (int, float) or not math.isfinite(row[field])
+                               for field in ('created_at', 'last_used_at') if row[field] is not None)):
+                    raise VpnError('store_unavailable')
+                if until is not None and not now + MIN_TTL <= until < expiry:
+                    raise VpnError('plan_changed' if applying else 'invalid_lifetime')
+                plan['grants'].append(dict(id=key, expires_at=int(expiry), renewals=row['renewals'],
+                                           uses=row['uses'], destination_restricted=not _unrestricted(row)))
+                digest.update(hashlib.sha256(row['verifier']).digest())
+                digest.update(hashlib.sha256(row['selection'].encode('utf-8')).digest())
+                if 'hours_revision' in row.keys():
+                    digest.update(str(row['hours_revision']).encode('ascii'))
+                if 'destination_policy' in row.keys():
+                    for field in ('destination_policy', 'destination_digest'):
+                        value = row[field]
+                        if type(value) is str:
+                            value = value.encode('utf-8')
+                        if value is not None and type(value) is not bytes:
+                            raise VpnError('store_unavailable')
+                        digest.update(hashlib.sha256(value or b'').digest())
+                digest.update(json.dumps([row['created_at'], expiry, row['last_used_at']]).encode('ascii'))
+            digest.update(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
+            fingerprint = digest.hexdigest()
+            if not applying:
+                return dict(plan, ok=True, applied=False, confirmation=fingerprint if rows else None)
+            if not rows or not hmac.compare_digest(fingerprint, confirm):
+                raise VpnError('plan_changed')
+            for row in rows:
+                if action == 'revoke-batch':
+                    self._end(conn, row, now, 'revoked')
+                    self._log(conn, now, row['id'], 'revoked_' + reason)
+                else:
+                    conn.execute('UPDATE grants SET expires_at=? WHERE id=?', (until, row['id']))
+                    self._log(conn, now, row['id'], 'shortened_' + reason)
+            if before_commit is not None:
+                # The SQLite writer lock or a slow journal write can outlast
+                # the owner's confirmation. Refusal rolls the whole batch back.
+                before_commit()
+            return dict(plan, ok=True, applied=True)
 
     def reset_clock(self, *, confirm=False) -> int:
         """Recover from a wrong future clock: revoke every grant, then trust the current time."""
@@ -690,13 +857,18 @@ class GrantStore:
 
     def record_delivery(self, grant_id):
         """Record a full HTTP write. Authorization alone is not a delivery."""
+        self._record_exchange(grant_id, 'sent')
+
+    def _record_exchange(self, grant_id, event):
+        if event not in ('sent', 'not_modified', 'write_failed', 'refresh_pending'):
+            raise VpnError('invalid_event')
         if not isinstance(grant_id, str) or not _GRANT_ID.fullmatch(grant_id):
             raise VpnError('invalid_grant')
         with self._transaction() as conn:
             if not conn.execute('SELECT 1 FROM grants WHERE id=? AND uses>0', (grant_id,)).fetchone():
                 raise VpnError('invalid_grant')
             now, _ = self._tick(conn)
-            self._log(conn, now, grant_id, 'sent')
+            self._log(conn, now, grant_id, event)
 
     def activity(self, *, quiet_after=QUIET_AFTER, deliveries=False) -> dict:
         """Read-only, JSON-safe summary per grant: last success, refusals by reason,
@@ -761,6 +933,19 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, '{"code":"invalid_arguments","ok":false}\n')
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            parser.error('duplicate option')
+        setattr(namespace, self.dest, values)
+
+
+def _deadline(value):
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', value):
+        raise ValueError
+    return int(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
+
+
 def main(argv=None):
     """Owner maintenance and read-only delivery attention reports."""
     parser = _Parser(description='Device grant maintenance', allow_abbrev=False)
@@ -773,11 +958,38 @@ def main(argv=None):
     commands.add_parser('journal')
     commands.add_parser('revoke').add_argument('grant_id')
     commands.add_parser('revoke-all')
+    hours = commands.add_parser('hours', allow_abbrev=False, help='review and limit one metered personal port')
+    hours.add_argument('--id', action=_Once, required=True, help='one active single-access grant ID')
+    hours.add_argument('--timezone', action=_Once, help='IANA time zone, required when setting a schedule')
+    hours.add_argument('--days', action=_Once, help='all, weekdays, weekend or comma-separated mon through sun')
+    hours.add_argument('--window', action=_Once, help='local HH:MM-HH:MM, default 00:00-24:00')
+    hours.add_argument('--minutes', action=_Once, type=int, help='total port-open minutes per window, 1 to 1440')
+    hours.add_argument('--clear', action='store_true', help='explicitly remove the time restriction')
+    hours.add_argument('--confirm', action=_Once, help='apply this exact preview within 120 seconds')
+    batch = commands.add_parser('revoke-batch', allow_abbrev=False,
+                                help='preview selected revocations or apply the exact preview')
+    scope = batch.add_mutually_exclusive_group(required=True)
+    scope.add_argument('--id', dest='ids', action='append', help='active grant ID, repeat to select more')
+    scope.add_argument('--expires-within-hours', type=int, help='active grants expiring in 1 to 2160 hours')
+    shorten = commands.add_parser('shorten', allow_abbrev=False, help='bring active grant deadlines forward')
+    shorten.add_argument('--id', dest='ids', action='append', required=True, help='active grant ID, repeatable')
+    shorten.add_argument('--until', type=_deadline, required=True, metavar='YYYY-MM-DDTHH:MM:SSZ')
+    for sub in (batch, shorten):
+        sub.add_argument('--reason', required=True, help='one of ' + ', '.join(_REASONS))
+        sub.add_argument('--confirm', metavar='SHA256', help='apply using the confirmation from the preview')
     args = parser.parse_args(argv)
     try:
         if args.command == 'attention':
             from . import device_attention
             result = device_attention.report(args.data, days=args.days)
+        elif args.command == 'hours':
+            from . import grant_hours
+            result = grant_hours.action(args)
+        elif args.command in ('revoke-batch', 'shorten'):
+            store = GrantStore(args.data, read_only=args.confirm is None, existing_only=True)
+            result = store.batch(args.command, reason=args.reason, ids=args.ids, confirm=args.confirm,
+                                 expires_within_hours=getattr(args, 'expires_within_hours', None),
+                                 until=getattr(args, 'until', None))
         else:
             store = GrantStore(args.data)
             if args.command == 'status':

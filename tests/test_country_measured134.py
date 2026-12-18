@@ -41,7 +41,7 @@ class MeasuredCountryExport(unittest.TestCase):
         self.db.write_text(self.secondary)
 
     def check(self, expected_calls):
-        async def resolve(endpoint):
+        async def resolve(endpoint, *, dual=False):
             self.assertEqual(self.ports[endpoint.host], endpoint.port)
             return '127.0.0.1'
 

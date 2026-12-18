@@ -277,14 +277,14 @@ class HistoryPartitionTests(unittest.TestCase):
 
         # Compact DB is smaller, free of freelist pages, and preserves kept rowids.
         with closing(sqlite3.connect(compact_path.as_uri() + '?mode=ro&immutable=1', uri=True)) as cmp_conn:
-            self.assertEqual(db.read_header(cmp_conn), (20, db.APPLICATION_ID))
+            self.assertEqual(db.read_header(cmp_conn), (db.SCHEMA_VERSION, db.APPLICATION_ID))
             self.assertEqual(cmp_conn.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
             self.assertIsNone(cmp_conn.execute('PRAGMA foreign_key_check').fetchone())
             self.assertEqual(cmp_conn.execute('PRAGMA freelist_count').fetchone()[0], 0)
             kept = cmp_conn.execute('SELECT _rowid_, id FROM observations ORDER BY _rowid_').fetchall()
             self.assertEqual([r[1] for r in kept], [keep_latest_old, keep_recent])
 
-        # Cold archive is autonomous and never mistaken for a main v20 database.
+        # Cold archive is autonomous and never mistaken for a main Workbench database.
         with self.assertRaises(db.DbForeignError):
             db.open_db(cold_path, create=False)
         with closing(sqlite3.connect(cold_path.as_uri() + '?mode=ro&immutable=1', uri=True)) as cld_conn:

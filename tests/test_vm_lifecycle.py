@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
+from tests.test_vm_console import SHELL_FIXTURE_TIMEOUT
 from tests.test_vm_console import NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, capture, console
 from tests.test_vm_firewall import CRASH, LEGACY as FIREWALL_LEGACY, TCP_LEGACY
 from tests.test_vm_per_exit import PER_EXIT_RECORDS
@@ -604,7 +605,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
         for left, right, ok in (('a', 'b', True), ('a', 'c', False), ('e1', 'e2', True), ('a', 'e1', False), ('a', 'missing', False)):
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_eq + '\nlc_files_equal "$1" "$2"\n', 'mock', left, right],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertEqual(proc.returncode == 0, ok)
 
@@ -632,7 +633,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
             (self.root / 'tcp6').write_text(tcp6)
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_target + '\nlc_no_direct_target\n'],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertEqual(proc.returncode == 0, ok)
 
@@ -650,7 +651,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
             (self.root / 'udp6').write_text(udp6)
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_none + '\nlc_no_listeners\n'],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertEqual(proc.returncode == 0, ok)
 
@@ -672,7 +673,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
             (p / 'status').write_text(status)
         ok_proc = subprocess.run(
             ['/bin/sh', '-c', fn_procs + '\nlc_no_leftover_procs\n'],
-            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
         )
         self.assertEqual(ok_proc.returncode, 0)
 
@@ -685,7 +686,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
             (p / 'status').write_text(status)
             bad_proc = subprocess.run(
                 ['/bin/sh', '-c', fn_procs + '\nlc_no_leftover_procs\n'],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertNotEqual(bad_proc.returncode, 0)
             (p / 'status').unlink()
@@ -697,7 +698,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
             (fd_dir / name).symlink_to(target)
         ok_fd = subprocess.run(
             ['/bin/sh', '-c', fn_fds + '\nlc_check_fds && echo "$lc_fd_count"\n'],
-            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
         )
         self.assertEqual(ok_fd.returncode, 0)
         self.assertEqual(ok_fd.stdout, b'3\n')
@@ -707,7 +708,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
             leak.symlink_to(bad_target)
             bad_fd = subprocess.run(
                 ['/bin/sh', '-c', fn_fds + '\nlc_check_fds\n'],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertNotEqual(bad_fd.returncode, 0)
             leak.unlink()
@@ -725,12 +726,12 @@ class LifecycleGuestScriptTests(unittest.TestCase):
         (etc / 'hosts').write_text('127.0.0.1 localhost\n')
         subprocess.run(
             ['/bin/sh', '-c', fn_dns + '\nlc_snapshot_dns dns1\n'],
-            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3, check=True,
+            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT, check=True,
         )
         (etc / 'resolv.conf').write_text('nameserver 198.51.100.1\n')
         subprocess.run(
             ['/bin/sh', '-c', fn_dns + '\nlc_snapshot_dns dns2\n'],
-            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3, check=True,
+            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT, check=True,
         )
         self.assertNotEqual((self.root / 'dns1').read_bytes(), (self.root / 'dns2').read_bytes())
 
@@ -749,7 +750,7 @@ class LifecycleGuestScriptTests(unittest.TestCase):
         )
         proc = subprocess.run(
             ['/bin/sh', '-c', fn_resp + '\nlc_respond_exchange 1 meter\n'],
-            cwd=self.root, input=req, capture_output=True, timeout=3,
+            cwd=self.root, input=req, capture_output=True, timeout=SHELL_FIXTURE_TIMEOUT,
         )
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(
@@ -762,6 +763,6 @@ class LifecycleGuestScriptTests(unittest.TestCase):
         bad_req = req.replace(b'GET /cycle-1', b'GET /cycle-2')
         bad_proc = subprocess.run(
             ['/bin/sh', '-c', fn_resp + '\nlc_respond_exchange 1 meter_bad\n'],
-            cwd=self.root, input=bad_req, capture_output=True, timeout=3,
+            cwd=self.root, input=bad_req, capture_output=True, timeout=SHELL_FIXTURE_TIMEOUT,
         )
         self.assertNotEqual(bad_proc.returncode, 0)

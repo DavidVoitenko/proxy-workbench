@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import stat
+import time
 from typing import Protocol
 
 from .file_vault import _durable_file, _sync_directory
@@ -101,14 +104,25 @@ class Snapshot:
     authenticated: bool
 
 
+def pending_peer(stored, before, target):
+    """The only possible other side of a commit interrupted before publication."""
+    if stored == target:
+        return before
+    if stored == before:
+        return target
+    raise ProxyError('settings_changed')
+
+
 class Operations(Protocol):
     def read(self) -> Snapshot: ...
 
     def compare_exchange(self, expected: Snapshot, replacement: dict) -> bool:
-        """Atomically verify scope, flags and fields, then replace only owned keys.
+        """Verify scope, flags and fields and publish owned keys as one group.
 
         Preserve exclusions and unrelated settings. False guarantees no write.
-        A backend unable to meet this contract must remain preview-only.
+        GNOME's batch commit cannot lock out external editors between
+        comparison and publication. Recheck immediately before the commit
+        and verify its result. Never fall back to per-key writes.
         """
         ...
 
@@ -163,8 +177,20 @@ class Switch:
         return exclusive_lock(self.lock)
 
     def _read(self):
+        state, _ = self._read_views()
+        return state
+
+    def _read_views(self, record=None):
+        # Only restoration may accept an interrupted commit. Start, monitoring
+        # and final verification always require matching native views.
         try:
-            state = self.operations.read()
+            read_restore = getattr(self.operations, 'read_for_restore', None)
+            if record is not None and read_restore is not None:
+                state, pending = read_restore(record['before'].copy(), record['port'])
+                if type(pending) is not bool:
+                    raise ValueError
+            else:
+                state, pending = self.operations.read(), False
         except Exception:
             raise ProxyError('read_failed') from None
         if (not isinstance(state, Snapshot) or type(state.scope) is not str or not state.scope
@@ -172,20 +198,24 @@ class Switch:
                        (state.managed, state.pac, state.auto_detect, state.authenticated))):
             raise ProxyError('unsupported_settings')
         self.adapter.validate(state.fields)
-        return replace(state, fields=state.fields.copy())
+        return replace(state, fields=state.fields.copy()), pending
 
-    def _exchange(self, expected, replacement):
+    def _exchange(self, expected, replacement, *, pending_port=None):
         try:
-            result = self.operations.compare_exchange(expected, replacement.copy())
+            options = {} if pending_port is None else {'pending_port': pending_port}
+            result = self.operations.compare_exchange(expected, replacement.copy(), **options)
         except Exception:
             raise ProxyError('write_failed') from None
         if type(result) is not bool:
             raise ProxyError('write_failed')
         return result
 
-    def _record(self, state, port):
-        return {'version': 1, 'platform': self.adapter.name, 'port': port, 'before': state.fields.copy(),
+    def _record(self, state, port, *, watch=None):
+        body = {'version': 1, 'platform': self.adapter.name, 'port': port, 'before': state.fields.copy(),
                 'scope': hashlib.sha256(state.scope.encode('utf-8')).hexdigest()}
+        if watch is not None:
+            body.update(version=2, watch=watch)
+        return body
 
     def _load(self):
         try:
@@ -196,8 +226,14 @@ class Switch:
             with self.journal.open('rb') as stream:
                 raw = stream.read(8193)
             body = json.loads(raw.partition(b'\n')[2])
-            if (type(body) is not dict or set(body) != {'version', 'platform', 'port', 'before', 'scope'}
-                    or type(body['version']) is not int or body['version'] != 1
+            keys = {'version', 'platform', 'port', 'before', 'scope'}
+            if type(body) is not dict or type(body.get('version')) is not int:
+                raise ValueError
+            if body['version'] == 2:
+                keys.add('watch')
+                if type(body.get('watch')) is not str or not re.fullmatch('[0-9a-f]{64}', body['watch']):
+                    raise ValueError
+            if (set(body) != keys or body['version'] not in (1, 2)
                     or body['platform'] != self.adapter.name or type(body['scope']) is not str
                     or not re.fullmatch('[0-9a-f]{64}', body['scope']) or _encode(body) != raw):
                 raise ValueError
@@ -230,20 +266,32 @@ class Switch:
         except OSError:
             raise ProxyError('journal_cleanup_failed') from None
 
-    def _restore(self, record):
-        state = self._read()
+    def _restore(self, record, *, after_crash=False):
+        # A dying owner can release its journal lock just before the OS
+        # releases its native preferences lock. Retry only the initial read.
+        attempts = 10 if after_crash else 1
+        for attempt in range(attempts):
+            try:
+                state, pending = self._read_views(record)
+                break
+            except ProxyError as exc:
+                if str(exc) != 'read_failed' or attempt + 1 == attempts:
+                    raise
+                time.sleep(0.1)
+        if self._load() != record:
+            raise ProxyError('invalid_recovery_journal')
         if self._record(state, record['port'])['scope'] != record['scope']:
             raise ProxyError('scope_changed')
-        if state.fields != record['before']:
-            if state.fields != self.adapter.target(record['port']):
-                raise ProxyError('settings_changed')
+        if pending or state.fields != record['before']:
+            pending_peer(state.fields, record['before'], self.adapter.target(record['port']))
             try:
-                restored = self._exchange(state, record['before'])
+                restored = self._exchange(state, record['before'],
+                                          pending_port=record['port'] if pending else None)
             except ProxyError:
                 # The adapter may have committed before losing its reply.
                 # Never repeat a write to resolve this uncertainty.
                 restored = None
-            if self._record(self._read(), record['port']) != record:
+            if self._record(self._read(), record['port'], watch=record.get('watch')) != record:
                 if restored is None:
                     raise ProxyError('write_failed')
                 if not restored:
@@ -257,7 +305,7 @@ class Switch:
         with self._guard():
             self._restore(self._load())
 
-    def run(self, port, *, probe, stop, confirmed=False, allow_public=False, on_active=None):
+    def run(self, port, *, probe, stop, confirmed=False, allow_public=False, on_active=None, watch=None):
         """Notify once after read-back and gateway verification, then block until stopped.
 
         The zero-argument callback runs under the session lock. A failed
@@ -265,28 +313,36 @@ class Switch:
         """
         if confirmed is not True:
             raise ProxyError('switch_requires_consent')
+        if getattr(self.operations, 'personal_only', False) is True and allow_public:
+            raise ProxyError('gateway_unavailable')
         if on_active is not None and not callable(on_active):
             raise ProxyError('activation_callback_failed')
         target = self.adapter.target(port)
-        with self._guard():
+        with self._guard(), ExitStack() as session:
             if self.journal.exists():
                 raise ProxyError('recovery_pending')
             identity = _ready(probe, port, allow_public)
             state = self._read()
             if state.fields == target:
                 raise ProxyError('route_already_present')
-            record = self._record(state, port)
+            proof = secrets.token_bytes(32) if watch is not None else None
+            record = self._record(state, port, watch=hashlib.sha256(proof).hexdigest() if proof else None)
             self._save(record)
             changed = False
             try:
                 if stop.is_set():
                     return
+                # Arm before the first write. Keep the child alive until the
+                # normal guarded restore has finished, including read-back.
+                check_watch = session.enter_context(watch(record, proof)) if watch is not None else None
                 if _ready(probe, port, allow_public) != identity:
                     raise ProxyError('gateway_changed')
                 if stop.is_set():
                     return
                 if self._load() != record:
                     raise ProxyError('invalid_recovery_journal')
+                if check_watch is not None:
+                    check_watch()
                 # A missing reply may mean the write already committed.
                 changed = None
                 changed = self._exchange(state, target)
@@ -301,6 +357,8 @@ class Switch:
                         raise ProxyError('settings_changed')
                     if stop.is_set():
                         return
+                    if check_watch is not None:
+                        check_watch()
                     if on_active is not None:
                         if self._load() != record:
                             raise ProxyError('invalid_recovery_journal')
@@ -321,12 +379,15 @@ class Switch:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--dry-run', required=True, action='store_true')
-    parser.add_argument('--platform', required=True, choices=('macos', 'windows'))
+    parser.add_argument('--platform', required=True, choices=('macos', 'windows', 'gnome', 'linux'))
     parser.add_argument('--port', required=True, type=int)
     args = parser.parse_args(argv)
-    adapter = MacOS if args.platform == 'macos' else Windows
+    if args.platform in ('gnome', 'linux'):
+        from .system_proxy_gnome import DesktopGNOME as adapter
+    else:
+        adapter = MacOS if args.platform == 'macos' else Windows
     try:
-        target = adapter.target(args.port)
+        target = adapter.target(_port(args.port))
     except ProxyError:
         parser.error('Choose a port from 1 to 65535.')
     print('Preview only. No settings read or changed. Gateway availability was not checked.')

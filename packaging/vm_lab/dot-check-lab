@@ -1,0 +1,137 @@
+# PID 1 on the disposable ARM64 guest only. Observer rules never drop traffic.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+dot_prepare() {
+    dot_family=4
+    if [ -f dot6-target ]; then
+        dot_family=6
+        dns_prepare tun_dot6_check
+    else
+        dns_prepare tun_dot_check
+    fi
+    mkdir empty-roots || fail dot_roots
+    export SSL_CERT_FILE="$HOME/test-ca.pem" SSL_CERT_DIR="$HOME/empty-roots"
+    if [ ! -d /sys/module/nf_tables ]; then
+        insmod /mod/modules/"$(uname -r)"/kernel/net/netfilter/nf_tables.ko 2>>firewall-private.log ||
+            fail driver_nf_tables
+    fi
+    fw_nft -f - <<'RULES' || fail dot_observer
+create table ip pwb_dot
+add chain ip pwb_dot out { type filter hook output priority 0; policy accept; }
+add rule ip pwb_dot out oifname "pwbtest0" ip daddr 192.0.2.53 udp dport 53 counter accept
+add rule ip pwb_dot out udp dport 53 counter
+add rule ip pwb_dot out tcp dport 53 counter
+add rule ip pwb_dot out ip daddr 127.0.0.1 tcp dport 853 tcp flags syn counter
+create table ip6 pwb_dot
+add chain ip6 pwb_dot out { type filter hook output priority 0; policy accept; }
+add rule ip6 pwb_dot out oifname "pwbtest0" ip6 daddr 2001:db8::53 udp dport 53 counter accept
+add rule ip6 pwb_dot out udp dport 53 counter
+add rule ip6 pwb_dot out tcp dport 53 counter
+RULES
+    dot_sample 0
+    [ "$dot_syn" = 0 ] || fail dot_baseline
+    ./core -t -d "$HOME" -f "$HOME/config.json" >preflight.log 2>&1 || fail dot_config
+    note dot_observer ready
+}
+
+dot_sample() {
+    fw_nft list table ip pwb_dot >dot-counters &&
+        fw_nft list table ip6 pwb_dot >>dot-counters || fail dot_read
+    dot_syn=$(awk -v expected="$1" -v family="$dot_family" '
+        /counter packets/ {
+            for (i=1; i<=NF; i++) if ($i=="packets") {
+                if ($(i+1) !~ /^[0-9]+$/) exit 1
+                hits[++n]=$(i+1)
+            }
+        }
+        END {
+            if (n!=7 || hits[2] || hits[3] || hits[6] || hits[7]) exit 1
+            if (hits[1]!=(family==4 ? expected : 0) || hits[5]!=(family==6 ? expected : 0)) exit 1
+            print hits[4]
+        }
+    ' dot-counters) || fail dot_fallback
+}
+
+dot_stage() {
+    if [ "$dot_family" = 6 ]; then
+        ip -6 route get 2001:db8::53 | grep -Eq ' dev pwbtest0( |$)' || fail dot6_route
+    else
+        ip -4 route get 192.0.2.53 | grep -Eq ' dev pwbtest0( |$)' || fail dot_route
+    fi
+    dns_no_direct_target || fail dot_direct
+    if [ "$1" != down ]; then
+        printf '%s' "$2" >dot-stage
+        ./https-fixture <dot-stage >dot-private 2>&1 &
+        dns_stub_pid=$!
+        for turn in $(seq 1 60); do
+            grep -Eq ' 0100007F:0355 +00000000:0000 +0A ' /proc/net/tcp && break
+            sleep 0.05
+        done
+        grep -Eq ' 0100007F:0355 +00000000:0000 +0A ' /proc/net/tcp || fail dot_listener
+    else
+        controller_owned || fail dot_listener
+    fi
+    dot_sample "$(($3 - 1))"
+    initial=$dot_syn
+    sample_bytes "dns_${1}_start"
+    printf 'client-%s\n' "$1" >dns_client_cmd
+    ./dns-check-helper <dns_client_cmd >dns_client_meter 2>>dns-private.log || fail "dot_${1}_client"
+    sample_bytes "dns_${1}_end"
+    if [ "$1" != down ]; then
+        wait "$dns_stub_pid"
+        result=$?
+        dns_stub_pid=''
+        [ "$result" = "$4" ] || fail "dot_${1}_fixture_$result"
+    fi
+    dns_read_client_meter dns_client_meter || fail dot_meter
+    [ "$c_peer" = 1 ] && [ "$c_txid" = 1 ] && [ "$c_qname" = 1 ] || fail dot_missing_reply
+    dot_sample "$3"
+    [ "$dot_syn" -gt "$initial" ] || fail dot_no_tls_attempt
+    case "$1" in
+        down|foreign)
+            [ "$c_rcode" = 2 ] && [ "$c_ancount" = 0 ] && [ "$c_amatch" = 0 ] && [ "$c_wmatch" = 0 ] || fail dot_answer
+            if [ "$1" = foreign ]; then note certificate_alert fatal; fi
+            note "dot_$1" servfail ;;
+        *)
+            [ "$c_amatch" = 1 ] && [ "$c_ancount" = 1 ] && [ "$c_rcode" = 0 ] || fail dot_answer
+            note "dot_$1" tls_answer ;;
+    esac
+    note "plaintext_$1" 0
+    sample "$1"
+    controller_check "$1"
+}
+
+dot_run() {
+    if [ "$dot_family" = 6 ]; then
+        # The guest has no default route. Only this test address may need a host route.
+        grep -q 'pwbtest0' /proc/net/if_inet6 || fail dot6_address
+        if ip -6 route get 2001:db8::53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)'; then
+            note dot6_route automatic
+        else
+            ip -6 route replace 2001:db8::53/128 dev pwbtest0 || fail dot6_route
+            note dot6_route explicit
+        fi
+    fi
+    dot_stage before A 1 0
+    dot_stage foreign X 2 42
+    dot_stage down - 3 -
+    dot_stage restore B 4 0
+    sample_bytes provider
+    deliver A 19881
+    sample_bytes a
+    note personal_exit verified
+    sample personal
+    controller_check personal
+    dns_cleanup
+}
+
+dot_remove() {
+    dot_sample 4
+    fw_nft -f - <<'RULES' || fail dot_remove
+delete table ip pwb_dot
+delete table ip6 pwb_dot
+RULES
+    fw_nft list tables >dot-tables && ! grep -q pwb_dot dot-tables || fail dot_leftover
+    note dot_observer removed
+}

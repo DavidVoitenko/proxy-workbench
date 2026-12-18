@@ -8,7 +8,7 @@ import sys
 import time
 from urllib.parse import urlsplit
 
-from . import diagnostics, probes
+from . import diagnostics, probes, target_health_transfer
 
 
 _TRANSPORT_ONLY = (probes.TCP, probes.HANDSHAKE, probes.COLLECT_ONLY, 'tcp_open', 'handshake_ok')
@@ -309,22 +309,25 @@ def _control_result(control, url, row, control_at, now):
             or any(type(p) is not dict or type(p.get('ok')) is not bool for p in probes)):
         return 'invalid'
     device_checks = diagnostics.CONTROL_CHECKS
-    if len(probes) <= len(device_checks) or any(
+    if len(probes) < len(device_checks) or any(
             p.get('kind') != required.kind or p.get('target') != required.target
             for p, required in zip(probes, device_checks)):
         return 'incomplete'
+    # A device failure applies even when the budget ended before the HTTP check.
+    if not all(p['ok'] for p in probes[:len(device_checks)]):
+        return 'device_network' if control.get('state') == 'device_network' else 'invalid'
     matches = [p for p in probes if p.get('kind') == 'http' and p.get('target') == url]
     if len(matches) != 1:
         return 'incomplete'
-    if not all(p['ok'] for p in probes[:len(device_checks)]):
-        return 'device_network' if control.get('state') == 'device_network' else 'invalid'
-    if (any(p.get(key) is not None for p in probes[:len(device_checks)]
-            for key in ('code', 'error', 'error_code', 'proxy_status', 'status'))
+    if (any(p.get('budget_limited', False) is not False or p.get('socks5_rep') is not None for p in probes)
+            or any(p.get(key) is not None for p in probes[:len(device_checks)]
+                   for key in ('code', 'error', 'error_code', 'proxy_status', 'status'))
             or any(p.get('kind') != 'http' for p in probes[len(device_checks):])):
         return 'invalid'
     probe = matches[0]
     status = probe.get('status')
-    if type(status) is not int or probe.get('proxy_status') is not None:
+    if (type(status) is not int or not target_health_transfer.target_response(probe)
+            or probe.get('tls_verified', True) is not True):
         return 'incomplete'
     if control.get('state') == 'ok' and probe['ok'] and 200 <= status < 400:
         return 'reachable'
@@ -400,7 +403,7 @@ def assess_series(row, config, target, *, now, control=None, control_at=None):
     return _series(row, config, target, direct)
 
 
-def _series(row, config, target, direct):
+def _series(row, config, target, direct, *, engine=False):
     planned = config.get('attempts')
     if type(planned) is not int or not 1 <= planned <= 100:
         planned = None
@@ -441,10 +444,64 @@ def _series(row, config, target, direct):
     else:
         finding = next(iter(counts))
         if (finding in _REFUSALS.values() and observed >= 2 and direct == finding
+                and row.get('aborted', False) is False
+                and type(row.get('requests', 0)) is int
+                and row.get('requests', len(row['samples'])) == len(row['samples'])
+                and all(target_health_transfer.target_response(s) and s.get('tls_verified', True) is True
+                        for s in row['samples'] if s.get('target') == target)
                 and _summary_agrees(row, target, profile['url'], observed, finding)):
-            attribution = 'target'
-    return dict(target=target, planned=planned, observed=observed, counts=counts, complete=complete,
-                finding=finding, control=direct, attribution=attribution)
+            summary = row['probe_targets'][target] if row.get('probe_targets') else {}
+            if target_health_transfer.target_response(summary) and summary.get('tls_verified', True) is True:
+                attribution = 'target'
+    report = dict(target=target, planned=planned, observed=observed, counts=counts, complete=complete,
+                  finding=finding, control=direct, attribution=attribution)
+    report['transfer'] = target_health_transfer.review(row, config, report, engine=engine)
+    return report
+
+
+def outage_evidence(row, config):
+    """Classify one saved measurement, without extending a batch stop to its queue.
+
+    A service response is a retry candidate, not confirmation of a global
+    outage. Require one consistent failed target and a matching saved plan.
+    """
+    if row.get('last_observation_state') != 'measured':
+        return 'other'
+    if row.get('check_passed') is True:
+        return 'passed'
+    samples = valid_attempts(row, config)
+    if not samples:
+        return 'transport' if row.get('error') == 'UNREACHABLE' else 'other'
+    if None in samples:
+        return 'other'
+    failed = [sample for sample in samples if not sample['ok']]
+    reasons = {_reason(sample) for sample in failed}
+    if 'rate_limit' in reasons:
+        return 'rate_limit'
+    if failed and reasons <= {'connect', 'proxy_auth', 'dns', 'tls', 'timeout'}:
+        return 'transport'
+    if (reasons != {'http_5xx'} or row.get('check_passed') is not False
+            or row.get('is_working') is True or row.get('requests') != len(samples)):
+        return 'other'
+    targets = config['targets']
+    saved = row.get('probe_targets')
+    if (not isinstance(saved, list) or len(saved) != len(targets)
+            or any(not isinstance(item, dict) or item.get('url') != rule.get('url')
+                   for item, rule in zip(saved, targets))):
+        return 'other'
+    index = failed[0]['target']
+    status = failed[0].get('status')
+    if (type(status) is not int or status not in (502, 503, 504)
+            or status in targets[index]['statuses']
+            or any(item['target'] != index or item.get('status') != status
+                   or item.get('socks5_rep') is not None or not _consistent_refusal(item, status)
+                   for item in failed)
+            or any(item['ok'] and item['target'] == index for item in samples)
+            or any(type(item.get('attempt')) is not int or item['attempt'] > config['attempts']
+                   for item in samples)
+            or not _summary_agrees(row, index, targets[index]['url'], len(failed), _REFUSALS[status])):
+        return 'other'
+    return _REFUSALS[status]
 
 
 def issue(row, size, target, kind, reason):
@@ -607,7 +664,7 @@ def _check_control(control):
             raise ValueError
 
 
-def _review_row(row, config, now, control, control_at):
+def _review_row(row, config, now, control, control_at, *, engine=False, control_target=None):
     if (type(row) is not dict or type(row.get('samples')) is not list or len(row['samples']) > 2020
             or not _timestamp(row.get('checked_at'))
             or row.get('valid_until') is not None and not _timestamp(row['valid_until'])):
@@ -643,14 +700,34 @@ def _review_row(row, config, now, control, control_at):
             size = max((s['target'] for s in row['samples']), default=-1) + 1
         unbound = dict(targets=targets or [{} for _ in range(size)], mode=row.get('mode'))
         return [_series(row, unbound, index, 'missing') for index in range(size)]
-    return [assess_series(row, config, index, now=now, control=control, control_at=control_at)
-            for index in range(size)]
+    return [_series(row, config, index, _control_result(control, profile['url'], row, control_at, now)
+                    if control_target in (None, index) else 'missing',
+                    engine=engine) for index, profile in enumerate(targets)]
+
+
+def _check_profile(config):
+    if (type(config) is not dict or type(config.get('attempts')) is not int
+            or not 1 <= config['attempts'] <= 100 or not checks_transfer(config)):
+        raise ValueError
+    _check_targets(config.get('targets'))
+
+
+def _check_pair(entry, config):
+    if type(entry) is not dict or set(entry) not in ({'row'}, {'row', 'control', 'control_at'}):
+        raise ValueError
+    if 'control' in entry:
+        if not _timestamp(entry['control_at']) or any('***' in t['url'] for t in config['targets']):
+            raise ValueError
+        _check_control(entry['control'])
+    return entry['row'], entry.get('control'), entry.get('control_at')
 
 
 def service_evidence(document, *, now):
-    """Review an offline diagnostics bundle or a single paired profile and result."""
+    """Review an offline diagnostics bundle, paired result or historical series."""
     if type(document) is not dict or not _timestamp(now):
         raise ValueError
+    if type(document.get('version')) is int and document['version'] == 2:
+        return _review_history(document, now)
     config = control = control_at = None
     if 'schema_version' in document:
         sample = document.get('rows')
@@ -669,21 +746,371 @@ def service_evidence(document, *, now):
             _check_control(document['control'])
         rows, total = sample['items'], sample['total']
     else:
-        config = document.get('config')
-        if (set(document) not in ({'version', 'config', 'row'}, {'version', 'config', 'row', 'control', 'control_at'})
-                or type(document['version']) is not int or document['version'] != 1
-                or type(config) is not dict or type(config.get('attempts')) is not int
-                or not 1 <= config['attempts'] <= 100 or not checks_transfer(config)):
+        if type(document.get('version')) is not int or document['version'] != 1:
             raise ValueError
-        _check_targets(config.get('targets'))
-        if 'control' in document:
-            control, control_at = document['control'], document['control_at']
-            if not _timestamp(control_at) or any('***' in t['url'] for t in config['targets']):
-                raise ValueError
-            _check_control(control)
-        rows, total = [document['row']], 1
+        config = document.get('config')
+        _check_profile(config)
+        entry = {k: v for k, v in document.items() if k not in ('version', 'config')}
+        row, control, control_at = _check_pair(entry, config)
+        rows, total = [row], 1
     measurements = [_review_row(row, config, now, control, control_at) for row in rows]
     return dict(version=1, total=total, sampled=len(rows), measurements=measurements)
+
+
+# Historical conclusions never modify the saved verdicts or the live outage guard.
+def _clean_success(item, accepted):
+    return (type(item.get('status')) is int and item['status'] in accepted
+            and item.get('outcome') in (None, 'passed')
+            and item.get('stage') in (None, 'target') and item.get('error_stage') is None
+            and item.get('budget_limited', False) is False
+            and all(item.get(k) is None for k in
+                    ('proxy_status', 'socks5_rep', 'code', 'error', 'error_code')))
+
+
+def _confirmed_success(row, profile, target, observed):
+    """A transfer flag alone cannot establish recovery after a confirmed refusal."""
+    accepted = set(profile.get('statuses', range(200, 300)))
+    if not all(_clean_success(s, accepted) for s in row['samples'] if s['target'] == target):
+        return False
+    if row.get('probe_targets') is None:
+        return True
+    item = row['probe_targets'][target]
+    successes = item.get('successes', observed)
+    reliability = item.get('reliability', 1)
+    return (item.get('ok') is True and item.get('skipped', False) is False
+            and type(successes) is int and successes == observed
+            and type(reliability) in (int, float) and reliability == 1
+            and item.get('outcomes', {'passed': observed}) == {'passed': observed}
+            and _clean_success(item, accepted))
+
+
+def _history_signal(entry, profile, report):
+    finding, direct = report['finding'], report['control']
+    if not report['complete']:
+        return 'incomplete'
+    if finding == 'mixed':
+        return 'unstable'
+    if direct == 'device_network':
+        return 'device_network' if finding == 'connection' else 'conflict'
+    if direct in ('missing', 'incomplete', 'invalid', 'stale', 'inconclusive'):
+        return 'control_' + direct
+    target = report['target']
+    if direct == 'reachable':
+        control = entry['control']
+        probe = next(p for p in control['probes'] if p['kind'] == 'http' and p['target'] == profile['url'])
+        if (control.get('code') is not None or not all(p['ok'] for p in control['probes'])
+                or not _clean_success(probe, profile.get('statuses', range(200, 300)))):
+            return 'conflict'
+        if finding == 'connection':
+            return 'connection'
+        if finding == 'passed' and _confirmed_success(entry['row'], profile, target, report['observed']):
+            return 'passed'
+    if report['attribution'] == 'target':
+        if any(s.get('socks5_rep') is not None for s in entry['row']['samples'] if s['target'] == target):
+            return 'conflict'
+        return finding
+    if finding in _REFUSALS.values() and report['observed'] < 2:
+        return 'insufficient_attempts'
+    return 'conflict'
+
+
+def _history_windows(intervals, seconds):
+    """Anchor a window at its first observation. Never split a paired control."""
+    windows = []
+    boundary = 0
+    for start, end, index in sorted(intervals):
+        if not windows or start > boundary:
+            boundary = start + seconds
+            windows.append([])
+        # Overlapping control/measurement pairs cannot prove separate events.
+        boundary = max(boundary, end)
+        windows[-1].append(index)
+    return windows
+
+
+_GATEWAYS = {'http_502', 'http_503', 'http_504'}
+
+
+def _window_findings(windows, signals, *, times=None, observed=False):
+    """Collapse all the observations in a window before inferring any event."""
+    known_values = _GATEWAYS | {'passed', 'connection', 'device_network', 'unstable', 'rate_limit'}
+    if observed:
+        known_values.add('repeated_interruption')
+    timeline = []
+    for indices in windows:
+        values = {signals[i] for i in indices}
+        known = values & known_values
+        if len(known) > 1 or 'unstable' in known:
+            finding = 'unstable'
+        elif values != known:
+            finding = 'unknown'
+        else:
+            finding = next(iter(known))
+        window = dict(rows=[i + 1 for i in indices], finding=finding, reasons=sorted(values - known))
+        if times is not None:
+            window.update(start_offset_s=min(times[i] for i in indices), end_offset_s=max(times[i] for i in indices))
+        timeline.append(window)
+    return timeline
+
+
+def _events(timeline, failures, *, timed, cause=None):
+    """Record events and durations independently for each set of failure signals."""
+    incidents = recoveries = 0
+    episodes = []
+    for window in timeline:
+        finding = window['finding']
+        event = None
+        if finding in failures:
+            if incidents == recoveries:
+                incidents += 1
+                event = 'incident' if incidents == 1 else 'recurrence'
+            else:
+                event = 'repeated'
+        elif finding == 'passed' and incidents > recoveries:
+            recoveries += 1
+            event = 'recovery'
+        if cause is None:
+            window['event'] = event
+        elif event:
+            window['events'][cause] = event
+        if timed:
+            start, end = window['start_offset_s'], window['end_offset_s']
+            if finding in failures:
+                if event != 'repeated':
+                    episodes.append(dict(first_failure_s=start, time_to_recovery_s=None))
+                episodes[-1]['failure_span_s'] = end - episodes[-1]['first_failure_s']
+            elif event == 'recovery':
+                episodes[-1]['time_to_recovery_s'] = start - episodes[-1]['first_failure_s']
+    result = dict(incidents=incidents, recoveries=recoveries)
+    if timed:
+        result.update(episodes=episodes, recurrences=max(0, incidents - 1))
+    return result
+
+
+def _timeline(windows, signals, *, times=None, observed=False):
+    failures = _GATEWAYS | {'connection', 'device_network', 'repeated_interruption'} if observed else _GATEWAYS
+    timeline = _window_findings(windows, signals, times=times, observed=observed)
+    return dict(windows=timeline, **_events(timeline, failures, timed=times is not None))
+
+
+def _target_history(target, profile, history, measurements, windows):
+    signals = [_history_signal(entry, profile, reports[target])
+               for entry, reports in zip(history, measurements)]
+    return dict(target=target, **_timeline(windows, signals))
+
+
+def _comparison_host(url):
+    # Reuse the local policy parser to reject ambiguous numeric forms and
+    # compare canonical host identities without resolving any names.
+    from .route_policy import _host
+
+    try:
+        return _host(urlsplit(url).hostname) if url else None
+    except ValueError:
+        return None
+
+
+def _path_failure(item):
+    """The broad connection bucket also includes auth and post-response errors."""
+    if (any(item.get(k) is not None for k in ('status', 'proxy_status', 'socks5_rep'))
+            or item.get('budget_limited', False) is not False
+            or item.get('outcome') not in (None, 'transport_error', 'other')
+            or any(item.get(k) is not None and (type(item[k]) is not str or item[k] not in _PRE_HTTP_STAGES)
+                   for k in ('error_stage', 'stage'))):
+        return False
+    return all(_classify_marker(item[k])[0] in _PRE_HTTP_STAGES
+               for k in ('error', 'error_code', 'code') if item.get(k))
+
+
+def _device_failure(control):
+    """A device verdict cannot override a successful or rejected HTTP reply."""
+    device = control['probes'][:len(diagnostics.CONTROL_CHECKS)]
+    codes = {'resolve': 'DEVICE_DNS_FAILURE', 'connect': 'DEVICE_NETWORK_DOWN'}
+    for probe in device:
+        expected = None if probe['ok'] else codes[probe['kind']]
+        if (probe.get('code') not in (None, expected)
+                or any(probe.get(k) is not None for k in ('error', 'error_code'))):
+            return False
+    first = next(p for p in device if not p['ok'])
+    return (control.get('code') in (None, codes[first['kind']])
+            and all(p.get('status') is None and p.get('proxy_status') is None
+                    for p in control['probes'])
+            and all(p['kind'] == 'http' and not p['ok'] and _path_failure(p)
+                    for p in control['probes'][len(device):]))
+
+
+def _comparison_row(entry, profiles, reports):
+    """Require one coherent pattern for the whole measurement, including peers."""
+    row = entry['row']
+    if not all(r['complete'] for r in reports):
+        return 'incomplete', None
+    if row.get('aborted', False) is not False:
+        return 'aborted', None
+    for report in reports:
+        if report['control'] in ('missing', 'invalid', 'stale'):
+            return 'control_' + report['control'], None
+
+    control = entry['control']
+    if any(p.get('budget_limited', False) is not False or p.get('socks5_rep') is not None
+           for p in control['probes']):
+        return 'control_conflict', None
+    probes = control['probes'][len(diagnostics.CONTROL_CHECKS):]
+    urls = {profile['url']: i for i, profile in enumerate(profiles)}
+    if (len(urls) != len(profiles) or len({p['target'] for p in probes}) != len(probes)
+            or any(p['kind'] != 'http' or p['target'] not in urls for p in probes)):
+        return 'control_conflict', None
+
+    if all(r['finding'] == 'connection' for r in reports):
+        if not all(_path_failure(s) for s in row['samples']):
+            return 'ambiguous_connection', None
+        for item, report in zip(row.get('probe_targets') or (), reports):
+            if (not _path_failure(item) or item.get('ok', False) is not False
+                    or item.get('skipped', False) is not False or item.get('successes', 0) != 0
+                    or item.get('reliability', 0) != 0 or item.get('http_responses', 0) != 0
+                    or 'outcomes' in item and item['outcomes'] != {'transport_error': report['observed']}):
+                return 'summary_conflict', None
+        if all(r['control'] == 'device_network' for r in reports):
+            return ('device_network' if _device_failure(control) else 'control_conflict'), None
+        outcome = 'connection'
+        failed = None
+    else:
+        failed = None
+        outcome = 'passed'
+        for i, (profile, report) in enumerate(zip(profiles, reports)):
+            if (report['finding'] == 'passed'
+                    and _confirmed_success(row, profile, i, report['observed'])):
+                continue
+            signal = _history_signal(entry, profile, report)
+            if signal not in ('http_502', 'http_503', 'http_504') or failed is not None:
+                return 'mixed_or_unconfirmed', None
+            outcome, failed = signal, i
+
+    # A default saved control has only one HTTP probe. Require a common
+    # direct comparator across rows, and honour any additional probes.
+    if not probes:
+        return 'control_incomplete', None
+    direct = set()
+    for probe in probes:
+        i = urls[probe['target']]
+        if i == failed:
+            continue
+        if (not probe['ok'] or reports[i]['control'] not in ('reachable', 'inconclusive')
+                or not _clean_success(probe, profiles[i].get('statuses', range(200, 300)))
+                or not 200 <= probe['status'] < 400):
+            return 'control_conflict', None
+        direct.add(i)
+    if failed is None:
+        if control['state'] != 'ok' or control.get('code') is not None:
+            return 'control_conflict', None
+        return outcome, frozenset(direct)
+    return outcome, failed
+
+
+def _compare_patterns(observations, addresses, result, reasons):
+    patterns = {kind for kind, _ in observations.values()}
+    gateways = {'http_502', 'http_503', 'http_504'}
+    reasons.update(patterns - gateways - {'connection', 'passed', 'device_network'})
+    if reasons:
+        return
+    if patterns == {'device_network'}:
+        result['finding'] = 'device_network'
+        reasons.add('device_check_and_all_paths_failed')
+    elif patterns <= gateways and len(set(observations.values())) == 1:
+        status, target = next(iter(observations.values()))
+        result.update(finding='target', target=target)
+        reasons.update((status, 'direct_refusal_and_peers_passed'))
+    elif patterns <= {'connection', 'passed'}:
+        common_controls = frozenset.intersection(*(direct for _, direct in observations.values()))
+        if not common_controls:
+            reasons.add('no_common_control')
+            return
+        failed = [i for i, (kind, _) in observations.items() if kind == 'connection']
+        failed_hosts = {addresses[i] for i in failed}
+        passed_hosts = {addresses[i] for i, (kind, _) in observations.items() if kind == 'passed'}
+        if not failed:
+            result['finding'] = 'passed'
+            reasons.add('all_paths_passed')
+        elif len(failed_hosts) == 1 and failed_hosts.isdisjoint(passed_hosts):
+            result.update(finding='single_address', failed_rows=[i + 1 for i in failed])
+            reasons.add('direct_and_other_addresses_passed')
+        else:
+            reasons.add('multiple_or_inconsistent_paths')
+    else:
+        reasons.add('inconsistent_observations')
+
+
+def _compare_history(config, history, measurements, intervals, windows):
+    from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom
+
+    profiles = config['targets']
+    hosts = {_comparison_host(p['url']) for p in profiles}
+    addresses = [_comparison_host(normalize_custom(entry['row'].get('proxy'))) for entry in history]
+    origin = min(start for start, _, _ in intervals)
+    comparisons = []
+    for indices in windows:
+        start = min(intervals[i][0] for i in indices)
+        end = max(intervals[i][1] for i in indices)
+        endpoints = {addresses[i] for i in indices}
+        reasons = set()
+        result = dict(rows=[i + 1 for i in indices], start_offset_s=start - origin, end_offset_s=end - origin,
+                      endpoint_hosts=len(endpoints - {None}), target_hosts=len(hosts - {None}),
+                      finding='unknown')
+        if None in hosts or None in endpoints:
+            reasons.add('unidentified_host')
+        if result['target_hosts'] < 2:
+            reasons.add('insufficient_target_hosts')
+        if result['endpoint_hosts'] < TARGET_OUTAGE_HOSTS:
+            reasons.add('insufficient_endpoint_hosts')
+        if config['attempts'] < 2:
+            reasons.add('insufficient_attempts')
+        if end - start > TARGET_OUTAGE_WINDOW_S:
+            reasons.add('extended_window')
+        if len({history[i].get('control_at') for i in indices} - {None}) < 2:
+            reasons.add('insufficient_control_times')
+
+        observations = {i: _comparison_row(history[i], profiles, measurements[i]) for i in indices}
+        _compare_patterns(observations, addresses, result, reasons)
+        result['reasons'] = sorted(reasons)
+        comparisons.append(result)
+    return comparisons
+
+
+def _review_history(document, now):
+    from . import target_health_connectivity, target_health_diagnosis
+    from .proxytool import TARGET_OUTAGE_WINDOW_S, row_fresh
+
+    if set(document) != {'version', 'config', 'history'}:
+        raise ValueError
+    config, history = document['config'], document['history']
+    _check_profile(config)
+    if type(history) is not list or not 1 <= len(history) <= diagnostics.DEFAULT_BUNDLE_SAMPLE:
+        raise ValueError
+    measurements, intervals = [], []
+    for index, entry in enumerate(history):
+        row, control, control_at = _check_pair(entry, config)
+        checked = row.get('checked_at') if type(row) is dict else None
+        if not _timestamp(checked) or checked > now or control_at is not None and control_at > now:
+            raise ValueError
+        # Review each pair as of its later observation, never as current evidence.
+        at = control_at if control_at is not None else checked
+        measurements.append(_review_row(row, config, max(at, checked), control, control_at))
+        if abs(at - checked) > TARGET_OUTAGE_WINDOW_S:
+            at = checked  # A stale control cannot bridge unrelated measurements.
+        intervals.append((min(at, checked), max(at, checked), index))
+    windows = _history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
+    targets = [_target_history(i, profile, history, measurements, windows)
+               for i, profile in enumerate(config['targets'])]
+    comparisons = _compare_history(config, history, measurements, intervals, windows)
+    connectivity = target_health_connectivity.from_history(config, history, comparisons, TARGET_OUTAGE_WINDOW_S)
+    diagnosis = target_health_diagnosis.from_history(config, history, comparisons, connectivity)
+    # Keep historical findings intact. Age the complete last window, including
+    # its real control times (the grouping intervals omit stale controls).
+    diagnosis['latest_window_fresh'] = all(
+        'control_at' in entry and now - min(entry['row']['checked_at'], entry['control_at']) <= TARGET_OUTAGE_WINDOW_S
+        and row_fresh(entry['row'], now) for entry in (history[i] for i in windows[-1]))
+    return dict(version=2, total=len(history), sampled=len(history), measurements=measurements,
+                window_seconds=TARGET_OUTAGE_WINDOW_S, targets=targets,
+                comparisons=comparisons, connectivity=connectivity, diagnosis=diagnosis)
 
 
 def _number(text):
@@ -698,31 +1125,320 @@ class _Parser(argparse.ArgumentParser):
         raise ValueError
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            raise ValueError
+        setattr(namespace, self.dest, True if self.nargs == 0 else values)
+
+
 def _parser():
     parser = _Parser(prog='proxy-workbench service-evidence', allow_abbrev=False,
-                     description='Review saved service attempts and optional controls offline.')
-    parser.add_argument('--file', required=True, action='append', metavar='PATH', help='one local JSON file')
+                     description='Review saved attempts offline or explicitly authorize one direct HTTPS check.')
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--file', action=_Once, metavar='PATH',
+                        help='one local JSON file (version 2 includes connectivity history)')
+    parser.add_argument('--dns-approved', action=_Once, metavar='PATH',
+                        help='compare --file DNS history or DNS Lab compare output with owner approvals')
+    source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
+    parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
+    parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
+    parser.add_argument('--batch', action=_Once, nargs=0,
+                        help='review saved --data jobs, DNS, TCP, TLS, certificates, HTTP, interrupted reads, '
+                             'recovery and IPv4/IPv6 paths')
+    parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
+    parser.add_argument('--peers', action=_Once, nargs=0,
+                        help='compare --recovery with other addresses and review connectivity using stored controls')
+    parser.add_argument('--controls', action=_Once, metavar='PATH', help='saved controls by job for --recovery')
+    parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
+    parser.add_argument('--control-at', action=_Once, type=_number, help='original control time in Unix seconds')
+    direct = parser.add_mutually_exclusive_group()
+    direct.add_argument('--direct-body', action=_Once, metavar='URL',
+                        help='confirm the exact first HTTPS URL for a bounded body check on a failed --job-id and --item')
+    direct.add_argument('--direct-service', action=_Once, metavar='URL',
+                        help='confirm the exact saved HTTPS URL for one status check on a failed item or an approved recovery')
+    parser.add_argument('--service', action=_Once, type=int, metavar='N',
+                        help='profile service number, starting at 1 (required only with --direct-service)')
+    parser.add_argument('--confirm-recovery', action=_Once, nargs=0,
+                        help='allow one --direct-service check after a shared HTTP failure and path recovery in this profile')
+    parser.add_argument('--confirm-owner', action=_Once, nargs=0,
+                        help='confirm you own this service and authorize the check')
+    parser.add_argument('--confirm-direct', action=_Once, nargs=0,
+                        help='allow direct DNS, TCP and HTTPS outside the proxy, exposing your direct IP')
     return parser
 
 
-def main(argv=None):
+def _decode(raw):
     from .route_policy import unique_fields
+    return json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_fields,
+                      parse_constant=_number, parse_float=_number)
+
+
+def _local_path(path):
+    if not path.strip() or '://' in path or path.replace('\\', '/').startswith('//'):
+        raise ValueError
+    return path
+
+
+def _saved_observation(record, scope, config, pair, now):
+    from . import db, target_health_history
+
+    endpoint, at, canonical, _, _, raw, direct_at, payload, finished = record
+    if raw and _timestamp(at) and at <= now:
+        try:
+            row = _decode(raw)
+            if (isinstance(row, dict) and row.get('last_observation_state') == 'measured'
+                    and row.get('proxy') == canonical and isinstance(canonical, str)
+                    and db.endpoint_id(canonical) == endpoint and row.get('endpoint_id') == endpoint
+                    and row.get('checked_at') == at and row.get('probe_targets')
+                    and all(type(row.get(k)) is type(v) and row[k] == v for k, v in scope.items())):
+                evidence = pair or target_health_history.saved_control(
+                    scope, config, row, direct_at, payload, now, finished)
+                at_control = evidence.get('control_at')
+                reports = _review_row(row, config, max(at, at_control or at),
+                                      evidence.get('control'), at_control, engine=True,
+                                      control_target=evidence.get('target'))
+                return row, reports, evidence
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            pass  # An unreadable observation cannot displace the next position.
+    return None, [], pair
+
+
+def _local_signals(entry, profile, report):
+    """Keep local test outcomes distinct from corroborated service incidents."""
+    row = entry['row']
+    index = report['target']
+    summary = row['probe_targets'][index]
+    samples = [s for s in row['samples'] if s['target'] == index]
+    count = len(samples)
+    if (not report['complete'] or count < 2 or row.get('aborted', False) is not False
+            or type(row.get('requests')) is not int or row['requests'] != len(row['samples'])
+            or row.get('valid_until') is not None and row['valid_until'] <= row['checked_at']):
+        return 'incomplete', 'incomplete'
+    finding = report['finding']
+    paired = _history_signal(entry, profile, report)
+    if finding == 'mixed':
+        return 'unstable', 'unstable'
+    method = profile.get('method', 'GET')
+    if (any(s.get('tls_verified', True) is not True for s in (row, profile, summary, *samples))
+            or any(s.get('method', method) != method for s in samples)
+            or summary.get('attempts') != count or summary.get('skipped', False) is not False
+            or len(row['probe_targets']) == 1 and finding != 'passed'
+            and (row.get('check_passed') is True or row.get('is_working') is True)):
+        return 'conflict', 'conflict'
+    if finding == 'connection':
+        if (not all(_path_failure(s) for s in (*samples, summary))
+                or summary.get('ok') is not False or summary.get('successes') != 0
+                or summary.get('http_responses', 0) != 0 or summary.get('reliability', 0) != 0
+                or summary.get('outcomes', {'transport_error': count}) != {'transport_error': count}):
+            return 'ambiguous_connection', 'ambiguous_connection'
+        if paired == 'device_network':
+            if not _device_failure(entry['control']):
+                return 'conflict', 'conflict'
+            finding = paired
+        return finding, paired
+    if (not all(target_health_transfer.target_response(s) for s in (*samples, summary))
+            or summary.get('http_responses', count) != count):
+        return 'conflict', 'conflict'
+    if report['transfer']['finding'] == 'repeated_interruption':
+        return 'repeated_interruption', paired
+    if finding == 'passed':
+        if (not _confirmed_success(row, profile, index, count)
+                or any(not 200 <= s['status'] < 400 for s in (*samples, summary))
+                or summary['status'] != samples[-1]['status']
+                or any(type(s.get('bytes')) is not int or s['bytes'] < 0 for s in samples)
+                or summary.get('bytes') != sum(s['bytes'] for s in samples)
+                or len(row['probe_targets']) == 1 and (row.get('check_passed') is not True
+                                                       or row.get('is_working') is False
+                                                       or row.get('successes') != count
+                                                       or row.get('outcomes') != {'passed': count}
+                                                       or row.get('code') is not None)):
+            return 'conflict', 'conflict'
+        # A supplied but unusable or contradictory control cannot establish a fix.
+        return (finding if paired in ('passed', 'control_missing') else paired), paired
+    if finding in _REFUSALS.values():
+        if (not _summary_agrees(row, index, profile['url'], count, finding)
+                or any(_REFUSALS.get(s.get('status')) != finding for s in samples)):
+            return 'conflict', 'conflict'
+        return finding, paired
+    return 'unsupported', paired
+
+
+def _check_resumed_reads(target, signals, history, measurements, windows):
+    """A shorter successful response cannot show progress beyond a known interruption."""
+    pending = 0
+    for indices in windows:
+        values = {signals[i] for i in indices}
+        if 'repeated_interruption' in values:
+            pending = max(pending, *(measurements[i][target]['transfer']['received_bytes']
+                                     for i in indices if signals[i] == 'repeated_interruption'))
+        elif pending and values == {'passed'}:
+            if all(s['status'] == 200 and s['bytes'] > pending for i in indices
+                   for s in history[i]['row']['samples'] if s['target'] == target):
+                pending = 0
+            else:
+                for i in indices:
+                    signals[i] = 'read_progress_unconfirmed'
+
+
+def _recovery(records, scope, config, controls, now, *, include_later=False, peer_conn=None):
+    from .proxytool import TARGET_OUTAGE_WINDOW_S
+
+    key = scope['job_id']
+    selected, = (record for record_key, record in records if record_key == key)
+    anchor, anchor_reports, anchor_pair = _saved_observation(selected, scope, config, controls.get(key, {}), now)
+    if not anchor or not isinstance(anchor.get('network_id'), str) or not anchor['network_id'].strip():
+        raise ValueError
+    history, measurements, intervals, times = [], [], [], []
+    peer_rows = []
+    for key, record in records:
+        at = record[1]
+        if not _timestamp(at) or at > (now if include_later else anchor['checked_at']):
+            continue
+        pair = controls.pop(key, {})
+        if key == scope['job_id']:
+            row, reports, pair = anchor, anchor_reports, anchor_pair
+        elif record[3:5] == selected[3:5]:
+            expected = dict(scope, job_id=key, network_id=anchor['network_id'])
+            row, reports, pair = _saved_observation(record, expected, config, pair, now)
+        else:
+            row, reports = None, []
+        if not row and pair:
+            raise ValueError
+        if peer_conn is not None:
+            peer_rows.append((key, row, at, pair.get('control_at')))
+        history.append(dict(row=row, **pair))
+        measurements.append(reports)
+        times.append(at)
+        direct = pair.get('control_at', at)
+        if abs(at - direct) > TARGET_OUTAGE_WINDOW_S:
+            direct = at
+        intervals.append((min(at, direct), max(at, direct), len(times) - 1))
+    if controls:
+        raise ValueError
+    windows = _history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
+    origin = min(times)
+    offsets = [at - origin for at in times]
+    targets = []
+    for i, profile in enumerate(config['targets']):
+        signals = [_local_signals(entry, profile, reports[i]) if reports else ('unavailable', 'unavailable')
+                   for entry, reports in zip(history, measurements)]
+        observed = [local for local, _ in signals]
+        service = [paired for _, paired in signals]
+        # A direct status cannot prove success if that same read failed or hit its limit.
+        if i == 0:
+            for index, entry in enumerate(history):
+                if (service[index] in ('passed', 'connection') and 'direct_body' in entry
+                        and entry['direct_body']['state'] != 'complete'):
+                    service[index] = 'conflict'
+        _check_resumed_reads(i, observed, history, measurements, windows)
+        paired = _timeline(windows, service, times=offsets)
+        for window in paired['windows']:
+            finding = window['finding']
+            window['cause'] = ('target' if finding in _REFUSALS.values() else
+                               'path' if finding == 'connection' else
+                               'device_network' if finding == 'device_network' else 'unknown')
+        targets.append(dict(target=i, observed=_timeline(windows, observed, times=offsets, observed=True),
+                            service=paired))
+    result = dict(version=2, total=len(records), sampled=len(times),
+                  unavailable=len(records) - len(times) + measurements.count([]),
+                  window_seconds=TARGET_OUTAGE_WINDOW_S, measurements=measurements, targets=targets)
+    if peer_conn is not None:
+        from . import target_health_batch
+        result['peers'] = target_health_batch.recovery(peer_conn, scope, config, now, peer_rows, origin)
+    return result
+
+
+def _saved_job(args, controls, now):
+    from . import target_health_history
+
+    with target_health_history.snapshot(_local_path(args.data), args.job_id) as (conn, scope, profile, keys):
+        config = _decode(profile)
+        if args.batch:
+            from . import target_health_batch
+            return target_health_batch.review(conn, scope, config, now, keys=keys)
+        _check_profile(config)
+        if controls and any('***' in p['url'] for p in config['targets']):
+            raise ValueError
+        total, records = target_health_history.selection(conn, scope, keys, args.item, recovery=args.recovery)
+        if args.recovery:
+            return _recovery(records, scope, config, controls, now, peer_conn=conn if args.peers else None)
+    measurements = [_saved_observation(record, scope, config, controls.get(key, {}), now)[1]
+                    for key, record in records]
+    return dict(version=1, total=total, sampled=len(measurements), measurements=measurements,
+                first_item=args.item or 1, unavailable=measurements.count([]))
+
+
+def _controls(raw, args, now):
+    if raw is None:
+        return {}
+    values = _decode(raw)
+    if args.control is not None:
+        values = {args.job_id: dict(control=values, control_at=args.control_at)}
+    if type(values) is not dict or not 1 <= len(values) <= 20:
+        raise ValueError
+    for pair in values.values():
+        if (type(pair) is not dict or set(pair) != {'control', 'control_at'}
+                or not _timestamp(pair['control_at']) or pair['control_at'] > now):
+            raise ValueError
+        _check_control(pair['control'])
+    return values
+
+
+def main(argv=None):
     from .vpn_conflicts import read_export
 
     error = 'invalid_arguments'
     try:
         args = _parser().parse_args(argv)
-        if len(args.file) != 1:
+        if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
+                or args.dns_approved is not None and args.file is None
+                or args.batch and (args.data is None or args.item is not None)
+                or args.recovery and args.item is None
+                or args.peers and (not args.recovery or args.control is not None or args.controls is not None)
+                or args.controls is not None and (not args.recovery or args.control is not None)
+                or args.item is not None and not 1 <= args.item < 2**53
+                or (args.control is None) != (args.control_at is None)
+                or args.control is not None and not (args.item and args.job_id and _timestamp(args.control_at))):
             raise ValueError
-        path = args.file[0]
+        if (args.direct_body is not None or args.direct_service is not None or args.service is not None
+                or args.confirm_owner or args.confirm_direct or args.confirm_recovery):
+            from . import local_failures, target_health_direct
+            if (not (args.data and args.job_id and args.item and (args.direct_body or args.direct_service)
+                     and args.confirm_owner and args.confirm_direct)
+                    or (args.direct_service is None) != (args.service is None)
+                    or args.confirm_recovery and args.direct_service is None
+                    or args.service is not None and not 1 <= args.service <= 20
+                    or args.recovery or args.batch or args.control is not None):
+                raise ValueError
+            try:
+                report = target_health_direct.measure(_local_path(args.data), args.job_id, args.item,
+                                                      args.direct_body or args.direct_service, service=args.service,
+                                                      confirm_recovery=bool(args.confirm_recovery))
+            except local_failures.LocalFailureError as exc:
+                error = exc.code
+                raise
+            print(json.dumps(report, sort_keys=True))
+            return 0
         error = 'file_error'
-        if not path.strip() or '://' in path or path.replace('\\', '/').startswith('//'):
-            raise ValueError
-        raw = read_export(path)
-        error = 'invalid_evidence'
-        document = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_fields,
-                              parse_constant=_number, parse_float=_number)
-        report = service_evidence(document, now=time.time())
+        if args.file is not None:
+            raw = read_export(_local_path(args.file))
+            if args.dns_approved is not None:
+                from . import target_health_dns
+                approved = read_export(_local_path(args.dns_approved))
+                error = 'invalid_evidence'
+                report = target_health_dns.review(_decode(raw), _decode(approved), now=time.time())
+            else:
+                error = 'invalid_evidence'
+                report = service_evidence(_decode(raw), now=time.time())
+        else:
+            path = args.controls if args.controls is not None else args.control
+            raw = read_export(_local_path(path)) if path is not None else None
+            error = 'invalid_evidence'
+            now = time.time()
+            controls = _controls(raw, args, now)
+            error = 'history_unavailable'
+            report = _saved_job(args, controls, now)
     except (ValueError, TypeError, RecursionError, OverflowError, OSError):
         print(json.dumps(dict(error=error)), file=sys.stderr)
         return 2

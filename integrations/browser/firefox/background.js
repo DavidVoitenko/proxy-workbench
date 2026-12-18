@@ -14,9 +14,9 @@ function dispatchMessage(message) {
         return { ok: true, state: state };
       });
     case "toggle":
-      return controller.toggle();
+      return controller.toggle(message.durationMinutes);
     case "enable":
-      return controller.enable(message.groupId);
+      return controller.enable(message.groupId, message.durationMinutes);
     case "disable":
       return controller.disable();
     case "select_country":
@@ -27,9 +27,25 @@ function dispatchMessage(message) {
       return controller.importGroups(message.rawText);
     case "clear_groups":
       return controller.clearGroups();
+    case "configure":
+      return controller.configure(message);
+    case "export_settings":
+      return controller.exportSettings();
+    case "preview_settings":
+      return controller.previewSettings(message);
+    case "apply_settings":
+      return controller.applySettings(message);
     default:
       return Promise.resolve({ ok: false, error: "unknown_action" });
   }
+}
+
+if (browser.alarms?.onAlarm) {
+  browser.alarms.onAlarm.addListener(function (alarm) {
+    if (alarm.name === PWBController.SESSION_ALARM) {
+      controller.alarm().catch(() => undefined);
+    }
+  });
 }
 
 browser.runtime.onMessage.addListener(function (message, sender) {

@@ -28,7 +28,7 @@ class NetworkOutcomeBrowser(unittest.TestCase):
         area = page.locator('#provider-comparison')
         path = '**/api/personal/networks'
         pending = []
-        page.route(path, pending.append)
+        page.route(path, lambda route: pending.append(route))
         data = inventory()
         data['providers'][1]['organizations'][0]['org'] = 'private.invalid'
         data['providers'][1].update(success_rate_7d=0, successful_7d=0)

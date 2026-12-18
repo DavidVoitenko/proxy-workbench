@@ -158,7 +158,7 @@ class Watch:
         # Production resolution rejects private proxy addresses. This lab-only
         # resolver accepts only the closed listener of the first responder.
         # The desk, HTTPX transport, TCP dial and outcome classifier stay real.
-        async def local_only(endpoint):
+        async def local_only(endpoint, *, dual=False):
             if (endpoint.scheme, endpoint.host, endpoint.port) != ('http', HOST, self.live.server_port):
                 raise ValueError('unexpected_endpoint')
             return HOST

@@ -23,6 +23,21 @@ One job owns all batches. While the phase is `collect`, `progress.finished` can 
 
 Collection and checking share a wall-clock deadline. Their requests and bytes use separate limits. Changing the phase cannot renew either allowance. A stop at a search goal cancels unfinished reads. If a batch rolls back, only durable members and verdicts are reused. The worker preserves spent requests when SQLite can still write the recovery record. A failed final seal leaves the job paused, so resuming can seal it without replaying completed checks.
 
+### Last check saved, phase still open
+
+If the final queue update failed immediately after the last allowed
+request or byte, resume the same paused job. A zero transport balance can
+still allow the worker to finish and publish. It verifies the current feed
+plan against the saved source cursor and checks that every queued item
+has a committed measurement. It then rebuilds the result from the journal
+without downloading lists or starting probes. The spent requests and bytes
+remain charged.
+
+A new eligible member can leave work pending. A new source, a missing
+observation, an expired deadline or a service stop can also prevent
+completion. The worker keeps these cases separate from a lost final
+phase update. See the [recovery tests](../tests/test_run_resume140.py).
+
 ## Choose the right owner
 
 For a CLI run, [repeat the original command](resume-collection.md). The API returns HTTP 409 for attempts to resume or retry a CLI batch. The CLI journal holds its request budget and its remaining batches. A background worker encountering a CLI batch queued by an older client puts it back on pause.

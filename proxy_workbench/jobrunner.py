@@ -10,7 +10,6 @@ import contextlib
 import hashlib
 import json
 from pathlib import Path
-import re
 import threading
 import time
 from types import SimpleNamespace
@@ -61,6 +60,38 @@ def resolve_profile(workbench, profile_id=None, revision=None, *, active=False):
                     (identifier, encoded, identifier, workbench.clock()))
     db_conn.commit()
     return identifier, 1, config
+
+
+def _sample_profile_digest(config):
+    encoded = json.dumps(config, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _check_sample_queue(conn, job):
+    # Revalidate the exact identities on every start or resume. The engine
+    # separately drops members removed since submission.
+    if (job.scope.profile_id in ('', 'unprofiled') or job.scope.collection_id != job.collection_id
+            or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                                (job.collection_id,)).fetchone()):
+        raise jobs.Validation('sample collection or profile unavailable')
+    rows = conn.execute('SELECT j.endpoint_id, e.canonical FROM job_item j '
+                        'LEFT JOIN endpoints e ON j.endpoint_id=e.id WHERE j.job_id=? LIMIT 51', (job.id,)).fetchall()
+    if not 1 <= len(rows) <= 50 or any(not address or db.endpoint_id(address) != key for key, address in rows):
+        raise jobs.Validation('sample queue changed')
+
+
+def check_desktop_queue(conn, job):
+    """A recovered private search may neither collect sources nor adopt another list."""
+    if (job.scope.filters.get('no_sources') is not True or job.scope.collection_id != job.collection_id
+            or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                                (job.collection_id,)).fetchone()):
+        raise jobs.Validation('private search scope changed')
+    from . import quick_find
+    if conn.execute(f"""
+            SELECT 1 FROM job_item j WHERE j.job_id=? AND NOT EXISTS (
+                SELECT 1 FROM membership m WHERE m.collection_id=? AND m.endpoint_id=j.endpoint_id
+                AND {quick_find._owned_member_sql(conn)}) LIMIT 1""", (job.id, job.collection_id)).fetchone():
+        raise jobs.Validation('private search membership changed')
 
 
 def _saved_min_success(config):
@@ -259,6 +290,23 @@ def _remaining_budget(limits, segment, previous):
 
 
 _CHECK_KINDS = ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck', 'run')
+
+
+def _stored_collection_size(conn, collection_id):
+    """Count exactly without walking a dominant collection for a short queue."""
+    # A bare count(*) can count B-tree pages. Only subtract the other
+    # collections when both index ranges are short. SQLite allows NULL
+    # keys in the legacy composite primary key, so fall back in that case.
+    return conn.execute("""
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM membership WHERE collection_id IS NULL)
+                      OR EXISTS (SELECT 1 FROM membership WHERE collection_id<?1 LIMIT 1 OFFSET 32)
+                      OR EXISTS (SELECT 1 FROM membership WHERE collection_id>?1 LIMIT 1 OFFSET 32)
+                    THEN (SELECT count(*) FROM membership WHERE collection_id=?1)
+                    ELSE (SELECT count(*) FROM membership)
+                       - (SELECT count(*) FROM membership WHERE collection_id<?1)
+                       - (SELECT count(*) FROM membership WHERE collection_id>?1)
+               END
+        """, (collection_id,)).fetchone()[0]
 
 
 def collection_summary(saved):
@@ -540,6 +588,30 @@ class JobRunner:
             return False
         return bool(digests) and digests <= {value for value in completed if isinstance(value, str)}
 
+    def _can_finish_stream(self, job, conn, sources, saved, limits):
+        """A lost final queue seal can follow the last permitted check."""
+        checked = saved.get('checked')
+        want, found = job.scope.filters.get('want'), saved.get('found')
+        if (self.scan is not None or sources.get('queue_ready') or sources.get('state') == 'partial'
+                or limits.get('max_seconds') == 0 or saved.get('pending') != 0
+                or type(checked) is not int or checked <= 0 or checked != saved.get('scope_candidates')
+                or saved.get('store_failures') or service_stop(saved)
+                or saved.get('stop_reason') not in (None, 'complete', 'want_reached', 'E_LIMIT_BUDGET')
+                or (want and (type(found) is not int or found < want))):
+            return False
+        # A terminal item may be blocked or lack a committed observation.
+        # Neither is evidence that all the promised checks were saved.
+        # Observation access IDs name credentials, whereas queued IDs
+        # describe consumers. Match by observation, endpoint and profile.
+        total, measured = conn.execute("""
+            SELECT count(*), count(o.id) FROM job_item i LEFT JOIN observations o
+            ON i.state IN ('done','unreachable') AND o.id=i.observation_id AND o.endpoint_id=i.endpoint_id
+               AND o.profile_id=? AND o.profile_revision=? AND (o.job_id=i.job_id OR ?)
+               AND EXISTS (SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=i.endpoint_id)
+            WHERE i.job_id=?""", (job.profile_id, job.profile_revision, job.scope.filters.get('reuse_fresh', True),
+                                  job.collection_id, job.id)).fetchone()
+        return total == measured == checked and self._feeds_settled(sources.get('completed_feeds'))
+
     def _collect_segment(self, workbench, job, store, state, limits, previous_cost, started, *, name, want):
         return asyncio.run(self._collect_into(workbench, job, store, state, limits, previous_cost, started,
                                               name=name, want=want))
@@ -669,8 +741,7 @@ class JobRunner:
                     budget[key] = max(0, budget[key] - spent)
             if job.scope.filters.get('no_sources'):
                 # Seal the same queue as a combined run without even resolving feeds.
-                size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
-                                              (job.collection_id,)).fetchone()[0]
+                size = _stored_collection_size(workbench.conn, job.collection_id)
                 saved = dict(state='complete', requests=0, bytes=0, seconds=0.0, raw_rows=0,
                              blocked=0, added=0, sources_total=0, sources_done=0,
                              collection_before=size, collection_size=size)
@@ -713,6 +784,9 @@ class JobRunner:
         if store.job(job.id).state != 'queued':
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
+        sample = job.kind == 'check' and filters.get('source_sample') is True
+        private_find = job.kind in ('run', 'recheck') and (
+            filters.get('desktop_find') is True or bool(filters.get('find_request')))
         if job.cli_owned:
             # Older clients could queue a CLI batch. The API execution
             # checkpoint excludes costs recorded in the CLI run journal.
@@ -797,9 +871,45 @@ class JobRunner:
                 workbench.schedules().save_state(schedule_id, schedule_engine.state(schedule_id))
             store.start(job.id)
             store.heartbeat(job.id, runner='durable')
-            if checking and not deferred and not _budget_spent(limits):
+            # Keep zero transport limits. RunStream can replay committed
+            # observations, seal and publish without opening either transport.
+            finish_only = (interleaved and _budget_spent(limits)
+                           and self._can_finish_stream(job, workbench.conn, source_cost, previous_cost, limits))
+            if checking and not deferred and (finish_only or not _budget_spent(limits)):
+                if sample:
+                    _check_sample_queue(workbench.conn, job)
+                if private_find:
+                    check_desktop_queue(workbench.conn, job)
+                    if filters.get('find_parent') is not None:
+                        from .private_find_advance import require_handoff
+                        require_handoff(store, job, previous_cost)
+                    if filters.get("desktop_queue") is True:
+                        from .collection_find import dispatch_goal
+                        filters["want"] = dispatch_goal(workbench, job)
+                        limits["workers"] = min(limits["workers"], filters["want"])
+                    frozen = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
+                    if job.kind == 'run' and frozen.get('queue_ready') is not True:
+                        raise jobs.Validation('private search queue unavailable')
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
-                                                         job.scope.profile_revision, active=job.kind == 'run')
+                                                         job.scope.profile_revision, active=sample or private_find or job.kind == 'run')
+                governed = filters.get('require_robots') is True
+                if (sample or private_find or governed) and (
+                        profile != job.profile_id or revision != job.profile_revision
+                        or _sample_profile_digest(raw) != job.scope.profile_digest):
+                    raise jobs.Validation('sample profile changed')
+                if governed:
+                    # Re-evaluate the owner's current file on dispatch and resume.
+                    # Never carry a stale permission over a pause in the queue.
+                    from . import apiv1, mcp_robots
+                    if job.kind != 'run' or filters.get('no_sources') is not True:
+                        raise jobs.Validation('invalid policy scope')
+                    try:
+                        approval = mcp_robots.require_search if private_find else mcp_robots.require
+                        policy_digest = approval(workbench.data, job.collection_id, profile, revision, raw)
+                        if policy_digest != filters.get('robots_digest'):
+                            raise jobs.Validation('local robots policy changed')
+                    except apiv1.ApiError:
+                        raise jobs.Validation('local robots policy refused') from None
                 config, named, groups = _scan_config(workbench, raw)
                 if (schedule_id and 'quarantine_skipped' in filters and job.collection_id == db.PUBLIC_COLLECTION_ID
                         and job.kind in ('check', 'recheck', 'pool_recheck')):
@@ -841,7 +951,7 @@ class JobRunner:
                               ('checked', 'passed', 'requests', 'bytes', 'seconds')})
                 state.update(state='partial', stop_reason=reason, scope_candidates=state['checked'], pending=0)
                 checkpoint = state
-            elif _budget_spent(limits):
+            elif _budget_spent(limits) and not finish_only:
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
                 if interleaved:
                     state.update(service_stop(previous_cost, now=workbench.clock(), started=job.created_at))
@@ -863,8 +973,17 @@ class JobRunner:
                         if not source_cost.get('queue_ready'):
                             import sqlite3
                             try:
+                                # A committed list may have arrived after the last check.
+                                # As on a live restart, exclude the journal before sorting
+                                # and limit only new members. Admission rechecks the cap.
+                                slots = limits.get('max_items')
+                                if type(slots) is int:
+                                    queued = workbench.conn.execute(
+                                        'SELECT count(*) FROM job_item WHERE job_id=?', (job.id,)).fetchone()[0]
+                                    slots = max(0, slots - queued)
                                 members = proxytool.collection_queue(
-                                    workbench.conn, job.collection_id, protocol=filters.get('protocol', 'all'))
+                                    workbench.conn, job.collection_id, protocol=filters.get('protocol', 'all'),
+                                    exclude_job_id=job.id, limit=slots)
                                 store.append_run_batch(job.id, members, seal=True)
                             except sqlite3.Error as exc:
                                 usage = dict(requests=0, bytes=0, seconds=0)
@@ -937,6 +1056,8 @@ class JobRunner:
                               max_requests=limits.get('max_requests'), max_bytes=limits.get('max_bytes'),
                               workers=int(limits.get('workers') or 128), probe=probe,
                               progress=False, run_state=state)
+                if private_find and governed:
+                    kwargs['site_guard'] = mcp_robots.SearchGuard(workbench.data, job, raw)
                 if previous_cost:
                     kwargs['include_finished'] = True
                 if quarantine.get('quarantine_skipped'):
@@ -958,7 +1079,8 @@ class JobRunner:
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 if interleaved:
                     from .run_stream import RunStream
-                    stream = RunStream(self, workbench, job, store, limits, started, scanner, config, kwargs)
+                    stream = RunStream(self, workbench, job, store, limits, started, scanner, config, kwargs,
+                                       finish_only=finish_only)
                     save_batch = stream.save_check
                     collected = stream.execute()
                     if store.job(job.id).state != 'running':
@@ -966,6 +1088,8 @@ class JobRunner:
                 else:
                     with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
                         asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                if private_find and governed and kwargs['site_guard'].refused:
+                    raise jobs.Validation('private search stopped by site policy')
                 if named is None:
                     state['min_success'] = minimum
                 if (collected and collected.get('state') == 'partial'
@@ -978,7 +1102,7 @@ class JobRunner:
                 current = store.job(job.id)
                 # An automation checking stored members must not replace the
                 # active gateway export or switch the operator's last profile.
-                if current.state == 'running' and not (job.kind == 'run' and filters.get('no_sources')):
+                if current.state == 'running' and not sample and not (job.kind == 'run' and filters.get('no_sources')):
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
                                      denylist=denylist, min_success=minimum,
                                      protocol=kwargs['protocol'],

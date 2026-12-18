@@ -65,7 +65,8 @@ PE_SUBSYSTEMS = {2: 'windows-gui', 3: 'windows-console'}
 
 VERSION_RE = re.compile(r'(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})')
 SHA256_RE = re.compile(r'[0-9a-f]{64}')
-PACKAGE_ID_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,31}\.[A-Za-z0-9][A-Za-z0-9-]{0,63}')
+PACKAGE_ID_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,31}\.[A-Za-z0-9][A-Za-z0-9-]{0,31}')
+WINDOWS_DEVICE_RE = re.compile(r'CON|PRN|AUX|NUL|(?:COM|LPT)[1-9]', re.I)
 GUID_RE = re.compile(r'\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}')
 FILE_NAME_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._ -]{0,127}')
 URL_RE = re.compile(r'https://[A-Za-z0-9.-]+(?:/[A-Za-z0-9._~-]+)+')
@@ -129,10 +130,14 @@ def project_facts(pyproject=ROOT / 'pyproject.toml', license_file=ROOT / 'LICENS
     """Description and license from the project, held to the plain-text pattern."""
     import tomllib
     data = tomllib.loads(Path(pyproject).read_text(encoding='utf-8'))
-    description = _strict(data['project']['description'], TEXT_RE, 'description')
     first = Path(license_file).read_text(encoding='utf-8').splitlines()[0].strip()
     if first != 'MIT License':
         raise PackageManagerError(f'LICENSE starts with {first!r}; only MIT is mapped to an identifier')
+    return project_description(data['project']['description'])
+
+
+def project_description(description):
+    description = _strict(description, TEXT_RE, 'description')
     # Homebrew and winget want one short sentence without a trailing period.
     short = _strict(description.split(',')[0].strip().rstrip('.'), TEXT_RE, 'short description')
     homepage = _strict(branding.PROJECT_URL, URL_RE, 'PROJECT_URL')
@@ -193,10 +198,11 @@ def pe_info(head):
         return None
     offset = struct.unpack_from('<I', head, 0x3C)[0]
     rest = head[offset:offset + 0x100]
-    if len(rest) < 0x60 or rest[:4] != b'PE\0\0':
+    if offset < 0x40 or len(rest) < 0x60 or rest[:4] != b'PE\0\0':
         return None
     machine = struct.unpack_from('<H', rest, 4)[0]
-    if struct.unpack_from('<H', rest, 0x18)[0] not in (0x10B, 0x20B):
+    magic = struct.unpack_from('<H', rest, 0x18)[0]
+    if magic not in (0x10B, 0x20B) or (machine == PE_MACHINE_AMD64 and magic != 0x20B):
         return None
     return machine, PE_SUBSYSTEMS.get(struct.unpack_from('<H', rest, 0x18 + 68)[0])
 
@@ -270,32 +276,42 @@ def windows_release(directory, version, *, runner=None, finder=None):
     return dict(names=names, entries=entries, setup=setup)
 
 
-def macos_release(directory, version, *, runner=None, finder=None):
-    """Verified, signed and notarized disk images per architecture, or a refusal."""
+def macos_release(directory, version, *, runner=None, finder=None, skip_unnotarized=False):
+    """Only verified, signed and notarized images can enter a cask.
+
+    The release workflow can omit the whole cask for an explicitly unnotarized
+    build. It still verifies every artifact, signature and ticket claim.
+    """
     directory = Path(directory)
     found = {}
     authorities = set()
+    skipped = False
     for arch in MAC_ARCHES:
         manifest_name = f'{PRODUCT}-{version}-macos-{arch}.manifest.json'
         if not (directory / manifest_name).exists() and not (directory / manifest_name).is_symlink():
             continue
         manifest, entries = load_verified(directory, manifest_name, version=version, platform='darwin',
-                                          runner=runner, finder=finder, require_notarized=True)
+                                          runner=runner, finder=finder, require_notarized=not skip_unnotarized)
         if manifest.get('arch') != arch:
             raise PackageManagerError(f'{manifest_name} records arch {manifest.get("arch")!r}, not {arch}')
         dmg_name = f'{PRODUCT}-{version}-macos-{arch}.dmg'
         allowed = {dmg_name, f'{PRODUCT}-{version}-macos-{arch}.zip'}
-        if set(entries) - allowed or dmg_name not in entries:
-            raise PackageManagerError(f'{manifest_name} must list {dmg_name} and may only add the matching zip')
+        if set(entries) != allowed:
+            raise PackageManagerError(f'{manifest_name} must list {dmg_name} and the matching zip')
         dmg = entries[dmg_name]
         signature = dmg.get('signature') or {}
         bundle = manifest.get('bundle') or {}
+        if skip_unnotarized and bundle.get('notarized') is False:
+            skipped = True
+            continue
         if (not signature.get('signed') or signature.get('kind') != 'codesign' or dmg.get('notarized') is not True
                 or bundle.get('name') != APP_BUNDLE or bundle.get('notarized') is not True
                 or (bundle.get('signature') or {}).get('authority') != signature.get('authority')):
             raise PackageManagerError(f'{dmg_name} is not a signed and notarized disk image of {APP_BUNDLE}')
         authorities.add(_strict(signature.get('authority'), AUTHORITY_RE, 'signing authority'))
         found[arch] = dict(name=dmg_name, sha256=dmg['sha256'])
+    if skipped:
+        return None
     if not found:
         raise PackageManagerError(f'no {PRODUCT}-{version}-macos-<arch>.manifest.json in {directory}')
     if len(authorities) != 1:
@@ -323,8 +339,15 @@ def _yaml(pairs):
     return '\n'.join(lines) + '\n'
 
 
+def winget_identifier(package_id):
+    _strict(package_id, PACKAGE_ID_RE, 'package identifier')
+    if any(WINDOWS_DEVICE_RE.fullmatch(part) for part in package_id.split('.')):
+        raise PackageManagerError('Reserved Windows device name in package identifier')
+    return package_id
+
+
 def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKAGE_ID):
-    package_id = _strict(package_id, PACKAGE_ID_RE, 'package identifier')
+    package_id = winget_identifier(package_id)
     setup = windows['setup']
     if setup is None:
         raise PackageManagerError('winget needs the per-user setup; the build manifest has no installer')
@@ -333,7 +356,7 @@ def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKA
     common = [('PackageIdentifier', package_id), ('PackageVersion', version)]
     files = {}
     files[f'{package_id}.yaml'] = header.replace('{kind}', 'version') + _yaml(common + [
-        ('DefaultPackageLocale', WINGET_LOCALE), ('ManifestType', 'version'),
+        ('DefaultLocale', WINGET_LOCALE), ('ManifestType', 'version'),
         ('ManifestVersion', WINGET_MANIFEST_VERSION)])
     files[f'{package_id}.installer.yaml'] = header.replace('{kind}', 'installer') + _yaml(common + [
         ('InstallerType', 'inno'), ('Scope', 'user'), ('ProductCode', installer['product_code']),
@@ -341,7 +364,7 @@ def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKA
                          ('InstallerUrl', release_url(version, setup['name'])),
                          ('InstallerSha256', setup['sha256'].upper())]]),
         ('ManifestType', 'installer'), ('ManifestVersion', WINGET_MANIFEST_VERSION)])
-    files[f'{package_id}.locale.{WINGET_LOCALE}.yaml'] = header.replace('{kind}', 'defaultLocale') + _yaml(common + [
+    files[f'{package_id}.locale.{WINGET_LOCALE}.yaml'] = header.replace('{kind}', 'defaultlocale') + _yaml(common + [
         ('PackageLocale', WINGET_LOCALE), ('Publisher', PUBLISHER), ('PackageName', APP_NAME),
         ('PackageUrl', project['homepage']), ('License', project['license']),
         ('ShortDescription', project['short']), ('Description', project['description']),
@@ -349,8 +372,7 @@ def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKA
     return {f'winget/{package_id}/{version}/{name}': text for name, text in files.items()}
 
 
-def render_scoop(version, windows, project):
-    portable = windows['entries'][windows['names']['portable']]
+def render_scoop(version, portable, project):
     manifest = {
         'version': version,
         'description': project['short'],
@@ -405,13 +427,13 @@ def confirm_unchanged(directory, digests):
 
 
 def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PACKAGE_ID,
-             iss_path=ISS_PATH, runner=None, finder=None):
+             iss_path=ISS_PATH, project_dir=ROOT, runner=None, finder=None):
     """Render every requested target or raise; returns {relative path: text} and a report."""
     version = _strict(version or branding.PRODUCT_VERSION, VERSION_RE, 'version')
     targets = tuple(dict.fromkeys(targets))
     if not targets or set(targets) - set(TARGETS):
         raise PackageManagerError(f'targets must be chosen from {", ".join(TARGETS)}')
-    project = project_facts()
+    project = project_facts(Path(project_dir) / 'pyproject.toml', Path(project_dir) / 'LICENSE')
     files, digests, report = {}, {}, dict(version=version, targets={})
     if {'winget', 'scoop'} & set(targets):
         installer = installer_facts(iss_path)
@@ -419,12 +441,13 @@ def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PAC
         if 'winget' in targets:
             files.update(render_winget(version, windows, project, installer, package_id))
             digests[windows['setup']['name']] = windows['setup']['sha256']
-            report['targets']['winget'] = dict(artifact=windows['setup']['name'],
-                                               sha256=windows['setup']['sha256'],
-                                               signed=windows['setup']['signature']['signed'])
+            report['targets']['winget'] = dict(
+                artifact=windows['setup']['name'], sha256=windows['setup']['sha256'],
+                signed=windows['setup']['signature']['signed'], architecture='x64',
+                package_id=package_id, app_id=installer['app_id'], description=project['description'])
         if 'scoop' in targets:
             portable = windows['entries'][windows['names']['portable']]
-            files.update(render_scoop(version, windows, project))
+            files.update(render_scoop(version, portable, project))
             digests[portable['name']] = portable['sha256']
             for name in (GUI_EXE, CLI_EXE):
                 digests[name] = windows['entries'][name]['sha256']
@@ -441,20 +464,32 @@ def generate(directory, version=None, *, targets=TARGETS, package_id=DEFAULT_PAC
     return files, report
 
 
-def write_outputs(out, files, report):
+def report_bytes(summary):
+    return (json.dumps(summary, indent=2, sort_keys=True) + '\n').encode('utf-8')
+
+
+def output_bytes(files, report):
+    data = {name: text.encode('utf-8') for name, text in files.items()}
+    digests = {name: hashlib.sha256(raw).hexdigest() for name, raw in data.items()}
+    summary = dict(report, files=digests, submitted=False)
+    data['package-managers.json'] = report_bytes(summary)
+    return data, summary
+
+
+def write_bytes(out, data):
     """Write into a new or empty folder only; never over an earlier result."""
     out = Path(out)
     if out.is_symlink() or (out.exists() and (not out.is_dir() or any(out.iterdir()))):
         raise PackageManagerError(f'{out} must be a new or empty folder')
-    written = {}
-    for relative, text in sorted(files.items()):
+    for relative, raw in sorted(data.items()):
         path = out / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding='utf-8', newline='\n')
-        written[relative] = hashlib.sha256(text.encode('utf-8')).hexdigest()
-    summary = dict(report, files=written, submitted=False)
-    (out / 'package-managers.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n',
-                                               encoding='utf-8')
+        path.write_bytes(raw)
+
+
+def write_outputs(out, files, report):
+    data, summary = output_bytes(files, report)
+    write_bytes(out, data)
     return summary
 
 

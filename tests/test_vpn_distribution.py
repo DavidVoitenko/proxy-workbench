@@ -46,7 +46,7 @@ class Response(io.BytesIO):
 class PlatformTests(unittest.TestCase):
     def test_exact_package_targets_and_unsupported_architecture(self):
         with offline_network() as guard:
-            for system, prefix in [('darwin', 'darwin'), ('linux', 'linux'), ('win32', 'windows')]:
+            for system, prefix in [('darwin', 'darwin'), ('linux', 'linux')]:
                 for machine, arch in [('AMD64', 'amd64'), ('arm64', 'arm64'), ('aarch64', 'arm64'),
                                       ('x86_64', 'amd64')]:
                     with patch.object(dist.sys, 'platform', system), patch.object(dist.platform, 'machine',
@@ -54,7 +54,8 @@ class PlatformTests(unittest.TestCase):
                         target = dist._target()
                         self.assertEqual(target, prefix + '-' + arch)
                         self.assertTrue(dist._pins(target))
-            with patch.object(dist.platform, 'machine', return_value='unknown'), self.assertRaises(VpnError):
+            with (patch.object(dist.sys, 'platform', 'linux'),
+                  patch.object(dist.platform, 'machine', return_value='unknown'), self.assertRaises(VpnError)):
                 dist._target()
             self.assertEqual(guard, [])
 

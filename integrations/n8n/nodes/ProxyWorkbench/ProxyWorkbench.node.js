@@ -18,7 +18,7 @@ const GATEWAY_USER = 'workbench';
 const ERRORS = new Set([
 	'invalid_port', 'monitor_limit', 'access_denied', 'service_limit', 'service_unavailable',
 	'response_limit', 'invalid_response', 'unavailable', 'invalid_event', 'invalid_minimum',
-	'incompatible_api', 'request_conflict',
+	'incompatible_api', 'request_conflict', 'control_unavailable',
 ]);
 const GATEWAY_FIELDS = ['connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting'];
 const HEALTH_STATES = new Set(['ok', 'error']);
@@ -32,10 +32,13 @@ try {
 }
 
 class MonitorError extends Error {
-	constructor(code) {
+	constructor(code, retryAfter) {
 		super(code);
 		this.name = 'MonitorError';
 		this.code = ERRORS.has(code) ? code : 'invalid_response';
+		if (typeof retryAfter === 'string' && /^[0-9]{1,10}$/.test(retryAfter)) {
+			this.retryAfter = Number(retryAfter);
+		}
 	}
 }
 
@@ -59,21 +62,30 @@ function checkPort(value) {
 function readLocal(port, path, password, apiKey, body, requestKey) {
 	checkPort(port);
 	const submit = path === '/v1/checks/run';
+	const control = path === '/v1/jobs/batch';
+	const stream = /^\/v1\/jobs\/(job-[a-f0-9]{16})\/results\?wait_s=0&limit=101$/.exec(path);
 	if (apiKey !== undefined) {
 		if (typeof apiKey !== 'string' || !/^[!-~]{1,4096}$/.test(apiKey) || password ||
-			!(submit || path === '/v1/jobs?compact=true&limit=1' ||
+			!(submit || control || stream || path === '/v1/jobs?compact=true&limit=1' ||
 				/^\/v1\/collections\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(path) ||
-				/^\/v1\/jobs\/job-[a-f0-9]{16}\?progress=true&eta=true$/.test(path))) {
+				/^\/v1\/jobs\/job-[a-f0-9]{16}\?(?:progress=true&eta=true|matches=true)$/.test(path))) {
 			throw new MonitorError('access_denied');
 		}
 	} else if (path !== '/v1/health' && path !== '/status') throw new MonitorError('invalid_response');
 	if (password && path !== '/status') throw new MonitorError('access_denied');
 	if (!takeSlot(Date.now())) return Promise.reject(new MonitorError('monitor_limit'));
 	const headers = { Accept: 'application/json', 'Accept-Encoding': 'identity', Connection: 'close' };
+	if (stream) headers.Accept = 'text/event-stream';
 	if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
 	let payload;
-	if (submit) {
-		if (body?.no_sources !== true || !/^[a-f0-9]{64}$/.test(requestKey)) throw new MonitorError('invalid_response');
+	if (submit || control) {
+		if (typeof requestKey !== 'string' || !/^[a-f0-9]{64}$/.test(requestKey) ||
+				(submit && body?.no_sources !== true)) throw new MonitorError('invalid_response');
+		if (control && (!['pause', 'resume', 'cancel'].includes(body?.action) ||
+				!Array.isArray(body.job_ids) || body.job_ids.length !== 1 || typeof body.job_ids[0] !== 'string' ||
+				!/^job-[a-f0-9]{16}$/.test(body.job_ids[0]) || Object.keys(body).length !== 2)) {
+			throw new MonitorError('invalid_response');
+		}
 		payload = JSON.stringify(body);
 		headers['Content-Type'] = 'application/json';
 		headers['Content-Length'] = Buffer.byteLength(payload);
@@ -86,49 +98,60 @@ function readLocal(port, path, password, apiKey, body, requestKey) {
 	return new Promise((resolve, reject) => {
 		let settled = false;
 		let request = null;
-		const finish = (error, value) => {
+		const finish = (error, value, retryAfter) => {
 			if (settled) return;
 			settled = true;
 			clearTimeout(deadline);
 			if (request) request.destroy();
-			if (error) reject(new MonitorError(error));
+			if (error) reject(new MonitorError(error, retryAfter));
 			else resolve(value);
 		};
 		// Covers a slowly dripping body too, not only an idle socket.
 		const deadline = setTimeout(() => finish('unavailable'), TIMEOUT_MS);
 		try {
 			request = http.request({
-				host: HOST, family: 4, port, path, method: submit ? 'POST' : 'GET', headers,
+				host: HOST, family: 4, port, path, method: submit || control ? 'POST' : 'GET', headers,
 				// A private agent: no keep-alive and no proxy taken from the environment.
 				agent: new http.Agent({ keepAlive: false, maxSockets: 1 }),
 				timeout: TIMEOUT_MS,
 			}, (response) => {
 				const status = response.statusCode;
+				const retryAfter = response.headers['retry-after'];
 				if (status === 401 || status === 403 || status === 407) return finish('access_denied');
-				if (status === 429) return finish('service_limit');
+				if (status === 429) return finish('service_limit', null, retryAfter);
+				if (status === 503) return finish('service_unavailable', null, retryAfter);
+				if (control && (status === 404 || status === 405)) return finish('control_unavailable');
 				if (apiKey && status === 400) return finish('incompatible_api');
-				if (apiKey && status === 409) return finish('request_conflict');
+				if (apiKey && status === 409) return finish('request_conflict', null, retryAfter);
 				if (status !== (submit ? 202 : 200)) return finish('service_unavailable');
 				const length = response.headers['content-length'];
-				if (typeof length !== 'string' || !/^[0-9]{1,7}$/.test(length)
-						|| Number(length) <= 0 || Number(length) > MAX_BODY) {
+				if (stream && (response.headers['x-workbench-stream'] !== 'results:' + stream[1] ||
+						response.headers['content-type']?.split(';')[0] !== 'text/event-stream' ||
+						(response.headers['content-encoding'] || 'identity') !== 'identity')) {
+					return finish('invalid_response');
+				}
+				if ((!stream || length !== undefined) && (typeof length !== 'string' || !/^[0-9]{1,7}$/.test(length)
+						|| (!stream && Number(length) === 0) || Number(length) > MAX_BODY)) {
 					return finish('response_limit');
 				}
-				const expected = Number(length);
+				const expected = length === undefined ? null : Number(length);
 				const chunks = [];
 				let size = 0;
 				response.on('data', (chunk) => {
 					size += chunk.length;
-					if (size > expected) return finish('invalid_response');
+					if (size > MAX_BODY) return finish('response_limit');
+					if (expected !== null && size > expected) return finish('invalid_response');
 					chunks.push(chunk);
 				});
 				response.on('error', () => finish('unavailable'));
 				response.on('aborted', () => finish('unavailable'));
 				response.on('end', () => {
-					if (size !== expected) return finish('invalid_response');
+					if (!response.complete || (expected !== null && size !== expected)) return finish('invalid_response');
 					let value;
 					try {
-						value = JSON.parse(Buffer.concat(chunks, size).toString('utf8'));
+						const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size));
+						if (stream) return finish(null, text);
+						value = JSON.parse(text);
 					} catch (error) {
 						return finish('invalid_response');
 					}
@@ -238,6 +261,10 @@ class ProxyWorkbench {
 
 	static requestError(error) {
 		return error instanceof MonitorError ? error.code : 'unavailable';
+	}
+
+	static requestDelay(error) {
+		return error instanceof MonitorError ? error.retryAfter : undefined;
 	}
 
 	// Shared with the polling trigger. A missing or unreadable publication

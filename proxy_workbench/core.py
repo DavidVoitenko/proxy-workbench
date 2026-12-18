@@ -386,6 +386,11 @@ def observation_state(row: Mapping[str, Any] | None) -> str:
     """missing / failed / ok for one row, based on the latest observation only."""
     if not isinstance(row, Mapping) or not row:
         return OBSERVATION_MISSING
+    # A recorded job verdict includes all stages. Positive transport reliability
+    # cannot override an explicit rejection by a later stage. Legacy observations
+    # without a verdict still use the measurement fields below.
+    if row.get('check_passed', True) is not True:
+        return OBSERVATION_FAILED
     if row.get('error') or row.get('error_code'):
         return OBSERVATION_FAILED
     raw = reliability_fraction(row.get('min_target_reliability', row.get('reliability')))
@@ -734,7 +739,8 @@ def current_publication(rows: Sequence[Mapping[str, Any]], scope: Scope, access:
     minimum = policy.min_success
     latest = 0.0
     for row in rows:
-        if type(row) is not dict or row.get('error') or row.get('error_code'):
+        if (type(row) is not dict or row.get('error') or row.get('error_code')
+                or row.get('check_passed', True) is not True):
             return None
         try:
             profile_rev, access_rev = row['profile_revision'], row['access_revision']

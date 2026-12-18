@@ -12,6 +12,12 @@ without an exit country has no inferred time zone or language.
 
 ## Exports
 
+**Source checkout.** The [observation history](api.md#recorded-exit-geography)
+keeps the result of the check-time country lookup separately from the
+proxy entry. Replacing the GeoIP database does not relabel past observation
+columns. The region shown in a new export can still be calculated from
+the current country database.
+
 The desktop **Fresh results file** in CSV and JSON, and the published
 `ranked.csv` and `ranked.json` files, include the following fields.
 

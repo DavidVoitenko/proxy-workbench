@@ -43,7 +43,6 @@ import random
 import re
 import secrets
 import socket
-import ssl
 import struct
 import threading
 import time
@@ -51,7 +50,7 @@ from collections import OrderedDict
 from datetime import date
 from pathlib import Path
 
-from . import gateway_quarantine, geoip, reputation, route_policy, secrets as secretstore, socks4, tls
+from . import exit_screen, gateway_quarantine, geoip, personal_dial, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
 from .gateway_stats import CountedWriter, GatewayStats, classify_target_host, openmetrics_requested
@@ -114,6 +113,18 @@ class UpstreamError(Exception):
     pass
 
 
+class ProxyRejected(UpstreamError):
+    """Explicit refusal at the proxy TCP or authentication stage."""
+
+
+class TargetRefused(UpstreamError):
+    """The proxy reported connection refused for the requested destination."""
+
+
+class DestinationDenied(UpstreamError):
+    """A destination policy rejected this request before an upstream was selected."""
+
+
 def new_gateway_token():
     """A fresh password for gateway clients.
 
@@ -138,19 +149,23 @@ def resolve_token(bind, token=None):
     return (token or new_gateway_token()), ('explicit' if token else 'generated')
 
 
-def local_interface_addresses():
-    """Return routed IPv4 addresses without resolving this machine's hostname."""
+def local_interface_addresses(*, describe=False):
+    """Keep normal route lookups cheap. Enumerate adapters only for LAN consent."""
+    if describe:
+        from .gateway_lan import interfaces
+        return interfaces()
     from .local_network import route_addresses
     return {address for address in route_addresses() if ipaddress.ip_address(address).version == 4}
 
 
-def lan_interfaces():
+def lan_interfaces(*, describe=False):
     """Concrete addresses a phone on the same LAN could dial, best first.
 
     Local route metadata only: no DNS, packets, scan or third-party service.
     """
+    candidates = local_interface_addresses(describe=True) if describe else local_interface_addresses()
     found = []
-    for candidate in sorted(local_interface_addresses()):
+    for candidate in sorted(candidates):
         try:
             address = ipaddress.ip_address(candidate)
         except ValueError:
@@ -159,6 +174,9 @@ def lan_interfaces():
             continue
         if candidate not in found:
             found.append(candidate)
+    if describe:
+        from .gateway_lan import private_interfaces
+        return private_interfaces(found, candidates)
     return found
 
 
@@ -478,6 +496,9 @@ class Pool:
         self.lock = threading.RLock()
         self._refresh_lock = threading.Lock()
         self._quarantine_cache = gateway_quarantine.for_folder(self.data)
+        self._screen = exit_screen.for_folder(self.data)
+        self._screened = frozenset()
+        self._screen_seen = self._screen.blocked
         self._deferred = frozenset()
         self._quarantine_state = 'not_applicable'
         self._quarantine_checked_at = None
@@ -556,8 +577,10 @@ class Pool:
         tick where neither the export nor the rules moved - a single comparison
         instead of a rebuild.
         """
-        stamp = (self.exports.key, self.exports.revision, self.denylist.digest, self._deferred)
+        blocked = self._screen.blocked
+        stamp = (self.exports.key, self.exports.revision, self.denylist.digest, self._deferred, blocked)
         if stamp == self.rows_stamp:
+            self._screen_seen = blocked
             return self.denied
         denied = {row['proxy'] for row in self.source_rows
                   if self.denylist.match(row['proxy']) is not None}
@@ -565,10 +588,13 @@ class Pool:
         if added:
             self.revoked += len(added)
             self.stats['denied'] += len(added)
+        self._screened = self._screen.exclusions(self.source_rows, blocked)
+        self._screen_seen = blocked
         self.rows_stamp = stamp
         self.denied = denied
         self.rows = [row for row in self.source_rows
-                     if row['proxy'] not in denied and row['proxy'] not in self._deferred]
+                     if row['proxy'] not in denied and row['proxy'] not in self._deferred
+                     and row['proxy'] not in self._screened]
         self.quarantined = sum(row['proxy'] not in denied and row['proxy'] in self._deferred
                                for row in self.source_rows) if self._deferred else 0
         # Selection hands out addresses; a credential needs the row.  The index
@@ -588,7 +614,11 @@ class Pool:
 
     def allowed(self, proxy):
         """Check the local exclusions in memory, before any network call."""
-        return proxy not in self._deferred and proxy not in self.denied and self.denylist.match(proxy) is None
+        if self._screen_seen is not self._screen.blocked:
+            with self.lock:
+                self._apply_denylist()
+        return (proxy not in self._deferred and proxy not in self.denied and proxy not in self._screened
+                and self.denylist.match(proxy) is None)
 
     def revoke_streams(self, force=None):
         """The proxies whose open streams the caller should close, or an empty list.
@@ -609,6 +639,7 @@ class Pool:
             return self._refresh()
 
     def _refresh(self):
+        self._screen.snapshot()
         self.load_denylist()
         rows, status = self.exports.load()
         snapshot = self._quarantine_cache.snapshot(status)
@@ -671,6 +702,8 @@ class Pool:
         :meth:`arefresh` off the event loop), never here.
         """
         with self.lock:
+            if self._screen_seen is not self._screen.blocked:
+                self._apply_denylist()
             source = self._bound_rows(binding)
             if not request:
                 return [row['proxy'] for row in source]
@@ -703,6 +736,8 @@ class Pool:
         served, so a denied proxy resolves to nothing.
         """
         with self.lock:
+            if self._screen_seen is not self._screen.blocked:
+                self._apply_denylist()
             return self.index.get(proxy)
 
     def _limit(self, binding):
@@ -1036,6 +1071,12 @@ def http_status(head):
         return None
 
 
+def _auth_challenge(head):
+    # A truncated reply or a loosely parsed numeric token cannot establish
+    # a login refusal. The generic HTTP status parser is more permissive.
+    return head.endswith(b'\r\n\r\n') and re.match(rb'HTTP/1\.[01] 407(?: |\r\n)', head) is not None
+
+
 def authorization_header(credentials):
     """The ``Proxy-Authorization`` line for a resolved access, or ``''``.
 
@@ -1059,9 +1100,9 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
     built by :class:`AccessCredentials` from the row this proxy was picked
     from.  It is used for the proxy's own handshake only - never for the
     target - and the caller drops it as soon as those bytes are on the wire.
-    Every refusal here looks the same to the pool: a proxy that wants a
-    credential we do not have, a proxy that rejects the one we sent and a proxy
-    that is not an HTTP proxy at all are one verdict, ``UNUSABLE``.
+    The shared pool treats each handshake refusal as ``UNUSABLE``. A private
+    listener supplies ``connect_address`` and can distinguish an explicit
+    refusal from a lost route or a destination error without exposing details.
     """
     scheme, _, address = proxy.partition('://')
     if scheme not in SUPPORTED:
@@ -1072,13 +1113,21 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
     proxy_host = proxy_host.strip('[]')
     # A caller that checked DNS pins the vetted IP. Preserve the hostname
     # for the upstream TLS certificate, including when using an IPv6 address.
-    connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
-    if scheme == 'https':
-        context = ssl_context or tls.default_context()
-        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD,
-                                                       ssl=context, server_hostname=proxy_host)
-    else:
-        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD)
+    options = dict(ssl=ssl_context or tls.default_context(), server_hostname=proxy_host) if scheme == 'https' else {}
+    try:
+        if isinstance(connect_address, personal_dial.Route):
+            reader, writer = await connect_address.open_stream(int(proxy_port), limit=MAX_HEAD, **options)
+        else:
+            connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
+            reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
+    except ConnectionRefusedError:
+        # Only the private listener pins an already vetted proxy address.
+        # Refusals during DNS or the later target handshake are ambiguous.
+        if connect_address is None or isinstance(connect_address, personal_dial.Route) and connect_address.used_other:
+            # One family had no route, so the refusal does not establish
+            # that the provider is down across both addresses.
+            raise
+        raise ProxyRejected('TCP_REFUSED') from None
     try:
         if scheme in ('http', 'https') and forward:
             pass
@@ -1091,9 +1140,12 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
                 lines.append(header)
             writer.write(('\r\n'.join(lines) + '\r\n\r\n').encode())
             await writer.drain()
-            status = http_status(await read_head(reader))
+            head = await read_head(reader)
+            status = http_status(head)
             if status != 200:
-                raise UpstreamError('CONNECT_REFUSED' if status is not None else 'CONNECT_REFUSED')
+                if status == 407 and connect_address is not None and _auth_challenge(head):
+                    raise ProxyRejected('CONNECT_REFUSED')
+                raise UpstreamError('CONNECT_REFUSED')
         elif scheme in ('socks4', 'socks4a'):
             # SOCKS4 has no credential sub-negotiation, and F04 refuses to
             # invent one: a row whose access is not a SOCKS4 identity simply
@@ -1122,6 +1174,8 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
             writer.write(greeting)
             await writer.drain()
             answer = await read_exactly(reader, 2)
+            if connect_address is not None and answer == b'\x05\xff':
+                raise ProxyRejected('SOCKS5_AUTH')
             if answer[0] != 5 or answer[1] not in (0, 2) or answer[1] not in greeting[2:]:
                 raise UpstreamError('SOCKS5_AUTH')
             if answer[1] == 2:
@@ -1132,7 +1186,10 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
                     raise UpstreamError('SOCKS5_AUTH')
                 writer.write(auth)
                 await writer.drain()
-                if await read_exactly(reader, 2) != b'\x01\x00':
+                result = await read_exactly(reader, 2)
+                if connect_address is not None and result[0] == 1 and result[1] != 0:
+                    raise ProxyRejected('SOCKS5_AUTH')
+                if result != b'\x01\x00':
                     raise UpstreamError('SOCKS5_AUTH')
             if scheme == 'socks5':
                 # socks5 resolves locally, socks5h lets the proxy do it.
@@ -1148,6 +1205,8 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
             reply = await read_exactly(reader, 4)
             if reply[0] != 5 or reply[2] != 0 or reply[3] not in (1, 3, 4):
                 raise UpstreamError('SOCKS5_BAD_REPLY')
+            if connect_address is not None and reply[1] == 5:
+                raise TargetRefused('SOCKS5_REJECTED_5')
             if reply[1] != 0:
                 raise UpstreamError(f'SOCKS5_REJECTED_{reply[1]}')
             skip = {1: 4, 4: 16}.get(reply[3])
@@ -1389,6 +1448,8 @@ def credential_state(source):
 
 
 class Gateway:
+    _broker_quality = None  # Only on a dedicated, owner-configured private listener.
+    _prefer_connect = False  # Only an explicitly configured personal HTTP(S) listener.
     _media_filter = None  # Installed only by an opted-in personal listener.
     _domain_blocklist = None  # Installed only by an opted-in personal listener.
     _asset_cache = None  # Installed only by an explicit loopback opt-in.
@@ -1401,19 +1462,24 @@ class Gateway:
                  asset_cache=None):
         self.pool = pool
         self._traffic = GatewayStats(private=private)
+        self._personal_only_refusals = 0
         self.traffic_budget = traffic_budget
         if asset_cache is not None and not isinstance(asset_cache, HttpAssetCache):
             raise TypeError('asset_cache must be an HttpAssetCache instance or None')
         self._asset_cache = asset_cache
-        self.token = token
+        self.bind = bind or Bind()
+        self.token, origin = resolve_token(self.bind, token)
+        self.lan_active = None
         self.auth_backoff = AuthBackoff('Gateway')
-        self.token_origin = token_origin or ('explicit' if token else 'none')
+        self.token_origin = token_origin or origin
         self.attempts = max(1, int(attempts))
         self.connect_timeout = connect_timeout
         # Seconds before the next proxy joins a connect attempt that has not answered.
         self.stagger = min(2.0, float(connect_timeout))
         self.idle_timeout = idle_timeout
-        self.allow_local_without_auth = allow_local_without_auth
+        # A connection to a shared address always requires the LAN password,
+        # even if the kernel reports a source address belonging to this host.
+        self.allow_local_without_auth = allow_local_without_auth and not self.bind.lan
         self.handshake_timeout = handshake_timeout
         self.response_timeout = response_timeout
         self.max_clients = max(1, int(max_clients))
@@ -1422,7 +1488,6 @@ class Gateway:
         #: in the snapshot.  Rounded to a whole number it would silently turn
         #: every sub-second cap into "no cap at all", so the fraction is kept.
         self.max_session = max(0.0, float(max_session))
-        self.bind = bind or Bind()
         if self._asset_cache is not None and self._asset_cache.enabled:
             if not self.bind.local or self.bind.lan:
                 raise ValueError('HTTP asset cache requires a loopback-only, non-LAN bind')
@@ -1524,9 +1589,10 @@ class Gateway:
                                    credentials=credentials)
         return stream, credentials
 
-    async def _connect_request(self, host, port, **options):
+    async def _connect_request(self, host, port, *, http_tunnel=False, **options):
         """A failed request has no relay to record its final outcome."""
-        exchange = self._traffic.begin('forward' if options.get('forward') else 'tunnel')
+        # Plain HTTP remains visible to response accounting inside CONNECT.
+        exchange = self._traffic.begin('forward' if http_tunnel or options.get('forward') else 'tunnel')
         transfer = self.traffic_budget.attach() if self.traffic_budget is not None else None
         try:
             if transfer and transfer.stopped:
@@ -1538,11 +1604,11 @@ class Gateway:
         except TrafficLimit:
             exchange.finish('stopped')
             raise
-        except (OSError, UpstreamError, ValueError, asyncio.CancelledError):
+        except (OSError, UpstreamError, ValueError, asyncio.CancelledError) as exc:
             if transfer and transfer.stopped:
                 exchange.finish('stopped')
                 raise TrafficLimit from None
-            exchange.finish('error')
+            self._finish_setup_error(exchange, exc)
             raise
         finally:
             if transfer:
@@ -1550,6 +1616,12 @@ class Gateway:
         exchange.select(lease.proxy)
         lease.exchange = exchange
         return lease, stream
+
+    def _finish_setup_error(self, exchange, exc):
+        exchange.finish('error')
+
+    def _handshake_failed(self, proxy, error):
+        self._failed_attempt(proxy, 'handshake_failed', UNUSABLE)
 
     def _failed_attempt(self, proxy, kind, detail):
         self.pool.outcome(proxy, kind, detail=detail)
@@ -1569,6 +1641,9 @@ class Gateway:
         strict sticky session keeps the sequential order, because it may only
         fall through when its own proxy failed.
         """
+        if not self._traffic.private and route_policy.requires_personal_exit(host):
+            self._personal_only_refusals += 1
+            raise UpstreamError('PERSONAL_EXIT_REQUIRED')
         if self._asset_cache is not None and self._asset_cache.replay_only:
             raise UpstreamError('NO_PROXIES')
         tried = set()
@@ -1578,6 +1653,8 @@ class Gateway:
         won = False
         strict = bool(session and self.pool._sticky(binding, sticky) == 'strict')
 
+        holds = getattr(self.pool, 'service_holds', None)
+
         def start_next():
             if self.traffic_budget is not None and self.traffic_budget.exhausted:
                 raise TrafficLimit
@@ -1585,6 +1662,11 @@ class Gateway:
                                       sticky=sticky, binding=binding, commit_session=strict)
             if lease is None:
                 return False
+            if holds is not None and holds.blocked(lease.proxy, host, port):
+                # A site-specific report stops this request. Do not penalize
+                # the endpoint globally, retry it or select a replacement.
+                lease.release()
+                raise DestinationDenied('SERVICE_PAUSED')
             tried.add(lease.proxy)
             self.pool.stats['retries'] += len(tried) > 1
             task = asyncio.ensure_future(asyncio.wait_for(
@@ -1605,6 +1687,10 @@ class Gateway:
                     # missed the policy deadline.  Comparing clocks again in
                     # cleanup can lose a few milliseconds on Windows.
                     staggered.update(pending)
+                # A child (e.g. a cancelled DNS lookup) can itself raise
+                # CancelledError. Keep all leases in pending for cleanup.
+                if any(task.cancelled() for task in done):
+                    raise asyncio.CancelledError
                 winner = None
                 for task in list(pending):
                     if task not in done:
@@ -1612,9 +1698,9 @@ class Gateway:
                     lease, started = pending.pop(task)
                     try:
                         stream, credentials = task.result()
-                    except (OSError, UpstreamError, ValueError, UnicodeError):
+                    except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
                         lease.release()
-                        self._failed_attempt(lease.proxy, 'handshake_failed', UNUSABLE)
+                        self._handshake_failed(lease.proxy, exc)
                         failures += 1
                         continue
                     if winner is None:
@@ -1661,9 +1747,9 @@ class Gateway:
                     continue
                 try:
                     stream = task.result()[0]
-                except (OSError, UpstreamError, ValueError, UnicodeError):
+                except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
                     if won:
-                        self._failed_attempt(lease.proxy, 'handshake_failed', UNUSABLE)
+                        self._handshake_failed(lease.proxy, exc)
                 except BaseException:
                     pass
                 else:
@@ -1684,13 +1770,20 @@ class Gateway:
             return False
 
     def password_ok(self, password, writer=None):
+        if self.lan_active is not None and not self.lan_active():
+            return False  # The handshake may have started before suspension.
         if not self.token:
-            return True
-        # A LAN bind is authenticated for phones and other machines, while a
-        # local browser/curl can keep the simple no-password loopback workflow.
+            return not self.bind.lan
         if self.allow_local_without_auth and self.local_client(writer):
             return True
         return hmac.compare_digest(password or b'', self.token.encode())
+
+    def _client_authenticated(self, user, password, writer):
+        # A password-protected personal port is not a pool selector. Never
+        # interpret extra session or provider options on that local account.
+        if self._traffic.private and self.token and user != b'workbench':
+            return False
+        return self.password_ok(password, writer)
 
     @staticmethod
     def basic_credentials(headers):
@@ -1719,6 +1812,9 @@ class Gateway:
             lease.exchange.finish('error')
         lease.release()
 
+    def _relay_health(self, exchange, proxy, kind, status):
+        self.pool.outcome(proxy, kind)
+
     async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0,
                     destination=None, cache_capture=None, cache_stamp=None):
         """Carry one client exchange over one upstream, and report what it proved.
@@ -1742,7 +1838,7 @@ class Gateway:
         if task is not None:
             self.streams[task] = lease
 
-        def score(kind):
+        def score(kind, status=None):
             nonlocal outcome
             # One relayed exchange is scored once: the response head is the
             # verdict, and bytes that arrive later confirm it rather than
@@ -1751,7 +1847,7 @@ class Gateway:
                 return
             state['scored'] = True
             outcome = 'ok' if kind in HEALTH_GOOD else 'error'
-            self.pool.outcome(proxy, kind)
+            self._relay_health(exchange, proxy, kind, status)
 
         def saw_bytes(total):
             if not received:
@@ -1818,15 +1914,22 @@ class Gateway:
                     # simply not reachable, and that is a property of the
                     # upstream address itself, which any observer could establish
                     # without asking this listener.
-                    score('upstream_refused')
+                    score('upstream_refused', status if _auth_challenge(head) else None)
                 elif status >= 500:
                     # The upstream answered and the target did not.  Resting the
                     # proxy would punish it for somebody else's outage.
-                    score('upstream_unavailable')
+                    score('upstream_unavailable', status)
                     self.pool.stats['upstream_5xx'] += 1
                 else:
-                    score('response')
+                    score('response', status)
                 if head and status is not None:
+                    if self._broker_quality is not None and not self._broker_quality.accepts(status):
+                        # A single final reply. Do not send the refused head or body,
+                        # replay the request, or confuse this with upstream downtime.
+                        outcome = 'error'
+                        await self._refuse(client_writer, b'HTTP/1.1 502 Bad Gateway\r\n',
+                                           b'HTTP status outside the approved list.')
+                        return
                     if status >= 400:
                         outcome = 'error'
                     if cache_capture is not None and not cache_capture.inspect_head(status, head, proxy):
@@ -1931,7 +2034,7 @@ class Gateway:
     async def handle(self, reader, writer):
         self.pool.stats['connections'] += 1
         task = asyncio.current_task()
-        if self.shutting_down:
+        if self.shutting_down or (self.lan_active is not None and not self.lan_active()):
             _abort_writer(writer)
             return
         if len(self.tasks) >= self.max_clients:
@@ -2094,10 +2197,35 @@ class Gateway:
 
     async def _http_policy_refusal(self, writer, authority, fields, host, port, path, absolute):
         policy = getattr(self.pool, 'route_policy', None)
-        if policy is not None and not policy.allows_http(authority, fields, host, port, 443 if path is None else 80):
-            await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
-                               tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
-            return True
+        default_port = 443 if path is None else 80
+        if not self._traffic.private or policy is not None:
+            try:
+                target, header = route_policy.http_endpoints(authority, fields, host, port, default_port)
+            except ValueError:
+                if policy is None:
+                    await self._refuse(writer, b'HTTP/1.1 400 Bad Request\r\n',
+                                       tr('Проверьте адрес и Host.', 'Check the destination and Host.').encode())
+                    return True
+                # Preserve the group policy refusal for malformed requests.
+                target = header = None
+            # As in preview and SOCKS5, the built-in restriction takes priority.
+            # In particular a numeric target must not hide a protected Host.
+            if (not self._traffic.private and target is not None
+                    and (route_policy.requires_personal_exit(target[0])
+                         or header is not None and route_policy.requires_personal_exit(header[0]))):
+                self._personal_only_refusals += 1
+                await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                   tr('Для этого сервиса нужен доверенный личный выход.',
+                                      'Use a trusted personal exit for this service.').encode())
+                return True
+            if policy is not None and (target is None or not policy.allows_http(
+                    authority, fields, host, port, default_port)):
+                await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                   tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
+                return True
+            if not self._traffic.private and path is not None and header != target:
+                fields[:] = [field for field in fields if field[0] != b'host']
+                fields.append((b'host', b'Host: ' + authority.encode('ascii')))
         if self._domain_blocklist is not None and self._domain_blocklist.blocks_http(
                 authority, fields, host, port, 443 if path is None else 80):
             await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
@@ -2160,7 +2288,7 @@ class Gateway:
             # Direct Prometheus scrapes use Basic HTTP authentication.
             headers[b'proxy-authorization'] = headers.get(b'authorization', b'')
         user, password = self.basic_credentials(headers)
-        if not self.password_ok(password, writer):
+        if not self._client_authenticated(user, password, writer):
             self.auth_backoff.failed(peer)
             writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n'
                          b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
@@ -2192,13 +2320,18 @@ class Gateway:
                 if not url.lower().startswith('http://'):
                     raise ValueError('absolute http:// URL expected')
                 authority, separator, rest = url[7:].partition('/')
-                if ('?' in authority and
-                        (self._domain_blocklist is not None or getattr(self.pool, 'route_policy', None) is not None)):
+                if '?' in authority:
                     authority, _, query = authority.partition('?')
                     rest = '?' + query + separator + rest
                 host, port = split_target(authority, 80)
                 path = '/' + rest
                 absolute = url
+                if self._prefer_connect:
+                    # Origin form leaves the Host header as the only authority
+                    # visible inside the tunnel. Refuse missing or conflicting names.
+                    destination, header = route_policy.http_endpoints(authority, fields, host, port, 80)
+                    if header != destination:
+                        raise ValueError('invalid tunnel host')
         except (ValueError, UnicodeError, KeyError):
             writer.write(b'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
@@ -2263,7 +2396,9 @@ class Gateway:
         try:
             sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
             try:
-                lease, upstream = await self._connect_request(host, port, forward=path is not None,
+                forward = path is not None and not self._prefer_connect
+                lease, upstream = await self._connect_request(host, port, forward=forward,
+                                                              http_tunnel=path is not None and not forward,
                                                               request=request, session=session, binding=binding,
                                                               sticky=sticky)
             except TrafficLimit:
@@ -2276,6 +2411,10 @@ class Gateway:
                 if cache_capture is not None:
                     cache_capture.abort()
                     cache_capture = None
+                if isinstance(exc, DestinationDenied):
+                    return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                              tr('Адрес запрещён правилами группы.',
+                                                 'Destination blocked by group policy.').encode())
                 body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
                     if str(exc) == 'NO_PROXIES' else tr('Все выбранные прокси не ответили.',
                                                         'None of the tried proxies answered.')
@@ -2292,12 +2431,13 @@ class Gateway:
                 # Plain HTTP: one request per connection keeps rotation simple and
                 # predictable.  The request is written exactly once, after the tunnel
                 # is up, and only to the upstream that owns this lease.
-                target = absolute if lease.proxy.startswith(('http://', 'https://')) else path
-                # The client authenticates to this listener only. An HTTP proxy
-                # receives its own credentials, never the client's proxy password.
+                # A CONNECT already carried the login. Only an absolute-form
+                # request is addressed to the proxy itself, never the origin.
+                to_proxy = forward and lease.proxy.startswith(('http://', 'https://'))
+                target = absolute if to_proxy else path
                 kept = _forward_fields(fields, lease.credentials, lease.exchange)
-                extra = [header.encode('ascii') for header in
-                         filter(None, (authorization_header(lease.credentials),))]
+                authorization = authorization_header(lease.credentials) if to_proxy else ''
+                extra = [authorization.encode('ascii')] if authorization else []
                 payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
                                         *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
                 dest = _relay_destination('http', host, port, getattr(self.pool, 'route_policy', None))
@@ -2323,9 +2463,8 @@ class Gateway:
                 or self.auth_backoff.retry_after(peer)):
             writer.write(b'\x05\xff')
             return await writer.drain()
-        # User/password is required for a remote token client and preferred
-        # otherwise: the user name carries options. A loopback client may use
-        # the no-auth method even when the same listener is LAN-enabled.
+        # User/password is mandatory on LAN. Elsewhere the user name can
+        # also carry options when authentication is optional.
         wanted = 2 if (self.token and not (self.allow_local_without_auth and self.local_client(writer))) \
             or 2 in methods else 0
         if wanted not in methods:
@@ -2337,10 +2476,14 @@ class Gateway:
         await writer.drain()
         user = b''
         if wanted == 2:
-            await reader.readexactly(1)
+            auth_version = await reader.readexactly(1)
+            if self._traffic.private and self.token and auth_version != b'\x01':
+                self.auth_backoff.failed(peer)
+                writer.write(b'\x01\x01')
+                return await writer.drain()
             user = await reader.readexactly((await reader.readexactly(1))[0])
             password = await reader.readexactly((await reader.readexactly(1))[0])
-            granted = not self.auth_backoff.retry_after(peer) and self.password_ok(password, writer)
+            granted = not self.auth_backoff.retry_after(peer) and self._client_authenticated(user, password, writer)
             if not granted:
                 self.auth_backoff.failed(peer)
             writer.write(b'\x01\x00' if granted else b'\x01\x01')
@@ -2371,6 +2514,10 @@ class Gateway:
         if version != 5 or command != 1 or host is None:
             writer.write(b'\x05\x07\x00\x01' + bytes(6))
             return await writer.drain()
+        if not self._traffic.private and route_policy.requires_personal_exit(host):
+            self._personal_only_refusals += 1
+            writer.write(b'\x05\x02\x00\x01' + bytes(6))
+            return await writer.drain()
         if ((policy is not None and not policy.allows(host, port))
                 or (self._domain_blocklist is not None and self._domain_blocklist.blocks(host))
                 or (self._media_filter is not None and self._media_filter.blocks(host))):
@@ -2381,7 +2528,7 @@ class Gateway:
             binding = self.pool.binding_for(pool_name)
             lease, upstream = await self._connect_request(host, port, request=request, session=session,
                                                           binding=binding)
-        except TrafficLimit:
+        except (TrafficLimit, DestinationDenied):
             writer.write(b'\x05\x02\x00\x01' + bytes(6))
             return await writer.drain()
         except (UpstreamError, ValueError, KeyError):
@@ -2406,6 +2553,20 @@ class Gateway:
         return [dict(id=key, duration_ms=int((now - started) * 1000), **fields, **exchange.bytes)
                 for key, (task, started, fields, exchange) in self._live.items()
                 if not task.done() and not task.cancelling()]
+
+    def _tunnel_endpoint(self, client, listener, host):
+        """On the listener loop, match the still-open HTTPS client's TCP four-tuple."""
+        matches = []
+        for task, _, fields, _ in self._live.values():
+            writer = self.connections.get(task)
+            if (writer is None or writer.is_closing() or task.done() or task.cancelling()
+                    or fields['transport'] != 'connect' or fields['host'] != host or fields['port'] != 443):
+                continue
+            if writer.get_extra_info('peername') == client and writer.get_extra_info('sockname') == listener:
+                # The relay builds this from the winning lease and suppresses
+                # credentials and private exits. Never look in the current pool.
+                matches.append(fields['exit'])
+        return matches[0] if len(matches) == 1 else None
 
     async def connections_with_apps(self):
         """Resolve only local clients still attached to the same live relay."""
@@ -2510,6 +2671,7 @@ class Gateway:
         if self._traffic.private:
             state['top'] = []
         return dict(state, bind=self.bind.as_dict(),
+                    personal_only_refusals=self._personal_only_refusals,
                     listen_address=self.listen_address(),
                     token_origin=self.token_origin, authenticated=bool(self.token),
                     lan=self.bind.lan, reachable_from_lan=self.reachable_from_lan,
@@ -2617,7 +2779,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                 handshake_timeout=30, max_clients=MAX_CLIENTS,
                 max_session=0, cache_limit=CACHE_LIMIT, attempts=4, connect_timeout=8,
                 idle_timeout=300, refresh_interval=2.0, response_timeout=15,
-                max_failures=2, cooldown=300, asset_cache=None):
+                max_failures=2, cooldown=300, asset_cache=None, lan_check=None):
     """Listen for proxy clients and spread their connections over the export.
 
     A non-loopback address needs ``lan=True`` (or ``bind=Bind(lan=True)``) and its
@@ -2631,8 +2793,6 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
     bytes the upstream handshake needs (see :class:`AccessCredentials`).
     """
     bind = resolve_bind(host, port, lan, bind, interface)
-    origin = 'none'
-    token, origin = resolve_token(bind, token)
     default_binding = listener_binding(binding, default_binding)
     pool = (pool_factory or Pool)(
         data, filters, strategy, max_per_proxy=max_per_proxy, session_ttl=session_ttl,
@@ -2642,18 +2802,19 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
         max_failures=max_failures, cooldown=cooldown)
     gateway = Gateway(pool, token, attempts=attempts, connect_timeout=connect_timeout,
                       idle_timeout=idle_timeout,
-                      # The no-password exception exists only where the listener
-                      # really is reachable from the network; on loopback a
-                      # configured password is required from every client.
-                      allow_local_without_auth=bind.lan and not bind.local,
                       handshake_timeout=handshake_timeout, max_clients=max_clients,
-                      max_session=max_session, bind=bind, token_origin=origin,
+                      max_session=max_session, bind=bind,
                       refresh_interval=refresh_interval, response_timeout=response_timeout,
                       credentials=credentials, traffic_budget=traffic_budget,
                       asset_cache=asset_cache)
     # The first read happens before the listener opens, off the loop, so the very
     # first client already sees a real generation.
     await pool.arefresh()
+    if lan_check is not None:
+        # A long export read may have outlived desktop approval. Recheck
+        # before creating the socket, then wait for the owner to publish it.
+        lan_check()
+        gateway.lan_active = lambda: False
     server = await asyncio.start_server(gateway.handle, bind.listen_host, bind.port, limit=MAX_HEAD)
     server.gateway = gateway
     server.bind = bind
@@ -2668,10 +2829,10 @@ class Background:
         return start(data, **options)
 
     def __init__(self, data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, **options):
-        self.loop = asyncio.new_event_loop()
         bind = resolve_bind(host, port, options.pop('lan', None), options.pop('bind', None),
                             options.pop('interface', None))
         self.bind = bind
+        self.loop = asyncio.new_event_loop()
         try:
             self.server = self.loop.run_until_complete(self._listen(data, bind=bind, token=token, **options))
         except BaseException:
@@ -2704,8 +2865,8 @@ class Background:
         """The same visible state the GUI and the API show; no secret values."""
         return dict(self.server.gateway.state(), port=self.port, interfaces=lan_interfaces())
 
-    def _live_control(self, *, close=False, connection_id=None, applications=False, replay=False):
-        default = False if close or replay else []
+    def _live_control(self, *, close=False, connection_id=None, applications=False, replay=False, tunnel=None):
+        default = None if tunnel is not None else False if close or replay else []
         if self._closed or self.loop.is_closed():
             return default
         if threading.current_thread() is self.thread:
@@ -2718,6 +2879,8 @@ class Background:
                 raise TimeoutError
             if self.gateway.shutting_down:
                 return default
+            if tunnel is not None:
+                return self.gateway._tunnel_endpoint(*tunnel)
             if close:
                 return await self.gateway.close_connection(connection_id)
             if replay:
@@ -2741,6 +2904,13 @@ class Background:
     def live_connections(self, *, applications=False):
         """Return a detached snapshot only for a local operator's explicit request."""
         return self._live_control(applications=applications)
+
+    def tunnel_endpoint(self, client, listener, host):
+        """Internal lookup for a signed GET on this specific loopback listener."""
+        if (self.lan or self.listen_host != DEFAULT_HOST or listener != (DEFAULT_HOST, self.port)
+                or not client or client[0] != DEFAULT_HOST):
+            return None
+        return self._live_control(tunnel=(client, listener, host))
 
     def close_connection(self, connection_id):
         return self._live_control(close=True, connection_id=connection_id)
@@ -2772,6 +2942,8 @@ class Background:
             self.server.close()
             for _ in range(2):
                 await asyncio.sleep(0)
+            if self.lan:
+                return await gateway.shutdown(grace=0)
             return await gateway.shutdown()
 
         stopped = False

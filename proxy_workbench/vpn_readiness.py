@@ -118,7 +118,9 @@ def leak_check(report):
         # Keep coverage separate from the verdict even in that case.
         complete = (row['verdict'] != 'incomplete' and row['before_count'] > 0
                     and row['outside_count'] is not None)
-        channels[name] = _item(states[row['verdict']], row['reason'], complete=complete)
+        channels[name] = _item(states[row['verdict']], row['reason'], complete=complete,
+                               before_state=row['before_state'], after_state=row['after_state'],
+                               before_count=row['before_count'], after_count=row['after_count'])
     complete = all(channels[name]['complete'] for name in vpn_leaks.CHANNELS)
     return _item(states[verdict], verdict, channels=channels, complete=complete,
                  address_kind=report['address_kind'],
@@ -156,6 +158,9 @@ def assess(data, *, exits=None, leaks=None, conflicts=None, destination=None):
     file names or commands can be supplied through either evidence document.
     """
     checker = os.name == 'posix' and hasattr(os, 'O_NOFOLLOW')
+    if os.name == 'nt':
+        from . import vpn_core_windows
+        checker = vpn_core_windows.supported()
     checks = dict(core=_core(data),
                   checker=_item('passed', 'checker_supported') if checker else _item('failed', 'check_unavailable'),
                   exits=_selection(exits), **evidence_checks(leaks=leaks, conflicts=conflicts))

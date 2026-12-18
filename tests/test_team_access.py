@@ -263,7 +263,7 @@ class TeamAccessTestCase(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_preview_is_read_only_and_leaves_database_and_audit_unchanged(self):
-        with sqlite3.connect(str(self.db_path)) as conn:
+        with closing(sqlite3.connect(str(self.db_path))) as conn:
             keys_before = conn.execute('SELECT count(*) FROM api_keys').fetchone()[0]
             audit_before = conn.execute('SELECT count(*) FROM audit_log').fetchone()[0]
         code, out, err, body = self._preview(
@@ -274,7 +274,7 @@ class TeamAccessTestCase(unittest.TestCase):
         self.assertEqual(body['mode'], 'preview_only')
         self.assertEqual(body['permissions'], ['collections.read', 'pools.read', 'read.results'])
         self.assertNotIn('pwk_', out)
-        with sqlite3.connect(str(self.db_path)) as conn:
+        with closing(sqlite3.connect(str(self.db_path))) as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM api_keys').fetchone()[0], keys_before)
             self.assertEqual(conn.execute('SELECT count(*) FROM audit_log').fetchone()[0], audit_before)
 
@@ -310,7 +310,7 @@ class TeamAccessTestCase(unittest.TestCase):
         self.assertEqual(body['code'], 'pool_collection_not_in_scope')
 
         # Public collection with personal access or credentialed URI is refused
-        with sqlite3.connect(str(self.db_path), isolation_level=None) as conn:
+        with closing(sqlite3.connect(str(self.db_path), isolation_level=None)) as conn:
             db.create_collection(conn, 'Public With Access', kind='public', collection_id='col-pub-acc', now=self.now)
             eid_acc = db.endpoint_id('http://192.0.2.99:8080')
             conn.execute('INSERT INTO endpoints(id, canonical) VALUES (?,?)', (eid_acc, 'http://192.0.2.99:8080'))
@@ -403,7 +403,7 @@ class TeamAccessTestCase(unittest.TestCase):
         self.assertEqual(body['code'], 'confirmation_mismatch')
 
         # Revision bump on collection invalidates preview confirmation
-        with sqlite3.connect(str(self.db_path), isolation_level=None) as conn:
+        with closing(sqlite3.connect(str(self.db_path), isolation_level=None)) as conn:
             db.rename_collection(conn, 'col-pub-a', 'Public A Renamed')
         code, _, _, body = self._issue(
             '--guest', 'Alice', '--collection', 'col-pub-a', '--pool', 'pool-pub-a',
@@ -482,7 +482,7 @@ class TeamAccessTestCase(unittest.TestCase):
         confirm = prev['confirm']
         target = self.secrets_dir / 'alice-fail.json'
 
-        with sqlite3.connect(str(self.db_path)) as conn:
+        with closing(sqlite3.connect(str(self.db_path))) as conn:
             before_ids = {r[0] for r in conn.execute('SELECT id FROM api_keys').fetchall()}
             before_audit = conn.execute('SELECT * FROM audit_log ORDER BY rowid').fetchall()
 
@@ -496,7 +496,7 @@ class TeamAccessTestCase(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertNotIn('pwk_', out)
 
-        with sqlite3.connect(str(self.db_path)) as conn:
+        with closing(sqlite3.connect(str(self.db_path))) as conn:
             after_ids = {r[0] for r in conn.execute('SELECT id FROM api_keys').fetchall()}
             self.assertEqual(after_ids, before_ids)
             self.assertEqual(conn.execute('SELECT * FROM audit_log ORDER BY rowid').fetchall(), before_audit)

@@ -1,6 +1,6 @@
-# Local export events for n8n
+# Local export events and n8n
 
-Use this optional Python command with a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. It never runs shell commands or installs an n8n node.
+Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. Local Git history and private offline Git bundles require explicit confirmation. No n8n node is installed.
 
 ## Preview without sending
 
@@ -11,6 +11,561 @@ python -m proxy_workbench.export_events --data ./data --once
 ```
 
 This reads the active publication and prints a JSON preview. It makes no requests and writes no receipt, even if a webhook is configured. Without `--once` the command watches for changes every three seconds. Stop with Ctrl+C.
+
+## Collect summaries on disk
+
+Use the built-in inbox to keep a local history without a webhook. These commands
+use the same data directory and publication checks as the preview. Neither
+command opens a network connection or reads the webhook setting.
+
+```sh
+proxy-workbench export-events --data ./data --collect --once
+proxy-workbench export-events --data ./data --inbox --limit 500 > summaries.json
+```
+
+The first command records the current eligible publication in
+`export-inbox.sqlite3`. Its receipt and counts share one row. The command
+prints `collected` only after the transaction commits. If the process exits
+before printing that result, repeat the command. An identical retry returns
+`already_collected` with the original `seq` and `event_id`. Different
+generations with equal counts and times get separate entries. A conflicting
+summary for a retained ID fails with exit code 2 and leaves the entry intact.
+Collection and webhook delivery have independent receipts and can run together.
+
+Omit `--once` to watch until Ctrl+C. One collector can run per data directory.
+On restart it looks for the newest known generation in the committed
+publication window and collects its retained successors in order. With no
+match it starts at the active publication. A publication that left this
+window before collection can be missed.
+
+The second command reads the inbox without changing it. The JSON object
+includes `retained`, `latest_seq` and `events` in collection order. Each
+entry contains its sequence number, hashed generation ID, `received_at`
+in Unix seconds and `summary` with only `published_at`, `scope_candidates`,
+`checked`, `passed` and `exported`. No proxy addresses, credentials or URLs
+are stored. The default limit returns the newest 20 records. Use
+`--limit 0` for the count and latest sequence number alone.
+
+The inbox keeps the newest **500** entries and their duplicate protection.
+Archive the JSON before older entries expire if you need a longer history.
+Republishing a generation after its entry expires can record it again.
+Readers can use `seq` to skip entries already read and detect gaps within
+the same inbox. A new database starts a new sequence.
+
+## Archive reports for one collection
+
+Use a collection you are authorized to summarize. Replace `col-1` with its ID
+and choose a **new local directory** outside your data folder and any Git
+checkout. Its parent must exist. Keep both directories under your control.
+
+```sh
+proxy-workbench export-events --data ./data --archive ../reports --collection col-1 --once
+```
+
+Open `../reports/README.md` to review the Proxy Workbench report. The six
+generated files contain only fixed labels, counts and the publication time.
+
+- `summary.json` contains the same five numbers as a preview.
+- `http.json`, `https.json`, `socks4.json` and `socks5.json` each contain
+  `protocol`, `published_at` and `exported`. The command counts entries while
+  checking the export files and verifies that the four totals add up.
+- `README.md` links to the JSON reports. The reports omit addresses, access
+  details, source names, collection and profile IDs, and generation names.
+  Review whether the totals and timestamps themselves are suitable to share.
+
+For scheduled refreshes, keep the watcher running alongside your existing
+export schedule. This example checks immediately and then every 15 minutes.
+The default interval is 3600 seconds. Use 1–86400 seconds, or use `--once`
+without `--interval` from your own scheduler. Stop the watcher with Ctrl+C.
+
+```sh
+proxy-workbench export-events --data ./data --archive ../reports --collection col-1 --interval 900
+```
+
+Each check samples the active publication. It skips other collections,
+incomplete runs and withdrawn publications, leaving the last report in
+place. Publications between checks can be missed. The watcher runs no
+proxy checks and adds no sources. It records the verified summary in the
+same [local inbox](#collect-summaries-on-disk) before writing reports,
+so the inbox can record a publication even if writing the report fails.
+Run only one collector or archive watcher per data folder.
+
+### Optional local Git history
+
+The following command authorizes a local commit of the reviewed report
+if it is still current, or the latest eligible report if the export changed.
+
+```sh
+proxy-workbench export-events --data ./data --archive ../reports --collection col-1 --once --confirm-commit
+```
+
+Only `--confirm-commit` invokes Git. It creates a repository in the dedicated
+folder on first use and applies to that invocation, including every refresh
+when watching. Git uses a fixed Proxy Workbench author, disables hooks and
+ignores user and system configuration. It configures no remote and never
+pushes or requests a token. Without the flag subsequent changes stay on disk
+until a confirmed run. A new publication time counts as a change.
+
+The JSON result is `archived`, `committed` or `unchanged`, with the inbox
+sequence number. The command keeps a private ownership and checksum record
+in `--data`. An unrecognized destination, edited report, extra file, changed
+Git configuration or failed verification stops the run with exit code 2.
+Keep the directory dedicated to the command. If its record is missing or
+a write was interrupted, preserve the old folder and choose a new path.
+Only the six generated files are intended for sharing.
+
+### Publish reports to a local Git reader
+
+Use `--publish-local DIR` with `--confirm-commit` to maintain a separate
+bare Git repository. This is a local handoff on one machine. Choose a new
+directory on a trusted local disk outside the data folder, report folder
+and any checkout. Use an existing parent directory without links or
+`..` components. Avoid mounted shares and cloud sync. On Windows use
+Python 3.13 or later and a fixed drive.
+
+From a directory outside any Git checkout, start a foreground watcher.
+It samples the active publication immediately and then every 15 minutes.
+Use `--once` instead of `--interval 900` for one run.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./reports --collection col-1 --confirm-commit --publish-local ./counts.git --interval 900
+```
+
+Wait for `published`. In another terminal in the same directory, clone
+once as the same user. Read `reader/README.md` and `reader/summary.json`.
+For future updates, repeat only the pull command.
+
+```sh
+git clone --no-local ./counts.git reader
+git -C reader pull --ff-only
+```
+
+The receiver's `main` branch starts with the first approved snapshot. Each
+change adds a commit with the six generated reports and the publication
+time in UTC. The publisher builds these files from verified counts. It
+copies no Git objects from the working archive, configures no remote,
+uses no network transport and runs no hooks. The two histories have
+independent commit IDs. Omitting `--publish-local` leaves the receiver
+alone. A later run publishes only the current eligible snapshot, skipping
+intermediate changes. An identical snapshot returns `unchanged`.
+
+Keep the receiver read-only for consumers. Its private receipt under
+`--data` binds it to one archive and collection. Repeating the command
+after interruption at the branch update reconciles the receipt with the
+actual tip. A different tip, modified configuration, extra refs, hooks or
+manual repacking stops the watcher with exit code 2. The publisher never
+force-updates the branch. Preserve a damaged receiver and choose a new
+path. The working archive and inbox can be ahead if delivery failed.
+Stop the watcher with Ctrl+C. Both histories remain on disk.
+
+## Schedule a private GitHub snapshot
+
+Use this source-checkout feature for **your own** numeric HTTP and SOCKS5
+endpoints that have no credentials. It is separate from the local report
+and group-port commands. Preview and generation are offline. Delivery
+requires a deliberate workflow installation. Only use a dedicated private
+repository on GitHub.com and a trusted, isolated, self-hosted Linux runner.
+Anyone able to change a workflow on that runner could read local files.
+Restrict write access and never run untrusted pull requests there. See
+[GitHub’s runner guide](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners).
+
+1. On the runner, use an ordinary, dedicated account with the current
+   Workbench installed. Run checks separately in an active private
+   collection. Save the exact approved URIs in a private file, one per line.
+   Use 1–64 unique canonical entries such as `http://192.0.2.2:8111`
+   and `socks5://192.0.2.3:9222`. The examples are documentation addresses.
+   Use `chmod 600 own.txt`. Leave out passwords, comments, blank lines,
+   hostnames and ports belonging to other people.
+2. Use a new folder under the runner account’s home directory. Record the
+   repository’s exact name and numeric ID. Choose a deadline more than
+   two minutes and at most seven days away. Preview the export.
+
+```bash
+until_time=$(( $(date +%s) + 86400 ))
+options=(--data ./data --archive "$HOME/.proxy-workbench-publish"
+  --collection "$COLLECTION_ID" --profile "$PROFILE_ID" --profile-revision 1
+  --allow ./own.txt --repository owner/private --repository-id 501
+  --until "$until_time")
+proxy-workbench export-events github-workflow "${options[@]}"
+```
+
+3. Check every entry, repository, branch and Unix deadline. If they match,
+   use the returned `confirmation` in place of `DIGEST`. This creates
+   `approval.json` and `workbench-private.yml`. It sends nothing.
+
+```bash
+proxy-workbench export-events github-workflow "${options[@]}" --confirm DIGEST --confirm-owned
+```
+
+4. Keep `approval.json` in that folder with mode 0600. It contains local
+   paths and the approved addresses. Install the same Workbench build and its
+   dependencies in `$HOME/.proxy-workbench-publish/venv`. Keep the data and
+   selection file at their approved locations. Use runner labels `linux` and
+   `workbench-private`. Leave access to the runner restricted to this repository.
+5. To enable delivery, place **only** `workbench-private.yml` in
+   `.github/workflows/` on the private repository’s default branch `main`.
+   The [workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+   requests write access to contents with the job token. It needs no personal
+   token. Use **Run workflow** on `main` for the first delivery. Scheduled
+   starts are requested at minutes 7, 22, 37 and 52 of each hour UTC.
+   A scheduled run may start late.
+
+The runner verifies the job context, repository ID, name and private
+visibility. Forks are rejected. The workflow sends only the intersection
+of the reviewed file and the [read-only match query](quick-find.md#получить-только-готовые-результаты)
+for the approved profile revision. At preview all selected addresses must
+be present in the first 1,000 fresh matches among up to 5,000 members.
+Allow more than 60 seconds of validity at each reading. Later runs drop
+stale and restricted entries, even if this produces empty lists.
+The job neither checks proxies nor imports new addresses.
+
+The separate `pwb-snapshot-…` branch contains `all.txt`, `http.txt`,
+`socks5.txt`, `proxies.json` and `README.md`. Read the metadata before using
+a list. Discard a list by `expires_at` and each address by `valid_until`.
+Timing values use Unix seconds. A new approved snapshot is a separate
+Git commit. An unchanged tree produces no new commit. The job updates
+the branch without force and stops on a conflicting commit. If a reply
+is lost, check the branch before retrying. A previous upload can already
+be visible even if the run reported `unconfirmed`.
+
+Disable the workflow and move the local approval aside to stop future
+runs. Changes to the selection file require new approval. A running
+upload may already have sent the files. **History, old branches and
+copies remain after expiry.** Keep the repository private. Changing its
+visibility can disclose old data. For renewal use a new preview and
+replace the installed configuration after stopping the old job.
+
+[Offline tests](../tests/test_publish211.py) exercise the real CLI and
+SQLite with a simulated GitHub API, including expiry, revocation and
+a lost success reply. Live GitHub Actions delivery has not been tested.
+
+## Schedule a private snapshot with local Gitea Actions
+
+For an isolated Linux host with **Gitea and the runner on the same machine**,
+use `gitea-workflow`. This is a separate destination with its own approval.
+GitHub jobs never switch to Gitea. The same address selection, expiry,
+four starts per hour, five output files and retention warnings apply.
+
+1. Use a dedicated private repository with default branch `main`, Actions
+   enabled and no untrusted writers. Set up a repository-only Linux
+   act_runner in host mode with labels
+   `self-hosted:host,linux:host,workbench-private:host`. Use a dedicated
+   runner account with Bash and Git at `/usr/bin/git`. A host job has access
+   to that account's files. Keep the runner separate from the server account.
+2. Use HTTPS at `https://127.0.0.1:3080` or change the port below. The server
+   certificate must cover IP address `127.0.0.1`. Configure the runner to
+   trust the local CA. Give the runner account a private copy of the CA
+   certificate in PEM format, without a private key (`chmod 600 ca.pem`).
+3. Build the `options` array from the [GitHub example](#schedule-a-private-github-snapshot)
+   with the **Gitea** repository name and numeric ID, a fresh deadline and
+   a new approval folder. Check the preview including the port, CA fingerprint
+   and approved addresses before replacing `DIGEST` with its confirmation.
+
+```bash
+local_options=("${options[@]}" --port 3080 --ca ./ca.pem)
+proxy-workbench export-events gitea-workflow "${local_options[@]}"
+proxy-workbench export-events gitea-workflow "${local_options[@]}" --confirm DIGEST --confirm-owned
+```
+
+4. Install Workbench in `$HOME/.proxy-workbench-publish/venv` as above.
+   Commit only the generated `.gitea/workflows/workbench-private.yml` file
+   to `main`, copying it byte for byte from the approval folder. Keep the
+   approval, CA and selection files local. Monitor the job in Gitea Actions.
+
+Each job checks the CA fingerprint, repository identity and privacy, and
+the workflow bytes on `main`. It uses the job token for Gitea's API and
+Git over HTTPS, with no redirects or force pushes. A CA change requires
+new approval. On `push_unconfirmed`, check the snapshot branch, its write
+permissions and branch protection before retrying. Previous commits still
+contain older entries even after an empty snapshot.
+
+[Offline tests](../tests/test_snap218.py) cover approval and runner checks.
+An isolated Linux VM with loopback only ran the generated workflow with
+Gitea 1.25.4, act_runner 0.2.13 and Git 2.47.3. Advancing the guest clock
+triggered the real scheduler. The runs created the snapshot, removed a
+revoked entry while retaining the parent commit, skipped an identical
+tree and preserved the branch when write access was denied. After write
+access returned, the next run committed the empty selection. A subsequent
+run preserved an operator's intervening commit and reported failure.
+This test does not exercise GitHub.com or GitHub's token permissions.
+
+## Private archive of local group ports
+
+Use this one-shot mode to keep a private copy of the client addresses for
+your [saved group ports](group-ports.md). A publication cannot prove that
+its upstream addresses belong to you or are safe to copy. The command
+reads only `group-ports.json`. It can export only `127.0.0.1` and the saved
+ports you explicitly select. It never starts a listener, checks availability,
+reads published addresses, opens a vault, writes an inbox receipt or
+contacts a webhook.
+
+Choose an existing, owner-controlled parent directory outside your data
+folder and any Git checkout. Use a local disk without sharing or cloud sync.
+The command cannot detect all mounted or synchronized folders. The final
+directory must be new. Use paths without links or `..` components.
+
+1. Preview one to 200 distinct saved ports. Repeat `--local-port` in the
+   desired order. This step writes nothing.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./private/group-ports --once --local-port 8901 --local-port 8902
+   ```
+
+2. Check `entries` in the `local_preview` result. Each local port supports
+   both HTTP and SOCKS5 even when the group's upstream filter names one
+   protocol. To approve the exact files, replace `DIGEST` with the full
+   `confirmation` value from that preview and rerun the same command.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./private/group-ports --once --local-port 8901 --local-port 8902 --confirm-local DIGEST
+   ```
+
+3. Check for `local_archived` and keep the preview's `sha256` values
+   separately if you need to verify a local copy. The directory contains
+   `all.txt`, `http.txt` and `socks5.txt` with one URI per line and
+   `proxies.json` with the same array of `protocol`, `host` and `port`
+   objects as `entries`. These are unencrypted client settings. They omit
+   group names, filters, member IDs and credentials. A loopback address
+   always points to the computer using it. Verify the corresponding group
+   in Workbench before configuring a client.
+
+Approval covers the selected group settings, their order, the data and
+destination directories and the exact output bytes. Usage counters can
+change independently. An edited selection, unsafe path, existing destination
+or mismatched confirmation returns exit code 2. Review a new preview after
+changes. The command writes all four files together into a new owner-only
+directory (POSIX mode `0700` with files `0600`, Windows requires Python 3.13
+or later). On POSIX, your account must own the data directory, settings
+file and destination parent, with no write access for group or others.
+Keep the directory private. This saved-settings mode requires `--once` and refuses
+`--collection`, `--interval`, `--confirm-commit` and all delivery modes.
+
+### Periodic private snapshots of running ports
+
+Start the interface with local archive support for this session. Use the
+same account and data directory for both commands. This opt-in allows the
+interface to signal which group ports are running. It creates no schedule
+and opens no extra listener.
+
+On macOS or Linux, run the following command.
+
+```sh
+PROXY_WORKBENCH_LOCAL_ARCHIVE=1 proxy-workbench gui --data ./data
+```
+
+On Windows, use Python 3.13 or later for both processes. Keep the data and
+archive on a fixed local disk with Windows file permissions and locking,
+such as NTFS. Network drives, junctions and other reparse points are
+refused. Start the interface from a dedicated PowerShell window and close
+that window after quitting the interface.
+
+```powershell
+$env:PROXY_WORKBENCH_LOCAL_ARCHIVE = '1'
+proxy-workbench gui --data ./data
+```
+
+In **Rotating Gateway → Group ports**, review the group and start its
+port. Any program on this computer can use an enabled port. Use the same
+private storage precautions as for a one-time archive. Pick a **new**
+directory, for example `./private/history` under an existing `./private`.
+
+In a second terminal, preview a one-hour session with checks every
+15 minutes. Keep the same `until_time` for the confirmation.
+
+```sh
+until_time=$(($(date +%s) + 3600))
+```
+
+In PowerShell, set the deadline with this command instead.
+
+```powershell
+$until_time = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 3600
+```
+
+Then run the same preview command on either platform.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./private/history --local-port 8901 --watch-local --interval 900 --local-until "$until_time"
+```
+
+Review `local_watch_preview`, including `entries`, the interval in seconds
+and the exclusive Unix deadline. Repeat `--local-port` to select more
+ports. The interval must be 1–86400 seconds. The deadline must be in the
+future, at most 24 hours and at most 96 intervals away. Replace `DIGEST`
+with this preview's full `confirmation` value.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./private/history --local-port 8901 --watch-local --interval 900 --local-until "$until_time" --confirm-local DIGEST
+```
+
+The foreground process saves the first copy immediately, then waits the
+specified interval between copies. Each `local_snapshot` identifies a
+new `snapshot-<Unix seconds>` directory with the four files described
+above. Each directory appears in a single rename. A delayed check skips
+missed intervals. The process verifies the exact contents, permissions
+and identities of earlier copies before adding another. An unexpected
+file, replacement, settings change or restarted port invalidates the run.
+No Git, inbox, publication reader or webhook participates in this mode.
+
+**Stop or revoke.** Press Ctrl+C (exit 130) or move `approval.json` out of
+the archive. The watcher checks approval and listener identity at least
+once per three-second sleep and again before publication. Revocation,
+lost listener evidence or damaged state stops it with exit code 2.
+Normal expiry prints `local_expired`. To stop the ports themselves, use
+**Stop port** or quit the app. For another session, choose a new directory
+and review a fresh preview.
+
+Keep these files private. They are historical client settings. There is
+no current-list alias. Stopping or revoking leaves earlier copies intact.
+Before using a copy, check the selected group again. Another program can
+reuse a stopped port. The interface holds an exclusive lock on a temporary
+owner-only file in the data directory and refreshes it from each selected
+listener's event loop every two seconds. A missing lock or a timestamp
+six seconds old fails verification. On Windows, the interface updates the
+open file handle. The watcher checks the owner, access rules, file identity
+and exclusive lock. Windows deletes the signal file when its handles close.
+This local signal requires a trusted account and filesystem. It cannot
+certify upstream availability or keep the port running after a check.
+
+### Private Git repository of running group ports
+
+Use `--local-repo` to start or continue a private Git history on a trusted
+disk, outside Workbench data and all other repositories. Start the interface
+with archive support, start your own ports and set `until_time` as in
+[Periodic private snapshots](#periodic-private-snapshots-of-running-ports).
+The same selection, storage, interval and session limits apply. Install Git
+locally before the confirmed run. Leave enough time for a commit between
+checks, for example 15 minutes.
+
+Choose a **new directory** for the first session. Preview the exact selection
+and schedule without invoking Git or writing files.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./private-ports --watch-local --local-repo --local-port 8901 --interval 900 --local-until "$until_time"
+```
+
+Check `entries`, `until` and `interval` in `local_repo_preview`. Its
+`template_sha256` covers the six files with placeholders for the two varying
+times in `proxies.json`. To authorize local commits for this session, replace
+`DIGEST` with that preview's `confirmation` and keep all other values unchanged.
+
+```sh
+proxy-workbench export-events --data ./data --archive ./private-ports --watch-local --local-repo --local-port 8901 --interval 900 --local-until "$until_time" --confirm-local DIGEST --confirm-commit
+```
+
+Each `local_committed` gives a commit ID and SHA-256 checksums. Inspect the
+latest committed version with `git -C ./private-ports show HEAD:proxies.json`.
+The first session creates `main` immediately. Each session adds a commit for each
+fresh observation, even if the addresses have stayed the same.
+
+- `all.txt`, `http.txt` and `socks5.txt` list the approved loopback URIs.
+- `proxies.json` contains `schema` (1), the same `entries` as the preview,
+  `checked_at` and `expires_at` in Unix seconds. Use the lists only when
+  `checked_at <= now < expires_at`. Expiry is the earlier of the next check
+  and the session deadline. Discard the lists immediately if the port
+  stops. A heartbeat verifies only the local listener at the
+  time of sampling. Check the group again before using it.
+- `README.md` explains the files. `workflow.yml.example` is an inactive
+  manual validation template for a separate, trusted private repository.
+  It expects Python 3 and a pre-staged copy under `~/private-ports` on a
+  dedicated self-hosted runner labelled `private-ports`. Its fixed Python
+  step checks the session's port list, metadata and freshness offline. It
+  does not authenticate the copy or contact the ports. The watcher installs
+  no workflow, adds no remote, uses no credentials and never pushes.
+
+Keep the checkout private and unchanged while the watcher runs. Stop with
+Ctrl+C or stop a selected port. There is no separate approval file here.
+A stale or changed listener, modified checkout or Git metadata, or failed
+commit stops the run with exit code 2. Normal expiry prints `local_expired`.
+Existing history remains.
+
+#### Continue the same history
+
+After expiry, Ctrl+C between checks or a reboot, start the interface with
+archive support again if needed. Start **every** selected port and review its
+group settings. Set a new future `until_time` and repeat the preview above
+with the same data directory, checkout and ports in the same order. You
+can change the interval. Check `previous_commit` against your last
+`local_committed` ID, then review the entries and new schedule. Run the
+confirmation command with the **new** digest and `--confirm-commit`.
+The next commit extends that exact tip on `main` and updates the offline
+validation example for the new schedule. No missed checks are backfilled.
+
+A private `export-local-repo-*.json` receipt under `--data` records the
+last tip and a fingerprint of all six files and the entire Git directory,
+including objects, configuration, refs and index. The preview binds the
+receipt (`repository_sha256`) and current listener identities to this
+approval. A restarted listener or a newer tip requires another preview.
+Only one confirmed watcher can hold the checkout's lock at a time.
+
+Keep both folders under your exclusive control between sessions. Even
+Git commands that refresh the index can invalidate the receipt. Use
+`git --no-optional-locks -C ./private-ports status` for inspection.
+The command refuses an existing checkout without a matching receipt,
+including older installations, manual edits, added hooks, symbolic links
+and interrupted writes that left partial state. It never resets or adopts
+such a checkout. Preserve the files and last reported ID, then start with
+a new directory if the state no longer matches or the port list changes.
+
+### Transfer one private snapshot offline
+
+Use `--local-bundle` when you need one portable Git snapshot of your own
+running group ports. It creates a new directory containing only
+`group-ports.bundle`. It reads no existing repository or publication.
+No remote, webhook or network transport is involved. Keep the bundle
+private. It is unencrypted and reveals the selected loopback port numbers
+and observation times.
+
+Start the interface with archive support, start each selected port and
+set `until_time` as in [Periodic private snapshots](#periodic-private-snapshots-of-running-ports).
+Choose a new directory on a trusted local disk, outside the data folder and
+all Git checkouts. Use the same storage and account precautions as above.
+The exclusive deadline must be in the future and at most 24 hours away.
+
+1. Preview without writing files or running Git. Repeat `--local-port`
+   to include more ports in the specified order.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./handoff --once --local-bundle --local-port 8901 --local-until "$until_time"
+   ```
+
+2. Check `entries` and `expires_at` in `local_bundle_preview`.
+   The six `template_sha256` hashes cover the same files as the private
+   repository above. Only `checked_at` in `proxies.json` is filled in at
+   confirmation. Replace `DIGEST` with the full `confirmation` value, keep
+   the same deadline and run with Git installed.
+
+   ```sh
+   proxy-workbench export-events --data ./data --archive ./handoff --once --local-bundle --local-port 8901 --local-until "$until_time" --confirm-local DIGEST --confirm-commit
+   ```
+
+3. Save `bundle_sha256` and `commit` from `local_bundled` separately. After
+   copying the file manually, compare its SHA-256 with that trusted value
+   before opening it. In a private directory, use a new empty repository
+   to verify and inspect the snapshot. Substitute the reported commit ID
+   for `COMMIT`. The unbundle command prints that ID and `refs/heads/main`
+   and imports the objects without setting up a branch or remote.
+
+   ```sh
+   git init --bare --template= review.git
+   git -C review.git bundle verify ../handoff/group-ports.bundle
+   git -C review.git bundle unbundle ../handoff/group-ports.bundle
+   git -C review.git show COMMIT:proxies.json
+   git -C review.git show COMMIT:README.md
+   ```
+
+Workbench builds a single root commit with a fixed author, unpacks it
+into an empty temporary repository and verifies the branch, integrity and
+full object list before writing the bundle. It rechecks listener identities
+and the deadline before the directory appears. A stopped or restarted
+port, expired approval, changed selection, existing directory or failed
+verification returns exit code 2. Review a new preview after changes.
+
+The bundle is a one-time record. It cannot update a previous bundle.
+It contains no upstream addresses, group names, credentials or older
+commits. A loopback URI points to the machine using it. Transferring
+the file does not transfer a listener or its settings. Check the local
+group again before use and discard the lists at expiry or when a port stops.
 
 ## Enable local delivery explicitly
 

@@ -22,6 +22,56 @@
     require(bounded(thresholds.slow_ms, 100, 60000) && typeof freshness.fresh === 'boolean');
     const seen = new Set();
     const names = new Set();
+    const starts = new Set();
+    const aliases = new Map();
+    const outcomes = new Set([
+      'ok', 'port_closed', 'proxy_failed', 'tunnel_failed', 'proxy_auth_required', 'tls_failed',
+      'dns_failed', 'connection_refused', 'connection_reset', 'network_error', 'navigation_timeout',
+      'dom_timeout', 'third_party_redirect', 'unapproved_redirect', 'redirect_limit', 'download_blocked', 'request_limit',
+      'navigation_blocked', 'no_response', 'http_error', 'unexpected_redirect', 'rate_limited',
+      'service_refused', 'ownership_unverified', 'dom_check_failed', 'invalid_selector'
+    ]);
+    function ownedSteps(browser, safe) {
+      const {redirects:hops, chain_start:start, chain_final:final, code, http_status:http} = browser;
+      require(safe(start) && browser.tls_verified === true && browser.isolated_context === true);
+      if (browser.status === 'skipped') {
+        require(!hops.length && final === null);
+        return uiLabel('ownChain.skipped');
+      }
+      require(outcomes.has(code) && ['ok','failed','refused'].includes(browser.status));
+      require(http === null || bounded(http, 100, 599));
+      const resource = (id, path) => {
+        require(typeof id === 'string' && /^h[1-6]\.p(?:[1-9]|1[0-9]|2[01])$/.test(id) && safe(path));
+        if (aliases.has(id)) require(aliases.get(id) === path);
+        aliases.set(id, path);
+        return id + ' ' + path;
+      };
+      let id = 'h1.p1', path = start, stopped = false;
+      const parts = [resource(id, path)];
+      for (const [index, hop] of hops.entries()) {
+        require(!stopped && [301,302,303,307,308].includes(hop?.status));
+        require(hop.page === id && hop.path === path && (hop.next_page === null) === (hop.location === null));
+        parts.push(String(hop.status));
+        stopped = hop.next_page === null ||
+          (index === hops.length - 1 && ['request_limit','redirect_limit'].includes(code));
+        if (stopped) {
+          require(http === hop.status && code !== 'ok');
+          if (hop.next_page !== null) resource(hop.next_page, hop.location);
+          parts.push(uiLabel('ownChain.blocked'));
+        } else {
+          id = hop.next_page;
+          path = hop.location;
+          parts.push(resource(id, path));
+        }
+      }
+      const step = code === 'ok' ? null : hops.length + (stopped ? 0 : 1);
+      require((browser.status === 'ok') === (code === 'ok') && final.page === id &&
+        final.path === path && final.code === code && final.http_status === http && final.break_step === step);
+      require(hops.length < 6 || stopped);
+      if (!stopped) parts.push(http === null ? uiLabel('ownChain.noResponse') : 'HTTP ' + http);
+      return parts.join(' → ') + ' · ' + (step === null ? uiLabel('ownChain.ready') :
+        uiLabel('ownChain.stopped', {step, code}));
+    }
     const rows = countries.map(row => {
       const code = row.country;
       require(typeof code === 'string' && /^[A-Z]{2}$/.test(code) && !seen.has(code));
@@ -36,23 +86,33 @@
         names.add(name);
         states.add(verdict);
         if (geo.status === 'verified') measured++;
+        if (browser) {
+          starts.add(browser.chain_start);
+          require(starts.size === 1 && Object.hasOwn(browser, 'chain_start') === Object.hasOwn(browser, 'chain_final'));
+          if (Object.hasOwn(browser, 'chain_start')) require(Array.isArray(browser.redirects));
+        }
         if (browser && Object.hasOwn(browser, 'redirects')) {
           const hops = browser.redirects;
           const safe = path => typeof path === 'string' && path.length <= 160 &&
             (path === '/[redacted]' || /^\/(?:[A-Za-z0-9._~-]{1,32}\/)*[A-Za-z0-9._~-]{0,32}$/.test(path));
           require(Array.isArray(hops) && hops.length <= 6);
-          const parts = [];
-          for (const hop of hops) {
-            require([301,302,303,307,308].includes(hop?.status) && safe(hop.path));
-            require(hop.location === null || safe(hop.location));
-            if (parts.length) require(parts.at(-1) === hop.path);
-            else parts.push(hop.path);
-            parts.push(String(hop.status), hop.location);
+          if (Object.hasOwn(browser, 'chain_start')) {
+            traces.push(ownedSteps(browser, safe));
+          } else {
+            const parts = [];
+            for (const hop of hops) {
+              require([301,302,303,307,308].includes(hop?.status) && safe(hop.path));
+              require(hop.location === null || safe(hop.location));
+              require(!Object.hasOwn(hop, 'page') && !Object.hasOwn(hop, 'next_page'));
+              if (parts.length) require(parts.at(-1) === hop.path);
+              else parts.push(hop.path);
+              parts.push(String(hop.status), hop.location);
+            }
+            if (parts.length) {
+              if (parts.at(-1) == null) parts[parts.length-1] = '—';
+              traces.push(parts.join(' → '));
+            } else traces.push(browser.http_reached ? uiLabel('redirectReview.directResponse') : '—');
           }
-          if (parts.length) {
-            if (parts.at(-1) == null) parts[parts.length-1] = '—';
-            traces.push(parts.join(' → '));
-          } else traces.push(browser.http_reached ? uiLabel('redirectReview.directResponse') : '—');
         }
         if (browser?.http_status != null) {
           require(bounded(browser.http_status, 100, 599));
@@ -81,9 +141,9 @@
       require(totals[verdict] === group.length &&
         JSON.stringify(comparison.by_verdict[verdict]) === JSON.stringify(group));
     }
-    require(sources.viewport === undefined || ['desktop','phone'].includes(sources.viewport));
-    return {rows, at:new Date(report.generated_at * 1000), slow:thresholds.slow_ms,
-      phone:sources.viewport === 'phone'};
+    require(sources.viewport === undefined || ['desktop','phone','mobile'].includes(sources.viewport));
+    return {rows, owned:aliases.size > 0, at:new Date(report.generated_at * 1000), slow:thresholds.slow_ms,
+      phone:sources.viewport === 'phone', mobile:sources.viewport === 'mobile'};
   }
 
   function show(report) {
@@ -115,7 +175,8 @@
         ...(showSteps ? [result.traces.join(' · ') || '—'] : [])]);
     }
     status.textContent = text('recorded', {date:report.at.toLocaleString(lang), ms:report.slow}) +
-      (report.phone ? ' · 390 × 844' : '');
+      (report.mobile ? ' · 390 × 844 · mobile · DPR 3' : report.phone ? ' · 390 × 844' : '') +
+      (report.owned ? ' · ' + uiLabel('ownChain.legend') : '');
     area.replaceChildren(table);
   }
 

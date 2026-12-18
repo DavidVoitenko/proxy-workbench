@@ -1,0 +1,150 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Standalone ARM64 build. Only the opt-in test package uses a disposable key.
+set -eu
+case "$#:$*" in
+  0:) mode=unsigned ;;
+  1:--test-only) mode=test ;;
+  *) echo 'Usage: ./build.sh [--test-only]' >&2; exit 2 ;;
+esac
+cd "$(dirname "$0")"
+: "${OUT_DIR:?Set OUT_DIR to a private absolute build directory}"
+case "$OUT_DIR" in /*) ;; *) echo 'OUT_DIR must be absolute' >&2; exit 1 ;; esac
+umask 077
+mkdir -p "$OUT_DIR"
+out=$(mktemp -d "$OUT_DIR/build.XXXXXXXX")
+export GOTOOLCHAIN=local CGO_ENABLED=0
+(
+  cd engine
+  go mod download
+  go mod verify
+  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 45s .
+  GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
+    -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
+)
+javac -d "$out/jvm" src/Pool.java src/Recovery.java src/UsbProtocol.java src/UsbProxy.java tests/PoolTest.java tests/RecoveryTest.java tests/UsbProxyTest.java
+java -cp "$out/jvm" org.proxyworkbench.vpn.PoolTest
+java -cp "$out/jvm" org.proxyworkbench.vpn.RecoveryTest
+java -cp "$out/jvm" org.proxyworkbench.vpn.UsbProxyTest
+
+# Get only the public API stubs and two open-source Android build tools.
+python3 - "$OUT_DIR" "$out" "$mode" <<'PY'
+import base64, hashlib, pathlib, platform, subprocess, sys, zipfile
+
+cache, build = map(pathlib.Path, sys.argv[1:3])
+def fetch(name, url, digest):
+    path = cache / name
+    if not path.exists():
+        subprocess.run(["curl", "-q", "--proto", "=https", "--proto-redir", "=https", "-fsSL",
+                        "--max-time", "180", "--retry", "2", url, "-o", str(build/name)], check=True)
+        data = (build/name).read_bytes()
+    else:
+        data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise SystemExit("SHA-256 mismatch: " + name)
+    if not path.exists():
+        (build/name).rename(path)
+    return data
+
+host, digest = {
+    "Darwin": ("osx", "edd0a952e3c0e973fb2f44d83541ba42b528bac7daf47841a79ede5cc6cadf7e"),
+    "Linux": ("linux", "5ce2f1c4262b99174047f3d413816c57ceef5fb00a520264cf5ed564576bf250"),
+}[platform.system()]
+maven = "https://dl.google.com/dl/android/maven2/com/android/tools/"
+release = "8.11.1-12782657"
+name = f"aapt2-{release}-{host}.jar"
+fetch(name, maven + f"build/aapt2/{release}/{name}", digest)
+with zipfile.ZipFile(cache/name) as archive:
+    (build/"aapt2").write_bytes(archive.read("aapt2"))
+(build/"aapt2").chmod(0o700)
+fetch("r8.jar", maven + "r8/8.11.32/r8-8.11.32.jar",
+      "f94dae9f2c852ad80115ad6e8ba803c6cdf8f01c137c96d7afd98482cdbc5f5a")
+sdk = "https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f51e092b87b17f009f13ee98b43"
+stubs = fetch("android.jar.b64", sdk + "/35/public/android.jar?format=TEXT",
+              "2983733ea44ec808d25ce4cfd64eb48ff32b0cf540921839c2043a0ee8e0b71f")
+(build/"android.jar").write_bytes(base64.b64decode(stubs))
+if sys.argv[3] == "test":
+    fetch("apksig.jar", maven + "build/apksig/8.11.1/apksig-8.11.1.jar",
+          "c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89")
+    import xml.etree.ElementTree as ET
+    tree = ET.parse("AndroidManifest.xml")
+    root = tree.getroot()
+    package = root.attrib["package"]
+    root.set("package", package + ".test")
+    ns = "http://schemas.android.com/apk/res/android"
+    ET.register_namespace("android", ns)
+    app = root.find("application")
+    app.set(f"{{{ns}}}testOnly", "true")
+    app.set(f"{{{ns}}}label", "Workbench VPN (test)")
+    for element in app:
+        name = f"{{{ns}}}name"
+        if element.get(name, "").startswith("."):
+            element.set(name, package + element.get(name))
+    tree.write(build/"AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
+PY
+
+javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$out/android.jar" -d "$out/classes" src/*.java
+jar cf "$out/classes.jar" -C "$out/classes" .
+java -cp "$OUT_DIR/r8.jar" com.android.tools.r8.D8 --min-api 29 --lib "$out/android.jar" \
+  --output "$out" "$out/classes.jar"
+apk="$out/workbench-vpn-arm64-unsigned.apk"
+manifest=AndroidManifest.xml
+if [ "$mode" = test ]; then
+  manifest="$out/AndroidManifest.xml"
+  apk="$out/test-input.apk"
+fi
+"$out/aapt2" link -I "$out/android.jar" --manifest "$manifest" -o "$apk"
+python3 - "$apk" <<'PY'
+import hashlib, pathlib, struct, sys, zipfile
+apk = pathlib.Path(sys.argv[1])
+core = apk.parent / "libowned.so"
+with core.open("rb") as f:
+    h = f.read(64)
+    if h[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<HH", h, 16) != (3, 183):
+        raise SystemExit("Expected an arm64 Android PIE")
+    f.seek(struct.unpack_from("<Q", h, 32)[0])
+    for _ in range(struct.unpack_from("<H", h, 56)[0]):
+        fields = struct.unpack("<IIQQQQQQ", f.read(56))
+        if fields[0] == 1 and fields[-1] < 16384:
+            raise SystemExit("ELF segment lacks 16 KiB alignment")
+with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
+    z.write(core, "lib/arm64-v8a/libowned.so")
+    z.write(apk.parent / "classes.dex", "classes.dex")
+    z.write("LICENSE", "assets/LICENSE")
+with zipfile.ZipFile(apk) as z:
+    if z.testzip() is not None or not z.read("classes.dex").startswith(b"dex\n"):
+        raise SystemExit("Damaged APK")
+    table = z.getinfo("resources.arsc")
+    z.fp.seek(table.header_offset + 26)
+    lengths = struct.unpack("<HH", z.fp.read(4))
+    if table.compress_type != zipfile.ZIP_STORED or (z.fp.tell()+sum(lengths)) % 4:
+        raise SystemExit("Invalid resources alignment")
+if apk.name != "test-input.apk": print(hashlib.sha256(apk.read_bytes()).hexdigest(), apk)
+PY
+if [ "$mode" = test ]; then
+  javac -cp "$OUT_DIR/apksig.jar" -d "$out/jvm" tests/TestApk.java
+  python3 - "$OUT_DIR" "$out" "$apk" <<'PY'
+import hashlib, os, pathlib, secrets, subprocess, sys, tempfile
+cache, build, source = map(pathlib.Path, sys.argv[1:])
+def inspect(*args):
+    return subprocess.check_output([build/"aapt2", "dump", *args], text=True)
+manifest = inspect("xmltree", source, "--file", "AndroidManifest.xml")
+if ("org.proxyworkbench.vpn.test" not in manifest or
+    not any("android:testOnly" in line and "true" in line for line in manifest.splitlines())):
+    raise SystemExit("Only the isolated test application may be signed")
+with tempfile.TemporaryDirectory(dir=build) as temp:
+    file = pathlib.Path(temp)/"temporary.p12"
+    password = secrets.token_urlsafe(32)
+    subprocess.run(["keytool", "-genkeypair", "-alias", "test", "-keystore", file,
+                    "-storetype", "PKCS12", "-storepass:env", "PWB_EPHEMERAL_PASSWORD",
+                    "-dname", "CN=Workbench local test only", "-validity", "30",
+                    "-keyalg", "RSA", "-keysize", "3072"], check=True, stdin=subprocess.DEVNULL,
+                   env={**os.environ, "PWB_EPHEMERAL_PASSWORD": password})
+    target = build/"workbench-vpn-arm64-test.apk"
+    subprocess.run(["java", "-cp", str(cache/"apksig.jar") + os.pathsep + str(build/"jvm"),
+                    "TestApk", source, target, file], input=password.encode("ascii"), check=True)
+    print(hashlib.sha256(target.read_bytes()).hexdigest(), target)
+PY
+  apk="$out/workbench-vpn-arm64-test.apk"
+fi
+"$out/aapt2" dump badging "$apk" | grep -E '^(package:|launchable-activity:|native-code:)'

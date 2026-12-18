@@ -43,7 +43,7 @@ __all__ = [
     'TIME_OK', 'TIME_UNKNOWN', 'TIME_FUTURE', 'CLOCK_ROLLBACK', 'TIME_EXPIRED', 'TIME_TTL_MISSING',
     'OBSERVATION_MISSING', 'Code', 'ErrorHelp', 'ActionableError', 'explain_error', 'actionable',
     'help_for', 'help_entries', 'codes_for_stage', 'code_stage', 'code_title',
-    'code_action', 'is_known_code', 'classify_error', 'classification', 'stage_of',
+    'code_action', 'is_known_code', 'classify_error', 'classification', 'stage_of', 'recorded_error',
     'StageCounters', 'SourceReport', 'Funnel', 'build_funnel', 'record_source_report',
     'data_state', 'explain_zero', 'funnel_explanation', 'ZeroResult', 'resolve_help_code',
     'ControlLimits', 'ControlProbe', 'ControlVerdict', 'DEFAULT_CONTROL_LIMITS',
@@ -180,8 +180,8 @@ _register(
           action_en='Check the system clock and the certificate chain; a custom CA is available for a trusted scope.'),
     _code('TLS_CERT_INVALID', 'tls', 'UPSTREAM', params=('reason',), title_ru='Сертификат TLS не прошёл проверку',
           title_en='TLS certificate did not validate',
-          action_ru='Отключайте проверку TLS только для доверенного собственного адреса; для публичных адресов это ошибка адреса.',
-          action_en='Disable TLS verification only for a trusted own address; for public addresses this is an address error.'),
+          action_ru='Сверьте имя сервера с сертификатом, проверьте часы устройства, срок действия сертификата и цепочку доверия. Оставьте проверку TLS включённой.',
+          action_en='Check the server name against the certificate, the device clock, the validity dates and the chain of trust. Keep TLS verification enabled.'),
     _code('HTTP_3XX', 'target', 'UPSTREAM', params=('status',), title_ru='Цель ответила перенаправлением',
           title_en='Target answered with a redirect',
           action_ru='Проверьте адрес цели: он уводит в другое место или на страницу с капчей.',
@@ -639,10 +639,16 @@ def code_action(code: str, lang: str | None = None) -> str:
 
 def stage_of(value: Any) -> str:
     """The stage a failure belongs to, without losing the code itself."""
-    entry = value if isinstance(value, Code) else CODES.get(value)
-    if entry is not None:
-        return entry.stage
     return classification(value)[0]
+
+
+def recorded_error(sample: Mapping[str, Any]) -> Any:
+    """Keep the original marker unless a generic connection error masked TLS."""
+    error = sample.get('error')
+    code = sample.get('error_code')
+    if error == 'ConnectError' and code in ('TLS_CERT_INVALID', 'TLS_ERROR'):
+        return code
+    return error
 
 
 def classification(value: Any) -> tuple[str, str]:
@@ -658,11 +664,11 @@ def classification(value: Any) -> tuple[str, str]:
     if isinstance(value, Code):
         return value.stage, value.code
     if isinstance(value, type) and issubclass(value, BaseException):
-        return _exception_classification(value, '')
+        return _exception_classification(value)
     if isinstance(value, BaseException):
-        return _exception_classification(type(value), str(value))
+        return _exception_classification(type(value), value)
     if isinstance(value, Mapping):
-        named = value.get('code') or value.get('error')
+        named = value.get('code') or recorded_error(value)
         if named:
             return classification(named)
         status = value.get('status')
@@ -705,19 +711,54 @@ def _source_stage(text: str) -> tuple[str, str]:
     return 'download', text
 
 
-def _exception_classification(exc_type: type, message: str) -> tuple[str, str]:
-    mapped: tuple[str, str] | None = None
-    for name in getattr(exc_type, '__mro__', (exc_type,)):
-        key = getattr(name, '__name__', str(name))
+def _connect_tls_failure(exc: BaseException) -> tuple[str, str] | None:
+    """HTTPX and httpcore both wrap a failed TLS handshake in ConnectError."""
+    import ssl
+
+    seen: set[int] = set()
+    while id(exc) not in seen:
+        seen.add(id(exc))
+        cause = exc.__cause__
+        if cause is None:
+            cause = exc.__context__
+            if exc.__suppress_context__:
+                # httpcore's pool re-raises ConnectError(original) from None.
+                # Only follow that exact wrapped exception, never stale context.
+                if len(exc.args) != 1 or exc.args[0] is not cause:
+                    break
+        if cause is None:
+            break
+        if isinstance(cause, ssl.SSLCertVerificationError):
+            return EXCEPTION_CODES['SSLCertVerificationError']
+        if isinstance(cause, ssl.SSLError):
+            return EXCEPTION_CODES['SSLError']
+        if isinstance(cause, OSError):
+            # A concrete socket failure can have an unrelated earlier context.
+            break
+        exc = cause
+    return None
+
+
+# Retain the public spelling listed by this module for callers importing it.
+classify_error = classification
+
+
+def _exception_classification(exc_type: type, exc: BaseException | None = None) -> tuple[str, str]:
+    for cls in exc_type.__mro__:
+        key = cls.__name__
         if key in EXCEPTION_CODES:
             mapped = EXCEPTION_CODES[key]
             break
-    if mapped is None:
+    else:
         return 'target', 'UNKNOWN_FAILURE'
+    if exc is not None and key == 'ConnectError':
+        tls = _connect_tls_failure(exc)
+        if tls is not None:
+            return tls
     # Every network stack reports a resolver failure as a connect failure, so a
     # resolver message promotes a connection error to a DNS diagnosis.
-    if mapped[0] in ('tcp', 'dns', 'device_network'):
-        lowered = (message or '').lower()
+    if exc is not None and mapped[0] in ('tcp', 'dns', 'device_network'):
+        lowered = str(exc).lower()
         if any(marker in lowered for marker in DNS_MARKERS):
             return 'dns', 'DNS_ERROR'
     return mapped
@@ -960,7 +1001,7 @@ def _blocked(row: Mapping[str, Any]) -> tuple[str, str] | None:
 
 
 def _sample_stage(sample: Mapping[str, Any]) -> tuple[str, str]:
-    error = sample.get('error')
+    error = recorded_error(sample)
     if error:
         stage, code = classification(error)
         status = sample.get('status')
@@ -981,7 +1022,7 @@ def _row_loss(row: Mapping[str, Any]) -> tuple[str, str] | None:
         return blocked
     samples = [sample for sample in (row.get('samples') or ()) if isinstance(sample, Mapping)]
     if not samples and row.get('error'):
-        stage, code = classification(row['error'])
+        stage, code = classification(recorded_error(row))
         return stage, code or 'UNKNOWN_FAILURE'
     for sample in samples:
         stage, code = _sample_stage(sample)
@@ -1262,6 +1303,7 @@ class ControlLimits:
     max_redirects: int = 2
     max_bytes: int = 64 * 1024
     user_agent: str = 'ProxyWorkbench-diagnostics'
+    request_profile: str | None = None
 
     def validate(self) -> None:
         if self.total_requests < 0:
@@ -1318,6 +1360,14 @@ class ControlVerdict:
                 'reason': self.reason, 'probes': [dict(probe) for probe in self.probes]}
 
 
+def _control_http_status(status):
+    if status == 429:
+        return dict(status=status, ok=False, code='RATE_LIMITED')
+    if status >= 500:
+        return dict(status=status, ok=False, code='TARGET_OUTAGE')
+    return dict(status=status, ok=True, code=None)
+
+
 def _default_control_check(probe: ControlProbe, limits: ControlLimits) -> dict[str, Any]:
     """One bounded control attempt.  Never sends a body, never follows long chains."""
     started = time.monotonic()
@@ -1347,17 +1397,12 @@ def _default_control_check(probe: ControlProbe, limits: ControlLimits) -> dict[s
 
     limits_kw = dict(timeout=limits.per_check_timeout_s, follow_redirects=bool(limits.max_redirects))
     try:
-        with httpx.Client(trust_env=False, verify=True, limits=httpx.Limits(max_redirects=limits.max_redirects),
-                          **limits_kw) as client:
-            with client.stream('GET', probe.target, headers={'user-agent': limits.user_agent,
-                                                            'accept': '*/*'}) as response:
-                outcome['status'] = response.status_code
-                if response.status_code == 429:
-                    outcome['code'] = 'RATE_LIMITED'
-                elif response.status_code >= 500:
-                    outcome['code'] = 'TARGET_OUTAGE'
-                else:
-                    outcome['ok'] = True
+        from .branding import merge_headers
+        headers = (merge_headers(limits.request_profile) if limits.request_profile
+                   else {'user-agent': limits.user_agent, 'accept': '*/*'})
+        with httpx.Client(trust_env=False, verify=True, max_redirects=limits.max_redirects, **limits_kw) as client:
+            with client.stream('GET', probe.target, headers=headers) as response:
+                outcome.update(_control_http_status(response.status_code))
                 for _ in response.iter_bytes():
                     break
     except Exception as exc:  # the control must not raise into the caller

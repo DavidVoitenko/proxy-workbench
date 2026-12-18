@@ -1,5 +1,4 @@
 import asyncio
-import base64
 import contextlib
 import ipaddress
 import json
@@ -11,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -175,9 +175,18 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await client.get(f'http://127.0.0.1:{self.service_port}/')).status_code, 407)
         async with httpx.AsyncClient(proxy=f'http://user:secret@{secured}', trust_env=False) as client:
             self.assertEqual((await client.get(f'http://127.0.0.1:{self.service_port}/')).status_code, 200)
-        async with httpx.AsyncClient(proxy=f'socks5://user:wrong@{secured}', trust_env=False) as client:
-            with self.assertRaises(httpx.ProxyError):
-                await client.get(f'http://127.0.0.1:{self.service_port}/')
+        # Own the socket here: httpcore loses the stream on failed SOCKS5 auth.
+        host, port = secured.split(':')
+        reader, writer = await asyncio.open_connection(host, int(port))
+        try:
+            async with asyncio.timeout(5):
+                writer.write(b'\x05\x01\x02')
+                self.assertEqual(await reader.readexactly(2), b'\x05\x02')
+                writer.write(b'\x01\x04user\x05wrong')
+                self.assertEqual(await reader.readexactly(2), b'\x01\x01')
+                self.assertEqual(await reader.read(1), b'')
+        finally:
+            await close(writer)
         with self.assertRaises(ValueError):
             await gateway.start(self.home, host='0.0.0.0', port=0)
 
@@ -354,8 +363,10 @@ class BackgroundTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             # A non-loopback address is refused until LAN is asked for, and a
             # loopback listener is the default.
-            with self.assertRaises(ValueError):
-                gateway.Background(Path(temp), '0.0.0.0', 0, token='fixture-password')
+            with patch.object(asyncio, 'new_event_loop') as new_loop:
+                with self.assertRaises(ValueError):
+                    gateway.Background(Path(temp), '0.0.0.0', 0, token='fixture-password')
+                new_loop.assert_not_called()
             background = gateway.Background(Path(temp), port=0)
             try:
                 self.assertEqual(background.host, '127.0.0.1')

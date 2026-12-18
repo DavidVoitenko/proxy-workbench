@@ -1,6 +1,8 @@
 """Calendar accounting through real group listeners with a synthetic loopback upstream."""
+import asyncio
 from datetime import datetime, timezone
 import json
+import socket
 import subprocess
 import sys
 import unittest
@@ -49,9 +51,28 @@ class GroupBudgetRestart(unittest.TestCase):
             self.action(group, 'start')
         self.assertFalse(self.manager._listeners)
 
+    def start_group(self, period):
+        # Keep the port bound across save and the first budget checkpoint.
+        # Another shard could otherwise claim it before the gateway binds.
+        listen = asyncio.start_server
+        with socket.socket() as reserved:
+            reserved.bind(('127.0.0.1', 0))
+            address = reserved.getsockname()
+            group = self.save(port=address[1], limit_bytes=CAP, period=period)
+
+            async def accept(handler, host, port, **options):
+                self.assertEqual((host, port), address)
+                # Match asyncio's Unix default for immediate restarts.
+                if sys.platform != 'win32':
+                    reserved.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                return await listen(handler, sock=reserved.dup(), **options)
+
+            with patch.object(asyncio, 'start_server', accept):
+                self.action(group, 'start')
+        return group
+
     def rollover(self, period):
-        group = self.save(limit_bytes=CAP, period=period)
-        self.action(group, 'start')
+        group = self.start_group(period)
         self.spend(group)
         self.now = MARCH
         self.spend(group)
@@ -96,8 +117,7 @@ class GroupBudgetRestart(unittest.TestCase):
         self.assertEqual(self.budget()['remaining_bytes'], CAP + 200)
 
     def test_stopping_an_idle_listener_after_midnight_does_not_forget_yesterday(self):
-        group = self.save(limit_bytes=CAP, period='day')
-        self.action(group, 'start')
+        group = self.start_group('day')
         self.spend(group)
         charged = self.budget()['used_bytes']
         self.now = MARCH
@@ -181,8 +201,7 @@ os._exit(19)
                 self.assertEqual(path.read_bytes(), before)
 
     def test_failed_settlement_preserves_both_reservations_until_retry(self):
-        group = self.save(limit_bytes=CAP, period='day')
-        self.action(group, 'start')
+        group = self.start_group('day')
         self.spend(group)
         self.now = MARCH
         self.spend(group)

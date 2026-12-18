@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 from collections import Counter
 
+from . import db, orphan_compact
+
 # Insertion order matters for job_item.job_id. Archive columns have no affinity
 # so even a value of an unexpected storage class survives unchanged.
 TABLES = ('job', 'job_item', 'job_event', 'checkpoint')
@@ -14,8 +16,6 @@ _COLUMNS = {
                  'observation_id', 'error_code'),
     'job_event': ('job_id', 'seq', 'at', 'type', 'code', 'data_json'),
     'checkpoint': ('job_id', 'name', 'at', 'state_json'),
-    'observations': ('id', 'job_id', 'endpoint_id', 'access_id', 'access_revision', 'profile_id',
-                     'profile_revision', 'started_at', 'finished_at', 'verdict', 'error_code', 'error_stage'),
 }
 _KEYS = {
     'job': ('id',), 'job_item': ('job_id', 'item_id'), 'job_event': ('job_id', 'seq'),
@@ -26,6 +26,7 @@ _REQUIRED = {
     'observations': ('endpoint_id', 'access_id', 'access_revision', 'profile_id', 'profile_revision', 'verdict'),
 }
 _TYPES = {
+    'exit_country_at': 'REAL',
     'seq': 'INTEGER', 'access_revision': 'INTEGER', 'profile_revision': 'INTEGER',
     'at': 'REAL', 'created_at': 'REAL', 'started_at': 'REAL', 'finished_at': 'REAL',
 }
@@ -36,11 +37,12 @@ _BATCH = 500
 def validate_source(conn):
     """Check the v2 projection, including hidden fields, key order and both directions of FKs."""
     tables = {r[0] for r in conn.execute("SELECT name FROM main.sqlite_master WHERE type='table'")}
-    if not tables.issuperset(_COLUMNS) or conn.execute(
+    columns = dict(_COLUMNS, observations=orphan_compact.archive_columns('observations', db.read_header(conn)[0]))
+    if not tables.issuperset(columns) or conn.execute(
         "SELECT 1 FROM main.sqlite_master WHERE type='trigger' OR lower(sql) LIKE 'create virtual table%'"
     ).fetchone():
         raise ValueError('Unsupported history table structure')
-    for table, names in _COLUMNS.items():
+    for table, names in columns.items():
         key = _KEYS[table]
         required = _REQUIRED.get(table, ())
         expected = [
@@ -64,7 +66,7 @@ def validate_source(conn):
     actual = []
     for child in tables:
         for row in conn.execute("SELECT * FROM pragma_foreign_key_list(?, 'main')", (child,)):
-            if child in _COLUMNS or row[2].lower() in _COLUMNS:
+            if child in columns or row[2].lower() in columns:
                 actual.append((child, *row[1:]))
     if Counter(actual) != Counter(expected):
         raise ValueError('Unsupported history foreign keys')

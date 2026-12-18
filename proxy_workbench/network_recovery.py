@@ -44,7 +44,6 @@ class _StubHttpGateway:
         self.overload_until = None
         self.port = None
         self._sockets = ()
-        self._writers = set()
 
     @property
     def closed(self):
@@ -83,7 +82,6 @@ class _StubHttpGateway:
         await writer.drain()
 
     async def _handle(self, reader, writer):
-        self._writers.add(writer)
         try:
             parsed = await self._read_head(reader)
             if parsed is None:
@@ -118,10 +116,6 @@ class _StubHttpGateway:
                 await self._write_response(writer, '404 Not Found', b'', content_type='text/plain')
         except (OSError, asyncio.CancelledError):
             pass
-        finally:
-            self._writers.discard(writer)
-            writer.close()
-            writer.transport.abort()
 
     @asynccontextmanager
     async def open(self):
@@ -135,7 +129,15 @@ class _StubHttpGateway:
                 return
             task = peers.create_task(self._handle(reader, writer))
             tasks.add(task)
-            task.add_done_callback(tasks.discard)
+
+            def release(done):
+                # The budget can expire after accept() but before _handle()
+                # starts. In that case a coroutine's finally block never runs.
+                tasks.discard(done)
+                writer.close()
+                writer.transport.abort()
+
+            task.add_done_callback(release)
 
         server = await asyncio.start_server(
             accept, lab.HOST, 0, start_serving=False, backlog=lab.MAX_CLIENTS, limit=lab.BLOCK
@@ -152,8 +154,6 @@ class _StubHttpGateway:
                     server.close()
                     for task in list(tasks):
                         task.cancel()
-                    for writer in list(self._writers):
-                        writer.transport.abort()
 
 
 def _make_config(path, *, expected_bytes, expected_sha256, timeout_s, connect_timeout_s):

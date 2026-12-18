@@ -6,6 +6,60 @@ in the active public collection. The database continued to grow in two
 and results associated with jobs. Moving a public membership to the
 archive keeps those records available for later use.
 
+## Limit the active copy
+
+With [a byte limit on the stopped copy](orphans.md#limit-the-active-database-on-a-stopped-copy), the new working file used 552,960 bytes at weeks 26, 39 and 52 in a separate synthetic run. The limit was 581,632 bytes. Thirteen observations stayed active and 39 went to three archives. All three snapshots restored successfully. This experiment used one 16 KiB observation per week with a fixed set of protected records. The archives still consume disk space. Future measurements can grow the active file until the next partition.
+
+## Year-end CLI acceptance
+
+Run the following test from the repository root. It creates a new temporary
+workspace, uses the synthetic workload from the annual benchmark and blocks
+external network access in the test and its Python subprocesses.
+
+~~~sh
+python -m unittest -v tests.test_retention_acceptance151
+~~~
+
+Two feeds continue to update while scans stop in weeks 43–47. In week 47
+the test calls the CLI entry point with a simulated clock. Both enabled
+policies record a blocked pass and move zero records. Scans resume in
+week 48. At week 52 the test invokes `python -m proxy_workbench orphans`
+in separate processes. It requests a due weekly pass, checks that an
+immediate repeat moves nothing and undoes the five membership changes.
+It then tests manual membership archiving on the stopped copy.
+
+Two local runs each produced **1,154 jobs and 3,802 observations** over 52 weeks.
+The following measurements cover two separate ways of archiving history.
+
+| Workflow | Observations moved | Working bytes before | Working bytes after | Archive data bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Stopped copy with an exact measured limit | 2,577 | 8,462,336 | 3,121,152 | 675,119–675,630 gzip |
+| Weekly pass and manual pass, 500 each | 1,000 | 8,462,336 | 6,365,184 | 1,794,048 SQLite |
+
+The first workflow tries a one-byte limit, confirms that nothing was
+published and then uses the measured compact size for a fresh preview and
+confirmation. The full restored database matches the original logical
+digest including row IDs. The original, compact database and manifest
+take space in addition to the gzip file. The test restores the public
+memberships before the second workflow.
+
+The second workflow keeps a 90-day window. An incorrect or reused
+confirmation fails. A truncated archive prevents undo without changing
+the database. With the intact test file back in place, the test undoes
+the two transfers in reverse order. It compares all table rows and row
+IDs after each undo, except for the history journal that records the
+operations. It also checks protected observations, including favorites,
+private access and other collections, original memberships, settings and
+annotations. Both workflows check SQLite integrity and foreign keys.
+
+A separate test interrupts the trial restore after file publication.
+It verifies rollback, refusal to overwrite a damaged file and successful
+retry with the intact file. When the free-space check fails after commit,
+the test verifies that undo still works without compaction.
+These tests use synthetic data and explicit CLI runs. Sizes depend on
+SQLite and generated identifiers. They do not
+establish a total disk limit or test a live calendar service.
+
 ## Remove archived observations without trimming results or source history
 
 In **Help → Keep only fresh measurements**, select **Only remove
@@ -341,6 +395,124 @@ of the comparison, repeated restores and rejection of damaged archives.
 
 ## Keeping recent originals while preserving every recovery point
 
+### Copy a recovery point to a separate archive
+
+Use `history-archive` once per date. Start with a complete, stopped
+[partition](orphans.md#output-structure-and-pre-publication-checks).
+The command copies its compact database, plain or gzip cold file and
+manifest together. Keep the original settings, annotations and private
+stores separately. Choose a private, writable archive location. The
+files are not encrypted by this command.
+
+The destination parent must already exist. Give the point a new directory
+name outside the source. First preview the copy without writing files.
+
+~~~sh
+python -m proxy_workbench.history_archive --partition /partitions/week-26 \
+  --archive-into /archive/week-26
+~~~
+
+Compare `required_free_bytes` with `available_bytes`. The requirement
+includes the three files and working space for one full trial restore,
+including gzip expansion. Temporary verification runs beside the archive.
+If `same_filesystem` is true the copy still occupies the source filesystem.
+For a stronger check, supply `--source-sha256` with the original logical
+`source_snapshot_sha256` recorded independently when partitioning. Use the
+same option at confirmation. A manifest alone cannot authenticate its source.
+
+Repeat the command with the returned `archive_preview` in place of
+`PREVIEW_TOKEN`. Then check the archive independently.
+
+~~~sh
+python -m proxy_workbench.history_archive --partition /partitions/week-26 \
+  --archive-into /archive/week-26 --confirm PREVIEW_TOKEN
+python -m proxy_workbench.history_archive --partition /archive/week-26 --verify
+~~~
+
+Confirmation checks the source, destination and available space again.
+The command reads back the staged files, restores the full SQLite snapshot
+and checks its logical digest, including rowids. It publishes the directory
+without overwriting an existing one and rechecks the published bytes.
+Use a filesystem supporting hard links for the trial restore and atomic
+directory publication without replacement. Extra files, SQLite sidecars,
+linked files or changed inputs can block the operation.
+
+Only a completed copy or verification reports `verified: true`. A refusal
+returns exit code 2. Keep the source if verification fails, even if a
+destination folder exists. No source file is removed, so copying alone
+frees **zero bytes**. After verification use the archive path as the
+partition folder in `history-snapshots`. The usual restore command works
+with this archive even when the previous partition folder is offline.
+
+~~~sh
+proxy-workbench orphans --data /archive/week-26 --offline-copy \
+  --restore-partition-into /recovery/week-26.sqlite3
+~~~
+
+The trial restore checks each staged database against the approved
+manifest once. In a local copy with 96 archived synthetic observations
+(64 KiB of padding each) and one retained observation, this reduced the
+staged database bytes hashed from 13,475,840 to 6,737,920. Median CPU
+time for those hashes fell from 6.36 to 3.34 ms over six copies per
+version. Reusing a 256 KiB copy buffer reduced peak Python allocations
+during confirmation from 2.38 to 0.55 MB in separate traced runs.
+All three published files matched the source byte for byte. The full
+command showed no measurable speedup in this sample (median elapsed
+time 0.63 s before and 0.65 s after). Run
+`python -m unittest -v tests.test_retention159` to check the checksum
+passes and rejection of changed files.
+
+### Retire only the verified duplicate partition
+
+On Linux and macOS, `--migrate-to` can remove the **source partition**
+after a separate copy has been made. The second path must already hold
+the identical, complete recovery point. Use a stopped, private local
+workspace. Close all readers and writers, including SQLite tools, and
+pause any external file synchronization. Keep an independent backup.
+The operation reduces redundancy. It never removes the original
+pre-partition database, settings or private stores.
+
+~~~sh
+proxy-workbench history-archive --partition /work/partitions/week-26 \
+  --migrate-to /archive/week-26
+~~~
+
+The preview compares all three files and runs a full restore from the
+archive. Check the direction carefully. `archive_bytes` is the sum of
+source file lengths. `allocated_bytes` counts the disk blocks attributed
+to those files. Supply the independently saved `--source-sha256` in
+both commands when available. Only the new `migration_preview` can
+confirm retirement. A copy preview cannot authorize deletion.
+
+~~~sh
+proxy-workbench history-archive --partition /work/partitions/week-26 \
+  --migrate-to /archive/week-26 --confirm MIGRATION_PREVIEW
+proxy-workbench history-archive --partition /archive/week-26 --verify
+~~~
+
+Confirmation repeats the restore and checks both copies again. The
+command requires protected directories, native no-replace rename,
+directory handles and exclusive SQLite transactions. It rejects paths
+under `/Volumes`, links, extra files, SQLite sidecars and changed inputs.
+It atomically renames the source into a private sibling, checks the
+remaining inventory before each removal and unlinks only the three
+reviewed files. The archive keeps its original name and format.
+
+The three file removals are individually irreversible. If interrupted,
+preserve any `.pwb-retiring-*` directory beside the original location
+and recheck the complete archive before taking further action. Do not
+treat a partial directory as a recovery point. Use the archive directory
+in subsequent `history-snapshots` reviews. Its `--retired` option applies
+only to missing pre-partition originals.
+
+In the synthetic CLI test, regular files in the working folder occupied
+372,736 bytes before confirmation and 4,096 bytes afterwards. The settings
+file stayed intact and the separate archive restored the full snapshot.
+These are allocated file blocks, including the settings file, measured
+after the archive copy already existed. Filesystem snapshots, compression
+and shared blocks can change the free-space gain. Run
+`python -m unittest tests.test_history_migration138` to repeat the checks.
+
 ### Review stopped copies without deleting files
 
 Use one `--point` per recovery date. Supply the original folder first,
@@ -491,6 +663,77 @@ The final saving was 27.19%. Retained storage still grew by 7,452,796
 bytes between weeks 26 and 52. Run
 `python -m unittest -v tests.test_history_snapshots132` to check the
 selection, privacy of the report and recovery after exclusions.
+
+### What a verified year-end migration actually frees
+
+If the goal is to shrink the working folder, moving complete recovery
+points can help. If the goal is to free space on the same filesystem,
+**moving one copy saves no total bytes**. Copying all points before
+retiring the local duplicates temporarily increases the space required.
+The preceding original-rotation policy reduced the total in this test
+by 4,358,144 bytes (27.19%) compared with keeping every original.
+
+On macOS or Linux, repeat the comparison on a private local temporary
+filesystem with the following command. It accepts no workspace or archive
+path. Only the benchmark's disposable data is eligible for removal.
+
+~~~sh
+python packaging/benchmark_retention.py --compare-completed-jobs \
+  --include-superseded-checks --compress-cold --weeks 52 \
+  --churn-per-week 1 --active-pool 4 --unreferenced-obs-per-endpoint 3 \
+  --payload-pad-bytes 512 --partition-every-weeks 13 \
+  --keep-originals 1 --migrate-archives
+~~~
+
+One synthetic timeline produced recovery sets at weeks 26, 39 and 52.
+The experiment kept the newest original database and all original
+settings. It measured the same stopped year three times. First it kept
+the recovery sets locally. Next it copied all three through
+`history-archive --archive-into` and verified each staged restore. Finally
+it used the separate `--migrate-to` preview and confirmation for each
+duplicate. Both locations were on the same local filesystem.
+
+| Week 52 file lengths, bytes | Local only | Both copies | After migration |
+| --- | ---: | ---: | ---: |
+| Active profile including settings | 2,249,214 | 2,249,214 | 2,249,214 |
+| Original folders retained | 3,323,386 | 3,323,386 | 3,323,386 |
+| Recovery sets in the working folder | 6,099,949 | 6,099,949 | 0 |
+| **Working folder subtotal** | **11,672,549** | **11,672,549** | **5,572,600** |
+| Separate archive | 0 | 6,099,949 | 6,099,949 |
+| **Combined** | **11,672,549** | **17,772,498** | **11,672,549** |
+
+The working folder shrank by 52.26%. The combined total still grew by
+7,452,796 bytes from week 26 to week 52. Compact rollback databases used
+5,902,336 of the 6,099,949 archive bytes. Keeping only the gzip files
+would break restoration.
+
+| Allocated regular-file blocks, bytes | Local only | Both copies | After migration |
+| --- | ---: | ---: | ---: |
+| Working folder | 11,804,672 | 11,804,672 | 5,689,344 |
+| Separate archive | 0 | 6,115,328 | 6,115,328 |
+| **Combined** | **11,804,672** | **17,920,000** | **11,804,672** |
+
+The JSON under `scenarios.active_extended.archive_migration` records
+`local_only`, `both_copies` and `migrated`. The active profile is part of
+the working folder. `allocated_bytes` sums file block counts times 512.
+Both tables exclude the competing plain partitions and scratch restores.
+Filesystem metadata, shared blocks and snapshots affect actual free space.
+For this copy-first sequence, `planned_free_bytes_for_transfer` was
+13,935,597 bytes (13.29 MiB) on the destination. This estimate adds the
+CLI's largest remaining trial-restore allowance to bytes already copied
+at each step. Use fresh previews on the actual destination and allow
+additional headroom.
+
+After migration all three archived sets restored to their independently
+recorded full SQLite snapshot digests. A damaged copy of each was refused.
+The ten remaining working files matched their original byte hashes.
+All 693 jobs and 1,325 observations were accounted for, including
+47 mixed jobs and 474 protected control observations in the active copy.
+Settings, annotations, ten protected membership classes and observations
+referenced by checkpoints, audit and export data passed their checks.
+Run `python -m unittest tests.test_cold_year139` for the short two-point
+test. These results cover a synthetic year and one local filesystem.
+They do not establish an indefinite storage bound or off-device redundancy.
 
 ## What grew between weeks 26 and 52
 

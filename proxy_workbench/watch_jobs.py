@@ -1,0 +1,1148 @@
+"""Watch existing check jobs on one local Workbench API. No submission or job control."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from contextlib import ExitStack, contextmanager, nullcontext
+import hashlib
+import hmac
+import json
+import math
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+import time
+
+import httpx
+
+from . import apiv1, jobs, maintenance
+from .match_union import quota_owners as _quota_owners, unique_matches as _unique_matches
+from .route_policy import unique_fields
+from .sourcedesk import retry_after_from_response
+
+
+_KINDS = ('run', 'check', 'recheck', 'quick_test')
+_PAGE = 64
+_BATCH_PARALLEL = 4
+_NEED_LISTS = object()
+_BODY = 256 * 1024
+_FILE = 32 * 1024
+_SCHEMA = 'workbench-result-cursors/1'
+_WAIT_SCHEMA = 'workbench-match-wait/1'
+_GROUP_WAIT_SCHEMA = 'workbench-match-group-wait/1'
+
+
+class WatchError(Exception):
+    """Only fixed diagnostic codes cross the CLI boundary."""
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise WatchError('invalid_arguments')
+
+
+def _parser():
+    parser = _Parser(prog='proxy-workbench watch-jobs', description=__doc__, allow_abbrev=False)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--job', dest='job_ids', action='append', metavar='ID',
+                        help='existing check job ID, repeat up to 50 times')
+    source.add_argument('--inspect-matches', metavar='FILE',
+                        help='use alone to inspect local wait limits offline, without a key or addresses')
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument('--matches', action='store_true',
+                       help='also print current private addresses for one private_find job')
+    views.add_argument('--batch-matches', action='store_true',
+                       help='also print private addresses separately for 2 to 50 private_find jobs')
+    views.add_argument('--snapshot-matches', action='store_true',
+                       help='print one private snapshot for all selected jobs and exit')
+    parser.add_argument('--match-limit', type=int, metavar='N',
+                        help='with --snapshot-matches, cap each job at N selections (1 to 1000)')
+    parser.add_argument('--sort', choices=('latency',),
+                        help='with a matches mode, show lower measured latencies first and unknown timings last')
+    parser.add_argument('--max-latency-ms', type=float, metavar='MS',
+                        help='with a matches mode, require measured latency at or below MS (0 < MS <= 600000)')
+    goals = parser.add_mutually_exclusive_group()
+    goals.add_argument('--until-matches', type=int, metavar='N',
+                       help='wait for N current matches per job with --matches or --snapshot-matches and exit (1 to 1000)')
+    goals.add_argument('--until-unique', type=int, metavar='N',
+                       help='with --snapshot-matches, wait for N distinct addresses across all jobs (1 to 1000)')
+    parser.add_argument('--min-per-job', type=int, metavar='M',
+                        help='with --until-unique, require at least M distinct addresses from each job (1 to 1000)')
+    parser.add_argument('--min-valid-seconds', type=int, metavar='S',
+                        help='with a matches mode, require more than S seconds left (0 to 86400)')
+    parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
+    files = parser.add_mutually_exclusive_group()
+    files.add_argument('--resume', metavar='FILE', help='private measurement cursor for this set of jobs')
+    files.add_argument('--match-checkpoint', metavar='FILE',
+                       help='start a match wait with a new private checkpoint')
+    files.add_argument('--resume-matches', metavar='FILE',
+                       help='continue a match wait with the same key, ordered jobs, options and remaining limits')
+    parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
+    parser.add_argument('--wait-s', type=int, default=12, help='long poll seconds, 1 to 15')
+    parser.add_argument('--max-seconds', type=int, default=300, help='overall timeout, 1 to 3600')
+    parser.add_argument('--max-requests', type=int, default=120, help='all attempts, 1 to 1000')
+    parser.add_argument('--max-events', type=int, default=1000, help='delivered results, 1 to 10000')
+    parser.add_argument('--max-bytes', type=int, default=8 * 1024**2, help='response body budget, up to 64 MiB')
+    parser.add_argument('--retries', type=int, default=3, help='total transient retries, 0 to 10')
+    return parser
+
+
+def _require(ok, code='invalid_response'):
+    if not ok:
+        raise WatchError(code)
+
+
+def _number(value):
+    return type(value) is int and 0 <= value < 2**63
+
+
+def _decode(raw, error='invalid_response'):
+    try:
+        value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    except (ValueError, RecursionError):
+        raise WatchError(error) from None
+    _require(isinstance(value, dict), error)
+    return value
+
+
+def _sequence(job, cursor):
+    if cursor is None:
+        return 0
+    _require(type(cursor) is str and 0 < len(cursor) <= 512, 'invalid_resume')
+    try:
+        stream, seq, _ = apiv1.decode_cursor(cursor)
+    except (apiv1.ApiError, OverflowError):
+        raise WatchError('invalid_resume') from None
+    _require(stream == 'results:' + job and 0 < seq < 2**63
+             and cursor == apiv1.encode_cursor(stream, seq), 'invalid_resume')
+    return seq
+
+
+def _private(path):
+    if not os.path.lexists(path):
+        return None
+    info = path.lstat()
+    _require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+             and not getattr(info, 'st_file_attributes', 0) & 0x400
+             and (os.name == 'nt' or info.st_uid == os.geteuid()), 'invalid_resume')
+    return info
+
+
+@contextmanager
+def _private_file(resume, *, read_only=False):
+    """Hold one lock across validation and atomic updates for either file format."""
+    raw = os.fspath(resume)
+    _require(isinstance(raw, str) and raw and raw != '-' and raw.isprintable()
+             and '://' not in raw and not raw.startswith(('//', '\\\\')), 'invalid_resume')
+    path = Path(raw).absolute()
+    _require(path.name and ':' not in path.name and '..' not in path.parts, 'invalid_resume')
+    if sys.platform == 'darwin':
+        _require(not path.is_relative_to('/Volumes') and not path.parent.resolve().is_relative_to('/Volumes'),
+                 'invalid_resume')
+    parent = path.parent.lstat()
+    _require(stat.S_ISDIR(parent.st_mode) and not getattr(parent, 'st_file_attributes', 0) & 0x400
+             and (os.name == 'nt' or (parent.st_uid == os.geteuid() and not parent.st_mode & 0o022)),
+             'invalid_resume')
+    lock = path.with_name(path.name + '.lock')
+    lock_info = _private(lock)
+    # A copied checkpoint may have no companion lock. Inspection must not
+    # create one or initialize an empty Windows lock file.
+    skip_lock = read_only and (lock_info is None or (os.name == 'nt' and not lock_info.st_size))
+    with nullcontext() if skip_lock else maintenance.exclusive_lock(lock):
+        saved = None
+        stamp = _private(path)
+        if stamp is not None:
+            _require(stamp.st_size <= _FILE and (os.name == 'nt' or not stamp.st_mode & 0o077), 'invalid_resume')
+            fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0))
+            with os.fdopen(fd, 'rb') as handle:
+                _require(os.path.samestat(stamp, os.fstat(fd)), 'invalid_resume')
+                raw = handle.read(_FILE + 1)
+                _require(len(raw) <= _FILE, 'invalid_resume')
+                saved = _decode(raw, 'invalid_resume')
+        if read_only:
+            yield saved, None
+            return
+
+        def save(record):
+            nonlocal stamp
+            content = (json.dumps(record, allow_nan=False) + '\n').encode('ascii')
+            _require(len(content) <= _FILE and os.path.samestat(parent, path.parent.lstat()), 'resume_changed')
+            tmp = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.watch-', delete=False) as out:
+                    tmp = out.name
+                    _require(out.write(content) == len(content), 'resume_write_failed')
+                    out.flush()
+                    os.fsync(out.fileno())
+                current = _private(path)
+                _require((stamp is None and current is None) or
+                         (stamp is not None and current is not None and os.path.samestat(stamp, current)
+                          and stamp.st_mtime_ns == current.st_mtime_ns), 'resume_changed')
+                os.replace(tmp, path)
+                tmp = None
+                stamp = _private(path)
+            finally:
+                if tmp is not None:
+                    os.unlink(tmp)
+
+        yield saved, save
+
+
+@contextmanager
+def _positions(resume, ids, port):
+    positions = dict.fromkeys(ids, 0)
+    if resume is None:
+        yield positions, lambda: None
+        return
+    with _private_file(resume) as (saved, publish):
+        if saved is not None:
+            _require(set(saved) == {'schema', 'port', 'cursors'} and saved['schema'] == _SCHEMA
+                     and type(saved['port']) is int and saved['port'] == port
+                     and isinstance(saved['cursors'], dict) and saved['cursors'].keys() == positions.keys(),
+                     'invalid_resume')
+            positions.update({job: _sequence(job, token) for job, token in saved['cursors'].items()})
+
+        def save():
+            cursors = {job: apiv1.encode_cursor('results:' + job, seq) if seq else None
+                       for job, seq in positions.items()}
+            publish(dict(schema=_SCHEMA, port=port, cursors=cursors))
+
+        yield positions, save
+
+
+def _progress(raw, ids):
+    page = _decode(raw)
+    items = page.get('items')
+    _require(isinstance(items, list) and len(items) == len(ids) == page.get('requested'))
+    result = {}
+    for job, item in zip(ids, items):
+        _require(isinstance(item, dict) and item.get('id') == job)
+        _require(item.get('status') == 200, 'job_unavailable')
+        result[job] = _counts(item)
+    return result
+
+
+def _counts(item):
+    _require(item.get('kind') in _KINDS, 'unsupported_job')
+    state, progress = item.get('state'), item.get('progress')
+    _require(isinstance(state, str) and state in jobs.JOB_STATES and isinstance(progress, dict))
+    counts = {k: progress.get(k) for k in ('total', 'finished', 'unfinished', 'last_seq')}
+    by_state = progress.get('by_state')
+    _require(all(map(_number, counts.values())) and counts['total'] == counts['finished'] + counts['unfinished']
+             and isinstance(by_state, dict) and all(map(_number, by_state.values()))
+             and sum(by_state.values()) == counts['total']
+             and sum(by_state.get(k, 0) for k in jobs.TERMINAL_ITEM_STATES) == counts['finished'])
+    return dict(state=state, measured=by_state.get('done', 0) + by_state.get('unreachable', 0), **counts)
+
+
+def _timestamp(value):
+    return type(value) in (float, int) and 0 <= value < 2**53
+
+
+def _matches(detail, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
+    """Validate a private snapshot before emitting any part of it."""
+    _require(detail.get('id') == job and detail.get('kind') in ('run', 'recheck'))
+    scope = detail.get('scope')
+    _require(isinstance(scope, dict) and isinstance(scope.get('filters'), dict))
+    flags = scope['filters']
+    _require(flags.get('no_sources') is True and isinstance(flags.get('find_request'), str)
+             and flags['find_request'], 'unsupported_job')
+    _require(all(detail.get(k) and detail[k] == scope.get(k)
+                 for k in ('collection_id', 'profile_id', 'profile_revision')))
+    return _selection(detail.get('matches'), job, sort=sort, max_latency_ms=max_latency_ms,
+                      min_valid_seconds=min_valid_seconds)
+
+
+def _match_items(rows, at, reused, *, sort=None, max_latency_ms=None):
+    from .proxytool import normalize_custom
+
+    items, seen = [], set()
+    for row in rows:
+        _require(isinstance(row, dict))
+        address, country = row.get('proxy'), row.get('country')
+        checked, until = row.get('checked_at'), row.get('valid_until')
+        _require(isinstance(address, str) and address not in seen and '@' not in address
+                 and '%' not in address and normalize_custom(address) == address
+                 and (country is None or isinstance(country, str) and re.fullmatch('[A-Z]{2}', country))
+                 and _timestamp(checked) and _timestamp(until) and checked <= at < until
+                 and type(row.get('reused')) is bool)
+        seen.add(address)
+        item = dict(proxy=address, country=country, checked_at=checked, valid_until=until, reused=row['reused'])
+        if sort or max_latency_ms is not None:
+            if 'latency_ms' in row:
+                ms = row['latency_ms']
+                _require(type(ms) in (float, int) and 0 <= ms <= sys.float_info.max)
+                item['latency_ms'] = ms
+            if max_latency_ms is not None:
+                _require(item.get('latency_ms', float('inf')) <= max_latency_ms)
+        items.append(item)
+    if sort == 'latency':
+        from .private_matches import order
+        _require(items == sorted(items, key=order(sort)))
+    _require(sum(item['reused'] for item in items) == reused)
+    return items
+
+
+def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
+    _require(isinstance(snapshot, dict))
+    rows, at = snapshot.get('items'), snapshot.get('as_of')
+    found, missing, reused = (snapshot.get(k) for k in ('found', 'missing', 'reused'))
+    _require(isinstance(rows, list) and _timestamp(at) and all(map(_number, (found, missing, reused)))
+             and len(rows) == found and 1 <= found + missing <= 1000)
+    items = _match_items(rows, at, reused, sort=sort, max_latency_ms=max_latency_ms)
+    # A reply can outlive a measurement in transit.
+    now = time.time()
+    _require(at <= now, 'clock_rollback')
+    current = [item for item in items if now + min_valid_seconds < item['valid_until']]
+    return dict(type='matches', job_id=job, as_of=at, items=current, found=len(current),
+                missing=found + missing - len(current), reused=sum(item['reused'] for item in current))
+
+
+def _events(raw, job, after):
+    """Validate a whole finite page before delivering any of it. Journal sequences can have gaps."""
+    if not raw:
+        return []
+    _require(raw.endswith(b'\n\n'), 'short_stream')
+    _require(raw.count(b'\n\n') <= _PAGE)
+    stream = 'results:' + job
+    events = []
+    for frame in raw[:-2].split(b'\n\n'):
+        lines = frame.split(b'\n')
+        if b'event: session.closed' in lines:
+            raise WatchError('access_denied')
+        _require(len(lines) == 3 and lines[1] == b'event: check.result' and lines[2].startswith(b'data: '))
+        event = _decode(lines[2][6:])
+        seq, data = event.get('seq'), event.get('data')
+        _require(_number(seq) and seq > after and event.get('job_id') == job
+                 and event.get('stream') == stream and event.get('type') == 'check.result'
+                 and lines[0] == b'id: ' + apiv1.encode_cursor(stream, seq).encode('ascii')
+                 and isinstance(data, dict) and data.get('state') in ('done', 'unreachable')
+                 and type(data.get('reused')) is bool)
+        row = dict(type='check.result', job_id=job, seq=seq, state=data['state'], reused=data['reused'])
+        for field in ('passed', 'confirmed', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+            if field not in data:
+                continue
+            value = data[field]
+            if field in ('confirmed', 'passed'):
+                _require(type(value) is bool and not (field == 'passed' and data['reused']))
+            else:
+                _require(type(value) in (float, int) and 0 <= value < 2**53)
+            row[field] = value
+        events.append(row)
+        after = seq
+    return events
+
+
+def _digest(value):
+    return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value)
+
+
+def _wait_header(saved):
+    _require(saved is not None, 'checkpoint_missing')
+    fields = {'schema', 'deadline', 'updated', 'requests', 'budget', 'retries',
+              'retry_at', 'delay', 'scope', 'seq', 'closed', 'mac'}
+    group = saved.get('schema') == _GROUP_WAIT_SCHEMA
+    if group:
+        fields.update(('as_of', 'refilled'))
+    _require((group or saved.get('schema') == _WAIT_SCHEMA) and saved.keys() == fields
+             and _digest(saved['mac']), 'invalid_checkpoint')
+    return group
+
+
+def _inspect_matches(path):
+    """Describe local constraints only. No key or caller options are available to verify the MAC."""
+    try:
+        with _private_file(path, read_only=True) as (saved, _):
+            group = _wait_header(saved)
+    except (OSError, RuntimeError, TypeError, ValueError):
+        raise WatchError('resume_unavailable') from None
+
+    # Treat every field as untrusted. Never echo identifiers, journal
+    # positions, timestamps, digests or the source path.
+    updated, deadline, retry_at = saved['updated'], saved['deadline'], saved['retry_at']
+    bound = saved['scope'] is not None
+    _require(all(map(_timestamp, (updated, deadline, retry_at))) and deadline - updated <= 3600
+             and retry_at <= deadline and type(saved['delay']) is int
+             and saved['delay'] in ((2, 4, 8) if retry_at else (1,))
+             and type(saved['closed']) is bool and (not bound or _digest(saved['scope'])),
+             'invalid_checkpoint')
+    for name, cap in (('requests', 1000), ('budget', 64 * 1024**2), ('retries', 10)):
+        _require(_number(saved[name]) and saved[name] <= cap, 'invalid_checkpoint')
+    seq = saved['seq']
+    if group:
+        _require(isinstance(seq, list) and len(seq) <= apiv1.BATCH_LIMIT and all(map(_number, seq))
+                 and bool(seq) == bound and _timestamp(saved['as_of']) and saved['as_of'] <= updated
+                 and type(saved['refilled']) is bool and (bound or not (saved['refilled'] or saved['as_of'])),
+                 'invalid_checkpoint')
+    else:
+        _require(_number(seq) and (bound or seq == 0), 'invalid_checkpoint')
+
+    now = time.time()
+    blockers = []
+    if saved['closed']:
+        blockers.append('checkpoint_closed')
+    if now < updated:
+        blockers.append('clock_rollback')
+    elif now >= deadline:
+        blockers.append('time_limit')
+    elif retry_at == deadline:
+        blockers.append('retry_at_deadline')
+    if not saved['requests']:
+        blockers.append('request_limit')
+    if not saved['budget']:
+        blockers.append('byte_limit')
+    report = dict(type='matches.checkpoint', authenticated=False,
+                  mode='snapshot-matches' if group else 'matches', job_count=(len(seq) or None) if group else 1,
+                  bound=bound, closed=saved['closed'], blockers=blockers,
+                  remaining_seconds=None if now < updated else max(0, math.ceil(deadline - now)),
+                  retry_after_seconds=None if now < updated else max(0, math.ceil(retry_at - now)),
+                  remaining_requests=saved['requests'], remaining_bytes=saved['budget'],
+                  remaining_retries=saved['retries'],
+                  resume_requires=['same_workspace', 'same_key', 'same_port', 'same_ordered_jobs',
+                                   'same_mode', 'same_options_and_limits', 'fresh_authorized_snapshot'])
+    if group:
+        report['refilled'] = saved['refilled']
+    return report
+
+
+class _MatchWait:
+    """Account for a single wait across restarts without persisting its selection."""
+
+    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries, *, group=False):
+        saved, self.publish = file
+        schema = _GROUP_WAIT_SCHEMA if group else _WAIT_SCHEMA
+        # Only the caller supplies the port, jobs and options. A file cannot
+        # redirect the reader or change even one limit.
+        self.key = hmac.digest(key.encode('ascii'), self._encode(
+            [schema, options, max_seconds, requests, budget, retries]), 'sha256')
+        now = time.time()
+        self.state = dict(schema=schema, deadline=now + max_seconds, updated=now, requests=requests,
+                          budget=budget, retries=retries, retry_at=0, delay=1, scope=None, seq=0, closed=False)
+        if group:
+            self.state.update(seq=[], as_of=0, refilled=False)
+        if not resuming:
+            _require(saved is None, 'checkpoint_exists')
+            return
+        _require(_wait_header(saved) == group, 'invalid_checkpoint')
+        signature = saved.pop('mac')
+        _require(hmac.compare_digest(signature, self._sign(saved)), 'checkpoint_mismatch')
+        _require(not saved['closed'], 'checkpoint_closed')
+        _require(now >= saved['updated'], 'clock_rollback')
+        self.state = saved
+
+    @staticmethod
+    def _encode(value):
+        try:
+            return json.dumps(value, sort_keys=True, allow_nan=False, separators=(',', ':')).encode('ascii')
+        except (RecursionError, ValueError):
+            raise WatchError('invalid_checkpoint') from None
+
+    def _sign(self, value):
+        return hmac.digest(self.key, self._encode(value), 'sha256').hex()
+
+    def remaining(self):
+        now = time.time()
+        _require(now >= self.state['updated'], 'clock_rollback')
+        seconds = self.state['deadline'] - now
+        _require(seconds > 0, 'time_limit')
+        return seconds
+
+    def save(self, **changes):
+        now = time.time()
+        _require(now >= self.state['updated'], 'clock_rollback')
+        self.state.update(updated=now, **changes)
+        self.publish(dict(self.state, mac=self._sign(self.state)))
+
+    def bind(self, detail, seq):
+        # Bind only immutable job metadata. Never sign or store the result list.
+        _require(_timestamp(detail.get('created_at')) and isinstance(detail.get('input_digest'), str))
+        scope = self._sign([detail[k] for k in ('id', 'kind', 'created_at', 'input_digest', 'scope')])
+        _require(self.state['scope'] in (None, scope), 'checkpoint_mismatch')
+        _require(seq >= self.state['seq'], 'cursor_ahead')
+        if self.state['scope'] is None or seq != self.state['seq']:
+            self.save(scope=scope, seq=seq)
+
+    def bind_group(self, identity, batch):
+        _require(isinstance(identity, str) and re.fullmatch('[0-9a-f]{64}', identity))
+        scope = self._sign(identity)
+        _require(self.state['scope'] in (None, scope), 'checkpoint_mismatch')
+        seq = [item['progress']['last_seq'] for item in batch]
+        previous = self.state['seq']
+        if previous:
+            _require(all(new >= old for new, old in zip(seq, previous, strict=True)), 'cursor_ahead')
+        stamp = batch[0]['as_of']
+        _require(stamp >= self.state['as_of'], 'clock_rollback')
+        if previous != seq or stamp != self.state['as_of']:
+            self.save(scope=scope, seq=seq, as_of=stamp)
+
+
+class _LegacyMatches(Exception):
+    """The listener explicitly rejected the new selection parameters."""
+
+
+def _union_error(body, params):
+    error = _decode(body).get('error')
+    _require(isinstance(error, dict) and isinstance(error.get('details'), dict), 'request_refused')
+    details = error['details']
+    fields = details.get('fields')
+    if (error.get('code') == 'E_VALIDATION_UNKNOWN_FIELD' and details.get('where') == 'query'
+            and isinstance(fields, list) and fields
+            and all(name in ('until_unique', 'min_per_job') and name in params for name in fields)):
+        raise _LegacyMatches
+    if error.get('code') == 'E_VALIDATION_FIELD' and details.get('field') in ('until_unique', 'min_per_job'):
+        raise WatchError('invalid_limit')
+    raise WatchError('request_refused')
+
+
+class _Reader:
+    def __init__(self, client, requests, budget, retries, checkpoint=None, *, events=1000, active=1):
+        self.events, self.active = events, active
+        self.slots = asyncio.Semaphore(_BATCH_PARALLEL) if active > 1 else None
+        self.client, self.checkpoint = client, checkpoint
+        if checkpoint:
+            state = checkpoint.state
+            requests, budget, retries = state['requests'], state['budget'], state['retries']
+        self.requests, self.budget, self.retries = requests, budget, retries
+
+    async def get(self, path, params, *, stream=None, etag=None):
+        media = 'text/event-stream' if stream else 'application/json'
+        headers = {'Accept': media}
+        if etag:
+            headers['If-None-Match'] = etag
+        checkpoint = self.checkpoint
+        delay = checkpoint.state['delay'] if checkpoint else 1
+        while True:
+            if checkpoint:
+                _require(self.requests > 0, 'request_limit')
+                _require(self.budget > 0, 'byte_limit')
+                checkpoint.remaining()
+                pause = checkpoint.state['retry_at'] - time.time()
+                if pause > 0:
+                    await asyncio.sleep(pause)
+                # A hard stop during I/O must not restore the attempt or its
+                # possible body. Refund the unused bytes on an orderly exit.
+                checkpoint.save(requests=self.requests - 1, budget=max(0, self.budget - _BODY),
+                                retry_at=0, delay=1)
+                checkpoint.remaining()
+            if self.slots:
+                await self.slots.acquire()
+            wait = delay
+            try:
+                # Charge after admission, with no suspension before the debit.
+                _require(self.requests > 0, 'request_limit')
+                _require(self.budget > 0, 'byte_limit')
+                self.requests -= 1
+                async with asyncio.timeout(params.get('wait_s', 0) + 5):
+                    async with self.client.stream('GET', path, params=params, headers=headers) as reply:
+                        code = reply.status_code
+                        if code in (401, 403, 407):
+                            raise WatchError('access_denied')
+                        if code == 404:
+                            raise WatchError('job_unavailable')
+                        if code == 409 and stream and 'cursor' in params:
+                            raise WatchError('expired_cursor')
+                        if code == 304 and etag and reply.headers.get('etag') == etag:
+                            return None, etag
+                        if code in (429, 502, 503, 504):
+                            if 'retry-after' in reply.headers:
+                                now = time.time()
+                                until = retry_after_from_response(reply.headers, now=now)
+                                _require(until is not None, 'invalid_retry_after')
+                                wait = max(delay, until - now)
+                        elif code == 200 or (code == 400 and 'until_unique' in params):
+                            _require(reply.headers.get('content-type', '').partition(';')[0].strip().lower() == media
+                                     and reply.headers.get('content-encoding', 'identity').lower() == 'identity')
+                            if stream:
+                                _require(reply.headers.get('x-workbench-stream') == stream)
+                            body = bytearray()
+                            async for chunk in reply.aiter_raw():
+                                self.budget -= len(chunk)
+                                _require(self.budget >= 0 and len(body) + len(chunk) <= _BODY, 'byte_limit')
+                                body.extend(chunk)
+                            if code == 400:
+                                _union_error(body, params)
+                            if stream:
+                                if not body or body.endswith(b'\n\n'):
+                                    return bytes(body), None
+                            elif params.get('matches'):
+                                tag = reply.headers.get('etag')
+                                _require(tag is None or re.fullmatch(r'W/"[0-9a-f]{32}"', tag))
+                                return bytes(body), tag
+                            else:
+                                tag = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
+                                _require(reply.headers.get('etag') == tag)
+                                return bytes(body), tag
+                        else:
+                            raise WatchError('request_refused')
+            except (TimeoutError, httpx.TransportError):
+                pass
+            finally:
+                if self.slots:
+                    self.slots.release()
+                if checkpoint:
+                    checkpoint.save(budget=max(0, self.budget))
+            if checkpoint and self.retries == 0:
+                checkpoint.save(closed=True)
+            _require(self.retries > 0, 'retry_limit')
+            self.retries -= 1
+            delay = min(delay * 2, 8)
+            if checkpoint:
+                checkpoint.save(retries=self.retries, retry_at=min(checkpoint.state['deadline'], time.time() + wait),
+                                delay=delay)
+            else:
+                await asyncio.sleep(wait)
+
+
+def _line(item):
+    return json.dumps(item, allow_nan=False, separators=(',', ':')) + '\n'
+
+
+def _write(output, line):
+    try:
+        _require(output.write(line) == len(line), 'output_failed')
+        output.flush()
+    except (OSError, ValueError):
+        raise WatchError('output_failed') from None
+
+
+def _emit(output, item):
+    _write(output, _line(item))
+
+
+def _private_snapshot(raw, job, position, checkpoint=None, **filters):
+    detail = _decode(raw)
+    info = _counts(detail)
+    _require(info['last_seq'] >= position, 'cursor_ahead')
+    selection = _matches(detail, job, **filters)
+    if checkpoint:
+        checkpoint.bind(detail, info['last_seq'])
+    return info, selection
+
+
+def _private_progress(raw, job, position, output, previous, *, deadline=None, min_valid_seconds=0, **filters):
+    info, selection = _private_snapshot(raw, job, position, min_valid_seconds=min_valid_seconds, **filters)
+    # A fresh read can change as_of alone. Retain no addresses between polls.
+    while True:
+        items = selection['items']
+        digest = apiv1.digest_of((items, selection['missing']))
+        line = _line(selection) if digest != previous else None
+        expires = min((item['valid_until'] - min_valid_seconds for item in items), default=float('inf'))
+        if deadline is not None:
+            # A busy batch can cross the cutoff during validation or encoding.
+            _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+            now = time.time()
+            _require(selection['as_of'] <= now, 'clock_rollback')
+            if expires <= now:
+                live = [item for item in items if item['valid_until'] - min_valid_seconds > now]
+                selection.update(items=live, found=len(live), missing=selection['missing'] + len(items) - len(live),
+                                 reused=sum(item['reused'] for item in live))
+                continue
+        if line is not None:
+            _write(output, line)
+        return {job: info}, digest, expires
+
+
+def _deliver_matches(raw, job, position, output, target, minimum, deadline, checkpoint=None, **filters):
+    """Deliver exactly one complete selection, never a union of earlier snapshots."""
+    info, selection = _private_snapshot(raw, job, position, checkpoint, **filters)
+    _require(target <= selection['found'] + selection['missing'], 'invalid_limit')
+
+    def cutoff():
+        if checkpoint:
+            checkpoint.remaining()
+        _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+        now = time.time()
+        _require(selection['as_of'] <= now, 'clock_rollback')
+        return now + minimum
+
+    items = selection['items']
+    threshold = cutoff()
+    while True:
+        items = [item for item in items if item['valid_until'] > threshold]
+        if len(items) < target:
+            if info['state'] in jobs.TERMINAL_JOB_STATES:
+                if checkpoint:
+                    checkpoint.save(closed=True)
+                raise WatchError('match_shortfall')
+            return None
+        chosen = items[:target]
+        expires = min(item['valid_until'] for item in chosen)
+        result = dict(selection, items=chosen, found=target, missing=0,
+                      reused=sum(item['reused'] for item in chosen))
+        line = _line(result)
+        # Serialization can cross a validity boundary. Try the remaining
+        # candidates in the same authorized snapshot before polling again.
+        threshold = cutoff()
+        if expires > threshold:
+            _write(output, line)
+            _require(expires > cutoff(), 'matches_expired')
+            if checkpoint:
+                checkpoint.save(closed=True)
+                _require(expires > cutoff(), 'matches_expired')
+            return result
+
+
+async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=False,
+                 until_matches=None, min_valid_seconds=0, deadline=None, **filters):
+    previous, tag = {}, None
+    last_selection = None
+    expires = float('inf')
+    while True:
+        if matches:
+            query = {'progress': 'true', 'matches': 'true', **filters}
+            # Let the server replace short-lived winners before it truncates
+            # each queue. Still recheck the deadline at delivery on this host.
+            if min_valid_seconds:
+                query['min_valid_seconds'] = min_valid_seconds
+            # Never park all slots in long polls while other jobs are queued.
+            # Also force a fresh snapshot if the local cutoff passed on a 304.
+            wait = wait_s
+            if reader.slots and tag:
+                wait = min(wait, expires - time.time())
+                if wait <= 0:
+                    tag = None
+            if tag and reader.active <= _BATCH_PARALLEL:
+                query['wait_s'] = wait
+            started = asyncio.get_running_loop().time()
+            raw, tag = await reader.get('jobs/' + ids[0], query, etag=tag)
+            unchanged = raw is None
+        else:
+            query = {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}
+            raw, tag = await reader.get('jobs/progress', query, etag=tag)
+        if raw is not None and until_matches is not None:
+            result = _deliver_matches(raw, ids[0], positions[ids[0]], output,
+                                      until_matches, min_valid_seconds, deadline, reader.checkpoint, **filters)
+            del raw
+            if result is not None:
+                return result
+        elif raw is not None:
+            if matches:
+                progress, last_selection, expires = _private_progress(
+                    raw, ids[0], positions[ids[0]], output, last_selection,
+                    deadline=deadline if reader.slots else None, min_valid_seconds=min_valid_seconds, **filters)
+                del raw
+            else:
+                progress = _progress(raw, ids)
+            terminal = all(row['state'] in jobs.TERMINAL_JOB_STATES for row in progress.values())
+            pending = {}
+            for job, info in progress.items():
+                _require(info['last_seq'] >= positions[job], 'cursor_ahead')
+                old = previous.get(job)
+                if mode == 'summary' and old != info:
+                    _emit(output, dict(type='progress', job_id=job, **info))
+                if info['measured'] and (not old or info['measured'] != old['measured']):
+                    pending[job] = positions[job]
+            replayed = set()
+            # One page per job per round keeps a large backlog from starving its peers.
+            while pending:
+                for job, after in list(pending.items()):
+                    stream = 'results:' + job
+                    query = {'limit': _PAGE, 'wait_s': 0}
+                    if after:
+                        query['cursor'] = apiv1.encode_cursor(stream, after)
+                    try:
+                        page, _ = await reader.get('jobs/' + job + '/results', query, stream=stream)
+                    except WatchError as exc:
+                        if str(exc) != 'expired_cursor' or job in replayed:
+                            raise
+                        snapshot, _ = await reader.get('jobs/progress', {'ids': job, 'wait_s': 0})
+                        latest = _progress(snapshot, [job])[job]
+                        _require(latest['last_seq'] >= positions[job], 'cursor_ahead')
+                        replayed.add(job)
+                        pending[job] = 0
+                        continue
+                    events = _events(page, job, after)
+                    if len(events) == _PAGE:
+                        pending[job] = events[-1]['seq']
+                    else:
+                        del pending[job]
+                    undelivered = [row for row in events if row['seq'] > positions[job]]
+                    fresh = undelivered[:reader.events]
+                    if not fresh:
+                        continue
+                    if mode == 'summary':
+                        _emit(output, dict(type='results', job_id=job, count=len(fresh),
+                                           first_seq=fresh[0]['seq'], last_seq=fresh[-1]['seq'],
+                                           passed=sum(row.get('passed') is True for row in fresh),
+                                           failed=sum(row.get('passed') is False for row in fresh),
+                                           reused=sum(row['reused'] for row in fresh)))
+                        positions[job] = fresh[-1]['seq']
+                        save()
+                    else:
+                        for row in fresh:
+                            _emit(output, row)
+                            positions[job] = row['seq']
+                            save()
+                    reader.events -= len(fresh)
+                    _require(reader.events > 0 or (reader.active == 1 and terminal and not pending
+                                                   and len(undelivered) == len(fresh)), 'event_limit')
+            if terminal:
+                return
+            previous = progress
+        # Untagged reads and immediate 304s on single-slot servers need a
+        # polling floor. Otherwise renew a private wait without an added gap.
+        if not matches or not tag:
+            await asyncio.sleep(.5)
+        elif unchanged:
+            delay = .5 - (asyncio.get_running_loop().time() - started)
+            if reader.slots:
+                delay = min(delay, expires - time.time())
+            if delay > 0:
+                await asyncio.sleep(delay)
+
+
+def _group_progress(page, ids):
+    rows = page.get('items')
+    _require(type(rows) is list and _number(page.get('requested')) and len(ids) == page['requested'] == len(rows))
+    batch = []
+    for job, row in zip(ids, rows, strict=True):
+        _require(type(row) is dict and row.get('id') == job)
+        _require(_number(row.get('status')) and row['status'] == 200, 'job_unavailable')
+        _require(row.get('kind') in ('run', 'recheck'), 'unsupported_job')
+        batch.append(dict(job_id=job, progress=_counts(row)))
+    return batch
+
+
+def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
+    """Check the compact wire representation before reusing the local delivery checks."""
+    union = page.get('union')
+    _require(_digest(page.get('match_scope')) and all('matches' not in row for row in page['items']))
+    _require(isinstance(union, dict) and union.get('type') == 'matches.union')
+    ready, rows, stamp = union.get('ready'), union.get('items'), union.get('as_of')
+    found, missing, reused = (union.get(k) for k in ('found', 'missing', 'reused'))
+    _require(type(ready) is bool and type(rows) is list and _timestamp(stamp)
+             and all(map(_number, (found, missing, reused))) and found + missing == target)
+    _require(stamp <= time.time(), 'clock_rollback')
+    groups = {entry['job_id']: entry for entry in batch}
+    for entry in batch:
+        entry.update(as_of=stamp, items=[], found=0, missing=0)
+    if not ready:
+        # A quota conflict alone can prevent selection even with N distinct candidates.
+        _require(not rows and not reused and (missing or min_per_job))
+        return
+    _require(not missing and len(rows) == target)
+    items = _match_items(rows, stamp, reused, **filters)
+    for row, item in zip(rows, items, strict=True):
+        job = row.get('job_id')
+        _require(type(job) is str and job in groups and 'country' in row
+                 and item['valid_until'] > stamp + minimum)
+        groups[job]['items'].append(item)
+    for entry in batch:
+        entry['found'] = len(entry['items'])
+        _require(min_per_job <= entry['found'] <= limit)
+    if not filters.get('sort'):
+        from .private_matches import order
+        _require(items == [item for entry in batch for item in sorted(entry['items'], key=order(None))])
+
+
+def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False, union_target=None, min_per_job=0):
+    """Validate every address in the batch before exposing any."""
+    page = _decode(raw)
+    batch = _group_progress(page, ids)
+    if unique:
+        _require(_number(page.get('visible')) and page['visible'] == len(ids), 'job_unavailable')
+    if union_target is not None:
+        _union_rows(page, batch, filters, minimum, limit, union_target, min_per_job)
+        return batch, False, False, page['match_scope']
+    _require('union' not in page)
+    rows = page['items']
+    terminal_shortfall = aged = False
+    for entry, row in zip(batch, rows, strict=True):
+        selection = _selection(row.get('matches'), entry['job_id'], min_valid_seconds=minimum, **filters)
+        _require(selection['found'] + selection['missing'] <= (limit or 1000))
+        if selection['found'] < row['matches']['found']:
+            aged = True
+        if entry['progress']['state'] in jobs.TERMINAL_JOB_STATES and row['matches']['missing']:
+            terminal_shortfall = True
+        entry.update(selection)
+    stamp = batch[0]['as_of']
+    _require(all(item['as_of'] == stamp for item in batch))
+    _require(sum(row['matches']['found'] for row in rows) <= 1000)
+    return batch, terminal_shortfall, aged, page.get('match_scope')
+
+
+def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, checkpoint=None,
+                      unique=False, sort=None, aged=False, min_per_job=0, compact=False):
+    stamp = batch[0]['as_of']
+
+    def checked_time():
+        if checkpoint:
+            checkpoint.remaining()
+        _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+        now = time.time()
+        _require(now >= stamp, 'clock_rollback')
+        return now
+
+    while True:
+        if unique:
+            record = _unique_matches(batch, target, sort, min_per_job)
+        elif not target or all(item['found'] == target for item in batch):
+            record = dict(type='matches.snapshot', as_of=stamp, jobs=batch)
+        else:
+            record = None
+        line = _line(record) if record else None
+        now = checked_time()
+        expired = False
+        expires = float('inf')
+        for item in batch:
+            live = [row for row in item['items'] if row['valid_until'] > now + minimum]
+            if len(live) != item['found']:
+                expired = True
+                item.update(items=live, found=len(live), missing=item['missing'] + item['found'] - len(live),
+                            reused=sum(row['reused'] for row in live))
+            for row in live:
+                expires = min(expires, row['valid_until'] - minimum)
+        if expired:
+            if compact and refill:
+                return False, None
+            aged = True
+            continue
+        if not record:
+            terminal = [item for item in batch if item['progress']['state'] in jobs.TERMINAL_JOB_STATES]
+            short = len(terminal) == len(batch) if unique else any(item['found'] < target for item in terminal)
+            if min_per_job and not short:
+                # A compact shortfall hides which jobs conflict. Only the
+                # full group can distinguish a live deficit from a terminal one.
+                if compact and terminal:
+                    return False, _NEED_LISTS
+                # Live jobs cannot make up a deficit shared by finished jobs.
+                short = _quota_owners(terminal, min_per_job) is None
+            if not short:
+                return False, expires
+            # A terminal job can still have a replacement behind the server cap.
+            if refill and (aged or not unique):
+                return False, None
+            if checkpoint:
+                checkpoint.save(closed=True)
+            raise WatchError('match_shortfall')
+        if unique:
+            expires = min(row['valid_until'] - minimum for row in record['items'])
+        _write(sink, line)
+        if target:
+            _require(checked_time() < expires, 'matches_expired')
+            if checkpoint:
+                checkpoint.save(closed=True)
+                _require(checked_time() < expires, 'matches_expired')
+        return True, expires
+
+
+async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline, *, target=None, unique=False,
+                            wait_s=12, min_per_job=0):
+    """A single group validator, one snapshot per read, no cross-poll merging."""
+    query = dict(filters, ids=','.join(ids), matches='true')
+    if minimum:
+        query['min_valid_seconds'] = minimum
+    if limit is not None:
+        query['match_limit'] = limit
+    tag, stamp, expires = None, None, float('inf')
+    checkpoint = reader.checkpoint
+    refilled = checkpoint.state['refilled'] if checkpoint else False
+    # A single permitted read must also supply alternatives if a winner
+    # expires locally, and resolve any conflict among finished jobs.
+    compact = unique and reader.requests > 1 and not refilled
+    full_query = query
+    if compact:
+        query = dict(query, until_unique=target)
+        if min_per_job:
+            query['min_per_job'] = min_per_job
+    loop = asyncio.get_running_loop()
+    while True:
+        start = loop.time()
+        now = time.time()
+        if stamp is not None:
+            _require(stamp <= now, 'clock_rollback')
+        if now >= expires:
+            tag = None
+        params = dict(query, wait_s=min(wait_s, expires - now)) if tag else query
+        try:
+            raw, tag = await reader.get('jobs/progress', params, etag=tag)
+        except _LegacyMatches:
+            _require(compact and stamp is None, 'request_refused')
+            compact, query, tag = False, full_query, None
+            continue
+        unchanged = raw is None
+        if not unchanged:
+            batch, terminal_shortfall, aged, identity = _snapshot_rows(
+                raw, ids, filters, minimum, limit, unique=unique, union_target=target if compact else None,
+                min_per_job=min_per_job)
+            del raw
+            if unique and not compact:
+                caps = [item['found'] + item['missing'] for item in batch]
+                _require(sum(caps) >= target and min(caps) >= min_per_job, 'invalid_limit')
+            elif target and not unique:
+                _require(all(item['found'] + item['missing'] == target for item in batch), 'invalid_limit')
+            if checkpoint:
+                checkpoint.bind_group(identity, batch)
+            stamp = batch[0]['as_of']
+            refill = target and not refilled and (unique or not terminal_shortfall)
+            delivered, expires = _deliver_snapshot(batch, sink, minimum, deadline, target,
+                                                    refill=refill, checkpoint=checkpoint, unique=unique,
+                                                    sort=filters.get('sort'), aged=aged, min_per_job=min_per_job,
+                                                    compact=compact)
+            del batch
+            if delivered:
+                return
+            if expires is _NEED_LISTS:
+                compact, query, tag, expires = False, full_query, None, float('inf')
+                continue
+            if expires is None:
+                refilled = True
+                if checkpoint:
+                    checkpoint.save(refilled=True)
+                compact, query = False, full_query
+                tag, expires = None, float('inf')
+                continue
+        _require(reader.requests > 0, 'request_limit')
+        if not tag or unchanged:
+            pause = min(.5 - (loop.time() - start), expires - time.time())
+            if pause > 0:
+                await asyncio.sleep(pause)
+
+
+async def _batch_watch(reader, ids, positions, save, output, mode, wait_s, minimum, deadline, filters):
+    # Each job owns its validator, selection digest and replay state. Output and
+    # cursor updates never suspend, so one completed page cannot interleave
+    # with another job's writes on the same event loop.
+    async def follow(job):
+        try:
+            await _watch(reader, (job,), positions, save, output, mode, wait_s, matches=True,
+                         min_valid_seconds=minimum, deadline=deadline, **filters)
+        except WatchError as exc:
+            if str(exc) != 'request_limit':
+                raise
+            # Allow other requests already charged to deliver their replies.
+            return False
+        reader.active -= 1
+        return True
+
+    tasks = [asyncio.create_task(follow(job)) for job in ids]
+    try:
+        _require(all(await asyncio.gather(*tasks)), 'request_limit')
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
+                     max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
+                     until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
+                     match_checkpoint=None, resume_matches=None, batch_matches=False,
+                     snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None):
+    """Stream events or explicitly select private addresses in one snapshot or a live watch."""
+    _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
+             and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
+                     and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
+             and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
+    _require(type(matches) is bool and (not matches or len(job_ids) == 1), 'invalid_jobs')
+    _require(type(batch_matches) is bool and (not batch_matches or len(job_ids) >= 2), 'invalid_jobs')
+    _require(type(snapshot_matches) is bool and not (snapshot_matches and (batch_matches or matches or resume is not None)),
+             'invalid_arguments')
+    if match_limit is not None:
+        _require(snapshot_matches and type(match_limit) is int and 1 <= match_limit <= 1000, 'invalid_limit')
+    private = matches or batch_matches or snapshot_matches
+    filters = {}
+    if sort is not None:
+        _require(private and type(sort) is str and sort == 'latency', 'invalid_arguments')
+        filters['sort'] = sort
+    if max_latency_ms is not None:
+        _require(private, 'invalid_arguments')
+        _require(type(max_latency_ms) in (int, float) and 0 < max_latency_ms <= 600000, 'invalid_limit')
+        filters['max_latency_ms'] = max_latency_ms
+    if until_unique is not None:
+        _require(snapshot_matches and until_matches is None, 'invalid_arguments')
+        _require(type(until_unique) is int and 1 <= until_unique <= 1000, 'invalid_limit')
+        if match_limit is None:
+            match_limit = until_unique
+        _require(until_unique <= len(job_ids) * match_limit, 'invalid_limit')
+    if min_per_job is not None:
+        _require(until_unique is not None, 'invalid_arguments')
+        _require(type(min_per_job) is int and 1 <= min_per_job <= match_limit
+                 and min_per_job * len(job_ids) <= until_unique, 'invalid_limit')
+    if until_matches is not None:
+        _require(matches or snapshot_matches, 'invalid_arguments')
+        _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
+        if snapshot_matches:
+            _require(match_limit is None or match_limit == until_matches, 'invalid_limit')
+            _require(until_matches * len(job_ids) <= 1000, 'invalid_limit')
+            match_limit = until_matches
+    if min_valid_seconds is not None:
+        _require(private, 'invalid_arguments')
+        _require(type(min_valid_seconds) is int and 0 <= min_valid_seconds <= 86400, 'invalid_limit')
+    for value, lower, upper in ((api_port, 1, 65535), (wait_s, 1, 15), (max_seconds, 1, 3600),
+                                (max_requests, 1, 1000), (max_events, 1, 10000),
+                                (max_bytes, 1, 64 * 1024**2), (retries, 0, 10)):
+        _require(type(value) is int and lower <= value <= upper, 'invalid_limit')
+    _require(format in ('summary', 'jsonl'), 'invalid_format')
+    path = resume_matches if resume_matches is not None else match_checkpoint
+    if path is not None:
+        _require((until_matches is not None or until_unique is not None) and resume is None
+                 and (match_checkpoint is None or resume_matches is None), 'invalid_arguments')
+    key = os.environ.get('PROXY_WORKBENCH_KEY', '')
+    _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
+    ids = tuple(job_ids)
+    try:
+        with ExitStack() as stack:
+            positions, save = stack.enter_context(_positions(resume, ids, api_port))
+            checkpoint = None
+            if path is not None:
+                file = stack.enter_context(_private_file(path))
+                options = [ids, api_port, format, wait_s, max_events, until_matches, min_valid_seconds or 0,
+                           sort, float(max_latency_ms) if max_latency_ms is not None else None]
+                if until_unique is not None:
+                    options.extend(['until-unique', until_unique, match_limit])
+                if min_per_job is not None:
+                    options.extend(['min-per-job', min_per_job])
+                checkpoint = _MatchWait(file, resume_matches is not None, key, options, max_seconds,
+                                        max_requests, max_bytes, retries, group=snapshot_matches)
+            async with asyncio.timeout(checkpoint.remaining() if checkpoint else max_seconds) as timer:
+                async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{api_port}/v1/', trust_env=False,
+                                             follow_redirects=False, timeout=wait_s + 5,
+                                             headers={'Authorization': 'Bearer ' + key,
+                                                      'Accept-Encoding': 'identity'}) as client:
+                    reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
+                                     events=max_events, active=len(ids) if batch_matches else 1)
+                    sink = output if output is not None else sys.stdout
+                    if snapshot_matches:
+                        return await _snapshot_matches(reader, ids, sink, filters, min_valid_seconds or 0,
+                                                       match_limit, timer.when(), target=until_matches or until_unique,
+                                                       unique=until_unique is not None, wait_s=wait_s,
+                                                       min_per_job=min_per_job or 0)
+                    if batch_matches:
+                        return await _batch_watch(reader, ids, positions, save, sink, format, wait_s,
+                                                  min_valid_seconds or 0, timer.when(), filters)
+                    return await _watch(reader, ids, positions, save, sink,
+                                        format, wait_s, matches, until_matches, min_valid_seconds or 0,
+                                        timer.when(), **filters)
+    except TimeoutError:
+        raise WatchError('time_limit') from None
+    except (OSError, RuntimeError, TypeError, ValueError):
+        raise WatchError('resume_unavailable') from None
+
+
+def main(argv=None):
+    try:
+        argv = list(sys.argv[1:] if argv is None else argv)
+        options = vars(_parser().parse_args(argv))
+        inspect = options.pop('inspect_matches')
+        if inspect is not None:
+            _require(argv in (['--inspect-matches', inspect], ['--inspect-matches=' + inspect]), 'invalid_arguments')
+            _emit(sys.stdout, _inspect_matches(inspect))
+        else:
+            asyncio.run(watch_jobs(**options))
+        return 0
+    except KeyboardInterrupt:
+        return 130
+    except WatchError as exc:
+        code = str(exc)
+        print(json.dumps({'error': code}), file=sys.stderr)
+        if code == 'match_shortfall':
+            return 4
+        return 3 if code in ('request_limit', 'byte_limit', 'time_limit', 'event_limit') else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

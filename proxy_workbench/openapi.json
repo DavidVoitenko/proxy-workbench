@@ -2722,6 +2722,263 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes"
       }
     },
+    "/v1/collections/{id}/matches": {
+      "get": {
+        "operationId": "collections.matches",
+        "summary": "fresh saved matches for one private collection without scheduling checks",
+        "tags": [
+          "collections",
+          "results"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "profile_id": {
+                  "type": "string",
+                  "description": "required",
+                  "maxLength": 128
+                },
+                "profile_revision": {
+                  "type": "integer",
+                  "description": "required",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "want": {
+                  "type": "integer",
+                  "description": "required",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "countries": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "protocol": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "http",
+                    "https",
+                    "socks4",
+                    "socks5"
+                  ],
+                  "maxLength": 4096
+                },
+                "min_valid_seconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 86400
+                },
+                "max_latency_ms": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600000,
+                  "exclusiveMinimum": 0
+                },
+                "sort": {
+                  "type": "string",
+                  "enum": [
+                    "latency"
+                  ],
+                  "maxLength": 4096
+                },
+                "max_items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000
+                }
+              }
+            },
+            "description": "unknown parameters are rejected"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Weak ETag of a previous selection. A 304 retains its original as_of and elapsed_s."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cached_only",
+                    "as_of",
+                    "requested",
+                    "found",
+                    "missing",
+                    "items"
+                  ],
+                  "properties": {
+                    "cached_only": {
+                      "const": true
+                    },
+                    "as_of": {
+                      "type": "number"
+                    },
+                    "requested": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "found": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "missing": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "eligible": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max_items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "min_valid_seconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "items": {
+                      "type": "array",
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "proxy",
+                          "country",
+                          "checked_at",
+                          "valid_until",
+                          "reused"
+                        ],
+                        "properties": {
+                          "proxy": {
+                            "type": "string"
+                          },
+                          "country": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "checked_at": {
+                            "type": "number"
+                          },
+                          "valid_until": {
+                            "type": "number"
+                          },
+                          "reused": {
+                            "const": true
+                          },
+                          "latency_ms": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "not modified, see ETag"
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "description": "Requires an API key with collections.read, read.results and read.results.detail. Current saved private results only. A shortfall never creates a job or makes a network request. A positive max_latency_ms requires a recorded measurement within the limit. sort=latency puts the fastest results first and unknown timings last."
+      }
+    },
     "/v1/collections/{id}/members": {
       "get": {
         "operationId": "collections.members",
@@ -6628,6 +6885,120 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes. long operation: 202 with a job id, the request is not held"
       }
     },
+    "/v1/checks/plan": {
+      "post": {
+        "operationId": "checks.plan",
+        "summary": "preview a private search using local measurements",
+        "tags": ["checks"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "plan_id", "as_of", "expires_at", "members", "excluded", "selected",
+                    "evidence", "already_satisfied", "missing", "needs_measurement",
+                    "minimum_new_passes", "candidate_shortfall", "budget"
+                  ],
+                  "properties": {
+                    "plan_id": {"type": "string", "pattern": "^[a-f0-9]{48}$"},
+                    "as_of": {"type": "number"},
+                    "expires_at": {"type": "number"},
+                    "members": {"type": "integer", "minimum": 0},
+                    "excluded": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+                    "selected": {"type": "integer", "minimum": 0},
+                    "evidence": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+                    "already_satisfied": {"type": "integer", "minimum": 0},
+                    "missing": {"type": "integer", "minimum": 0},
+                    "needs_measurement": {"type": "integer", "minimum": 0},
+                    "minimum_new_passes": {"type": "integer", "minimum": 0},
+                    "candidate_shortfall": {"type": "integer", "minimum": 0},
+                    "advance_from": {"type": "string", "pattern": "^job-[0-9a-f]{16}$"},
+                    "queue_want": {"type": "integer", "minimum": 0},
+                    "carried": {"type": "integer", "minimum": 0},
+                    "budget_remaining": {"type": "object", "additionalProperties": {"type": "number"}},
+                    "budget": {"type": "object", "additionalProperties": {"type": "number"}}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        },
+        "security": [{"bearerKey": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "advance_from": {"type": "string", "maxLength": 20, "pattern": "^job-[0-9a-f]{16}$", "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."},
+                  "private_find": {"type": "boolean", "enum": [true]},
+                  "no_sources": {"type": "boolean", "enum": [true]},
+                  "collection_id": {"type": "string", "maxLength": 128},
+                  "profile_id": {"type": "string", "maxLength": 128},
+                  "profile_revision": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+                  "want": {"type": "integer", "minimum": 1, "maximum": 1000},
+                  "countries": {"type": "string", "maxLength": 512},
+                  "protocol": {"type": "string", "enum": ["all", "http", "https", "socks4", "socks5"], "maxLength": 4096},
+                  "workers": {"type": "integer", "minimum": 1, "maximum": 64},
+                  "rate": {"type": "integer", "minimum": 1, "maximum": 100},
+                  "max_seconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+                  "budget": {
+                    "type": "object",
+                    "properties": {
+                      "max_items": {"type": "integer", "minimum": 1, "maximum": 5000},
+                      "max_requests": {"type": "integer", "minimum": 1, "maximum": 1000000},
+                      "max_bytes": {"type": "integer", "minimum": 1, "maximum": 1073741824},
+                      "max_seconds": {"type": "integer", "minimum": 1, "maximum": 86400}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["private_find", "no_sources", "collection_id", "profile_id", "profile_revision", "want"]
+              }
+            }
+          }
+        },
+        "description": "Requires jobs.submit and read.results. No probes or source requests. Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run."
+      }
+    },
     "/v1/checks/run": {
       "post": {
         "operationId": "checks.run",
@@ -6847,6 +7218,24 @@
                   },
                   "reuse_fresh": {
                     "type": "boolean"
+                  },
+                  "require_robots": {
+                    "type": "boolean"
+                  },
+                  "advance_from": {"type": "string", "maxLength": 20, "pattern": "^job-[0-9a-f]{16}$", "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."},
+                  "private_find": {
+                    "type": "boolean"
+                  },
+                  "plan_id": {
+                    "type": "string",
+                    "maxLength": 48
+                  },
+                  "confirm_plan": {
+                    "type": "boolean"
+                  },
+                  "countries": {
+                    "type": "string",
+                    "maxLength": 512
                   },
                   "no_sources": {
                     "type": "boolean"
@@ -7597,6 +7986,669 @@
         ]
       }
     },
+    "/v1/jobs/batch": {
+      "post": {
+        "operationId": "jobs.batch",
+        "summary": "pause, resume or cancel an explicit list of jobs",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "one key, one answer; a repeat returns the first one"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "action",
+                    "items"
+                  ],
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "pause",
+                        "resume",
+                        "cancel"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 50,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "job_id",
+                          "status"
+                        ],
+                        "properties": {
+                          "job_id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "integer",
+                            "enum": [
+                              200,
+                              404,
+                              409
+                            ]
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "changed": {
+                            "type": "boolean"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "required",
+                    "enum": [
+                      "pause",
+                      "resume",
+                      "cancel"
+                    ],
+                    "maxLength": 4096
+                  },
+                  "job_ids": {
+                    "type": "array",
+                    "description": "required",
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:@-]{1,128}$",
+                      "maxLength": 128
+                    }
+                  }
+                },
+                "required": [
+                  "action",
+                  "job_ids"
+                ]
+              }
+            }
+          }
+        },
+        "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes"
+      }
+    },
+    "/v1/jobs/progress": {
+      "get": {
+        "operationId": "jobs.progress",
+        "summary": "one compact progress snapshot for selected jobs",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:@-]{1,128}$",
+                "maxLength": 128
+              }
+            },
+            "description": "Comma-separated job IDs in response order"
+          },
+          {
+            "name": "wait_s",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15,
+              "default": 0
+            },
+            "description": "Wait for a changed snapshot only when If-None-Match matches"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Quoted ETag of the previous snapshot"
+          },
+          {
+            "name": "matches",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query"
+          },
+          {
+            "name": "match_limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "in": "query"
+          },
+          {
+            "name": "until_unique",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "in": "query"
+          },
+          {
+            "name": "min_per_job",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "in": "query"
+          },
+          {
+            "name": "min_valid_seconds",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400
+            },
+            "in": "query"
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "latency"
+              ],
+              "maxLength": 4096
+            },
+            "in": "query"
+          },
+          {
+            "name": "max_latency_ms",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 600000,
+              "exclusiveMinimum": 0
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "requested",
+                    "visible",
+                    "totals",
+                    "items"
+                  ],
+                  "properties": {
+                    "requested": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "visible": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "totals": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "finished",
+                        "unfinished"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "finished": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "unfinished": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 50,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "status"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "integer",
+                            "enum": [
+                              200,
+                              404
+                            ]
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "progress": {
+                            "type": "object",
+                            "required": [
+                              "total",
+                              "finished",
+                              "unfinished",
+                              "last_seq",
+                              "by_state"
+                            ],
+                            "properties": {
+                              "total": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "finished": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "unfinished": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "last_seq": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "by_state": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              }
+                            }
+                          },
+                          "matches": {
+                            "type": "object",
+                            "required": [
+                              "as_of",
+                              "found",
+                              "missing",
+                              "reused",
+                              "items"
+                            ],
+                            "properties": {
+                              "as_of": {
+                                "type": "number"
+                              },
+                              "found": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "missing": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reused": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "items": {
+                                "type": "array",
+                                "maxItems": 1000,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "proxy",
+                                    "country",
+                                    "checked_at",
+                                    "valid_until",
+                                    "reused"
+                                  ],
+                                  "properties": {
+                                    "proxy": {
+                                      "type": "string"
+                                    },
+                                    "country": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "checked_at": {
+                                      "type": "number"
+                                    },
+                                    "valid_until": {
+                                      "type": "number"
+                                    },
+                                    "reused": {
+                                      "type": "boolean"
+                                    },
+                                    "latency_ms": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "match_scope": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "With matches=true and all IDs visible, identifies the workspace and ordered private jobs across progress changes. Use the ETag for conditional reads."
+                    },
+                    "union": {
+                      "type": "object",
+                      "required": [
+                        "as_of",
+                        "found",
+                        "missing",
+                        "reused",
+                        "items",
+                        "type",
+                        "ready"
+                      ],
+                      "properties": {
+                        "as_of": {
+                          "type": "number"
+                        },
+                        "found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "missing": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reused": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "items": {
+                          "type": "array",
+                          "maxItems": 1000,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "proxy",
+                              "country",
+                              "checked_at",
+                              "valid_until",
+                              "reused",
+                              "job_id"
+                            ],
+                            "properties": {
+                              "proxy": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "checked_at": {
+                                "type": "number"
+                              },
+                              "valid_until": {
+                                "type": "number"
+                              },
+                              "reused": {
+                                "type": "boolean"
+                              },
+                              "latency_ms": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "job_id": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "type": {
+                          "const": "matches.union"
+                        },
+                        "ready": {
+                          "type": "boolean"
+                        }
+                      },
+                      "description": "Only with until_unique. Items are empty unless ready. Found counts distinct addresses up to the goal. Missing may be zero when a job minimum fails."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "not modified, see ETag"
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "description": "With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. extra permission needed: matches requires read.results, matches requires read.results.detail"
+      }
+    },
     "/v1/jobs/{id}": {
       "get": {
         "operationId": "jobs.get",
@@ -7628,10 +8680,45 @@
                 },
                 "eta": {
                   "type": "boolean"
+                },
+                "matches": {
+                  "type": "boolean"
+                },
+                "min_valid_seconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 86400
+                },
+                "sort": {
+                  "type": "string",
+                  "enum": [
+                    "latency"
+                  ],
+                  "maxLength": 4096
+                },
+                "max_latency_ms": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600000,
+                  "exclusiveMinimum": 0
+                },
+                "wait_s": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 15
                 }
               }
             },
             "description": "unknown parameters are rejected"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from this progress or private matches request. On 304 keep the original matches.as_of."
           }
         ],
         "responses": {
@@ -7640,10 +8727,80 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "object",
+                      "required": [
+                        "as_of",
+                        "found",
+                        "missing",
+                        "reused",
+                        "items"
+                      ],
+                      "properties": {
+                        "as_of": {
+                          "type": "number"
+                        },
+                        "found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "missing": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reused": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "items": {
+                          "type": "array",
+                          "maxItems": 1000,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "proxy",
+                              "country",
+                              "checked_at",
+                              "valid_until",
+                              "reused"
+                            ],
+                            "properties": {
+                              "proxy": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "checked_at": {
+                                "type": "number"
+                              },
+                              "valid_until": {
+                                "type": "number"
+                              },
+                              "reused": {
+                                "type": "boolean"
+                              },
+                              "latency_ms": {
+                                "type": "number",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
+          },
+          "304": {
+            "description": "not modified, see ETag"
           },
           "400": {
             "description": "documented error with a stable E_* code",
@@ -7700,7 +8857,8 @@
           {
             "bearerKey": []
           }
-        ]
+        ],
+        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal"
       }
     },
     "/v1/jobs/{id}/pause": {

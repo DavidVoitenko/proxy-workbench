@@ -21,6 +21,192 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 
 The shipped example includes ordered destination rules. Use the two IDs from the same preview. For a plan without rules, omit `--approve-policy`. Choose an existing private parent and a new directory name. Run the application with `--data` pointing to the new directory after verification.
 
+## Transfer settings in the desktop app
+
+Open **Transfer workspace settings**. To download the current configuration,
+choose JSON or YAML, click **Preview export**, review the counts and confirm
+**Download plan**. The desktop reads a transaction of the active database
+including committed WAL changes. It exports only the portable settings listed
+below. The owner chooses the file location in the browser. The CLI export
+described below still requires an explicitly selected stopped workspace.
+
+To restore settings, select a plan up to 256 KiB and choose the matching
+format. Enter only a suffix, for example `team-01`. **Preview restoration**
+shows the new sibling folder `workspace-team-01`, the file digest and the
+planned sections. Review the actual destination rules in the input file
+before approving them separately. Click **Create new workspace** and confirm
+the folder. The desktop never accepts an arbitrary server path, restores over
+an existing directory or switches the active workspace. Use the CLI to select
+a different private parent.
+
+Confirmations are single-use, session-local and valid for five minutes.
+Changes to the file, destination, catalog definitions or exported configuration
+require a new preview. The running session remains on the original data.
+Open the new directory separately with `--data`. Group listeners and
+schedules start disabled. No accounts, history, measurements or active jobs
+move with this plan.
+
+## Transfer linked account settings
+
+### Link a login in the restored desktop
+
+Open the **new** workspace. Under **My proxies**, connect the intended provider
+in the system store and leave automatic refresh off. Finish any pending
+provider review and stop the private gateway. Under **Traffic by account**
+locate the destination login's 12-character code. The source and destination
+codes can differ.
+
+1. In **Transfer workspace settings**, expand **Link transferred settings to
+   local logins**. Select the original JSON or YAML file used to create this
+   workspace, with its exact bytes and format.
+2. Click **Load templates and local logins**. Select the template and then a
+   matching local login. Neither selector chooses a record automatically.
+   The panel shows the adapter, short local code, revision and binding state.
+3. Click **Compare settings**. Check the existing and proposed interval,
+   lifetime cap, billing period and periodic cap. The interval applies to
+   every login linked to this provider connection. Only the selected login
+   receives the limits.
+4. Tick the confirmation, choose **Apply to selected login** and confirm the
+   displayed pair. A changed file, identity, revision, charge or affected
+   login set invalidates the review. The one-use confirmation expires in
+   five minutes.
+
+After an error or missing reply, load the list again before retrying.
+An existing link with identical settings is shown as already linked.
+The operation does not move a template to a replacement login or overwrite a
+different existing cap. The schedule, limits and pairing are saved in one
+local transaction. No refresh, check or connection is started.
+
+### Portable template format and CLI alternative
+
+Choose **Include schedules and limits for linked logins in the system store**
+in the desktop export or pass `--include-accounts` to both CLI export commands.
+The preview links each portable alias to a short local code. Keep that mapping
+privately for reference. The file contains only aliases, adapter names,
+refresh intervals and individual limits. It carries no addresses, provider
+labels, login IDs, expiry dates, keys, vault references, spent balances or
+automatic activation. Previously imported templates stay in the declaration
+when the live account option is off.
+
+The `account_plans` list accepts up to 64 distinct `login-NNN` aliases. The
+supported adapters are `webshare`, `proxycheap` and `proxyseller`. One adapter
+has a single refresh interval per storage location, so all of its entries
+must agree on a value from 15 through 1440 minutes. Both examples below
+describe the same settings.
+
+```json
+{
+  "schema": 1,
+  "account_plans": [
+    {"id":"login-001","source":"webshare","interval_minutes":90,
+     "limit_mb":5000,"period":"month","limit_bytes":1000000000}
+  ]
+}
+```
+
+```yaml
+schema: 1
+account_plans:
+  - id: login-001
+    source: webshare
+    interval_minutes: 90
+    limit_mb: 5000
+    period: month
+    limit_bytes: 1000000000
+```
+
+`limit_mb` is the [lifetime allowance](traffic-budget.md), 0 through
+1,000,000,000,000 decimal MB. Zero leaves it unlimited. A periodic cap
+uses `day` or `month` in UTC and 0 through 9,007,199,254,740,991 bytes.
+Zero **blocks** transfers. Set both `period` and `limit_bytes` to JSON
+or YAML null for no periodic cap. An existing different cap prevents
+binding. The operation never resets measured usage.
+
+For CLI binding, keep the exact original file. Connect the intended
+provider in the destination's **system store** separately. Leave automatic
+refresh off, disconnect the private gateway and close the desktop. Identify
+the desired local login from its short code in the [account report](provider-budget.md)
+and `accounts`. Preview a single binding, then repeat with the returned
+`bind_id`. Replace the example code and digest. Omit `--yaml` for JSON.
+
+```sh
+python -m proxy_workbench workspace-plan accounts --data ./new-workspace
+python -m proxy_workbench workspace-plan bind-account --data ./new-workspace \
+  --template login-001 --login 0123456789ab --yaml ./portable.yaml
+python -m proxy_workbench workspace-plan bind-account --data ./new-workspace \
+  --template login-001 --login 0123456789ab --yaml ./portable.yaml --confirm BIND_ID
+```
+
+Inspect `changes` and `interval_applies_to` before confirming. The interval
+affects all linked logins of that local provider account. Limits apply only
+to the chosen login. A held budget, active automatic refresh, conflicting
+mapping, changed revision or changed plan prevents the write. A completed
+binding can be repeated as a no-op. Enable automatic refresh separately
+after review. Shared provider budgets, encrypted files and session stores
+stay outside this transfer. These new account actions are untested.
+
+## Export the current settings
+
+Stop the app and its workers. Select the existing workspace explicitly
+with `--data` and choose a **new file outside that directory**. The first
+command prints counts, warnings and an `export_id`. It creates no file.
+Use that ID only after reviewing the preview.
+
+```sh
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.yaml --yaml
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.yaml --yaml --confirm EXPORT_ID
+python -m proxy_workbench workspace-plan check --yaml ./portable.yaml
+python -m proxy_workbench workspace-plan plan --data ./new-workspace --yaml ./portable.yaml
+```
+
+For JSON choose `portable.json` and omit `--yaml` throughout. Export opens
+the current database in immutable read-only mode. It uses the same
+stopped-directory and file safety rules as an upgrade. It works with
+ordinary workspaces as well as workspaces created from a plan. The
+confirmation binds the source, destination, format and generated content.
+An existing file or link is refused. Creating the new workspace is a
+separate `apply` operation with its own confirmation and, for destination
+rules, separate policy approval.
+
+The file includes bundled source IDs and download pauses, the latest
+active named service profiles and their default choice, pool policies,
+schedule calendars and budgets, and stopped group settings including
+traffic limits and ordered destination rules. Schedules are exported
+disabled. System and external notifications are removed. The preview
+counts these changes. History, membership, usage counters, reservations,
+anonymous measurement profiles, account stores, API keys, runtime token
+references and active connections stay local. Keep the file private
+because it can contain your chosen names and destination rules.
+
+An unrepresentable link stops the export. For example, a pool pinned to
+an older profile revision, a private collection reference, a custom
+source, a group with selected members or a group bound to a specific
+target cannot safely become a broader rule on another machine. Use
+[workspace transfer](workspace-transfer.md) when you need the original
+data and history.
+
+### Export from the Compose volume
+
+Stop the workspace API and any other writers before exporting. Use the same
+project name as during setup. For the YAML example, run the following
+commands and review the preview before replacing `EXPORT_ID`.
+
+```sh
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml stop api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml --confirm EXPORT_ID
+```
+
+For JSON use `api`, `workspace` and `portable.json` and omit `--yaml`.
+The file stays in the named volume, outside the active workspace. Restore
+into a new directory. Export omits API keys and the runtime binding.
+To use `api-yaml` again, add the [variable reference](#optional-api-token-reference)
+before previewing the new installation.
+
+Both API services now stop with `SIGINT` so the server can close SQLite.
+If export reports `pending_wal_changes`, check for active writers and keep
+the whole volume intact. Never delete SQLite journal files to force an export.
+
 ## File format
 
 By default (without `--yaml`), the plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). In default mode, YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment interpolation (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
@@ -69,7 +255,7 @@ Set `PW_WORKSPACE_YAML_FILE` to the applied YAML file and provide
 Compose project and volume as the [workspace setup](docker.md#create-a-workspace-from-a-plan).
 
 ```sh
-docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
 ```
 
 This optional service shares the loopback host port with `api`. Start only
@@ -99,6 +285,31 @@ python -m proxy_workbench workspace-plan check-runtime --yaml --data /path/to/da
    - Refuses stale or missing `--confirm`, missing or stale `--approve-policy` (identical contract to `group-plan`), or any `conflict`.
    - For `"noop"`, only reads existing files and returns `applied: false, status: "noop"`.
    - For `"create"`, builds the entire configuration inside a private sibling staging directory (`0o700`), verifies every written artifact by read-back (`gui-settings.json`, read-only SQLite `proxies.sqlite3`, `group-ports.json`), writes `workspace-plan.state.json`, and publishes atomically without replacing any existing target (`renameatx_np(..., RENAME_EXCL)` on macOS, `renameat2(..., RENAME_NOREPLACE)` on Linux, `os.rename` on Windows).
+
+### Verify the installation before first use
+
+Run `plan` again with the **same file, format and directory** before opening
+the app. For the shipped YAML example, use the new `plan_id` from the
+`noop` preview in the second command.
+
+```sh
+python -m proxy_workbench workspace-plan plan --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench workspace-plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm NOOP_PLAN_ID
+```
+
+For JSON use `examples/workspace-plan.json` and omit `--yaml` throughout.
+Reusing the creation ID gives `stale_plan`. Omit `--approve-policy` for
+`noop`. The command returns `applied: false` without rewriting files.
+
+The final receipt and database check runs in the temporary directory.
+If creation exits with code 2 and reports `storage_failed` or
+`verification_failed`, check free space and permissions, then repeat
+the preview. Keep any existing destination intact.
+
+Open the verified directory with `--data`. Check that the disabled schedule
+`refill-eu-basic` uses `eu-basic`. The two stopped groups on ports 18901 and
+18902 should use `eu-basic` and `qa-demo` respectively. After opening the
+workspace, runtime files can cause a new preview to report `conflict`.
 
 ### Review schedules before applying
 
@@ -139,6 +350,18 @@ returns `noop`. User files or runtime changes still require the upgrade workflow
 
 Создание новой директории данных Proxy Workbench из одного локального файла конфигурации. Все секции проверяются совместно в офлайне, собираются во временном приватном каталоге штатными средствами записи, полностью перечитываются для верификации и публикуются атомарно без замены существующей директории.
 
+### Перенос через настольное приложение
+
+1. В блоке **Перенос настроек рабочего пространства** выберите JSON или YAML и нажмите **Посмотреть состав выгрузки**. Панель читает сохранённые настройки текущего приложения. Несохранённые изменения формы не попадут в файл.
+2. Посмотрите, сколько расписаний будет отключено, сколько внешних уведомлений и безымянных профилей будет пропущено. Нажмите **Скачать план** и подтвердите выгрузку. Храните файл в закрытой папке. В нём могут быть имена профилей, теги и правила сайтов.
+3. Для восстановления выберите файл до 256 КиБ и проверьте формат. Если в файле с расширением `.yaml` записан JSON, выберите JSON вручную. Укажите суффикс, например `team-01`. Разрешены латинские буквы, цифры, дефис и подчёркивание. Первый знак должен быть буквой или цифрой. Максимальная длина — 48 знаков.
+4. Нажмите **Посмотреть план восстановления**. Папка `workspace-team-01` будет создана рядом с текущей папкой данных. Сверьте SHA-256, состав источников, профили, размеры пулов, расписания и порты. Для групп с правилами назначения просмотрите сами правила в файле и дайте отдельное согласие. В панели показаны только количества разрешений и запретов.
+5. Нажмите **Создать рабочее пространство** и подтвердите имя. Исходная папка останется активной. Для работы с копией откройте приложение отдельно с параметром `--data`, указав путь к новой папке.
+
+Панель не заменяет существующие каталоги и не принимает произвольный путь от браузера. Если имя занято, выберите другой суффикс. Если родительский каталог общий или недоступен для безопасной записи, используйте команды ниже с отдельным личным каталогом. При потере ответа сначала убедитесь, что папка ещё не появилась.
+
+Одноразовое подтверждение действует пять минут в текущем сеансе. После смены файла, формата, выбранного имени или выгружаемых настроек повторите предпросмотр. Если настройки нельзя воспроизвести без потерь, например у группы выбрана конкретная выборка адресов, экспорт остановится. Записи личного хранилища, ключи, история, расход трафика, результаты измерений и состав пулов остаются в текущей папке. Используйте [перенос рабочего пространства](workspace-transfer.md), если требуется отдельный перенос поддерживаемых личных данных.
+
 ```sh
 python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
 python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data examples/workspace-plan.json
@@ -160,6 +383,82 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 
 Если план не содержит правил назначения, опустите `--approve-policy`. Сохраните исходный файл без изменений. При повторном чтении сверяются его байты, определения каталогов, квитанция и записанные настройки. После первого запуска приложения в каталоге могут появиться служебные файлы. В таком случае команда сообщит о конфликте и сохранит каталог без изменений.
 
+### Проверка установки перед первым запуском
+
+До открытия приложения повторите `plan` с тем же файлом, форматом и каталогом.
+Для примера YAML подставьте во вторую команду новый `plan_id` из ответа `noop`.
+
+```sh
+python -m proxy_workbench workspace-plan plan --data /path/to/new-data --yaml examples/workspace-plan.yaml
+python -m proxy_workbench workspace-plan apply --data /path/to/new-data --yaml examples/workspace-plan.yaml --confirm NOOP_PLAN_ID
+```
+
+Для JSON укажите `examples/workspace-plan.json` и опустите `--yaml` во всех
+командах. Старый идентификатор создания даст `stale_plan`. При `noop` опустите
+`--approve-policy`. Команда вернёт `applied: false` и сохранит файлы без изменений.
+
+Последняя проверка квитанции и базы проходит во временной папке.
+Если команда завершилась с кодом 2 и ошибкой `storage_failed` или
+`verification_failed`, проверьте свободное место и права доступа, затем
+повторите предпросмотр. Существующую целевую папку оставьте без изменений.
+
+Откройте проверенную папку через `--data`. В приложении проверьте, что
+выключенное расписание `refill-eu-basic` связано с пулом `eu-basic`, а две
+остановленные группы на портах 18901 и 18902 привязаны к `eu-basic` и
+`qa-demo` соответственно.
+
+### Экспорт текущей конфигурации
+
+Закройте приложение и фоновые обработчики. Укажите рабочую папку явно
+и выберите новый файл за её пределами. Первая команда показывает
+количество объектов, предупреждения и `export_id`. Вторая создаёт файл
+после подтверждения. Для блочного YAML используйте расширение `.yaml`
+и добавляйте `--yaml` на каждом шаге.
+
+```sh
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.json
+python -m proxy_workbench workspace-plan export --data ./current --output ./portable.json --confirm EXPORT_ID
+python -m proxy_workbench workspace-plan check ./portable.json
+python -m proxy_workbench workspace-plan plan --data ./new-workspace ./portable.json
+```
+
+Исходная база открывается только для чтения. Экспорт сохраняет выбор
+источников встроенного каталога, отключённые загрузки, текущие именованные
+профили сервисов, настройки пулов, расписания и их бюджеты, группы, лимиты
+трафика и правила назначения. В копии расписания отключены. Системные
+и внешние уведомления исключены. Счётчики расходов, история, адреса
+участников, ключи и личные хранилища остаются в исходной папке.
+Имена и правила назначения могут быть частными. Храните файл у себя.
+
+Если пул связан со старой ревизией профиля либо группа ограничена
+выбранными участниками или конкретной целью, экспорт остановится.
+Формат плана также не поддерживает произвольные источники и ссылки на
+частные коллекции. Существующие файлы и ссылки не перезаписываются.
+Для создания нового рабочего пространства нужен отдельный `apply`
+с подтверждениями из его собственного предпросмотра.
+
+### Экспорт из тома Compose
+
+Остановите API и другие процессы, которые пишут в базу. Укажите то же имя
+проекта, что при установке. Для YAML выполните команды ниже. Перед последней
+командой сверьте предпросмотр и подставьте полученный `EXPORT_ID`.
+
+```sh
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml stop api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml export --yaml --data /app/data/workspace --output /app/data/portable.yaml --confirm EXPORT_ID
+```
+
+Для JSON используйте `api`, `workspace` и `portable.json`, опустите `--yaml`.
+Файл останется в именованном томе за пределами рабочей папки. Восстанавливайте
+настройки в новый каталог. Ключи API и ссылка на переменную окружения
+не переносятся. Если нужен `api-yaml`, верните в план ссылку из следующего
+раздела до предпросмотра новой установки.
+
+При остановке оба сервиса API получают `SIGINT`, чтобы сервер успел закрыть
+SQLite. При ошибке `pending_wal_changes` проверьте, остались ли процессы,
+которые пишут в базу. Сохраните весь том. Не удаляйте журналы SQLite вручную.
+
 ### Ссылка на переменную для API
 
 Если нужен сервис Compose `api-yaml`, перед просмотром и применением добавьте
@@ -177,7 +476,7 @@ runtime:
 Compose и том данных, что при создании рабочего пространства.
 
 ```sh
-docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
 ```
 
 Сервисы `api` и `api-yaml` занимают один порт. Запускайте только один из них.
@@ -188,6 +487,32 @@ docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yam
 Сам токен считывает `serve` из окружения. При смене токена пересоздайте
 сервис. Повторно применять план не требуется. Не публикуйте вывод проверки
 окружения контейнера или развёрнутую конфигурацию Compose.
+
+### График обновления и лимиты личных записей
+
+Включите флажок **Включить график и лимиты связанных записей системного хранилища**. Для командной строки добавьте `--include-accounts` при предпросмотре и при подтверждении экспорта. В предпросмотре запомните соответствие шаблона `login-001` местному коду нужной записи. В файл войдут только псевдоним, адаптер, интервал и два числовых лимита. Если флажок снят, сохраняются уже перенесённые шаблоны без чтения действующих личных записей.
+
+При восстановлении проверьте список и отдельно согласитесь сохранить шаблоны. Они остаются в квитанции нового пространства. Аккаунты не подключаются. Для привязки нужен тот же файл плана, без изменений, включая комментарии.
+
+#### Привязка в настольном приложении
+
+1. Откройте **новое** рабочее пространство. В разделе **Мои прокси** подключите нужного провайдера в системном хранилище. Оставьте автоматическое обновление выключенным. Завершите предпросмотр импорта провайдера и остановите личный шлюз. В разделе **Трафик по аккаунтам** найдите местный код нужной записи из 12 знаков. Код в новом пространстве может отличаться от исходного.
+2. Вверху блока **Перенос настроек рабочего пространства** раскройте **Связать перенесённые настройки с местными записями**. Выберите исходный файл плана и формат JSON или YAML. Нажмите **Загрузить шаблоны и местные записи**.
+3. Выберите шаблон и запись того же провайдера вручную. Сверьте местный код и ревизию. Нажмите **Сравнить настройки**. В таблице показаны прежние и будущие значения. Обратите внимание на число записей с общим интервалом обновления. Изменение лимитов касается только выбранной записи.
+4. Отметьте согласие, нажмите **Применить к выбранной записи** и подтвердите показанную пару. Подтверждение одноразовое, действует пять минут. При изменении файла, привязки, ревизии, лимита, расхода или состава затронутых записей повторите сравнение. Для другой записи потребуется собственное подтверждение.
+
+Если ответ не получен, снова загрузите список. Пометка **Связано** показывает зарегистрированную привязку. Повторное сравнение с теми же настройками не запускает запись заново. Исчезнувшую запись нельзя заменить другой под прежней привязкой. При конфликте лимитов сначала просмотрите действующие ограничения в **Трафике по аккаунтам**. Привязка не запускает синхронизацию и не включает таймер.
+
+#### Альтернатива через CLI
+
+1. В новом пространстве отдельно подключите нужного провайдера в системном хранилище. Оставьте автоматическое обновление выключенным. Остановите личный шлюз и закройте приложение.
+2. Выполните `python -m proxy_workbench workspace-plan accounts --data ./new-workspace`. Найдите код по соответствующей записи в [отчёте по аккаунтам](provider-budget.md). Коды исходного и нового пространства могут различаться.
+3. Выполните `python -m proxy_workbench workspace-plan bind-account --data ./new-workspace --template login-001 --login 0123456789ab --yaml ./portable.yaml`, подставив местный код. Для JSON опустите `--yaml`. Сверьте изменения `changes` и число записей `interval_applies_to`, на которые распространяется интервал.
+4. Повторите эту команду с `--confirm BIND_ID` из предпросмотра. Сохранение лимитов и интервала проходит в одной транзакции. Автообновление включается отдельно самим владельцем.
+
+Интервал от 15 до 1440 минут общий для записей одного подключения. Лимиты применяются только к выбранной записи. Ноль в `limit_mb` означает отсутствие общего лимита за весь срок. Ноль в `limit_bytes` закрывает передачу. Если периодический лимит не нужен, укажите `null` в `period` и `limit_bytes`. Разные интервалы одного адаптера, незакрытый резерв, несовпадение провайдера или уже установленный другой лимит приводят к отказу. При изменении записи запросите новый предпросмотр.
+
+Временные записи, зашифрованные файлы, общие лимиты по названию провайдера, даты окончания и накопленные расходы не переносятся. Перед использованием сопоставьте оставшийся трафик с данными провайдера. Новые команды переноса аккаунтов пока не запускались.
 
 ### Обновление и миграция в новый каталог (`--to`)
 

@@ -53,12 +53,27 @@ from . import gateway_recovery, gui_rechecks
 from .i18n import tr, utf8_output, state_detail_text
 from . import paths
 from . import personal
-from . import version_notice
+from . import desktop_updates
 from . import geoip
 from . import importer
 from . import import_history
 from . import quality
 from . import gui_live
+from .gui_result_pages import (
+    ResultPagesMixin, _PageReader, _CountryIndex, _CountryDirectory,
+    PAGE_SIZE_MAX, RESULT_VIEWS, FRESHNESS_FRESH, _DETAIL_ROW, freshness_of,
+    # Preserve the existing names callers import from gui.
+    FRESHNESS_STALE as FRESHNESS_STALE, FRESHNESS_FAILED as FRESHNESS_FAILED,
+    FRESHNESS_UNKNOWN as FRESHNESS_UNKNOWN, FRESHNESS_REJECTED as FRESHNESS_REJECTED,
+    _set_reference_state as _set_reference_state,
+)
+from .gui_views import (
+    ALL_COLUMNS, COMPACT_COLUMNS, VIEW_FILTERS, SavedViewsMixin, ViewManagementError, ViewsImportChanged,
+    _MISSING,
+    # Keep existing imports from gui working, including portable settings transfers.
+    INVALID_VIEWS_FILE as INVALID_VIEWS_FILE, VIEWS_KIND as VIEWS_KIND,
+    _Missing as _Missing, _view_plan as _view_plan,
+)
 from . import selection_collection
 from . import target_health
 from . import source_catalog
@@ -86,18 +101,6 @@ def _source_id_flag(payload, flag):
     if not isinstance(value, bool):
         raise ValueError(f'{flag}: ожидается true или false.')
     return source_id, value
-
-
-class _Missing:
-    __slots__ = ()
-
-    def __repr__(self):
-        return '<missing>'
-
-
-_MISSING = _Missing()
-# A temporary page locator must never collide with a stored JSON field.
-_DETAIL_ROW = object()
 
 
 def _source_id(payload):
@@ -154,7 +157,6 @@ MAX_INDEXED_ADDRESS_CHARS = 16 * 1024 * 1024
 # The result table loads one page at a time.  50 keeps the existing density of
 # the user's table; the ceiling exists so a request cannot ask for everything.
 PAGE_SIZE = 50
-PAGE_SIZE_MAX = 200
 MAX_DEFERRED_RECHECKS = PAGE_SIZE
 # A quick row test is diagnostic.  It gets its own whole-call deadline so one
 # click cannot run for minutes.
@@ -164,11 +166,6 @@ QUICK_TEST_MAX_BYTES = 1024 * 1024
 # Sidecar files of the interface: user-authored, never touched by the worker.
 ANNOTATIONS_FILE = 'gui-annotations.json'
 VIEWS_FILE = 'gui-views.json'
-VIEWS_KIND = 'proxy-workbench-saved-views'
-INVALID_VIEWS_FILE = 'Некорректный файл представлений.'
-VIEW_FILTERS = frozenset({'sort', 'view', 'min_success', 'min_anonymity', 'protocol', 'quick', 'filter_chip', 'mark', 'tag',
-                          'network_type', 'stable_only',
-                          'max_latency', 'q', 'country', 'country_basis', 'country_unknown', 'hosting', 'collection'})
 HISTORY_FILE = 'gui-history.json'
 HISTORY_LIMIT = 50
 EVENTS_FILE = 'gui-events.jsonl'
@@ -216,17 +213,6 @@ BULK_OPS = frozenset({'recheck', 'export', 'copy', 'tag', 'untag', 'note', 'favo
 BULK_SCOPES = frozenset({'page', 'selected', 'all_matching'})
 _INVALID_MARKS = 'Проверьте выборку и параметры пометок.'
 _MARKS_CHANGED = 'Пометки или выборка изменились. Повторите предпросмотр.'
-RESULT_VIEWS = ('fresh', 'stale', 'failed', 'rejected', 'unknown', 'all')
-# A policy rejection is separate from a failed measurement.
-FRESHNESS_FRESH = 'fresh'
-FRESHNESS_STALE = 'stale'
-FRESHNESS_FAILED = 'failed'
-FRESHNESS_UNKNOWN = 'unknown'
-FRESHNESS_REJECTED = 'rejected'
-# Compact is the default column set of the user's table (defect: F19).
-COMPACT_COLUMNS = ('check', 'num', 'proxy', 'score', 'latency', 'success', 'cleanliness', 'country', 'actions')
-ALL_COLUMNS = ('check', 'num', 'proxy', 'score', 'latency', 'jitter', 'speed', 'success', 'uptime',
-               'cleanliness', 'anonymity', 'country', 'provider', 'network_type', 'age', 'actions')
 DOWNLOAD_CHUNK = 65536
 
 
@@ -420,32 +406,6 @@ _MEASUREMENT_JSON = json.JSONDecoder(parse_float=_measurement_float, parse_int=_
 
 def _decode_measurement(raw):
     return _MEASUREMENT_JSON.decode(raw.decode('utf-8') if isinstance(raw, bytes) else raw)
-
-
-def _set_reference_state(row):
-    # Derive the label from recorded evidence. An imported display string
-    # cannot authorize a match, and samples may be dropped before paging.
-    row.pop('reference_state', None)
-    if state := http_outcomes.reference_state(row):
-        row['reference_state'] = state
-
-
-def freshness_of(verdict, row):
-    """Classify a saved row by measurement state and policy outcome."""
-    reason = verdict.reason_code
-    if verdict.time_state in (admission.TIME_UNKNOWN, admission.CLOCK_ROLLBACK) or (
-            verdict.observation_state == admission.OBSERVATION_MISSING):
-        return FRESHNESS_UNKNOWN
-    if verdict.observation_state == admission.OBSERVATION_FAILED:
-        return FRESHNESS_FAILED
-    if reason in ('E_TIME_TTL_EXPIRED', 'E_TIME_TTL_MISSING', 'E_TIME_FUTURE') or (
-            verdict.time_state == admission.TIME_EXPIRED):
-        return FRESHNESS_STALE
-    if verdict.admitted:
-        return FRESHNESS_FRESH
-    if row.get('min_target_reliability') is None and row.get('error'):
-        return FRESHNESS_FAILED
-    return FRESHNESS_REJECTED
 
 
 def normalize_hosting_filter(value):
@@ -866,63 +826,6 @@ class SettingsImportChanged(ValueError):
         super().__init__('Настройки изменились. Повторите предпросмотр.')
 
 
-class ViewsImportChanged(ValueError):
-    def __init__(self):
-        super().__init__('Представления изменились. Повторите предпросмотр.')
-
-
-class ViewManagementError(ValueError):
-    """Fixed public messages never include a stored name or search term."""
-
-    def __init__(self, code):
-        self.code = code
-        super().__init__({
-            'name_conflict': 'Представление с таким названием уже существует.',
-            'view_changed': 'Представление изменено или удалено. Обновите список.',
-            'unsafe_view': 'Проверьте название и фильтры. Учётные данные и поиск по заметкам сохранять нельзя.',
-            'snapshot_unavailable': 'Нет доступного снимка результатов для сравнения.',
-            'collection_missing': 'Не найдена коллекция из сохранённого представления.',
-            'scope_changed': 'Условия выборки изменились. Обновите результаты.',
-            'no_transfer': 'В этом режиме доступность сервисов не проверялась.',
-        }[code])
-
-
-def _view_plan(existing, requested, names):
-    """Reserve all original names and recognize old copies even after a deletion."""
-    by_name = {item['name']: item for item in existing}
-    copies = {}
-    for name in by_name:
-        match = re.fullmatch(r'(.+)( \(([1-9][0-9]*)\))', name)
-        if match and match[3] != '1' and name not in names:
-            copies.setdefault(len(match[2]), {}).setdefault(match[1], []).append(name)
-
-    entries, additions = [], []
-    for item in requested:
-        name = item['name']
-        final = name if by_name.get(name) == item else None
-        # A suffix may have shortened a name to fit the 80-character field.
-        for width, stems in copies.items():
-            if final:
-                break
-            previous = stems.get(name[:80 - width].rstrip(), [])
-            final = next((other for other in previous if by_name[other] == dict(item, name=other)), None)
-            if final:
-                previous.remove(final)
-        if final:
-            entries.append(dict(name=name, final_name=final, action='skip'))
-            continue
-        final = name
-        number = 1
-        while final in by_name or (number > 1 and final in names):
-            number += 1
-            suffix = f' ({number})'
-            final = name[:80 - len(suffix)].rstrip() + suffix
-        by_name[final] = dict(item, name=final)
-        additions.append(by_name[final])
-        entries.append(dict(name=name, final_name=final, action='add'))
-    return entries, additions
-
-
 def _settings_changes(before, after):
     """Report normalized changes without returning addresses or free text."""
     def summary(field, value):
@@ -971,130 +874,18 @@ def _settings_changes(before, after):
     return changes
 
 
-class _PageReader:
-    """One reusable SQLite reader. Never hold a transaction between page requests."""
+class _CountryPages(_CountryIndex):
+    """Apply the same index limit as the GUI publication cache."""
 
-    def __init__(self):
-        self.lock = threading.Lock()
-        self.closed = False
-        self.conn = self.identity = self.saved = None
+    @property
+    def max_results(self):
+        return MAX_INDEXED_RESULTS
 
-    def _drop(self):
-        if self.conn is not None:
-            self.conn.close()
-        self.conn = self.identity = self.saved = None
-
-    def begin(self, path):
-        if self.closed or not path.is_file():
-            return None
-        stat = path.stat()
-        identity = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
-        if self.conn is None or self.identity != identity:
-            self._drop()
-            self.conn = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=2, check_same_thread=False)
-            self.identity = identity
-        self.conn.execute('BEGIN')
-        return self.conn
-
-    def release(self):
-        try:
-            if self.conn is not None:
-                self.conn.rollback()
-        except sqlite3.Error:
-            self._drop()
-            raise
-        finally:
-            self.lock.release()
-
-    def close(self):
-        with self.lock:
-            self.closed = True
-            self._drop()
-
-class _CountryDirectory:
-    """Sparse endpoint countries collected during an existing unfiltered read.
-
-    Keep only SQLite row IDs. An unknown code or an invalid measurement must
-    still reach the live reader for geography fallback or diagnostics.
-    """
-    def __init__(self, plan, version, capacity):
-        self.visible = weakref.ref(plan['visible'])
-        self.profile = plan['profile']
-        self.version = version
-        self.capacity = capacity
-        self.total = 0
-        self.groups = {}
-
-    def add(self, rowid, row):
-        code = row.get('country') if row else None
-        if not (isinstance(code, str) and len(code) == 2 and code.isascii() and code.isalpha()):
-            code = ''
-        else:
-            code = code.upper()
-        self.total += 1
-        if code not in self.groups:
-            self.groups[code] = []
-        ids = self.groups[code]
-        if ids is not None:
-            if len(ids) >= self.capacity:
-                self.groups[code] = None  # broad selections take the normal path
-            else:
-                ids.append(rowid)
-
-    def candidates(self, plan, version, countries):
-        if (self.version != version or self.profile != plan['profile']
-                or self.visible() is not plan['visible']):
-            return None
-        selected = []
-        for code in (*countries, ''):
-            ids = self.groups.get(code, ())
-            if ids is None or len(ids) + len(selected) > self.capacity:
-                return None
-            selected.extend(ids)
-        return (json.dumps(sorted(selected), separators=(',', ':')) if selected else '',
-                self.total - len(selected))
+    def new_directory(self, plan, version):
+        return _CountryDirectory(plan, version, self.capacity)
 
 
-class _CountryPages(_PageReader):
-    """Keep only possible row IDs for the next page of a large country filter.
-
-    The SQLite data version is meaningful only on the same connection. Never
-    retain a transaction between pages. A concurrent reader uses the normal
-    stateless path instead of waiting for the first page to finish.
-    """
-    minimum = 10_000
-    capacity = 8192
-    directory = None
-
-    def _drop(self):
-        self.directory = None
-        super()._drop()
-
-    def claim(self, plan, limit, counts, current_file):
-        visible = plan.get('visible')
-        return (counts is not None and not current_file and limit and 0 < limit <= PAGE_SIZE_MAX
-                and plan['sort'] == 'recommended' and plan['country_basis'] == 'endpoint'
-                and not plan['search'] and not plan['quick'] and not plan.get('network_type')
-                and 'annotation_entries' not in plan and not plan['collection'] and not plan.get('stable_only')
-                and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
-                and self.lock.acquire(blocking=False))
-
-    def lookup(self, plan, countries):
-        # The profile read has already pinned this transaction's snapshot.
-        version = self.conn.execute('PRAGMA data_version').fetchone()[0]
-        signature = version, plan['profile'], countries
-        if self.saved is not None:
-            old, visible, ids, misses = self.saved
-            if old == signature and visible() is plan['visible']:
-                return signature, ids, misses
-        if self.directory is not None:
-            match = self.directory.candidates(plan, version, countries)
-            if match is not None:
-                return signature, *match
-        return signature, None, 0
-
-
-class App:
+class App(SavedViewsMixin, ResultPagesMixin):
     def __init__(self, data, *, execute_jobs=False):
         self.data = data.resolve()
         self.data.mkdir(parents=True, exist_ok=True)
@@ -1112,20 +903,30 @@ class App:
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
+        from .provider_allowlist_desktop import HomeMaintenance
+        self.home_maintenance = HomeMaintenance(self.personal)
         from .owner_fetch import OwnerFetch
-        self.owner_fetch = OwnerFetch.configured()
+        self.owner_fetch = OwnerFetch.configured(self.data)
+        from .proposal_sample import Proposals
+        self.proposal_samples = Proposals()
+        self._vpn_session_lock = threading.Lock()
+        self._vpn_session_start = None
         self.vpn_preview = None
         if os.environ.get('PROXY_WORKBENCH_VPN_PREVIEW') == '1':
             from .vpn_preview import Preview
             self.vpn_preview = Preview(self.personal)
+            from . import network_trust_panel
+            network_trust_panel.attach(self)
         self.group_ports = None
         self._group_lab = None
-        self.version_notice = version_notice.VersionNotice(self.data)
+        self.version_notice = desktop_updates.DesktopUpdates(self.data)
         self.settings_import_key = secrets.token_bytes(32)
         # One memory-hard transfer at a time. Never hold the view lock during scrypt.
         self._view_transfer = threading.Lock()
         self._redirect_review = threading.Lock()
         self._local_explanation = threading.Lock()
+        from .local_failures import DirectControl
+        self.direct_control = DirectControl()
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
@@ -1137,8 +938,9 @@ class App:
         self.geo_cache = (None, None)
         self.asn_cache = (None, None)
         self.mutex = threading.RLock()
-        from . import system_proxy_runtime
+        from . import system_proxy_runtime, vpn_lab_runtime
         self.system_proxy = system_proxy_runtime.configured(self)
+        self.vpn_lab = vpn_lab_runtime.configured()
         self.process = None
         self._wait_thread = None
         self._pending_rechecks = gui_rechecks.PendingRechecks()
@@ -1495,7 +1297,7 @@ class App:
             raise ValueError('Такого источника нет в каталоге.')
         return source_id, item, payload.get('allow_private') is True
 
-    def preview_source(self, payload):
+    def preview_source(self, payload, *, proposal=False):
         """Availability and format check. Never writes candidates or settings.
 
         The check runs the collector's own fetch path -- the same destination
@@ -1512,8 +1314,18 @@ class App:
         source_id, plan, allow_private = self._preview_plan(payload, settings)
         if not source_catalog.collectable_source(plan):
             raise ValueError('Это не список прокси-адресов: формат источника не поддерживается сборщиком.')
-        report = self._preview_report(plan, allow_private=allow_private)
-        return source_management.preview_view(report, source_id, plan.get('name'))
+        if proposal:
+            report = proxytool.run_preview(None, [plan], timeout=self.PREVIEW_TIMEOUT,
+                max_source_candidates=proxytool.PREVIEW_CHECK_CANDIDATES,
+                sample_limit=proxytool.PREVIEW_CHECK_CANDIDATES, allow_private_sources=False,
+                allow_private_endpoints=False)
+        else:
+            report = self._preview_report(plan, allow_private=allow_private)
+        preview = source_management.preview_view(report, source_id, plan.get('name'))
+        if proposal and preview['outcome'] in ('available', 'partial', 'limit_exceeded'):
+            with suppress(ValueError, OSError, sqlite3.Error):
+                preview['review'] = self.proposal_samples.offer(self, payload['kind'], report.get('sample'))
+        return preview
 
     def _preview_report(self, plan, *, allow_private=False):
         """One checked source, through ``proxytool``, writing nothing."""
@@ -2154,24 +1966,35 @@ class App:
 
     @staticmethod
     def _gateway_addresses():
-        # Restrict the desktop toggle to a concrete, locally routed private
-        # address. Never silently fall back to binding every interface.
-        import ipaddress
-        networks = [ipaddress.ip_network(cidr) for cidr in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
-        return tuple(sorted(host for host in gateway.lan_interfaces()
-                            if any(ipaddress.ip_address(host) in network for network in networks)))
+        # Comparing the whole mapping also detects an adapter or subnet
+        # change that leaves the selected local IPv4 address untouched.
+        return gateway.lan_interfaces(describe=True)
 
     def preview_gateway_lan(self):
+        from .gateway_lan import Preview
         with self.mutex:
+            self._gateway_preview = None
             runner = getattr(self, 'gateway', None)
-            if runner is None or runner.lan or not getattr(self, 'gateway_bind', None):
+            if (runner is None or runner.lan or not getattr(self, 'gateway_bind', None)
+                    or getattr(runner, '_owner_stopping', False) or getattr(self, '_gateway_closing', False)):
                 raise ValueError(tr('Сначала запустите локальный шлюз.', 'Start the local gateway first.'))
             addresses = self._gateway_addresses()
             if not addresses:
                 raise ValueError(tr('Не найден адрес частной сети.', 'No private network address is available.'))
-            confirmation = secrets.token_urlsafe(24)
-            self._gateway_preview = (confirmation, time.monotonic() + 60, runner, addresses)
-            return dict(address=addresses[0], port=runner.port, confirmation=confirmation)
+            grants = {host: secrets.token_urlsafe(24) for host in addresses}
+            preview = Preview(grants, time.monotonic() + 60, runner, addresses, runner.port,
+                              time.time(), getattr(runner, '_lan_epoch', 0))
+            self._gateway_preview = preview
+            runner._lan_review = (preview.deadline, addresses, self._gateway_addresses)
+            choices = []
+            for host, confirmation in grants.items():
+                info = addresses.get(host) if isinstance(addresses, dict) else None
+                choices.append(dict(address=host, adapter=info.name if info else None,
+                                    network=info.network if info else None, confirmation=confirmation))
+            result = dict(interfaces=choices, port=runner.port)
+            if len(choices) == 1:  # Existing single-address clients.
+                result.update(address=choices[0]['address'], confirmation=choices[0]['confirmation'])
+            return result
 
     def toggle_gateway_lan(self, payload):
         if not isinstance(payload, dict) or type(payload.get('enabled')) is not bool:
@@ -2179,20 +2002,38 @@ class App:
         with self.mutex:
             runner = getattr(self, 'gateway', None)
             preview = getattr(self, '_gateway_preview', None)
+            if not payload['enabled'] and set(payload) == {'enabled', 'cancel'}:
+                # Dismissing an old dialog must never close another tab's listener.
+                if preview and payload['cancel'] in preview.grants.values():
+                    self._gateway_preview = None
+                    preview.runner._lan_review = None
+                return dict(cancelled=True)
             self._gateway_preview = None
+            if preview:
+                preview.runner._lan_review = None
             if payload['enabled']:
-                if (set(payload) != {'enabled', 'confirmation'} or not preview
-                        or payload['confirmation'] != preview[0] or time.monotonic() >= preview[1]
-                        or runner is not preview[2] or preview[3] != self._gateway_addresses()):
+                address = payload.get('address')
+                if preview and len(preview.grants) == 1 and 'address' not in payload:
+                    address = next(iter(preview.grants))
+                if (not preview or set(payload) - {'enabled', 'confirmation', 'address'}
+                        or not isinstance(address, str) or address not in preview.grants
+                        or payload.get('confirmation') != preview.grants[address]
+                        or runner is not preview.runner or runner.lan or runner.port != preview.port
+                        or self.gateway_bind.get('port') != preview.port
+                        or getattr(runner, '_owner_stopping', False) or getattr(self, '_gateway_closing', False)
+                        or preview.addresses != self._gateway_addresses()
+                        or not gateway_recovery.review_current(preview, time.monotonic())):
                     raise ValueError(tr('Подтвердите доступ к текущей сети ещё раз.',
                                         'Confirm access to the current network again.'))
                 self.stop_gateway()
                 try:
-                    self._open_gateway(preview[3])
+                    self._open_gateway(preview.addresses, interface=address, review=preview)
                 except (OSError, ValueError, RuntimeError):
                     if self.gateway is None:
                         self._open_gateway()
                     raise
+            elif set(payload) != {'enabled'}:
+                raise ValueError('enabled')
             elif runner is not None and runner.lan:
                 self.stop_gateway()
                 self._open_gateway()
@@ -2443,20 +2284,32 @@ class App:
                     disconnect_hint=tr('Отключение: уберите прокси в приложении или остановите ротирующий прокси.',
                                        'To disconnect: remove the proxy in your app, or stop the rotating proxy.'))
 
-    def _open_gateway(self, addresses=(), *, interface=None, password=None, free_port=False):
+    def _open_gateway(self, addresses=(), *, interface=None, password=None, free_port=False, review=None):
         """Caller holds the lifecycle lock. A normal start is always local."""
         bind = getattr(self, 'gateway_bind', None)
         if not bind or getattr(self, '_gateway_closing', False):
             raise ValueError('Ротирующий прокси отключён при запуске приложения (--no-gateway).')
+        options = {}
         if addresses:
-            interface = interface or addresses[0]
-            if interface not in addresses or addresses != self._gateway_addresses():
-                raise ValueError(tr('Адрес сети изменился.', 'The network address has changed.'))
+            if interface is None and len(addresses) == 1:
+                interface = next(iter(addresses))
+            if interface is None:
+                raise ValueError(tr('Укажите адрес адаптера через --gateway-interface.',
+                                    'Choose an adapter address with --gateway-interface.'))
+            def validate_scope():
+                if (interface not in addresses or addresses != self._gateway_addresses()
+                        or (review and not gateway_recovery.review_current(review))):
+                    raise ValueError(tr('Адрес сети изменился.', 'The network address has changed.'))
+
+            validate_scope()
+            if isinstance(addresses, dict):
+                options['lan_check'] = validate_scope
             password = password or gateway.new_gateway_token()
         try:
             runner = gateway.Background(self.data, bind['host'], 0 if free_port else bind['port'],
                                         token=password or self.gateway_token,
-                                        binding=self.gateway_binding(), lan=bool(addresses), interface=interface)
+                                        binding=self.gateway_binding(), lan=bool(addresses), interface=interface,
+                                        **options)
         except (OSError, ValueError, RuntimeError) as exc:
             port = bind['port']
             occupied = not free_port and gateway_recovery.port_busy(exc)
@@ -2475,8 +2328,19 @@ class App:
             self._gateway_network_reset = False
         self._gateway_watch = threading.Event()
         try:
+            # Pool loading and binding can take time. Revalidate before
+            # publishing the password, and retire a stale listener immediately.
+            if addresses:
+                try:
+                    validate_scope()
+                except (ValueError, OSError):
+                    self.stop_gateway()
+                    raise
             threading.Thread(target=self._watch_gateway, args=(runner, self._gateway_watch, addresses),
                              daemon=True, name='gateway-health').start()
+            if 'lan_check' in options:
+                runner._lan_tick = time.time()
+                runner.gateway.lan_active = lambda: gateway_recovery.lan_current(runner)
         except RuntimeError:
             self.stop_gateway()
             self._gateway_notice('failed', bind['port'])
@@ -2591,6 +2455,11 @@ class App:
             action = payload.get('action', 'run')
             if action not in ('run', 'scan', 'recheck', 'recheck_passing', 'collect', 'export'):
                 raise ValueError('Неизвестное действие.')
+
+            overlap = payload.get('check_as_collected', False)
+            if (type(overlap) is not bool or ('check_as_collected' in payload and
+                    (action != 'run' or payload.get('quick_start') is True))):
+                raise ValueError('check_as_collected: выберите обычный запуск поиска.')
 
             selection = None
             export_query = ''
@@ -2731,6 +2600,10 @@ class App:
                        '--progress-file', str(self.progress_path), '--stop-file', str(self.stop_path))
             if action == 'run' and payload.get('quick_start') is True:
                 command.extend(['--check-as-collected', '--cancel-on-goal', '--deadline', '180'])
+            elif overlap:
+                # The full form retains its selected sources, goal, pacing,
+                # watch interval and protocol. Only overlap the two stages.
+                command.append('--check-as-collected')
             if selection is not None:
                 command.extend(['--selection-file', str(selection_path)])
             if scope_collection and action in ('collect', 'run', 'scan', 'recheck', 'recheck_passing'):
@@ -2788,6 +2661,8 @@ class App:
                             anonymity=bool(settings['anonymity']['judge_url']), min_anonymity=settings['min_anonymity'],
                             collection=scope_collection or schema.PUBLIC_COLLECTION_ID,
                             selection_requested=len(selection) if selection is not None else 0)
+            if action == 'run' and payload.get('quick_start') is not True:
+                self.job['check_as_collected'] = overlap
             if eco_limits:
                 self.job['eco'] = eco_limits
             if self.log_handle:
@@ -2879,14 +2754,18 @@ class App:
         """The offline country database, reloaded when the file changes."""
         path = geoip.default_path(self.data)
         try:
-            stamp = path.stat().st_mtime_ns
-        except OSError:
+            stamp = geoip.country_revision(path)
+        except (OSError, ValueError):
+            self.geo_cache = (None, None)
             return None
         if self.geo_cache[0] != stamp:
             try:
-                self.geo_cache = (stamp, geoip.CountryDB.from_file(path))
+                database = geoip.CountryDB.from_file(path)
+                if geoip.country_revision(path) != stamp:
+                    raise ValueError('geoip_changed')
+                self.geo_cache = (stamp, database)
             except (OSError, EOFError, UnicodeError, ValueError):
-                self.geo_cache = (stamp, None)
+                self.geo_cache = (None, None)
         return self.geo_cache[1]
 
     def asn(self):
@@ -3901,707 +3780,14 @@ class App:
             raise ViewManagementError('snapshot_unavailable')
         return {}
 
-    def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
-                    regions=None, filter_stats=None, current_file=False, file_info=None, detail_tokens=False,
-                    diagnostics=None):
-        """One ordered window and the full matching total, optionally counting every view.
+    # Page reads and individual measurements share the GUI decoder and export limit.
+    @property
+    def _measurement_decoder(self):
+        return _decode_measurement
 
-        Bulk operations still request the complete scope by omitting the window.
-        Matching and counting share a read transaction, policy and clock. Only
-        the matrix needs individual samples in the returned rows.
-        """
-        if counts is not None:
-            counts.clear()
-            counts.update(dict.fromkeys(RESULT_VIEWS, 0))
-        if regions is not None:
-            regions.clear()
-        if not plan.get('profile') or not plan.get('available'):
-            return [], 0, 0, {}
-        index = getattr(self, '_country_pages', None)
-        indexed = index and index.claim(plan, limit, counts, current_file)
-        conn = None
-        try:
-            conn = index.begin(self.data / 'proxies.sqlite3') if indexed else self.read_connection()
-            if conn is None:
-                return [], 0, 0, {}
-            cfg = self.profile_config(conn, plan['profile'])
-            denylist = core.load_local_denylist(self.data)
-            if denylist.error:
-                raise ValueError('Не удалось прочитать локальный denylist; обновите список.')
-            policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None)
-            provider_of = self.provider_resolver()
-            if policy.exclude_hosting:
-                policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider_of))
-            ranked = plan['sort'] == 'recommended' and limit != 0
-            page = not current_file and limit is not None and 0 < limit <= PAGE_SIZE_MAX
-            deep = ranked and offset >= PAGE_SIZE_MAX
-            # Only a bounded page can fetch its exact rows in one indexed batch.
-            keep_rowids = page and (deep or include_samples) and self._has_result_rowid(conn)
-            defer_rows = deep and keep_rowids
-            defer_samples = include_samples and keep_rowids
-            page_sources = not ranked and page
-            full_sources = not ranked and not current_file and not page_sources
-            source_keys = self.source_keys(conn, plan['profile']) if limit != 0 and full_sources else {}
-            seen = 0
-            stop = None if limit is None else offset + limit
-            criterion = policy.country_criterion
-            endpoint_checked = criterion.active and criterion.basis != 'exit'
-            exit_checked = criterion.active and criterion.basis != 'endpoint'
-
-            # A large Fresh page needs full admission explanations only
-            # for its ranked winners. Keep one clock for both steps.
-            batch_fresh = (indexed and plan['view'] == FRESHNESS_FRESH
-                           and not include_samples and not deep)
-
-            def candidates():
-                nonlocal seen
-                matches = self._result_matches(conn, plan, policy, counts, filter_stats,
-                                               batch_fresh=batch_fresh,
-                                               detail_tokens=detail_tokens and not current_file, keep_rowids=keep_rowids,
-                                               diagnostics=diagnostics, summary_only=not include_samples,
-                                               defer_samples=defer_samples)
-                for row, verdict, bucket in matches:
-                    if current_file or file_info is not None:
-                        allowed = bucket == FRESHNESS_FRESH and row['proxy'] in plan['snapshot'].admitted
-                        if current_file and not allowed:
-                            continue
-                        if file_info is not None and allowed:
-                            file_info['rows'] += 1
-                    seen += 1
-                    if current_file and seen > MAX_BULK_COPY:
-                        raise ValueError(f'В файле может быть не более {MAX_BULK_COPY} строк. Сузьте фильтры.')
-                    if regions is not None:
-                        # The active view is already applied, the page is not.
-                        # Keep the original country value for the table itself.
-                        country = row['country'] if endpoint_checked else core.row_country(row, policy.country_of)
-                        row['country'] = country
-                        code = self.region_code(country)
-                        if code not in regions:
-                            regions[code] = dict(country=code, total=0, fresh=0, stale=0,
-                                                 failed=0, unknown=0, rejected=0)
-                        regions[code]['total'] += 1
-                        regions[code][bucket] += 1
-                    if not ranked and (seen <= offset or (stop is not None and seen > stop)):
-                        continue
-                    if not current_file and not defer_rows:
-                        _set_reference_state(row)
-                    if not include_samples:
-                        row.pop('samples', None)
-                    yield row, verdict, bucket
-
-            def file_row(row, verdict):
-                country = row['country'] if endpoint_checked else core.row_country(row, policy.country_of)
-                record = dict(proxy=row['proxy'], country=self.region_code(country),
-                            checked_at=verdict.checked_at, valid_until=verdict.valid_until,
-                            latency_ms=row.get('latency_ms'), min_target_reliability=row.get('min_target_reliability'),
-                            recommended=row.get('recommended'))
-                if plan.get('exit_region'):
-                    record['exit_country'] = admission.row_exit_country(row, policy)
-                    record['exit_city'] = row.get('exit_city')
-                return record
-
-            window = candidates()
-            if ranked:
-                window = self._recommended_window(conn, plan, window, offset, stop,
-                                                  file_row if current_file else None, defer_rows=defer_rows,
-                                                  include_samples=include_samples, detail_tokens=detail_tokens)
-            elif page_sources:
-                # Consume the full iterator for view totals. It yields only
-                # the requested window for these SQL-ordered pages.
-                window = list(window)
-                source_keys = self.source_keys(conn, proxies=[item[0].get('proxy', '') for item in window])
-
-            if current_file:
-                compact = [item[0] if ranked else file_row(item[0], item[1]) for item in window]
-                return compact, seen, len(compact), cfg
-            entries = plan.get('annotation_entries')
-            if entries is None:
-                entries = self._annotation_snapshot(strict=False)[0] if limit != 0 else {}
-            matched = []
-            for summary, verdict, bucket in window:
-                if batch_fresh and callable(verdict):
-                    verdict = verdict(summary)
-                proxy = summary.get('proxy', '')
-                summary.update(verdict.as_dict())
-                summary['freshness'] = bucket
-                if regions is None and not endpoint_checked:
-                    summary['country'] = core.row_country(summary, policy.country_of)
-                if not exit_checked:
-                    resolved = policy.exit_country_of(admission.exit_address_of_row(summary))
-                    summary['exit_country'] = self.region_code(resolved) or self.region_code(summary.get('exit_country'))
-                if not criterion.active:
-                    summary.pop('country_match', None)
-                if not ranked:
-                    summary['source_keys'] = list(dict.fromkeys(source_keys.get(proxy, ())))
-                    summary.pop('recommendation', None)
-                summary['provider'] = provider_of(proxy) if provider_of else None
-                # Even a stored payload from another device cannot provide
-                # this local label. Unfiltered reads classify only this page.
-                summary.pop('network_type', None)
-                if 'network_lookup' in plan:
-                    summary['network_type'] = plan['network_lookup'](proxy)
-                annotation = entries.get(proxy) or {}
-                summary['tags'] = list(annotation.get('tags') or [])
-                summary['favorite'] = bool(annotation.get('favorite'))
-                summary['note'] = annotation.get('note') or ''
-                summary.pop('detail_token', None)
-                matched.append(summary)
-            load_samples = defer_samples and not defer_rows
-            if matched and (detail_tokens or load_samples):
-                self._finish_detail_page(conn, plan, cfg, matched, tokens=detail_tokens, samples=load_samples)
-            return matched, seen, len(matched), cfg
-        finally:
-            if indexed:
-                index.release()
-            elif conn is not None:
-                conn.close()
-
-    def _recommended_window(self, conn, plan, candidates, offset, stop, file_row, *,
-                            defer_rows=False, include_samples=False, detail_tokens=False):
-        """Score only matches, retaining provenance only through the requested window."""
-        import heapq
-        from itertools import islice
-
-        quality = (plan.get('status') or {}).get('source_quality')
-        listed, sources = {}, {}
-        scorer = core.recommender(quality, listed, sources, plan['min_success'])
-
-        def scored():
-            revisions = None
-            while block := list(islice(candidates, 256)):
-                proxies = [row['proxy'] for row, _, _ in block]
-                if quality:
-                    if revisions is None:
-                        # The newer key starts with profile_id, not profile.
-                        # One count avoids a full results scan per source block.
-                        revisions = dict(conn.execute(
-                            'SELECT proxy, COUNT(*) FROM results WHERE profile=? '
-                            'GROUP BY proxy HAVING COUNT(*) > 1', (plan['profile'],)))
-                    keys, families = core.recommendation_sources(conn, proxies, revisions)
-                    sources.update(keys)
-                    listed.update(families)
-                    del keys, families
-                else:
-                    # The source factor is constant. Defer labels to the final page.
-                    listed.update(core.listed_counts(conn, proxies=proxies))
-                for row, verdict, bucket in block:
-                    proxy = row['proxy']
-                    row['recommended'] = scorer(row)
-                    if file_row:
-                        yield file_row(row, verdict), None, bucket
-                    else:
-                        yield row, verdict, bucket, sources.get(proxy, ()), listed.get(proxy, 0)
-                # Drop the old block before advancing the database cursor.
-                sources.clear()
-                listed.clear()
-                del block, proxies
-
-        def rank(item):
-            return -(item[0]['recommended'] or 0.0), item[0].get('proxy') or ''
-
-        if defer_rows:
-            best = self._recommended_page(conn, plan['profile'], scored(), offset, stop,
-                                          include_samples=include_samples, detail_tokens=detail_tokens)
-        else:
-            best = (sorted(scored(), key=rank) if stop is None
-                    else heapq.nsmallest(stop, scored(), key=rank))
-            del best[:offset]
-        if file_row:
-            return best
-        labels = {} if quality else self.source_keys(conn, proxies=[item[0]['proxy'] for item in best])
-        for i, (row, verdict, bucket, keys, families) in enumerate(best):
-            proxy = row['proxy']
-            # Reuse the exact scoring inputs of this winner, including primary
-            # source multiplicity. Visible source labels remain unique.
-            sources[proxy] = keys
-            listed[proxy] = families
-            row['recommendation'] = scorer.explain(row)
-            row['source_keys'] = list(dict.fromkeys(keys if quality else labels.get(proxy, ())))
-            best[i] = (row, verdict, bucket)
-        return best
-
-    def _recommended_page(self, conn, profile, scored, offset, stop, *, include_samples, detail_tokens):
-        """Retain admission and country decisions while deferring payloads to the final page."""
-        import heapq
-
-        seen = 0
-
-        def compact():
-            nonlocal seen
-            for seen, (row, verdict, bucket, keys, families) in enumerate(scored, 1):
-                # The original scan order resolves fully tied revisions.
-                yield (-row['recommended'], row['proxy'] or '', seen, row[_DETAIL_ROW], verdict, bucket,
-                       row.get('country'), row.get('exit_country'), row.get('country_match'), keys, families)
-
-        # A result can match at most once. SQLite's unfiltered count bounds
-        # the suffix without decoding any payload. Use the smaller heap and
-        # the actual match count to convert offsets measured from the end.
-        suffix = conn.execute('SELECT COUNT(*) FROM results').fetchone()[0] - offset
-        if suffix < stop:
-            last = heapq.nlargest(max(1, suffix), compact())
-            page = last[max(0, seen - stop):max(0, seen - offset)][::-1]
-            del last
-        else:
-            page = heapq.nsmallest(stop, compact())[offset:]
-        if not page:
-            return []
-        rowids = [item[3] for item in page]
-        payloads = {rid: (raw, identity) for rid, _, raw, *identity
-                    in self._page_measurements(conn, profile, rowids, detail_tokens)}
-        best = []
-        for score, proxy, _, rowid, verdict, bucket, country, observed, match, keys, families in page:
-            raw, identity = payloads.pop(rowid)
-            row = _decode_measurement(raw)
-            if (row.get('proxy') or '') != proxy:
-                raise ValueError('Сохранённый результат повреждён.')
-            _set_reference_state(row)
-            if not include_samples:
-                row.pop('samples', None)
-            if detail_tokens:
-                # Sign from this batch instead of reading the same row again.
-                row[_DETAIL_ROW] = (rowid, self._detail_digest(raw), identity)
-            row.update(recommended=-score, country=country, exit_country=observed, country_match=match)
-            best.append((row, verdict, bucket, keys, families))
-        return best
-
-    def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
-                        now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False,
-                        diagnostics=None, summary_only=False, defer_samples=False, batch_fresh=False):
-        """Classify once, counting across tabs before applying the active view."""
-        status = plan.get('status') or {}
-        scope, access = self.snapshot_scope(status), self.snapshot_access()
-        collection = plan.get('collection')
-        if excluded is None:
-            excluded = frozenset(str(item.get('proxy')) for item in self.scope_exclusion_rows())
-        hidden = None
-        if filter_stats is not None:
-            hidden = filter_stats['hidden']
-            controls = {
-                'E_SCOPE_PROTOCOL': 'protocol',
-                'E_SCOPE_HOSTING': 'hosting',
-                'E_STATE_ANONYMITY': 'min_anonymity',
-                'E_STATE_LATENCY': 'max_latency',
-                'E_STATE_MIN_SUCCESS': 'min_success',
-            }
-        if now is None:
-            now = time.time()
-        # The country decision must precede freshness, including for failed
-        # and expired rows. Admission then only needs the remaining checks.
-        remaining = (dataclasses.replace(policy, country_criterion=None, countries=frozenset())
-                     if policy.country_criterion.active else policy)
-        # Preserve the fresh view's SQL predicate (including legacy rows
-        # without min_target_reliability) without discarding other tabs' rows.
-        eligibility_sql = '1'
-        params = [plan['profile']]
-        if plan['view'] == FRESHNESS_FRESH:
-            # Above the tolerance, passing the sum already implies a
-            # positive value. Keep both tests at or below the boundary.
-            eligibility_sql = "json_extract(payload,'$.min_target_reliability')+1e-12>=?"
-            if plan['min_success'] <= 1e-12:
-                eligibility_sql = "json_extract(payload,'$.min_target_reliability')>0 AND " + eligibility_sql
-            params.insert(0, plan['min_success'])
-        # Restrict the SQL sort and payload decoding to members of this list.
-        # Read membership in the same transaction as the measurements. Legacy
-        # results have no endpoint key and still match by canonical address.
-        members = None
-        by_rowid = keep_rowids or (detail_tokens and self._has_result_rowid(conn))
-        locator = 'results.rowid' if by_rowid else 'NULL'
-        search = plan['search']
-        criterion = policy.country_criterion
-        # A known endpoint country outside the include set is definitive.
-        # Earlier filters must retain their first-miss counts. Exit-country,
-        # missing and ambiguous facts still use the full geography policy.
-        country_first = (criterion.basis == 'endpoint' and bool(criterion.include)
-                         and not search and not plan['quick'] and 'annotation_entries' not in plan)
-        identity = "json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
-        country = "CAST(json_extract(payload,'$.country') AS BLOB)"
-        visible = plan['visible']
-        if country_first:
-            included_codes = frozenset(code.encode('utf-8') for code in criterion.include)
-
-        def country_miss(raw, proxy, projected):
-            # SQLite takes the first duplicate key, Python the last. Leave
-            # ambiguous keys and invalid UTF-8 to the full decoder.
-            if (projected and len(projected) == 2 and projected.isalpha()
-                    and projected.upper() not in included_codes and isinstance(proxy, str) and proxy.strip()
-                    and raw.count(b'"proxy"') == 1 and raw.count(b'"country"') == 1
-                    and (b'\\' not in raw or b'\\u' not in raw) and b'\0' not in raw):
-                if not raw.isascii():
-                    try:
-                        raw.decode('utf-8')
-                    except UnicodeDecodeError:
-                        return False
-                return True
-            return False
-
-        index = getattr(self, '_country_pages', None)
-        directory = None
-        if (index is not None and conn is index.conn and not excluded and not collection
-                and counts is not None and not plan['countries'] and not criterion.active
-                and (by_rowid or self._has_result_rowid(conn))):
-            version = conn.execute('PRAGMA data_version').fetchone()[0]
-            directory = _CountryDirectory(plan, version, index.capacity)
-            locator = 'results.rowid'
-        pending_index = None
-        saved_ids = resume_after = None
-        if (country_first and index is not None and conn is index.conn and not excluded
-                and not collection and counts is not None and (by_rowid or self._has_result_rowid(conn))):
-            signature, saved_ids, misses = index.lookup(plan, criterion.include)
-            if saved_ids is None:
-                # The first page needs neither the Fresh gate nor the samples
-                # of a definitive miss. Reuse the normal indexed query for the
-                # remaining IDs in this snapshot. Fall back for broad filters.
-                candidates = []
-                scan = ('SELECT CAST(payload AS BLOB), proxy, rowid, '
-                        f'CASE WHEN json_valid(payload) AND {identity} THEN {country} END '
-                        'FROM results WHERE profile=? ORDER BY rowid')
-                for raw, proxy, rowid, projected in conn.execute(scan, (plan['profile'],)):
-                    if proxy not in visible:
-                        continue
-                    if country_miss(raw, proxy, projected):
-                        misses += 1
-                    else:
-                        candidates.append(rowid)
-                        if len(candidates) > index.capacity:
-                            # Keep the prefix bounded. Scan the rest normally
-                            # without reevaluating any definitive misses.
-                            resume_after = rowid
-                            break
-                if misses:
-                    saved_ids = json.dumps(candidates, separators=(',', ':')) if candidates else ''
-                    if resume_after is None:
-                        pending_index = signature, weakref.ref(visible), saved_ids, misses
-            if saved_ids is not None:
-                if hidden is not None:
-                    filter_stats['in_scope'] += misses
-                    hidden['country'] += misses
-                if not saved_ids:
-                    if pending_index is not None:
-                        index.saved = pending_index
-                    return
-                country_first = resume_after is not None
-        sql_order = ordered and plan['sort'] != 'recommended'
-        # Sorting and Fresh eligibility both use json_extract before Python
-        # sees a row. Leave an invalid payload as NULL so its key can still
-        # be checked against the publication, collection and exclusions.
-        value = 'results.payload'
-        # Page tokens for legacy views hash the full payload in this loop.
-        # A modern table signs the winners later, against their original bytes.
-        omit_samples = summary_only and not search and (by_rowid or not detail_tokens)
-        if omit_samples or defer_samples or search or country_first or sql_order or plan['view'] == FRESHNESS_FRESH:
-            value = 'CASE WHEN json_valid(results.payload) THEN results.payload END'
-        source = f'SELECT results.proxy, {locator} AS locator, {value} AS payload FROM results '
-        if collection and 'endpoint_id' in schema.columns(conn, 'results'):
-            source += ('JOIN membership m ON m.endpoint_id = results.endpoint_id '
-                       'JOIN endpoints e ON e.id = m.endpoint_id AND e.canonical = results.proxy '
-                       'WHERE profile=? AND m.collection_id=?')
-            params.append(collection)
-        else:
-            source += 'WHERE profile=?'
-            if saved_ids is not None:
-                prefix = source + ' AND results.rowid IN (SELECT value FROM json_each(?))'
-                params.append(saved_ids)
-                if resume_after is not None:
-                    prefix += ' UNION ALL ' + source + ' AND results.rowid > ?'
-                    params.extend((plan['profile'], resume_after))
-                source = prefix
-            if collection:
-                members = frozenset(row[0] for row in conn.execute(
-                    'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
-                    'WHERE m.collection_id=?', (collection,)))
-        projection = identity if search else 'NULL'
-        if country_first:
-            projection = f"CASE WHEN {identity} THEN {country} END"
-        # Keep SQLite from flattening the subquery and repeating json_valid
-        # for each sort key and filter. Decode the bytes per row so invalid
-        # UTF-8 inside a stored JSON string cannot abort the SQLite iterator.
-        # Skip constructing the complete attempt tree for every candidate.
-        # For short records a second SQLite projection costs more than it saves.
-        # Retain the raw bytes to detect invalid UTF-8 even in omitted samples.
-        summary = 'NULL'
-        if defer_samples:
-            summary = "CAST(json_remove(payload,'$.samples') AS BLOB)"
-            if search:
-                # A nonmatching address only needs its key, not another JSON
-                # projection. Python remains the authority for Unicode search.
-                summary = f'CASE WHEN instr(lower(proxy), ?) THEN {summary} END'
-                params.insert(0, search)
-        elif omit_samples:
-            needed = '1'
-            if (country_first or pending_index is not None) and len(criterion.include) <= 32:
-                # A shorter copy only helps a row Python decodes. Rows with a
-                # foreign endpoint country are nearly all definitive misses.
-                # Any row without the copy still decodes the full payload.
-                needed = ("coalesce(upper(CAST(json_extract(payload,'$.country') AS BLOB)) IN ("
-                          + ','.join('?' for _ in criterion.include) + '), 1)')
-                params[0:0] = sorted(criterion.include)
-            summary = (f"CASE WHEN length(CAST(payload AS BLOB)) >= 1024 AND {needed} "
-                       "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
-        needs_attempts = plan['quick'] in http_outcomes.ATTEMPT_FILTERS
-        reference_filter = plan['quick'] in http_outcomes.REFERENCE_FILTERS
-        sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {projection} '
-               f'FROM ({source} LIMIT -1 OFFSET 0)')
-        if sql_order:
-            sql += ' ORDER BY ' + plan['order']
-
-        def explain(row):
-            return admission.admit(row, scope, access, remaining, now, published_at=status.get('generated_at'))
-
-        def classify(row, eligible):
-            verdict = explain(row)
-            bucket = freshness_of(verdict, row)
-            if filter_stats is not None and bucket == FRESHNESS_REJECTED:
-                # Only the actual first policy rejection counts. Failed, stale
-                # and time-unknown observations have their own tabs.
-                filter_stats['rejected'][controls.get(verdict.reason_code, 'other')] += 1
-            if counts is not None:
-                counts[bucket] = counts.get(bucket, 0) + 1
-                counts['all'] += 1
-            if eligible and plan['view'] in ('all', bucket):
-                return row, verdict, bucket
-
-        # Reuse the core's all-fresh proof on live SQLite records. Remove
-        # only resolvers whose corresponding rules cannot run. A failed
-        # proof or an active callback keeps the ordinary per-row decisions.
-        proof_policy = None
-        # If the country prefix filled up, every accepted row still goes
-        # through matches_filters before we prove the remaining policy.
-        if (batch_fresh and (directory is not None or resume_after is not None)
-                and remaining.deny_match is None and remaining.protocol in (None, 'all')
-                and not remaining.exclude_hosting and not remaining.countries):
-            proof_policy = dataclasses.replace(remaining, country_criterion=None, protocol_of=None,
-                                               country_of=None, exit_country_of=None, hosting_of=None)
-
-        def fresh_block(block):
-            rows = [row for row, _ in block]
-            if admission.current_publication(rows, scope, access, proof_policy, now,
-                                             published_at=status.get('generated_at'), generation=plan['generation']):
-                counts[FRESHNESS_FRESH] += len(rows)
-                counts['all'] += len(rows)
-                for row, eligible in block:
-                    if eligible:
-                        # Defer only the explanation, using the same scope,
-                        # policy and timestamp. The SQL gate stays separate.
-                        yield row, explain, FRESHNESS_FRESH
-            else:
-                for row, eligible in block:
-                    if match := classify(row, eligible):
-                        yield match
-
-        # Only a declared endpoint code is independent of the address.
-        # Cache its normalized spelling for this scan, never the record.
-        endpoint_hits = {} if resume_after is not None and not criterion.exclude else None
-        block = []
-        for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
-            if not eligible and counts is None:
-                continue
-            if visible is not None and proxy not in visible:
-                continue
-            if (members is not None and proxy not in members) or proxy in excluded:
-                continue
-            try:
-                if country_first and country_miss(raw, proxy, projected):
-                    if hidden is not None:
-                        filter_stats['in_scope'] += 1
-                        hidden['country'] += 1
-                    continue
-                payload = raw.decode('utf-8') if raw is not None else None
-                if (search and projected and isinstance(proxy, str) and search not in proxy.lower()
-                        and payload.count('"proxy"') == 1
-                        and ('\\' not in payload or '\\u' not in payload) and '\0' not in payload):
-                    row = {'proxy': proxy}
-                else:
-                    content = short if short and '\0' not in payload else payload
-                    row = _decode_measurement(content) if content is not None else None
-                    if short and isinstance(row, dict) and (
-                            (needs_attempts and not http_outcomes.has_counts(row))
-                            or ((reference_filter or counts is not None) and core._may_have_reference(payload))):
-                        # Legacy samples and newer summary counters may
-                        # disagree. Compare both before discarding attempts.
-                        row = _decode_measurement(payload)
-            except (TypeError, ValueError, RecursionError):
-                row = None
-            valid = (isinstance(row, dict) and isinstance(proxy, str) and proxy.strip()
-                     and row.get('proxy') == proxy)
-            if directory is not None:
-                if directory.total >= MAX_INDEXED_RESULTS:
-                    directory = None
-                else:
-                    directory.add(rowid, row if valid else None)
-            if not valid:
-                if diagnostics is not None:
-                    diagnostics['skipped_invalid'] = diagnostics.get('skipped_invalid', 0) + 1
-                continue
-            if filter_stats is not None:
-                filter_stats['in_scope'] += 1
-            if 'annotation_entries' in plan:
-                entry = plan['annotation_entries'].get(proxy) or {}
-                tags = entry.get('tags') or ()
-                note = (entry.get('note') or '').strip()
-                mark = plan['mark']
-                missed = None
-                if ((mark == 'favorite' and not entry.get('favorite'))
-                        or (mark == 'noted' and not note) or (mark == 'tagged' and not tags)
-                        or (mark == 'unmarked' and (entry.get('favorite') or tags or note))):
-                    missed = 'mark'
-                elif plan['tag'] and not any(tag.strip().casefold() == plan['tag'] for tag in tags):
-                    missed = 'tag'
-                elif plan['note_q'] and plan['note_q'] not in note.casefold():
-                    missed = 'note_q'
-                if missed:
-                    if hidden is not None:
-                        hidden[missed] += 1
-                    continue
-            if not self.matches_filters(plan, row, policy, hidden, now=now, endpoint_hits=endpoint_hits):
-                continue
-            if proof_policy is not None:
-                if by_rowid:
-                    row[_DETAIL_ROW] = rowid
-                block.append((row, eligible))
-                # Do not keep a batch of large attempt trees alive.
-                if len(block) == 32 or ('samples' in row and len(raw) >= 1024):
-                    yield from fresh_block(block)
-                    block.clear()
-            elif match := classify(row, eligible):
-                if by_rowid or detail_tokens:
-                    row[_DETAIL_ROW] = rowid if by_rowid else self._detail_digest(payload)
-                yield match
-        if block:
-            yield from fresh_block(block)
-        # Publish only a completely consumed scan. Abandoned generators and
-        # failed queries cannot replace a known-good index.
-        if directory is not None:
-            index.directory = directory
-        if pending_index is not None:
-            index.saved = pending_index
-
-    @staticmethod
-    def region_code(country):
-        code = country.strip().upper() if isinstance(country, str) and country.isascii() else ''
-        return code if geoip.COUNTRY_CODE.fullmatch(code) else None
-
-    def matches_filters(self, plan, row, policy, hidden=None, *, now=None, endpoint_hits=None):
-        """Apply shared filters in order, optionally counting only the first miss."""
-        proxy = row.get('proxy', '')
-        if plan['search'] and plan['search'] not in proxy.lower():
-            if hidden is not None:
-                hidden['q'] += 1
-            return False
-        quick = plan['quick']
-        if quick == 'speed':
-            speed = row.get('speed') if isinstance(row.get('speed'), dict) else {}
-            speed_mbps = speed.get('mbps', row.get('mbps'))
-            quick_match = speed_mbps is not None and speed_mbps > 0
-        elif quick == 'http':
-            quick_match = core.proxy_protocol(proxy) in ('http', 'https')
-        elif quick == 'clean':
-            quick_match = core.reputation_status(row) == 'clean'
-        elif quick in http_outcomes.ATTEMPT_FILTERS or quick in http_outcomes.REFERENCE_FILTERS:
-            quick_match = http_outcomes.matches(row, quick)
-        else:
-            quick_match = True
-        if not quick_match:
-            if hidden is not None:
-                hidden['quick'] += 1
-            return False
-        criterion = policy.country_criterion
-        code = row.get('country') if endpoint_hits is not None else None
-        if isinstance(code, str) and code in endpoint_hits:
-            row['country'] = endpoint_hits[code]
-            row['country_match'] = 'endpoint'
-        elif criterion.active:
-            decision, endpoint, observed = admission.country_verdict(row, policy, now)
-            if not decision.matched:
-                if hidden is not None:
-                    hidden['country'] += 1
-                return False
-            if criterion.basis != 'exit':
-                row['country'] = endpoint
-            if criterion.basis != 'endpoint':
-                row['exit_country'] = observed
-            if decision.unknown:
-                row['country_match'] = 'needs_measurement' if decision.needs_measurement else 'unverified'
-            elif criterion.basis == 'either':
-                if endpoint in criterion.include and observed in criterion.include:
-                    row['country_match'] = 'both'
-                else:
-                    row['country_match'] = 'endpoint' if endpoint in criterion.include else 'exit'
-            else:
-                row['country_match'] = criterion.basis
-                if isinstance(code, str) and len(code) == 2 and code.isascii() and code.isalpha():
-                    endpoint_hits[code] = endpoint
-        if plan.get('network_type') and plan['network_lookup'](proxy) != plan['network_type']:
-            if hidden is not None:
-                hidden['network_type'] += 1
-            return False
-        if plan.get('stable_only'):
-            from . import result_stability
-
-            entry = plan['stable_members'].get(proxy)
-            if (entry is None or entry[0] != row.get('checked_at') or now >= entry[1]
-                    or not result_stability.public_scope_matches(
-                        row, plan['stable_status'], self.snapshot_access(), now)):
-                if hidden is not None:
-                    hidden['stable_only'] += 1
-                return False
-        return True
-
-    def source_keys(self, conn, profile=None, *, proxies=None):
-        try:
-            return core.source_map(conn, profile, proxies=proxies)
-        except sqlite3.Error:
-            return {}
-
-    def results(self, query):
-        """One page of the current scope, with a digest the client must reuse."""
-        plan = self.result_plan(query)
-        scope = dict(collection=plan['collection'], measured_collection=plan.get('measured_collection') or '')
-        if 'network_facts' in plan:
-            scope['network_facts'] = plan['network_facts']
-        regions = {} if query.get('regions') == ['1'] else None
-        if query.get('fresh_file') == ['1'] and plan['view'] == FRESHNESS_FRESH and plan['published']:
-            scope['fresh_file'] = dict(rows=0, limit=MAX_BULK_COPY)
-        if query.get('explain') == ['1']:
-            scope['filter_stats'] = dict(
-                in_scope=0, hidden=dict(q=0, quick=0, country=0),
-                rejected=dict(protocol=0, hosting=0, min_anonymity=0, max_latency=0, min_success=0, other=0))
-            for key in ('mark', 'tag', 'note_q', 'network_type', 'stable_only'):
-                if plan[key]:
-                    scope['filter_stats']['hidden'][key] = 0
-        if not plan['profile'] or not plan['available']:
-            if regions is not None:
-                scope['regions'] = []
-            return dict(rows=[], total=0, targets=[], profile=plan['profile'], offset=plan['offset'],
-                        limit=plan['limit'], view=plan['view'], scope_digest=plan['digest'],
-                        generation=plan['generation'], published=plan['published'], **scope,
-                        state=(plan.get('status') or {}).get('state'),
-                        state_detail=(plan.get('status') or {}).get('state_detail'),
-                        state_detail_label=state_detail_text((plan.get('status') or {}).get('state_detail')),
-                        counts={}, columns=list(COMPACT_COLUMNS), snapshot_state=plan['snapshot'].state)
-        counts = {}
-        with_matrix = query.get('matrix') == ['1']
-        window, total, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'],
-                                                  counts=counts, include_samples=with_matrix, regions=regions,
-                                                  filter_stats=scope.get('filter_stats'), file_info=scope.get('fresh_file'),
-                                                  detail_tokens=query.get('detail_tokens') == ['1'], diagnostics=scope)
-        if regions is not None:
-            scope['regions'] = sorted(regions.values(),
-                                      key=lambda r: (-r['total'], r['country'] is None, r['country']))
-        if with_matrix:
-            scope['matrix'] = self._matrix_rows(window, cfg)
-        targets = [dict(name=item.get('name', ''), url=core.public_url(item['url']))
-                   for item in cfg.get('targets', []) if isinstance(item, dict) and item.get('url')]
-        return dict(rows=window, total=total, targets=targets, profile=plan['profile'],
-                    offset=plan['offset'], limit=plan['limit'], view=plan['view'],
-                    scope_digest=plan['digest'], generation=plan['generation'],
-                    published=plan['published'], snapshot_state=plan['snapshot'].state, **scope,
-                    state=(plan.get('status') or {}).get('state'),
-                    state_detail=(plan.get('status') or {}).get('state_detail'),
-                    state_detail_label=state_detail_text((plan.get('status') or {}).get('state_detail')),
-                    counts=counts, columns=list(COMPACT_COLUMNS),
-                    request_profile=cfg.get('request_profile', 'workbench'),
-                    reputation_policy=cfg.get('reputation', {}), anonymity=bool(cfg.get('anonymity')),
-                    stale=False, favorites_only=plan['mark'] == 'favorite')
+    @property
+    def _bulk_copy_limit(self):
+        return MAX_BULK_COPY
 
     def current_results_file(self, payload):
         """A point-in-time download across the current Fresh tab, without publishing."""
@@ -4637,50 +3823,6 @@ class App:
                 or min(row['valid_until'] for row in rows) <= time.time()):
             raise CurrentResultsChanged('Срок действия или публикация изменились. Обновите результаты.')
         return fmt, content, len(rows)
-
-    def view_counts(self, plan):
-        """How many rows each freshness view holds; drives the view tabs."""
-        counts = {}
-        self.scoped_rows(plan, limit=0, counts=counts)
-        return counts
-
-    def iter_buckets(self, plan):
-        """Freshness bucket of every row in scope, ignoring the active view."""
-        probe = dict(plan, view='all', offset=0, limit=PAGE_SIZE_MAX)
-        rows, _, _, _ = self.scoped_rows(probe, limit=None)
-        return (row.get('freshness') for row in rows)
-
-    @staticmethod
-    def _matrix_rows(page, config=None):
-        """Project just the attempts for the selected window, in its exact order."""
-        rows = []
-        for row in page:
-            samples = (target_health.valid_attempts(row, config) if config is not None
-                       else row.get('samples'))
-            row.pop('samples', None)
-            cells = []
-            for sample in samples if isinstance(samples, list) else ():
-                if not isinstance(sample, dict):
-                    continue
-                ms = next((sample[k] for k in ('ms', 'elapsed_ms', 'latency_ms')
-                           if sample.get(k) is not None), None)
-                cells.append(dict(target=sample.get('target'), attempt=sample.get('attempt'),
-                                  ok=bool(sample.get('ok')), status=sample.get('status'),
-                                  ms=ms, error=sample.get('error')))
-            rows.append(dict(proxy=row.get('proxy'), cells=cells, error=row.get('error'),
-                             reliability=row.get('min_target_reliability')))
-            if 'network_type' in row:
-                rows[-1]['network_type'] = row['network_type']
-        return rows
-
-    def matrix(self, query):
-        """Compatibility route using the same scope, window and sample projection as Results."""
-        data = self.results(dict(query, matrix=['1'], detail_tokens=['0']))
-        matrix = dict(rows=data.get('matrix', []), targets=data['targets'], generation=data['generation'],
-                      scope_digest=data['scope_digest'], profile=data['profile'])
-        if 'network_facts' in data:
-            matrix['network_facts'] = data['network_facts']
-        return matrix
 
     @staticmethod
     def recent_checks(conn, row):
@@ -4730,40 +3872,6 @@ class App:
     def _detail_token(self, context, proxy, rowid, digest, identity=()):
         record = json.dumps([proxy, rowid, *identity], separators=(',', ':')).encode()
         return hmac.digest(self._detail_key, context + record + digest, 'sha256').hex()
-
-    def _page_measurements(self, conn, profile, rowids, tokens):
-        """One indexed batch in the same transaction, after filtering and paging."""
-        marks = ','.join('?' * len(rowids))
-        extra = self._detail_identity_columns(schema.columns(conn, 'results')) if tokens else ''
-        sql = f'SELECT rowid, proxy, payload{extra} FROM results WHERE profile=? AND rowid IN ({marks})'
-        return conn.execute(sql, (profile, *rowids))
-
-    def _finish_detail_page(self, conn, plan, cfg, rows, *, tokens, samples):
-        """Use the same original measurement for matrix attempts and the signed detail token."""
-        context = self._detail_context(plan, cfg) if tokens else None
-        pending = {}
-        for row in rows:
-            handle = row.pop(_DETAIL_ROW)
-            if isinstance(handle, bytes):
-                row['detail_token'] = self._detail_token(context, row['proxy'], None, handle)
-            elif isinstance(handle, tuple):
-                row['detail_token'] = self._detail_token(context, row['proxy'], *handle)
-            else:
-                pending[handle] = row
-        if not pending:
-            return
-        for rowid, proxy, raw, *identity in self._page_measurements(conn, plan['profile'], pending, tokens):
-            row = pending.pop(rowid)
-            if row.get('proxy') != proxy:
-                raise ValueError('Сохранённый результат повреждён.')
-            if samples:
-                record = _decode_measurement(raw)
-                if 'samples' in record:
-                    row['samples'] = record['samples']
-            if tokens:
-                row['detail_token'] = self._detail_token(context, proxy, rowid, self._detail_digest(raw), identity)
-        if pending:
-            raise ValueError('Не удалось прочитать выбранные результаты.')
 
     def _verified_detail_record(self, conn, plan, cfg, proxy, token):
         # The token is opaque. Check the indexed candidates for this one
@@ -5598,221 +4706,6 @@ class App:
                 self.history.write(log)
             return dict(undone=found['id'], summary=found.get('summary'), kind=found.get('kind'))
 
-    def saved_views(self):
-        document = self.views.read()
-        views = [item for item in (document.get('views') or []) if isinstance(item, dict)]
-        return [dict(item, id=str(item.get('id') or '')) for item in views if item.get('id')]
-
-    def _views_document(self, *, strict=False):
-        # A read error must never turn a merge into a replacement of the whole file.
-        def unique_object(pairs):
-            obj = dict(pairs)
-            if len(obj) != len(pairs):
-                raise ValueError(INVALID_VIEWS_FILE)
-            return obj
-
-        def finite_number(text):
-            number = float(text)
-            if not math.isfinite(number):
-                raise ValueError(INVALID_VIEWS_FILE)
-            return number
-
-        try:
-            # The manager cannot safely edit an id if the decoder silently
-            # discards one of two identically named fields.
-            options = (dict(object_pairs_hook=unique_object, parse_constant=finite_number,
-                            parse_float=finite_number) if strict else {})
-            document = json.loads(self.views.path.read_text(encoding='utf-8'), **options)
-        except FileNotFoundError:
-            return {'views': []}
-        except (ValueError, RecursionError):
-            raise ValueError(INVALID_VIEWS_FILE) from None
-        if (not isinstance(document, dict) or not isinstance(document.get('views'), list)
-                or any(not isinstance(item, dict) or not item.get('id') for item in document['views'])):
-            raise ValueError(INVALID_VIEWS_FILE)
-        return document
-
-    def _portable_view(self, item, *, stored=False):
-        """Project legacy query-string values onto the same filters the table restores."""
-        if not isinstance(item, dict) or (not stored and set(item) != {'name', 'query', 'columns'}):
-            raise ValueError(INVALID_VIEWS_FILE)
-        name = item.get('name')
-        raw = item.get('query', {})
-        columns = item.get('columns')
-        if stored and (columns is None or isinstance(columns, list)):
-            columns = list(dict.fromkeys(key for key in columns or [] if key in ALL_COLUMNS)) or list(COMPACT_COLUMNS)
-        if (not isinstance(name, str) or not 1 <= len(name.strip()) <= 80 or not isinstance(raw, dict)
-                or not isinstance(columns, list) or not columns or any(key not in ALL_COLUMNS for key in columns)
-                or len(set(columns)) != len(columns)):
-            raise ValueError(INVALID_VIEWS_FILE)
-        query = {}
-        for key, value in raw.items():
-            if stored:
-                if key not in VIEW_FILTERS:
-                    continue
-                if isinstance(value, list):
-                    value = value[0] if value else None
-                if value is None:
-                    continue
-                if type(value) in (int, float, bool) and key not in ('min_success', 'max_latency'):
-                    value = str(value)
-            if key not in VIEW_FILTERS or not (isinstance(value, str) or
-                    (key in ('min_success', 'max_latency') and type(value) in (int, float))):
-                raise ValueError(INVALID_VIEWS_FILE)
-            query[key] = value
-        if (query.get('filter_chip', 'all') not in ('all', 'fast', 'elite', 'socks5', *http_outcomes.QUICK_FILTERS[1:])
-                or len(query.get('country', '')) > 1000
-                or not re.fullmatch(r'(?:[A-Za-z0-9][A-Za-z0-9._:-]{0,127})?', query.get('collection', ''))):
-            raise ValueError(INVALID_VIEWS_FILE)
-        try:
-            self.parse_results_query(self.query_of(query))
-            json.dumps([name, query], ensure_ascii=False, allow_nan=False).encode()
-        except (ValueError, OverflowError):
-            raise ValueError(INVALID_VIEWS_FILE) from None
-        return dict(name=name.strip(), query=query, columns=columns)
-
-    def _check_view_credentials(self, views):
-        from . import diagnostics
-
-        for view in views:
-            for value in (view['name'], view['query'].get('q', ''), view['query'].get('collection', ''),
-                          view['query'].get('tag', '')):
-                if (apikeys.redact(value) != value or diagnostics.redact_value('?' + value) != '?' + value
-                        or ('@' in value and ':' in value.partition('@')[0])
-                        or self.token in value or self.gateway_token in value):
-                    raise ValueError('Проверьте названия и фильтры представлений на наличие учётных данных.')
-
-    def _checked_view_id(self, identifier):
-        # An unavailable view still exposes its id as the handle for deletion.
-        if not isinstance(identifier, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', identifier):
-            raise ValueError(INVALID_VIEWS_FILE)
-        self._check_view_credentials([dict(name=identifier, query={})])
-        return identifier
-
-    def _managed_view_data(self, item, *, stored=False):
-        """Validate a new view strictly, or safely project a legacy entry."""
-        name, raw = item.get('name'), item.get('query', {})
-        if not isinstance(name, str) or not name.isprintable() or not isinstance(raw, dict):
-            raise ValueError(INVALID_VIEWS_FILE)
-        if raw.get('note_q') or (not stored and 'note_q' in raw):
-            raise ViewManagementError('unsafe_view')
-        view = self._portable_view(item, stored=True) if stored else item
-        try:
-            self._check_view_credentials([view])
-        except ValueError:
-            raise ViewManagementError('unsafe_view') from None
-        if not stored:
-            view = self._portable_view(item)
-        query = view['query']
-        if (len(query.get('q', '')) > 100 or
-                any(isinstance(v, str) and not v.isprintable() for v in query.values())):
-            raise ValueError(INVALID_VIEWS_FILE)
-        return view
-
-    def _managed_view(self, item):
-        # Include every stored field, even those omitted from the safe projection.
-        data = json.dumps(item, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
-        revision = hmac.digest(self._view_key, data, 'sha256').hex()
-        try:
-            view = self._managed_view_data(item, stored=True)
-        except (ValueError, TypeError, OverflowError):
-            return dict(id=item['id'], revision=revision, unavailable=True)
-        return dict(view, id=item['id'], revision=revision)
-
-    def _view_positions(self, views):
-        positions = {self._checked_view_id(item['id']): i for i, item in enumerate(views)}
-        if len(positions) != len(views):
-            raise ValueError(INVALID_VIEWS_FILE)
-        return positions
-
-    def _view_at_revision(self, views, positions, reference):
-        identifier = self._checked_view_id(reference['id'])
-        supplied = reference['revision']
-        if not isinstance(supplied, str) or not supplied.strip():
-            raise ValueError(INVALID_VIEWS_FILE)
-        index = positions.get(identifier)
-        if index is None:
-            raise ViewManagementError('view_changed')
-        projected = self._managed_view(views[index])
-        if not supplied.isascii() or not hmac.compare_digest(supplied, projected['revision']):
-            raise ViewManagementError('view_changed')
-        return index, projected
-
-    def manage_views(self, payload=_MISSING):
-        """Serialize read/check/write, but scope each revision to one entry."""
-        with self.views.lock:
-            document = self._views_document(strict=True)
-            views = document['views']
-            positions = self._view_positions(views)
-            if payload is _MISSING:
-                return dict(views=[self._managed_view(item) for item in views])
-
-            fields = {
-                'create': {'op', 'name', 'query', 'columns'},
-                'rename': {'op', 'id', 'revision', 'name'},
-                'duplicate': {'op', 'id', 'revision', 'name'},
-                'update': {'op', 'id', 'revision', 'query', 'columns'},
-                'delete': {'op', 'id', 'revision'},
-            }
-            op = payload.get('op') if isinstance(payload, dict) else None
-            if not isinstance(op, str) or payload.keys() != fields.get(op):
-                raise ValueError(INVALID_VIEWS_FILE)
-            if op != 'create':
-                index, projected = self._view_at_revision(views, positions, payload)
-                original = views[index]
-                if op == 'delete':
-                    views.pop(index)
-                    self.views.write(document)
-                    return dict(removed=projected['id'])
-                if projected.get('unavailable'):
-                    raise ViewManagementError('unsafe_view')
-
-            source = projected if op in ('duplicate', 'rename') else payload
-            name = projected['name'] if op == 'update' else payload['name']
-            checked = self._managed_view_data(dict(name=name, query=source['query'], columns=source['columns']))
-            if op != 'update':
-                folded = checked['name'].casefold()
-                for item in views:
-                    if op == 'rename' and item is original:
-                        continue
-                    existing = item.get('name')
-                    if isinstance(existing, str) and existing.strip().casefold() == folded:
-                        raise ViewManagementError('name_conflict')
-            if op in ('create', 'duplicate'):
-                identifier = secrets.token_hex(8)
-                while identifier in positions:
-                    identifier = secrets.token_hex(8)
-                saved = dict(checked, id=identifier, created_at=time.time())
-                views.append(saved)
-            elif op == 'rename':
-                saved = views[index] = dict(original, name=checked['name'])
-            else:
-                saved = views[index] = dict(original, query=checked['query'], columns=checked['columns'])
-            result = self._managed_view(saved)
-            self.views.write(document)
-            return dict(view=result)
-
-    def _comparison_filters(self, payload):
-        if (not isinstance(payload, dict) or payload.keys() != {'left', 'right'}
-                or any(not isinstance(ref, dict) or ref.keys() != {'id', 'revision'}
-                       for ref in payload.values())
-                or payload['left']['id'] == payload['right']['id']):
-            raise ValueError(INVALID_VIEWS_FILE)
-        filters = []
-        with self.views.lock:
-            views = self._views_document(strict=True)['views']
-            positions = self._view_positions(views)
-            for side in ('left', 'right'):
-                _, view = self._view_at_revision(views, positions, payload[side])
-                if view.get('unavailable'):
-                    raise ViewManagementError('unsafe_view')
-                plan = self.parse_results_query(self.query_of(view['query']))
-                # Sorting, columns and paging cannot affect membership or metrics.
-                for key in ('sort', 'order', 'offset', 'limit'):
-                    plan.pop(key)
-                filters.append(plan)
-        return filters
-
     def _comparison_exclusions(self, conn):
         """Mirror the table's exclusions without importing a sidecar on a read."""
         excluded = set()
@@ -5824,36 +4717,6 @@ class App:
             excluded.update(str(item['proxy']).strip() for item in legacy[:SCOPE_EXCLUSION_LIMIT]
                             if isinstance(item, dict) and item.get('proxy'))
         return excluded
-
-    @staticmethod
-    def _view_metrics(matches, addresses, side):
-        """One bit per side in a shared address index. Keep only latency samples."""
-        stats = dict(rows=0, addresses=0, fresh=0, stale=0, failed=0, rejected=0, unknown=0)
-        values = []
-        for row, _, bucket in matches:
-            stats['rows'] += 1
-            stats[bucket] += 1
-            proxy = row.get('proxy')
-            seen = addresses.get(proxy, 0)
-            if proxy and not (seen & side):
-                stats['addresses'] += 1
-                addresses[proxy] = seen | side
-            latency = row.get('latency_ms')
-            if type(latency) in (float, int) and 0 <= latency <= sys.float_info.max:
-                values.append(latency)
-        n = len(values)
-        median = p95 = None
-        if n:
-            values.sort()
-            lo, hi = values[(n - 1) // 2], values[n // 2]
-            # Use the ordinary midpoint without overflowing on two large
-            # but individually finite measurements.
-            if n % 2:
-                median = hi
-            else:
-                median = (lo + hi) / 2 if hi <= sys.float_info.max / 2 else lo / 2 + hi / 2
-            p95 = values[(95 * n - 1) // 100]
-        return dict(stats, latency_samples=n, median_ms=median, p95_ms=p95)
 
     def _analysis_reader(self, conn, profile, now, *, hosting):
         """Pin the table's local inputs. Only a page needs the table's sort order."""
@@ -5969,125 +4832,6 @@ class App:
         self._finish_detail_page(conn, plan, cfg, rows, tokens=True, samples=False)
         return dict(mode=mode, target=target, kind=kind, reason=reason, offset=offset, limit=limit,
                     total=total, rows=rows)
-
-    def compare_views(self, payload):
-        left, right = self._comparison_filters(payload)
-        now = time.time()
-        try:
-            base = self.result_plan({}, now=now)
-            if not base['profile'] or not base['available']:
-                raise ViewManagementError('snapshot_unavailable')
-            conn = self.read_connection()
-            if conn is None:
-                raise ViewManagementError('snapshot_unavailable')
-            with closing(conn):
-                _, matches = self._analysis_reader(conn, base['profile'], now,
-                                                   hosting=left['hide_hosting'] or right['hide_hosting'])
-                for collection in {left['collection'], right['collection']} - {''}:
-                    if self.collection_row(conn, collection) is None:
-                        raise ViewManagementError('collection_missing')
-                entries = None
-                if any(p['mark'] or p['tag'] or p['note_q'] for p in (left, right)):
-                    entries = self._annotation_snapshot()[0]
-                if (left['network_type'] or right['network_type']) and 'network_lookup' not in base:
-                    base.update(self._network_snapshot())
-                if left['stable_only'] or right['stable_only']:
-                    self._prepare_stability(base, conn, now)
-                addresses = {}
-
-                def measure(filters, side):
-                    plan = dict(filters, profile=base['profile'], visible=base['visible'], status=base['status'])
-                    if filters['network_type']:
-                        plan['network_lookup'] = base['network_lookup']
-                    if filters['stable_only']:
-                        plan.update(stable_members=base['stable_members'], stable_status=base['stable_status'])
-                    if filters['mark'] or filters['tag'] or filters['note_q']:
-                        plan['annotation_entries'] = entries
-                    return self._view_metrics(matches(plan), addresses, side)
-
-                a = measure(left, 1)
-                b = a if left == right else measure(right, 2)
-        except ViewManagementError:
-            raise
-        except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
-                OSError, RecursionError, OverflowError):
-            raise ViewManagementError('snapshot_unavailable') from None
-        union = len(addresses)
-        shared = a['addresses'] + b['addresses'] - union
-        return dict(as_of=now, published=base['published'], left=a, right=b,
-                    overlap=dict(left_only=union - b['addresses'], shared=shared,
-                                 right_only=union - a['addresses'], union=union))
-
-    def export_views(self):
-        views = [self._portable_view(item, stored=True) for item in self._views_document()['views']]
-        self._check_view_credentials(views)
-        return dict(kind=VIEWS_KIND, version=1, views=views)
-
-    def views_import(self, payload, *, apply=False):
-        incoming = payload.get('document') if isinstance(payload, dict) else None
-        if (not isinstance(incoming, dict) or set(incoming) != {'kind', 'version', 'views'}
-                or incoming['kind'] != VIEWS_KIND or type(incoming['version']) is not int
-                or incoming['version'] != 1 or not isinstance(incoming['views'], list)):
-            raise ValueError(INVALID_VIEWS_FILE)
-        requested = [self._portable_view(item) for item in incoming['views']]
-        names = {item['name'] for item in requested}
-        if len(names) != len(requested):
-            raise ValueError(INVALID_VIEWS_FILE)
-        self._check_view_credentials(requested)
-
-        with self.views.lock:
-            document = self._views_document()
-            state = json.dumps([VIEWS_KIND, document, requested], sort_keys=True, separators=(',', ':'))
-            token = hmac.digest(self.settings_import_key, state.encode(), 'sha256').hex()
-            if apply:
-                expected = payload.get('preview_token')
-                if not isinstance(expected, str) or not expected.isascii() or not hmac.compare_digest(expected, token):
-                    raise ViewsImportChanged()
-
-            existing = [self._portable_view(item, stored=True) for item in document['views']]
-            entries, additions = _view_plan(existing, requested, names)
-            skipped = [entry['final_name'] for entry in entries if entry['action'] == 'skip']
-            result = dict(added=[item['name'] for item in additions], skipped=skipped)
-            if not apply:
-                return dict(result, entries=entries, preview_token=token)
-            if additions:
-                document['views'].extend(dict(item, id=secrets.token_hex(8), created_at=time.time())
-                                         for item in additions)
-                self.views.write(document)
-            return result
-
-    def store_view(self, payload):
-        name = str((payload or {}).get('name') or '').strip()[:80]
-        if not name:
-            raise ValueError('Дайте представлению название.')
-        query = (payload or {}).get('query') or {}
-        if not isinstance(query, dict):
-            raise ValueError('Некорректные условия представления.')
-        if query.get('note_q'):
-            raise ValueError('Поиск по тексту заметки действует только в этом окне.')
-        try:
-            self.parse_results_query(self.query_of(query))
-        except ValueError:
-            raise ValueError('Некорректные условия представления.') from None
-        columns = [str(name) for name in ((payload or {}).get('columns') or []) if str(name) in ALL_COLUMNS]
-        view = dict(id=secrets.token_hex(4), name=name, query=query, columns=columns or list(COMPACT_COLUMNS),
-                    created_at=time.time())
-        with self.views.lock:
-            document = self._views_document()
-            views = [item for item in document['views'] if item.get('name') != name] + [view]
-            self.views.write(dict(document, views=views))
-        return view
-
-    def delete_view(self, payload):
-        target = str((payload or {}).get('id') or '')
-        with self.views.lock:
-            document = self._views_document()
-            views = document['views']
-            remaining = [item for item in views if str(item.get('id')) != target]
-            if len(remaining) == len(views):
-                raise ValueError('Представление не найдено.')
-            self.views.write(dict(document, views=remaining))
-        return dict(removed=target)
 
     # -- bulk scope -------------------------------------------------------
 
@@ -8110,6 +6854,31 @@ class App:
                 return
         progress.update(jobs_module.schedule_deferrals(job, execution))
 
+    @staticmethod
+    def _forecast(store, job, progress):
+        if job.kind != 'run':
+            return None
+        # The job row, event cursor and counters share the caller's read transaction.
+        return store._run_eta_snapshot(job, progress=progress)
+
+    def run_forecast(self, job_id):
+        """Refresh one selected job without reloading pages of jobs and events."""
+        from . import jobs as jobs_module
+        if not job_id or len(job_id) > 128:
+            raise ValueError
+        conn = self.read_connection()
+        if conn is None:
+            raise ValueError
+        with closing(conn):
+            store = jobs_module.JobStore(conn)
+            try:
+                job = store.job(job_id)
+                progress = store.progress(job_id).to_json()
+                self._add_schedule_progress(store, job, progress)
+                return dict(id=job_id, detail=progress, forecast=self._forecast(store, job, progress))
+            except (jobs_module.JobError, KeyError) as exc:
+                raise ValueError from exc
+
     def jobs_view(self, query=None):
         """Page through recent or paused jobs without creating a database on launch."""
         from . import jobs as jobs_module
@@ -8178,7 +6947,10 @@ class App:
                 if timeline == ['recent']:
                     body['timeline'] = self.job_event_page(conn, wanted, query)
                     body['detail'] = store.progress(wanted).to_json()
-                    self._add_schedule_progress(store, store.job(wanted), body['detail'])
+                    selected_job = store.job(wanted)
+                    self._add_schedule_progress(store, selected_job, body['detail'])
+                    if selected_job.kind == 'run':
+                        body['forecast'] = self._forecast(store, selected_job, body['detail'])
                     return body
                 try:
                     body['detail'] = store.progress(wanted).to_json()
@@ -8315,7 +7087,27 @@ class App:
             desktop.journal(layout, 'gui.autostart', enabled=bool(status.enabled))
         return dict(action=action, autostart=dataclass_as_dict(status))
 
+    def expire_owner_receipts(self):
+        if self.owner_fetch is not None:
+            self.owner_fetch.expire_receipts()
+
     def close(self):
+        from . import network_trust_panel, host_vpn_panel
+        if hasattr(self, '_vpn_session_lock'):
+            with self._vpn_session_lock:
+                self._vpn_session_start = None
+        if getattr(self, "home_maintenance", None) is not None:
+            self.home_maintenance.close()
+        host_vpn_panel.close(self)
+        if getattr(self, '_wireguard_port', None) is not None:
+            self._wireguard_port.close()
+        if getattr(self, '_node_port', None) is not None:
+            self._node_port.close()
+        if getattr(self, '_ssh_port', None) is not None:
+            self._ssh_port.close()
+        network_trust_panel.close(self)
+        if getattr(self, 'vpn_lab', None) is not None:
+            self.vpn_lab.close()
         if getattr(self, 'system_proxy', None) is not None:
             self.system_proxy.close()
         self.live_state.close()
@@ -8386,9 +7178,15 @@ UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
-                    'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'system-proxy', 'encrypted-views',
-                    'provider-trial', 'region-report', 'redirect-review')},
+                    'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'desktop-updates', 'glossary',
+                    'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
+                    'asset-review', 'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
+                    'workspace-panel', 'outage-retry', 'renewal-panel',
+                    'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'node-port', 'ssh-port', 'purchase-claim',
+                    'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac',
+                    'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
+                    'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
+                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -8397,6 +7195,38 @@ UI_ASSETS = {
 }
 
 
+_OWNER_PANELS = {
+    '/api/asset-review': MAX_BODY, '/api/vpn-trust': MAX_BODY,
+    '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
+    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 65536, '/api/ssh-port': 96 * 1024,
+    '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
+    '/api/purchase-claim': 8192,
+    '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
+    '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096,
+    '/api/signed-gallery': 2 * 1024 * 1024, '/api/blocklist-panel': 4 * 1024 * 1024,
+    '/api/linux-tun': 512, '/api/windows-tun': 512, '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
+    '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
+    '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
+    '/api/provider-ledger': 16384, '/api/renewal-panel': 4096,
+    '/api/phone-control': 16384, '/api/grants-panel': 16384,
+}
+_OWNER_JSON_LIMITS = {
+    **_OWNER_PANELS,
+    '/api/owner-archive': 2 * 1024 * 1024,
+    '/api/results/direct-control': 1024,
+    '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
+    '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
+    '/api/personal/provider-reset-pages': 4096,
+    '/api/personal/provider-allowlist': 4096,
+    '/api/personal/provider-replacement': 128 * 1024,
+    '/api/personal/attempt-report': 4096,
+    '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
+    '/api/personal/corporate-pac': 131072,
+    '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 12 * 1024 * 1024,
+    '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
+    '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
+    '/api/gallery-bundle': 1400000, '/api/proposal-sample': 16384,
+}
 _ENCRYPTED_VIEWS = {'/api/views/encrypted-preview': False, '/api/views/encrypted-import': True}
 _MARK_ROUTES = {'/api/results/marks-preview': False, '/api/results/marks-apply': True}
 _SELECTION_ROUTES = {'/api/collections/from-selection-preview': False, '/api/collections/from-selection': True}
@@ -8432,7 +7262,7 @@ class Handler(BaseHTTPRequestHandler):
     COMPRESSIBLE = frozenset(('application/json', 'text/html', 'text/javascript', 'text/css'))
 
     def respond(self, code, payload, mime='application/json; charset=utf-8', *, etag=None, cache='no-store',
-                attachment=None, result_count=None):
+                attachment=None, result_count=None, retry_after=None, fetch_route=None):
         if not isinstance(payload, bytes):
             payload = json.dumps(payload, ensure_ascii=False).encode()
         if etag and self.etag_matches(etag):
@@ -8440,6 +7270,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type', mime)
         self.send_header('Cache-Control', cache)
+        if type(retry_after) is int and 0 < retry_after <= 253402300799:
+            self.send_header('Retry-After', str(retry_after))
+        if fetch_route is not None:
+            # Only the exact signed-fetch handler supplies these values. Never
+            # copy headers verbatim from an upstream proxy or remote page.
+            self.send_header('X-Workbench-Upstream', fetch_route[0])
+            if fetch_route[1] is not None:
+                self.send_header('X-Workbench-Exit-IP', fetch_route[1])
         if attachment is not None:
             self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
             self.send_header('X-Result-Count', str(result_count))
@@ -8452,11 +7290,18 @@ class Handler(BaseHTTPRequestHandler):
             body = gzip.compress(payload, 6)
             self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        # A tab can close between the request and a background response.
+        # Never try to report a read error over the already closed connection.
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:
+            self.close_connection = True
 
     def end_headers(self):
-        self.send_header('Content-Security-Policy', _GUI_CSP)
+        # A reviewed single-use iframe may reach the exact observer URLs.
+        # Do not let its policy survive into the next keep-alive response.
+        self.send_header('Content-Security-Policy', self.__dict__.pop('_review_csp', _GUI_CSP))
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
         self.send_header('Referrer-Policy', 'same-origin')
@@ -8477,7 +7322,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', cache)
         self.send_header('ETag', f'"{etag}"')
         self.send_header('Content-Length', '0')
-        self.end_headers()
+        try:
+            self.end_headers()
+        except ConnectionError:
+            self.close_connection = True
 
     def serve_static(self, source, mime, *, substitutions=()):
         """A UI file with a content ETag: reloads revalidate instead of resending."""
@@ -8559,22 +7407,61 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path)
         # Language packs are public static strings (no user data) and are loaded
         # via a plain <script> tag, which cannot carry the session header.
-        public = (path.path in ('/', '/app.js', '/style.css', '/favicon.ico')
+        public = (path.path in ('/', '/app.js', '/style.css', '/favicon.ico', '/connection-review-frame')
                   or path.path in UI_ASSETS or path.path.startswith('/i18n/'))
         if not self.allowed(auth=not public):
             return
         try:
+            if path.path == '/connection-review-frame':
+                from .connection_review import serve_frame
+                return serve_frame(self)
             if path.path == '/':
                 content = (ROOT/'ui/index.html').read_text(encoding='utf-8')
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
+                content = content.replace('<script src="/personal.js" defer></script>',
+                                          '<script src="/provider-replacement.js" defer></script>'
+                                          '<script src="/personal.js" defer></script>')
+                content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
+                if self._node_port_enabled():
+                    content = content.replace('</head>', '<script src="/node-port.js" defer></script></head>')
+                if self._ssh_port_enabled():
+                    content = content.replace('</head>', '<script src="/ssh-port.js" defer></script></head>')
+                if self._wireguard_port_enabled():
+                    content = content.replace('</head>', '<script src="/wireguard-port.js" defer></script></head>')
+                if self._host_vpn_enabled():
+                    content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
+                    if sys.platform == 'linux':
+                        content = content.replace('</head>', '<script src="/wireguard-panel.js" defer></script></head>')
+                        content = content.replace('</head>', '<script src="/tailnet-panel.js" defer></script></head>')
+                if getattr(self.app, 'vpn_lab', None) is not None:
+                    content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
                 if getattr(self.app, 'system_proxy', None) is not None:
                     content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
+                if self._windows_tun_enabled():
+                    content = content.replace('<section class="card" id="personal-providers">',
+                                              '<section class="card" id="personal-providers" data-windows-tun="1">')
+                if self._linux_tun_enabled():
+                    content = content.replace('<section class="card" id="personal-providers">',
+                                              '<section class="card" id="personal-providers" data-linux-tun="1">')
                 if self.app.vpn_preview is not None:
                     content = content.replace('</head>', '<script src="/device-invite.js" defer></script>'
                                               '<script src="/rtc-review.js" defer></script>'
-                                              '<script src="/vpn-preview.js" defer></script></head>')
+                                              '<script src="/reachability.js" defer></script>'
+                                              '<script src="/vpn-preview.js" defer></script>'
+                                              '<script src="/vpn-trust.js" defer></script>'
+                                              '<script src="/phone-control.js" defer></script>'
+                                              '<script src="/grants-panel.js" defer></script>'
+                                              '<script src="/observe-panel.js" defer></script>'
+                                              '<script src="/device-replacement.js" defer></script>'
+                                              '<script src="/network-trust.js" defer></script></head>')
+                elif (getattr(self.app, '_vpn_session_start', None) is not None
+                      and self.server.server_address[0] == '127.0.0.1'):
+                    anchor = '<section class="card" id="personal-providers"></section>'
+                    content = content.replace(anchor, anchor +
+                                              '<button type="button" class="button light" id="vpn-session-enable" '
+                                              'data-i18n="workspace.vpnSession.enable"></button>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.
                 try:
@@ -8717,6 +7604,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.version_notice.status())
             if path.path == '/api/diagnostics':
                 return self.respond(200, self.app.diagnostics_view(query))
+            if path.path == '/api/jobs/forecast':
+                if set(query) != {'id'} or len(query['id']) != 1:
+                    return self.respond(400, dict(code='invalid_request'))
+                try:
+                    data = self.app.run_forecast(query['id'][0])
+                except ValueError:
+                    return self.respond(404, dict(code='not_found'))
+                return self.respond(200, data)
             if path.path == '/api/jobs':
                 return self.respond(200, self.app.jobs_view(query))
             if path.path == '/api/desktop':
@@ -8752,6 +7647,8 @@ class Handler(BaseHTTPRequestHandler):
                         self.end_headers()
                         while chunk := handle.read(DOWNLOAD_CHUNK):
                             self.wfile.write(chunk)
+                except ConnectionError:
+                    self.close_connection = True
                 except OSError:
                     return self.respond(409, dict(error='Файл снимка недоступен; выполните проверку заново.'))
                 return
@@ -8888,6 +7785,158 @@ class Handler(BaseHTTPRequestHandler):
             self.app._view_transfer.release()
         return self.respond(code, result)
 
+    def _ssh_port_enabled(self):
+        panel = getattr(self.app, '_ssh_port', None)
+        return (sys.platform in ('darwin', 'linux', 'win32') and panel is not None
+                and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
+    def _node_port_enabled(self):
+        panel = getattr(self.app, '_node_port', None)
+        return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
+    def _wireguard_port_enabled(self):
+        panel = getattr(self.app, '_wireguard_port', None)
+        return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
+    def _windows_tun_enabled(self):
+        host = getattr(self.app, '_desktop_host', None)
+        return (sys.platform == 'win32' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+                and getattr(self.app, '_windows_tun_panel', None) is not None and host is not None
+                and host.app is self.app and host.server is self.server and not host._quitting
+                and self.server.server_port == self.app._gui_port)
+
+    def _linux_tun_enabled(self):
+        host = getattr(self.app, '_desktop_host', None)
+        return (sys.platform == 'linux' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+                and getattr(self.app, '_linux_tun_panel', None) is not None and host is not None
+                and host.app is self.app and host.server is self.server and not host._quitting
+                and self.server.server_port == self.app._gui_port)
+
+    def _host_vpn_enabled(self):
+        return (sys.platform in ('darwin', 'linux', 'win32') and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
+                and self.server.server_address[0] == '127.0.0.1')
+
+    def _owner_panel(self, path, payload):
+        """Keep desktop-only operations behind the owner session and strict JSON reader."""
+        from .vpn_exits import VpnError
+        from .outage_retry import RetryError
+        from .renewal_panel import RenewalPanelError
+        if not isinstance(payload, dict):
+            return self.respond(400, dict(code='invalid_request'))
+        if path in ('/api/phone-control', '/api/grants-panel', '/api/device-replacement',
+                    '/api/observe-panel', '/api/vpn-trust') and self.app.vpn_preview is None:
+            return self.respond(404, dict(code='disabled'))
+        # Fixed imports also make the optional handlers visible to frozen desktop builds.
+        if path == '/api/collection-find':
+            from .collection_find import handler
+        elif path == '/api/desktop-batch':
+            from .desktop_batch import handler
+        elif path == '/api/windows-tun':
+            if not self._windows_tun_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .vpn_windows_service import handler
+        elif path == '/api/linux-tun':
+            if not self._linux_tun_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .vpn_linux_controls import handler
+        elif path == '/api/node-port':
+            if not self._node_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .node_port_panel import handler
+        elif path == '/api/ssh-port':
+            if not self._ssh_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .ssh_port_panel import handler
+        elif path == '/api/wireguard-port':
+            if not self._wireguard_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .wireguard_port_panel import handler
+        elif path == '/api/wireguard-panel':
+            if sys.platform != 'linux' or not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .wireguard_panel import handler
+        elif path == '/api/tailnet-panel':
+            if sys.platform != 'linux' or not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .tailnet_panel import handler
+        elif path == '/api/connection-review':
+            if (isinstance(payload, dict) and payload.get('action') in ('risk-page', 'risk-self', 'risk-exit')
+                    and self.server.server_address[0] != '127.0.0.1'):
+                return self.respond(404, dict(code='disabled'))
+            from .connection_review import handler
+        elif path == '/api/vpn-trust':
+            from .vpn_trust_panel import handler
+        elif path == '/api/observe-panel':
+            if (isinstance(payload, dict) and 'display_addresses' in payload
+                    and self.server.server_address[0] != '127.0.0.1'):
+                return self.respond(404, dict(code='disabled'))
+            if (isinstance(payload, dict) and payload.get('action') in ('pair-review', 'pair-before', 'pair-ready', 'pair-after')
+                    and (sys.platform == 'win32' or not self._host_vpn_enabled())):
+                return self.respond(404, dict(code='disabled'))
+            from .observe_panel import handler
+        elif path == '/api/device-replacement':
+            from .device_replacement import handler
+        elif path == '/api/personal-ca-panel':
+            from .personal_ca_panel import handler
+        elif path == '/api/tray-settings':
+            from .tray_settings import handler
+        elif path == '/api/asset-review':
+            from .asset_catalog_panel import handler
+        elif path == '/api/signed-gallery':
+            from .signed_gallery_panel import handler
+        elif path == '/api/blocklist-panel':
+            from .blocklist_panel import handler
+        elif path == '/api/host-vpn':
+            if not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .host_vpn_panel import handler
+        elif path == '/api/provider-invoice':
+            from .provider_invoice import handler
+        elif path == '/api/purchase-claim':
+            from .purchase_claim import handler
+        elif path == '/api/provider-ledger':
+            from .provider_ledger import handler
+        elif path == '/api/scrapoxy-import':
+            from .scrapoxy_import import handler
+        elif path == '/api/archive-panel':
+            from .archive_panel import handler
+        elif path == '/api/workspace-panel':
+            from .workspace_panel import handler
+        elif path == '/api/outage-retry':
+            from .outage_retry import handler
+        elif path == '/api/renewal-panel':
+            from .renewal_panel import handler
+        elif path == '/api/phone-control':
+            from .phone_control import handler
+        elif path == '/api/grants-panel':
+            from .grants_panel import handler
+        else:
+            return self.respond(404, dict(code='unavailable'))
+        try:
+            result = handler(self.app, payload)
+        except (VpnError, personal.PersonalError, RetryError, RenewalPanelError) as exc:
+            code = exc.code
+            if not isinstance(code, str) or not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]{0,63}', code):
+                code = 'unavailable'
+            error = 'Import refused.' if path == '/api/scrapoxy-import' else 'Cannot complete this operation.'
+            return self.respond(400 if code == 'invalid_request' else 409, dict(code=code, error=error))
+        except Exception:
+            # Parser errors and storage exceptions may contain private access data.
+            return self.respond(503, dict(code='unavailable'))
+        return self.respond(200, result)
+
     def _strict_post(self, path):
         # A duplicate field must never silently change the requested scope or edit.
         def unique_object(pairs):
@@ -8896,7 +7945,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             return obj
 
-        if path in ('/api/fetch', '/api/system-proxy') and (self.path != path or 'Transfer-Encoding' in self.headers
+        if path in _OWNER_JSON_LIMITS and (self.path != path or 'Transfer-Encoding' in self.headers
                 or len(self.headers.get_all('Content-Length', [])) != 1
                 or len(self.headers.get_all('Content-Type', [])) != 1
                 or not re.fullmatch('[0-9]{1,10}', self.headers.get('Content-Length', ''))
@@ -8905,7 +7954,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(code='invalid_request'))
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if path in ('/api/fetch', '/api/system-proxy') and length > 16384:
+            if path in _OWNER_JSON_LIMITS and length > _OWNER_JSON_LIMITS[path]:
                 self.close_connection = True
                 return self.respond(413, dict(code='invalid_request'))
             if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation') else MAX_BODY):
@@ -8916,7 +7965,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path in ('/api/fetch', '/api/system-proxy', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
+            if path in _OWNER_JSON_LIMITS or path in ('/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8927,6 +7976,70 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path in _OWNER_PANELS:
+            return self._owner_panel(path, payload)
+        if path == '/api/owner-archive':
+            from . import owner_fetch_har_series
+            try:
+                report = owner_fetch_har_series.desktop(payload)
+            except Exception:
+                # Decoding and validation errors can contain parts of a private recording.
+                return self.respond(400, dict(code='invalid_archive'))
+            return self.respond(200, report)
+        if path == '/api/proposal-sample':
+            try:
+                reply = self.app.proposal_samples.action(self.app, payload)
+            except Exception:
+                return self.respond(409, dict(code='sample_unavailable'))
+            return self.respond(200, reply)
+        if path == '/api/network-trust':
+            from . import network_trust_panel
+            from .vpn_exits import VpnError
+            if self.app.vpn_preview is None:
+                return self.respond(404, dict(code='disabled'))
+            try:
+                reply = network_trust_panel.action(self.app, payload)
+            except VpnError as exc:
+                return self.respond(400 if exc.code == 'invalid_request' else 409, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='unavailable'))
+            return self.respond(200, reply)
+        if path in ('/api/allowlist-from-usage', '/api/attempt-report'):
+            from . import allowlist_from_usage, attempt_report
+            service = allowlist_from_usage if path == '/api/allowlist-from-usage' else attempt_report
+            try:
+                reply = service.action(self.app, payload)
+            except (allowlist_from_usage.UsageError, attempt_report.ReportError) as exc:
+                status = 409 if exc.code in ('gateway_changed', 'gateway_unavailable', 'measurement_unavailable') else 400
+                return self.respond(status, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='unavailable'))
+            return self.respond(200, reply)
+        if path in ('/api/region-options', '/api/developer-export'):
+            from . import developer_export, region_options
+            service = region_options if path == '/api/region-options' else developer_export
+            try:
+                reply = service.action(self.app, payload)
+            except (region_options.PresetError, developer_export.DeveloperExportError) as exc:
+                status = 409 if exc.code in ('revision_changed', 'gateway_unavailable') else 400
+                return self.respond(status, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='unavailable'))
+            return self.respond(200, reply)
+        if path == '/api/vpn-lab':
+            from .vpn_lab_runtime import Busy
+            lab = getattr(self.app, 'vpn_lab', None)
+            if lab is None:
+                return self.respond(404, dict(code='disabled'))
+            try:
+                reply = lab.action(payload)
+            except ValueError:
+                return self.respond(400, dict(code='invalid_request'))
+            except Busy:
+                return self.respond(409, dict(code='invalid_transition'))
+            except Exception:
+                return self.respond(503, dict(code='guest_unconfirmed'))
+            return self.respond(200, reply)
         if path == '/api/system-proxy':
             from .system_proxy import ProxyError
             if getattr(self.app, 'system_proxy', None) is None:
@@ -8945,15 +8058,25 @@ class Handler(BaseHTTPRequestHandler):
             if self.app.owner_fetch is None:
                 return self.respond(404, dict(code='disabled'))
             try:
-                reply = self.app.owner_fetch.submit(payload, self.app.groups)
+                reply, retry_after = self.app.owner_fetch.submit_http(payload, self.app.groups)
             except OwnerFetchError as exc:
                 status = {'invalid_request':400, 'scope_refused':403, 'busy':409,
                           'group_changed':409, 'group_unavailable':409, 'service_pause':429,
-                          'timeout':504, 'signer_unavailable':503}.get(exc.code, 502)
-                return self.respond(status, dict(code=exc.code))
+                          'timeout':504, 'signer_unavailable':503, 'pause_unavailable':503}.get(exc.code, 502)
+                error = dict(code=exc.code)
+                if exc.attempts is not None:
+                    error['attempts'] = exc.attempts
+                if exc.failover_used is not None:
+                    error['failover_used'] = exc.failover_used
+                return self.respond(status, error, retry_after=exc.retry_after)
             except Exception:
                 return self.respond(502, dict(code='fetch_failed'))
-            return self.respond(200, reply)
+            route = None
+            if payload.get('route_headers') is True and 'observed_proxy' in reply:
+                # The tunnel and the peer IP have already been normalized by
+                # the signed-fetch handler before creating this receipt.
+                route = reply.pop('observed_proxy'), reply.get('exit_ip')
+            return self.respond(200, reply, retry_after=retry_after, fetch_route=route)
         if path in ('/api/browser-groups', '/api/group-network-lab'):
             from . import browser_groups, group_network_lab, group_ports
             if self.path != path or type(payload) is not dict:
@@ -8994,18 +8117,32 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, result)
         if path in _ENCRYPTED_VIEWS:
             return self._encrypted_views(path, payload)
+        if path == '/api/results/direct-control':
+            from .local_failures import LocalFailureError
+            try:
+                reply = self.app.direct_control.action(self.app, payload)
+            except LocalFailureError as exc:
+                return self.respond(400 if exc.code == 'invalid_request' else 409, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='control_unavailable'))
+            return self.respond(200, reply)
         if path == '/api/results/local-explanation':
             from . import local_explanation, local_failures
             # This route accepts only an existing saved attempt. It cannot
             # choose a binary, supply a prompt or include a free-form reason.
             if (self.path != path or type(payload) is not dict
-                    or set(payload) != {'job_id', 'item', 'attempt', 'lang'}
+                    or set(payload) not in ({'job_id', 'item', 'attempt', 'lang'},
+                                            {'job_id', 'item', 'attempt', 'lang', 'backend', 'model'})
+                    or ('backend' in payload and (payload['backend'] != 'ollama'
+                        or not isinstance(payload['model'], str)
+                        or not local_explanation.valid_ollama_model(payload['model'])))
                     or payload['lang'] not in ('en', 'ru')):
                 return self.respond(400, dict(code='invalid_request', error='Invalid request.'))
             if not self.app._local_explanation.acquire(blocking=False):
                 return self.respond(409, dict(code='explanation_busy', error='An explanation is in progress.'))
             try:
                 lang = payload.pop('lang')
+                engine = {k: payload.pop(k) for k in ('backend', 'model') if k in payload}
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
                     attempt = local_failures.explain(conn, payload)
@@ -9015,7 +8152,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(409, dict(code='attempt_unavailable', error='No supported failure.'))
                 code, category = evidence
                 result = local_explanation.desktop(
-                    dict(action='explain', code=code, category=category, lang=lang)
+                    dict(action='explain', code=code, category=category, lang=lang, **engine)
                 )
             except local_failures.LocalFailureError as exc:
                 return self.respond(400 if exc.code == 'invalid_request' else 409,
@@ -9032,7 +8169,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
-                    if 'item' in payload or 'attempt' in payload:
+                    if 'batch' in payload:
+                        from . import target_health_batch
+                        data = target_health_batch.desktop(conn, payload)
+                    elif 'recovery' in payload:
+                        data = local_failures.recovery(conn, payload)
+                    elif 'item' in payload or 'attempt' in payload:
                         data = local_failures.explain(conn, payload)
                     elif payload:
                         data = local_failures.build(conn, payload)
@@ -9054,7 +8196,7 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, RuntimeError):
                 return self.respond(503, dict(error='Gateway unavailable.', code='unavailable'))
             return self.respond(200, result)
-        if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports'):
+        if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/gallery-bundle', '/api/group-ports'):
             if self.path != path or type(payload) is not dict:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/source-proposal':
@@ -9067,10 +8209,11 @@ class Handler(BaseHTTPRequestHandler):
                     # The transport exception can carry a private URL or a path.
                     return self.respond(503, dict(error='Preview unavailable.', code='unavailable'))
                 return self.respond(200, result)
-            if path == '/api/profile-gallery':
-                from . import profile_gallery
+            if path in ('/api/profile-gallery', '/api/gallery-bundle'):
+                from . import gallery_bundle, profile_gallery
                 try:
-                    result = profile_gallery.desktop(self.app, payload)
+                    service = gallery_bundle if path == '/api/gallery-bundle' else profile_gallery
+                    result = service.desktop(self.app, payload)
                 except profile_gallery.GalleryError as exc:
                     code = {profile_gallery.E_GALLERY_CONFIRM: 'changed',
                             profile_gallery.E_GALLERY_SHADOW: 'conflict'}.get(exc.code, 'invalid_request')
@@ -9107,10 +8250,41 @@ class Handler(BaseHTTPRequestHandler):
             if self.path != path:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             try:
+                if path == '/api/personal/vpn-session':
+                    if (self.server.server_address[0] != '127.0.0.1'
+                            or not self._browser_request() or 'X-Workbench-Session' not in self.headers):
+                        return self.respond(403, dict(code='session_required'))
+                    if (not isinstance(payload, dict) or set(payload) != {'action', 'confirm'}
+                            or payload['action'] != 'enable' or payload['confirm'] is not True):
+                        return self.respond(400, dict(code='invalid_request'))
+                    with self.app._vpn_session_lock:
+                        enable = self.app._vpn_session_start
+                        if enable is None:
+                            return self.respond(404, dict(code='disabled'))
+                        if not enable():
+                            return self.respond(409, dict(code='unavailable'))
+                    return self.respond(200, dict(enabled=True, tunnel=False))
                 if path == '/api/personal/vpn-preview':
                     if self.app.vpn_preview is None:
                         return self.respond(404, dict(code='unavailable'))
                     result = self.app.vpn_preview.action(payload)
+                elif path == '/api/personal/corporate-pac':
+                    if self.server.server_address[0] != '127.0.0.1':
+                        return self.respond(404, dict(code='disabled'))
+                    from . import corporate_pac_port
+                    result = corporate_pac_port.action(self.app.personal, payload)
+                elif path == '/api/personal/dns-gateway':
+                    if self.server.server_address[0] != '127.0.0.1':
+                        return self.respond(404, dict(code='disabled'))
+                    from . import dns_gateway_desktop
+                    result = dns_gateway_desktop.action(self.app.personal, payload)
+                elif path == '/api/personal/provider-allowlist':
+                    if self.server.server_address[0] != '127.0.0.1':
+                        return self.respond(404, dict(code='disabled'))
+                    result = self.app.home_maintenance.action(payload)
+                elif path == '/api/personal/provider-replacement':
+                    from . import provider_replacement
+                    result = provider_replacement.desktop(self.app.data, payload)
                 elif (path == '/api/personal/purchase-history' and type(payload) is dict
                       and (payload.get('network_type') or payload.get('public_overlap') is True)):
                     asn = self.app.asn() if payload.get('network_type') else None
@@ -9210,7 +8384,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/system-proxy', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
+            if (path.startswith('/api/personal/') or path in _OWNER_JSON_LIMITS or path in ('/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
@@ -9471,6 +8645,9 @@ def make_server(data, port=0, *, execute_jobs=False):
         server.server_bind()
         server.server_activate()
         server.app = App(data, execute_jobs=execute_jobs)
+        # BaseServer polls even when idle. No expiry worker may survive
+        # shutdown and block the installer's single-process handoff.
+        server.service_actions = server.app.expire_owner_receipts
         server.app._gui_port = server.server_port
         server.app.version_notice.start()
         with suppress(personal.PersonalError, sqlite3.Error, OSError):

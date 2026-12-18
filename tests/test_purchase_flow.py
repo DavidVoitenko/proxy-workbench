@@ -60,7 +60,7 @@ class PurchaseFlow(unittest.TestCase):
                 return httpx.Response(200, json={'ip': '11.22.33.' + address[-1]})
             return httpx.AsyncClient(transport=httpx.MockTransport(reply))
 
-        with patch.object(personal_check, 'resolve_address', side_effect=lambda endpoint: endpoint.host), \
+        with patch.object(personal_check, 'resolve_address', side_effect=lambda endpoint, *, dual=False: endpoint.host), \
                 patch.object(personal_check, 'private_client', simulated):
             desk.handle('check', dict(ids=ids, target='https://owner.invalid/ip', exit_lookup=True))
             desk.worker.join(5)

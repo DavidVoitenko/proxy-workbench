@@ -76,7 +76,7 @@ class ReferenceOutcomes(unittest.TestCase):
                         reference_length_checks=dict(longer=1)), 'changed')
 
     def test_existing_attempt_filters_keep_their_contract(self):
-        self.assertEqual(outcomes.REFERENCE_FILTERS, ('reference_matched', 'reference_changed'))
+        self.assertEqual(outcomes.REFERENCE_FILTERS, ('reference_matched', 'reference_changed', 'reference_unverified'))
         for key in outcomes.REFERENCE_FILTERS:
             self.assertIn(key, outcomes.QUICK_FILTERS)
             self.assertNotIn(key, outcomes.ATTEMPT_FILTERS)

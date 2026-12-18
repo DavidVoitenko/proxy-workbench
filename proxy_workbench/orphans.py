@@ -1,4 +1,4 @@
-"""Inspect stale public entries and reversibly move membership in a stopped offline copy."""
+"""Review public memberships, move them reversibly or configure a weekly archive policy."""
 from __future__ import annotations
 
 import argparse
@@ -332,6 +332,22 @@ def _weekly_review(directory, folder):
         raise ReportError('Cannot lock or update the weekly review folder.') from None
 
 
+def _move_membership(conn, action, rows, now):
+    """Apply the exact reviewed membership pairs inside the caller's transaction."""
+    source, target = db.PUBLIC_COLLECTION_ID, orphan_evidence.ARCHIVE
+    if action == 'restore':
+        source, target = target, source
+    elif not conn.execute('SELECT 1 FROM collections WHERE id=?', (target,)).fetchone():
+        db.create_collection(conn, orphan_evidence.NAME, collection_id=target, now=now)
+        db.archive_collection(conn, target, now=now)
+    moved = conn.executemany("""UPDATE membership SET collection_id=? WHERE collection_id=?
+        AND endpoint_id=? AND origin='public' AND added_at=?""",
+        ((target, source, key, added) for key, added in rows)).rowcount
+    if moved != len(rows):
+        raise ReportError('The reviewed membership changed.')
+    return moved
+
+
 def _move(directory, action, confirmation):
     """Revalidate in a write transaction. Membership is the only data moved."""
     data = Path(directory).absolute()
@@ -351,7 +367,7 @@ def _move(directory, action, confirmation):
         conn.execute('PRAGMA trusted_schema=OFF')
         conn.execute('PRAGMA foreign_keys=ON')
         conn.execute('BEGIN IMMEDIATE')
-        if (db.read_header(conn) != (20, db.APPLICATION_ID)
+        if (not orphan_compact.supported_schema(conn)
                 or conn.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' LIMIT 1").fetchone()):
             raise ReportError('Unsupported database structure.')
         marked = _marked(data / ANNOTATIONS)
@@ -361,16 +377,8 @@ def _move(directory, action, confirmation):
         rows = candidates if action == 'archive' else restore
         if _token(data, before, action, rows) != confirmation:
             raise ReportError(changed)
-        source, target = db.PUBLIC_COLLECTION_ID, orphan_evidence.ARCHIVE
-        if action == 'restore':
-            source, target = target, source
-        elif not conn.execute('SELECT 1 FROM collections WHERE id=?', (target,)).fetchone():
-            db.create_collection(conn, orphan_evidence.NAME, collection_id=target, now=now)
-            db.archive_collection(conn, target, now=now)
-        moved = conn.executemany("""UPDATE membership SET collection_id=? WHERE collection_id=?
-            AND endpoint_id=? AND origin='public' AND added_at=?""",
-            ((target,source,key,added) for key,added in rows)).rowcount
-        if moved != len(rows) or _snapshot(data, writing=True) != before:
+        moved = _move_membership(conn, action, rows, now)
+        if _snapshot(data, writing=True) != before:
             raise ReportError(changed)
         conn.commit()
         return {'mode': action, 'moved': moved, 'deleted': 0}
@@ -404,7 +412,7 @@ def _compact(directory, destination, confirmation):
 
 
 def _partition(directory, destination, confirmation, *, include_completed_jobs=False,
-               include_superseded_checks=False, compress_cold=False):
+               include_superseded_checks=False, compress_cold=False, review_staged=None):
     """Partition aged safe public archive observations into a new directory with compact DB and cold archive."""
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
@@ -426,12 +434,82 @@ def _partition(directory, destination, confirmation, *, include_completed_jobs=F
         include_completed_jobs=include_completed_jobs,
         include_superseded_checks=include_superseded_checks,
         compress_cold=compress_cold,
+        review_staged=review_staged,
         verify_plan=lambda plan: hmac.compare_digest(_token(data, before, 'partition', plan), confirmation),
         busy_message=BUSY,
         error_cls=ReportError,
         parent_info=parent_info,
         now=now,
     )
+
+
+def _limited_partition(directory, destination, maximum, confirmation, **options):
+    """Measure a complete partition before offering or accepting approval."""
+    from . import corporate_bundle, history_archive
+
+    data = corporate_bundle.local_path(directory)
+    target = corporate_bundle.local_path(destination)
+    history_partition.validate_output_dir(data, destination, error_cls=ReportError)
+    parent = target.parent.stat()
+    inspection = report(data, **options)
+    size = inspection['storage']['database_bytes']
+    plan = inspection['partition']
+    selection = inspection['partition_preview']
+    preview = dict(
+        mode='limit-preview', max_active_bytes=maximum, database_bytes_before=size,
+        eligible_observations=plan['eligible_observations'], eligible_jobs=plan.get('eligible_jobs', 0),
+        total_observations=plan['total_observations'], retained_observations=plan['retained_observations'],
+        retained_reasons=plan['retained_reasons'], retention_days=plan['retention_days'],
+        partition_blockers=inspection['partition_blockers'], limit_preview=None, published=False, deleted=0,
+    )
+    mismatch = 'No matching size limit preview. Inspect the offline copy again.'
+    if size <= maximum or not selection:
+        if confirmation is not None:
+            raise ReportError(mismatch)
+        if size <= maximum:
+            return dict(preview, status='already_within_limit', over_limit_bytes=0,
+                        summary='The current working file fits. No archive is needed.')
+        return dict(preview, status='partition_blocked', over_limit_bytes=size - maximum,
+                    summary='No safe transfer is available. Review partition_blockers and retained_reasons.')
+
+    def review(stage, manifest):
+        if not os.path.samestat(parent, target.parent.stat()):
+            raise ReportError('Partition target directory changed.')
+        digest = manifest['source_snapshot_sha256']
+        compact = manifest['compact']
+        cold = manifest['cold']
+        excess = max(0, compact['bytes'] - maximum)
+        # Exclude created_at, which necessarily differs across invocations.
+        token = _token(data, selection, 'limit-active-bytes-v1', [
+            maximum, str(target), parent.st_dev, parent.st_ino, digest, compact, cold,
+        ])
+        if confirmation is not None and (
+            excess or not confirmation.isascii() or not hmac.compare_digest(token, confirmation)
+        ):
+            raise ReportError(mismatch)
+        before = history_archive._snapshot(stage)
+        if before[1][db.DB_FILENAME][2] != compact['bytes']:
+            raise ReportError('Staged working file size changed.')
+        history_archive._trial(stage, target.parent, parent, digest)
+        if history_archive._snapshot(stage) != before:
+            raise ReportError('Staged partition changed during recovery verification.')
+        if confirmation is None:
+            summary = (
+                'Moving all eligible history still leaves the file over budget. '
+                'The limit includes protected records, other tables and indexes.'
+                if excess else 'The tested working file fits. Confirm to archive all eligible history.'
+            )
+            return dict(preview, status='limit_unreachable' if excess else 'ready', summary=summary,
+                        compact_database_bytes=compact['bytes'], cold_database_bytes=cold['bytes'],
+                        over_limit_bytes=excess, recovery_verified=True,
+                        limit_preview=None if excess else token)
+        return True  # The exact approved partition may now be published.
+
+    result = _partition(data, target, selection, review_staged=review, **options)
+    if confirmation is None:
+        return result
+    return dict(result, status='applied', max_active_bytes=maximum, over_limit_bytes=0,
+                recovery_verified=True, published=True)
 
 
 def _restore_partition(directory, destination):
@@ -447,11 +525,17 @@ def _restore_partition(directory, destination):
 
 def _parser():
     parser = argparse.ArgumentParser(prog='proxy-workbench orphans', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--data', required=True, help='explicit path to a stopped Workbench data directory')
+    parser.add_argument('--data', required=True, help='explicit Workbench data directory')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='print aggregate counts (default)')
     mode.add_argument('--weekly-review', metavar='STATE_DIR',
                       help='review weekly on a stopped copy, storing only separate review metadata')
+    mode.add_argument('--weekly-archive', choices=('preview', 'enable', 'disable', 'status', 'run', 'undo'),
+                      help='manage a separate, opt-in weekly reversible archive on this workspace')
+    mode.add_argument('--history-retention', choices=('preview', 'once', 'enable', 'status', 'run', 'disable', 'undo'),
+                      help='archive whole old public checks and reclaim space in this workspace')
+    parser.add_argument('--retention-days', type=int, help='keep at least this many days of history (90–3650)')
+    parser.add_argument('--limit', type=int, help='maximum entries or history observations per pass (1–10000)')
     mode.add_argument('--archive', action='store_true', help='move reviewed public membership to the archive')
     mode.add_argument('--restore', action='store_true', help='restore archived membership still absent from the base')
     mode.add_argument(
@@ -463,6 +547,10 @@ def _parser():
         '--partition-into',
         metavar='NEW_DIR',
         help='partition aged public archive observations into a new directory with compact DB and cold archive',
+    )
+    parser.add_argument(
+        '--max-active-bytes', type=int, metavar='N',
+        help='measure a stopped --partition-into plan against a working file size limit, then repeat with --confirm',
     )
     mode.add_argument(
         '--restore-partition-into',
@@ -489,6 +577,34 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.data.strip():
         parser.error('--data cannot be empty')
+    if args.max_active_bytes is not None and (
+        args.max_active_bytes <= 0 or not args.offline_copy or not args.partition_into
+    ):
+        parser.error('A positive --max-active-bytes requires --offline-copy and --partition-into.')
+    if args.retention_days is not None and not args.history_retention:
+        parser.error('--retention-days requires --history-retention.')
+    if args.history_retention:
+        if args.offline_copy or args.include_completed_jobs or args.include_superseded_checks or args.compress_cold:
+            parser.error('History retention cannot be combined with offline operations.')
+        if args.history_retention in ('preview', 'enable', 'once'):
+            if args.retention_days is None or args.limit is None:
+                parser.error('Supply --retention-days and --limit.')
+        elif args.retention_days is not None or args.limit is not None:
+            parser.error('Only preview, enable and once take retention settings.')
+        if (args.history_retention in ('enable', 'once', 'undo', 'disable')) != (args.confirm is not None):
+            parser.error('Supply --confirm only for enable, once, disable or undo.')
+    elif args.weekly_archive:
+        if args.offline_copy or args.include_completed_jobs or args.include_superseded_checks or args.compress_cold:
+            parser.error('Weekly archive policy cannot be combined with offline operations.')
+        if args.weekly_archive in ('preview', 'enable'):
+            if args.limit is None or not 1 <= args.limit <= orphan_evidence.MAX_MOVES:
+                parser.error('Choose a weekly --limit from 1 to 10000.')
+        elif args.limit is not None:
+            parser.error('--limit is only for weekly archive preview or enable.')
+        if (args.weekly_archive in ('enable', 'undo')) != (args.confirm is not None):
+            parser.error('Only enable and undo require --confirm with their matching token.')
+    elif args.limit is not None:
+        parser.error('--limit requires --weekly-archive or --history-retention.')
     if args.compact_into is not None and not args.compact_into.strip():
         parser.error('--compact-into cannot be empty')
     if args.partition_into is not None and not args.partition_into.strip():
@@ -514,25 +630,38 @@ def main(argv=None):
         parser.error('--include-superseded-checks requires --include-completed-jobs.')
     if args.include_completed_jobs and action not in (None, 'partition'):
         parser.error('--include-completed-jobs is for previews and --partition-into only.')
-    if args.weekly_review is not None:
+    if args.weekly_archive or args.history_retention:
+        pass  # The policy has separate confirmation tokens.
+    elif args.weekly_review is not None:
         if not args.offline_copy or args.confirm is not None or args.include_completed_jobs:
             parser.error('--weekly-review requires --offline-copy without --confirm or --include-completed-jobs.')
     elif action == 'restore-partition':
         if not args.offline_copy or args.confirm is not None:
             parser.error('A stopped offline copy without --confirm is required to restore a partition.')
-    elif action and not (args.offline_copy and args.confirm):
+    elif action and args.max_active_bytes is None and not (args.offline_copy and args.confirm):
         parser.error('A stopped offline copy and a matching preview token are required.')
     elif not action and (args.offline_copy or args.confirm is not None):
         parser.error('Choose an explicit operation for the confirmation.')
     try:
-        if args.weekly_review is not None:
+        if args.history_retention:
+            from . import orphan_retention
+            result = orphan_retention.command(args.data, args.history_retention, args.retention_days,
+                                              args.limit, args.confirm)
+        elif args.weekly_archive:
+            from . import orphan_weekly
+            result = orphan_weekly.command(args.data, args.weekly_archive, args.limit, args.confirm)
+        elif args.weekly_review is not None:
             result = _weekly_review(args.data, args.weekly_review)
         elif action == 'compact':
             result = _compact(args.data, args.compact_into, args.confirm)
         elif action == 'partition':
-            result = _partition(args.data, args.partition_into, args.confirm,
-                                include_completed_jobs=args.include_completed_jobs,
-                                include_superseded_checks=args.include_superseded_checks, compress_cold=args.compress_cold)
+            options = dict(include_completed_jobs=args.include_completed_jobs,
+                           include_superseded_checks=args.include_superseded_checks, compress_cold=args.compress_cold)
+            if args.max_active_bytes is None:
+                result = _partition(args.data, args.partition_into, args.confirm, **options)
+            else:
+                result = _limited_partition(args.data, args.partition_into, args.max_active_bytes,
+                                            args.confirm, **options)
         elif action == 'restore-partition':
             result = _restore_partition(args.data, args.restore_partition_into)
         elif action:

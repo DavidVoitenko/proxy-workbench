@@ -21,6 +21,92 @@ never overwritten. Reports omit addresses, URLs, paths, collection and
 profile identifiers. Errors return exit code 2 and a short JSON diagnostic
 on standard error.
 
+## Sample up to 50 entries for a source proposal
+
+For your own local list, choose an existing **private** collection and
+a saved profile revision. Close Workbench and its workers. The first
+command prints a summary and writes a new aggregate JSON file outside
+the data directory. Use `--json` for JSON on stdout instead of text.
+
+```sh
+proxy-workbench source-sample --data ./workbench-data \
+  --input ./my-list.txt --source-format line --collection "$COLLECTION_ID" \
+  --profile "$PROFILE_ID" --profile-revision 1 --size 50 --seed 7 \
+  --output ./proposal-sample.json
+```
+
+Choose the seed before inspecting outcomes. It is a public integer from
+0 to 4294967295, default 0. The sample size defaults to 50 and accepts
+1 through 50. The regular source parser and its limits apply. Sampling
+ranks distinct normalized endpoints by SHA-256 of a versioned prefix, the
+seed and the canonical address. It takes the lowest ranks, without
+replacement. Reordering lines or adding duplicates leaves the selection
+unchanged. A smaller list includes every acceptable endpoint.
+
+`unique` describes the whole list. The four counts `passed`, `failed`,
+`expired` and `unchecked` add up to `sampled`. Here `unchecked` combines
+`no_result` with `inconclusive`. A candidate outside this collection
+still takes its place in the sample and counts as new and unmeasured.
+Only fresh passes and failures contribute to `pass_rate`. Saved
+measurements may cover a biased subset of the list. Review the counts
+before adding them to a suggestion. The report contains no addresses,
+paths, account details, collection or profile IDs, or endpoint hashes.
+The command never submits a suggestion.
+
+### Optional check of existing members
+
+Only if you have permission to check the selected members and the
+profile's targets, repeat the same parameters with both confirmation
+flags. Omit `--output` when queuing a check.
+
+```sh
+proxy-workbench source-sample --data ./workbench-data \
+  --input ./my-list.txt --source-format line --collection "$COLLECTION_ID" \
+  --profile "$PROFILE_ID" --profile-revision 1 --size 50 --seed 7 \
+  --queue-check --confirm
+```
+
+This saves a new `check` job. Its local text receipt includes the job ID.
+The displayed counts precede the check. Each confirmed submission creates
+a job, so submit only once. The normal worker can later make network
+requests for sampled addresses already in this private collection.
+It skips removed members and never replaces missing entries, adds new
+members, downloads lists or publishes a gateway snapshot. A changed
+profile or unavailable collection stops the job. The limits are two
+workers, two requests per second, one at a time per host, 100 requests,
+2 MiB and 60 seconds. A budget can stop a check early.
+
+### Continue a paused sample
+
+Keep the job ID from the text receipt or **Jobs**. After an unexpected
+shutdown, let Workbench recover the interrupted job to **Paused**. Close
+Workbench and its workers before using the CLI. Keep the original arguments
+and replace `--queue-check` with `--resume` and that ID.
+
+```sh
+proxy-workbench source-sample --data ./workbench-data \
+  --input ./my-list.txt --source-format line --collection "$COLLECTION_ID" \
+  --profile "$PROFILE_ID" --profile-revision 1 --size 50 --seed 7 \
+  --resume "$JOB_ID" --confirm
+```
+
+This requeues the same job. The worker keeps completed entries and the
+remaining budget. The receipt's `queued_members` counts unfinished entries.
+A finished, cancelled or already running job cannot be resumed. A new
+`--queue-check` would create a separate check.
+
+Each new sample job saves its seed and local fingerprints of the normalized
+input, format, requested size and approved membership. Resume requires those
+to match, along with the private collection, profile revision, profile
+settings and original queue. Removing and re-adding a sampled member
+invalidates the match. Jobs created without this checkpoint cannot be
+resumed by this command. No fingerprints appear in the report.
+
+When the worker finishes, close Workbench and its workers and run the
+first command again with the same list and seed and a new output file.
+For a matching 50-entry request, you can also
+[reuse the job in a suggestion](source-proposal.md#continue-or-reuse-a-saved-sample).
+
 ## Read the counts
 
 - `records` counts the adapter's input records, including `rejected_records`

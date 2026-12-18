@@ -1,5 +1,314 @@
 # Package manager manifests
 
+## Get a review bundle for a published release
+
+Open **Actions → Package manager manifests** and select the successful run for
+the desired stable tag. Download the proof, review and validated catalogs from
+the same successful attempt within 30 days. If you rerun only a failed job,
+it may reuse earlier inputs. Rerun all jobs for matching attempt numbers.
+
+- `package-proof-vX.Y.Z-attempt-N` contains `release-attestations.json` with the
+  complete set of release digests, GitHub attestation bundles and trust root.
+  This artifact alone does not establish that validation succeeded.
+- `package-managers-vX.Y.Z-attempt-N` contains the review files listed below,
+  `package-managers.json` and a **bundle** checksum list named `SHA256SUMS`.
+- `package-validated-vX.Y.Z-attempt-N` contains the [catalog trees](#check-the-catalog-trees-from-actions),
+  their separate offline reports and checksums, a root `native-validation.json`
+  and a root `SHA256SUMS`. Check the status of each target before handoff.
+- `package-catalogs-vX.Y.Z-attempt-N` is the intermediate upload from
+  **prepare**. It can exist even if a native validator rejected a catalog.
+- `package-portable-vX.Y.Z-attempt-N` carries the verified Windows ZIP
+  in `portable/` and Inno setup in `setup/` to the validation runner for
+  one day. If it expires, rerun all jobs.
+
+The workflow has read access to repository contents and attestations. It
+creates only run artifacts. It never edits the release, pushes branches,
+opens pull requests or publishes to a package catalog.
+
+The workflow listens for a published release and for successful completion of
+**Source release**. The second trigger handles releases created with the
+workflow token and waits for the final attachments. Automatic runs skip
+non-stable version strings such as `3.2.0b6`. If publication occurred before
+the final index was available, use the completed source run or select
+**Run workflow** on the default branch and enter the existing tag, for example
+`v3.2.0`. Manual retries require an already published stable release with the
+complete attested asset set. They never create a tag or rebuild installers.
+The source workflow must have built from the actual tag. A branch run that
+created the tag later cannot provide the required source ref.
+
+All jobs use the same generator revision from the default branch. The version,
+description, license and installer definitions come from the release commit.
+The first job resolves the tag and checks the triggering commit on automatic
+runs. Both preparation jobs check the published asset inventory and the
+common release index with [the release verification tools](signing.md).
+The macOS job downloads every indexed file plus `SHA256SUMS`, even the source
+archive, wheel and platform checksums. It saves and replays the GitHub SLSA
+attestations with the project repository, `release.yml`, tag ref and commit
+pinned. The save step checks GitHub digests and the `github-actions[bot]`
+uploader again after retrieving the bundles. A manual reupload blocks the
+run even when the bytes match. The Windows job independently checks the
+current inventory, index and its own build inputs. A missing proof pin or
+changed index blocks assembly. The optional signed update catalog
+(`updates.json`) follows the index and is outside the attested set.
+
+The macOS runner verifies both architectures, including the apps
+in the ZIPs. If a build is explicitly unnotarized, the report records
+`skipped.homebrew`. An unsupported signature or ticket claim fails the run.
+Windows checks the portable binaries and setup with the Windows SDK available.
+An unsigned build stays marked unsigned.
+
+## Check the catalog trees from Actions
+
+Extract the review into `review` and the **package-validated** artifact
+into `catalogs`. Use fresh directories. The **prepare** job on Windows
+prepares both kits before upload. It checks the original review against
+the report digest computed in memory, rechecks the WinGet installer and release index, and uses the
+same reviewed Scoop and Homebrew files. It never reads a destination
+repository or checks whether these paths are already occupied.
+
+| Under `catalogs/` | Files to review for manual transfer |
+| --- | --- |
+| `winget/manifests/p/ProxyWorkbench/ProxyWorkbench/X.Y.Z/` | Three WinGet YAML files for Windows x64 |
+| `tap-and-bucket/scoop-bucket/bucket/` | `proxy-workbench.json` for the portable Windows ZIP |
+| `tap-and-bucket/homebrew-tap/Casks/` | `proxy-workbench.rb` only if both macOS builds passed signature and notarization checks |
+
+The two validation jobs download the same artifact by ID. They check the
+exact file list and SHA-256 values against both report digests passed directly
+from **prepare**. The final job requires the digest of the complete tree
+confirmed on Windows and rechecks every file after the native checks.
+
+| Target | What `passed` means in `native-validation.json` | When `not_checked` applies |
+| --- | --- | --- |
+| WinGet (`winget`) | Windows 2025 ran `winget validate --manifest` on all three original files together. | Required. Missing WinGet blocks the final artifact. |
+| WinGet installation (`winget_install`) | The runner installed the cached setup with WinGet, verified the per-user registration and both binaries, ran the CLI, then confirmed removal by Inno. | Only when WinGet reports `LocalManifestFiles` disabled. A successful workflow alone does not establish that the package installed. |
+| Scoop | Windows 2025 validated the schema, installed the portable ZIP from cache, checked the GUI shortcut and ran `proxy-workbench --version` via the Scoop shim. Uninstall removed the app, shim and shortcut. | Required. Any failed or missing check blocks the final artifact. |
+| Homebrew | On macOS, `brew ruby` loaded a reconstructed `Casks/proxy-workbench.rb` with Homebrew's file loader for both ARM and Intel. It matched the token, version, app paths, URLs and disk image hashes. | A macOS build lacked signing or notarization. There is no cask to transfer. |
+
+Windows rechecks the setup header and SHA-256 against the pinned WinGet
+report. It reads `winget settings export` to determine whether the runner
+allows [local manifests](https://learn.microsoft.com/en-us/windows/package-manager/winget/install#local-install).
+This [setting defaults to off and respects group policy](https://github.com/microsoft/winget-cli/blob/master/src/AppInstallerCommonCore/AdminSettings.cpp).
+When disabled, the job warns and records `not_checked` for installation.
+It never changes policy or runs setup directly. Missing or invalid settings,
+a failed attempt or a missing Windows receipt blocks the final artifact.
+
+When permitted, Windows regenerates all three YAML files and matches their
+digests to the catalog. In a temporary copy it changes only `InstallerUrl`
+to HTTPS on `127.0.0.1:1`. There is no release download fallback. It seeds
+[WinGet's installer cache](https://github.com/microsoft/winget-cli/blob/master/src/AppInstallerCLICore/Workflows/DownloadFlow.cpp)
+under a private temporary directory and runs `winget install --manifest`
+with user scope, silent mode, a temporary install path and no dependencies.
+If the cache layout changes, the test may fail. The runner compares the
+HKCU product code, version and install path, checks the installed CLI and
+GUI hashes against the separately attested binaries, and requires the exact
+CLI `--version` output. It runs the installed Inno uninstaller and checks
+that the app directory and registration disappear.
+[WinGet uninstall](https://github.com/microsoft/winget-cli/blob/master/src/AppInstallerCLICore/Commands/UninstallCommand.cpp)
+opens configured sources even with `--manifest`, so this test does not use it.
+
+Compare `checks.winget_install.catalog_sha256` with the SHA-256 of
+`winget/package-managers.json` and the installer and payload hashes with
+`targets.winget` in that file. The local installer manifest hash describes
+the temporary copy. Neither the copy nor the setup enters the final catalog.
+The final job checks the receipt digest from Windows for both outcomes.
+
+The Windows job downloads [Scoop 0.6.0](https://github.com/ScoopInstaller/Scoop/releases/tag/v0.6.0)
+from the pinned commit and verifies the archive SHA-256 before extraction.
+The local bucket uses a manifest regenerated from the trusted template.
+Its digest must match the exact catalog bytes. The validator checks the ZIP
+against the pinned kit report, seeds Scoop’s cache and disables update and
+download fallback. PowerShell redirects the shortcut, profile and Scoop
+directories to temporary storage and uses a process-only PATH. The CLI must
+print the exact release version. The GUI is not launched.
+
+In `checks.scoop`, compare `artifact` and `sha256` with `targets.scoop` in
+the tap and bucket report. Check `cli_version`, `manifest_sha256` and the
+Scoop tool pins (`scoop_commit` and `scoop_archive_sha256`). The final job
+requires the matching Windows receipt digest. This check covers a fresh
+installation on a hosted runner. Run the destination bucket’s own checks
+before transfer.
+
+Homebrew receives only text regenerated by the trusted template after matching
+its SHA-256 against the staged cask. The validator never evaluates a downloaded
+Ruby file. In a private temporary directory, the validator writes the trusted
+text to `Casks/proxy-workbench.rb`. Homebrew checks that the filename matches
+the cask token. Each architecture must resolve exactly one app at the image
+root, installed as `Proxy Workbench.app` in the configured app directory.
+An extra artifact, a nested source or a renamed target fails the check.
+An incompatible loader, a missing required tool, a timeout, a validation
+error or a digest mismatch blocks the final upload. The workflow does not
+install a tap or cask.
+
+1. Find **Native validation report SHA-256** in the **validated** job log.
+   Compare it with the SHA-256 of `catalogs/native-validation.json`.
+   Inspect `checks`, `release`, `review_sha256` and the paths and hashes in
+   `files`. Follow the [checksum instructions](#review-and-hand-off) separately
+   in `review`, `catalogs`, `catalogs/winget` and `catalogs/tap-and-bucket`.
+   Find **Verify Windows binaries and prepare the review bundle** in the
+   **prepare** job log.
+   Compare the SHA-256 of `review/package-managers.json` with
+   `Review report SHA-256` and that of `catalogs/tap-and-bucket/package-managers.json`
+   with `Tap and bucket report SHA-256`. Both kit reports must carry the
+   review digest in `review_sha256` and the same release tag, commit and
+   index hash. Compare `release.proof_sha256` across all four reports with
+   **Release proof SHA-256** in the macOS job log. Check that the paths
+   and hashes in each report's `files` match the extracted files and the
+   checksum list. Stop if evidence is
+   missing or differs.
+2. Run the [WinGet offline check](#stage-and-check-a-winget-catalog-offline)
+   with `--check catalogs/winget` and `--package-id ProxyWorkbench.ProxyWorkbench`.
+   This is a placeholder. For another identifier, generate and check a new
+   tree with the chosen ID. Run native validation before handoff.
+3. If the tap and bucket report lists `skipped.homebrew`, only Scoop is
+   available in that kit. Compare the selected files with the destination
+   before transfer. For a later update the retained `catalogs/tap-and-bucket`
+   directory works as [the local tool's previous kit](#stage-a-local-homebrew-tap-or-scoop-bucket-offline)
+   if you transferred those files unchanged.
+
+## Update local checkouts from a validated artifact
+
+After the [Actions review](#check-the-catalog-trees-from-actions), use
+`packaging/package_managers_catalog.py transfer` for one or more local
+checkouts. This command works offline. It never runs installers or package
+managers, calls Git, submits changes or publishes a package.
+
+Start with separate, private, existing directories on local filesystems
+that support hard links. Keep other writers out during the transfer. From
+the **validated** job log, copy **Native validation report SHA-256** into
+`native_hash`. Set `commit` to the independently reviewed full release commit.
+Use the actual stable version and the same generator revision as the workflow.
+
+Install [GitHub CLI for offline verification](signing.md#repeat-the-check-offline).
+Extract `release-attestations.json` from the proof artifact. In a separate
+`release-files` directory place all indexed release attachments under their
+original names plus the release's own `SHA256SUMS`. Exclude `updates.json`,
+GitHub's automatic source archives and any extra files. Keep the proof
+outside that directory. Even a single checkout requires this full set.
+For a first transfer to three empty directories, preview the plan in a POSIX shell.
+
+```sh
+python packaging/package_managers_catalog.py transfer \
+  --validated catalogs --native-sha256 "$native_hash" \
+  --dist release-files --proof release-attestations.json \
+  --version 3.2.0 --commit "$commit" \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --winget ../winget-pkgs
+```
+
+Check the release identity, `verified_files`, native results and each absolute path in the
+JSON plan. Each change includes SHA-256 values before and after transfer.
+A null `before` means the file must be absent. Repeat the command with
+`--apply` to rerun all checks and write the selected files. Inspect the
+diffs before submission. Keep the validated artifact for the next update.
+
+The log digest pins the native report and its `release.proof_sha256` value.
+Each command checks the saved proof and every file offline with `gh`, then
+matches the release index and the installer, CLI, GUI, ZIP and available
+disk image hashes to the catalogs. Offline verification cannot detect a
+later reupload. Rerun the workflow before submission to check current
+publication and uploader data. Older validated artifacts without a proof
+pin retain their previous checks and omit `verified_files`. Rerun all jobs
+to obtain a proof-bound artifact.
+
+For upgrades, add `--previous older-catalogs/tap-and-bucket` to both
+commands. This must be the trusted kit used for the last tap or bucket
+transfer. The new version must be higher. Each selected file in that
+kit must still match its checkout byte for byte. A newly selected target
+absent from the kit requires an empty destination path. WinGet keeps the
+old manifests and adds a new version directory only when all existing
+entries for this identifier are older stable version directories.
+
+The command verifies the log digest, both kit reports, their common review
+and release identity, every file and checksum list, and native receipts
+against the local templates. It requires the current report format with
+a WinGet installation result. Omit `--winget` if that result is
+`not_checked` or `--tap` if there is no validated cask. A requested target
+without passing checks stops the entire batch. The WinGet ID remains the
+workflow placeholder. Use the [separate WinGet procedure](#stage-and-check-a-winget-catalog-offline)
+for a different ID.
+
+To verify the handoff later, repeat your preview command with
+`--check-applied`. This read-only check requires every selected file to
+match the validated release, the new WinGet folder to contain exactly the
+three expected files, and no unfinished transfer. A successful check prints
+`"verified": true`. Supply the full original selection to check the whole batch.
+
+### Recover an interrupted checkout update
+
+Keep the validated artifact, proof, release files, previous kit if used and original
+command. Stop all writers, including any earlier transfer process. On a write
+or verification error the tool attempts to restore the original files and
+remove its additions in reverse order. If the process stopped unexpectedly,
+or you see `Incomplete rollback`, inspect recovery before starting a new run.
+
+Repeat the original command with `--recover` in place of `--apply`. For
+example, for an upgrade across all three checkouts, run
+
+```sh
+python packaging/package_managers_catalog.py transfer \
+  --validated catalogs --native-sha256 "$native_hash" \
+  --dist release-files --proof release-attestations.json \
+  --version 3.2.0 --commit "$commit" --previous older-catalogs/tap-and-bucket \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --winget ../winget-pkgs \
+  --recover
+```
+
+Omit `--previous` for a first transfer. Review each `observed` SHA-256
+against `before` and `after`. A null value means the path is absent. Repeat
+with **both** `--recover --apply` to carry out the reported action.
+
+| `recovery` | Result on success | Next step |
+| --- | --- | --- |
+| `rollback` | Rechecks and restores the pre-transfer state, even if all files arrived before the final verification finished. | Preview again and restart with `--apply`. |
+| `cleanup` | Rechecks the completed batch and removes remaining staging files. Keeps the new versions. | Run `--check-applied` and inspect the diffs. |
+
+If recovery itself stops, repeat the recovery preview. If there is no record,
+try `--check-applied` to confirm a completed transfer or the original preview
+to confirm a clean baseline. Stop if neither passes. Preserve any later edits
+and recovery files separately before resolving conflicts. A changed backup,
+unexpected file in staging, different target selection or failed native
+evidence check blocks recovery. Never submit a partial tree.
+
+The first selected root in tap, bucket, WinGet order holds
+`.proxy-workbench-pending.json` until all hashes match. An atomic rename to
+`.proxy-workbench-committed.json` records that decision before cleanup.
+Each root reserves `.proxy-workbench-transfer/` for staging and any `old`
+backup. Keep the checkouts in place. Do not edit these records or backups.
+A process stopped while writing a temporary file can leave a
+`.proxy-workbench-write-*` file in the checkout root. Inspect and set it
+aside before submission. Recovery uses the trusted inputs and a local record
+in private checkouts. It cannot guarantee atomic visibility across disks or
+survival of filesystem damage or power loss.
+
+## Review and hand off
+
+1. Extract the artifact in a fresh directory. From that directory run
+   `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux.
+   On Windows, run the following in PowerShell.
+
+   ```powershell
+   $entries = Get-Content -LiteralPath SHA256SUMS -ErrorAction Stop
+   if (-not $entries) { throw "Missing bundle checksums" }
+   foreach ($line in $entries) {
+     $digest, $file = $line -split '  ', 2
+     $actual = Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop
+     if ($actual.Hash -ne $digest) { throw "Checksum mismatch for $file" }
+   }
+   ```
+
+2. Check `release.tag`, `release.commit`, `release.index_sha256`, the target
+   hashes and the Windows signing flags in `package-managers.json`. The bundle
+   list checks transfer integrity. To verify the source independently, download
+   the **release** `SHA256SUMS` into a separate directory and run
+   `python -m proxy_workbench.release_provenance vX.Y.Z path/to/SHA256SUMS --commit COMMIT`
+   with the expected commit and authenticated GitHub CLI. Compare that index
+   with the recorded hash and the URLs and digests in the manifests.
+3. Review the identifier and run the target validators listed below. Hand off
+   all three YAML files together for winget, the JSON for the Scoop bucket and
+   the Ruby draft only if present for Homebrew. Keep the report and checksum
+   list with the review record. Any edits require fresh validation and hashes.
+
+## Generate locally
+
 `packaging/package_managers.py` turns a release that was already built and
 verified on this machine into manifests for three package managers. It writes
 text for a person to review. It downloads nothing, uploads nothing and opens no
@@ -20,7 +329,115 @@ Next to the files, `package-managers.json` records the version, the artifact
 and SHA-256 behind each target, whether the Windows binaries carried a
 verified signature, the SHA-256 of every generated file and `submitted: false`.
 
-## What it accepts
+## Stage and check a WinGet catalog offline
+
+Start with a successful **Package manager manifests** run for the stable
+version you intend to review. Extract its artifact into a clean folder such
+as `review`. In the **prepare** job, find **Verify Windows binaries and
+prepare the review bundle** and copy the 64 lowercase hex characters after
+`Review report SHA-256` from the job log. Use the full 40-character release
+commit, distinct from the revision of the generator tools. An older run
+without that log entry needs a fresh review run against the same release.
+
+Keep the log digest separate from the download. It pins the report that
+records the workflow's attestation checks. A checksum supplied by the
+download itself cannot establish that origin. The local command makes no
+GitHub requests and does not repeat the native signing checks. It preserves
+the report's Authenticode flag, including `signed: false` for an unsigned
+installer from an attested build.
+
+Place the **release** `SHA256SUMS` and
+`proxy-workbench-3.2.0-windows-x64-setup.exe` together in `dist/3.2.0`.
+Use the actual version, commit, log digest and candidate package identifier.
+For example, in PowerShell with the commit and digest in `$commit` and
+`$reportHash`, run
+
+```powershell
+$release = @(
+  '--review', 'review', '--report-sha256', $reportHash,
+  '--dist', 'dist/3.2.0', '--version', '3.2.0', '--commit', $commit,
+  '--arch', 'x64', '--package-id', 'Example.ProxyWorkbench'
+)
+python packaging/package_managers_winget.py @release --out build/winget-3.2.0
+python packaging/package_managers_winget.py @release --check build/winget-3.2.0
+```
+
+Only `x64` has a reviewed Windows build. The command checks the repository,
+workflow, tag, commit, review files, release index and local installer bytes.
+It regenerates the version, installer and default locale from the release
+metadata using the chosen identifier. The output must be new and outside
+both inputs. The command checks the staged files before moving them into
+place. The read-only `--check` mode repeats the comparison with the trusted
+inputs and rejects edits, links, missing files and extra files, even if the
+kit's checksums were rewritten.
+
+Keep `package-managers.json` and `SHA256SUMS` at the kit root for review.
+The report's `manifest_dir` identifies the only folder to transfer into a
+[WinGet catalog](https://learn.microsoft.com/en-us/windows/package-manager/package/manifest).
+Run [native validation](https://learn.microsoft.com/en-us/windows/package-manager/winget/validate)
+on that folder on Windows before handoff.
+
+```powershell
+winget validate --manifest build/winget-3.2.0/manifests/e/Example/ProxyWorkbench/3.2.0
+```
+
+The offline check covers the exact YAML generated here. It cannot determine
+identifier availability or validate arbitrary YAML against Microsoft's
+schemas. The command never installs, commits, submits or publishes.
+
+## Stage a local Homebrew tap or Scoop bucket offline
+
+Run `packaging/package_managers_catalog.py` from the project root with the
+[local builds](#local-generator-inputs) for one stable version. It runs the
+same verification as the local generator. An extracted Actions review bundle
+alone cannot establish the native signature and notarization checks here.
+The command makes no GitHub requests and never commits, installs or publishes.
+
+Pass an existing tap root with `--tap`, a bucket root with `--bucket`, or both.
+These can be local copies or empty directories for a first release. For example,
+to prepare a first transfer to two existing empty roots on a machine that can
+verify both builds, run
+
+```sh
+python packaging/package_managers_catalog.py --dist dist/3.2.0 --version 3.2.0 \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --out build/kit-3.2.0
+```
+
+If the Windows executables are signed, prepare the bucket separately on Windows
+with `--bucket` and the tap on macOS with `--tap`. A failed signature or ticket
+check blocks the entire requested kit. For an unsigned or unnotarized Mac build
+you can request Scoop alone.
+
+The output directory must be new and outside all inputs. It contains only the
+selected files and two review records. Verify `SHA256SUMS` as in
+[Review and hand off](#review-and-hand-off) and inspect `package-managers.json`.
+After review and native validation, transfer just the following files manually.
+
+| Kit file | Destination relative to the selected root |
+| --- | --- |
+| `homebrew-tap/Casks/proxy-workbench.rb` | `Casks/proxy-workbench.rb` in the tap |
+| `scoop-bucket/bucket/proxy-workbench.json` | `bucket/proxy-workbench.json` in the bucket |
+
+Keep the entire reviewed kit in a trusted location. For the next release,
+supply it with `--previous` and choose a fresh output directory.
+
+```sh
+python packaging/package_managers_catalog.py --dist dist/3.2.1 --version 3.2.1 \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --previous build/kit-3.2.0 \
+  --out build/kit-3.2.1
+```
+
+Without `--previous`, an existing destination file stops the run. Updates
+require a higher version, an intact previous checksum list and a byte-for-byte
+match between every selected destination and its retained file. Missing files,
+links and edits, including line ending changes, stop the transfer preparation.
+Review any differences before retrying. The checksums detect changes but do
+not authenticate the retained kit. Recheck the destination hashes against
+`replaces` immediately before manual transfer if the checkout could have changed.
+The tool reads only the selected paths in each checkout. It writes no files
+there and does not copy unrelated packages into the kit.
+
+## Local generator inputs
 
 Only a local folder that holds the build manifests written by
 `build_windows.py` (`proxy-workbench-<v>-windows-x64.manifest.json`) and
@@ -46,8 +463,10 @@ Download URLs are not accepted as input. They are always
 `<branding.PROJECT_URL>/releases/download/v<version>/<file>`, which is the
 pattern the README links already use. Every value placed in YAML, JSON or Ruby
 must fully match a strict pattern: version, SHA-256, file names, URLs, the
-winget identifier (`--package-id`, letters, digits and `-` around a single dot)
-and the description taken from `pyproject.toml`. Quotes, backslashes, `#`,
+[WinGet identifier](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.6.0/manifest.version.1.6.0.json)
+(`--package-id`, two parts of 1–32 ASCII letters, digits or hyphens, each
+starting with a letter or digit, separated by one dot) and the description
+taken from `pyproject.toml`. Quotes, backslashes, `#`,
 braces and line breaks cannot get through. The Ruby writer also refuses those
 characters itself.
 
@@ -60,15 +479,40 @@ such a release, ask for `--target winget --target scoop` only.
 
 ## Limits (to check before any submission)
 
-- The format details are written from memory of the public schemas and are not checked against the winget, Scoop or Homebrew validators here (that would need network access and those tools): winget manifest version 1.6.0, `InstallerType: inno`, `Scope: user`, and Homebrew `on_arm`/`on_intel` blocks with `depends_on arch:` for a single architecture. Run `winget validate`, `scoop` checks and `brew audit --new --cask` before submitting.
+- The project generates WinGet 1.6.0 with `InstallerType: inno` and `Scope: user`. The Homebrew cask uses `on_arm`/`on_intel` blocks and `depends_on arch:` for a single architecture. The local generators do not run native validators. Actions validates the original YAML and uses a separate local copy for installation. Repeat `winget validate` after choosing a real identifier. Run destination-specific Scoop checks and `brew audit --new --cask` before submitting.
 - `ProxyWorkbench.ProxyWorkbench` is a placeholder winget identifier, not a registered one. Choose the real one with `--package-id`.
-- The URLs assume that the files will be attached to a GitHub release tagged `v<version>` under the same names. The generator does not check that such a release exists.
-- A signed Windows release can only be verified where `signtool` runs (Windows). On another system its signature claim cannot be confirmed, so the run is refused instead of being trusted.
+- The URLs assume that the files will be attached to a GitHub release tagged `v<version>` under the same names. Actions checks publication and provenance. Offline transfer replays the saved attestations for proof-bound catalogs.
+- Generating the original review bundle for a signed Windows build requires `signtool` on Windows. The offline WinGet step uses the result recorded by that runner.
 - Not generated: Scoop `checkver`/`autoupdate`, winget `Commands`/`InstallModes`/`ReleaseNotesUrl`, and a Homebrew `zap` stanza. They need decisions or paths that this repository does not state.
 - A minimum macOS version is not declared, because no build file states one.
 - Linux packages (deb, rpm, AUR, Flatpak) are not covered.
 
 ## Tests
+
+On macOS with Homebrew available on PATH, run the file loader checks with
+`PWB_TEST_BREW=1 python -m unittest -v tests.test_brew216`. This uses the
+actual `brew ruby` command with generated test metadata and deliberately
+invalid casks. It does not register a tap, download a disk image or install
+an app. A pass establishes how Homebrew interprets the manifest. Checking
+installation, upgrade and launch requires separate tests of the real builds.
+
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205 tests.test_release228 tests.test_release232`
+runs the workflow fixture, the local generator tests and offline
+catalog creation, reproducibility, upgrade, conflict and rollback checks.
+The recovery tests stop real CLI subprocesses during apply, rollback and
+cleanup, then rerun against the same temporary checkouts.
+The fixture simulates GitHub, native signature tools and package validators.
+The full proof test covers a manual reupload during collection, a failed
+attestation replay, a missing pin, altered evidence and a changed wheel
+during a Scoop transfer.
+It exercises tag and commit checks, verifies the output checksums and covers
+a changed release between runners, tampered catalogs, missing tools and
+incorrect architecture results. The Scoop fixture simulates the pinned tool
+archive and PowerShell, including wrong versions, failed removal and timeouts.
+The WinGet fixture simulates policy, install, CLI and removal, including
+a changed setup, an altered catalog, mismatched binaries, a disabled local
+manifest setting and a missing receipt. These tests run without installing
+software, publishing or using real signing credentials.
 
 `tests/test_package_managers.py` builds synthetic releases in temporary
 folders, uses minimal PE headers and the real `release_manifest.build_manifest`,

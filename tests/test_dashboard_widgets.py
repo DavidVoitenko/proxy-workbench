@@ -1,12 +1,12 @@
 """Local dashboard widgets, revision-confirmed updates, privacy and limits tests."""
 from contextlib import redirect_stderr, redirect_stdout
+import hashlib
 import http.client
 import io
 import json
 import os
 from pathlib import Path
 import re
-import stat
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -23,7 +23,7 @@ from proxy_workbench import (
 from tests.offline_guard import offline_network
 from tests.test_exportsvc_publish import scope
 from tests.test_group_badges import assorted, names
-from tests.test_group_metrics import DAY, IDS, NOW, SECRETS, config, group
+from tests.test_group_metrics import IDS, NOW, SECRETS
 from tests.test_pool_alerts import SECRET as PUB_SECRET, rows
 
 
@@ -138,8 +138,11 @@ class DashboardWidgetsTests(unittest.TestCase):
             'token=',
             'password',
         )
+        # A four-digit port can occur by chance in a revision digest.
+        # Mask only well-formed revision fields when looking for ports.
+        ports = re.sub(r'"(?:current_|previous_)?revision"\s*:\s*"[0-9a-f]{32}"', '', text)
         for marker in forbidden:
-            self.assertNotIn(marker, text)
+            self.assertNotIn(marker, ports if marker.isdecimal() else text)
         for ip in IPV4_RE.findall(text):
             if allow_loopback:
                 self.assertEqual(ip, '127.0.0.1', text)
@@ -151,8 +154,29 @@ class DashboardWidgetsTests(unittest.TestCase):
         for path in sorted(target.iterdir()):
             if path.is_file():
                 text = path.read_text(encoding='utf-8')
+                if path.name == dw.MANIFEST_FILE:
+                    # Validate the manifest and independently recompute every
+                    # digest before excluding its hex digits from port checks.
+                    manifest = dw.read_manifest(target)
+                    expected = {name: hashlib.sha256((target / name).read_bytes()).hexdigest()
+                                for name in manifest['files']}
+                    self.assertEqual(manifest['files'], expected)
+                    text = json.dumps(dict(manifest, files=list(expected)))
                 allow_loopback = path.name != dw.OUTPUT_FILES['markdown']
                 self.assert_clean(text, allow_loopback=allow_loopback)
+
+    def test_port_digits_in_a_verified_digest_are_not_an_exported_port(self):
+        name = dw.OUTPUT_FILES['markdown']
+        dw.write_outputs(self.out, {name: 'status 358\n'})
+        self.assertIn('8904', dw.read_manifest(self.out)['files'][name])
+        self.assert_outputs_clean()
+        with self.assertRaises(AssertionError):
+            self.assert_clean('{"port": 8904}')
+        with self.assertRaises(AssertionError):
+            self.assert_clean('{"revision": "8904"}')
+        (self.out / name).write_text('other data', encoding='utf-8')
+        with self.assertRaises(AssertionError):
+            self.assert_outputs_clean()
 
     def test_widget_links_resolve_to_live_json_and_badges(self):
         self.save_working({self.name['settled']: (2, TEN_MIN), self.name['unlimited']: (0, NOW)})

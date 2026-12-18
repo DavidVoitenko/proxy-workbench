@@ -1,13 +1,40 @@
-"""Static assets for the HTTPS recipient page. No template accepts a ticket or URL."""
+"""HTTPS recipient assets. The landing document contains only public installation notes."""
 from __future__ import annotations
 
+from functools import lru_cache
+import html
+from importlib.resources import files
+import json
 
-def page() -> bytes:
-    return _PAGE.encode('utf-8')
+
+def page(*, guides=None) -> bytes:
+    if guides is None:
+        return _PAGE.encode('utf-8')
+    data = html.escape(json.dumps(guides, ensure_ascii=False, separators=(',', ':')))
+    return _PAGE.replace('id="guide"', f'id="guide" data-guides="{data}"').encode('utf-8')
 
 
+@lru_cache(maxsize=1)
 def script() -> bytes:
-    return _SCRIPT.encode('utf-8')
+    # As in telegram_profile, serve only the self-contained encoder from
+    # the packaged UI. Never load the dashboard on the recipient origin.
+    ui = files('proxy_workbench').joinpath('ui')
+    encoder = guide = delivery = ''
+    try:
+        app = ui.joinpath('app.js').read_text(encoding='utf-8')
+        start = app.index('function makeQR(')
+        encoder = app[start:app.index('\n}', start) + 2]
+    except (OSError, ValueError):
+        pass  # The original link still works without the QR.
+    try:
+        desktop = ui.joinpath('device-invite.js').read_text(encoding='utf-8')
+        start = desktop.index('function familyGuide(')
+        guide = desktop[start:desktop.index('\n  }', start) + 4]
+        start = desktop.index('function inviteDelivery(')
+        delivery = desktop[start:desktop.index('\n  }', start) + 4]
+    except (OSError, ValueError):
+        pass  # Keep the built-in platform hints.
+    return ('\n'.join((encoder, guide, delivery, _SCRIPT))).encode('utf-8')
 
 
 def stylesheet() -> bytes:
@@ -20,7 +47,7 @@ _PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Proxy Workbench</title>
 <script src="/invite.js"></script>
 <link rel="stylesheet" href="/invite.css">
@@ -39,7 +66,10 @@ _PAGE = """<!doctype html>
 <section id="setup">
   <div class="choices">
     <label><span data-text="phone"></span>
-      <select id="platform" autocomplete="off"><option value="android">Android</option><option value="ios">iOS</option></select>
+      <select id="platform" autocomplete="off">
+        <option value="android">Android</option><option value="ios">iOS</option>
+        <option value="linux">Linux</option>
+      </select>
     </label>
     <label><span data-text="client"></span>
       <select id="client" autocomplete="off">
@@ -50,20 +80,50 @@ _PAGE = """<!doctype html>
     </label>
   </div>
   <p id="guide"></p>
+  <div id="sources" class="actions"></div>
+  <details id="transfer" hidden>
+    <summary data-text="transfer"></summary>
+    <p data-text="scan"></p>
+    <div id="code"></div>
+    <button id="print" type="button" data-text="print"></button>
+  </details>
   <button id="claim" type="button" class="primary" data-text="activate" disabled></button>
 </section>
+<button id="stopWait" type="button" data-text="stopWait" hidden></button>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="actions" hidden>
   <p id="format"></p>
   <p id="steps"></p>
+  <button id="check" type="button" data-text="check"></button>
+  <p class="note" data-text="scope"></p>
   <div class="actions">
     <button id="open" class="primary" type="button" data-text="open" hidden></button>
     <button id="copy" type="button" data-text="copy"></button>
-    <button id="check" type="button" data-text="check"></button>
   </div>
-  <p class="note" data-text="scope"></p>
+  <details id="startup" hidden>
+    <summary data-text="startup"></summary>
+    <p data-text="startupHelp"></p>
+    <p id="startupRisk" data-text="startupRisk"></p>
+    <button id="download" type="button" data-text="download" aria-describedby="startupRisk"></button>
+    <p id="fileStatus" role="status"></p>
+  </details>
+  <p id="finish" data-text="finish"></p>
+  <div id="pictures"></div>
   <p class="note" data-text="lifetime"></p>
   <button id="clear" type="button" data-text="clear"></button>
+</section>
+<section id="connection" hidden>
+  <button id="review" type="button" data-text="review" aria-controls="reviewSteps" aria-expanded="false"></button>
+  <div id="reviewSteps" hidden>
+    <p id="profileResult"></p>
+    <p id="delivery" role="status"></p>
+    <p data-text="reviewHelp"></p>
+    <div class="actions">
+      <button id="works" type="button" data-text="works"></button>
+      <button id="trouble" type="button" data-text="trouble"></button>
+    </div>
+    <p id="verdict" role="status"></p>
+  </div>
 </section>
 </main>
 </body>
@@ -73,24 +133,78 @@ _PAGE = """<!doctype html>
 
 _SCRIPT = r"""(() => {
   'use strict';
+  function localHost(host) {
+    const parts = host.split('.');
+    if (parts.length !== 4 || parts.some(p => !/^[0-9]{1,3}$/.test(p) ||
+        Number(p) > 255 || String(Number(p)) !== p)) return false;
+    const [a, b] = parts.map(Number);
+    return a === 10 || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || host === '127.0.0.1';
+  }
   let ticket = location.hash.slice(1);
-  const valid = location.protocol === 'https:' && location.pathname === '/invite' &&
+  const valid = location.protocol === 'https:' && localHost(location.hostname) && location.pathname === '/invite' &&
     !location.search && /^inv_[A-Za-z0-9_-]{43}$/.test(ticket);
   history.replaceState(null, '', '/invite');
   if (!valid) ticket = '';
 
   const messages = {
     en: {
+      delivery: {
+        unavailable: "Status unavailable. Route use is unconfirmed.",
+        sent: "The server sent a profile outside the page check. Client receipt and import are unconfirmed.",
+        unchanged: "HTTP 304 returned no file. Client receipt and import are unconfirmed.",
+        waiting: "Client receipt is unconfirmed. Refresh the subscription in the app.",
+        active: "Link active until",
+        running: "Local port running.",
+        paused: "Local port paused.",
+        stopped: "Local port stopped.",
+        unknown: "Local port status unknown.",
+        exhausted: "Local port budget exhausted.",
+        restricted: "Metering policy blocks local port access.",
+        remaining: "Local port bytes remaining",
+        noBudget: "Local port allowance unknown.",
+        observed: "The local port for this link recorded traffic after activation.",
+        unconfirmed: "Route use is unconfirmed.",
+        scope: "The meter cannot identify a phone or verify its VPN. Direct connections bypass it.",
+      },
       title: 'Set up a subscription',
+      installImage: 'Install the app', importImage: 'Import the profile', connectImage: 'Connect',
+      review: 'Check connection', unchecked: 'Profile availability has not been checked here.',
+      reviewHelp: 'In the app, check that the imported profile is selected and connected. Open a familiar page in a new tab and refresh it. Did it load? Your answer stays on this page.',
+      works: 'Connected and page loaded', trouble: 'Something went wrong',
+      confirmed: 'You confirmed the app status and page load. This does not verify the traffic route.',
+      help: 'Check that you imported the expected profile. If the problem persists, tell the owner which step failed. Keep the link and QR code private.',
       intro: 'Activate this one-time invitation only if you trust the sender. Keep the subscription URL private.',
-      phone: 'Phone', client: 'Client', auto: 'Match the profile', manual: 'Other client',
+      phone: 'Device', client: 'Client', auto: 'Match the profile', manual: 'Other client',
+      transfer: 'Show or print the one-time QR code',
+      scan: 'Keep this sheet private. On the agreed network, scan with your phone camera. Stop on certificate warnings. Activate on the phone only, then tap Check subscription. Confirm the import in the matching app. Printing does not extend the deadline. Destroy the sheet after use.',
+      print: 'Print or save PDF',
+      finish: 'Select the imported profile, review its rules and tap Connect. Check the connection status in the app. This page cannot confirm a VPN connection.',
+      signedGuide: 'Signed installation guide · revision',
+      noGuide: 'No current signed instructions for this selection. Check with the owner before installing.',
+      linux: 'Open Clash YAML in a trusted app such as Clash Verge Rev. For other formats, copy the URL after verification.',
       android: 'On Android, use a compatible client from its official publisher.',
       ios: 'On iPhone or iPad, use a compatible client from the App Store.',
       activate: 'Activate invitation', activating: 'Activating…',
+      retry: 'Retry activation', stopWait: 'Stop waiting',
+      stopped: 'Stopped waiting. Activation may already have succeeded. Retry once in this tab on the same network within 30 seconds of the first tap.',
+      checkStopped: 'Check stopped. Check the subscription again before importing.',
+      recovering: 'Connection interrupted. Requesting the same file once more…',
+      fileStopped: 'Download stopped. Tap Download again to start over.',
+      interrupted: 'Connection interrupted. Stay on this network and retry once here within 30 seconds of the first tap. Do not reload.',
       invalid: 'Open the full invitation link sent by the owner.',
-      failed: 'Activation failed. Ask the owner for a new invitation.',
+      failed: 'Activation failed. Ask the owner to check and revoke the previous access before issuing a new invitation.',
       ready: 'Subscription ready.', format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
-      install: 'Open the profile in the app and confirm the import. You can also copy the URL and add it as a remote profile.',
+      verify: 'Check the subscription to enable copying and import.',
+      install: 'The app registered on this device will receive your private subscription URL. Continue only if you trust that app.',
+      startup: 'Automatic exit updates with Mihomo',
+      startupHelp: 'For apps that support Mihomo HTTP proxy providers. Import the YAML file as a local profile. Keep certificate checks enabled. Workbench must be reachable for updates.',
+      startupRisk: 'The file contains your secret subscription URL. Never share it. Revocation stops updates, but cached exits may still work. Remove the file, profile and cache when you stop using them.',
+      download: 'Download private YAML file', confirmFile: 'Save the secret file on this device?',
+      downloading: 'Preparing file…', fileReady: 'Check Downloads for pwb-device.yaml and import it in your app.',
+      fileFailed: 'Could not download the file. Check the subscription again or contact the owner.',
+      openClash: 'Open in Clash', openSingBox: 'Open in sing-box',
+      sent: 'Confirm the import in the app. If nothing opens, copy the URL and add a remote profile manually.',
       paste: 'Copy the URL. In a client that supports this format, add a subscription by URL and confirm the import.',
       mismatch: 'The selected client does not match the profile. Choose a matching client or import the URL manually.',
       open: 'Open in app', copy: 'Copy subscription URL', check: 'Check subscription',
@@ -98,22 +212,68 @@ _SCRIPT = r"""(() => {
       copyFailed: 'The browser blocked copying. Allow clipboard access and try again.',
       openFailed: 'Could not open the app. Copy the URL to import it manually.',
       checking: 'Checking…', available: 'The subscription profile is available.',
-      unavailable: 'Subscription unavailable. Check your connection or contact the owner.',
-      scope: 'This check requests the subscription once. It does not test the VPN connection.',
-      lifetime: 'This page forgets the URL after one minute. Copies in the clipboard or app remain.',
+      unavailable: 'Could not verify the full profile. Check your connection and try again. If the owner changed the profile, ask for a new invitation.',
+      scope: 'This page checks the entire profile against the activation copy (up to 1 MiB). The app downloads it separately. Confirm import and connection in the app.',
+      lifetime: 'This page clears the URL and any screenshots after one minute. Copies in the clipboard or app remain.',
       clear: 'Forget URL now', cleared: 'The URL was cleared from this page. Contact the owner if you need another link.'
     },
     ru: {
+      delivery: {
+        unavailable: "Статус недоступен. Использование маршрута не подтверждено.",
+        sent: "Сервер отправил профиль вне проверки на странице. Получение клиентом и импорт не подтверждены.",
+        unchanged: "При HTTP 304 файл не передавался. Получение клиентом и импорт не подтверждены.",
+        waiting: "Получение клиентом не подтверждено. Обновите подписку в приложении.",
+        active: "Ссылка действует до",
+        running: "Локальный порт работает.",
+        paused: "Локальный порт на паузе.",
+        stopped: "Локальный порт остановлен.",
+        unknown: "Состояние локального порта неизвестно.",
+        exhausted: "Лимит локального порта исчерпан.",
+        restricted: "Правила учёта запрещают доступ к локальному порту.",
+        remaining: "Остаток на локальном порту в байтах",
+        noBudget: "Остаток на локальном порту неизвестен.",
+        observed: "После активации локальный порт этой ссылки зафиксировал трафик.",
+        unconfirmed: "Использование маршрута не подтверждено.",
+        scope: "Счётчик не определяет телефон и не подтверждает работу VPN. Прямые подключения проходят мимо него.",
+      },
       title: 'Настройка подписки',
+      installImage: 'Установка приложения', importImage: 'Импорт профиля', connectImage: 'Подключение',
+      review: 'Проверить подключение', unchecked: 'Доступность профиля здесь ещё не проверяли.',
+      reviewHelp: 'Убедитесь, что в приложении выбран импортированный профиль и виден статус «Подключено». Откройте знакомую страницу в новой вкладке и обновите её. Она загрузилась? Ответ останется на этой странице.',
+      works: 'Подключено, страница открылась', trouble: 'Не получилось',
+      confirmed: 'Вы подтвердили статус в приложении и загрузку страницы. Маршрут трафика по этим признакам определить нельзя.',
+      help: 'Проверьте, тот ли профиль вы импортировали. Если проблема осталась, сообщите владельцу, на каком шаге возникла ошибка. Не пересылайте ссылку и QR-код.',
       intro: 'Активируйте одноразовое приглашение, только если доверяете отправителю. Никому не передавайте ссылку на подписку.',
-      phone: 'Телефон', client: 'Приложение', auto: 'По формату профиля', manual: 'Другое приложение',
+      phone: 'Устройство', client: 'Приложение', auto: 'По формату профиля', manual: 'Другое приложение',
+      transfer: 'Показать или распечатать одноразовый QR-код',
+      scan: 'Храните лист в тайне. В согласованной сети отсканируйте код камерой телефона. При предупреждении о сертификате остановитесь. Активируйте приглашение только на телефоне, затем нажмите «Проверить подписку». Подтвердите импорт в подходящем приложении. Печать не продлевает срок. После использования уничтожьте лист.',
+      print: 'Распечатать или сохранить PDF',
+      finish: 'Выберите импортированный профиль, проверьте его правила и нажмите «Подключить». Посмотрите статус в приложении. Страница не может подтвердить подключение VPN.',
+      signedGuide: 'Подписанная инструкция по установке · версия',
+      noGuide: 'Для этого выбора нет действующей подписанной инструкции. Перед установкой свяжитесь с владельцем.',
+      linux: 'Откройте Clash YAML в доверенном приложении, например Clash Verge Rev. Для остальных форматов скопируйте ссылку после проверки.',
       android: 'На Android установите совместимое приложение из официального источника разработчика.',
       ios: 'На iPhone или iPad установите совместимое приложение из App Store.',
       activate: 'Активировать приглашение', activating: 'Активация…',
+      retry: 'Повторить активацию', stopWait: 'Остановить ожидание',
+      stopped: 'Ожидание остановлено. Сервер уже мог принять приглашение. В этой вкладке в той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия.',
+      checkStopped: 'Проверка остановлена. Перед импортом снова проверьте подписку.',
+      recovering: 'Связь прервалась. Ещё раз запрашиваем тот же файл…',
+      fileStopped: 'Загрузка остановлена. Нажмите кнопку скачивания ещё раз, чтобы загрузить файл заново.',
+      interrupted: 'Связь прервалась. В той же сети можно повторить попытку один раз в течение 30 секунд с первого нажатия. Не обновляйте страницу.',
       invalid: 'Откройте полную ссылку на приглашение от владельца.',
-      failed: 'Не удалось активировать приглашение. Попросите владельца прислать новое.',
+      failed: 'Не удалось активировать приглашение. Попросите владельца проверить и отозвать прежний доступ перед выдачей нового приглашения.',
       ready: 'Подписка готова.', format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
-      install: 'Откройте профиль в приложении и подтвердите импорт. Можно также скопировать ссылку и добавить удалённый профиль вручную.',
+      verify: 'Для копирования и импорта сначала нажмите «Проверить подписку».',
+      install: 'Приложение на этом устройстве получит личную ссылку на подписку. Продолжайте, только если доверяете ему.',
+      startup: 'Автообновление выходов в Mihomo',
+      startupHelp: 'Для приложений с поддержкой HTTP-провайдеров прокси Mihomo. Импортируйте YAML как локальный профиль. Оставьте проверку сертификатов включённой. Для обновлений нужен доступ к Workbench.',
+      startupRisk: 'В файле секретная ссылка на подписку. Не пересылайте его. Отзыв остановит обновления, но сохранённые выходы могут продолжить работу. Когда доступ больше не нужен, удалите файл, профиль и кеш.',
+      download: 'Скачать секретный файл YAML', confirmFile: 'Сохранить секретный файл на этом устройстве?',
+      downloading: 'Подготовка файла…', fileReady: 'Найдите pwb-device.yaml в загрузках и импортируйте в приложение.',
+      fileFailed: 'Не удалось скачать файл. Проверьте подписку ещё раз или обратитесь к владельцу.',
+      openClash: 'Открыть в Clash', openSingBox: 'Открыть в sing-box',
+      sent: 'Подтвердите импорт в приложении. Если оно не открылось, скопируйте ссылку и добавьте удалённый профиль вручную.',
       paste: 'Скопируйте ссылку. В приложении с поддержкой этого формата добавьте подписку по ссылке и подтвердите импорт.',
       mismatch: 'Выбранное приложение не соответствует формату профиля. Выберите подходящее или импортируйте ссылку вручную.',
       open: 'Открыть в приложении', copy: 'Скопировать ссылку', check: 'Проверить подписку',
@@ -121,9 +281,9 @@ _SCRIPT = r"""(() => {
       copyFailed: 'Браузер заблокировал копирование. Разрешите доступ к буферу обмена и повторите попытку.',
       openFailed: 'Не удалось открыть приложение. Скопируйте ссылку для ручного импорта.',
       checking: 'Проверка…', available: 'Профиль подписки доступен.',
-      unavailable: 'Подписка недоступна. Проверьте соединение или обратитесь к владельцу.',
-      scope: 'Проверка один раз запрашивает подписку. Она не проверяет подключение к VPN.',
-      lifetime: 'Через минуту страница забудет ссылку. Копии в буфере обмена и приложении останутся.',
+      unavailable: 'Не удалось сверить весь профиль. Проверьте соединение и повторите попытку. Если владелец изменил профиль, попросите новое приглашение.',
+      scope: 'Страница сверяет весь профиль (до 1 МиБ) с версией на момент активации. Приложение загружает его отдельно. Импорт и подключение проверьте в приложении.',
+      lifetime: 'Через минуту страница скроет ссылку и снимки. Копии в буфере обмена и приложении останутся.',
       clear: 'Забыть ссылку сейчас', cleared: 'Ссылка удалена со страницы. Если нужна новая, обратитесь к владельцу.'
     }
   };
@@ -132,17 +292,153 @@ _SCRIPT = r"""(() => {
     ['sing-box', 'sing-box://import-remote-profile?url='],
     ['clash', 'clash://install-config?url=']
   ]);
-  let url = '', kind = '', deadline = 0, timer;
+  const media = new Map([
+    ['sing-box', 'application/json'], ['clash', 'application/yaml'],
+    ['links', 'text/plain; charset=utf-8'], ['base64', 'text/plain; charset=us-ascii']
+  ]);
+  let url = '', kind = '', deadline = 0, timer, checked = false;
+  let pending = null, snapshot = null;
+  let startupAllowed = false, fileStatus = '', blobURL = '', releaseTimer;
   let status = valid ? '' : 'invalid';
+  let profileResult = 'unchecked', verdict = '', delivery = null;
+  const request = (path, init) => fetch(path, {...options, ...init});
+  function reviewStatus() {
+    if (!id('connection')) return;
+    const text = messages[id('language').value];
+    id('profileResult').textContent = text[profileResult];
+    if (id('delivery')) {
+      id('delivery').textContent = delivery === 'checking' ? text.checking :
+        typeof inviteDelivery === 'function'
+          ? inviteDelivery(delivery, key => text.delivery[key], id('language').value)
+          : text.delivery.unavailable;
+    }
+    id('verdict').textContent = verdict ? text[verdict] : '';
+  }
+  let catalog;
+  function currentGuide() {
+    // Include time asleep even on devices that pause their monotonic clock.
+    return performance.now() < catalog.ttl_ms && Date.now() - performance.timeOrigin < catalog.ttl_ms;
+  }
+  function showGuide(lang, platform, format) {
+    const text = messages[lang];
+    const sources = id('sources');
+    sources?.replaceChildren();
+    function publisher(name, homepage) {
+      if (!sources || !ticket || !homepage) return;
+      const link = document.createElement('a');
+      link.textContent = name;
+      link.href = homepage;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      if (catalog) link.addEventListener('click', event => {
+        if (!currentGuide()) {
+          event.preventDefault();
+          update();
+        }
+      });
+      sources.append(link);
+    }
+    if (catalog) {
+      const rows = currentGuide()
+        ? catalog.entries.filter(row => row.language === lang && row.platform === platform &&
+            (!format || row.client === format)) : [];
+      if (!rows.length) return text.noGuide;
+      const notes = rows.map(row => {
+        const name = row.client === 'sing-box' ? 'sing-box' :
+          platform === 'linux' ? 'Clash Verge Rev' : 'Clash Meta for Android';
+        publisher(name, row.url);
+        return name + ' · ' + row.note;
+      });
+      return [text.signedGuide + ' ' + catalog.revision, ...notes].join('\n');
+    }
+    if (platform === 'linux') return text.linux;
+    if (!format || format === 'sing-box') publisher('sing-box', 'https://sing-box.sagernet.org/');
+    if (platform === 'android' && (!format || format === 'clash')) {
+      publisher('Clash Meta for Android', 'https://github.com/MetaCubeX/ClashMetaForAndroid');
+    }
+    return typeof familyGuide === 'function' ? familyGuide(lang, platform, format) : text[platform];
+  }
   const controller = new AbortController();
   const options = {mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error',
                    signal:controller.signal};
+  // Claim, profile check and file download are mutually exclusive. Stopping
+  // one must leave the page expiry, receipt and delivery requests intact.
+  let waiting = null;
+  function startWait(after) {
+    waiting = new AbortController();
+    const button = id('stopWait');
+    if (button) {
+      id(after).after(button);
+      button.hidden = false;
+    }
+    return waiting.signal;
+  }
+  function finishWait() {
+    waiting = null;
+    if (id('stopWait')) id('stopWait').hidden = true;
+  }
   function show(key) {
     status = key;
     id('status').textContent = key ? messages[id('language').value][key] : '';
   }
   function canOpen() {
-    return imports.has(kind) && (id('client').value === 'auto' || id('client').value === kind);
+    const platform = id('platform').value;
+    return imports.has(kind) && (platform === 'android' || (platform === 'ios' && kind === 'sing-box') ||
+      (platform === 'linux' && kind === 'clash')) &&
+      (id('client').value === 'auto' || id('client').value === kind);
+  }
+  function canDownload() {
+    return startupAllowed && kind === 'clash' && checked && canOpen();
+  }
+  function updateDownload() {
+    const section = id('startup');
+    if (!section) return;
+    section.hidden = !canDownload();
+    if (section.hidden) {
+      section.open = false;
+      fileStatus = '';
+    }
+    id('fileStatus').textContent = fileStatus ? messages[id('language').value][fileStatus] : '';
+  }
+  function releaseFile() {
+    clearTimeout(releaseTimer);
+    if (blobURL) URL.revokeObjectURL(blobURL);
+    blobURL = '';
+  }
+  async function download(event) {
+    const button = id('download');
+    if (!event.isTrusted || navigator.userActivation?.isActive === false || document.hidden ||
+        button.disabled || !id('startup').open || !active() || !canDownload()) return;
+    const text = messages[id('language').value];
+    if (!window.confirm(text.startupRisk + '\n\n' + text.confirmFile) || !active()) return;
+    button.disabled = id('check').disabled = true;
+    const signal = startWait('startup');
+    fileStatus = 'downloading';
+    updateDownload();
+    try {
+      const file = await loadProfile(signal, true);
+      const profile = JSON.parse(await file.text());
+      if (signal.aborted) throw new Error();
+      const provider = profile['proxy-providers']?.Approved;
+      if ('proxies' in profile || provider?.type !== 'http' ||
+          !accept({url:provider.url, kind}) || new URL(provider.url).href !== url) throw new Error();
+      if (!active() || !canDownload() || !id('startup').open || document.hidden) return;
+      releaseFile();
+      const link = document.createElement('a');
+      link.download = 'pwb-device.yaml';
+      link.href = blobURL = URL.createObjectURL(file);
+      link.click();
+      releaseTimer = setTimeout(releaseFile, 1000);
+      fileStatus = 'fileReady';
+    } catch {
+      releaseFile();
+      fileStatus = signal.aborted ? 'fileStopped' : 'fileFailed';
+    } finally {
+      finishWait();
+      button.disabled = id('check').disabled = false;
+      if (fileStatus === 'downloading' || fileStatus === 'recovering') fileStatus = '';
+      updateDownload();
+    }
   }
   function update() {
     const lang = id('language').value;
@@ -150,20 +446,80 @@ _SCRIPT = r"""(() => {
     document.documentElement.lang = lang;
     document.title = text.title + ' · Proxy Workbench';
     for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text];
-    id('guide').textContent = text[id('platform').value];
+    if (status === 'interrupted' || status === 'stopped') id('claim').textContent = text.retry;
+    const platform = id('platform').value;
+    const selected = id('client').value;
+    const suggested = kind || (selected === 'auto' ? '' : selected);
+    id('guide').textContent = showGuide(lang, platform, suggested);
+    updateDownload();
+    reviewStatus();
     if (url) {
       const format = kind === 'sing-box' ? 'sing-box' : kind === 'clash' ? 'Clash' : text[kind];
       id('format').textContent = text.format + ' · ' + format;
       const manual = ['auto', 'manual'].includes(id('client').value);
-      id('steps').textContent = canOpen() ? text.install : manual ? text.paste : text.mismatch;
-      id('open').hidden = !canOpen();
+      const supported = canOpen();
+      id('steps').textContent = !checked ? text.verify : supported ? text.install : manual ? text.paste : text.mismatch;
+      id('copy').disabled = !checked;
+      const button = id('open');
+      button.hidden = !supported;
+      button.disabled = !checked || !supported;
+      button.textContent = supported ? (kind === 'clash' ? text.openClash : text.openSingBox) : text.open;
     }
     show(status);
   }
+  function removeQR() {
+    const transfer = id('transfer');
+    if (!transfer) return;
+    transfer.hidden = true;
+    id('code').replaceChildren();
+  }
+  function prepareQR() {
+    const transfer = id('transfer');
+    if (!ticket || !transfer || typeof makeQR !== 'function') return;
+    // Encode only the original invitation. Never encode a claimed subscription.
+    try {
+      const svg = makeQR(location.origin + '/invite#' + ticket);
+      const code = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+      if (code.localName !== 'svg') return;
+      id('code').replaceChildren(code);
+      id('print').addEventListener('click', () => { if (ticket) window.print(); });
+      transfer.hidden = false;
+      transfer.open = !/android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+    } catch { removeQR(); }
+  }
+  function showPictures(pictures) {
+    if (!pictures || !id('pictures')) return;
+    for (const step of ['installImage', 'importImage', 'connectImage']) {
+      const png = pictures[step];
+      if (typeof png !== 'string' || png.length > 2796204 || !png.startsWith('iVBORw0KGgo') ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(png)) continue;
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.dataset.text = step;
+      const image = document.createElement('img');
+      image.alt = '';
+      image.src = 'data:image/png;base64,' + png;
+      figure.append(caption, image);
+      id('pictures').append(figure);
+    }
+  }
   function clear() {
+    id('pictures')?.replaceChildren();
+    removeQR();
     ticket = url = kind = '';
+    pending = snapshot = null;
+    id('copy').disabled = id('claim').disabled = true;
+    checked = startupAllowed = false;
+    releaseFile();
+    updateDownload();
+    id('open').disabled = true;
     clearTimeout(timer);
     controller.abort();
+    waiting?.abort();
+    finishWait();
+    delivery = null;
+    if (profileResult === 'checking') profileResult = 'unchecked';
+    reviewStatus();
     id('actions').hidden = id('setup').hidden = true;
     show('cleared');
   }
@@ -173,7 +529,7 @@ _SCRIPT = r"""(() => {
   }
   function accept(result) {
     if (!result || typeof result.url !== 'string' ||
-        !['sing-box', 'clash', 'links', 'base64'].includes(result.kind)) return false;
+        !media.has(result.kind)) return false;
     const parsed = new URL(result.url);
     const path = parsed.pathname;
     if (parsed.protocol !== 'https:' || parsed.origin !== location.origin ||
@@ -183,44 +539,221 @@ _SCRIPT = r"""(() => {
     return result.url === location.origin + path ||
       (!location.port && result.url === 'https://' + location.hostname + ':443' + path);
   }
-  async function activate() {
-    if (!ticket) return;
-    id('claim').disabled = true;
-    const body = JSON.stringify({ticket});
-    ticket = '';
-    show('activating');
+  function validTag(tag) {
+    return typeof tag === 'string' && /^"[0-9a-f]{64}"$/.test(tag);
+  }
+  // Only network failures during fetch or a stream read can initiate a retry.
+  // Never reinterpret a refusal, a verification error or a user stop as one.
+  class Interrupted extends Error {}
+  function readFailed(error) {
+    if (error instanceof TypeError) throw new Interrupted();
+    throw error;
+  }
+  async function loadProfile(signal, startup = false) {
+    const started = Date.now();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const key = Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+    const headers = {'X-PWB-Invite-Check':'1', 'If-Match':startup ? snapshot.startup : snapshot.profile};
+    if (startup) headers['X-PWB-Mihomo-Profile'] = '1';
+    async function attempt(action) {
+      const response = await request(url, {signal, method:'GET', referrerPolicy:'no-referrer',
+        headers:{...headers, 'X-PWB-Refresh':action + ' ' + key}}).catch(readFailed);
+      return verifyProfile(response, startup);
+    }
     try {
-      const reply = await fetch('/claim', {...options, method:'POST', headers:{'Content-Type':'application/json'},
-                                           referrerPolicy:'same-origin', body});
-      if (reply.status !== 200 || reply.redirected) throw new Error();
-      const result = await reply.json();
+      return await attempt('start');
+    } catch (error) {
+      const elapsed = Date.now() - started;
+      if (!(error instanceof Interrupted) || signal.aborted || !active() || document.hidden ||
+          elapsed < 0 || elapsed >= 30000) throw error;
+      if (startup) {
+        if (!canDownload() || !id('startup').open) throw error;
+        fileStatus = 'recovering';
+        updateDownload();
+      } else {
+        show('recovering');
+      }
+      return attempt('retry');
+    }
+  }
+  async function verifyProfile(response, startup) {
+    // Match vpn_subscription._entity_tag over the original bytes. A new
+    // body with a matching ETag must also match the independent claim.
+    const expected = startup ? snapshot?.startup : snapshot?.profile;
+    const length = response.headers.get('Content-Length');
+    const size = Number(length);
+    if (!active() || response.status !== 200 || response.redirected || response.url !== url ||
+        response.headers.get('Content-Type') !== media.get(kind) ||
+        response.headers.get('Content-Encoding') || response.headers.get('Content-Range') ||
+        !/^[1-9][0-9]*$/.test(length) || size > 1024 * 1024 ||
+        !validTag(expected) || response.headers.get('ETag') !== expected ||
+        !response.body?.getReader || !globalThis.crypto?.subtle) {
+      if (response.body) await response.body.cancel();
+      throw new Error();
+    }
+    const encoder = new TextEncoder();
+    const prefix = encoder.encode('pwb-subscription-etag-v1\0' + kind + '\0');
+    const payload = new Uint8Array(prefix.length + size);
+    payload.set(prefix);
+    const reader = response.body.getReader();
+    try {
+      let offset = prefix.length;
+      while (true) {
+        const {done, value} = await reader.read().catch(readFailed);
+        if (!active()) throw new Error();
+        if (done) break;
+        if (value.byteLength > payload.length - offset) throw new Error();
+        payload.set(value, offset);
+        offset += value.byteLength;
+      }
+      if (offset !== payload.length) throw new Error();
+      const token = encoder.encode(new URL(url).pathname.slice(5));
+      const key = await crypto.subtle.importKey('raw', token, {name:'HMAC', hash:'SHA-256'}, false, ['verify']);
+      const signature = Uint8Array.from(expected.slice(1, -1).match(/../g), hex => parseInt(hex, 16));
+      if (!await crypto.subtle.verify('HMAC', key, signature, payload) || !active()) throw new Error();
+      // Only a separately confirmed Mihomo download needs a file.
+      if (startup) return new Blob([payload.subarray(prefix.length)], {type:media.get(kind)});
+    } finally {
+      payload.fill(0);
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  }
+  function failClaim() {
+    clear();
+    show('failed');
+  }
+  async function activate() {
+    const button = id('claim');
+    if (button.disabled || controller.signal.aborted || (!ticket && !pending)) return;
+    button.disabled = true;
+    const retry = Boolean(pending);
+    if (!retry) {
+      // Only this live document can repeat the POST. Never put its second
+      // secret in the fragment, a cookie, browser storage or the QR.
+      const bytes = globalThis.crypto?.getRandomValues(new Uint8Array(32));
+      const retry_key = bytes && Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+      pending = {body:JSON.stringify({ticket, retry_key}), keyed:Boolean(bytes), started:Date.now()};
+      ticket = '';
+      id('sources')?.replaceChildren();
+      removeQR();
+      timer = setTimeout(failClaim, 30000);
+    }
+    const inTime = () => pending && Date.now() >= pending.started && Date.now() - pending.started < 30000;
+    if (!inTime()) return failClaim();
+    show('activating');
+    const signal = !retry && pending.keyed ? startWait('claim') : controller.signal;
+    let result;
+    try {
+      const reply = await fetch('/claim', {...options, signal, method:'POST', headers:{'Content-Type':'application/json'},
+                                           referrerPolicy:'same-origin', body:pending.body});
       if (controller.signal.aborted) return;
-      if (!accept(result)) throw new Error();
-      url = result.url;
+      if (reply.status !== 200 || reply.redirected) return failClaim();
+      result = await reply.json();
+      if (signal.aborted) throw new Error();
+    } catch {
+      if (controller.signal.aborted) return;
+      if (retry || !inTime() || !pending.keyed) return failClaim();
+      button.disabled = false;
+      status = signal.aborted ? 'stopped' : 'interrupted';
+      return update();
+    } finally {
+      finishWait();
+    }
+    if (controller.signal.aborted) return;
+    try {
+      if (!inTime() || !accept(result) || !validTag(result.snapshot?.profile) ||
+          (result.mihomo_profile === true && !validTag(result.snapshot.startup))) return failClaim();
+      snapshot = result.snapshot;
+      url = new URL(result.url).href;
       kind = result.kind;
-      deadline = Date.now() + 60000;
-      timer = setTimeout(clear, 60000);
-      id('claim').hidden = true;
+      startupAllowed = result.mihomo_profile === true;
+      deadline = pending.started + 60000;
+      clearTimeout(timer);
+      timer = setTimeout(clear, deadline - Date.now());
+      if (pending.keyed) {
+        // Receipt can only discard a reply. Lost acknowledgements expire server-side.
+        request('/invite/received', {method:'POST', headers:{'Content-Type':'application/json'},
+          referrerPolicy:'same-origin', body:pending.body}).catch(() => {});
+      }
+      pending = null;
+      button.hidden = true;
       id('actions').hidden = false;
+      if (id('connection')) id('connection').hidden = false;
+      showPictures(result.pictures);
       status = 'ready';
       update();
     } catch {
-      if (!controller.signal.aborted) show('failed');
+      failClaim();
     }
   }
   document.addEventListener('DOMContentLoaded', () => {
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('platform').value = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'android';
-    for (const name of ['language', 'platform', 'client']) id(name).addEventListener('change', update);
+    for (const name of ['language', 'client']) id(name).addEventListener('change', update);
+    id('platform').addEventListener('change', () => {
+      if (id('platform').value === 'linux' && id('transfer')) id('transfer').open = false;
+      update();
+    });
+    const data = id('guide').dataset?.guides;
+    if (data) {
+      catalog = JSON.parse(data);
+      delete id('guide').dataset.guides;
+      // An invitation lasts at most ten minutes. Never extend the signed
+      // validity window by waiting for the document to finish loading.
+      if (catalog.ttl_ms) {
+        catalog.ttl_ms = Math.min(catalog.ttl_ms, 600000);
+        setTimeout(() => { catalog = {}; update(); }, Math.max(0, Math.ceil(catalog.ttl_ms - performance.now())));
+        document.addEventListener('visibilitychange', update);
+      }
+    }
+    prepareQR();
     update();
     id('claim').disabled = !ticket;
-    id('claim').addEventListener('click', activate, {once:true});
+    id('claim').addEventListener('click', activate);
+    id('stopWait')?.addEventListener('click', () => waiting?.abort());
     id('clear').addEventListener('click', clear);
+    id('download')?.addEventListener('click', download);
+    id('review')?.addEventListener('click', async () => {
+      if (delivery === 'checking') return;
+      id('reviewSteps').hidden = false;
+      id('review').setAttribute('aria-expanded', 'true');
+      if (!active()) return reviewStatus();
+      delivery = 'checking';
+      reviewStatus();
+      try {
+        const reply = await request('/invite/status', {method:'POST', headers:{'Content-Type':'application/json'},
+          referrerPolicy:'same-origin', body:JSON.stringify({token:new URL(url).pathname.slice(5)})});
+        if (reply.status !== 200 || reply.redirected) throw new Error();
+        const result = await reply.json();
+        if (active()) delivery = result;
+      } catch {
+        delivery = null;
+      }
+      reviewStatus();
+    });
+    for (const [button, result] of [['works', 'confirmed'], ['trouble', 'help']]) {
+      id(button)?.addEventListener('click', () => {
+        verdict = result;
+        reviewStatus();
+      });
+    }
+    // A second invitation may navigate only the fragment of this spent page.
+    // Drop the previous claim and reload the static document. The fragment
+    // stays local and the new ticket still needs a separate activation click.
+    window.addEventListener('hashchange', () => {
+      clear();
+      if (/^#inv_[A-Za-z0-9_-]{43}$/.test(location.hash)) {
+        location.reload();
+      } else {
+        history.replaceState(null, '', '/invite');
+      }
+    });
     window.addEventListener('pagehide', clear, {once:true});
     document.addEventListener('visibilitychange', active);
     id('copy').addEventListener('click', async () => {
-      if (!active()) return;
+      if (!active() || !checked) return;
       try {
         await navigator.clipboard.writeText(url);
         if (active()) show('copied');
@@ -228,22 +761,44 @@ _SCRIPT = r"""(() => {
         if (active()) show('copyFailed');
       }
     });
-    id('open').addEventListener('click', () => {
-      if (!active() || !canOpen()) return;
-      try { location.assign(imports.get(kind) + encodeURIComponent(url)); }
-      catch { show('openFailed'); }
+    id('open').addEventListener('click', event => {
+      if (!event.isTrusted || navigator.userActivation?.isActive === false || document.hidden ||
+          !active() || !checked || !canOpen()) return;
+      // Use the original user gesture. Never put the secret-bearing URI in
+      // an anchor, a web redirect, a history state object or a status message.
+      // Clash Verge otherwise uses the last URL component (the token) as the profile name.
+      const name = kind === 'sing-box' ? '#Proxy%20Workbench' :
+        id('platform').value === 'linux' ? '&name=Proxy%20Workbench' : '';
+      try {
+        location.replace(imports.get(kind) + encodeURIComponent(url) + name);
+        if (active()) show('sent');
+      } catch { if (active()) show('openFailed'); }
     });
     id('check').addEventListener('click', async () => {
       if (!active() || id('check').disabled) return;
       id('check').disabled = true;
+      profileResult = 'checking';
+      verdict = '';
+      checked = false;
+      update();
       show('checking');
+      const signal = startWait('check');
       try {
-        const response = await fetch(url, {...options, method:'GET', referrerPolicy:'no-referrer'});
-        if (response.body) await response.body.cancel();
-        if (active()) show(response.status === 200 && !response.redirected ? 'available' : 'unavailable');
+        await loadProfile(signal);
+        if (signal.aborted) throw new Error();
+        if (!active()) return;
+        checked = true;
+        profileResult = 'available';
+        update();
+        show(profileResult);
       } catch {
-        if (active()) show('unavailable');
+        if (active()) {
+          profileResult = signal.aborted ? 'checkStopped' : 'unavailable';
+          reviewStatus();
+          show(profileResult);
+        }
       } finally {
+        finishWait();
         id('check').disabled = false;
       }
     });
@@ -276,6 +831,16 @@ button.primary { color: white; background: #047857; border-color: #047857 }
 button:disabled { opacity: .58; cursor: default }
 :focus-visible { outline: 3px solid #059669; outline-offset: 3px }
 .note { color: #475569; font-size: .94rem }
+#guide { white-space: pre-line }
 #status { font-weight: 600 }
 #status:empty { display: none }
+#pictures figure { margin: 1rem 0 }
+#pictures img { max-width: 100%; height: auto }
+#transfer { margin-bottom: 1rem }
+#transfer summary, #startup summary { cursor: pointer; font-weight: 600 }
+#code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
+@media print {
+  #transfer button, #claim, #stopWait, #actions, #connection, header select { display: none !important }
+  #transfer { break-inside: avoid }
+}
 """

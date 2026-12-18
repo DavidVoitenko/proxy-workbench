@@ -32,9 +32,165 @@ The example matches rule 2 and reports `destination: "allow"` with `action: "blo
 
 Status 0 means the validation or simulation completed, including a refusal. Status 2 means invalid input, invalid policy or a file error. Treat neither status nor the preview's `destination` field as authorization. The JSON summary omits names, addresses, paths, credentials and policy contents.
 
-## Require stronger checks for sensitive names
+## Check sensitive destinations
 
-Add the following optional top-level field to the example policy. Use domains reviewed by the owner or organization, including separate sign-in, recovery and payment services. These names are synthetic. No provider catalog is bundled or fetched.
+Every policy uses the [built-in domain list](../proxy_workbench/vpn_sensitive.py). It covers selected banks and payment services (`finance`), mail providers (`mail`), sign-in services (`accounts`), password managers (`passwords`), government services (`government`), healthcare (`health`), exchanges and wallets (`crypto`) and corporate sign-in (`organization`). The list ships with the application and needs no download.
+
+Inspect an address against the example policy, even before selecting an exit.
+
+```sh
+python -m proxy_workbench vpn-policy explain accounts.google.com --file ci.json
+python -m proxy_workbench vpn-policy explain api.example.test --file ci.json
+```
+
+The first address matches the built-in `accounts` category. The example policy has no permission for it, so `reason` is `default_block`. The second address matches rule 2 and needs a DNS answer. Use `--blocklist` to include the same filter as in a dry run. The explanation always reports `action: "block"` and `simulation: true`. It evaluates the destination without application, exit or DNS evidence.
+
+- `required_exit: "owner_approved"` applies to every destination. Both verified third-party nodes and untrusted exits are ineligible. There is no direct fallback.
+- `builtin_categories` and `local_categories` give all matching categories. Only this explicit local explanation displays them. Keep it out of shared logs.
+- `sensitive: true` means the name requires a matching profile and bound DNS evidence if permitted by the rules. A base denial or blocklist denial still takes priority. A blocklist exception cannot remove the profile requirement.
+- `sensitive: false` means no suffix matched. The list is incomplete. It cannot recognize every alias or establish ownership. A literal IP or invalid target has `sensitive: null`.
+
+The [public gateway and group ports](route-policy.md#sensitive-sites-on-shared-pools)
+also apply the built-in name restrictions before opening an upstream connection.
+Group rules cannot override these restrictions.
+A visible HTTP or CONNECT `Host` can identify a protected name even when
+the target is numeric. If a client supplies only an IP, the public gateway
+can check only the address. It cannot infer a service from a shared IP.
+A personal gateway remains subject to its own destination and device restrictions.
+Local extensions of a VPN policy apply to that policy only.
+
+### Compare the three trust classes
+
+Use the same policy with a URL or an explicit port. The optional `--transport` accepts `tcp` (default), `udp` or `quic`.
+
+```sh
+python -m proxy_workbench vpn-policy explain https://api.example.test --file ci.json
+python -m proxy_workbench vpn-policy explain api.example.test:53 --transport udp --file ci.json
+```
+
+Read `classes.own.reasons`, `classes.verified.reasons` and `classes.untrusted.reasons` separately. Every row reports `action: "block"`. The first reason for `own` is the top-level `reason`. An unsupported transport takes priority there. The rows retain any rule or blocklist denial as well.
+
+| Class | How to read the first example |
+| --- | --- |
+| `own` | Rule 2 matches. `resolution_required` and `verification_required` mean the application still needs the name's full answer set and current evidence for a listed, owner-approved exit. |
+| `verified` | `unapproved_exit` blocks use here. `node_admission_required` and `verified_tls_or_reality_required` identify missing independent admission and transport verification. A node operator can still see the destination. |
+| `untrusted` | `unapproved_exit` also applies here. The selected name and TCP port 443 alone cannot establish admission, application identity, a TLS handshake or trusted encrypted DNS. |
+
+For a protected name, both third-party classes show `sensitive_owner_only`. A permitted protected name still needs a matching owner profile and a DNS answer bound to its check. A literal IP leaves sensitivity unknown. An unmatched or blocked site cannot satisfy the untrusted class's site selection requirement.
+
+For the second example, all three rows include `unsupported_transport`. The untrusted row also reports `tcp_443_required` and `plaintext_dns_forbidden`. That class would require a selected application and site, recognized TLS over TCP 443 and a trusted DoH or DoT resolver. A bare host supplies no port. An HTTP URL remains cleartext even on 443. An HTTPS URL supplies a default port but leaves `tls_unconfirmed`.
+
+The explanation uses only the target and policy. For a comparison with captured data, use the batch command below. Neither command starts a canary, tracks session lifetime or grants an exception, direct route or downgrade.
+
+### Screen a batch of saved measurements
+
+Use `admission` to decide which entries warrant a separate check. Supply a policy, the application being evaluated, an independent reference and saved captures from one network. Keep both data files private. They can contain addresses, headers and response bodies. Use only a controlled, credential-free HTTPS service with stable content, headers and DNS. Keep the reference under your control, separate from the provider and measurement file.
+
+This synthetic example uses the earlier `ci.json`. Run it in an empty private working folder with the package available. The example creates two files and refuses existing names. Its short placeholder strings illustrate the comparison format only.
+
+```sh
+python - <<'PYTHON'
+import base64, json, time
+
+now = int(time.time())
+def capture(body):
+    parts = dict(body=body, certificate=b"example leaf", spki=b"example key",
+                 headers=b"Content-Type: application/octet-stream")
+    return dict({k: base64.b64encode(v).decode() for k, v in parts.items()},
+                dns=["93.184.216.34"])
+
+page, file = capture(b"page"), capture(b"file")
+shared = dict(schema=1, network_id="e"*64)
+reference = dict(**shared, page=page, file=file, own_ips=["93.184.216.35"],
+                 screening=dict(at=now, checked=[], hosting=[], xbl=[], sbl=[], firehol1=[]))
+attempts = [dict(probe_id=f"{i:064x}", at=now-age, page=0, file=1, echo="")
+            for i, age in enumerate([600, 5])]
+checks = dict(**shared, captures=[page, file], exits=[dict(exit_id="a"*64, attempts=attempts)])
+for path, value in [("reference.json", reference), ("checks.json", checks)]:
+    with open(path, "x", encoding="utf-8") as f:
+        json.dump(value, f)
+PYTHON
+python -m proxy_workbench vpn-policy admission https://api.example.test --file ci.json --app ci-build --reference reference.json --measurements checks.json
+```
+
+The first entry has `number: 1` and two matches. Its `classes.own.next_check` is `review`, inviting an independent ownership and connection check. The other classes are blocked for insufficient observation, missing judge evidence and missing reputation data. Change the first attempt's `page` in `checks.json` to `1` and repeat the command. The first page now differs from the reference. Every class reports `page_body_changed` and the entry has `excluded: true`, despite the later match.
+
+Read `reasons` for screening failures and `route_reasons` for the separate connection restrictions from `explain`. Every `action` stays `block`, even with `next_check: "review"`. An ID match alone never establishes ownership. The verified class still needs independent node admission and full TLS verification or a validated Reality key. The untrusted class still needs actual TLS, application identity and trusted encrypted DNS. Sensitive names block both weaker classes. The same optional `--transport` and `--blocklist` apply. The command creates no exit, modifies no pool and opens no connection.
+
+#### Verify an approved reference
+
+For a repeatable review, record the SHA-256 of the approved `reference.json` in a separate trusted location at approval time. Enter that saved value as `APPROVED_SHA256` before running the following command. Never derive it from a candidate reference at review time or take it from a measurement provider.
+
+```sh
+python -m proxy_workbench vpn-policy admission https://api.example.test --file ci.json --app ci-build --reference reference.json --reference-sha256 "$APPROVED_SHA256" --measurements checks.json
+```
+
+Supply one digest of 64 lowercase hexadecimal characters. It covers the exact reference file bytes, including the network ID, both captures and screening snapshot. Even a formatting change requires a new approval. Every exit in the current batch and earlier files uses that same reference. A different digest stops the whole comparison with status 2 and `reference_digest_mismatch`. A matching digest gives `reference_pinned: true`. The measurement files themselves remain unauthenticated. Omitting the digest in either the CLI or Desktop gives `reference_pinned: false`.
+
+#### Read the quarantine deadline
+
+Each exit has `quarantine: null` until the supplied records show a difference. A missing part alone fails that attempt. An observed difference in any available part, even on an incomplete transfer, excludes the exit for all three classes. `mismatched_attempts` counts each affected attempt once. `last_reasons` describes the most recent difference. Each class retains all mismatch reasons across the supplied files.
+
+Use `quarantine.next_step` in the JSON report to plan another check.
+
+| Value | What to do |
+| --- | --- |
+| `wait` | Wait until `until` (Unix seconds), 24 hours after the latest mismatch. `remaining_seconds` rounds up. Another mismatch restarts the interval even if the reason is identical. |
+| `repeat_page_and_file` | Collect two independent full matches of both the page and the file at or after the deadline. `recheck_matches_24h` counts only those still within the last day. The latest current attempt must also match and be under 900 seconds old (`fresh_current_match`). |
+| `investigate_mismatch` | Repeat checks meet those conditions. Investigate the earlier discrepancy independently, including possible certificate renewal or changes to controlled content. Retain the original records. |
+
+For example, a changed page at 10:00 UTC on Monday followed by a replaced certificate at 12:00 UTC moves the earliest repeat check to 12:00 UTC on Tuesday. Investigation is required from the first discrepancy. Expiry and clean rechecks never clear `excluded` or grant a route. The report uses only the files provided on each run.
+
+#### Check the same files in Desktop
+
+1. Open **Sources**. If the VPN tools are hidden, choose **Show VPN setup for this session** and confirm the reload. Open **Check exit trust** on the same page.
+2. For the example above, enter `ci-build` and `https://api.example.test`. Leave **Transport** on TCP. Select `ci.json` as the policy, `reference.json` as the independent reference and `checks.json` as the current measurements. Select a compiled blocklist if your policy uses one.
+3. For a split batch, replace `checks.json` with `current.json` and select `earlier.json` under **Earlier measurements**. See [how to split the example](#include-earlier-measurements-in-a-review). Include up to eight disjoint earlier files each time. Including both a full file and its parts repeats checks and invalidates the report.
+4. If you saved a trusted digest at approval time, paste it into **Approved reference SHA-256**. A mismatch stops the comparison for every exit. With the field empty, the report states that no SHA-256 was supplied.
+5. Choose **Check saved measurements**. Select an exit by its position in the current file. Compare the history count, full matches in the last day, age of the latest check and reasons under all three classes. A mismatch from history excludes the exit even after a clean latest check. **Needs separate review** still leaves traffic blocked. No exit is assigned and no direct fallback is enabled.
+
+For an excluded exit, **Quarantine** shows the number of affected checks and what changed in the latest mismatch. The remaining wait (hours, minutes, seconds) is a snapshot at review time. Use the UTC deadline to plan new measurements. Run the review again with the updated files and full history to see how many recent matches qualify after the wait. Even with two matches, a stale or incomplete latest check still calls for a repeat. Investigate every discrepancy separately. Desktop never lifts the exclusion.
+
+Keep logins, passwords, banking, email, government, health, wallet and work data off third-party exits. A node operator can see destinations. An untrusted proxy can also change cleartext traffic. A missing protected-name match is no guarantee that a service is safe.
+
+Desktop sends the selected file contents to its local session for the same offline comparison as the CLI. The report identifies rows by number. It saves neither captures nor history. Edits invalidate the displayed result. Close the panel or choose **Clear inputs and results** to clear the selection. The complete Desktop request, including JSON encoding, must fit in 32 MiB. Use the CLI for larger requests within the limits below, keeping the full history.
+
+**Input contract**
+
+- Use regular UTF-8 JSON files without duplicate or extra fields. Limits are 4 MiB for the reference and 32 MiB for measurements, 4,096 captures, 1–1,000 distinct exits, and up to 4,096 attempts per exit. Supply lowercase 64-digit hexadecimal identifiers. A different network fingerprint, duplicate attempt ID or second within one exit, future timestamp, invalid capture index or invalid encoding refuses the batch with status 2. A completed report returns 0 even if all entries fail. Entries are numbered in input order. No addresses, IDs, captured bytes or file names appear in the report.
+- Supply actual bytes in standard Base64 for the complete body, DER leaf certificate, DER public key (SubjectPublicKeyInfo) and a consistent set of stable response headers. Include all DNS answers as distinct canonical IPs, up to 32. The reference page and file must have different bodies. The tool compares SHA-256 digests and unordered DNS sets. It cannot validate the supplied DER, the certificate chain or the association between captures and a remote peer. A legitimate certificate renewal or changed response also triggers exclusion and needs investigation.
+- Store captures once and use zero-based indices for each attempt's page and file. Use `null` for a missing capture or unavailable part. Keep every observed part after a failed transfer. Missing data fails the attempt. Any observed difference, including on an incomplete or old attempt, excludes that exit across all supplied history. Preserve historical mismatches in your own records. Supply older files with `--history` for every review. The report cannot detect omitted history or persist a ban between runs.
+- Supply a distinct `probe_id` and Unix second `at` per independent attempt. `matches_24h` counts checks where both captures matched in full during the previous 86,400 seconds. All classes require two matches, a successful latest check under 900 seconds old, a listed exit ID and the selected app. The weaker classes also require at least 24 hours between first and last observation, 20 checks within the last day and at least 90% matches in that window. Distinct IDs and times prevent simple replays. The tool cannot authenticate observers, prove independence or verify history completeness.
+- For both weaker classes, include the latest judge echo as an ASCII string (up to 4,096 characters), or an empty string when unavailable. The built-in classifier checks the echoed exit address and proxy headers against `own_ips` from your direct judge baseline. Only an elite result qualifies for review. Supply an independent `screening` snapshot under 24 hours old. Include in `checked` only addresses with complete results for network type, Spamhaus XBL, Spamhaus SBL and FireHOL level1. Include the respective subsets in `hosting`, `xbl`, `sbl` and `firehol1`, up to 4,096 addresses per list. The latest exit address must be public, checked, in hosting and absent from all three lists. No reputation lookup is performed. Keep unknown addresses out of `checked`.
+
+### Include earlier measurements in a review
+
+Use one `--measurements` file for the current batch and up to eight `--history` files for earlier observations from the same network. For example, split the two attempts in the preceding `checks.json` into separate files. The original remains unchanged.
+
+```sh
+python - <<'PYTHON'
+import json
+from pathlib import Path
+
+checks = json.loads(Path("checks.json").read_text(encoding="utf-8"))
+entry = checks["exits"][0]
+for index, name in enumerate(("earlier.json", "current.json")):
+    row = dict(entry, attempts=[entry["attempts"][index]])
+    with open(name, "x", encoding="utf-8") as output:
+        json.dump(dict(checks, exits=[row]), output)
+PYTHON
+python -m proxy_workbench vpn-policy admission https://api.example.test --file ci.json --app ci-build --reference reference.json --measurements current.json --history earlier.json
+```
+
+With two clean attempts less than a day old and the last one under 900 seconds old, the personal exit reaches `review`. If the first page was changed, the result shows `history_excluded: true` and `page_body_changed` for all three classes. Even a capture older than 24 hours can exclude the exit. Every action remains `block`.
+
+- The current batch sets the row numbers. Each archive may contain a subset of those exit IDs in any order. An unknown ID gives `history_exit_missing`. Include an entry with empty `attempts` in the current batch to review an exit without a new check. It remains blocked with `measurements_required`.
+- Use the same independent reference for every batch. Each file has its own capture indices. An archive attempt later than the latest current check for that exit gives `history_newer_than_current`. Repeated probe IDs or timestamps for one exit, even across files, invalidate the entire report. Use disjoint batches. The 32 MiB, 4,096 captures and 4,096 attempts per exit limits apply across all measurement files together.
+- `history_checks` counts archived attempts included in `checks`. The 24-hour counters use only recent attempts across all files. `latest_age_seconds` and the judge echo come from the latest current attempt. The report gives the independent reputation snapshot's age in `screening_age_seconds`. At 86,400 seconds `screening_fresh` becomes false and both weaker classes require a new snapshot. A fresh snapshot can still lack a result for the exit.
+
+### Extend the list locally
+
+Add the following optional top-level field to `ci.json`. Use domains reviewed by the owner or organization, including separate sign-in, recovery and payment services. These examples are synthetic. Adding a parent or child under another category preserves every built-in match. There is no exclusion, disable flag or replacement catalog in the policy.
 
 ```json
 {
@@ -51,18 +207,19 @@ Add the following optional top-level field to the example policy. Use domains re
 }
 ```
 
-Include any nonempty subset of these categories. Each must contain a nonempty array. Use up to 1,024 distinct qualified domains in total. The policy rejects unknown categories, duplicate names after normalization, wildcards, URLs and IP addresses. A name protects itself and every subdomain. For example, `login.mail.example.test` matches `mail.example.test`, while `notmail.example.test` does not. With the list enabled, both the entries and every label of a target name must round-trip through Python's IDNA codec. This includes prefixes allowed by a wildcard. Use the corresponding ASCII IDNA form for base rules, targets and DNS evidence. Case and a single final dot are insignificant.
+Include any nonempty subset of these categories. Each must contain a nonempty array. Use up to 1,024 distinct local domains in total. The policy rejects unknown categories, duplicate local names after normalization, wildcards, URLs and IP addresses. A name protects itself and every subdomain. For example, `login.mail.example.test` matches `mail.example.test`, while `notmail.example.test` does not. Both the entries and every label of an allowed target name must round-trip through Python's IDNA codec. This includes prefixes allowed by a wildcard. Use the corresponding ASCII IDNA form for base rules, targets and DNS evidence. Case and a single final dot are insignificant.
 
 ```sh
 python -m proxy_workbench vpn-policy validate ci.json
+python -m proxy_workbench vpn-policy explain login.mail.example.test --file ci.json
 python -m proxy_workbench vpn-policy dry-run login.mail.example.test --file ci.json --app ci-build --exit-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --answer 93.184.216.34
 ```
 
-With this field added, validation reports `sensitive_count` of 9. The dry run returns `sensitive_profile_required` and blocks the destination. It cannot provide trusted evidence. Neither report includes the domain or its category.
+Validation reports a local `sensitive_count` of 9. The explanation identifies the local `mail` category. The dry run returns `sensitive_profile_required` and blocks the destination even with an answer. Neither validation nor the dry run includes the domain or its category.
 
-For a matching name, `Policy.decide` requires all normal checks plus a current profile ID matching the owner-approved exit check and a fresh DNS answer bound to that very check. A blocklist exception cannot remove this requirement. With the list enabled, literal destinations are refused with `sensitive_name_required` and the IPv4 lab exporter is unavailable. These paths cannot establish a domain identity. Editing the domain set or moving a name to another category invalidates previous checks.
+For a matching name, `Policy.decide` requires all normal checks plus a current profile ID matching the owner-approved exit check and a fresh DNS answer bound to that very check. A policy containing local additions or a name permission overlapping a built-in suffix refuses otherwise allowed literal destinations with `sensitive_name_required`. This includes a wildcard such as `*.google.com` covering `accounts.google.com`. The IPv4 lab exporter is unavailable for those policies. Other explicit IP permissions still require an owner-approved exit. Never substitute an IP for a requested name.
 
-Without the field the original policy and its ID are unchanged. Only owner-approved exits remain eligible for **all** destinations. This offline list cannot recognize unlisted aliases or prove domain ownership. Review each new authority and redirect independently.
+The policy ID includes the built-in list and the local additions. Obtain fresh checks after upgrading from an earlier version without built-in protection, after a catalog change or after editing local categories. Review each new authority and redirect independently. Only callers of `Policy.decide` enforce this policy. It does not configure system-wide traffic filtering.
 
 ## Apply a local domain blocklist
 
@@ -74,9 +231,9 @@ python -m proxy_workbench vpn-policy validate ci.json --blocklist blocklist.json
 python -m proxy_workbench vpn-policy dry-run ads.example.test --file ci.json --app ci-build --exit-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --blocklist blocklist.json
 ```
 
-Validation reports `blocklist_count: 2` for the exact name and its subdomains. The preview reports `domain_blocked` before requiring an answer for either `ads.example.test` or `a.ads.example.test`. Its rule number still points to the original policy. A different name such as `api.example.test` continues through the usual checks. IP literals are unaffected.
+Validation reports `blocklist_count: 2` for the exact name and its subdomains. The preview reports `domain_blocked` before requiring an answer for either `ads.example.test` or `a.ads.example.test`. Its rule number still points to the original policy. A different name such as `api.example.test` continues through the usual checks. The blocklist itself does not match IP literals.
 
-Only a base permission can reach the filter. An owner exception removes the extra denial for that name. It cannot change a base refusal, skip address checks, confirm an exit or select a direct route. A missing, malformed or repeated list argument fails the command. Without the flag, the CLI reads no blocklist. Neither VPN policy command writes to either file.
+Only a base permission can reach the filter. An owner exception removes the extra denial for that name. It cannot change a base refusal, skip address checks, confirm an exit or select a direct route. A missing, malformed or repeated list argument fails the command. Without the flag, the CLI reads no blocklist. The VPN policy commands do not write to either file.
 
 In Python, pass the compiled document explicitly. The policy takes an immutable snapshot. The application must create a new policy when it changes the list. Adding, removing or changing the filter or its exceptions changes the policy ID and invalidates earlier exit evidence.
 

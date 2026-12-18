@@ -696,7 +696,12 @@ class ParserContractTests(BundleCase):
                 mock.patch.object(sqlite3, 'connect', side_effect=AssertionError):
             parser = bundle._parser()
         subs = next(a.choices for a in parser._actions if hasattr(a, 'choices') and a.choices)
-        self.assertEqual(set(subs), {'check', 'plan', 'install'})
+        self.assertEqual(set(subs), {'check', 'plan', 'install', 'sign',
+                                     'signed-verify', 'signed-plan', 'signed-install'})
+        for name in ('sign', 'signed-verify', 'signed-plan', 'signed-install'):
+            self.assertIn('--public-key-file', subs[name]._option_string_actions)
+            self.assertIn('--publisher', subs[name]._option_string_actions)
+        self.assertIn('--confirm-sha256', subs['signed-install']._option_string_actions)
         self.assertIn('--confirm-sha256', subs['install']._option_string_actions)
         self.assertIn('--temp', subs['install']._option_string_actions)
         self.assertIn('--db', subs['install']._option_string_actions)

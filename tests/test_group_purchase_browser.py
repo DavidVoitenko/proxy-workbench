@@ -9,6 +9,7 @@ from unittest.mock import patch
 from proxy_workbench import db, network_facts, proxytool
 from tests import test_group_ports as ports, test_group_target_filter as targets
 from tests import test_personal_browser as browser, test_purchase_network as purchases
+from tests.web_support import datetime_input
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -77,7 +78,7 @@ class GroupPurchaseBrowser(unittest.TestCase):
         area = self.page.locator('#provider-comparison')
         self.button(area,'Review a purchase').click()
         until = area.get_by_label('Added through (UTC)',exact=True)
-        until.fill((datetime.now(timezone.utc)+timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S'))
+        until.fill(datetime_input(datetime.now(timezone.utc) + timedelta(hours=1)))
         network = area.locator('select[name=network_type]')
         network.select_option('residential')
         area.locator('input[name=public_overlap]').check()
@@ -115,7 +116,7 @@ class GroupPurchaseBrowser(unittest.TestCase):
         area = self.page.locator('#provider-comparison')
         self.button(area, 'Review a purchase').click()
         area.get_by_label('Added through (UTC)', exact=True).fill(
-            (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S'))
+            datetime_input(datetime.now(timezone.utc) + timedelta(hours=1)))
         rules = area.get_by_label('Check entry IPs against the local denylist', exact=True)
         expect(rules).not_to_be_checked()
         rules.check()
@@ -151,8 +152,11 @@ class GroupPurchaseBrowser(unittest.TestCase):
         saved = desk.handle('import', dict(ticket=ticket, storage='session', provider='Private-Batch'))
         area = self.page.locator('#provider-comparison')
         self.button(area, 'Review a purchase').click()
-        area.get_by_label('Added through (UTC)', exact=True).fill(
-            (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S'))
+        # Exercise the exact-minute boundary on every run, not once per minute.
+        until = (datetime.now(timezone.utc) + timedelta(hours=1)).replace(second=0, microsecond=0)
+        field = area.get_by_label('Added through (UTC)', exact=True)
+        field.fill(datetime_input(until))
+        self.assertEqual(field.input_value(), until.strftime('%Y-%m-%dT%H:%M'))
         return area, saved['items'][0]['id']
 
     def test_batch_assessment_saved_checks_and_download(self):

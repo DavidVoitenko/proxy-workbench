@@ -11,13 +11,18 @@ from .personal import PersonalError
 MAX_PROFILES = 50
 # Old clients recompute every private_profiles key without a reference and
 # reject the entire desk on a mismatch. Keep new rules out of that table.
-_TABLES = ('private_profiles', 'private_reference_profiles')
+_TABLES = ('private_profiles', 'private_reference_profiles', 'private_pair_profiles', 'private_ipv6_profiles')
 
 
 def validate(body):
     target = body.get('target')
     lookup = body.get('exit_lookup', False)
     status = body.get('expected_status')
+    if 'reference_pair' in body:
+        status = body.get('expected_status', 200)
+        if (lookup is not False or status != 200 or 'reference' in body or body.get('method', 'GET') != 'GET'
+                or body.get('headers') or body.get('sha256') is not None):
+            raise ValueError('invalid_target')
     if 'reference' in body:
         status = body.get('expected_status', 200)
         if lookup is not False or status != 200 or type(body['reference']) is not dict:
@@ -26,6 +31,11 @@ def validate(body):
     rule = config['targets'][0]
     if 'reference' in body:
         rule['reference'] = body['reference'].copy()
+    if 'reference_pair' in body:
+        rule['reference_pair'] = body['reference_pair']
+    if 'ipv6_pin' in body:
+        from . import personal_check_ipv6
+        rule['ipv6_pin'] = personal_check_ipv6.pin(body)
     task = personal_history.profile_id(rule)
     minutes = body.get('interval_min', 0)
     if type(lookup) is not bool or (lookup and urlsplit(target).scheme != 'https'):
@@ -40,7 +50,7 @@ def _tables(conn):
     if conn is None:
         return []
     found = {row[0] for row in conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?)", _TABLES)}
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?,?)", _TABLES)}
     return [table for table in _TABLES if table in found]
 
 
@@ -85,12 +95,23 @@ def change(desk, action, body):
     fields = {k: body[k] for k in ('target', 'expected_status', 'contains', 'interval_min', 'exit_lookup', 'reference')
               if k in body}
     try:
+        if 'ipv6_pin' in body:
+            from . import personal_check_ipv6
+            fields['ipv6_pin'] = personal_check_ipv6.pin(body)
+        if 'reference_pair' in body:
+            from . import personal_pair
+            pair = personal_pair.snapshot(desk.path.parent, body, desk._db)
+            fields['reference_pair'] = pair['reference_pair']
         task, _, _ = validate(fields)
         if urlsplit(fields['target']).query:
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise PersonalError('invalid_target') from None
     table = 'private_reference_profiles' if 'reference' in fields else 'private_profiles'
+    if 'reference_pair' in fields:
+        table = 'private_pair_profiles'
+    if 'ipv6_pin' in fields:
+        table = 'private_ipv6_profiles'
     with conn:
         conn.execute('BEGIN IMMEDIATE')
         conn.execute(f"""CREATE TABLE IF NOT EXISTS {table}(

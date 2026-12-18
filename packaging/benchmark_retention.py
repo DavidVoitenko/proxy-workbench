@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from proxy_workbench import (
     db,
+    history_archive,
     history_job_selection,
     history_partition,
     history_snapshots,
@@ -686,9 +687,9 @@ def _account_rows(main: Path, partitions: list[Path]) -> dict:
     }
 
 
-def _gzip_partition(source, plain, now, flags, markers):
+def _gzip_partition(source, plain, now, flags, markers, *, destination=None):
     """Build both formats from the same frozen files, with separate confirmations."""
-    packed = plain.with_name(plain.name + '-gzip')
+    packed = destination or plain.with_name(plain.name + '-gzip')
     options = (*flags, '--compress-cold')
     preview = _run_orphans_cli(source, now, '--dry-run', *options, leak_markers=markers)
     result = _run_orphans_cli(source, now, '--offline-copy', *options, '--partition-into', str(packed),
@@ -840,6 +841,102 @@ def _rotate_synthetic_originals(root, points, keep, week):
                 partition_bytes=sum(f.stat().st_size for p in points for f in p.partition_dir.iterdir()))
 
 
+def _retained_files(folder):
+    """Count regular files once. Allocated blocks are not a free-space estimate."""
+    sizes = [item.stat() for item in folder.rglob('*') if item.is_file()]
+    return dict(files=len(sizes), bytes=sum(info.st_size for info in sizes),
+                allocated_bytes=sum(info.st_blocks * 512 for info in sizes))
+
+
+def _archive_step(source, digest, *options):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = history_archive.main(['--partition', str(source), '--source-sha256', digest, *options])
+    if code or err.getvalue():
+        raise RuntimeError('Synthetic history-archive stage refused')
+    return json.loads(out.getvalue())
+
+
+def _migrate_synthetic_year(root, work_dir, archives, points, keep):
+    """Measure all three states of one closed synthetic year, without a second workload."""
+    if not archives or len(archives) != len(points):
+        raise RuntimeError('No complete migration comparison')
+    destination = root.parent / 'archive'
+    destination.mkdir(mode=0o700)
+
+    def state():
+        working = _retained_files(root)
+        stored = _retained_files(destination)
+        return dict(active_profile=_retained_files(work_dir), working_folder=working, archive=stored,
+                    combined={key: working[key] + stored[key] for key in working})
+
+    def retained_hashes():
+        return {file.relative_to(root): db.sha256_file(file) for folder in root.glob('work-w*')
+                for file in folder.rglob('*') if file.is_file()}
+
+    baseline = state()
+    untouched = retained_hashes()
+    transfers, relocated = [], []
+    for (week, plain, local, digest), point in zip(archives, points, strict=True):
+        if (local != root / f'gzip-w{week:02d}' or point.partition_dir != local
+                or point.source_digest != digest or local.is_symlink()):
+            raise RuntimeError('Unexpected recovery folder in synthetic year')
+        target = destination / local.name
+        copy = ('--archive-into', str(target))
+        plan = _archive_step(local, digest, *copy)
+        saved = _archive_step(local, digest, *copy, '--confirm', plan['archive_preview'])
+        if not saved['verified'] or saved['deleted'] or saved['copied_bytes'] != plan['archive_bytes']:
+            raise RuntimeError('Archive copy did not match its preview')
+        transfers.append(dict(week=week, bytes=saved['copied_bytes'], same_filesystem=saved['same_filesystem'],
+                              copy_required_free_bytes=plan['required_free_bytes']))
+        relocated.append((week, plain, target, digest))
+
+    copied = state()
+    if copied['working_folder'] != baseline['working_folder']:
+        raise RuntimeError('Archive copy changed the working folder')
+    for index, (_, _, local, digest) in enumerate(archives):
+        target = relocated[index][2]
+        move = ('--migrate-to', str(target))
+        preview = _archive_step(local, digest, *move)
+        result = _archive_step(local, digest, *move, '--confirm', preview['migration_preview'])
+        if (not preview['verified'] or not result['verified'] or result['deleted'] != 3
+                or result['removed_bytes'] != transfers[index]['bytes'] or local.exists()):
+            raise RuntimeError('Unexpected migration outcome')
+        check = _archive_step(target, digest, '--verify')
+        if not check['verified']:
+            raise RuntimeError('Published archive could not restore its original snapshot')
+        transfers[index].update(
+            removed_bytes=result['removed_bytes'], allocated_bytes=result['allocated_bytes'],
+            migration_required_free_bytes=preview['required_free_bytes'],
+            restored_jobs=check['restored_jobs'], restored_observations=check['restored_observations'],
+        )
+        points[index] = replace(points[index], partition_dir=target)
+
+    if history_snapshots.review(points, keep_latest=keep, scratch_parent=root.parent):
+        raise RuntimeError('Migrated recovery sets changed the rotation decision')
+    after = state()
+    removed = sum(item['removed_bytes'] for item in transfers)
+    if (retained_hashes() != untouched or copied['archive'] != after['archive']
+            or baseline['working_folder']['bytes'] - after['working_folder']['bytes'] != removed
+            or removed != after['archive']['bytes']
+            or baseline['combined']['bytes'] != after['combined']['bytes']
+            or after['active_profile'] != baseline['active_profile']):
+        raise RuntimeError('Migration lost retained files or changed the active profile')
+    # Copy all points before retiring any. Include the CLI's per-step
+    # restoration allowance on top of bytes already copied at that step.
+    required = copied_bytes = 0
+    for row in transfers:
+        required = max(required, copied_bytes + row['copy_required_free_bytes'])
+        copied_bytes += row['bytes']
+    required = max(required, copied_bytes + max(row['migration_required_free_bytes'] for row in transfers))
+    return relocated, dict(
+        local_only=baseline, both_copies=copied, migrated=after, transfers=transfers,
+        local_bytes_released=removed, planned_free_bytes_for_transfer=required,
+        combined_bytes_saved_vs_local_only=baseline['combined']['bytes'] - after['combined']['bytes'],
+        unchanged_working_files=len(untouched), verified_recovery_points=len(points),
+    )
+
+
 def _run_scenario(
     name: str,
     *,
@@ -863,12 +960,20 @@ def _run_scenario(
     protect_history: bool = False,
     keep_originals: int | None = None,
     repeat_checks: bool = False,
+    migrate_archives: bool = False,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
+    if migrate_archives and (not compress_cold or keep_originals is None):
+        raise ValueError('Migration requires gzip partitions and original rotation')
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
+        base = Path(tmp).resolve()
+        root = base
+        if migrate_archives:
+            root = base / 'working'
+            root.mkdir(mode=0o700)
         work_dir = root / 'work-w00'
-        partitions_root = root / 'partitions'
+        # Plain comparison files and temporary restores are outside the measured workspace.
+        partitions_root = base / 'partitions'
         partitions_root.mkdir()
 
         workload = _SyntheticWorkload(
@@ -1060,7 +1165,8 @@ def _run_scenario(
                     restored_file.unlink()
 
                     if compress_cold:
-                        packed = _gzip_partition(work_dir, part_dir, now_w, partition_flags, leak_markers)
+                        packed = _gzip_partition(work_dir, part_dir, now_w, partition_flags, leak_markers,
+                                                 destination=root / f'gzip-w{week:02d}' if migrate_archives else None)
                         _check_gzip_restore(packed, pre_digest, now_w, leak_markers)
                         gzip_archives.append((week, part_dir, packed, pre_digest))
 
@@ -1119,6 +1225,9 @@ def _run_scenario(
                                               + cumulative_partition_dirs_bytes + original_bytes,
             })
 
+            if migrate_archives:
+                weekly[-1]['retained_working_folder'] = _retained_files(root)
+
         # End-of-year verification:
         # 1. All protected endpoint classes remain outside orphan-archive-v1 and keep their data.
         # 2. All reference-protected observations remain in main proxies.sqlite3.
@@ -1164,7 +1273,7 @@ def _run_scenario(
             )
 
         # Verify archive --restore reversibility on a disposable copy of the final working dir.
-        restore_test_dir = root / 'restore-archive-copy'
+        restore_test_dir = base / 'restore-archive-copy'
         shutil.copytree(work_dir, restore_test_dir)
         pre_restore_rep = _run_orphans_cli(restore_test_dir, final_now, '--dry-run', leak_markers=leak_markers)
         restorable_count = pre_restore_rep['restorable']
@@ -1232,6 +1341,11 @@ def _run_scenario(
                                       rechecks_moved=len(workload.recheck_jobs - kept),
                                       event_cursors_verified=partition_runs)
         if compress_cold:
+            if migrate_archives:
+                gzip_archives, migration = _migrate_synthetic_year(
+                    root, work_dir, gzip_archives, recovery_points, keep_originals)
+                comparison_metrics['archive_migration'] = migration
+            # Reopen only the relocated recovery points after migration.
             comparison_metrics['gzip_comparison'] = _gzip_comparison(gzip_archives, weekly, leak_markers)
             if keep_originals is not None:
                 saved = 0
@@ -1242,6 +1356,8 @@ def _run_scenario(
                     if actual + saved != full['gzip_total_bytes']:
                         raise RuntimeError('Measured retained files do not match the recovery plan')
                     point.update(total_bytes=actual, saved_bytes=saved)
+                if migrate_archives and rotation[-1]['total_bytes'] != migration['migrated']['combined']['bytes']:
+                    raise RuntimeError('Rotation and measured complete year disagree')
                 comparison_metrics['snapshot_rotation'] = dict(
                     keep_originals=keep_originals, checkpoints=rotation,
                     year_end_restores=len(recovery_points),
@@ -1341,6 +1457,7 @@ def benchmark(
     protect_history: bool = False,
     keep_originals: int | None = None,
     compare_rechecks: bool = False,
+    migrate_archives: bool = False,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
     config = dict(
@@ -1354,6 +1471,10 @@ def benchmark(
         partition_every_weeks=partition_every_weeks,
         seed_epoch=seed_epoch,
     )
+    if migrate_archives and (keep_originals is None or not compress_cold):
+        raise ValueError('--migrate-archives requires --keep-originals and --compress-cold')
+    if migrate_archives and not (sys.platform == 'darwin' or sys.platform.startswith('linux')):
+        raise ValueError('--migrate-archives requires macOS or Linux')
     if keep_originals is not None:
         if type(keep_originals) is not int or keep_originals < 1 or not compress_cold or retention_keep is not None:
             raise ValueError('--keep-originals needs a positive count and --compress-cold without retention trials')
@@ -1410,7 +1531,8 @@ def benchmark(
             if not compress_cold:
                 baseline = _run_scenario('active_v2', **common)
             candidate = _run_scenario('active_extended', include_superseded_checks=True,
-                                      compress_cold=compress_cold, protect_history=protect_history, **common)
+                                      compress_cold=compress_cold, protect_history=protect_history,
+                                      migrate_archives=migrate_archives, **common)
         elif compare_completed_jobs:
             baseline = _run_scenario('cohorts_v1', include_unreferenced=True, split_cohorts=True, **config)
             candidate = _run_scenario(
@@ -1427,6 +1549,8 @@ def benchmark(
         # and plain partitions reproduce the same SQLite files byte-for-byte.
         if protect_history:
             config['protect_history'] = True
+        if migrate_archives:
+            config['migrate_archives'] = True
         comparison = candidate.pop('gzip_comparison')
         count = candidate['partition_runs']
         ok = (not attempts and count > 0 and candidate['missed_scan_blocker_observed']
@@ -1527,6 +1651,8 @@ def main(argv: list[str] | None = None) -> int:
                         help='Limit trial cleanup to verified standalone observations on archived public entries.')
     parser.add_argument('--keep-originals', type=int,
                         help='Keep this many recent synthetic source databases after full archive restoration checks.')
+    parser.add_argument('--migrate-archives', action='store_true',
+                        help='Measure the year-end copy and verified migration of synthetic gzip recovery sets.')
     parser.add_argument('--compare-rechecks', action='store_true',
                         help='Compare whole-job partitioning before and after including independent rechecks.')
     args = parser.parse_args(argv)

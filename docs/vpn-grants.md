@@ -104,12 +104,16 @@ include the policy document.
   revoked and stale grants cannot be renewed. Issue a new grant instead.
   Inactive grants are removed after 30 days. At most 32 grants can be active
   at once (`too_many_grants`).
-- **Clock.** The store keeps the latest time it has observed. Expiry is
-  checked against this saved value, so moving the clock back cannot reactivate
-  a grant, including after a restart. If the clock moves back by more than
-  5 seconds, `issue()` and `renew()` fail with `clock_rollback`. To recover
-  from a clock that was set too far ahead, call `reset_clock(confirm=True)`.
-  It revokes every grant and then accepts the current time.
+- **Clock.** The store saves the latest time seen during a write. If the
+  clock moves back by up to 5 seconds, the store uses that saved time for
+  expiry and usage, even after a restart. A larger rollback blocks both
+  new authorizations and delivery of profiles already in preparation. For
+  an otherwise active grant, `authorize()` raises `VpnError('denied')` and logs
+  `denied_unavailable` without counting a use or changing the expiry.
+  `issue()` and `renew()` fail with `clock_rollback`. You can still revoke
+  grants. Correct the clock or wait for it to catch up. If the saved time
+  is too far ahead, `reset_clock(confirm=True)` revokes every grant and
+  then accepts the current time.
 - **Refusals.** `authorize()` raises `VpnError('denied')` for every refusal.
   The reason appears only in the journal. The adapter must rate-limit
   repeated failures.
@@ -117,6 +121,164 @@ include the policy document.
   from `vpn_grants.EVENTS` and a repeat count. Entries never contain a token,
   URL, address, access ID or name. Consecutive repeats are combined into one
   entry, and the journal keeps at most 256 entries.
+
+## Manage several devices in Desktop
+
+With VPN preview enabled, open **Sources → Manage device access**.
+The list covers only active links served by this Desktop session.
+Use **Refresh devices** after issuing a link in VPN setup. Match the last
+eight characters of the device ID with the corresponding entry in VPN
+setup. The panel omits private names, profile contents, subscription URLs,
+credentials and destination names.
+
+1. Select individual devices, all listed devices, or links expiring within
+   the next 24 hours. The last option selects devices from the current
+   list. A newly issued link cannot be added silently during confirmation.
+2. Choose **Shorten access** or **Revoke access** and a journal reason.
+   To shorten several links, choose a single UTC deadline at least one
+   minute away and earlier than every selected expiry. To extend access,
+   use the individual renewal control in VPN setup. Renewal still checks
+   access eligibility and ownership.
+3. Choose **Preview changes**. Review each device ID, previous deadline
+   and proposed result. Editing the selection, operation, reason or deadline
+   discards this preview. Nothing is written until you explicitly confirm.
+4. Confirm within two minutes. The server checks the selected grant records,
+   current subscription session, invitation states and delivery revision
+   again. Changes to the reviewed grants, a session interruption or another
+   preview can invalidate confirmation. Request a fresh preview if needed.
+
+The grant changes and their journal entries commit together. The results
+show the effect on each device, followed by an updated list of active links.
+If the reply is lost, review the refreshed list before submitting another
+change. Revocation cancels the device's outstanding invitation and prevents
+future profile downloads. It cannot remove a downloaded profile or recall a
+reply already sent. Neither operation changes saved logins or traffic limits.
+
+## Set hours and a time allowance for one private port
+
+### Desktop schedule and automatic alerts
+
+With VPN preview enabled, open **Sources → Device hours and usage alerts**.
+Match the last eight characters of the device ID with the entry in **VPN
+setup**. This card reads active single-access grants in the local workspace,
+including those with no schedule yet. It does not show names, addresses,
+subscription links, destination lists or login details.
+
+1. Choose **Edit schedule** for one device. Select the days on which the
+   window opens, the IANA time zone, opening and closing times and the total
+   minutes allowed per window. For a full calendar day, start at 00:00 and
+   select **Close at the end of the day**.
+2. Select **Preview schedule** to compare the current and proposed settings.
+   To remove the time restriction, use **Preview removal** instead.
+3. Confirm the change within two minutes. Editing any field clears the
+   review. A changed grant or schedule requires a fresh preview.
+   Stop and reopen an affected personal port to use the new terms.
+
+The CLI and Desktop use the same persistent grant records. Reopening the
+workspace reads saved schedules and measured balances for grants that
+remain active. A revoked or expired grant stays inactive. A replacement
+grant has a new ID and does not inherit the previous device's schedule.
+No listener starts automatically.
+
+While Desktop is visible, the card refreshes about every ten seconds when
+open and every thirty seconds when collapsed. On returning to the window
+it reads the current balances again. An in-app notification and a notice
+above the card identify each device that has reached a time or traffic
+limit. Unchanged alerts are not repeated on every poll. No operating-system
+notification permission is required. With Desktop closed there are no
+background notifications.
+
+For an open dedicated port the traffic figure comes from the ceiling pinned
+to that exact session. It already accounts for earlier charges. Otherwise
+the current measured period includes deductions for unfinished sessions and
+overlaps. An unsettled session without a matching live meter is reported as
+unavailable. The time balance accounts for the window end, the remaining
+minute allowance and earlier grant or device-policy expiry. A missing
+measured policy is shown separately. Use [device usage](device-usage.md)
+to configure the byte limit. Removing a schedule leaves that limit intact.
+
+### Command line
+
+The `hours` command applies to a [dedicated personal listener](listener-usage.md)
+bound to one active device grant and one approved personal access. Use the
+grant ID from the local owner's activity report. A subscription URL or token
+is never required. Configure a measured device policy before opening the
+port. The time limit and the existing byte limit apply together.
+
+For example, allow the port to stay open for up to 90 minutes per window
+from Monday through Friday. Each window opens at 20:00 in Kyiv and closes
+at 01:00 the following day. Friday's window therefore includes Saturday
+until 01:00. The closing instant is excluded.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" \
+  --timezone Europe/Kyiv --days weekdays --window 20:00-01:00 --minutes 90
+```
+
+The command previews the old and proposed settings, the current or next
+opening and closing times in Unix seconds, and a `confirmation` value.
+Review the change, then repeat the command within two minutes.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" \
+  --timezone Europe/Kyiv --days weekdays --window 20:00-01:00 --minutes 90 \
+  --confirm "$CONFIRMATION"
+```
+
+A change replaces the entire schedule. Supply an IANA time zone and at
+least one of `--window` or `--minutes`. Choose `all` (default), `weekdays`,
+`weekend` or a comma-separated list such as `mon,wed,fri`. The time range
+defaults to `00:00-24:00` and the allowance defaults to 1440 minutes.
+The cap accepts 1 through 1440 minutes. On a clock change, a missing local
+boundary moves to the transition. A repeated opening uses its first
+occurrence and a repeated closing uses its last occurrence. The actual
+elapsed time still counts against one allowance for the opening day.
+
+To see the current policy and time remaining, omit the change options.
+To remove it, preview `--clear` and confirm that separate preview.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT"
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" --clear
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" --clear \
+  --confirm "$CLEAR_CONFIRMATION"
+```
+
+The confirmation is bound to the grant record, its private binding, the
+current schedule revision and the proposed change. Obtain a fresh preview
+after a change or an expired confirmation. The first saved schedule upgrades
+the private grant file to schema 3. Older applications cannot enforce the
+restriction and refuse that schema. All processes sharing this file need the
+updated version.
+
+The application can also supply `listener_hours` when issuing a grant from
+the live personal pool. Use exactly one access and the normalized form
+`{"timezone":"Europe/Kyiv","days":["mon","wed","fri"],"window":"20:00-01:00","minutes":90}`.
+The grant and schedule are saved in one transaction. The journal stores
+only the fixed `hours_set` or `hours_cleared` event and grant ID with the
+usual time and count.
+
+### What counts
+
+The entire interval from session admission until settlement counts,
+including idle time. Reopening the port uses the balance after earlier
+local gateway sessions started during this window. A partial final second
+is charged as a whole second. An interrupted session counts through its
+recorded end. An open session blocks another start. Disconnect when done
+to settle the counters. The time balance is separate from traffic limits
+and cannot guarantee that the port will accept a connection.
+
+At the earlier of the time allowance or window end, an independent local
+timer closes the port and interrupts active transfers, including existing
+tunnels. It does not wait for a database read or an interface refresh.
+Changing or clearing a policy invalidates an existing listener at the next
+grant check. Stop the old listener in **My proxies** and start a new one
+to use the updated terms. No port opens automatically.
+
+The rule covers every application using that dedicated port. It cannot
+identify the physical device. Other listeners, profile downloads, saved
+profiles and direct connections outside Workbench remain outside the
+schedule. No operating-system policy or profile is changed.
 
 ## Device names for the local owner
 

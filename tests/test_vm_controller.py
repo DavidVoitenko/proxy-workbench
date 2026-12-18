@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from tests.offline_guard import offline_network
+from tests.test_vm_console import SHELL_FIXTURE_TIMEOUT
 
 
 GUEST = Path(__file__).resolve().parents[1] / 'packaging' / 'vm_lab' / 'guest-init'
@@ -77,7 +78,7 @@ mock_client() {
         (self.net / 'tcp6').write_text(HEADER.replace('rem_address', 'remote_address') + v6)
 
     def invoke(self, command, status=0):
-        proc = subprocess.run(['/bin/sh', '-c', self.functions + command], cwd=self.root, timeout=5,
+        proc = subprocess.run(['/bin/sh', '-c', self.functions + command], cwd=self.root, timeout=SHELL_FIXTURE_TIMEOUT,
                               capture_output=True, stdin=subprocess.DEVNULL,
                               env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
         self.assertEqual(proc.stderr, b'')

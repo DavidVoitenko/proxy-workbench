@@ -373,6 +373,28 @@ class WorkspaceTransferTest(unittest.TestCase):
                 [c['id'] for c in cols_b],
             )
 
+    def test_restore_schema20_encrypted_collections_into_schema21(self):
+        old = self.root / 'old'
+        bundle = self.root / 'before.pwbws'
+        target = self.root / 'restored'
+        with patch.object(db, 'SCHEMA_VERSION', 20), patch.object(db, 'MIGRATIONS', db.MIGRATIONS[:21]):
+            with closing(gui.App(old)) as app:
+                key = app.create_collection({'name': 'Local migration'})['collection']
+                app.add_collection_members({'collection': key, 'proxies': ['192.0.2.1:8000']})
+            with closing(db.connect(old / db.DB_FILENAME)) as writer:
+                writer.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            report = transfer.pack(old, bundle, TRANSFER_PASS, confirm=True)
+        self.assertEqual(db.probe(old / db.DB_FILENAME)[0], 20)
+        transfer.restore(bundle, target, TRANSFER_PASS, confirm_sha256=report['artifact_sha256'])
+        with closing(db.connect(target / db.DB_FILENAME)) as conn:
+            self.assertEqual(db.assert_current(conn), 21)
+            self.assertEqual(conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
+                                          (key,)).fetchone()[0], 1)
+            self.assertIn('exit_country', db.columns(conn, 'observations'))
+        for version in (19, 22, True):
+            with self.assertRaises(records.WorkspaceTransferError):
+                records.validate_database_payload(dict(schema_version=version, collections=[], memberships=[]))
+
     def test_unicode_passphrase_and_private_names_not_printed(self):
         home = self.root / 'private'
         bundle = self.root / 'transfer'

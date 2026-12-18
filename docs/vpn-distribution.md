@@ -17,7 +17,39 @@ If you want Workbench to fetch the package instead, explicitly request the downl
 python -m proxy_workbench.vpn_distribution --data ./data --download
 ```
 
-Only `--download` contacts the network. The installer uses HTTPS to the pinned release asset under `github.com/MetaCubeX/mihomo/releases/download/` and allows one HTTPS redirect to a GitHub release asset host. The command accepts no mirror, custom URL, version override or caller-supplied digest.
+Only `--download` contacts the network. By default the installer uses HTTPS to the pinned release asset under `github.com/MetaCubeX/mihomo/releases/download/` and allows one HTTPS redirect to a GitHub release asset host. No command accepts a custom URL, version override or caller-supplied digest.
+
+### Optional public mirrors
+
+Prepare your own public GCS or S3 bucket first. Workbench supplies no bucket.
+Place an exact copy of the pinned compressed archive at
+`mihomo/<version>/<archive>`, for example
+`mihomo/v1.19.35/mihomo-linux-amd64-v1.19.35.gz`. Preserve the compressed
+bytes and serve them directly without HTTP content encoding or redirects.
+
+Use `--mirror` once for each approved download source, in order. Replace the
+example bucket names before running either command.
+
+```sh
+proxy-workbench vpn --data ./data --download --mirror github --mirror gcs:your-public-bucket
+proxy-workbench vpn --data ./data --download --mirror s3:your-first-bucket --mirror gcs:your-second-bucket
+```
+
+The list replaces the default. The second example never contacts GitHub.
+Specify one to three distinct entries. Bucket names must contain 3 to 63
+lowercase ASCII letters, digits or hyphens, with a letter or digit at both
+ends. The only bucket endpoints are `storage.googleapis.com/BUCKET/` and
+`s3.amazonaws.com/BUCKET/` over HTTPS. Choose a bucket that serves the
+object directly on that endpoint. The installer sends no cloud credentials
+or cookies and never transfers a signed GitHub query to a bucket.
+
+An unavailable source or a failed HTTP request advances to the next approved
+source. A refused redirect, wrong size or checksum mismatch stops installation.
+All attempts and the GitHub redirect share a 120-second download budget.
+Each source receives an equal share of the remaining time, reserving time
+for later entries. Responses after the deadline are discarded. A blocking
+system DNS lookup can delay return. Archive and binary verification always
+use the packaged manifest, independently of the selected source.
 
 The package covers arm64 and amd64 builds for macOS, Linux and Windows. Windows installation requires Python 3.13 or later for private directory creation. Use a private local data folder on Windows. The installer checks for reparse points but does not audit an existing folder's Windows ACL. Core execution support is a separate platform decision.
 
@@ -72,6 +104,6 @@ Repair checks the extracted bytes and the staged file against the selected pin b
 
 ## Integration
 
-Use `status(data)` for a public JSON-compatible summary. `install(data, archive=path)`, `install(data, download=True)`, `repair(data, archive=path)` and `rollback(data)` return that summary after completion. For a private, trusted caller, `resolve(data)` returns a verified absolute path and `resolve_pinned(data)` returns the path, the packaged executable SHA-256 and the version tag. Recheck the staged copy against that digest before execution. An installation record only selects a version. The package supplies the trusted hash and version together. No version probe is run during installation.
+Use `status(data)` for a public JSON-compatible summary. To select mirrors explicitly, pass `install(data, download=True, mirrors=('github', 'gcs:your-public-bucket'))`. `install(data, archive=path)`, `install(data, download=True)`, `repair(data, archive=path)` and `rollback(data)` return that summary after completion. For a private, trusted caller, `resolve(data)` returns a verified absolute path and `resolve_pinned(data)` returns the path, the packaged executable SHA-256 and the version tag. Recheck the staged copy against that digest before execution. An installation record only selects a version. The package supplies the trusted hash and version together. No version probe is run during installation.
 
 Failures from the installer or resolver use `vpn_exits.VpnError.code`. CLI exit codes are 0 for successful verification, 1 for an unavailable or rejected operation, and 2 for invalid arguments. A future release can retain exactly one prior set of pins under an optional top-level `previous` object with the same `version` and `targets` structure. Retire that object when rollback to the older release should no longer be allowed.

@@ -9,8 +9,9 @@ from contextlib import ExitStack, contextmanager
 import ctypes as c
 from ctypes import wintypes as w
 import sys
+import time
 
-from .system_proxy import ProxyError, Snapshot, Windows
+from .system_proxy import ProxyError, Snapshot, Windows, pending_peer
 
 
 _SETTINGS = r'Software\Microsoft\Windows\CurrentVersion\Internet Settings'
@@ -47,7 +48,12 @@ def _decode(name, value):
     return text[:-1]
 
 
-def _snapshot(tx):
+def _active(fields):
+    return fields.get('ProxyServer') if fields.get('ProxyEnable') else None
+
+
+def _views(tx) -> tuple[Snapshot, str | None]:
+    """Read the guarded registry snapshot and WinINet's active manual route."""
     fields = {}
     for name in _OWNED:
         raw = tx.read(name)
@@ -59,11 +65,11 @@ def _snapshot(tx):
     _require(type(flags) is int and flags > 0 and not flags & ~15)
     pac = bool(flags & 4) or tx.has('AutoConfigURL')
     detect = bool(flags & 8) or (auto is not None and _decode('AutoDetect', auto) == 1)
-    if not (pac or detect):
-        _require(bool(flags & 2) == bool(fields.get('ProxyEnable')))
-        if flags & 2:
-            _require(server == fields['ProxyServer'])
-    return Snapshot(tx.scope, fields, tx.managed(), pac, detect, any(tx.has(name) for name in _AUTH))
+    state = Snapshot(tx.scope, fields, tx.managed(), pac, detect, any(tx.has(name) for name in _AUTH))
+    enabled = bool(flags & 2)
+    if enabled and not (pac or detect):
+        _require(type(server) is str and server)
+    return state, server if enabled else None
 
 
 def _supported(state):
@@ -78,37 +84,75 @@ def _loopback_target(fields):
 
 
 class Operations:
+    watch_required = True
+
     def read(self) -> Snapshot:
+        state, _ = self._read()
+        return state
+
+    def read_for_restore(self, before, port):
+        return self._read((before, Windows.target(port)))
+
+    def _read(self, recovery=None):
         try:
-            with _Native().transaction(write=False) as tx:
-                return _snapshot(tx)
+            native = _Native()
+            previous = None
+            # WinINet may still report the last route after a registry commit.
+            # Release every handle before waiting and recheck all guards. Never
+            # adopt a different snapshot or retry a write during propagation.
+            for delay in (0, 0.05, 0.1, 0.2):
+                if delay:
+                    time.sleep(delay)
+                with native.transaction(write=False) as tx:
+                    state, active = _views(tx)
+                _require(previous is None or state == previous[0])
+                if state.pac or state.auto_detect or active == _active(state.fields):
+                    return state, False
+                _require(_supported(state))
+                _require(previous is None or active == previous[1])
+                previous = state, active
+            if recovery is not None and active == _active(pending_peer(state.fields, *recovery)):
+                return state, True
+            raise ProxyError('read_failed')
         except Exception:
             raise ProxyError('read_failed') from None
 
-    def compare_exchange(self, expected: Snapshot, replacement: dict) -> bool:
+    def compare_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None) -> bool:
         try:
             if not _supported(expected):
                 return False
             Windows.validate(expected.fields)
             Windows.validate(replacement)
             before, after = expected.fields.copy(), replacement.copy()
-            if not (_loopback_target(before) or _loopback_target(after)):
-                return False
-            native = _Native()
-            with native.transaction(write=True) as tx:
-                current = _snapshot(tx)
-                if (not _supported(current) or current.scope != expected.scope
-                        or current.fields != before):
+            if pending_port is None:
+                if not (_loopback_target(before) or _loopback_target(after)):
                     return False
-                if before == after:
+                peer = before
+            else:
+                peer = pending_peer(before, after, Windows.target(pending_port))
+                _require(_active(peer) != _active(before))
+            native = _Native()
+            with native.transaction(write=before != after) as tx:
+                current, active = _views(tx)
+                if not _supported(current) or current.scope != expected.scope or current.fields != before:
+                    return False
+                _require(active == _active(peer))
+                if before != after:
+                    for name in _OWNED:
+                        if name not in after:
+                            if name in before:
+                                tx.delete(name)
+                        elif name not in before or before[name] != after[name]:
+                            tx.set(name, after[name])
+                    # WinINet is outside the registry transaction. A new
+                    # route or policy while staging must abort the commit.
+                    staged, live = _views(tx)
+                    if staged != Snapshot(expected.scope, after, False, False, False, False) or live != active:
+                        return False
+                    tx.commit()
+                elif pending_port is None:
                     return True
-                for name in _OWNED:
-                    if name not in after:
-                        if name in before:
-                            tx.delete(name)
-                    elif name not in before or before[name] != after[name]:
-                        tx.set(name, after[name])
-                tx.commit()
+                # A crash during restore can leave only notification pending.
             # Returning False after commit would discard Switch's recovery
             # journal. A missed notification or an uncertain result must raise.
             native.notify()

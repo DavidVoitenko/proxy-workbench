@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+/** One approved tunnel. Android callbacks, timers and worker results are serialized on main. */
+abstract class Recovery<N> {
+    static final long RETRY_MS = 15 * 60_000L;
+    static final long SETTLE_MS = 2_000L, RESUME_LIMIT_MS = 60_000L;
+
+    final boolean cellularOnly;
+    private N network;
+    private boolean capable, blocked, stopped, verified;
+    private boolean validated, validationLost, immediateStart;
+    private long nextResume;
+    private Pool.Selection choice;
+    private Runnable pending;
+    private enum Manual { NONE, CHECKING, HELD }
+    private Manual manual = Manual.NONE;
+
+    // A review is bound to the exact attempt. Even returning to the same row
+    // after an outage cannot make an earlier confirmation valid again.
+    static final class Change {
+        final Pool.Selection from, target;
+
+        private Change(Pool.Selection from, Pool.Selection target) {
+            this.from = from;
+            this.target = target;
+        }
+    }
+
+    Recovery(Pool.Selection initial, boolean cellularOnly) {
+        choice = initial;
+        this.cellularOnly = cellularOnly;
+        // Also debounce the first validated mobile default after a Wi-Fi pause.
+        immediateStart = !cellularOnly;
+    }
+
+    abstract long now();
+    abstract void schedule(Runnable task, long delay);
+    abstract void remove(Runnable task);
+    abstract void cancelWorker();
+    abstract boolean current(N network);
+    abstract void probe(Pool.Selection attempt, N network);
+    abstract void status(int index, String message);
+
+    final boolean checkingManually() { return manual == Manual.CHECKING; }
+
+    final boolean canSelect() {
+        return !stopped && online() && !checkingManually() && (pending == null || choice.waitBeforeRetry);
+    }
+
+    final Change review(int index) {
+        Pool.Selection target = choice.select(index);
+        return target == null || !canSelect() ? null : new Change(choice, target);
+    }
+
+    final boolean valid(Change change) {
+        return change != null && change.from == choice && canSelect();
+    }
+
+    final boolean confirm(Change change) {
+        if (!valid(change) || !current(network)) return false;
+        choice = change.target;
+        verified = false;
+        manual = Manual.CHECKING;
+        cancel();
+        probe(choice, network);
+        return true;
+    }
+
+    final void cancelManual() {
+        if (!stopped && checkingManually()) hold("Переход отменён");
+    }
+
+    private void hold(String reason) {
+        choice = choice.restart();
+        manual = Manual.HELD;
+        cancel();
+        status(choice.index, reason + ". Трафик заблокирован. Повторите вручную или отключите VPN");
+    }
+
+    final void available(N current) {
+        if (stopped || current.equals(network)) return;
+        boolean wasOnline = online();
+        network = current;
+        capable = validated = validationLost = false;
+        // API 29+ supplies the initial blocked status after onAvailable.
+        blocked = true;
+        if (wasOnline) pause();
+    }
+
+    final void lost(N previous) {
+        if (stopped || !previous.equals(network)) return;
+        boolean wasOnline = online();
+        network = null;
+        capable = blocked = false;
+        if (wasOnline) pause();
+    }
+
+    private boolean online() {
+        return capable && !blocked;
+    }
+
+    final void capabilities(N current, boolean usable, boolean isValidated, boolean cellular) {
+        if (stopped || !current.equals(network)) return;
+        boolean wasOnline = online();
+        if (cellularOnly) usable = usable && cellular && isValidated;
+        // A private server may work even if Android's own validation cannot.
+        // Revalidation signals a possible recovery on an unchanged network.
+        if (wasOnline && usable && isValidated && !validated && (validationLost || pending != null)) {
+            pause();
+            wasOnline = false;
+        }
+        validationLost = usable && !isValidated && (validationLost || validated);
+        validated = isValidated;
+        capable = usable;
+        transition(wasOnline);
+    }
+
+    final void blocked(N current, boolean value) {
+        if (stopped || !current.equals(network)) return;
+        boolean wasOnline = online();
+        blocked = value;
+        transition(wasOnline);
+    }
+
+    private void transition(boolean wasOnline) {
+        if (wasOnline == online()) return;
+        if (!online()) {
+            pause();
+        } else if (manual == Manual.HELD) {
+            status(choice.index, "Сеть доступна. Трафик заблокирован до ручного подключения");
+        } else if (immediateStart) {
+            // Initial connection, including a request made while offline.
+            probe(choice, network);
+            immediateStart = false;
+        } else {
+            later(Math.max(SETTLE_MS, nextResume - now()), true);
+            status(choice.index, "Сеть доступна. Трафик заблокирован до проверки DNS");
+        }
+    }
+
+    private void pause() {
+        if (manual != Manual.NONE) {
+            hold(cellularOnly ? "Пауза. Нужен мобильный интернет" : "Сеть изменилась");
+            return;
+        }
+        cancel();
+        // A partial pass on the old network proves nothing on the new one.
+        choice = choice.restart();
+        verified = false;
+        waiting();
+    }
+
+    final void waiting() {
+        status(choice.index, cellularOnly
+            ? "Пауза до появления мобильного интернета. Трафик заблокирован"
+            : "Ожидание сети. Трафик заблокирован");
+    }
+
+    private void cancel() {
+        if (pending != null) remove(pending);
+        pending = null;
+        cancelWorker();
+    }
+
+    final void stop() {
+        stopped = true;
+        manual = Manual.NONE;
+        cancel();
+    }
+
+    private void later(long delay, boolean resumed) {
+        pending = new Runnable() {
+            @Override public void run() {
+                if (stopped || pending != this || !online()) return;
+                pending = null;
+                if (resumed) nextResume = now() + RESUME_LIMIT_MS;
+                choice = choice.restart();
+                probe(choice, network);
+            }
+        };
+        schedule(pending, delay);
+    }
+
+    // Each attempt has a distinct Selection object, even on the same server.
+    final void checked(Pool.Selection attempt) {
+        if (stopped || choice != attempt || manual == Manual.HELD) return;
+        if (!current(network)) {
+            cancelWorker();
+            failed(attempt, false);
+            return;
+        }
+        manual = Manual.NONE;
+        verified = true;
+        status(choice.index, "DNS через туннель работает");
+    }
+
+    final void failed(Pool.Selection attempt, boolean pathFailed) {
+        if (stopped || choice != attempt || manual == Manual.HELD) return;
+        if (checkingManually()) {
+            hold(pathFailed ? "DNS не подтверждён" : "Ошибка проверки");
+            return;
+        }
+        choice = choice.afterFailure(pathFailed, verified);
+        verified = false;
+        if (choice.waitBeforeRetry) {
+            later(RETRY_MS, false);
+            status(choice.index, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
+        } else {
+            probe(choice, network);
+        }
+    }
+}

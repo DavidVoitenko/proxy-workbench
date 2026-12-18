@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hmac
 import json
 import math
@@ -27,7 +27,7 @@ import sys
 import time
 from urllib.parse import urljoin, urlsplit
 
-from . import proxytool, region_qa
+from . import owned_chain, proxytool, region_qa
 from .redirect_compare import write_new_file
 
 
@@ -49,7 +49,7 @@ DEFAULT_DELAY_MS = 250
 MIN_DELAY_MS = 0
 MAX_DELAY_MS = 5000
 CHANNELS = ('chrome', 'chromium')
-VIEWPORTS = ('desktop', 'phone')
+VIEWPORTS = ('desktop', 'phone', 'mobile')
 READY_STATES = ('visible', 'attached')
 
 EXIT_OK = 0
@@ -75,6 +75,8 @@ _HEADER_ONLY_PREFIXES = ('head ', 'head>', 'head+', 'head~')
 _REASONS = {
     # Input / environment errors
     'invalid_arguments': 'Invalid command-line arguments.',
+    'invalid_owned_chain': 'Review the exact owned HTTPS pages and public IPv4 pins for all hosts including echo.',
+    'chain_confirmation': 'Repeat --confirm-chain HOST=IP for every pinned hostname and confirm your echo and exits.',
     'invalid_domain': 'Domain must be a single bare domain name without scheme, port, path, wildcard or IP.',
     'invalid_url': 'Target URL must be a valid HTTPS URL without credentials or fragment.',
     'url_not_https': 'Target URL must use https://.',
@@ -124,6 +126,7 @@ _REASONS = {
     'navigation_timeout': 'Initial page navigation timed out.',
     'dom_timeout': 'HTTP succeeded, but the JS DOM readiness marker did not appear in time.',
     'third_party_redirect': 'Redirect to another origin was blocked.',
+    'unapproved_redirect': 'The redirect did not match a reviewed HTTPS page.',
     'redirect_limit': f'Exceeded the same-origin redirect limit ({MAX_REDIRECTS}).',
     'download_blocked': 'File download response was blocked.',
     'request_limit': 'Exceeded the per-port same-origin request budget.',
@@ -170,6 +173,7 @@ class CheckedConfig:
     channel: str
     allow_http_invalid: bool = False
     viewport: str = 'desktop'
+    chain: owned_chain.OwnedChain | None = None
 
 
 class _Parser(argparse.ArgumentParser):
@@ -441,6 +445,8 @@ def validate_config(
     delay_ms=DEFAULT_DELAY_MS,
     channel='chrome',
     viewport='desktop',
+    _chain=None,
+    _confirm_chain=(),
     _allow_test_http_invalid=False,
 ):
     """Validate all inputs before touching Playwright or opening any socket."""
@@ -449,6 +455,11 @@ def validate_config(
         url, norm_domain, _allow_test_http_invalid=_allow_test_http_invalid
     )
     meta_token = validate_ownership(norm_domain, confirm_owner, owner_meta)
+    if _chain is not None and (
+        _allow_test_http_invalid or not isinstance(_chain, owned_chain.OwnedChain)
+        or not owned_chain.confirmed(_chain, target_url, _chain.echo, _confirm_chain)
+    ):
+        raise BrowserCheckError('chain_confirmation')
     selector, text, state = validate_ready_spec(ready_selector, ready_text, ready_state)
     port_list = parse_ports(ports, profile, data)
     if not _is_finite_number(timeout, MIN_TIMEOUT_S, MAX_TIMEOUT_S):
@@ -478,6 +489,7 @@ def validate_config(
         delay_ms=delay_ms,
         channel=channel,
         viewport=viewport,
+        chain=_chain,
         allow_http_invalid=bool(_allow_test_http_invalid and norm_domain.endswith('.invalid')),
     )
 
@@ -615,12 +627,19 @@ def _trace_path(url, config):
     return _safe_path(urlsplit(url).path or '/')
 
 
-def valid_redirect_trace(steps):
+def valid_redirect_trace(steps, *, chain_start=None):
     """Only import bounded, consistently ordered observations from the main document."""
     if type(steps) is not list or len(steps) > MAX_REDIRECTS + 1:
         return False
+    fields = {'status', 'path', 'location'}
+    if chain_start is not None:
+        if chain_start != _safe_path(chain_start):
+            return False
+        fields.update(('page', 'next_page'))
+        expected = owned_chain.START
+        paths = {expected: chain_start}
     for i, step in enumerate(steps):
-        if type(step) is not dict or set(step) != {'status', 'path', 'location'}:
+        if type(step) is not dict or set(step) != fields:
             return False
         code, path, location = step['status'], step['path'], step['location']
         if type(code) is not int or code not in REDIRECT_STATUSES or path != _safe_path(path):
@@ -629,7 +648,25 @@ def valid_redirect_trace(steps):
             return False
         if i and steps[i-1]['location'] != path:
             return False
+        if chain_start is not None:
+            page, dest = step['page'], step['next_page']
+            if (page != expected or path != paths.get(page)
+                    or (dest is None) != (location is None)):
+                return False
+            if dest is not None and (
+                type(dest) is not str or not owned_chain.PAGE_ID.fullmatch(dest)
+                or paths.setdefault(dest, location) != location
+            ):
+                return False
+            expected = dest
     return True
+
+
+@dataclass
+class _PageBudget:
+    requests: int = 0
+    redirects: int = 0
+    next_page: str | None = None
 
 
 def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, PlaywrightError, PlaywrightTimeoutError, trace):
@@ -642,6 +679,23 @@ def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, Playw
 
     if config.origin[0] == 'https':
         from .browser_origin import confirmed_origin
+        if config.chain is not None:
+            budget = _PageBudget()
+            pins = dict(config.chain.pins)
+            while True:
+                # The previous context and its single-host listener are gone
+                # before the next page is opened, even for sibling domains.
+                with confirmed_origin(port, config.domain, 443, deadline, pin=pins[config.domain]) as local_port:
+                    result = _browser_context(browser, local_port, slot, config, start, deadline, blocked,
+                                              PlaywrightError, PlaywrightTimeoutError, trace, budget)
+                target = budget.next_page
+                if target is None or result['code'] != 'navigation_blocked':
+                    return result
+                if time.monotonic() >= deadline:
+                    return _slot_result(slot, status='failed', code='navigation_timeout', timed_out=True, blocked=blocked)
+                budget.next_page = None
+                host = urlsplit(target).hostname
+                config = replace(config, target_url=target, domain=host, origin=('https', host, 443))
         with confirmed_origin(port, config.origin[1], config.origin[2], deadline) as local_port:
             return _browser_context(browser, local_port, slot, config, start, deadline, blocked,
                                     PlaywrightError, PlaywrightTimeoutError, trace)
@@ -650,9 +704,21 @@ def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, Playw
                             PlaywrightError, PlaywrightTimeoutError, trace)
 
 
-def _browser_context(browser, port, slot, config, start, deadline, blocked, PlaywrightError, PlaywrightTimeoutError, trace):
-    allowed_requests = 0
-    redirect_hops = 0
+def _display_options(viewport):
+    # Keep historical phone reports reproducible. Mobile is a different
+    # input device class and must not be merged with a narrow desktop window.
+    if viewport == 'phone':
+        return {'viewport': {'width': 390, 'height': 844}}
+    if viewport == 'mobile':
+        size = {'width': 390, 'height': 844}
+        return dict(viewport=size, screen=dict(size), is_mobile=True, has_touch=True, device_scale_factor=3)
+    return {}
+
+
+def _browser_context(browser, port, slot, config, start, deadline, blocked, PlaywrightError, PlaywrightTimeoutError,
+                     trace, budget=None):
+    if budget is None:
+        budget = _PageBudget()
     main_block_reason = None
     main_block_status = None
     main_http_status = None
@@ -660,7 +726,7 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
     navigation_started = False
 
     context = browser.new_context(
-        **({'viewport': {'width': 390, 'height': 844}} if config.viewport == 'phone' else {}),
+        **_display_options(config.viewport),
         proxy={'server': f'http://{HOST}:{port}'},
         ignore_https_errors=False,
         accept_downloads=False,
@@ -669,19 +735,35 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
     )
     try:
         def on_websocket(ws):
+            # Playwright 1.58 runs this callback on its dispatcher. A sync
+            # close there waits for the very loop it blocks. Give close its
+            # own greenlet, as Playwright does for HTTP route callbacks.
+            from asyncio import Event
+            from greenlet import greenlet
+
             blocked['websocket'] += 1
-            try:
-                ws.close()
-            except Exception:
-                pass
+            closed = Event()
+
+            def close():
+                try:
+                    ws.close()
+                except PlaywrightError:
+                    pass  # Context already closed.
+                finally:
+                    closed.set()
+
+            greenlet(close).switch()
+            # Playwright awaits the returned coroutine before simulating an
+            # open connection. The page must only observe the close event.
+            return closed.wait()
 
         if not hasattr(context, 'route_web_socket'):
             raise BrowserCheckError('playwright_missing', instruction=PLAYWRIGHT_INSTRUCTIONS)
         context.route_web_socket('**/*', on_websocket)
 
         def on_route(route):
-            nonlocal allowed_requests, main_block_reason, navigation_started
-            if refusal or time.monotonic() >= deadline:
+            nonlocal main_block_reason, navigation_started
+            if refusal or budget.next_page is not None or time.monotonic() >= deadline:
                 route.abort('blockedbyclient')
                 return
             request = route.request
@@ -708,18 +790,22 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
                 route.abort('blockedbyclient')
                 return
             if request.is_navigation_request():
+                if config.chain and (request.url != config.target_url or navigation_started):
+                    main_block_reason = 'navigation_blocked'
+                    route.abort('blockedbyclient')
+                    return
                 if navigation_started and request.redirected_from is None:
                     main_block_reason = 'navigation_blocked'
                     route.abort('blockedbyclient')
                     return
                 navigation_started = True
-            if allowed_requests >= config.max_requests:
+            if budget.requests >= config.max_requests:
                 blocked['request_limit'] += 1
                 if request.is_navigation_request() and main_block_reason is None:
                     main_block_reason = 'request_limit'
                 route.abort('blockedbyclient')
                 return
-            allowed_requests += 1
+            budget.requests += 1
             route.continue_()
 
         context.route('**/*', on_route)
@@ -748,8 +834,7 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
         cdp.send('Fetch.enable', {'patterns': [{'urlPattern': '*', 'requestStage': 'Response'}]})
 
         def on_paused(event):
-            nonlocal redirect_hops, main_block_reason, main_block_status, main_http_status
-            nonlocal allowed_requests, refusal
+            nonlocal main_block_reason, main_block_status, main_http_status, refusal
             rid = event['requestId']
             if event.get('responseErrorReason'):
                 try:
@@ -769,6 +854,8 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
                 path = _trace_path(event['request']['url'], config)
                 if path is not None and (not trace or trace[-1]['location'] == path):
                     step = dict(status=status_code, path=path, location=None)
+                    if config.chain:
+                        step.update(page=config.chain.page_id(config.target_url), next_page=None)
                     trace.append(step)
             if is_doc and status_code > 0:
                 main_http_status = status_code
@@ -794,10 +881,17 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
                         or sum(h['name'].lower() == 'location' for h in event['responseHeaders']) != 1):
                     next_url = ''
                 next_origin = _origin_of(next_url, allow_http_invalid=config.allow_http_invalid)
-                if not location or next_origin != config.origin:
+                handoff = bool(config.chain and is_doc and step is not None and navigation_started
+                               and main_block_reason is None and event['request']['url'] == config.target_url
+                               and next_url in config.chain.pages
+                               and headers.get('content-disposition', '').split(';', 1)[0].strip().lower() != 'attachment')
+                if (not location or (config.chain and not handoff)
+                        or (not handoff and next_origin != config.origin)):
                     blocked['redirect'] += 1
                     if is_doc and main_block_reason is None:
-                        main_block_reason = 'third_party_redirect'
+                        attached = headers.get('content-disposition', '').split(';', 1)[0].strip().lower() == 'attachment'
+                        main_block_reason = ('download_blocked' if config.chain and attached else
+                                             'unapproved_redirect' if config.chain else 'third_party_redirect')
                         main_block_status = status_code
                     try:
                         cdp.send('Fetch.failRequest', {'requestId': rid, 'errorReason': 'BlockedByClient'})
@@ -805,18 +899,20 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
                         pass
                     return
                 if step is not None:
-                    step['location'] = _trace_path(next_url, config)
+                    if handoff:
+                        step.update(location=_safe_path(urlsplit(next_url).path), next_page=config.chain.page_id(next_url))
+                    else:
+                        step['location'] = _trace_path(next_url, config)
                 # Playwright's context route only sees the first request
                 # of a redirect chain. Reserve the next hop before releasing it.
-                if allowed_requests >= config.max_requests:
+                if budget.requests >= config.max_requests:
                     blocked['request_limit'] += 1
                     if is_doc:
                         main_block_reason, main_block_status = 'request_limit', status_code
                     cdp.send('Fetch.failRequest', {'requestId': rid, 'errorReason': 'BlockedByClient'})
                     return
-                allowed_requests += 1
-                redirect_hops += 1
-                if redirect_hops > MAX_REDIRECTS:
+                budget.redirects += 1
+                if budget.redirects > MAX_REDIRECTS:
                     blocked['redirect'] += 1
                     if is_doc and main_block_reason is None:
                         main_block_reason = 'redirect_limit'
@@ -826,6 +922,14 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
                     except Exception:
                         pass
                     return
+                if handoff:
+                    # Do not let Chromium follow the response. A fresh goto
+                    # charges the next request, without cookies or a referrer.
+                    main_block_reason, main_block_status = 'navigation_blocked', status_code
+                    budget.next_page = next_url
+                    cdp.send('Fetch.failRequest', {'requestId': rid, 'errorReason': 'BlockedByClient'})
+                    return
+                budget.requests += 1
             disposition = headers.get('content-disposition', '').split(';', 1)[0].strip().lower()
             if disposition == 'attachment':
                 blocked['download'] += 1
@@ -858,7 +962,8 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
         except PlaywrightError as exc:
             total_ms = int(round((time.monotonic() - start) * 1000))
             if main_block_reason is not None:
-                is_net = main_block_reason not in ('third_party_redirect', 'redirect_limit', 'download_blocked', 'request_limit')
+                is_net = main_block_reason not in ('third_party_redirect', 'unapproved_redirect', 'redirect_limit',
+                                                   'download_blocked', 'request_limit', 'navigation_blocked')
                 return _slot_result(
                     slot, status='failed', code=main_block_reason,
                     http_reached=main_block_status is not None,
@@ -1168,6 +1273,8 @@ def run(
     runner=None,
     trace_redirects=False,
     viewport='desktop',
+    _chain=None,
+    _confirm_chain=(),
     sleep=time.sleep,
     monotonic=time.monotonic,
     _allow_test_http_invalid=False,
@@ -1190,12 +1297,14 @@ def run(
         delay_ms=delay_ms,
         channel=channel,
         viewport=viewport,
+        _chain=_chain,
+        _confirm_chain=_confirm_chain,
         _allow_test_http_invalid=_allow_test_http_invalid,
     )
 
     if type(trace_redirects) is not bool:
         raise BrowserCheckError('invalid_arguments')
-    traces = [[] for _ in config.ports] if trace_redirects else None
+    traces = [[] for _ in config.ports] if trace_redirects or config.chain else None
     results = []
     stopped_early = False
     stop_code = None
@@ -1261,6 +1370,8 @@ def run(
     if traces is not None:
         for index, row in enumerate(results):
             row['redirects'] = traces[index]
+            if config.chain:
+                row['chain_start'] = _safe_path(urlsplit(config.target_url).path)
     return _MeasuredReport(report, config)
 
 
@@ -1367,7 +1478,7 @@ def _parser():
         help='Playwright browser channel (chrome or chromium, default chrome)',
     )
     parser.add_argument('--viewport', choices=VIEWPORTS, default='desktop',
-                        help='Use the default desktop viewport or 390 by 844 CSS pixels for responsive testing')
+                        help='Choose desktop, narrow phone layout, or touch-enabled mobile emulation')
     parser.add_argument('--trace-redirects', action='store_true',
                         help='Include main page statuses and same-origin paths. Keep the report private.')
     parser.add_argument(

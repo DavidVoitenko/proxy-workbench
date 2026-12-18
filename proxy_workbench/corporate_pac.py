@@ -1,4 +1,4 @@
-"""Offline fail-closed corporate PAC review and reusable route selection contract."""
+"""Corporate PAC review, route selection and an opt-in single-service status check."""
 from __future__ import annotations
 
 import argparse
@@ -28,6 +28,7 @@ MAX_STRING_LEN = 512
 MAX_PATTERN_LEN = 256
 MAX_PATTERN_WILDCARDS = 16
 MAX_URL_LEN = 2048
+MAX_BATCH_URLS = 256
 MAX_APPROVED_PROXIES = 64
 MAX_EVAL_STEPS = 1024
 
@@ -76,7 +77,7 @@ class PACPolicy:
     path: str | Path
     confirm_sha256: str
     approved_proxies: tuple[str, ...] = ()
-    allow_direct: bool = True
+    allow_direct: bool = False
 
 
 @dataclass(frozen=True)
@@ -247,9 +248,9 @@ def _parse_proxy_uri(value: object) -> tuple[str, str, str, int]:
     return f'{scheme}://{canonical_netloc}', scheme, host, port
 
 
-def _normalize_approved_proxies(approved_proxies: object) -> frozenset[str]:
+def _normalize_approved_proxies(approved_proxies: object) -> frozenset[str] | None:
     if approved_proxies is None:
-        return frozenset()
+        return None
     if isinstance(approved_proxies, (str, bytes)) or not isinstance(approved_proxies, Sequence):
         raise CorporatePACError('invalid_approved_proxy')
     if len(approved_proxies) > MAX_APPROVED_PROXIES:
@@ -257,43 +258,46 @@ def _normalize_approved_proxies(approved_proxies: object) -> frozenset[str]:
     return frozenset(_parse_proxy_uri(item)[0] for item in approved_proxies)
 
 
-def _read_local_pac(path: object) -> tuple[str, str]:
+def _read_local_bytes(path: object, kind: str, *, limit: int = MAX_PAC_BYTES) -> bytes:
     if not isinstance(path, (str, Path)):
-        raise CorporatePACError('local_pac_required')
+        raise CorporatePACError(f'local_{kind}_required')
     text = str(path)
     if not text or text.startswith(('//', '\\\\')) or not Path(path).is_absolute():
-        raise CorporatePACError('local_pac_required')
+        raise CorporatePACError(f'local_{kind}_required')
     try:
         resolved = corporate_bundle.local_path(path)
     except (TypeError, ValueError):
-        raise CorporatePACError('local_pac_required') from None
+        raise CorporatePACError(f'local_{kind}_required') from None
     except OSError:
-        raise CorporatePACError('pac_unavailable') from None
+        raise CorporatePACError(f'{kind}_unavailable') from None
 
     try:
         before = resolved.lstat()
         if not stat.S_ISREG(before.st_mode):
-            raise CorporatePACError('local_pac_required')
+            raise CorporatePACError(f'local_{kind}_required')
         if before.st_size == 0:
-            raise CorporatePACError('pac_empty')
-        if before.st_size > MAX_PAC_BYTES:
-            raise CorporatePACError('pac_too_large')
+            raise CorporatePACError(f'{kind}_empty')
+        if before.st_size > limit:
+            raise CorporatePACError(f'{kind}_too_large')
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(resolved, flags), 'rb') as stream:
             if not os.path.samestat(before, os.fstat(stream.fileno())):
-                raise CorporatePACError('pac_changed')
-            raw = stream.read(MAX_PAC_BYTES + 1)
+                raise CorporatePACError(f'{kind}_changed')
+            raw = stream.read(limit + 1)
             after = os.fstat(stream.fileno())
             if (len(raw) != before.st_size or after.st_size != before.st_size
                     or before.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns
                     or not os.path.samestat(before, resolved.lstat())):
-                raise CorporatePACError('pac_changed')
+                raise CorporatePACError(f'{kind}_changed')
     except CorporatePACError:
         raise
     except (OSError, ValueError):
-        raise CorporatePACError('pac_unavailable') from None
+        raise CorporatePACError(f'{kind}_unavailable') from None
 
-    pac_sha256 = hashlib.sha256(raw).hexdigest()
+    return raw
+
+
+def _decode_pac(raw: bytes, pac_sha256: str) -> str:
     try:
         decoded = raw.decode('utf-8', 'strict')
     except UnicodeDecodeError:
@@ -303,7 +307,7 @@ def _read_local_pac(path: object) -> tuple[str, str]:
         decoded = decoded[1:]
     if '\x00' in decoded or any(ch in _BIDI_OR_LINE_SEPARATORS for ch in decoded):
         raise CorporatePACError('invalid_pac_syntax', pac_sha256=pac_sha256)
-    return decoded.replace('\r\n', '\n').replace('\r', '\n'), pac_sha256
+    return decoded.replace('\r\n', '\n').replace('\r', '\n')
 
 
 @dataclass(frozen=True)
@@ -772,7 +776,8 @@ class _Parser:
         raise self._error('unsupported_pac_syntax', tok)
 
 
-def _validate_program(program: _Program, pac_sha256: str) -> None:
+def _validate_program(program: _Program, pac_sha256: str, *, only_proxy: str | None = None,
+                      host_only: bool = False, allow_direct: bool = False) -> None:
     consts = program.consts
     params = frozenset(program.params)
 
@@ -782,6 +787,10 @@ def _validate_program(program: _Program, pac_sha256: str) -> None:
         return consts.get(node.name)
 
     def check_str_atom(node: _StrLiteral | _Ident) -> None:
+        # CONNECT exposes no path. Reject even an unreachable test of the URL,
+        # regardless of the name used for the first parameter.
+        if host_only and isinstance(node, _Ident) and program.params and node.name == program.params[0]:
+            raise CorporatePACError('pac_url_condition_forbidden', rule_line=node.line, pac_sha256=pac_sha256)
         if isinstance(node, _Ident) and node.name not in consts and node.name not in params:
             raise CorporatePACError('unknown_identifier', rule_line=node.line, pac_sha256=pac_sha256)
 
@@ -842,7 +851,10 @@ def _validate_program(program: _Program, pac_sha256: str) -> None:
                 if val is None:
                     raise CorporatePACError('untrusted_return_expression', rule_line=stmt.line, pac_sha256=pac_sha256)
                 # Unsupported routes invalidate the whole PAC, including dead branches.
-                _parse_pac_directive(val, rule_line=stmt.line, pac_sha256=pac_sha256)
+                decision, _, upstream = _parse_pac_directive(val, rule_line=stmt.line, pac_sha256=pac_sha256)
+                if only_proxy is not None and upstream != only_proxy and not (allow_direct and decision == 'direct'):
+                    code = 'direct_not_allowed' if decision == 'direct' else 'proxy_not_approved'
+                    raise CorporatePACError(code, rule_line=stmt.line, pac_sha256=pac_sha256)
             else:
                 raise CorporatePACError('unsupported_pac_syntax', pac_sha256=pac_sha256)
 
@@ -1037,6 +1049,59 @@ def _verify_sha256_pin(confirm_sha256: object, actual_sha256: str) -> None:
         raise CorporatePACError('pac_pin_mismatch', pac_sha256=actual_sha256)
 
 
+def _download(remote: tuple[str, str]) -> bytes:
+    from .corporate_pac_fetch import DownloadError, download
+    try:
+        return download(*remote, limit=MAX_PAC_BYTES)
+    except DownloadError as exc:
+        raise CorporatePACError(str(exc)) from None
+
+
+def _load_program(path: object, confirm_sha256: object = None, *, require_pin: bool = False,
+                  only_proxy: str | None = None, remote: tuple[str, str] | None = None) -> tuple[_Program, str]:
+    raw = _read_local_bytes(path, 'pac') if remote is None else _download(remote)
+    return _program_bytes(raw, confirm_sha256, require_pin=remote is not None or require_pin, only_proxy=only_proxy)
+
+
+def _program_bytes(raw: bytes, confirm_sha256: object, *, require_pin: bool,
+                   only_proxy: str | None, host_only: bool = False) -> tuple[_Program, str]:
+    pac_sha256 = hashlib.sha256(raw).hexdigest()
+    if require_pin or confirm_sha256 is not None:
+        _verify_sha256_pin(confirm_sha256, pac_sha256)
+
+    source = _decode_pac(raw, pac_sha256)
+    tokens = _tokenize(source, pac_sha256)
+    program = _Parser(tokens, pac_sha256).parse()
+    _validate_program(program, pac_sha256, only_proxy=only_proxy, host_only=host_only)
+    return program, pac_sha256
+
+
+@dataclass(frozen=True)
+class _Match:
+    decision: str
+    scheme: str | None
+    upstream: str | None = field(repr=False)
+    rule_line: int = field(compare=False)
+    condition_lines: tuple[int, ...] = field(compare=False)
+
+
+def _match(program: _Program, pac_sha256: str, normalized_url: str, target_host: str) -> _Match:
+    directive, rule_line, condition_lines = _evaluate(program, normalized_url, target_host, pac_sha256)
+    decision, scheme, upstream = _parse_pac_directive(directive, rule_line=rule_line, pac_sha256=pac_sha256)
+
+    return _Match(decision, scheme, upstream, rule_line, condition_lines)
+
+
+def _refusal(match: _Match, approved: frozenset[str] | None, confirmed: bool, allow_direct: bool) -> str | None:
+    if match.decision == 'direct':
+        return None if allow_direct else 'direct_not_allowed'
+    if confirmed and not approved:
+        return 'proxy_approval_required'
+    if approved is not None and match.upstream not in approved:
+        return 'proxy_not_approved'
+    return None
+
+
 def _evaluate_policy(
     pac_path: object,
     url: object,
@@ -1045,73 +1110,36 @@ def _evaluate_policy(
     confirm_sha256: object = None,
     require_pin: bool = False,
     allow_direct: bool = True,
+    remote: tuple[str, str] | None = None,
 ) -> RouteSelection:
     if type(allow_direct) is not bool:
         raise CorporatePACError('invalid_policy')
     approved_set = _normalize_approved_proxies(approved_proxies)
     normalized_url, target_host = _parse_target_url(url)
-    source, pac_sha256 = _read_local_pac(pac_path)
-
-    if require_pin or confirm_sha256 is not None:
-        _verify_sha256_pin(confirm_sha256, pac_sha256)
-
-    tokens = _tokenize(source, pac_sha256)
-    program = _Parser(tokens, pac_sha256).parse()
-    _validate_program(program, pac_sha256)
-    directive, rule_line, condition_lines = _evaluate(program, normalized_url, target_host, pac_sha256)
-    decision, scheme, upstream = _parse_pac_directive(directive, rule_line=rule_line, pac_sha256=pac_sha256)
-
+    program, pac_sha256 = _load_program(pac_path, confirm_sha256, require_pin=require_pin, remote=remote)
+    match = _match(program, pac_sha256, normalized_url, target_host)
     confirmed = confirm_sha256 is not None or require_pin
-    if decision == 'direct':
-        if not allow_direct:
-            raise CorporatePACError('direct_not_allowed', rule_line=rule_line, pac_sha256=pac_sha256)
-        return RouteSelection(
-            ok=True,
-            decision='direct',
-            code='approved_direct' if confirmed else 'preview_direct',
-            applied=confirmed,
-            pac_sha256=pac_sha256,
-            rule_line=rule_line,
-            condition_lines=condition_lines,
-        )
+    refusal = _refusal(match, approved_set, confirmed, allow_direct)
+    if refusal:
+        raise CorporatePACError(refusal, rule_line=match.rule_line, pac_sha256=pac_sha256)
 
-    assert upstream is not None
-    upstream_sha256 = hashlib.sha256(upstream.encode('ascii')).hexdigest()
-    in_approved = upstream in approved_set
-
-    if confirmed:
-        if not approved_set:
-            raise CorporatePACError('proxy_approval_required', rule_line=rule_line, pac_sha256=pac_sha256)
-        if not in_approved:
-            raise CorporatePACError('proxy_not_approved', rule_line=rule_line, pac_sha256=pac_sha256)
-        return RouteSelection(
-            ok=True,
-            decision='proxy',
-            code='approved_proxy',
-            applied=True,
-            pac_sha256=pac_sha256,
-            rule_line=rule_line,
-            condition_lines=condition_lines,
-            upstream_scheme=scheme,
-            upstream_sha256=upstream_sha256,
-            proxy_approved=True,
-            _upstream=upstream,
-        )
-
-    if approved_proxies is not None and not in_approved:
-        raise CorporatePACError('proxy_not_approved', rule_line=rule_line, pac_sha256=pac_sha256)
-
+    upstream = match.upstream
+    code = ('approved_' if confirmed else 'preview_') + match.decision
+    proxy_approved = upstream in (approved_set or ()) if upstream else None
+    if not confirmed and proxy_approved:
+        code = 'preview_approved_proxy'
     return RouteSelection(
         ok=True,
-        decision='proxy',
-        code='preview_approved_proxy' if in_approved else 'preview_proxy',
-        applied=False,
+        decision=match.decision,
+        code=code,
+        applied=confirmed,
         pac_sha256=pac_sha256,
-        rule_line=rule_line,
-        condition_lines=condition_lines,
-        upstream_scheme=scheme,
-        upstream_sha256=upstream_sha256,
-        proxy_approved=in_approved,
+        rule_line=match.rule_line,
+        condition_lines=match.condition_lines,
+        upstream_scheme=match.scheme,
+        upstream_sha256=hashlib.sha256(upstream.encode('ascii')).hexdigest() if upstream else None,
+        proxy_approved=proxy_approved,
+        _upstream=upstream if confirmed else None,
     )
 
 
@@ -1174,6 +1202,101 @@ def _error_report(exc: CorporatePACError) -> dict:
     return report
 
 
+def _read_targets(path: object) -> list[tuple[int, str]]:
+    return _target_bytes(_read_local_bytes(path, 'urls'))
+
+
+def _target_bytes(raw: bytes) -> list[tuple[int, str]]:
+    try:
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        raise CorporatePACError('urls_invalid_encoding') from None
+    targets = []
+    for line, url in enumerate(text.replace('\r\n', '\n').replace('\r', '\n').split('\n'), 1):
+        if not url.strip(' \t'):
+            continue
+        if len(targets) >= MAX_BATCH_URLS:
+            raise CorporatePACError('too_many_urls')
+        targets.append((line, url))
+    if not targets:
+        raise CorporatePACError('urls_empty')
+    return targets
+
+
+def _preview_match(snapshot: tuple[_Program, str], url: str) -> tuple[_Match | None, dict]:
+    try:
+        match = _match(*snapshot, *_parse_target_url(url))
+    except CorporatePACError as exc:
+        return None, {'route': 'unresolved', 'code': exc.code, 'rule_line': exc.rule_line}
+    return match, {'route': match.decision, 'rule_line': match.rule_line}
+
+
+def _change(before: _Match | None, after: _Match | None) -> str:
+    if before == after:
+        return 'unchanged'
+    if after is None:
+        return 'route_lost'
+    if after.decision == 'direct':
+        return 'new_direct'
+    if before and before.decision == 'proxy':
+        return 'proxy_changed'
+    return 'to_proxy'
+
+
+def _batch_preview(args, remote=None) -> dict:
+    targets = _read_targets(args.urls_file)
+    approved = _normalize_approved_proxies(args.approved_proxy)
+    previous = None
+    if args.previous_pac is not None:
+        try:
+            previous = _load_program(args.previous_pac)
+        except CorporatePACError as exc:
+            return {**_error_report(exc), 'source': 'previous_pac'}
+    current = _load_program(args.pac, args.confirm_sha256, remote=remote)
+
+    summary = dict(total=len(targets), direct=0, proxy=0, blocked=0, unresolved=0)
+    if previous:
+        summary.update(changed=0, new_direct=0, previous_unresolved=0)
+    rows = []
+    for line, url in targets:
+        match, detail = _preview_match(current, url)
+        summary[detail['route']] += 1
+        row = {'input_line': line, 'current': detail, 'status': 'unresolved'}
+        if match:
+            refusal = _refusal(match, approved, args.confirm_sha256 is not None, not args.disallow_direct)
+            row['status'] = 'blocked' if refusal else 'ok'
+            if refusal:
+                detail['code'] = refusal
+                summary['blocked'] += 1
+
+        if previous:
+            before, old_detail = _preview_match(previous, url)
+            row['previous'] = old_detail
+            if before is None:
+                summary['previous_unresolved'] += 1
+            # A missing return is a known absence of a route. Invalid inputs
+            # and evaluation failures cannot establish a change either way.
+            if ((match is None and detail['code'] != 'no_matching_rule')
+                    or (before is None and old_detail['code'] != 'no_matching_rule')):
+                row['change'] = 'unknown'
+            else:
+                change = _change(before, match)
+                row['change'] = change
+                summary['changed'] += change != 'unchanged'
+                summary['new_direct'] += change == 'new_direct'
+        rows.append(row)
+
+    ok = not (summary['blocked'] or summary['unresolved'] or summary.get('previous_unresolved'))
+    result = {
+        'ok': ok, 'code': 'batch_preview' if ok else 'batch_refused',
+        'applied': False, 'target_redacted': True, 'proxy_redacted': True, 'fallback_disabled': True,
+        'pac_sha256': current[1],
+    }
+    if previous:
+        result['previous_pac_sha256'] = previous[1]
+    return {**result, 'summary': summary, 'rows': rows}
+
+
 class _PACParser(argparse.ArgumentParser):
     def error(self, message):
         # argparse can echo raw values, including credentials, even for flags.
@@ -1190,18 +1313,94 @@ class _SingleValue(argparse.Action):
 def _parser() -> argparse.ArgumentParser:
     parser = _PACParser(
         prog='proxy-workbench pac-review',
-        description='Offline fail-closed preview and verification of a corporate PAC decision.',
+        description='Review a local PAC offline or fetch one approved HTTPS PAC. Use --check-status for a request or --serve-kerberos for a temporary Kerberos port.',
         allow_abbrev=False,
     )
-    parser.add_argument(
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument(
         '--pac', action=_SingleValue,
-        required=True,
         help='absolute local path to corporate PAC file',
     )
+    sources.add_argument(
+        '--pac-url', action=_SingleValue, metavar='URL',
+        help='employer-approved public HTTPS PAC URL (requires --confirm-pac-url and --confirm-sha256)',
+    )
     parser.add_argument(
+        '--confirm-pac-url', action=_SingleValue, metavar='URL',
+        help='repeat the exact approved PAC URL to allow one anonymous GET',
+    )
+    targets = parser.add_mutually_exclusive_group(required=True)
+    targets.add_argument(
         '--url', action=_SingleValue,
-        required=True,
         help='target http:// or https:// URL without credentials',
+    )
+    targets.add_argument(
+        '--urls-file', action=_SingleValue,
+        help=f'absolute local UTF-8 file with up to {MAX_BATCH_URLS} owned service URLs, one per line (no target requests)',
+    )
+    targets.add_argument(
+        '--personal-pac', action=_SingleValue, metavar='DATA',
+        help='review a pinned local or HTTPS update to DATA/corporate-pac/proxy.pac for personal CONNECT',
+    )
+    targets.add_argument(
+        '--serve-kerberos', action=_SingleValue, metavar='DATA',
+        help='open a protected CONNECT port using Windows SSPI or Linux --kerberos-gssapi and local DATA denylist',
+    )
+    parser.add_argument(
+        '--confirm-kerberos-spn', action=_SingleValue, metavar='HTTP/FQDN',
+        help='authorize Kerberos only for this exact approved HTTPS proxy service',
+    )
+    parser.add_argument(
+        '--proxy-from-pac', action='store_true',
+        help='derive the one HTTPS proxy from the pinned PAC and the first reference service in gateway mode',
+    )
+    parser.add_argument(
+        '--confirm-pac-gateway', action='store_true',
+        help='allow all HTTPS names that match the one pinned Kerberos proxy. DIRECT still requires exact consent',
+    )
+    parser.add_argument(
+        '--kerberos-gssapi', action='store_true',
+        help='use Linux MIT GSSAPI with a private KRB5CCNAME FILE ticket cache and mandatory mutual authentication',
+    )
+    parser.add_argument(
+        '--require-kerberos-mutual', action='store_true',
+        help='require mutual Kerberos authentication on the HTTPS proxy port (always required with --kerberos-gssapi)',
+    )
+    parser.add_argument(
+        '--seconds', action=_SingleValue, type=int,
+        help='lifetime of the Kerberos port in seconds (1-900, default 300)',
+    )
+    parser.add_argument(
+        '--expect-pac-sha256', action=_SingleValue, metavar='SHA256',
+        help='confirmed SHA-256 of the installed personal PAC before updating',
+    )
+    parser.add_argument(
+        '--expect-proxy', action=_SingleValue, metavar='URI',
+        help='approved upstream in the installed personal PAC if different from --approved-proxy',
+    )
+    parser.add_argument(
+        '--keep-previous', action='store_true',
+        help='save a private copy of the installed personal PAC before confirmed replacement',
+    )
+    parser.add_argument(
+        '--confirm-owned-host', action='append', metavar='NAME',
+        help='exact service name for a PAC update, CONNECT comparison or Kerberos port (repeatable)',
+    )
+    parser.add_argument(
+        '--confirm-direct-host', action='append', metavar='NAME',
+        help='require PAC DIRECT for this exact confirmed service only (repeatable)',
+    )
+    parser.add_argument(
+        '--expect-direct-host', action='append', metavar='NAME',
+        help='require PAC DIRECT for this exact confirmed service in the installed PAC before updating',
+    )
+    parser.add_argument(
+        '--confirm-update-sha256', action=_SingleValue, metavar='SHA256',
+        help='repeat update_sha256 from personal PAC review to replace the file while the gateway is stopped',
+    )
+    parser.add_argument(
+        '--previous-pac', action=_SingleValue,
+        help='compare --urls-file decisions against this previous local PAC file',
     )
     parser.add_argument(
         '--confirm-sha256', action=_SingleValue,
@@ -1222,7 +1421,77 @@ def _parser() -> argparse.ArgumentParser:
         action='store_true',
         help='refuse even an explicit DIRECT rule from the PAC file',
     )
+    parser.add_argument(
+        '--check-status', action='store_true',
+        help='send one HEAD through the pinned, approved proxy (requires --confirm-owned-url)',
+    )
+    parser.add_argument(
+        '--confirm-owned-url', action=_SingleValue, metavar='URL',
+        help='repeat your own exact HTTPS URL (lowercase domain, explicit path, no port, query or fragment)',
+    )
     return parser
+
+
+def _public_service_name(host: str) -> bool:
+    """Apply the same lexical exclusions to PAC status and group destinations."""
+    from .workload_proxy import FORBIDDEN_HOSTS
+
+    return ('.' in host and host.rsplit('.', 1)[-1][:1].isalpha() and host not in FORBIDDEN_HOSTS
+            and not host.endswith(('.localhost', '.local', '.internal', '.lan', '.home', '.localdomain',
+                                   '.private', '.intranet', '.corp', '.arpa', '.onion', '.svc')))
+
+
+def _live_url(url: str, error: str) -> tuple[str, str]:
+    from . import backup_guard
+
+    try:
+        _, host = _parse_target_url(url)
+    except CorporatePACError:
+        raise CorporatePACError(error) from None
+    parts = urlsplit(url)
+    if (url != f'https://{host}{parts.path}' or not _public_service_name(host)
+            or not re.fullmatch(r'/[A-Za-z0-9._~/-]*', parts.path) or '//' in parts.path
+            or backup_guard.contains_credential(url)):
+        raise CorporatePACError(error)
+    return host, parts.path
+
+
+def _remote_source(args) -> tuple[str, str] | None:
+    if args.pac_url is None:
+        return None
+    if not args.confirm_pac_url or args.confirm_pac_url != args.pac_url:
+        raise CorporatePACError('pac_url_confirmation_required')
+    if not _SHA256_RE.fullmatch(args.confirm_sha256 or ''):
+        raise CorporatePACError('pac_pin_required')
+    return _live_url(args.pac_url, 'invalid_pac_url')
+
+
+def _single_review(args, remote) -> dict:
+    if args.check_status:
+        if not args.confirm_owned_url or args.confirm_owned_url != args.url:
+            raise CorporatePACError('owned_url_confirmation_required')
+        _live_url(args.url, 'invalid_status_url')
+        if remote and not args.approved_proxy:
+            raise CorporatePACError('proxy_approval_required')
+    selection = _evaluate_policy(
+        args.pac, args.url, approved_proxies=args.approved_proxy, confirm_sha256=args.confirm_sha256,
+        require_pin=args.check_status, allow_direct=not (args.disallow_direct or args.check_status), remote=remote,
+    )
+
+    result = selection.to_report(reveal_proxy=args.reveal_proxy)
+    if not args.check_status:
+        return result
+    from . import corporate_pac_status
+
+    upstream = selection.verified_upstream
+    if upstream is None:
+        raise CorporatePACError('proxy_not_approved')
+    result.update(method='HEAD', ok=False, code='status_request_failed')
+    status = corporate_pac_status.head(args.url, upstream)
+    if status is not None:
+        success = 200 <= status < 300
+        result.update(http_status=status, ok=success, code='status_ok' if success else 'status_not_2xx')
+    return result
 
 
 def main(argv=None) -> int:
@@ -1230,15 +1499,57 @@ def main(argv=None) -> int:
     args, unknown = parser.parse_known_args(argv)
     if unknown:
         parser.error('unrecognized arguments')
+    if args.confirm_pac_url is not None and args.pac_url is None:
+        parser.error('PAC URL confirmation without download')
+    if args.confirm_owned_url is not None and not args.check_status:
+        parser.error('confirmation without status check')
+    if args.previous_pac is not None and args.urls_file is None:
+        parser.error('comparison requires a URL file')
+    if args.urls_file is not None and (args.check_status or args.reveal_proxy):
+        parser.error('batch previews are redacted and cannot check status')
+    update_opts = (args.expect_direct_host, args.expect_pac_sha256, args.confirm_update_sha256, args.expect_proxy)
+    if args.personal_pac is None and (args.keep_previous or any(value is not None for value in update_opts)):
+        parser.error('personal PAC update options without a profile')
+    serving = args.serve_kerberos is not None
+    if not serving and (args.confirm_kerberos_spn is not None or args.seconds is not None
+                        or args.require_kerberos_mutual or args.kerberos_gssapi):
+        parser.error('Kerberos options require a port')
+    if serving and (not args.confirm_kerberos_spn or args.seconds is not None and not 1 <= args.seconds <= 900):
+        parser.error('Kerberos port requires explicit consent and a limited duration')
+    if args.proxy_from_pac and (not args.confirm_pac_gateway or args.approved_proxy):
+        parser.error('PAC proxy selection requires gateway consent and no separate proxy address')
+    if args.confirm_pac_gateway and (not args.confirm_owned_host or args.personal_pac is not None
+                                     or not serving and args.url is None and args.urls_file is None):
+        parser.error('gateway consent requires pinned CONNECT preview or Kerberos and a reference service')
+    if serving or args.personal_pac is not None or args.confirm_owned_host or args.confirm_direct_host:
+        hosts = args.confirm_owned_host or ()
+        if (len(args.approved_proxy or ()) != (0 if args.proxy_from_pac else 1)
+                or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)
+                or args.check_status or args.reveal_proxy or args.disallow_direct and args.confirm_direct_host):
+            parser.error('personal PAC requires one proxy and distinct owned service names')
+        if args.personal_pac is not None:
+            if args.expect_pac_sha256 is None:
+                parser.error('personal PAC update requires the old pin')
+        elif args.pac is None or args.confirm_sha256 is None or args.previous_pac is not None:
+            parser.error('CONNECT comparison requires one pinned local file')
     try:
-        result = review(
-            args.pac,
-            args.url,
-            approved_proxies=args.approved_proxy,
-            confirm_sha256=args.confirm_sha256,
-            reveal_proxy=args.reveal_proxy,
-            allow_direct=not args.disallow_direct,
-        )
+        if args.proxy_from_pac:
+            from .corporate_pac_gateway import reference_proxy
+            args.approved_proxy = [reference_proxy(args)]
+        if serving:
+            from .corporate_pac_kerberos import serve
+            return serve(args)
+        remote = _remote_source(args)
+        if args.personal_pac is not None:
+            from .corporate_pac_update import update
+            result = update(args, remote)
+        elif args.confirm_owned_host:
+            from .corporate_pac_gateway import compare_urls
+            result = compare_urls(args)
+        elif args.urls_file is not None:
+            result = _batch_preview(args, remote)
+        else:
+            result = _single_review(args, remote)
     except CorporatePACError as exc:
         result = _error_report(exc)
     print(json.dumps(result, indent=2))
@@ -1246,4 +1557,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    # Use the same error class as the gateway and the update helper.
+    from .corporate_pac import main as cli
+    raise SystemExit(cli())

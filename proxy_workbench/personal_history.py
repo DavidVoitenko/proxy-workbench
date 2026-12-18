@@ -1,6 +1,7 @@
 """Bounded observations in the private desk's own SQLite index. No network or vault I/O."""
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 import hashlib
@@ -13,7 +14,7 @@ import time
 from typing import NamedTuple
 
 from .exit_country import Evidence
-from .proxytool import _parse_source_url
+from .proxytool import _is_blocked_source_ip, _parse_source_url, _source_ip_literal
 from .trial_exit_quality import ExitQuality
 
 
@@ -45,6 +46,42 @@ _EVIDENCE = """CREATE TABLE IF NOT EXISTS personal_evidence(
     id TEXT PRIMARY KEY REFERENCES personal_history(id) ON DELETE CASCADE,
     revision INTEGER NOT NULL, facts TEXT NOT NULL)"""
 _REFERENCE_STATES = ('matched', 'changed', 'unverified')
+# Older readers reject additional fields in personal_evidence. Keep the
+# presentation details independent of the authoritative comparison.
+_ENCODINGS = ('identity', 'gzip', 'deflate', 'unsupported')
+_CONTENT = """CREATE TABLE IF NOT EXISTS personal_content(
+    id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
+    comparison TEXT NOT NULL, encoding TEXT NOT NULL, expected INTEGER NOT NULL,
+    PRIMARY KEY(id, task)) WITHOUT ROWID"""
+_PAIR_DETAILS = """CREATE TABLE IF NOT EXISTS personal_pair_details(
+    id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
+    text_status TEXT NOT NULL, js_status TEXT NOT NULL,
+    PRIMARY KEY(id, task)) WITHOUT ROWID"""
+# One compact attempt per profile, independently of access scoring.
+_LESSONS = """CREATE TABLE IF NOT EXISTS personal_lessons(
+    id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
+    sample TEXT NOT NULL CHECK(length(sample)<=512), PRIMARY KEY(id, task)) WITHOUT ROWID"""
+
+
+def _update_lesson(conn, access_id, revision, task, checked_at, trimmed, sample):
+    if sample:
+        conn.execute(_LESSONS)
+    elif not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_lessons'").fetchone():
+        return
+    conn.execute("""DELETE FROM personal_lessons WHERE id=? AND
+                 (revision!=? OR checked_at<=? OR (task=? AND checked_at<=?))""",
+                 (access_id, revision, trimmed, task, checked_at))
+    if sample and (trimmed is None or checked_at > trimmed):
+        encoded = json.dumps(sample, separators=(',', ':'))
+        if len(encoded) <= 512:
+            conn.execute('INSERT OR IGNORE INTO personal_lessons VALUES(?,?,?,?,?)',
+                         (access_id, revision, task, checked_at, encoded))
+            conn.execute("""DELETE FROM personal_lessons WHERE id=? AND task IN
+                         (SELECT task FROM personal_lessons WHERE id=?
+                          ORDER BY checked_at DESC, task LIMIT -1 OFFSET 32)""", (access_id, access_id))
 
 
 def _profile(target):
@@ -58,7 +95,7 @@ def _profile(target):
     origin = parsed.scheme + '://' + (f'[{host}]' if ':' in host else host)
     if port != (443 if parsed.scheme == 'https' else 80):
         origin += f':{port}'
-    statuses = spec.get('statuses', [200] if 'reference' in spec else range(200, 300))
+    statuses = spec.get('statuses', [200] if 'reference' in spec or 'reference_pair' in spec else range(200, 300))
     contains, digest = spec.get('contains'), spec.get('sha256')
     method = spec.get('method', 'GET')
     if (not _ORIGIN.fullmatch(origin) or not isinstance(statuses, (list, tuple, range))
@@ -77,6 +114,24 @@ def _profile(target):
                 or method != 'GET' or set(statuses) != {200}):
             raise ValueError('invalid_target')
         key.extend((ref['sha256'], ref['bytes']))
+    if 'reference_pair' in spec:
+        from . import personal_pair
+        if ('reference' in spec or '_personal_ca_id' in spec or method != 'GET'
+                or set(statuses) != {200} or spec.get('headers') or digest is not None):
+            raise ValueError('invalid_target')
+        key.extend(('private-pair/1', personal_pair.identity(url, spec['reference_pair'])))
+    if 'ipv6_pin' in spec:
+        from . import personal_check_ipv6
+        address = personal_check_ipv6.pin(dict(spec, target=url))['address']
+        key.extend(('private-ipv6/1', address))
+    if '_personal_ca_id' in spec:
+        # A manual CA approval is independent of ordinary checks and cannot
+        # inherit another approval's per-site history, cooldown or resume key.
+        binding = spec['_personal_ca_id']
+        if (type(binding) is not str or not re.fullmatch('[a-f0-9]{64}', binding)
+                or parsed.scheme != 'https' or method != 'GET'):
+            raise ValueError('invalid_target')
+        key.extend(('personal-ca/1', binding))
     return origin, hashlib.sha256(json.dumps(key, separators=(',', ':')).encode()).hexdigest()[:24]
 
 
@@ -89,15 +144,65 @@ def _number(value):
     return type(value) in (float, int) and 0 <= value <= 253402300799 and math.isfinite(value)
 
 
+# Redacted literal hosts cannot collide with actual URLs and fit the origin
+# grammar of older readers. Keep the IPv4 prefix used by provider reports.
+# A leading zero marks an unverified family (blocked or conflicting result).
+_LITERAL = re.compile(r'(https?://)\[0?(6|4\.[0-9]{1,3}\.[0-9]{1,3})\](:[0-9]{1,5})?')
+
+
 class _Event(NamedTuple):
     at: float
-    origin: str
+    stored_origin: str
     task: str
     status: str
     latency: float | None
     country: str | None
     traffic: int
     family: int | None
+
+    @property
+    def requested_family(self):
+        if self.stored_origin.startswith(('https://[6]', 'https://..6.')):
+            return 6
+        if self.stored_origin.startswith('https://[4.'):
+            return 4
+        return None
+
+    @property
+    def target_family(self):
+        return self.requested_family if self.status == 'passed' else None
+
+    @property
+    def origin(self):
+        if self.stored_origin.startswith(('https://..6.', 'https://..06.')):
+            return 'https://' + self.stored_origin.split('.', 3)[-1]
+        marker = _LITERAL.fullmatch(self.stored_origin)
+        if not marker:
+            return self.stored_origin
+        host = '[IPv6]' if marker[2] == '6' else marker[2][2:] + '.x.x'
+        return marker[1] + host + (marker[3] or '')
+
+
+def _history_origin(origin):
+    """Redact literal addresses on both new writes and reads of older checks."""
+    scheme, _, authority = origin.partition('://')
+    if not authority or _LITERAL.fullmatch(origin):
+        return origin
+    if authority.startswith('['):
+        host, _, port = authority[1:].partition(']')
+    elif authority[0].isdigit():
+        host, sep, number = authority.partition(':')
+        port = sep + number
+    else:
+        return origin
+    address = _source_ip_literal(host)
+    if address is None:
+        return origin
+    address = getattr(address, 'ipv4_mapped', None) or address
+    version = '6' if address.version == 6 else '4.' + str(address).rsplit('.', 2)[0]
+    if _is_blocked_source_ip(address):
+        version = '0' + version
+    return f'{scheme}://[{version}]{port}'
 
 
 def _event(at, origin, task, status, latency, country, traffic, family=None):
@@ -109,7 +214,7 @@ def _event(at, origin, task, status, latency, country, traffic, family=None):
     # family. Apply this to previously stored observations as well as new ones.
     if status != 'passed' or not origin.startswith('https://'):
         country = family = None
-    return _Event(at, origin, task, status,
+    return _Event(at, _history_origin(origin), task, status,
                   latency if _number(latency) else None,
                   country.upper() if isinstance(country, str) and re.fullmatch('[a-zA-Z]{2}', country) else None,
                   traffic if type(traffic) is int and 0 <= traffic <= 2**40 else 0,
@@ -167,16 +272,19 @@ def _facts(raw):
 
 def country_evidence(event, facts):
     """Match the exact retained observation, never a provider or entry address."""
-    if event.status == 'passed' and event.family and event.origin.startswith('https://'):
+    if event.status == 'passed' and event.origin.startswith('https://'):
         saved = facts.get((event.at, event.task))
-        if saved and saved[2] and saved[2].country == event.country:
+        # A conflicting retry can revoke the family. Preserve a recorded
+        # disagreement so older country matches cannot take its place.
+        if (saved and saved[2] and saved[2].country == event.country
+                and (event.family or saved[2].status == 'conflict')):
             return saved[2]
     return None
 
 
 def exit_quality(event, facts):
     """Only use labels bound to this exact successful, measured HTTPS echo."""
-    if country_evidence(event, facts):
+    if event.family and country_evidence(event, facts):
         return facts[event.at, event.task][3]
     return None
 
@@ -202,11 +310,15 @@ def _save_facts(conn, access_id, revision, facts, events):
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
            traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None,
-           exit_quality=None):
+           exit_quality=None, reference_encoding=None, lesson=None, reference_parts=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
     origin, task = _profile(target)
+    if isinstance(target, dict) and 'ipv6_pin' in target:
+        # Two leading dots are impossible in a validated URL. Keep the
+        # original domain and port, but never store the chosen IP in events.
+        origin = origin.replace('https://', 'https://..6.', 1)
     evidence = None
     if country_evidence is not None:
         evidence = Evidence.parse(country_evidence)
@@ -222,12 +334,22 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                           (access_id, revision)).fetchone()
     if not access:
         return False
-    reference = tunnel = None
-    if isinstance(target, dict) and 'reference' in target:
+    reference = tunnel = expected = None
+    paired = isinstance(target, dict) and 'reference_pair' in target
+    if paired:
+        from . import personal_pair
+        if (type(reference_parts) is not dict or reference_parts.keys() != {'text', 'js'}
+                or any(state not in _REFERENCE_STATES for state in reference_parts.values())
+                or personal_pair.verdict(**reference_parts) != reference_status):
+            reference_parts = dict(text='unverified', js='unverified')
+        reference = personal_pair.verdict(**reference_parts)
+    elif isinstance(target, dict) and 'reference' in target:
+        expected = target['reference']['bytes']
         reference = reference_status if reference_status in _REFERENCE_STATES else 'unverified'
     elif isinstance(target, dict) and reference_status in _REFERENCE_STATES:
         from . import personal_reference
-        if personal_reference.builtin(target):
+        if builtin := personal_reference.builtin(target):
+            expected = builtin['bytes']
             reference = reference_status
     if (https_connect is True and origin.startswith('https://') and access[-1].startswith(('http://', 'https://'))
             and (isinstance(target, str) or target.get('method', 'GET') == 'GET')):
@@ -250,19 +372,31 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     key = checked_at, task
     previous = next((item for item in events if (item.at, item.task) == key), None)
     if previous:
+        _update_lesson(conn, access_id, revision, task, checked_at, trimmed, None)
         # A conflicting retry has no reliable ordering. Keep the original
         # check for the old counters, but revoke its positive evidence.
         prior = facts.get(key, (None, None, None, None))
         if previous != event or prior[:3] != (reference, tunnel, evidence):
             # A failed retry cannot erase a measured disagreement. Conversely
             # a conflicting retry must not leave the original country usable.
-            unresolved = max((e for e in (prior[2], evidence) if e and not e.country),
-                             key=Evidence.tie_key, default=None) if previous.family else None
-            if previous.country and (prior[2] or unresolved):
+            unresolved = max((e for e in (prior[2], evidence if previous.family else None) if e and not e.country),
+                             key=Evidence.tie_key, default=None)
+            clear_country = previous.country and (prior[2] or unresolved)
+            clear_family = previous.family and previous.family != event.family
+            # Preserve the ambiguity even if a failed attempt arrived
+            # first. The existing leading zero marker survives old readers.
+            if clear_country or previous.requested_family or clear_family:
                 rows = json.loads(raw)
-                rows[events.index(previous)][5] = None
+                row = rows[events.index(previous)]
+                if clear_family:
+                    row.pop()  # Legacy 7-field shape means no measured family.
+                if previous.requested_family:
+                    row[1] = previous.stored_origin.replace('[', '[0').replace('://..6.', '://..06.')
+                if clear_country:
+                    row[5] = None
                 conn.execute('UPDATE personal_history SET events=? WHERE id=? AND revision=?',
                              (json.dumps(rows, separators=(',', ':')), access_id, revision))
+            if clear_country:
                 conn.execute('UPDATE personal SET country=NULL WHERE id=? AND revision=? AND checked_at=?',
                              (access_id, revision, checked_at))
             if key in facts or unresolved:
@@ -305,13 +439,43 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                            (first, prior_ok, streak, trimmed, serialized, access_id, revision))
     if written.rowcount == 1 and (facts or extra or not saved):
         _save_facts(conn, access_id, revision, facts, events[-len(packed):])
+    if written.rowcount == 1:
+        from .wire_report import private_sample
+        sample = private_sample(lesson, access[-1].partition(':')[0], origin.partition(':')[0])
+        _update_lesson(conn, access_id, revision, task, checked_at, trimmed, sample)
+        if paired:
+            conn.execute(_PAIR_DETAILS)
+            conn.execute("""INSERT INTO personal_pair_details VALUES(?,?,?,?,?,?)
+                ON CONFLICT(id,task) DO UPDATE SET revision=excluded.revision, checked_at=excluded.checked_at,
+                    text_status=excluded.text_status, js_status=excluded.js_status
+                WHERE personal_pair_details.revision!=excluded.revision
+                    OR personal_pair_details.checked_at<=excluded.checked_at""",
+                         (access_id, revision, task, checked_at, reference_parts['text'], reference_parts['js']))
+        if expected and reference_encoding in _ENCODINGS and (trimmed is None or checked_at > trimmed):
+            conn.execute(_CONTENT)
+            conn.execute("""INSERT INTO personal_content VALUES(?,?,?,?,?,?,?)
+                ON CONFLICT(id,task) DO UPDATE SET revision=excluded.revision, checked_at=excluded.checked_at,
+                    comparison=excluded.comparison, encoding=excluded.encoding, expected=excluded.expected
+                WHERE personal_content.revision!=excluded.revision OR personal_content.checked_at<=excluded.checked_at""",
+                         (access_id, revision, task, checked_at, reference, reference_encoding, expected))
+        if trimmed is not None or (revision > 1 and not saved):
+            for table in _history_tables(conn) & {'personal_content', 'personal_pair_details'}:
+                conn.execute(f"DELETE FROM {table} WHERE id=? AND (revision!=? OR checked_at<=?)",
+                             (access_id, revision, trimmed))
     return written.rowcount == 1
 
 
-def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False):
-    # A read of an existing private database must not create or alter tables.
-    tables = {r[0] for r in conn.execute("""SELECT name FROM sqlite_master
-        WHERE type='table' AND name IN ('personal_history','personal_evidence')""")}
+def _history_tables(conn):
+    # Optional tables are created on the first write. Discover them once per
+    # read, even for an open connection that previously had no history.
+    return {r[0] for r in conn.execute("""SELECT name FROM sqlite_master
+        WHERE type='table' AND name IN (
+            'personal_history','personal_evidence','personal_content','personal_lessons','personal_pair_details')""")}
+
+
+def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False, tables=None):
+    if tables is None:
+        tables = _history_tables(conn)
     exists = 'personal_history' in tables
     extra = 'h.first_seen,h.prior_ok,h.prior_streak,h.trimmed_at,h.events' if exists else 'NULL,NULL,0,NULL,NULL'
     join = 'LEFT JOIN personal_history h ON h.id=p.id AND h.revision=p.revision' if exists else ''
@@ -433,13 +597,89 @@ def _stability_window(events, week, now):
                 failure_period_count=len(periods), failure_periods=periods[:MAX_FAILURE_PERIODS])
 
 
+def _update_exit_history(site, at, family):
+    """Keep enough evidence for a rolling window, including gaps between echoes."""
+    if 'exit_history' not in site:
+        site['exit_history'] = dict(last_ipv4_at=None, last_ipv6_at=None,
+                                    penultimate_ipv6_at=None, last_unknown_at=None)
+    series = site['exit_history']
+    if family == 6:
+        series['penultimate_ipv6_at'] = series['last_ipv6_at']
+        series['last_ipv6_at'] = at
+    elif family == 4:
+        series['last_ipv4_at'] = at
+    else:
+        series['last_unknown_at'] = at
+
+
+def _update_ipv6(site, at, family, target_family, now):
+    """Track counts independently from the immediately preceding attempt."""
+    if 'ipv6' not in site and family != 6 and target_family != 6:
+        return
+    if 'ipv6' not in site:
+        site['ipv6'] = dict(exit_24h=0, exit_7d=0, target_24h=0, target_7d=0)
+    stats = site['ipv6']
+    for kind, version in (('exit', family), ('target', target_family)):
+        stats[f'previous_{kind}_at'] = site['checked_at'] if site.get(f'{kind}_family') == 6 else None
+        if version == 6:
+            stats[f'{kind}_7d'] += 1
+            stats[f'{kind}_24h'] += int(at >= now - DAY)
+
+
+def matches_ipv6(site, window, now, *, target, exit_required):
+    """Apply both requested conditions to the same latest one or two attempts."""
+    since = now - (DAY if window.endswith('_24h') else WEEK)
+    at = site['checked_at']
+    if site['status'] != 'passed' or not since <= at <= now:
+        return False
+    for kind, required in (('exit', exit_required), ('target', target)):
+        if not required:
+            continue
+        if site.get(f'{kind}_family') != 6:
+            return False
+        if window.startswith('two_'):
+            previous = site.get('ipv6', {}).get(f'previous_{kind}_at')
+            if previous is None or not since <= previous < at:
+                return False
+    return True
+
+
+def check_history(conn, now, access_ids, tables):
+    """Only the admission and outage facts used by a manual check.
+
+    Keep the same revision, legacy, trimming and evidence validation as the
+    list. No ratings, presentation details or credentials enter the queue.
+    """
+    result = {}
+    rows = _rows(conn, now, access_ids=access_ids, include_facts=True, tables=tables)
+    for key, _, _, _, _, streak, trimmed_at, events, _ in rows:
+        sites = {}
+        events.sort(key=lambda event: event.at)
+        for event in events:
+            streak = _advance(event.status, streak)
+            if event.task and event.at >= now - WEEK:
+                if event.task not in sites:
+                    sites[event.task] = dict(profile_id=event.task, last_ok=None)
+                site = sites[event.task]
+                site['checked_at'] = event.at
+                if event.status == 'passed':
+                    site['last_ok'] = event.at
+        result[key] = dict(quarantined=streak >= 3, trimmed_at=trimmed_at, sites=list(sites.values()))
+    return result
+
+
 def summary(conn, now=None, *, access_ids=None):
     """One current revision per private access, with no endpoint or credential data."""
     now = time.time() if now is None else now
     result = {}
-    for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in _rows(conn, now, access_ids=access_ids, include_facts=True):
+    observations = {}
+    tables = _history_tables(conn)
+    rows = _rows(conn, now, access_ids=access_ids, include_facts=True, tables=tables)
+    for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in rows:
         day, week = _Totals(), _Totals()
         recent, sites = [], {}
+        events.sort(key=lambda event: event.at)
+        attempts = Counter((e.at, e.task) for e in events if e.at >= now - WEEK)
         for event in events:
             streak = _advance(event.status, streak)
             if event.status == 'passed':
@@ -453,14 +693,28 @@ def summary(conn, now=None, *, access_ids=None):
                 recent.append(event.status == 'passed')
             if event.task:
                 if event.task not in sites:
-                    sites[event.task] = (_Totals(), dict(profile_id=event.task, origin=event.origin, last_ok=None))
+                    sites[event.task] = (_Totals(), dict(profile_id=event.task, last_ok=None))
                 totals, site = sites[event.task]
                 totals.add(event, site=True)
                 reference, tunnel, _, _ = facts.get((event.at, event.task), (None, None, None, None))
-                if site.get('checked_at') == event.at or trimmed_at == event.at:
-                    reference = tunnel = None
-                site.update(status=event.status, checked_at=event.at, exit_family=event.family,
+                family, target_family = event.family, event.target_family
+                if attempts[event.at, event.task] > 1 or trimmed_at == event.at:
+                    reference = tunnel = family = target_family = None
+                # A failure confirms no destination. Only attribute the
+                # attempt to a literal family if its marker is unambiguous.
+                site.pop('attempted_family', None)
+                if (event.status != 'passed' and event.requested_family
+                        and attempts[event.at, event.task] == 1 and trimmed_at != event.at):
+                    site['attempted_family'] = event.requested_family
+                _update_exit_history(site, event.at, family)
+                _update_ipv6(site, event.at, family, target_family, now)
+                site.update(status=event.status, checked_at=event.at, exit_family=family,
+                            origin=event.origin, target_family=target_family,
                             reference_status=reference, https_connect=tunnel)
+                if reference in ('matched', 'changed'):
+                    site['reference_received_bytes'] = event.traffic
+                else:
+                    site.pop('reference_received_bytes', None)
                 if event.status == 'passed':
                     site['last_ok'] = event.at
         recent = recent[-10:]
@@ -472,12 +726,18 @@ def summary(conn, now=None, *, access_ids=None):
         week_data = week.public()
         details = [dict(site, **totals.public()) for totals, site in sites.values()]
         details.sort(key=lambda site: site['checked_at'], reverse=True)
-        reference = tunnel = evidence = None
+        for site in details:
+            if site['exit_history']['last_ipv6_at'] is None:
+                del site['exit_history']
+            if site['reference_status']:
+                observations[key, rev, site['profile_id'], site['checked_at'], site['reference_status']] = site
+        reference = tunnel = evidence = family = None
         if (details and (len(events) < 2 or events[-2].at != events[-1].at)
                 and details[0]['checked_at'] == events[-1].at):
             reference, tunnel = details[0]['reference_status'], details[0]['https_connect']
             if trimmed_at != events[-1].at:
                 evidence = country_evidence(events[-1], facts)
+                family = events[-1].family
         result[key] = dict(revision=rev, first_seen=first, last_ok=last_ok,
                            reference_status=reference, https_connect=tunnel,
                            country_evidence=evidence._asdict() if evidence else None,
@@ -487,7 +747,7 @@ def summary(conn, now=None, *, access_ids=None):
                            success_7d=week_data['success_rate'], avg_latency_ms=week_data['avg_latency_ms'],
                            traffic_bytes_7d=week.traffic, recent_checks=len(recent), recent_passed=sum(recent),
                            score=score, failure_streak=streak, quarantined=streak >= 3,
-                           exit_family=events[-1].family if events and events[-1].at >= now - WEEK else None,
+                           exit_family=family,
                            truncated=trimmed_at is not None, trimmed_at=trimmed_at,
                            stable=(complete_recent and len(recent) >= 5 and score >= 80
                                    and streak == 0 and day.passed > 0),
@@ -496,6 +756,45 @@ def summary(conn, now=None, *, access_ids=None):
             quality = exit_quality(events[-1], facts)
             if quality:
                 result[key]['exit_quality'] = quality._asdict()
+    if observations and 'personal_content' in tables:
+        # One bounded read for a selection. Never promote old, conflicting
+        # or trimmed observations into a new comparison.
+        sql = "SELECT id,revision,task,checked_at,comparison,encoding,expected FROM personal_content WHERE checked_at>=?"
+        params = (now - WEEK,)
+        if access_ids is not None:
+            sql += ' AND id IN (' + ','.join('?' for _ in result) + ')'
+            params += tuple(result)
+        for key, rev, task, at, comparison, encoding, expected in conn.execute(sql, params):
+            site = observations.get((key, rev, task, at, comparison))
+            if site and encoding in _ENCODINGS and type(expected) is int and 1 <= expected <= 131072:
+                site['reference_encoding'] = encoding
+                site['reference_expected_bytes'] = expected
+    if observations and 'personal_pair_details' in tables:
+        from . import personal_pair
+        sql = ('SELECT id,revision,task,checked_at,text_status,js_status FROM personal_pair_details '
+               'WHERE checked_at>=?')
+        params = (now - WEEK,)
+        if access_ids is not None:
+            sql += ' AND id IN (' + ','.join('?' for _ in result) + ')'
+            params += tuple(result)
+        for key, rev, task, at, text, js in conn.execute(sql, params):
+            if text in _REFERENCE_STATES and js in _REFERENCE_STATES:
+                site = observations.get((key, rev, task, at, personal_pair.verdict(text, js)))
+                if site:
+                    site['reference_parts'] = dict(text=text, js=js)
+                    # Traffic includes the main service and all file reads.
+                    site.pop('reference_received_bytes', None)
+    if result and 'personal_lessons' in tables:
+        sql = "SELECT id,revision,task,checked_at FROM personal_lessons WHERE checked_at>=?"
+        params = (now - WEEK,)
+        if access_ids is not None:
+            sql += ' AND id IN (' + ','.join('?' for _ in result) + ')'
+            params += tuple(result)
+        positions = set(map(tuple, conn.execute(sql, params)))
+        for key, row in result.items():
+            for site in row['sites']:
+                if (key, row['revision'], site['profile_id'], site['checked_at']) in positions:
+                    site['has_lesson'] = True
     return result
 
 

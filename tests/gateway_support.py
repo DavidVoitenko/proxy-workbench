@@ -242,8 +242,6 @@ class GatewayCase(unittest.IsolatedAsyncioTestCase):
 
     async def target_service_v6(self, body=b'local target v6'):
         """The same target on ::1, for the IPv6 transport checks."""
-        handler = None
-
         async def serve(reader, writer):
             try:
                 head = await reader.readuntil(b'\r\n\r\n')
@@ -325,10 +323,6 @@ class GatewayCase(unittest.IsolatedAsyncioTestCase):
         up.targets.append(dict(host=host, port=port, mode=up.mode, via=scheme))
         upstream = await asyncio.open_connection(host, port)
         await splice(reader, writer, *upstream)
-
-        up.port = await self.listen(handler)
-        self.ups.append(up)
-        return up
 
     async def _read_socks_request(self, reader, writer, scheme, up=None):
         """Consume one SOCKS handshake, answer it, and return (host, port).
@@ -431,10 +425,6 @@ class GatewayCase(unittest.IsolatedAsyncioTestCase):
         upstream[1].write(head.replace(target, url.raw_path, 1))
         await splice(reader, writer, *upstream)
 
-        up.port = await self.listen(handler, ssl=tls)
-        self.ups.append(up)
-        return up
-
     async def _answer(self, mode, writer):
         answers = {
             'gateway502': b'HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n',
@@ -464,6 +454,8 @@ class GatewayCase(unittest.IsolatedAsyncioTestCase):
         target_host = target_host or '127.0.0.1'
         target_port = target_port or self.target
         reader, writer = await asyncio.open_connection(host.strip('[]'), int(port))
+        # A cancelled handshake may never return the writer to the caller.
+        self.addAsyncCleanup(shutdown, writer)
         writer.write(bytes([5, len(methods)]) + methods)
         await writer.drain()
         answer = await reader.readexactly(2)

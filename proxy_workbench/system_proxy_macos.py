@@ -9,7 +9,7 @@ import sys
 import time
 from types import SimpleNamespace
 
-from .system_proxy import MacOS, ProxyError, Snapshot
+from .system_proxy import MacOS, ProxyError, Snapshot, pending_peer
 
 
 _OWNED = frozenset(MacOS.target(1))
@@ -200,34 +200,53 @@ def _active(fields):
             for scheme in ('HTTP', 'HTTPS') if fields.get(scheme + 'Enable')}
 
 
-def _snapshot(session, *, verify=True):
+def _live(session, interface):
+    active = [_active(_manual(item)) for item in session.effective(interface)]
+    if not active or any(item != active[0] for item in active):
+        raise ProxyError('settings_changed')
+    return active[0]
+
+
+def _views(session):
     scope, interface = session.primary()
     if session.managed(scope) is not False:
         raise ProxyError('unsupported_settings')
     fields = _manual(session.configured(scope, interface))
-    if verify:
-        active = session.effective(interface)
-        if not active or any(_active(_manual(item)) != _active(fields) for item in active):
-            raise ProxyError('settings_changed')
+    live = _live(session, interface)
     if session.primary() != (scope, interface):
         raise ProxyError('scope_changed')
-    return Snapshot(scope, fields, False, False, False, False)
+    return Snapshot(scope, fields, False, False, False, False), live
 
 
-def _stage(session, scope, fields):
+def _snapshot(session):
+    state, live = _views(session)
+    if live != _active(state.fields):
+        raise ProxyError('settings_changed')
+    return state
+
+
+def _stage(session, scope, fields, live):
     session.stage(fields)
-    if session.primary()[0] != scope or session.managed(scope) is not False:
+    primary, interface = session.primary()
+    if primary != scope or session.managed(scope) is not False or _live(session, interface) != live:
         session.sync()  # Discard the edit staged in this disposable session.
         return False
     return True
 
 
-def _publish(session, before, replacement):
+def _publish(session, before, replacement, live, *, pending):
     wanted = Snapshot(before.scope, replacement, False, False, False, False)
-    if not _stage(session, before.scope, replacement):
+    # If restore already committed, only publication is missing.
+    commit = before != wanted
+    if commit and not _stage(session, before.scope, replacement, live):
         return False
     try:
-        _require(session.commit())
+        if commit:
+            _require(session.commit())
+        session.sync()
+        current, active = _views(session)
+        if current != wanted or active not in (live, _active(replacement)):
+            raise ProxyError('settings_changed')
         _require(session.apply())
         session.sync()
         for attempt in range(6):
@@ -241,18 +260,22 @@ def _publish(session, before, replacement):
                 time.sleep(0.05)
         raise ProxyError('write_unverified')
     except Exception:
-        # Apply is distinct from commit. Undo only our own committed values
-        # under the same lock, never an intervening edit or another service.
-        session.sync()
-        if _snapshot(session, verify=False) == wanted:
-            _require(_stage(session, before.scope, before.fields))
-            _require(session.commit())
-            _require(session.apply())
+        # Never put a dead gateway back during repair. Roll back ordinary
+        # exchanges only if neither the stored nor the live route is foreign.
+        if not pending:
+            session.sync()
+            current, active = _views(session)
+            if current == wanted and active in (live, _active(replacement)):
+                _require(_stage(session, before.scope, before.fields, active))
+                _require(session.commit())
+                _require(session.apply())
         raise ProxyError('write_unverified') from None
 
 
 class Operations:
     """Native operations for Switch. Construction performs no I/O."""
+
+    watch_required = True
 
     def read(self) -> Snapshot:
         try:
@@ -261,7 +284,18 @@ class Operations:
         except Exception:
             raise ProxyError('read_failed') from None
 
-    def compare_exchange(self, expected: Snapshot, replacement: dict) -> bool:
+    def read_for_restore(self, before, port):
+        try:
+            with _session() as session:
+                state, live = _views(session)
+                if live == _active(state.fields):
+                    return state, False
+                _require(live == _active(pending_peer(state.fields, before, MacOS.target(port))))
+                return state, True
+        except Exception:
+            raise ProxyError('read_failed') from None
+
+    def compare_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None) -> bool:
         try:
             if (type(expected) is not Snapshot or type(expected.scope) is not str or not expected.scope
                     or any(flag is not False for flag in
@@ -274,9 +308,16 @@ class Operations:
             MacOS.validate(expected.fields)
             MacOS.validate(replacement)
             with _session() as session:
-                current = _snapshot(session)
+                current, live = _views(session)
                 if current != expected:
                     return False
-                return current.fields == replacement or _publish(session, current, replacement)
+                if pending_port is None:
+                    _require(live == _active(current.fields))
+                    if current.fields == replacement:
+                        return True
+                else:
+                    peer = pending_peer(current.fields, replacement, MacOS.target(pending_port))
+                    _require(live != _active(current.fields) and live == _active(peer))
+                return _publish(session, current, replacement, live, pending=pending_port is not None)
         except Exception:
             raise ProxyError('write_failed') from None

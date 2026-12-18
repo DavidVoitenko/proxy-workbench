@@ -15,11 +15,33 @@
 
 Если сумма отличается, происхождение не удалось подтвердить или предупреждение осталось, не продолжайте установку. Передайте специалисту по безопасности текст предупреждения и сведения о выпуске без самого файла, личных данных и ключей.
 
+### Проверка выпуска через GitHub
+
+Для выпусков с общим списком `SHA256SUMS` скачайте его рядом с нужным файлом. Используйте отдельно полученную доверенную версию Proxy Workbench с командой `verify-release` и GitHub CLI (`gh`) с выполненным входом. Замените `vVERSION` точным тегом, а `FILE` путём к загрузке. Для полной проверки укажите вместо `DIR` отдельную папку со всеми вложениями выпуска, включая списки сумм и манифесты. Автоматические архивы GitHub с пометкой «Source code» туда не входят.
+
+```sh
+proxy-workbench verify-release vVERSION FILE
+proxy-workbench verify-release vVERSION --all DIR
+```
+
+Команда через `gh` получает сведения о теге, вложениях и аттестациях по SHA-256. Содержимое загрузок остаётся на компьютере. Чтобы закрепить независимо проверенный коммит, добавьте `--commit` и все 40 символов его хеша. Успех подтверждает происхождение проверенных байтов из CI проекта. [Подпись издателя проверяется отдельно](signing.md). При ошибке, включая возможную ручную перезагрузку файла, остановитесь. Для 3.1.0 такой проверки происхождения нет.
+
 ### Локальная сверка SHA-256
+
+Для [выпуска 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) есть [список всех 20 файлов](checksums-v3.1.0.txt). Список составлен 16 декабря 2026 года по опубликованным байтам и суммам GitHub. Он не подтверждает происхождение сборки. Используйте отдельно полученную доверенную копию проекта.
+
+Чтобы проверить один файл, замените путь в первой команде. Второй вариант требует ровно 20 вложений в отдельной папке. Оставьте сам список за пределами этой папки. Автоматические архивы исходного кода GitHub к вложениям не относятся.
+
+```sh
+python3 packaging/check_download.py ./downloads/proxy_workbench-3.1.0-py3-none-any.whl docs/checksums-v3.1.0.txt
+python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt
+```
+
+Команда сверяет имена и содержимое без запуска файлов. Любое несовпадение, отсутствие файла или лишний файл в режиме `--all` останавливает проверку.
 
 Для автоматической сверки используйте отдельно полученную доверенную копию исходного кода и Python 3.11 или новее. Выполняйте команды из корня проекта. Подставьте имя своего файла вместо примера с `VERSION`.
 
-Для одного файла положите рядом одноимённый файл с добавленным окончанием `.sha256`. Для macOS укажите список сумм для той же архитектуры вторым аргументом.
+Для одного файла положите рядом одноимённый файл с добавленным окончанием `.sha256`. Вторым аргументом можно указать общий `SHA256SUMS` или список сумм для нужной архитектуры macOS.
 
 ```sh
 python packaging/check_download.py proxy-workbench-VERSION-windows-x64-setup.exe
@@ -47,11 +69,24 @@ Check the [project releases page](https://github.com/DavidVoitenko/proxy-workben
 
 If the digest differs, the origin is uncertain or the warning persists, stop the installation. Share the warning text and release details with your security team. Keep the file, personal details and keys private.
 
+### Check a release through GitHub
+
+For releases with a common `SHA256SUMS`, download that file alongside the asset. Use a separately trusted installation of Proxy Workbench with `verify-release` and an authenticated GitHub CLI (`gh`). Replace `vVERSION` with the exact tag and `FILE` with your download path. For a full check, use a dedicated directory `DIR` with every attachment, including manifests and checksum lists. Exclude the two automatic GitHub “Source code” links.
+
+```sh
+proxy-workbench verify-release vVERSION FILE
+proxy-workbench verify-release vVERSION --all DIR
+```
+
+The command uses `gh` to look up tag and asset metadata and attestations by digest. File contents stay local. Add `--commit` followed by all 40 characters of an independently reviewed commit to pin it. Success confirms the checked bytes came from the project's release workflow. [Check the publisher signature separately](signing.md). Stop on any failure, including a possible manual re-upload. Release 3.1.0 has no such proof.
+
 ### Offline SHA-256 check
+
+For 3.1.0 use the [complete list](checksums-v3.1.0.txt) and follow the [single file or complete folder instructions](signing.md#release-310). The list was compiled after the release. It does not provide a publisher signature or a build attestation.
 
 For an automated comparison, use a separately trusted project checkout and Python 3.11 or newer. Run the commands from the project root and replace the example filenames containing `VERSION` with the actual names.
 
-For a single download, place its matching `.sha256` file next to it. For macOS, supply the matching architecture's checksum list as the second argument.
+For a single download, place its matching `.sha256` file next to it. Alternatively, supply the common `SHA256SUMS` or the matching macOS architecture's checksum list as the second argument.
 
 ```sh
 python packaging/check_download.py proxy-workbench-VERSION-windows-x64-setup.exe
@@ -67,3 +102,141 @@ The checker reads local files without running the download or sending data. It r
 `--json` returns `ok`, `code`, `message`, `expected_sha256`, `actual_sha256`, `publisher_verified` and `malware_scan_performed`. Both verification flags remain false. Use the stable `code` field for automation. The message follows the terminal language.
 
 The list must be UTF-8, at most 1 MiB, with one 64-digit hexadecimal SHA-256 per line followed by two spaces or a space and `*`, then the bare filename. Paths, duplicate names, malformed lines and unnamed digests are rejected. Only the download explicitly selected on the command line is hashed.
+
+## Сверка готовых отчётов перед выпуском
+
+Сопровождающий выпуска может сопоставить файлы с уже полученными отчётами VirusTotal. Сначала сохраните исходные JSON-ответы от доверенного источника в отдельной папке. Имя каждого файла состоит из SHA-256 строчными буквами и окончания `.json`. В отчёте должны быть идентификатор файла, размер, SHA-256, дата и счётчики последнего анализа. Локальный отчёт не имеет собственной подписи. Используйте копии из доверенного канала.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports ./dist/proxy-workbench-cli.exe
+```
+
+Команда не запускает сборку и не отправляет её содержимое. Код 0 означает, что во всех сопоставленных отчётах за последние семь дней нет подозрительных или вредоносных отметок и есть хотя бы один результат проверки. Код 1 требует разбора предупреждения, отсутствующего, устаревшего или неинформативного отчёта. Код 2 указывает на ошибку данных или транспорта. При любом предупреждении отложите выпуск, проверьте происхождение и разберите причину со специалистом. Решение об обращении к производителю антивируса остаётся за владельцем. Отсутствие отметок не гарантирует безопасность.
+
+Вместо `--reports ./reports` можно явно разрешить запросы по хешам флагом `--lookup-hashes`. Для этого требуется ключ `PWB_VT_API_KEY` из защищённого окружения. Проверьте [условия использования API](https://docs.virustotal.com/reference/public-vs-premium-api). Сам файл и его имя не отправляются, сервис увидит хеш и IP отправителя. Команда не отправляет образцы и не запрашивает повторный анализ.
+
+В GitHub Actions проверка по умолчанию выключена. Для её включения задайте переменную репозитория `PWB_VT_REVIEW=enabled` и секрет `PWB_VT_API_KEY`. Только шаги запросов получают ключ. Каждая сборка сверяет свои пакеты. Новый файл часто ещё не имеет отчёта. Если хотя бы один отчёт отсутствует, просрочен, содержит предупреждение или не прошёл проверку, этот запуск не прикрепит к выпуску ни одного файла. Ошибка запроса или отсутствие ключа тоже останавливают выпуск.
+
+После успешной проверки исходного архива, wheel, сборок Windows и обеих архитектур macOS общее задание сверяет точный состав, имена и SHA-256 проверенных пакетов, а также аттестации всех вложений для исходного коммита. До этого момента сборки хранятся как артефакты GitHub Actions с обычными правами доступа репозитория. Срок хранения пяти наборов для сверки — один день. Если они недоступны, перезапустите весь процесс. После прикрепления файлов отдельное задание проверяет уже опубликованные вложения и добавляет общий `SHA256SUMS`. Сбой самой загрузки может оставить часть файлов на GitHub. Процесс не отзывает ранее опубликованные файлы.
+
+При выключенной проверке каждое задание по-прежнему прикрепляет свои файлы напрямую. В обоих режимах формирование общего списка сумм, публикация контейнера и разрешённая отдельно публикация в PyPI ждут успешного завершения всех сборок пакетов.
+
+## Review existing reports before a release
+
+Use the offline command above with one to 32 packages. Store trusted, unmodified [file report responses](https://docs.virustotal.com/reference/file-info) as `<lowercase-sha256>.json` in the reports directory. The tool hashes each package locally, checks the file identifier, digest, size, [analysis time and counts](https://docs.virustotal.com/reference/files), and checks for changes before returning. It cannot authenticate a local JSON file. Obtain it from a trusted source.
+
+Exit 0 means no alerts in the matching reports from the last seven days. It does not certify safety. Exit 1 requires human review of alerts, missing reports, stale analysis or inconclusive results. Exit 2 indicates invalid data, missing credentials or transport failure. Keep the release on hold and investigate any alert before contacting an antivirus vendor.
+
+To query existing reports, replace `--reports ./reports` with `--lookup-hashes` and provide `PWB_VT_API_KEY` through a secret manager. Check the [API terms and limits](https://docs.virustotal.com/reference/public-vs-premium-api) for your use first. The tool sends only a digest and authentication header to VirusTotal. A lookup reveals the caller's IP and interest in the file. The tool never uploads samples, requests rescans or contacts vendors.
+
+GitHub Actions review is off by default. To enable it, set the repository variable `PWB_VT_REVIEW=enabled` and secret `PWB_VT_API_KEY`. Only the lookup steps receive the key. Each build checks its packages. New binaries often have no report yet. Any missing, stale, flagged, inconclusive or invalid report blocks **all** attachments from this run. Missing credentials and lookup failures also stop publication.
+
+After the source archive, wheel, Windows builds and both macOS architectures pass, one job checks the exact inventory, compares package names and SHA-256 digests with the accepted sets and verifies every attachment's attestation against the source commit. The five staging sets are GitHub Actions artifacts with normal repository access rules and one-day retention. Rerun the whole workflow if they are unavailable. After attachment, a separate job checks the published files and adds the common `SHA256SUMS`. A failure during upload can still leave a partial release. Previously published files are never recalled.
+
+With review disabled the builds still attach their files directly. In both modes the common checksum job, container publication and any eligible PyPI publication wait for all package jobs to succeed.
+
+### Приватный пакет для разбора предупреждения Windows
+
+Для сопровождающего выпуска. Сохраните полные отчёты VirusTotal v3 с таблицей `last_analysis_results`. Подготовьте закрытую локальную папку `private` вне каталога выпуска и синхронизируемых папок. На Windows проверьте, кому разрешён доступ к этой папке. Замените `vVERSION` тегом выпуска, `COMMIT` полным хешем исходного коммита (40 строчных шестнадцатеричных символов). Сверьте их по независимому источнику. Укажите точное имя сборки.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --review-packet ./private/review.json --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+Можно перечислить несколько файлов Windows x64, включая CLI, GUI, установщик и архивы portable или embedded. До публикации общего списка опустите `--checksums ./dist/SHA256SUMS`, если рядом с каждым файлом есть его `.sha256`. Команда сверяет имена и SHA-256 с указанными суммами. Тег, коммит и ссылки описывают заявленное происхождение. Команда не проверяет публикацию, аттестацию или подпись. [Проверьте происхождение отдельно](#проверка-выпуска-через-github).
+
+- При отметках `suspicious` или `malicious` команда сохраняет новый JSON только по отмеченным файлам, выводит `packet_written: true` и возвращает **1**. Выпуск остаётся на паузе. Признак `stale` указывает на анализ старше семи дней.
+- Без таких отметок пакет не создаётся. Смотрите код выхода и статус каждого файла, включая `no_report`. Ошибка сумм, неполная таблица движков или попытка перезаписать пакет дают код **2**.
+- В JSON входят имена сборок, размеры, хеши, время анализа, счётчики, известные движки и категории. Неизвестное имя или отсутствующая ссылка обозначены `null`. В этом случае сверьтесь с исходным отчётом и [рекомендациями VirusTotal](https://docs.virustotal.com/docs/false-positive). Образцы, пути, ключи и произвольный текст отчёта в пакет не входят. Пакет совместим только с локальным режимом `--reports`.
+
+Уточните причину со специалистом. Только после проверки и решения владельца выберите канал сработавшего производителя. Формы [Microsoft для разработчиков](https://www.microsoft.com/en-us/wdsi/filesubmission), [Avast](https://www.avast.com/report-false-positive), [AVG](https://www.avg.com/en-ww/report-false-positive) и [инструкция ESET](https://support.eset.com/en/kb141-submit-a-virus-website-or-potential-false-positive-sample-to-the-eset-lab) могут требовать отдельных данных. Пакет остаётся у вас. Команда ничего не отправляет.
+
+### Private Windows alert review packet
+
+For release maintainers. Save full VirusTotal v3 file reports with `last_analysis_results`. Use a private local folder called `private` outside release and synced folders. On Windows check who can access that folder. Replace `vVERSION` with the release tag and `COMMIT` with the full source commit (40 lowercase hexadecimal digits). Check both independently. Supply the exact package name.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --review-packet ./private/review.json --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+You can list several Windows x64 files, including the CLI, GUI, installer, portable ZIP and embedded ZIP. Before the common index is available, omit `--checksums ./dist/SHA256SUMS` to use each file's adjacent `.sha256`. The command matches names and SHA-256 against those checksums. The tag, commit and links describe the declared origin. Publication, attestations and signatures remain unverified. [Check origin separately](#check-a-release-through-github).
+
+- With any `suspicious` or `malicious` alerts the command creates a new JSON file covering only flagged packages, prints `packet_written: true` and exits **1**. Keep the release on hold. The `stale` flag marks analysis older than seven days.
+- Without alerts no packet is written. Check the exit code and each file's status, including `no_report`. Checksum errors, incomplete engine results or attempts to overwrite a packet exit **2**.
+- The packet lists release filenames, sizes, digests, analysis timestamps, counts, recognized engines and categories. A `null` engine or link means the name is unrecognized or the channel is unavailable. Consult the original report and [VirusTotal guidance](https://docs.virustotal.com/docs/false-positive). Samples, local paths, keys and free text from reports are excluded. Packets require offline mode (`--reports`).
+
+Investigate with your security team. Only after review and owner approval, choose the channel for the detecting vendor. [Microsoft's software developer form](https://www.microsoft.com/en-us/wdsi/filesubmission), [Avast](https://www.avast.com/report-false-positive), [AVG](https://www.avg.com/en-ww/report-false-positive) and [ESET guidance](https://support.eset.com/en/kb141-submit-a-virus-website-or-potential-false-positive-sample-to-the-eset-lab) have their own requirements. Keep this packet private. The command sends nothing.
+
+### Черновик и повторная сверка
+
+Для одного файла Windows x64 и одного движка из списка выше укажите `Microsoft`, `Avast`, `AVG` или `ESET-NOD32` в точном написании. Используйте исходный полный отчёт из доверенного источника, сохранённый как `./reports/<sha256>.json`. Общий приватный JSON не заменяет этот отчёт. У выбранного движка должна быть отметка `suspicious` или `malicious` за последние семь дней. Подставьте тег, коммит и имя сборки, как при [подготовке приватного пакета](#приватный-пакет-для-разбора-предупреждения-windows).
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --vendor-draft ./private/request.txt --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+При `draft_written: true` сохраните новый TXT и исходный JSON без изменений. В закрытой части TXT указаны канал производителя и SHA-256 локального отчёта. После строки `----- Request text -----` идёт английский текст запроса на ручной анализ. Он содержит версию, имя, размер и SHA-256 сборки, ожидаемый состав по рецепту сборки, категорию, время анализа в UTC и ссылки на заявленный выпуск и коммит. Команда не распаковывает и не запускает файл. Сверьте происхождение и состав отдельно. После разбора со специалистом и решения владельца для обращения используйте только проверенный текст запроса. Не прикладывайте приватный пакет, TXT, исходный отчёт или образец.
+
+Перед обращением проверьте черновик следующей командой без `--follow-up-reports ./later`. Для сравнения после разбирательства сохраните новый полный отчёт по тому же SHA-256 в `./later` и выполните команду целиком.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --check-draft ./private/request.txt --follow-up-reports ./later --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+- Код **1** сохраняет паузу выпуска даже при успешной записи или сверке. `draft_matched: true` означает побайтовое совпадение с заново сформированным черновиком. Для сверки допустим сохранённый исходный отчёт старше семи дней.
+- В `follow_up.status` значение `alert_persists` означает повторное срабатывание. `vendor_no_alert` означает `undetected` или `harmless` **только у выбранного движка**. Проверьте общие счётчики `follow_up.counts`. Другие предупреждения могут оставаться.
+- `no_report`, `stale_report`, `engine_missing` и `inconclusive` означают соответственно отсутствие повторного отчёта, анализ старше семи дней, отсутствие движка или отсутствие однозначного результата. Код **2** означает ошибку, например изменение черновика, несовпадение сумм или дату повторного анализа не позднее первой.
+- Оба действия локальные. Сверка не подтверждает подлинность JSON, решение поставщика или безопасность файла. Запросов, повторного сканирования и отправки нет.
+
+### Vendor draft and follow-up
+
+Select one Windows x64 file and exactly one detecting engine, spelled `Microsoft`, `Avast`, `AVG` or `ESET-NOD32`. Keep the full original trusted report as `./reports/<sha256>.json`. The combined private packet cannot substitute for it. The engine must have reported `suspicious` or `malicious` within the past seven days. Substitute the tag, commit and filename as in the [private packet instructions](#private-windows-alert-review-packet).
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --vendor-draft ./private/request.txt --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+When `draft_written` is true, preserve both the new TXT and the original JSON unchanged. The private header lists the vendor channel and the local report's SHA-256. The English request for manual review begins after `----- Request text -----`. It includes the version, filename, size, file SHA-256, expected contents from the build recipe, category, UTC analysis time and links to the declared release and commit. The tool never unpacks or runs the file. Check origin and contents separately. Only after investigation and owner approval, use the reviewed request text for any contact. Leave out the private packet, TXT file, original report and sample.
+
+Before contact, check the draft with the following command omitting `--follow-up-reports ./later`. To compare after investigation, save a later full report for the same SHA-256 in `./later` and run the complete command.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --check-draft ./private/request.txt --follow-up-reports ./later --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+- Exit **1** keeps the release on hold even when creation or comparison succeeds. `draft_matched: true` means the regenerated draft matches byte for byte. The original report may have aged beyond seven days when checking an existing draft.
+- In `follow_up.status`, `alert_persists` means another detection. `vendor_no_alert` means `undetected` or `harmless` **for that engine only**. Check the overall `follow_up.counts` for other alerts.
+- `no_report`, `stale_report`, `engine_missing` and `inconclusive` indicate a missing follow-up report, analysis older than seven days, a missing engine or no conclusive result respectively. Exit **2** indicates an error such as an edited draft, a checksum mismatch or a follow-up analysis timestamp no later than the original.
+- Both actions are offline. A match cannot establish report authenticity, a vendor decision or file safety. The tool makes no requests, initiates no scans and sends nothing.
+
+### Повторная сверка всего выпуска после ответов производителей
+
+Соберите в отдельной папке `dist` все 22 вложения одной сборки. В них входят 10 пакетов (исходники, wheel, четыре сборки Windows x64, ZIP и DMG для каждой архитектуры macOS), манифесты и списки сумм. Общий `SHA256SUMS` учитывается автоматически, если он уже есть. Дополнительно можно положить Windows x64 embedded ZIP с его `.sha256`. Оставьте за пределами папки заметки к выпуску, каталог обновлений и прочие файлы.
+
+Сохраните полные исходные отчёты VirusTotal v3 по каждому пакету в `reports`, более поздние в `later`. В обеих папках используйте имена `<sha256>.json` в нижнем регистре. Нужны доверенные исходные JSON с таблицей движков. Письма производителей, черновики и сводки для этого не подходят. Подставьте тег и полный хеш коммита. Заранее создайте отдельную закрытую папку `private`.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --follow-up-reports ./later --follow-up-packet ./private/follow-up.json --tag vVERSION --commit COMMIT ./dist
+```
+
+Код **1** и `packet_written: true` означают, что новый приватный файл готов. Выпуск остаётся на паузе. В JSON есть SHA-256 вложений и исходных отчётов. Для каждого пакета проверьте статусы `original` и `follow_up`, возраст анализа и список `alerts`. Значение `null` вместо имени движка требует сверки с исходным отчётом.
+
+- `unresolved` считает нерешённые предупреждения, включая повторные `alert_persists` и новые `new_alert`. Число новых также указано в `new_alerts`.
+- `no_baseline` означает срабатывание без исходного отчёта. При `no_report`, `engine_missing`, `inconclusive` или `stale: true` (анализ старше семи дней) проверьте недостающие или устаревшие данные. Даже при нулевых счётчиках предупреждений отчёты могут быть неполными.
+- `vendor_no_alert` означает, что в свежем повторном отчёте конкретный движок показал `harmless` или `undetected`. Это не подтверждает решение производителя или безопасность файла.
+
+Код **2** означает ошибку, например неполный состав выпуска, несовпадение сумм, противоречивый отчёт, повторный анализ не позднее первого или попытку перезаписи. Команда работает локально, без запросов, сканирования и отправки. Подлинность отчётов, происхождение сборки и подписи проверяйте отдельно.
+
+### Whole-release follow-up after vendor replies
+
+Collect all 22 build attachments in a dedicated `dist` folder. Include the 10 packages (source archive, wheel, four Windows x64 builds, ZIP and DMG for each macOS architecture), manifests and checksum lists. The tool checks the common `SHA256SUMS` automatically when present. You may also include the Windows x64 embedded ZIP with its `.sha256`. Keep release notes, the update catalog and unrelated files outside this folder.
+
+Use the command above with the tag and full commit hash. Prepare a separate private folder for the new file. For each package, place trusted full VirusTotal v3 JSON responses with engine results in `reports` and later responses in `later`, both named `<lowercase-sha256>.json`. Vendor emails, drafts and summaries cannot substitute for those reports.
+
+Exit **1** with `packet_written: true` means the new private packet is ready. Keep the release on hold. The packet records attachment and report SHA-256 values. For each package inspect `original`, `follow_up`, analysis age and `alerts`. A `null` engine name means you need to consult the source report.
+
+- `unresolved` counts outstanding alerts, including repeat detections (`alert_persists`) and new detections (`new_alert`, also counted in `new_alerts`).
+- `no_baseline` identifies a detection without an original report. Check missing or outdated evidence for `no_report`, `engine_missing`, `inconclusive` or `stale: true` (analysis older than seven days). Zero alert counts can still accompany incomplete evidence.
+- `vendor_no_alert` means that engine returned `harmless` or `undetected` in a fresh follow-up. It cannot confirm a vendor decision or file safety.
+
+Exit **2** indicates an error such as incomplete release contents, a checksum mismatch, inconsistent results, a follow-up analysis no later than the original or an existing output file. The command makes no requests, initiates no scans and sends nothing. Verify report authenticity, build origin and signatures separately.
