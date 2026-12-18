@@ -185,7 +185,9 @@ network and recovery. The scripts belong in a disposable guest only.
    and selects the first row without starting any traffic.
    Choose a server or use [**Проверить пул без VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting).
    Set the mobile-only option first if required. **Проверить все** runs
-   one foreground DNS pass. **Выбрать №…** picks the first passing row.
+   one foreground DNS pass, with at most two checks in parallel. Compare
+   elapsed times, tap a passing row and confirm with **Выбрать №…**.
+   Closing the report keeps the previous selection.
    To allow backup servers for this session, check
    **Если проверка DNS не пройдёт…** before connecting. All listed servers
    are eligible, starting with the selected entry. To change this permission

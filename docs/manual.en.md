@@ -169,6 +169,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** In [saved searches in Desktop](quick-find.md#стабильность-по-сохранённой-истории), select **Use saved checks only, fastest first → Stable only**. Check any shortfall before copying results. Inspect local country and provider databases with [`geo status --json --data DIR`](guide.md#network-filters-and-saved-checks).
 
+**After 3.2.0, from source.** If both saved Webshare connections share one plan, [compare the copy with System](provider-replacement.md#check-a-webshare-copy-against-system) using `--system-quota DIR --confirm-same-account`. Close Workbench first. Supply the quota policy with external usage only. The report cannot verify live billing.
+
 **After 3.2.0, from source.** For an interrupted [Webshare Dedicated download](webshare-dedicated.md#resume-an-interrupted-dedicated-list), unlock the original file and choose **Resume from page …**. Workbench checks the plan and all earlier pages before showing the changes. For an [offline replacement review](provider-replacement.md#review-an-encrypted-copy), use `provider-replacement --file-copy` on a locked backup. The review sends no order.
 
 **After 3.2.0, from source.** To connect a separate [Webshare Dedicated plan](webshare-dedicated.md#connect-a-plan), use **Sources → Providers**. Review all changes before applying them. To [compare saved usage readings](provider-invoice.md#compare-saved-counter-csvs-from-the-cli), repeat `--snapshot` in chronological order with `provider-invoice readings`.
@@ -390,11 +392,15 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** In **Android pool**, select [Encrypt the Android pool](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) before review. Enter the phrase twice at final confirmation. For [existing Linux client bundles](device-bundle.md#recheck-several-bundles-through-one-running-server), `--confirm-running-protocols` checks SOCKS5 alongside the required HTTP CONNECT exchange in an isolated setup.
 
+**After 3.2.0, from source.** On Android, use [Check the pool before connecting](personal-vpn-android.md#check-the-pool-before-connecting) to compare up to two servers at once. After the last result, select any passing row and tap **Выбрать №…**. This changes the current selection. Start VPN separately.
+
 **After 3.2.0, from source.** To [transfer a pool to Android](personal-vpn-android.md#export-an-encrypted-pool), include `--encrypt-android-pool` in the preview and confirmation. Send `pool.pwb` and its passphrase separately. For a live subscription, a [temporary ten-minute timer](vpn-personal.md#recheck-only-during-this-links-lifetime) can recheck your original exits before their checks expire.
 
 **After 3.2.0, from source.** In **VPN setup**, open [Track check deadlines](vpn-personal.md#track-check-deadlines) for an active device. Review a matching schedule in **My proxies**. A scheduled attempt can still finish after a check expires. If an SSH host session ended unexpectedly, use [`--check-closure`](ssh-port.md#verify-one-host-session-after-a-disconnect) with its receipt to verify the result separately.
 
 **After 3.2.0, from source.** To use a [checked personal subscription in a split tunnel](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli), choose **Split TUN** on a passed row in Desktop. Review each route, then approve the recheck and credential export. In the CLI use `--from-check` with `--tun`. Only the separate client can start this profile.
+
+**After 3.2.0, from source.** After installing a signed regional file, [compare approved subscriptions](vpn-subscription.md#compare-and-apply-an-installed-revision). Review earlier restrictions and DNS for each selected device. If a link is paused, resolve the reason before applying to the group. Closing the review keeps existing permissions for automatic updates.
 
 **After 3.2.0, from source.** Before installing a [signed regional update](region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
 

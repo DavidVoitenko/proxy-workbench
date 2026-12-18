@@ -14,6 +14,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Compare saved approvals | [Webshare quota across two stores](provider-replacement.md#check-a-webshare-copy-against-system) · [Regional rules on selected devices](vpn-subscription.md#compare-and-apply-an-installed-revision) · [Android server times](personal-vpn-android.md#check-the-pool-before-connecting) |
 | Resume a plan and review its quota | [Dedicated page recovery](webshare-dedicated.md#resume-an-interrupted-dedicated-list) · [Review an encrypted copy](provider-replacement.md#review-an-encrypted-copy) |
 | Compare saved jobs | [Desktop forecasts](run-stream-recovery.md#проверка-прогресса-в-desktop) · [Stable API matches](watch-jobs.md#select-stable-addresses-from-saved-checks) |
 | Import a temporary server | [Open the profile in sing-box for Android](ssh-port.md#import-a-temporary-profile-in-sing-box-for-android) |
