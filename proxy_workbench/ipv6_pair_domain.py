@@ -85,7 +85,7 @@ def _select(host, port, choices, count):
     if time.monotonic() >= until:
         raise ReferenceError('selection_expired')
     for index, address in enumerate(choices, 1):
-        if answer == f'{index}\n':
+        if answer in (f'{index}\n', f'{index}\r\n'):
             return address
     raise ReferenceError('selection_cancelled')
 

@@ -12,7 +12,7 @@ import time
 
 from . import file_vault, group_plan, integrity, integrity_pair, personal, personal_check_ipv6, personal_history
 from . import personal_history_family, personal_profiles, proxytool, reference_store, secrets
-from .ipv6_pair import MAX_ROWS
+from .ipv6_pair import MAX_ROWS, _denylist
 from .maintenance import exclusive_lock
 from .reference_store import ReferenceError
 
@@ -79,10 +79,7 @@ def _profiles(desk, args):
 def _rules(data):
     from .proxybroker_serve import _regular
     _regular(data / 'denylist.txt', missing=True)
-    rules = proxytool.load_local_denylist(data)
-    if rules.error or rules.invalid:
-        raise ReferenceError('invalid_denylist')
-    return rules
+    return _denylist(data)
 
 
 def _candidates(desk, args, profiles, *, ids=None):
