@@ -43,12 +43,11 @@ your own. The port commands require [an approved account](#start-a-personal-port
 
 Use [`--judge`](#select-a-saved-judge) with a private collection to select
 a saved echo from your own judge. Add [`--lvl`](#filter-by-saved-http-level) to
-select a measured HTTP level. Public providers, live judge requests,
-DNS blocklist lookups and POST checks remain unsupported.
+select a measured HTTP level. The adapter never contacts providers, judges,
+DNS blocklists or check targets.
 Use [`find --dnsbl`](#filter-by-saved-dnsbl-answers) to require previously
-recorded clear answers. The adapter rejects `--post` and `post=True`.
-Saved certificate verification binds a GET to the service URL. A POST
-in a target definition alone cannot prove a verified transfer.
+recorded clear answers or [`find --post`](#filter-by-a-saved-post) for a
+previously measured POST to your own HTTP service.
 Use [`--verify-ssl`](#require-verified-service-certificates)
 with a private collection to select saved HTTPS checks. For `serve`, see
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
@@ -104,7 +103,7 @@ are separate. The following results apply to the temporary import on Python 3.14
 The upstream README's `grab` flags work with a local source and a new
 output file. Its `find --lvl High` example needs your private collection
 and exact saved HTTP judge URL. The parser comparison covers the original
-flag names. `grab` has all of them. `find` lacks `--post`. `serve` lacks
+flag names. `grab` and `find` have all of them. `serve` lacks
 `--lvl`, `--dnsbl` and `--post` because personal accounts have no matching
 measurements. The original global flag names are present, with the local
 restrictions above. For example, a saved judge or TLS filter cannot apply
@@ -117,7 +116,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -358,6 +357,45 @@ await broker.find(types=['HTTP', 'HTTPS'], dnsbl=['first.example', 'second.examp
   lack the required evidence. Omit the filter or use `dnsbl=None` to keep
   the usual selection.
 
+## Filter by a saved POST
+
+Use this filter if your Python integration already saved a tracked Workbench
+check of your own HTTP service. Choose its original
+[private collection and profile revision](#read-a-private-collection-directly).
+The ordinary `scan` CLI accepts GET and HEAD only. The Broker reads the saved
+measurement without sending a request, loading secrets or replaying a POST.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" --types HTTP --post -f json
+python -m proxy_workbench proxybroker run "$@" --post report.py find --types HTTP
+```
+
+The second command pins the filter for the whole [wrapper](#keep-a-command-wrapper-or-queue-writer)
+session. You can also put `--post` after the wrapper's `find`. In either
+Python import use `await broker.find(types=['HTTP'], post=True)`.
+In a 0.3.2 script the fourth positional argument of `find` is `post`.
+A host can pin `local_proxybroker(source=source, confirm_owner=True, post=True)`.
+The script cannot remove this requirement by omitting the argument or
+setting it to `False`.
+
+- Each POST target must be explicitly marked `own=true`, `scope=trusted`,
+  with a plain HTTP URL and no request body, credentials or redirects.
+  The profile must have one attempt and no confirmation round. Its ID
+  and stored digest must match the configuration used by the completed job.
+- Each POST must have its own recorded method, sent headers, successful
+  transfer, status 200 and exact service URL, including path, query and port.
+  The current result, its observation and the completed job item must agree.
+  Missing, replaced or expired measurements cannot qualify. Keep `--post`
+  and the other filters unchanged when resuming a page.
+- The result can qualify as `HTTP` or, with a recorded unauthenticated
+  SOCKS5 handshake, `SOCKS5`. Other GETs in the profile contribute no types
+  to this selection. Plain HTTP does not authenticate the service or protect
+  its traffic. Workbench records certificate verification only on GET.
+  HTTPS POST targets and combining `--post` with `--verify-ssl` are unsupported.
+- Fresh JSON, address reports and personal accounts cannot establish a POST.
+  A report can still narrow a valid private selection by address.
+  The `grab` and `serve` commands do not accept this flag.
+
 ## Require verified service certificates
 
 Use `--verify-ssl` or `-ssl` once, before or after `find`, `grab` or `run`.
@@ -419,9 +457,10 @@ await broker.find(types=['HTTP', 'HTTPS'], strict=True, countries=['DE'], limit=
 ```
 
 This subset of [ProxyBroker's strict option](https://proxybroker.readthedocs.io/en/latest/api.html)
-uses successful GET attempts with status 200 and a saved flag confirming
+normally uses successful GET attempts with status 200 and a saved flag confirming
 that the client sent the request headers. The target must have passed
 in the selected profile with evidence of a successful transfer.
+With [`find --post`](#filter-by-a-saved-post), only the POST attempts count.
 The adapter checks these additional details.
 
 | Requested type | Endpoint URI | Evidence from the same attempt |
@@ -834,7 +873,7 @@ For a file or collection, use the following queue operations.
   just before use.
 - Disabled defaults such as `data=None`, `post=False`, `strict=False` and
   `dnsbl=None` are accepted. With a private collection, `find` also accepts
-  [saved DNSBL zones](#filter-by-saved-dnsbl-answers) and
+  [`post=True`](#filter-by-a-saved-post), [saved DNSBL zones](#filter-by-saved-dnsbl-answers) and
   [HTTP level tuples](#filter-by-saved-http-level). Network providers, extra
   checks, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
@@ -987,7 +1026,7 @@ async def main():
             types.remove("HTTP")
             types.append(("HTTP", args.anon_lvl))
         await broker.find(types=types, data=args.data, strict=args.strict,
-                          dnsbl=args.dnsbl, **filters)
+                          post=args.post, dnsbl=args.dnsbl, **filters)
     else:
         await broker.grab(**filters)
     with outformat(args.outfile, args.format):
