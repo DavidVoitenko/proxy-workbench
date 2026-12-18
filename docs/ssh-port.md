@@ -937,6 +937,68 @@ printed one, or closure remains uncertain, ask the server administrator to
 verify this session before relaunching. Keep its completion file for as
 long as you need to repeat the check.
 
+### Verify several host sessions after a disconnect
+
+Use `--check-closures` for 1–8 distinct receipts from the same **saved**
+profile. Keep manual sessions separate and [check each individually](#verify-one-host-session-after-a-disconnect).
+Save one complete receipt per line in a private local text file. Use ASCII
+with LF or CRLF line endings, no blank lines, spaces, headings or JSON.
+These two synthetic lines illustrate the format. They will fail verification.
+
+```text
+hc1.11111111111111111111111111111111.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+hc1.22222222222222222222222222222222.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+```
+
+Set `FILE` to the absolute path of your own file. Use a regular file owned
+by you, mode 0600 or 0400 on macOS and Linux, without links. On Windows,
+use the [same private file permissions as for the identity](#windows-command-line).
+Keep the file outside the SSH profile folder. Avoid entering receipts in
+shell history. The CLI shows session IDs and line numbers. Keep the output
+private too.
+
+```sh
+set -- ssh-port host --saved files --data "${DATA:?}" --check-closures "${FILE:?}"
+proxy-workbench "$@"
+```
+
+This offline preview verifies **all** receipts against the saved profile.
+For `invalid_receipt`, check the original profile, duplicates, spelling and
+line count. Verify `action` is `check_closures`, `read_only` is true and the
+profile, host fingerprint, login, address, SSH port and each session match
+your records. `check_rows` lists the lines to check, starting at 1.
+Set `REVIEW` to the new `confirm` value and approve within five minutes.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-check --confirm "${REVIEW:?}"
+```
+
+The CLI runs the same read-only SSH check once per selected line, in
+order. It leaves the host and receipt file unchanged. Each row is
+`closed` or `unconfirmed`. A missing reply leaves that row unconfirmed.
+A changed profile or local policy stops further checks. Exit 0 after
+approval means every row is closed. Exit 2 indicates an error or missing
+confirmation. Ctrl+C returns 130 and keeps completed rows in the report.
+
+If the report includes `retry`, wait for the remaining sessions' original
+deadlines. Set `RETRY` to the latest report's `retry` value. Keep the same
+receipt file and order. For example, if only line 2 was unconfirmed,
+the next preview should show `"check_rows": [2]`.
+
+```sh
+set -- ssh-port host --saved files --data "${DATA:?}" --check-closures "${FILE:?}" \
+  --retry-unconfirmed "${RETRY:?}"
+proxy-workbench "$@"
+# Review the remaining lines and set REVIEW to this preview's new confirm value.
+proxy-workbench "$@" --confirm-owner --confirm-check --confirm "${REVIEW:?}"
+```
+
+The signed retry value carries forward confirmed rows. It grants no SSH
+access. For `invalid_retry`, check the original list and the latest value.
+Without it, a fresh review selects every line. If any row still lacks
+confirmation, ask the server administrator to verify that session before
+relaunching.
+
 ### What the hosting check covered
 
 A Linux ARM64 guest with no external network adapter used a dedicated
