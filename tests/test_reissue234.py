@@ -142,11 +142,18 @@ class BatchReissue(unittest.TestCase):
                         raise OSError('PRIVATE')
                     first = self.output if failure == 'source' else folder.parent / 'bundle-01'
                     file = first / 'server.json'
-                    file.write_bytes(file.read_bytes())
+                    content = file.read_bytes()
+                    file.write_bytes(bytes([content[0] ^ 1]) + content[1:])
 
-            with self.subTest(failure=failure), patch.object(workspace_transfer, '_write_exclusive', interfere):
+            # Model a volume on which both writes fall in the same clock tick.
+            stamp = workspace_transfer._stat_stamp
+            original = (self.output / 'server.json').read_bytes()
+            with (self.subTest(failure=failure), patch.object(workspace_transfer, '_write_exclusive', interfere),
+                  patch.object(workspace_transfer, '_stat_stamp', lambda info: stamp(info)[:4])):
                 self.assertEqual(self.cli(*self.args, *confirm, error=True)['code'], expected)
                 self.assert_unpublished()
+            if failure == 'source':
+                (self.output / 'server.json').write_bytes(original)
 
     def test_racing_empty_directory_is_never_replaced(self):
         confirm = ['--confirm', self.cli(*self.args)['confirmation']]

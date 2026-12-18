@@ -191,7 +191,9 @@ checked the download in Chrome using simulated measurements.
 
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results
-and a stop with a retry pending. The unsigned arm64 APK built locally.
+and a stop with a retry pending. The unsigned arm64 APK and the separate
+`org.proxyworkbench.vpn.test` build both compiled locally. The latter
+passed v2 and v3 signature verification with a disposable test key.
 
 The app's Go core was also compiled for Linux ARM64 and given a real TUN
 descriptor over a Unix socket. Both approved servers delivered HTTPS over IPv4 and IPv6,

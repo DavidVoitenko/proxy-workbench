@@ -473,6 +473,17 @@ def _stage_directory(parent_fd, path, files, children=()):
                     vpn_distribution._safe(current)
                     if transfer._stat_stamp(saved) != transfer._stat_stamp(current):
                         raise VpnError('changed_file')
+                    # Two writes can share a timestamp on a coarse filesystem.
+                    # Check the approved bytes again after staging all siblings.
+                    flags = (os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+                             | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0))
+                    with os.fdopen(os.open(entry, flags, dir_fd=fd), 'rb') as handle:
+                        opened = os.fstat(handle.fileno())
+                        vpn_distribution._safe(opened)
+                        if (not os.path.samestat(saved, opened)
+                                or handle.read(len(files[name]) + 1) != files[name]
+                                or transfer._stat_stamp(saved) != transfer._stat_stamp(os.fstat(handle.fileno()))):
+                            raise VpnError('changed_file')
                 if fd is not None:
                     os.fsync(fd)
                 current = os.stat(ref, dir_fd=parent_fd, follow_symlinks=False)
@@ -617,6 +628,15 @@ def _verify_plan(rows, pins, server, check_source):
         check_source()
 
 
+def _check_saved_bytes(folder, raw, profiles, snapshot_hash):
+    if (_read(folder / 'bundle.json', 8192) != raw
+            or hashlib.sha256(_read(folder / 'server.json', _MAX_REQUIREMENTS)).hexdigest() != snapshot_hash):
+        raise VpnError('changed_file')
+    for target, (_, digest) in profiles.items():
+        if hashlib.sha256(_read(folder / _filename(*target))).hexdigest() != digest:
+            raise VpnError('changed_file')
+
+
 @dataclass(frozen=True, repr=False)
 class _SavedBundle:
     folder: Path
@@ -624,12 +644,14 @@ class _SavedBundle:
     before: tuple
     profiles: dict
     snapshot: dict
+    snapshot_hash: str
     previous_source: str
     matrix: bool
     candidates: dict
     protocols: dict
 
     def check_source(self):
+        _check_saved_bytes(self.folder, self.raw, self.profiles, self.snapshot_hash)
         if _inventory(self.folder, self.before[1].keys()) != self.before:
             raise VpnError('changed_file')
 
@@ -718,8 +740,8 @@ def _load_saved(args, folder, digest, remaining=_MAX_CLIENTS):
     for target, approval in manifest.profiles.items():
         candidates[target], protocols[target] = _saved_profile(
             folder, target, approval, snapshot, args.confirm_credentials)
-    return _SavedBundle(folder, manifest.raw, before, manifest.profiles, snapshot, manifest.previous_source,
-                        manifest.matrix or args.require_client_matrix, candidates, protocols)
+    return _SavedBundle(folder, manifest.raw, before, manifest.profiles, snapshot, manifest.snapshot_hash,
+                        manifest.previous_source, manifest.matrix or args.require_client_matrix, candidates, protocols)
 
 
 def _saved_pairs(args):
@@ -785,16 +807,18 @@ def _verify_files(args):
             identity = before[0][:2]
             if identity in scans:
                 raise VpnError('duplicate_bundle')
-            scans[identity] = row, folder, manifest.names, before
+            scans[identity] = row, folder, manifest, before
             remaining -= len(manifest.profiles)
             _file_rows(row, folder, manifest, before, args.confirm_credentials)
         except _BUNDLE_ERRORS as exc:
             row['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
 
     # A later directory may have been checked after an earlier file changed.
-    for row, folder, names, before in scans.values():
+    for row, folder, manifest, before in scans.values():
         try:
-            if _scan(folder, names) == before:
+            if row['ok']:
+                _check_saved_bytes(folder, manifest.raw, manifest.profiles, manifest.snapshot_hash)
+            if _scan(folder, manifest.names) == before:
                 continue
         except _BUNDLE_ERRORS:
             pass

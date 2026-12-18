@@ -785,8 +785,10 @@ check results and exact output. A changed plan needs a fresh preview.
 Every client must pass again, including each saved matrix and any
 [required running server exchange](#recheck-several-bundles-through-one-running-server).
 File-only verification cannot authorize publication. Workbench stages all
-copies privately, checks the inputs, versions and server again, and
-publishes the entire directory in one rename. Exit 2 means the operation
+copies privately, checks the inputs, versions and server again, then
+reads back the staged files before publishing the entire directory in
+one rename. It compares the actual bytes even when the file size and
+timestamps are unchanged. Exit 2 means the operation
 failed. A failure leaves no partial batch at the destination. An existing
 destination, even an empty directory, is never replaced. After a successful
 write, `written` is true. Hand off only the intended numbered subdirectory
