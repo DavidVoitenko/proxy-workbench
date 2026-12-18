@@ -5,7 +5,7 @@ import hmac
 import json
 import secrets
 
-from . import personal, provider_decodo, provider_lists, providers
+from . import personal, provider_decodo, provider_lists, provider_oxylabs, providers
 
 
 def _exists(conn):
@@ -177,6 +177,8 @@ def _prefix_binding(store, account, payload):
     # The full-list proof is visible in the unlocked index. Derive a
     # separate key for the encrypted bytes and refresh settings.
     settings = (account['source'], account['automatic'], account['interval_minutes'])
+    if account['source'] == provider_oxylabs.SOURCE:
+        settings += (provider_oxylabs.LISTS,)
     return _account_binding(store, account, payload, b'list/prefix/1' + repr(settings).encode())
 
 

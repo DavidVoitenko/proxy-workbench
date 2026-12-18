@@ -1,6 +1,7 @@
 """Read active accounts from a fixed provider API or an owner's local JSON export."""
 from __future__ import annotations
 
+import codecs
 import hashlib
 from contextlib import nullcontext, suppress
 from dataclasses import dataclass
@@ -136,6 +137,38 @@ def _decode(text):
     return json.loads(text, object_pairs_hook=providers._object, parse_constant=_reject_constant)
 
 
+def _array_prefix(raw, start=0):
+    """Only skip records ending in a comma, even across a torn UTF-8 character."""
+    from . import providers
+
+    text = codecs.getincrementaldecoder('utf-8' if start else 'utf-8-sig')().decode(raw)
+    pos = 0
+    if not start:
+        start = len(codecs.BOM_UTF8) if raw.startswith(codecs.BOM_UTF8) else 0
+        opening = re.match(r'[ \r\n\t]*\[', text)
+        if not opening:
+            return [], 0
+        pos = opening.end()
+    decoder = json.JSONDecoder(object_pairs_hook=providers._object, parse_constant=_reject_constant)
+    space = re.compile(r'[ \r\n\t]*')
+    rows = []
+    while True:
+        try:
+            row, end = decoder.raw_decode(text, space.match(text, pos).end())
+        except json.JSONDecodeError:
+            break
+        end = space.match(text, end).end()
+        if text[end:end + 1] != ',':
+            break
+        if not isinstance(row, dict):
+            raise _invalid()
+        rows.append(row)
+        if len(rows) >= personal.MAX_ROWS:
+            raise personal.PersonalError('provider_limit')
+        pos = end + 1
+    return rows, start + len(text[:pos].encode())
+
+
 def strong_etag(headers):
     """Only reuse a complete representation with an unambiguous strong validator."""
     tag = headers.get('etag', '')
@@ -222,13 +255,17 @@ def _list_body(response, prefix, checkpoint, keys, check, target, remaining):
     return raw
 
 
+def _list_target(url, context=b''):
+    return hashlib.sha256(url.encode() + context).digest()
+
+
 def _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint, *,
-                   deadline=None, remaining=_LIMIT):
+                   deadline=None, remaining=_LIMIT, context=b''):
     # A path can carry a Seller key or an Oxylabs UUID. Bypass the full-URL
     # INFO log, redirect handling and cookie jar, including on a fallback.
     if deadline is None:
         deadline = time.monotonic() + 30
-    target = hashlib.sha256(url.encode()).digest()
+    target = _list_target(url, context)
     if prefix and (not checkpoint or prefix.target != target):
         raise personal.PersonalError('provider_conflict')
 
@@ -267,14 +304,14 @@ def _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint,
                     raise _invalid()
                 if status not in (200, 206):
                     raise personal.PersonalError('provider_unavailable')
-                return _list_body(response, prefix, checkpoint, keys, check, target, remaining)
+                return _list_body(response, prefix, checkpoint, keys, check, target, remaining), response.headers
             finally:
                 response.close()
 
 
 def _read_list(url, headers, keys, parse, transport, cancelled, prefix, checkpoint):
     try:
-        raw = _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint)
+        raw, _ = _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint)
         rows = parse(_decode(raw.decode('utf-8-sig')))
         for item in rows:
             if any(value == field or (len(value) >= 8 and value in field)

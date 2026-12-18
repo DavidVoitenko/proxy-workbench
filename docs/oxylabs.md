@@ -74,10 +74,41 @@ The two responses share a 4 MiB and 30-second budget. Each array can
 have up to 1,000 rows. A duplicate UUID, incomplete download, count
 mismatch, empty selected list, repeated IP, nonpublic address or
 unsupported port stops the entire update. Country codes are provider
-labels. The next refresh starts from the first request. During an app
-session, [provider pauses](provider-adapters.md#provider-refresh-calendar)
+labels. During an app session, [provider pauses](provider-adapters.md#provider-refresh-calendar)
 cover the same API username across lists and storage modes.
 
-The [Desktop and API tests](../tests/test_oxy246.py) use synthetic
-accounts and a local HTTPS server. Live account access and proxy
+## Resume an interrupted Oxylabs list
+
+**Source checkout.** Unlock the same encrypted file, wait for any provider
+pause to end and choose **Refresh Oxylabs**. An enabled schedule also
+retries when due. Preview, session storage and the system password store
+always download both responses again.
+
+Workbench reads the entire account index on every attempt and checks
+that the selected UUID still belongs to the account. If the index or
+its ETag changes, Workbench reads the IP list from the beginning. A
+missing UUID stops the refresh before the IP list request.
+
+After a timeout or broken connection during the second response,
+Workbench can continue just after the last validated record and comma.
+The IP list must have a strong ETag, a full length and
+`Accept-Ranges: bytes`. A weak ETag or a storage restriction on either
+response disables recovery. The encrypted file keeps the checked IPs,
+ports and country labels, the offset, length, validator and a digest
+binding them to the selected list and index. No login or password is
+copied into this progress. A change to the account, credentials, managed
+entry revisions or schedule invalidates progress. Workbench clears it
+and stops that attempt before sending a request. Check the connection
+and refresh again.
+
+Workbench sends `Range` and `If-Range` only for the selected IP list.
+HTTP 206 must match the exact remaining bytes and the original strong
+ETag. An inconsistent range clears progress. HTTP 200 replaces the
+partial read. HTTP 412 or 416 allows one fresh request after discarding
+progress. The full list still has to pass the count, duplicate, public
+address and size checks. Every change still needs your approval.
+
+The [Desktop and API tests](../tests/test_oxy246.py) and
+[recovery test](../tests/test_oxy_desktop157.py) use synthetic accounts
+and a local HTTPS server. Live account access, range support and proxy
 authentication remain unverified.

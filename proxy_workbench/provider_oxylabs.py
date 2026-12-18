@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import ipaddress
+import json
 import re
 import time
 
@@ -98,8 +99,34 @@ def _rows(document, expected, username, password):
     return result
 
 
-def oxylabs(value, *, transport=None, cancelled=None):
-    """Fetch both arrays in full within one time and byte budget, without retries."""
+def _index_context(raw, headers):
+    # The complete authenticated index is always read again. Even a changed
+    # list with the same count must not authorize old detail bytes.
+    tag = lists.strong_etag(headers)
+    if (('etag' in headers and not tag) or 'no-store' in headers.get('cache-control', '').lower()
+            or '*' in headers.get('vary', '')):
+        return None
+    return hashlib.sha256(raw).digest() + (tag or '').encode('ascii')
+
+
+def _save_rows(part, expected, login, secret, checkpoint):
+    rows, offset = lists._array_prefix(part.raw)
+    if not rows:
+        return
+    if len(rows) >= expected:
+        raise lists._invalid()
+    _rows(rows, len(rows), login, secret)
+    # Keep only validated fields, never server-supplied logins or arbitrary
+    # response data. JSON whitespace preserves the original byte offset.
+    safe = [{key: row[key] for key in ('ip', 'port', 'country') if key in row} for row in rows]
+    raw = json.dumps(safe, separators=(',', ':')).encode()[:-1]
+    if len(raw) >= offset:
+        raise lists._invalid()
+    checkpoint(lists.ListPrefix(part.tag, part.total, raw.ljust(offset - 1) + b',', part.target))
+
+
+def oxylabs(value, *, transport=None, cancelled=None, prefix=None, checkpoint=None):
+    """Recheck the full index before reading or resuming one selected list."""
     parts = value.split('\n') if type(value) is str else []
     if len(parts) != len(FIELDS):
         raise personal.PersonalError('provider_key')
@@ -107,16 +134,32 @@ def oxylabs(value, *, transport=None, cancelled=None):
     headers = {'Authorization': 'Basic ' + _basic(user, password)}
     deadline, remaining = time.monotonic() + 30, lists._LIMIT
 
-    def read(url):
-        nonlocal remaining
-        raw = lists._download_list(url, headers, (), transport, cancelled, None, None,
-                                   deadline=deadline, remaining=remaining)
-        remaining -= len(raw)
-        return lists._decode(raw.decode('utf-8-sig'))
-
     try:
-        expected = _count(read(LISTS), selected)
-        result = _rows(read(LISTS + '/' + selected), expected, login, secret)
+        index, metadata = lists._download_list(LISTS, headers, (), transport, cancelled, None, None,
+                                               deadline=deadline)
+        expected = _count(lists._decode(index.decode('utf-8-sig')), selected)
+        remaining -= len(index)
+        url = LISTS + '/' + selected
+        context = _index_context(index, metadata)
+        if checkpoint:
+            if prefix and (context is None or prefix.target != lists._list_target(url, context)):
+                checkpoint(None)
+                prefix = None
+            else:
+                checkpoint(save=False)
+
+        def checkpoint_rows(part=None, *, save=True):
+            if part is None:
+                checkpoint(None, save=save)
+            else:
+                _save_rows(part, expected, login, secret, checkpoint)
+
+        keys = (user, password, selected, selected.upper(), login, secret,
+                _basic(user, password), _basic(login, secret))
+        raw, _ = lists._download_list(url, headers, keys, transport, cancelled, prefix,
+                                      checkpoint_rows if checkpoint and context else None, deadline=deadline,
+                                      remaining=remaining, context=context or b'')
+        result = _rows(lists._decode(raw.decode('utf-8-sig')), expected, login, secret)
         if cancelled and cancelled():
             raise personal.PersonalError('unavailable')
         if time.monotonic() >= deadline:
