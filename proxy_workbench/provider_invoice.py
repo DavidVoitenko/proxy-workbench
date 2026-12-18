@@ -6,10 +6,12 @@ from contextlib import ExitStack, closing
 import csv
 from datetime import datetime
 from decimal import Decimal
+from fractions import Fraction
 import hashlib
 import io
 from itertools import pairwise
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -202,7 +204,7 @@ def _counter_pairs(body):
     return {k: (v, finish[k]) for k, v in begin.items()}
 
 
-def _check_history(conn, body, pairs):
+def _check_history(conn, body, pairs, *, shared):
     """Cross-check retained settlements against the independent lifetime meter."""
     storage, start, end = body['storage'], body['start'], body['end']
     key = personal._provider_name(body['provider'].strip()).casefold()
@@ -221,6 +223,8 @@ def _check_history(conn, body, pairs):
         bindings[code] = (digest, login['revision'], source, owner)
     if bindings.keys() != pairs.keys():
         raise _Invalid('login_changed')
+    if shared and len({(source, owner) for _, _, source, owner in bindings.values()}) != 1:
+        raise _Invalid('mixed_sources')
     if not ledger._exists(conn, 'private_traffic') or not ledger._exists(conn, 'private_login_identity'):
         raise _Invalid('history_gap')
     retained = dict.fromkeys(pairs, 0)
@@ -243,7 +247,7 @@ def _check_history(conn, body, pairs):
         raise _Invalid('history_gap')
 
 
-def _counter_report(conn, body, pairs, accounts, readings, unknown, total):
+def _counter_report(conn, body, pairs, accounts, readings, unknown, total, *, shared=False):
     if pairs.keys() != {a['account_id'] for a in accounts}:
         raise _Invalid('counter_mapping')
     if unknown['state'] != 'no_data':
@@ -258,7 +262,7 @@ def _counter_report(conn, body, pairs, accounts, readings, unknown, total):
                 raise _Invalid(reason)
         if not usage['sessions']:
             raise _Invalid('history_gap')
-    _check_history(conn, body, pairs)
+    _check_history(conn, body, pairs, shared=shared)
     rows = []
     for account in accounts:
         code = account['account_id']
@@ -507,6 +511,52 @@ def _snapshot(path, delimiter):
     return at, rows
 
 
+def _projection(rate, remaining, as_of, reset):
+    """Round only the final byte and second, as in provider_budget.project."""
+    demand = math.ceil(rate * (reset - as_of))
+    if demand > _MAX:
+        raise _Invalid('invalid_number')
+    excess = max(0, demand - remaining)
+    hit = as_of + math.ceil(remaining / rate) if remaining and rate else None
+    return dict(state='exhausted' if not remaining else 'at_risk' if excess else 'within_limit',
+                projected_bytes=demand, excess_bytes=excess, remaining_at_reset_bytes=max(0, remaining - demand),
+                exhaust_at=hit if hit is not None and hit < reset else None)
+
+
+def _forecast(reports, remaining, reset):
+    """Combine the same logins over adjacent intervals, weighted by elapsed time."""
+    start, as_of = reports[0]['start'], reports[-1]['end']
+    rates = {}
+    for number, report in enumerate(reports, 1):
+        totals = report['totals']
+        span = report['end'] - report['start']
+        rates[number] = Fraction(totals['provider_change_bytes'], span)
+        totals['absolute_difference_bytes'] = abs(totals['provider_minus_gateway_bytes'])
+        totals['absolute_login_differences_bytes'] = sum(
+            abs(row['provider_minus_gateway_bytes']) for row in report['accounts'])
+    totals = {key: sum(report['totals'][key] for report in reports)
+              for key in ('provider_change_bytes', 'gateway_bytes', 'failed_bytes', 'sessions',
+                          'provider_minus_gateway_bytes', 'absolute_login_differences_bytes')}
+    totals['absolute_period_differences_bytes'] = sum(r['totals']['absolute_difference_bytes'] for r in reports)
+    if max(totals.values()) > _MAX:
+        raise _Invalid('invalid_number')
+
+    def extreme(period):
+        return dict(period=period, **_projection(rates[period], remaining, as_of, reset))
+
+    average = Fraction(totals['provider_change_bytes'], as_of - start)
+    warnings = ['billing_period_unverified', 'balance_user_supplied']
+    if totals['absolute_login_differences_bytes']:
+        warnings.append('provider_gateway_difference')
+    if not average:
+        warnings.append('no_provider_change')
+    return dict(schema='provider-readings-forecast/1', unit='B', invoice=False, payment_status='unknown',
+                billing_period_verified=False, warnings=warnings, start=start, as_of=as_of, reset_at=reset,
+                remaining_bytes=remaining, periods=reports, totals=totals,
+                average=_projection(average, remaining, as_of, reset),
+                slowest=extreme(min(rates, key=rates.get)), fastest=extreme(max(rates, key=rates.get)))
+
+
 def _readings_cli(argv):
     from . import provider_replacement
 
@@ -520,12 +570,25 @@ def _readings_cli(argv):
     parser.add_argument('--decimal', choices=('.', ','), action='append', metavar='CHAR',
                         help='decimal point (default) or comma')
     parser.add_argument('--delimiter', choices=_DELIMITERS, action='append', help='default is comma')
+    parser.add_argument('--remaining-bytes', action='append', metavar='N',
+                        help='shared bytes left at the last snapshot (requires --reset-at and 3+ snapshots)')
+    parser.add_argument('--reset-at', action='append', metavar='UTC',
+                        help='forecast from the last snapshot to this reset (Unix seconds or ISO with zone)')
     location = {}
+    forecast = False
     try:
         args = parser.parse_args(argv)
-        options = (args.data_dir, args.provider, args.decimal, args.delimiter)
+        options = (args.data_dir, args.provider, args.decimal, args.delimiter, args.remaining_bytes, args.reset_at)
         if not 2 <= len(args.snapshot) <= _MAX_SNAPSHOTS or any(v and len(v) > 1 for v in options):
             raise _Invalid('invalid_arguments')
+        if args.remaining_bytes or args.reset_at:
+            if not args.remaining_bytes or not args.reset_at or len(args.snapshot) < 3:
+                raise _Invalid('invalid_arguments')
+            remaining = args.remaining_bytes[0]
+            if not re.fullmatch('[0-9]{1,16}', remaining) or int(remaining) > _MAX:
+                raise _Invalid('invalid_number')
+            reset = _instant(args.reset_at[0], None)
+            forecast = True
         label = provider_report._provider_label(args.provider[0])
         delimiter = _DELIMITERS[(args.delimiter or ['comma'])[0]]
         decimal = (args.decimal or ['.'])[0]
@@ -534,6 +597,8 @@ def _readings_cli(argv):
             location = dict(snapshot=number)
             snapshots.append(_snapshot(path, delimiter))
         location = {}
+        if forecast and not 0 < reset - snapshots[-1][0] <= 366 * 86400:
+            raise _Invalid('invalid_time')
         data = args.data_dir[0]
         _local_file(data / personal.PRIVATE_DB)
         # One read transaction pins all intervals to the same retained history.
@@ -547,10 +612,16 @@ def _readings_cli(argv):
                             rows=first + last, unit=first[0][2], decimal=decimal)
                 pairs = _counter_pairs(body)
                 records = _read(conn, 'system', label, start, end, now)
-                reports.append(_counter_report(conn, body, pairs, *records))
-        result = reports[0] if len(reports) == 1 else dict(schema='provider-readings-series/1', periods=reports)
+                reports.append(_counter_report(conn, body, pairs, *records, shared=forecast))
+        location = {}
+        if forecast:
+            result = _forecast(reports, int(remaining), reset)
+        else:
+            result = reports[0] if len(reports) == 1 else dict(schema='provider-readings-series/1', periods=reports)
     except _Invalid as exc:
         result = dict(error=exc.code, **location)
+        if forecast and location:
+            result['warning'] = 'incomplete_series'
     except provider_report.ReportError:
         result = dict(error='invalid_request')
     except (OSError, sqlite3.Error, ValueError, TypeError, ArithmeticError, personal.PersonalError):
