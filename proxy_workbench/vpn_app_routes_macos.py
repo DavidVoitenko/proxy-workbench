@@ -1,18 +1,16 @@
 """One TCP tunnel for this macOS application or one verified child."""
 from __future__ import annotations
 
-import base64
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, closing
+from contextlib import contextmanager
 import ctypes
-import hashlib
-from http.client import HTTPConnection, HTTPException, HTTPResponse
+from http.client import HTTPException, HTTPResponse
 from ipaddress import IPv4Address
 import json
 import os
 from pathlib import Path
 import re
-import select
+import select as select
 import socket
 import subprocess
 import sys
@@ -20,7 +18,8 @@ import tempfile
 from threading import Timer
 import time
 
-from . import route_policy, tls, vpn_app_routes, vpn_core, vpn_devices, vpn_distribution
+from . import tls, vpn_app_routes, vpn_core, vpn_devices, vpn_distribution
+from .vpn_app_routes_transport import _check_path, _check_target, _exchange, _export_rules, _tunnel
 from .vpn_exits import VpnError
 
 
@@ -194,15 +193,6 @@ def _sandboxed_core(binary, directory, config, log, *, direct_port=None):
                 child.wait(timeout=2)
 
 
-def _check_target(host, port):
-    if type(host) is not str or type(port) is not int or not 1 <= port <= 65535:
-        raise VpnError('invalid_target')
-    try:
-        IPv4Address(host)
-    except ValueError:
-        raise VpnError('invalid_target') from None
-
-
 @contextmanager
 def open_tunnel(data, exit_, app, host, port, *, include_credentials=False, confirm=False):
     """Yield one connected socket. The caller must supply a currently approved exit and explicit IPv4 target."""
@@ -210,22 +200,6 @@ def open_tunnel(data, exit_, app, host, port, *, include_credentials=False, conf
     with _bound(data, exit_, app, include_credentials, confirm) as (sock, ports, _):
         with _tunnel(sock, ports, host, port) as stream:
             yield stream
-
-
-@contextmanager
-def _tunnel(sock, ports, host, port, *, user='workbench'):
-    # HTTPConnection's standard CONNECT exchange must use the exact socket
-    # we just proved. No automatic reconnect on a new local port.
-    with closing(HTTPConnection(_HOST, ports.mixed_port, timeout=8)) as client:
-        client.auto_open = False
-        token = base64.b64encode((user + ':' + ports.password).encode()).decode('ascii')
-        client.set_tunnel(host, port, headers={'Proxy-Authorization': 'Basic ' + token})
-        client.sock = sock.dup()
-        try:
-            client._tunnel()
-        except (OSError, HTTPException):
-            raise VpnError('tunnel_failed') from None
-        yield client.sock
 
 
 _CURL = Path('/usr/bin/curl')
@@ -263,70 +237,10 @@ def _verify_client(child, client, port):
         raise VpnError('unverified_client')
 
 
-def _exchange(client, tunnel, verify):
-    client.settimeout(8)
-    while True:
-        ready, _, _ = select.select([client, tunnel], [], [], 8)
-        if not ready:
-            raise VpnError('client_timeout')
-        for stream in ready:
-            block = stream.recv(65536)
-            if not block:
-                return
-            # The client may have exited or exec'd while the other endpoint
-            # was idle. Recheck before releasing bytes in either direction.
-            verify()
-            (tunnel if stream is client else client).sendall(block)
-
-
 def _forward_child(client, sock, ports, host, port, verify, *, user='workbench'):
     verify()
     with _tunnel(sock, ports, host, port, user=user) as tunnel:
         _exchange(client, tunnel, verify)
-
-
-def _export_rules(profile, sha256, exit_, *, approved_direct=None):
-    """Read one pinned, password-free Desktop export. Never run imported config."""
-    try:
-        with vpn_distribution._read(vpn_distribution._local(profile)) as (stream, info):
-            if not 0 < info.st_size <= vpn_app_routes._MAX_BYTES:
-                raise VpnError('invalid_profile')
-            raw = stream.read(info.st_size + 1)
-    except VpnError:
-        raise
-    except (OSError, TypeError, ValueError):
-        raise VpnError('invalid_profile') from None
-    if (len(raw) != info.st_size or type(sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', sha256)
-            or hashlib.sha256(raw).hexdigest() != sha256.lower()):
-        raise VpnError('profile_mismatch')
-    try:
-        rules = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)['rules']
-        if type(rules) is not list or not 3 <= len(rules) <= vpn_app_routes.MAX_APPS + 2:
-            raise ValueError
-        allowed, blocked, direct = [], [], []
-        for rule in rules[1:-1]:
-            _, name, target = rule.split(',')
-            if target == 'DIRECT':
-                direct.append(name)
-            else:
-                (blocked if target == 'REJECT' else allowed).append(name)
-    except VpnError:
-        raise
-    except (AttributeError, KeyError, TypeError, ValueError, RecursionError):
-        raise VpnError('invalid_profile') from None
-    # The independent verifier checks every selector, action, fallback, exit
-    # field and ordering, including when a new digest accompanies a bad file.
-    if direct and approved_direct is None:
-        raise VpnError('direct_unsupported')
-    if approved_direct is not None and (type(approved_direct) is not list or direct != approved_direct):
-        raise VpnError('confirmation_required')
-    if not vpn_app_routes.verify(raw, [exit_], allowed, blocked_apps=blocked,
-                                 direct_apps=direct, confirm_direct=bool(direct)):
-        raise VpnError('invalid_profile')
-    endpoint = exit_.entry.endpoint
-    if endpoint.host != _HOST or endpoint.port < 1024:
-        raise VpnError('local_exit_required')
-    return allowed, blocked
 
 
 def route_export(data, exit_, client, children, profile, host, port, *, sha256,
@@ -408,12 +322,6 @@ def _route(data, exit_, client, children, apps, host, port, blocked_apps, includ
     except (OSError, subprocess.SubprocessError):
         raise VpnError('client_failed') from None
     return name
-
-
-def _check_path(path):
-    if (type(path) is not str or len(path) > 2048
-            or not re.fullmatch(r'/[A-Za-z0-9._~/-]*', path)):
-        raise VpnError('invalid_target')
 
 
 @contextmanager
