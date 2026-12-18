@@ -7,17 +7,23 @@ from . import route_policy
 from .vpn_exits import Trust
 
 
-def restrictions(trust, transport):
+def restrictions(trust, transport, *, udp=False):
     """Only an internal Trust member can pass this gate. Evidence is checked separately."""
     reasons = []
-    if type(transport) is not str or transport != 'tcp':
+    if type(transport) is not str or not (transport == 'tcp' or
+                                          (transport == 'udp' and trust is Trust.OWN and udp is True)):
         reasons.append('unsupported_transport')
     if trust is not Trust.OWN:
         reasons.append('unapproved_exit')
     return reasons
 
 
-def _untrusted_target(target, transport):
+def when_unavailable():
+    """The personal route never has an implicit direct or lower-trust alternative."""
+    return dict(action='block', direct=False, downgrade=False)
+
+
+def endpoint(target):
     # The policy parser already validated this exact target. A bare host or
     # IPv6 literal supplies no port. A URL scheme is never handshake evidence.
     scheme = None
@@ -29,6 +35,11 @@ def _untrusted_target(target, transport):
         _, port = route_policy._authority(target, 80)
     else:
         port = None
+    return scheme, port
+
+
+def _untrusted_target(target, transport):
+    scheme, port = endpoint(target)
     reasons = []
     if port is None:
         reasons.append('port_unknown')
@@ -70,7 +81,10 @@ def explain_classes(target, *, transport, sensitive, reason):
                     reasons.append('selected_site_required')
                 if reason != 'invalid_target':
                     reasons.extend(_untrusted_target(target, transport))
-        classes[trust.value] = dict(action='block', reasons=reasons)
+        # A destination can fit a class without there being a single admitted exit.
+        # In particular, even a perfect capture cannot identify an application.
+        classes[trust.value] = dict(action='block', reasons=reasons,
+                                    traffic_candidate=not review_denials(reasons))
     return classes
 
 

@@ -393,6 +393,8 @@ def _subscription(args, sources, emit, cancelled):
         # The receipt covers the original full check. Both new approvals
         # must additionally cover the exact port action.
         scope.extend(['serve-checked-v1', args.serve, args.port, args.seconds])
+    if getattr(args, 'verify_port', False):
+        scope.append('verify-application-port-v1')
     token = (_approval(args, raw, ['fetch', scope], 'ng1') if review
              else _approval(args, raw, ['check', scope]))
     series.bind(token, expected=getattr(args, 'panel_saved', None))
@@ -471,11 +473,11 @@ def _subscription(args, sources, emit, cancelled):
                        max_tcp_checks=sum(node.kind not in _QUIC for _, node in selected))
     pending = selected[len(series.previous):]
     if review:
+        if getattr(args, 'panel_restore', False):
+            args.series = series
         if series.restore_complete:
             emit(**series.restored(), target=target, core=pin[2], direct_gets=len(locations))
             return None
-        if getattr(args, 'panel_restore', False):
-            args.series = series
         # Keep the first preview's clock. A GET approval must never start a node.
         _, issued, nonce, _ = token.split('.')
         confirm = _token(raw, ['check', scope], int(issued), nonce)
@@ -566,7 +568,7 @@ def _review(args, *, claimed=None):
         args.resume_after = len(series.previous)
     after = getattr(args, 'resume_after', 0)
     if after:
-        restoring = getattr(args, 'panel_restore', False) or series and series.restore_complete
+        restoring = series and series.restore_complete
         if row is not None or after > len(selected) or (after == len(selected) and not restoring):
             raise VpnError('stale_review')
         selected = selected[after:]
@@ -584,6 +586,8 @@ def _review(args, *, claimed=None):
         scope.extend(['export-port', client_row, args.client])
     if series:
         scope.extend([series.scope, series.receipt])
+    if getattr(args, 'verify_port', False):
+        scope.append('verify-application-port-v1')
     token = _approval(args, raw, scope)
     if series and not claimed:
         series.bind(token, expected=getattr(args, 'panel_saved', None))
@@ -818,7 +822,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
             time.sleep(.25)
 
     current()
-    reserve_port = ordered or selecting or bool(publishers and extra_files and secret)
+    verify_port = getattr(args, 'verify_port', False)
+    reserve_port = ordered or selecting or verify_port or bool(publishers and extra_files and secret)
     preflight = bool(secret) and (len(names) > 1 or reserve_port)
     with runtime.verified_core(*pin) as core, (_reserve(args.port) if reserve_port else nullcontext()) as reserved:
         attempts = _first_reachable(selected, rows, current) if ordered else selected
@@ -894,6 +899,20 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                     reserved.close()
                 with _listener(runtime, core, node, args.target, number, secret, None) as (child, port):
                     current()
+                    if verify_port:
+                        # The approved final check uses the application's own
+                        # listener and credentials. Do not hand out either on
+                        # a failure, cancellation or change during the request.
+                        if child.poll() is not None:
+                            raise VpnError('core_stopped')
+                        check = _probe(names[0], port, secret, tls_context)
+                        current()
+                        if child.poll() is not None:
+                            raise VpnError('core_stopped')
+                        if check['result'] != 'passed':
+                            emit(ok=False, state='checked', rows=rows, skipped=0, port_check=check)
+                            return 1
+                        port_info['port_check'] = check
                     hold(child, port)
     if checking:
         # Listener shutdown can outlast the remaining approval window.

@@ -14,13 +14,13 @@ import sqlite3
 import stat
 import sys
 
-from .paths import snapshot_time_ns
+from .paths import regular_file, unchanged_read
 from . import backup_guard, corporate_bundle, db, history_partition as partition, history_snapshots, orphans
 
 
 def _snapshot(folder):
     info = folder.lstat()
-    if not stat.S_ISDIR(info.st_mode):
+    if not corporate_bundle._real_directory(info):
         raise ValueError
     cold, stamps = partition._partition_snapshot(folder)
     names = (db.DB_FILENAME, cold, partition.MANIFEST_FILENAME)
@@ -50,11 +50,15 @@ def _inspect(folder, expected):
 
 
 def _copy_file(source, destination, stamp):
+    before = os.lstat(source)
+    if (not regular_file(before) or before.st_nlink != 1
+            or (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != stamp):
+        raise ValueError
     flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
     with os.fdopen(os.open(source, flags | getattr(os, 'O_BINARY', 0)), 'rb') as src:
         info = os.fstat(src.fileno())
-        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
-                or (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)) != stamp):
+        if (not regular_file(info) or info.st_nlink != 1 or info.st_size != before.st_size
+                or not os.path.samestat(info, before)):
             raise ValueError
         with destination.open('xb') as dst:
             os.chmod(destination, 0o600)
@@ -65,7 +69,7 @@ def _copy_file(source, destination, stamp):
                 if not count or dst.write(buffer[:count]) != count:
                     raise OSError
                 remaining -= count
-            if src.read(1):
+            if src.read(1) or not unchanged_read(before, info, os.fstat(src.fileno()), os.lstat(source)):
                 raise ValueError
             dst.flush()
             os.fsync(dst.fileno())
@@ -145,7 +149,7 @@ def _retire(source, target, original, saved, parent_fd, source_fd, report):
             for entry, stamp in remaining.items():
                 info = os.stat(entry, dir_fd=source_fd, follow_symlinks=False)
                 if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
-                        or (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)) != stamp):
+                        or (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns) != stamp):
                     raise ValueError
             os.unlink(name, dir_fd=source_fd)
             remaining.pop(name)
@@ -229,7 +233,7 @@ def _run(args):
             or verify and args.confirm is not None):
         raise ValueError
     source = Path(args.partition).absolute()
-    if source.is_symlink() or not source.is_dir():
+    if not partition._plain_directory(source):
         raise ValueError
     source = source.resolve(strict=True)
     target = source if verify else partition.validate_output_dir(

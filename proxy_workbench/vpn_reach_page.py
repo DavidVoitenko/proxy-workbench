@@ -95,7 +95,7 @@ _SCRIPT = r"""(() => {
       sending: 'Sending the report. Keep this tab open.',
       send: 'Send report',
       ready: 'The check finished while this tab was hidden. Send the report to the owner.',
-      retry: 'No reply to the report. The owner may already have it. Once reconnected, send it again in this tab.',
+      retry: 'Delivery is unconfirmed. The owner may already have the report. Send it again in this tab.',
       savedPorts: 'HTTPS ports in this report',
       unavailableReport: 'This report could not be restored. Check the result with the owner before requesting a new link.',
       restoring: 'Checking whether the saved report can still be sent…',
@@ -133,7 +133,7 @@ _SCRIPT = r"""(() => {
       sending: 'Отправляем отчёт. Оставьте вкладку открытой.',
       send: 'Отправить отчёт',
       ready: 'Проверка завершилась, пока вкладка была скрыта. Отправьте отчёт владельцу.',
-      retry: 'Ответ на отчёт не получен. Возможно, владелец уже получил отчёт. Когда связь восстановится, отправьте его ещё раз в этой вкладке.',
+      retry: 'Доставка не подтверждена. Возможно, владелец уже получил отчёт. Отправьте его ещё раз в этой вкладке.',
       savedPorts: 'Порты HTTPS в отчёте',
       unavailableReport: 'Не удалось восстановить отчёт. Сверьте результат с владельцем перед запросом новой ссылки.',
       restoring: 'Проверяем, можно ли ещё отправить сохранённый отчёт…',
@@ -239,6 +239,8 @@ _SCRIPT = r"""(() => {
     else history.replaceState(null, '', '/check');
   });
 
+  class TemporaryFailure extends Error {}
+
   async function exchange(path, payload, port = null, signal = controller.signal) {
     const endpoint = new URL(path, location.origin);
     if (endpoint.origin !== location.origin) throw new Error();
@@ -251,8 +253,10 @@ _SCRIPT = r"""(() => {
       redirect:'error', referrerPolicy:'no-referrer', signal,
       headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
     });
-    if (signal.aborted || response.status !== 200 || response.redirected ||
-        response.url !== endpoint.href) throw new Error();
+    if (signal.aborted || response.redirected || response.url !== endpoint.href) throw new Error();
+    if (path === '/check/finish' && payload.recover &&
+        [408, 500, 502, 503, 504].includes(response.status)) throw new TemporaryFailure();
+    if (response.status !== 200) throw new Error();
     const result = await response.json();
     const size = path === '/check/resume' ? 3 : ((path === '/check/begin' && ports.length) || payload.next_round) ? 2 : 1;
     if (signal.aborted || !result || typeof result !== 'object' ||
@@ -411,7 +415,8 @@ _SCRIPT = r"""(() => {
     try {
       return await exchange('/check/finish', report, null, request.signal);
     } catch (error) {
-      if (active() && (error instanceof TypeError || (request.signal.aborted && error.name === 'AbortError'))) {
+      if (active() && (error instanceof TypeError || error instanceof TemporaryFailure ||
+          (request.signal.aborted && error.name === 'AbortError'))) {
         state = 'retry';
         return null;
       }

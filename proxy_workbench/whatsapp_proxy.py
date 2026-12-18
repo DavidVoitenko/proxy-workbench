@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from urllib.parse import urlencode
 
 from . import corporate_bundle, telegram_profile
@@ -119,7 +120,7 @@ def _state(plan, expected=None):
     return dict(container=identity, running=running, health=health, ready=running and health == 'healthy')
 
 
-def _start(plan):
+def _start(plan, output=None):
     image = _inspect('image', plan['image_id'])
     if (image.get('Id') != plan['image_id'] or image.get('Os') != 'linux'
             or image.get('Architecture') != plan['architecture']):
@@ -139,7 +140,18 @@ def _start(plan):
         if _state(plan, identity)['running']:
             raise Error('container_changed')
         _docker('container', 'start', identity)
-        return _state(plan, identity)
+        deadline = time.monotonic() + 60
+        while True:
+            current = _state(plan, identity)
+            if not current['running']:
+                raise Error('startup_failed')
+            if output is None:
+                return current
+            if current['ready']:
+                return {**current, **_write_guide(plan, output)}
+            if time.monotonic() >= deadline:
+                raise Error('not_ready')
+            time.sleep(1)
     except (Error, KeyError, TypeError, AttributeError, KeyboardInterrupt):
         # The ID came from our successful create, never from an existing name.
         # Leave a timed-out start visible to the operator if cleanup fails.
@@ -150,8 +162,12 @@ def _start(plan):
         raise
 
 
+def _link(host):
+    return 'https://wa.me/proxy?' + urlencode(dict(host=host, chatPort=443, mediaPort=587, chatTLS='true'))
+
+
 def _page(host):
-    link = 'https://wa.me/proxy?' + urlencode(dict(host=host, chatPort=443, mediaPort=587, chatTLS='true'))
+    link = _link(host)
     script, digest = telegram_profile.qr_script('whatsapp')
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -160,15 +176,45 @@ def _page(host):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'">
 <title>WhatsApp · Proxy Workbench</title></head>
 <body><main><h1>WhatsApp · Proxy Workbench</h1>
-<p>Keep this page private. Use a phone on the trusted network.</p>
+<p>Keep this page private. Use a phone on the trusted network.
+No VPN client is needed. WhatsApp calls do not use this proxy.</p>
 <div id="qr">Enable JavaScript to display the QR code.</div>
 <p><a id="whatsapp" rel="noreferrer" href="{escape(link, quote=True)}">Set up WhatsApp</a></p>
 <p>The link can send the private address to WhatsApp. For manual setup, open Settings → Storage and data → Proxy.</p>
 <p>Host {host} · Chat 443 (TLS) · Media 587</p>
 <p>Для ручной настройки откройте Настройки → Данные и хранилище → Прокси.
-Ссылка и QR содержат адрес сервера. Не публикуйте их.</p>
+Ссылка и QR содержат адрес сервера. Не публикуйте их.
+VPN-клиент не нужен. Звонки через прокси не работают.</p>
 </main><script>{script}</script></body></html>
 """.encode()
+
+
+def _guide_target(output):
+    if Path(output).suffix.lower() not in ('.html', '.txt'):
+        raise Error('guide_format_required')
+    try:
+        target = corporate_bundle.local_path(output)
+        parent = target.parent.lstat()
+        # Fail before exposing the service if the destination is already
+        # occupied. publish_private_file also enforces exclusivity at write.
+        try:
+            target.lstat()
+        except FileNotFoundError:
+            return target, parent
+    except (ValueError, OSError):
+        pass
+    raise Error('guide_not_written')
+
+
+def _write_guide(plan, output):
+    target, parent = output
+    try:
+        host = plan['host']
+        data = (_link(host) + '\n').encode() if target.suffix.lower() == '.txt' else _page(host)
+        corporate_bundle.publish_private_file(target, data, expected_parent=parent)
+    except (ValueError, OSError, NotImplementedError):
+        raise Error('guide_not_written') from None
+    return dict(written=True, chat_port=plan['chat_port'], media_port=plan['media_port'])
 
 
 def _parser():
@@ -183,8 +229,10 @@ def _parser():
             cmd.add_argument('--confirm', required=True, help='Reviewed plan ID')
         if action in ('guide', 'stop'):
             cmd.add_argument('--container', required=True, help='Full container ID from status')
-        if action == 'guide':
-            cmd.add_argument('--output', required=True, help='New private HTML file with setup link and QR')
+        if action in ('start', 'guide'):
+            cmd.add_argument('--output', required=action == 'guide',
+                             help='New private .html (setup link and QR) or .txt (link only). '
+                                  'On start, wait for health and remove the new container on failure.')
     return parser
 
 
@@ -197,7 +245,7 @@ def _command(args):
     if args.action == 'start':
         if args.confirm != plan['plan_id']:
             raise Error('plan_changed')
-        return _start(plan)
+        return _start(plan, _guide_target(args.output) if args.output is not None else None)
     if args.action == 'status':
         return _state(plan)
     if not _ID.fullmatch(args.container):
@@ -212,13 +260,7 @@ def _command(args):
         return dict(stopped=True, removed=True)
     if not current['ready']:
         raise Error('not_ready')
-    if not args.output.lower().endswith('.html'):
-        raise Error('html_required')
-    try:
-        corporate_bundle.publish_private_file(args.output, _page(args.host))
-    except (ValueError, OSError, NotImplementedError):
-        raise Error('guide_not_written') from None
-    return dict(written=True, chat_port=443, media_port=587)
+    return _write_guide(plan, _guide_target(args.output))
 
 
 def main(argv=None):

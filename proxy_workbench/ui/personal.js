@@ -49,6 +49,7 @@
     invalid_metadata: 'personal.checkTheProviderAndNoteDo',
     invalid_credentials: reasons.invalid_credentials,
     invalid_target: 'personal.enterAnHttpOrHttpsAddress',
+    invalid_echo: 'personal.exitLookupRequiresAnHttpsEcho',
     invalid_family_pair: 'family.invalid',
     family_selection: 'family.selection',
     family_target: 'family.badCheck',
@@ -61,6 +62,7 @@
     telegram_page: 'telegramReceive.invalid',
     telegram_page_changed: 'telegramReceive.stale',
     telegram_checks: 'telegramDesk.invalid',
+    telegram_files: 'telegramFiles.invalid',
     telegram_stale: 'telegramDesk.stale',
     telegram_locked: 'telegramDesk.locked',
     profile_not_found: 'telegramDesk.profile',
@@ -111,6 +113,8 @@
   const systemTitle = () => uiLabel('personal.systemPasswordStore');
   const fileTitle = () => uiLabel('personal.encryptedFile');
   const warning = () => uiLabel('personal.useOnlyTrustedProxiesTheOperator');
+  const selectionLabel = (key, values) => uiLabel('selectOwn.' + key, values);
+  const storeName = storage => storage === 'file' ? fileTitle() : storage === 'system' ? systemTitle() : sessionTitle();
 
   function saveText(content, filename) {
     const link = node('a');
@@ -156,6 +160,7 @@
       button(uiLabel('personal.addMyProxies'), () => openPanel(add), 'primary'),
       button(uiLabel('personal.myProxies'), () => openPanel(list)),
       button(fileTitle(), () => openPanel(vault)),
+      button(uiLabel('telegramFiles.open'), () => openPanel(telegramFiles)),
       button(uiLabel('telegramReceive.open'), () => openPanel(telegramReceive))));
     window.pwbProviderReplacement?.(root.firstElementChild, openPanel);
   }
@@ -165,7 +170,8 @@
     status.setAttribute('role', 'status');
     panel = area;
     root.append(node('div', 'card-title',
-      node('h2', '', build === telegramReceive ? uiLabel('telegramReceive.open') : build === vault ? fileTitle() :
+      node('h2', '', build === telegramFiles ? uiLabel('telegramFiles.open') :
+        build === telegramReceive ? uiLabel('telegramReceive.open') : build === vault ? fileTitle() :
         build === add ? uiLabel('personal.addMyProxies') : uiLabel('personal.myProxies')),
       button(uiLabel('personal.close'), reset)), status, area);
     const active = () => panel === area;
@@ -230,6 +236,113 @@
       render(data);
     }
     run(() => post('vault-status', {}), render);
+  }
+
+  function telegramFiles(area, status, run, active) {
+    const fresh = input('text'), filter = input('text'), source = input('text'), checks = input('text');
+    const links = input('checkbox'), allow = input('checkbox'), edit = node('div');
+    const show = button(uiLabel('telegramFiles.show'), () => {
+      if (show.disabled) return;
+      const files = {fresh:fresh.value, socks_links:filter.value, source:source.value,
+        checks:checks.value, links:links.checked};
+      clearTimeout(telegramTimer);
+      edit.replaceChildren();
+      allow.checked = false;
+      update();
+      run(() => post('telegram-preview', {files, confirm:true}), plan =>
+        telegramChoices(edit, status, run, active, plan));
+    });
+    function update() {
+      show.disabled = !allow.checked || !(fresh.value || source.value) || (filter.value && !fresh.value) ||
+        Boolean(source.value) !== Boolean(checks.value) || (links.checked && !source.value);
+    }
+    function changed() {
+      clearTimeout(telegramTimer);
+      edit.replaceChildren();
+      status.textContent = '';
+      allow.checked = false;
+      update();
+    }
+    for (const path of [fresh, filter, source, checks]) {
+      path.spellcheck = false;
+      path.oninput = changed;
+    }
+    links.onchange = changed;
+    allow.onchange = update;
+    update();
+    area.append(hint(uiLabel('telegramFiles.help')),
+      node('div', 'field-grid two', label(uiLabel('telegramFiles.fresh'), fresh),
+        label(uiLabel('telegramFiles.filter'), filter), label(uiLabel('telegramDesk.source'), source),
+        label(uiLabel('telegramDesk.checks'), checks)),
+      label(uiLabel('telegramDesk.links'), links), label(uiLabel('telegramFiles.allow'), allow), show, edit);
+  }
+
+  function telegramChoices(edit, status, run, active, {rows, mtproto, limit, seconds}, vault) {
+    const preview = node('div'), owned = input('checkbox'), credentials = input('checkbox');
+    const positions = new Map(vault?.items.map((item, i) => [item.id, i + 1]));
+    if (vault) {
+      preview.append(hint(uiLabel('telegramDesk.preview', {count:rows.length, total:vault.picked.length, limit, seconds})));
+      if (mtproto.length) preview.append(hint(uiLabel('telegramDesk.mixed', {limit})));
+      else preview.append(button(uiLabel('telegramDesk.add'), vault.addMTProto));
+    } else {
+      preview.append(hint(uiLabel('telegramFiles.choose', {limit, seconds})));
+    }
+    const all = input('checkbox');
+    if (!vault && rows.length + mtproto.length <= limit) preview.append(label(uiLabel('personal.all'), all));
+    const choices = [...rows, ...mtproto].map((row, i) => {
+      const mt = i >= rows.length;
+      const item = row.position ? vault.picked[row.position - 1] : null, box = input('checkbox');
+      const until = new Date(row.valid_until * 1000).toLocaleTimeString(lang);
+      const title = uiLabel('telegramDesk.row', {number:item ? positions.get(item.id) : row.file_row, delay:row.latency_ms, until});
+      const protocol = mt ? 'MTProto' : 'SOCKS5';
+      preview.append(label(item ? title + ' · ' + item.proxy : protocol + ' · ' + title, box));
+      box.onchange = resetApproval;
+      return {box, address:item ? item.proxy : protocol + row.file_row, token:row.token, mt};
+    });
+    all.onchange = () => {
+      for (const choice of choices) choice.box.checked = all.checked;
+      resetApproval();
+    };
+    function resetApproval() {
+      owned.checked = credentials.checked = false;
+      update();
+    }
+    const chosen = () => choices.filter(choice => choice.box.checked);
+    const count = hint('');
+    count.setAttribute('role', 'status');
+    const save = button(uiLabel('telegramDesk.download'), () => {
+      update();
+      if (save.disabled) return;
+      const select = chosen().map(choice => choice.token);
+      clearTimeout(telegramTimer);
+      edit.replaceChildren();
+      run(() => post('telegram-export', {select, confirm:true, confirm_credentials:true}), result => {
+        saveText(result.content, result.filename);
+        status.textContent = uiLabel('telegramDesk.done', {count:result.count});
+      });
+    }, 'primary');
+    function update() {
+      const list = chosen(), unique = new Set(list.map(choice => choice.address)).size === list.length;
+      all.checked = list.length === choices.length;
+      all.indeterminate = list.length > 0 && !all.checked;
+      count.textContent = unique ? uiLabel('family.exportCount', {count:list.length, total:choices.length}) :
+        uiLabel('telegramDesk.duplicate');
+      const complete = vault ? list.some(c => !c.mt) && (!mtproto.length || list.some(c => c.mt)) : list.length > 0;
+      owned.disabled = credentials.disabled = !unique || !complete || list.length > limit;
+      save.disabled = owned.disabled || !owned.checked || !credentials.checked;
+    }
+    owned.onchange = credentials.onchange = update;
+    const ownership = !vault ? uiLabel('telegramFiles.own') :
+      mtproto.length ? uiLabel('telegramDesk.mixedOwned') : uiLabel('telegramDesk.owned');
+    const plaintext = !vault ? uiLabel('telegramFiles.plain') :
+      mtproto.length ? uiLabel('telegramDesk.mixedCredentials') : uiLabel('telegramDesk.credentials');
+    preview.append(count, label(ownership, owned), label(plaintext, credentials),
+      hint(uiLabel('telegramDesk.privacy')), save);
+    edit.append(preview);
+    update();
+    telegramTimer = setTimeout(() => {
+      if (active() && edit.contains(preview)) edit.replaceChildren(hint(uiLabel('telegramDesk.stale')));
+    }, seconds * 1000);
   }
 
   function telegramReceive(area, status, run, active) {
@@ -1441,6 +1554,48 @@
       // options, history and provider controls occupy multiple screens.
       const management = node('div', 'maint-block');
       if (items.length) area.append(management);
+      let batchReview;
+      const savedLists = node('div');
+      function showLists() {
+        batchReview?.reset();
+        savedLists.replaceChildren();
+        for (const {storage, token, count} of data.check_lists || []) {
+          const title = storeName(storage) + ' · ' + uiLabel('personal.selected') + ' ' + count;
+          const restore = button(selectionLabel('restore'), () => {
+            if (!confirm(title + '\n' + selectionLabel('reset'))) return;
+            run(() => post('check-selection', {action:'restore', storage, token}), result => {
+              const rows = new Map(data.items.map(row => [row.id, row]));
+              if (result.ids.length !== count || result.ids.some((id, i) => {
+                const row = rows.get(id);
+                return !row || row.storage !== storage || row.revision !== result.expected_accesses[i][1];
+              })) {
+                status.textContent = uiLabel('resumeOwn.stale');
+                return;
+              }
+              profile = comparison = providerFilter = '';
+              statusFilter = 'all';
+              subnetCap = 0;
+              family = null;
+              onlyStable = targetIPv6 = profileExitIPv6 = false;
+              selected.clear();
+              for (const id of result.ids) selected.add(id);
+              render(data);
+            });
+          });
+          const forget = button(selectionLabel('forget'), () => {
+            if (!confirm(title + '\n' + selectionLabel('forget') + '?')) return;
+            run(() => post('check-selection', {action:'forget', storage, token, confirm:true}), result => {
+              data.check_lists = result.check_lists;
+              showLists();
+            });
+          });
+          savedLists.append(node('div', 'button-row', node('strong', '', title), restore, forget));
+        }
+      }
+      if (!running) {
+        showLists();
+        area.append(savedLists);
+      }
       if (networks) {
         area.append(hint(uiLabel('personal.subnetHint')));
         if (subnetCap) area.append(hint(uiLabel('personal.subnetShown', {shown:items.length, total:candidates.length})));
@@ -1893,6 +2048,14 @@
       const keep = input('checkbox');
       keep.id = 'personal-keep-check';
       keep.autocomplete = 'off';
+      function started(result) {
+        if (!result.started) throw new Error();
+        observedRunning = true;
+        status.textContent = uiLabel('personal.checkingProxies');
+        nextProgress(500);
+        if (resumeBox) resumeBox.remove();
+        renderBusy();
+      }
       const check = (chosen, manual = false, remaining = null) => {
         const fields = checkSpec();
         if (!fields) return;
@@ -1928,14 +2091,7 @@
         if (manual && items.some(item => selected.has(item.id) && item.history?.quarantined)) {
           request.retry_quarantined = true;
         }
-        run(() => post(remaining ? 'check-resume' : 'check', request), result => {
-          if (!result.started) throw new Error();
-          observedRunning = true;
-          status.textContent = uiLabel('personal.checkingProxies');
-          nextProgress(500);
-          if (resumeBox) resumeBox.remove();
-          renderBusy();
-        });
+        run(() => post(remaining ? 'check-resume' : 'check', request), started);
       };
       let resumeBox;
       savedControls(plan => check(null, false, plan));
@@ -1971,12 +2127,110 @@
       const checkAll = button(uiLabel('personal.checkAllNow'), () => check(checkable));
       const checkChosen = button(uiLabel('personal.checkSelected'),
         () => check(checkable.filter(id => selected.has(id)), true), 'primary');
+      const byId = new Map(items.map(item => [item.id, item]));
+      batchReview = selectionReview();
+      function selectionReview() {
+        const text = selectionLabel;
+        const mode = node('select'), age = input('number'), report = node('div');
+        mode.add(new Option(text('due'), 'due'));
+        mode.add(new Option(text('new'), 'new'));
+        Object.assign(age, {min:'15', max:'10080', step:'1', value:'1440', required:true});
+        const ageBox = label(text('age'), age);
+        const feedback = hint('');
+        feedback.setAttribute('role', 'status');
+        const scope = () => {
+          const ids = [...selected];
+          const expected_accesses = ids.map(id => [byId.get(id).storage, byId.get(id).revision]);
+          return {ids, storage:expected_accesses[0][0], expected_accesses};
+        };
+        const saveList = button(text('save'), () => {
+          if (saveList.disabled) return;
+          const chosen = scope();
+          const previous = data.check_lists?.find(row => row.storage === chosen.storage);
+          const title = storeName(chosen.storage) + ' · ' + uiLabel('personal.selected') + ' ' + selected.size;
+          if (!confirm(title + '\n' + (previous ? text('replace') : text('save') + '?'))) return;
+          run(() => post('check-selection', {...chosen, action:'save', token:previous?.token || '', confirm:true}),
+            result => {
+              data.check_lists = result.check_lists;
+              showLists();
+              feedback.textContent = title + ' ✓';
+            }, feedback);
+        });
+        const preview = button(text('preview'), () => {
+          report.replaceChildren();
+          if (preview.disabled || (mode.value === 'due' && !age.reportValidity())) return;
+          const spec = checkSpec();
+          if (!spec) return;
+          const chosen = scope();
+          if (keep.checked && chosen.storage === 'session') {
+            feedback.textContent = uiLabel('keepCheck.storage');
+            return;
+          }
+          const body = {...chosen, spec, age_min:mode.value === 'due' ? Number(age.value) : null,
+            keep_remaining:keep.checked};
+          run(() => post('check-selection', {...body, action:'preview'}), result => {
+            const reasons = {active:'personal.stopThePrivateGatewayFirst', limit:'personal.budgetExceeded',
+              blocked:'trial.denied', quarantine:'personal.quarantined', future:'selectOwn.future',
+              checked:'selectOwn.checked', recent:'selectOwn.recent', interval:'personal.waitForCheck',
+              incomplete:'family.truncated'};
+            const lines = node('ul');
+            const positions = new Map(ids.map((id, index) => [id, index + 1]));
+            for (const [i, row] of result.rows.entries()) {
+              const id = body.ids[i];
+              const reason = row.skipped ? uiLabel(reasons[row.skipped] || statuses[row.skipped]) : text('ready');
+              const when = row.checked_at === null ? '' : ' · ' + new Date(row.checked_at * 1000).toLocaleString(lang);
+              lines.append(node('li', '', uiLabel('family.rows') + ' ' + positions.get(id) + ' · ',
+                node('code', '', byId.get(id).proxy), ' · ' + reason + when));
+            }
+            const summary = text('counts', {count:result.count, skipped:result.rows.length - result.count});
+            const start = button(text('start'), () => {
+              if (!result.token || !report.contains(start)) return;
+              const current = checkSpec();
+              if (!current || JSON.stringify(current) !== JSON.stringify(spec) ||
+                  keep.checked !== body.keep_remaining || (mode.value === 'due' ? Number(age.value) : null) !== body.age_min ||
+                  JSON.stringify([...selected]) !== JSON.stringify(body.ids)) {
+                report.replaceChildren();
+                feedback.textContent = uiLabel('resumeOwn.profile');
+                return;
+              }
+              const prompt = [spec.target, summary, storeName(body.storage), warning()];
+              if (body.keep_remaining) prompt.push(uiLabel('keepCheck.confirmSave', {count:result.count}));
+              if (!confirm(prompt.join('\n'))) return;
+              start.disabled = true;
+              run(() => post('check-selection', {...body, action:'start', token:result.token, confirm:true}),
+                started, feedback);
+            }, 'primary');
+            start.disabled = !result.token || !result.count;
+            report.replaceChildren(node('div', 'button-row', node('strong', '', summary), start),
+              node('div', 'table-wrap', lines));
+          }, feedback);
+        });
+        const box = node('details', 'advanced-accordion', node('summary', '', text('title')),
+          hint(text('help')), node('div', 'button-row', saveList, label(text('filter'), mode), ageBox, preview),
+          feedback, report);
+        box.id = 'personal-check-selection';
+        function reset() {
+          report.replaceChildren();
+          feedback.textContent = '';
+          ageBox.hidden = mode.value === 'new';
+          const stores = new Set([...selected].map(id => byId.get(id).storage));
+          saveList.disabled = stores.size !== 1 || selected.size > 1000;
+          preview.disabled = saveList.disabled || !!referenceIssue();
+          box.inert = !!running;
+        }
+        mode.onchange = keep.onchange = age.oninput = reset;
+        // These fields are reused by the next render. Replace handlers instead
+        // of retaining previous selections or reports in event closures.
+        interval.oninput = pinAddress.oninput = textURL.oninput = jsURL.oninput = owner.oninput = reset;
+        return {box, reset};
+      }
       const controls = profileControls(data);
       // These controls survive a polling refresh. Release them when the worker finishes.
       for (const control of [target, echo, expected, contains, interval, hardLimit]) control.disabled = !!running;
       referenceRow.inert = !!running;
       syncChecks = () => {
         syncSaved();
+        batchReview.reset();
         const issue = referenceIssue();
         file.disabled = running || !target.value || paired.checked;
         referenceRow.hidden = fileNotice.hidden = !reference;
@@ -1986,7 +2240,6 @@
         checkAll.disabled = running || !!issue || !checkable.length;
         checkChosen.disabled = running || !!issue || !checkable.some(id => selected.has(id));
       };
-      const byId = new Map(items.map(item => [item.id, item]));
       const save = (action, fields) => run(() => {
         const ids = [...selected];
         const body = {ids, ...fields};
@@ -2612,54 +2865,7 @@
             edit.append(hint(uiLabel('telegramDesk.empty')), hint(uiLabel('telegramDesk.profile')));
             return;
           }
-          const preview = node('div'), owned = input('checkbox'), credentials = input('checkbox');
-          const positions = new Map(items.map((item, i) => [item.id, i + 1]));
-          preview.append(hint(uiLabel('telegramDesk.preview', {count:rows.length, total:picked.length, limit, seconds})));
-          if (mtproto.length) preview.append(hint(uiLabel('telegramDesk.mixed', {limit})));
-          else preview.append(button(uiLabel('telegramDesk.add'), addMTProto));
-          const choices = [...rows, ...mtproto].map(row => {
-            const item = row.position ? picked[row.position - 1] : null, box = input('checkbox');
-            const until = new Date(row.valid_until * 1000).toLocaleTimeString(lang);
-            const title = uiLabel('telegramDesk.row', {number:item ? positions.get(item.id) : row.file_row, delay:row.latency_ms, until});
-            preview.append(label(item ? title + ' · ' + item.proxy : 'MTProto · ' + title, box));
-            box.onchange = () => {
-              owned.checked = credentials.checked = false;
-              update();
-            };
-            return {box, address:item ? item.proxy : row.file_row, token:row.token, mt:!item};
-          });
-          const chosen = () => choices.filter(choice => choice.box.checked);
-          const count = hint('');
-          count.setAttribute('role', 'status');
-          const save = button(uiLabel('telegramDesk.download'), () => {
-            update();
-            if (save.disabled) return;
-            const select = chosen().map(choice => choice.token);
-            clearTimeout(telegramTimer);
-            edit.replaceChildren();
-            run(() => post('telegram-export', {select, confirm:true, confirm_credentials:true}), result => {
-              saveText(result.content, result.filename);
-              status.textContent = uiLabel('telegramDesk.done', {count:result.count});
-            });
-          }, 'primary');
-          function update() {
-            const list = chosen(), unique = new Set(list.map(choice => choice.address)).size === list.length;
-            count.textContent = unique ? uiLabel('family.exportCount', {count:list.length, total:choices.length}) :
-              uiLabel('telegramDesk.duplicate');
-            const complete = list.some(c => !c.mt) && (!mtproto.length || list.some(c => c.mt));
-            owned.disabled = credentials.disabled = !unique || !complete || list.length > limit;
-            save.disabled = owned.disabled || !owned.checked || !credentials.checked;
-          }
-          owned.onchange = credentials.onchange = update;
-          const ownership = mtproto.length ? uiLabel('telegramDesk.mixedOwned') : uiLabel('telegramDesk.owned');
-          const plaintext = mtproto.length ? uiLabel('telegramDesk.mixedCredentials') : uiLabel('telegramDesk.credentials');
-          preview.append(count, label(ownership, owned), label(plaintext, credentials),
-            hint(uiLabel('telegramDesk.privacy')), save);
-          edit.append(preview);
-          update();
-          telegramTimer = setTimeout(() => {
-            if (active() && edit.contains(preview)) edit.replaceChildren(hint(uiLabel('telegramDesk.stale')));
-          }, seconds * 1000);
+          telegramChoices(edit, status, run, active, {rows, mtproto, limit, seconds}, {items, picked, addMTProto});
         }
       });
       const download = button(uiLabel('personal.export'), () => {
@@ -2941,6 +3147,7 @@
         keep.checked = false;
         keep.disabled = true;
         savedQueues.inert = true;
+        savedLists.inert = batchReview.box.inert = true;
         controls.box.inert = true;
         referenceRow.inert = true;
         chooseReference.disabled = true;
@@ -3008,7 +3215,7 @@
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         label(uiLabel('personal.pinIPv6'), pinIPv6), pinFields, referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
-        node('div', 'button-row', checkAll, checkChosen));
+        node('div', 'button-row', checkAll, checkChosen), batchReview.box);
       area.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)), backToActions,
         label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
         hint(uiLabel('personal.echoHelp')), controls.box,

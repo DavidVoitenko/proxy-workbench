@@ -100,7 +100,7 @@ def _compare(earlier, current, at, now):
 
 
 def evaluate(*, policy, blocklist, target, app, transport, reference, reference_sha256,
-             measurements, history, review):
+             measurements, history, review, profile_window=None):
     """All file arguments are original bytes, for both Desktop and CLI."""
     if not reference_sha256:
         raise VpnError('review_pin_required')
@@ -120,19 +120,21 @@ def evaluate(*, policy, blocklist, target, app, transport, reference, reference_
                   history=sorted(_fingerprint('history', raw) for raw in history),
                   rules=rules.id)
 
-    def calculate(at):
+    def calculate(at, window=None):
         return vpn_admission._report_at(at / 1000, rules, target, app=app, transport=transport,
                                         reference=reference, reference_sha256=reference_sha256,
-                                        measurements=measurements, history=history)
+                                        measurements=measurements, history=history, profile_window=window)
 
     now = int(vpn_admission.time.time() * 1000)
-    current = calculate(now)
+    current = calculate(now, profile_window)
     record = _record(current, now, inputs)
     if review is not None:
         earlier, at = _reproduce(review, inputs, now, calculate)
         current['comparison'] = _compare(earlier, current, at, now)
+        if profile_window is not None:
+            profile_window['expires_at'] = min(profile_window['expires_at'], at / 1000 + vpn_admission._FRESH)
     current['review'] = record
-    return current
+    return vpn_admission.with_destination(current, rules, target, app, transport)
 
 
 def run_cli(args):

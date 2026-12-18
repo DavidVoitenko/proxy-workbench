@@ -87,7 +87,7 @@ workbench_api "$base/jobs/${job_id:?}?progress=true" | jq .
 HTTP `202` means the job was accepted. An initial `items: 0` is normal for
 `run`. It pins the profile revision at submission. Specify `profile_revision`
 to select a particular revision.
-Use a unique `Idempotency-Key` for every new POST action. If a response is
+Use a unique `Idempotency-Key` for every new mutation. If a response is
 lost, resend the identical request with its original key.
 
 - Only `POST /v1/checks/run` accepts `"check_as_collected": true`. The worker
@@ -125,8 +125,11 @@ summary for collection limits. See [restart scenarios](run-stream-recovery.md).
 
 ### Check a large local list
 
-Use the loopback-only API on a POSIX host with descriptor-relative,
-no-follow file access. Choose a **private collection** and review the saved
+Use the loopback-only API. On POSIX, the worker requires descriptor-relative
+file access with no link traversal. On [Windows](windows-run-inputs.md),
+use a fixed drive with persistent access control lists and run the worker
+under the same account as the API. Windows support is in the development
+checkout after 3.2.0. Choose a **private collection** and review the saved
 profile targets. Existing members participate too. Use an empty collection
 to check only this list. The same API key needs `import.read`, `import.commit`
 and `jobs.submit` for that collection. Add `jobs.read` for progress and
@@ -169,11 +172,15 @@ Follow `collect.inputs_done` and `collect.inputs_total` on
 `GET /v1/jobs/{id}?progress=true`. Resume with the original key on
 `POST /v1/jobs/{id}/resume`. A fully committed chunk whose fingerprint
 and local rules still match costs no additional collection bytes.
-With `check_as_collected`, this also covers committed batches within a
-partial chunk. The worker verifies the file and resumes parsing at the
-next line. Changed local rules or an older checkpoint without a saved
-line boundary cause that partial chunk to restart against the remaining
-budget. The same applies to a partial chunk in sequential mode.
+In the development checkout, this also covers committed batches within
+a partial chunk, both with and without `check_as_collected`. The worker
+verifies the entire staged file and resumes parsing at the next line.
+Changed local rules or an older checkpoint without a saved line boundary
+cause that partial chunk to restart against the remaining budget.
+Without a search goal, using the last allowed request can still complete
+a run if every staged input was committed and every queued measurement
+is accounted for. A rejected input line or an unfinished check leaves
+a shortfall when the corresponding budget is exhausted.
 A rolled-back measurement can be retried and both attempts count. A
 changed input or profile fails the job. Canonical files stay under
 `run-inputs/` in the workspace with owner-only access. Keep them for
@@ -247,6 +254,47 @@ validated the data. Two concurrent 200 responses can carry the same weak
 ETag. The endpoint checks the caller's credentials again before delivery.
 If the key has expired, been revoked or lost access, discard the response
 and check the key permissions before trying again.
+
+#### Compare saved matches from one collection
+
+Use `POST /v1/collections/{id}/matches/batch` to compare 1–8 selections from
+one private collection and one active profile revision. This read requires
+the same scoped API key as `GET /matches`, with `collections.read`,
+`read.results` and `read.results.detail`. It never schedules a job or
+contacts a source or target. The returned addresses are private.
+
+The following example compares the longest-lived results in Germany with
+the fastest results in Germany or the Netherlands. Use the same
+`workbench_api` helper and variables as above.
+
+```sh
+body=$(jq -cn --arg p "${PROFILE_ID:?}" --argjson r "${PROFILE_REVISION:?}" '{
+  profile_id: $p, profile_revision: $r,
+  groups: [
+    {want: 5, countries: "DE", min_valid_seconds: 120},
+    {want: 3, countries: "DE,NL", sort: "latency", max_latency_ms: 150, max_items: 500}
+  ]
+}')
+workbench_api "$base/collections/${COLLECTION_ID:?}/matches/batch" \
+  -H 'Content-Type: application/json' --data "$body" |
+  jq '{as_of, groups: [.groups[] | {countries, found, missing, items}]}'
+```
+
+Each group takes the [single-read filters](#read-saved-private-matches).
+Supply `want` in every group, with a combined total of at most 1000.
+Each group ranks only its own first `max_items` eligible addresses in
+canonical order. This limit defaults to 5000 and must cover that group's
+`want`. An invalid group rejects the whole request with HTTP 400.
+
+The response lists `groups` in request order. Each has its own `eligible`,
+`found`, `missing`, `goal_met` and ordered `items`. An address can qualify
+in multiple groups. A short group still returns HTTP 200. All groups use
+one database snapshot and one top-level `as_of` for remaining lifetime.
+The response has `cached_only: true`, `requests: 0` and `bytes: 0`.
+No `Idempotency-Key` is needed. Each submission reads a fresh snapshot
+without an ETag. Use the single GET for conditional polling. To use the
+same JSON body in a file without an API server, see
+[quick-find --cached-batch](quick-find.md#сравнить-несколько-фильтров-из-файла).
 
 ### Find matches in an approved private collection
 

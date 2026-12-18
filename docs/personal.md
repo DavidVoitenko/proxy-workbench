@@ -87,6 +87,41 @@ The [reminder banner](renewal-panel.md) defaults to today plus three days.
 The table highlights upcoming expiry dates and shows the days left.
 Open the encrypted file to include its entries.
 
+## Reuse a selection
+
+1. In **Sources → My proxies**, select 1–1,000 entries from one store.
+   Open **Reuse a selection** and choose **Save selection**. Confirm the
+   store and count. Each store has room for one selection, including
+   entries that a check may skip.
+2. Next time, choose **Restore selection**. Confirm to clear the table
+   filters and replace the current checkmarks. Enter an authorized URL
+   under **Site to check** or load a profile. You can also preview the
+   currently checked rows without saving them.
+3. Under **Which entries to check**, choose **Never checked with any
+   profile** for new accesses. **Missing or stale result for this profile**
+   includes accesses last checked with other settings if the current
+   profile has no result or its result is at least the age you set.
+   The default is 1,440 minutes, with a range of 15–10,080.
+4. Choose **Preview selected checks**. Review the counts, addresses and
+   reasons for skipping rows. Only **Check eligible entries** followed
+   by confirmation starts this batch. Preview again after two minutes
+   or if the selection, results or settings change.
+
+The minimum profile interval, quarantine, local exclusions and traffic
+limits still apply. An active gateway, expired access, login error, future
+timestamp or incomplete recent history can also prevent a check.
+**Stop check** leaves completed results in place. To keep the unfinished
+queue across a restart, enable **Keep unfinished checks after restarting
+Desktop** before previewing. Use the same profile to [continue the saved
+check](#continue-after-restarting-desktop). Only pending entries run.
+
+The saved selection keeps salted fingerprints of the original accesses.
+New results preserve membership. If you remove an access or change its
+credentials, select the rows again and confirm replacement. A session
+selection lasts until you quit. Unlock the encrypted file to see its
+selection. **Forget saved selection** leaves accounts, history and any
+unfinished queue intact.
+
 ## Profiles, history and limits
 
 1. Select the entries you own and enter an authorized target under **My proxies**. Open **Checks and profiles** to specify one HTTP status from 200 to 399, a text match and a minimum interval. An empty status accepts any 2xx. To save the profile, use a URL without a query string. Choose an unlocked encrypted file for persistence or keep the profile for this session.

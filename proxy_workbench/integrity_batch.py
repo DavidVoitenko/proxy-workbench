@@ -26,7 +26,7 @@ import os
 import stat
 import sys
 
-from . import integrity
+from . import corporate_bundle, integrity
 from .i18n import tr
 
 
@@ -116,7 +116,7 @@ def list_directory(directory, max_samples=DEFAULT_MAX_SAMPLES):
     if not _is_local(directory):
         raise BatchError(tr('--dir: нужен локальный путь к папке', '--dir: a local folder path is required'))
     before = _lstat_or_none(directory)
-    if before is None or stat.S_ISLNK(before.st_mode) or not stat.S_ISDIR(before.st_mode):
+    if before is None or not corporate_bundle._real_directory(before):
         raise BatchError(tr('--dir: нужна доступная локальная папка, не ссылка',
                             '--dir: an accessible local folder, not a link, is required'))
     names, skipped, scanned = [], dict(hidden=0, directories=0), 0
@@ -243,7 +243,7 @@ def run_batch(reference_path, *, samples=None, directory=None, encoding=None,
                             'the reference changed during the check; no verdicts, run again'))
     if dir_before is not None:
         dir_after = _lstat_or_none(directory)
-        if dir_after is None or not _same_file(dir_before, dir_after):
+        if dir_after is None or not corporate_bundle._real_directory(dir_after) or not _same_file(dir_before, dir_after):
             raise BatchError(tr('папка изменилась во время проверки; итогов нет, повторите',
                                 'the folder changed during the check; no verdicts, run again'))
 

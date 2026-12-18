@@ -282,7 +282,7 @@ class Batch:
             raise pm.PackageManagerError('Recovery record changed during transfer')
         (self.coordinator / name).unlink()
 
-    def apply(self):
+    def apply(self, before_commit=None):
         pending = self.coordinator / PENDING
         write_exclusive(self.coordinator, pending, self.record())
         reserved = []
@@ -314,6 +314,8 @@ class Batch:
                 else:
                     change.publish.replace(change.path)
             self.verify(True)
+            if before_commit is not None:
+                before_commit()
             pending.rename(self.coordinator / COMMITTED)
         except BaseException as error:
             if os.path.lexists(pending):
@@ -325,15 +327,7 @@ class Batch:
         self.finish(True)
 
 
-def transfer(validated, native_sha256, version, commit, tap, bucket, winget, previous, apply,
-             recover=False, check_applied=False, dist=None, proof=None,
-             previous_review=None, previous_report_sha256=None):
-    if not (tap or bucket or winget):
-        raise pm.PackageManagerError('Choose --tap, --bucket or --winget')
-    if check_applied and (recover or apply):
-        raise pm.PackageManagerError('--check-applied must run alone')
-    if winget is None and (previous_review is not None or previous_report_sha256 is not None):
-        raise pm.PackageManagerError('Supply --winget to check a WinGet upgrade')
+def separate_roots(*paths):
     roots = []
 
     def checkout(path):
@@ -349,12 +343,23 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
         roots.append(root)
         return root
 
-    validated, previous, tap, bucket, winget = map(checkout, (validated, previous, tap, bucket, winget))
-    previous_review = checkout(previous_review)
-    win, tap_kit, checks, digests = verified_catalogs(validated, native_sha256, version, commit)
+    return tuple(map(checkout, paths))
+
+
+def transfer(validated, native_sha256, version, commit, tap, bucket, winget, previous, apply,
+             recover=False, check_applied=False, dist=None, proof=None,
+             previous_review=None, previous_report_sha256=None):
+    if not (tap or bucket or winget):
+        raise pm.PackageManagerError('Choose --tap, --bucket or --winget')
+    if check_applied and (recover or apply):
+        raise pm.PackageManagerError('--check-applied must run alone')
+    if winget is None and (previous_review is not None or previous_report_sha256 is not None):
+        raise pm.PackageManagerError('Supply --winget to check a WinGet upgrade')
     if dist is not None:
         release_proof.check_folder(dist)
-        checkout(dist)
+    validated, previous, tap, bucket, winget, previous_review, dist = separate_roots(
+        validated, previous, tap, bucket, winget, previous_review, dist)
+    win, tap_kit, checks, digests = verified_catalogs(validated, native_sha256, version, commit)
     assets = verified_assets(win, tap_kit, dist, proof)
     old, baseline = catalog.baseline(previous, version)
     changes = []
@@ -396,6 +401,10 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
     if upgrade is not None:
         plan['winget_upgrade'] = upgrade
 
+    return run_batch(changes, plan, winget, recover, apply, check_applied)
+
+
+def run_batch(changes, plan, winget, recover, apply, check_applied, before_commit=None):
     batch = Batch(changes, plan, winget)
     if recover:
         committed, observed = batch.inspect()
@@ -408,7 +417,7 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
     if check_applied:
         return dict(plan, applied=True, verified=True)
     if apply:
-        batch.apply()
+        batch.apply(before_commit)
     return dict(plan, applied=apply)
 
 

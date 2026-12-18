@@ -14,6 +14,7 @@ import re
 import stat
 import sys
 import time
+from urllib.parse import urlsplit
 
 from . import domain_blocklist, proxytool as engine, route_policy, vpn_core, vpn_sensitive, vpn_trust
 from .vpn_exits import Exit, Source, Trust, VpnError
@@ -84,6 +85,7 @@ class ExitCheck:
     checked_at: float
     expires_at: float
     profile_id: str | None = field(default=None, kw_only=True)
+    transport: str = field(default='tcp', kw_only=True)
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -203,7 +205,9 @@ class Policy:
 
     def _verified(self, app, exit, revision, check, now, profile_id, transport='tcp'):
         trust = exit.trust if type(exit) is Exit else None
-        reasons = vpn_trust.restrictions(trust, transport)
+        udp = (type(exit) is Exit and exit.udp is True and exit.entry.endpoint.scheme in ('socks5', 'socks5h')
+               and type(check) is ExitCheck and check.profile_id is not None)
+        reasons = vpn_trust.restrictions(trust, transport, udp=udp)
         if reasons:
             return reasons[0]
         if type(exit) is not Exit or exit.source is not Source.OWNER_APPROVED:
@@ -214,7 +218,7 @@ class Policy:
         if (type(check) is not ExitCheck or check.exit is not exit or type(check.policy_id) is not str
                 or check.policy_id != self.id or type(check.status) is not str or check.status != 'passed'
                 or type(revision) is not int or revision < 1 or type(check.revision) is not int
-                or check.revision != revision):
+                or check.revision != revision or type(check.transport) is not str or check.transport != transport):
             return 'unverified_exit'
         # The nested group-port policy has a mutable rules attribute. A check
         # for the original document must never authorize a replacement.
@@ -327,7 +331,7 @@ class Policy:
         result = self._destination(target, resolution, time.time() if now is None else now)
         return result if result.action == 'block' else Decision('block', 'verification_required', result.rule)
 
-    def explain(self, target, *, transport='tcp'):
+    def explain(self, target, *, transport='tcp', app=None):
         """Local, destination-only explanation. Never include these categories in events."""
         if type(transport) is not str or transport not in ('tcp', 'udp', 'quic'):
             raise VpnError('invalid_arguments')
@@ -342,9 +346,26 @@ class Policy:
             local = vpn_sensitive.categories(host, self._local_sensitive)
             report.update(sensitive=bool(builtin or local), builtin_categories=builtin,
                           local_categories=local)
+        reason = decision.reason
+        if reason != 'invalid_target' and app is not None and (type(app) is not str or app != self._app):
+            reason = 'wrong_application'
         report['classes'] = vpn_trust.explain_classes(
-            target, transport=transport, sensitive=report['sensitive'], reason=decision.reason)
+            target, transport=transport, sensitive=report['sensitive'], reason=reason)
         report['reason'] = report['classes'][Trust.OWN.value]['reasons'][0]
+        report['when_unavailable'] = vpn_trust.when_unavailable()
+        # A static profile cannot enforce an address denial on a remote DNS
+        # answer, bind a sensitive name to a live check, or test a URL path.
+        problem = report['reason']
+        if problem == 'resolution_required':
+            url = urlsplit(target)
+            if (url.scheme != 'https' or url.port not in (443, None) or len(target) > 2048
+                    or any(action == 'block' and not isinstance(pattern, str) for pattern, action in self._rules)):
+                problem = 'profile_scope'
+            else:
+                problem = None
+        elif problem in ('sensitive_profile_required', 'verification_required'):
+            problem = 'profile_scope'
+        report['profile_restriction'] = problem
         return report
 
     def mihomo_rules(self, *, app, exit, revision, check=None, now=None, profile_id=None):
@@ -540,6 +561,9 @@ def main(argv=None):
     explain.add_argument('--transport', choices=('tcp', 'udp', 'quic'), action='append',
                          help='Traffic to explain (default TCP). Never opens a connection.')
     explain.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
+    explain.add_argument('--app', action='append', help='Compare the application ID with the policy')
+    explain.add_argument('--profile', action='append', type=Path,
+                         help='Test one restricted personal profile, including loss of its exit. Requires --app')
     admission = commands.add_parser('admission', allow_abbrev=False,
                                     help='Compare offline canary captures for a batch of exits. Never grants a route')
     admission.add_argument('target', help='Host, IP or HTTP(S) URL without credentials or query')
@@ -615,9 +639,16 @@ def main(argv=None):
                                           history=args.history or (),
                                           reference_sha256=args.reference_sha256[0] if args.reference_sha256 else None)
         elif args.command == 'explain':
-            if args.transport and len(args.transport) != 1:
+            if ((args.transport and len(args.transport) != 1)
+                    or (args.app and (len(args.app) != 1 or not _APP.fullmatch(args.app[0])))
+                    or (args.profile and (not args.app or len(args.profile) != 1))):
                 raise VpnError('invalid_arguments')
-            result = policy.explain(args.target, transport=args.transport[0] if args.transport else 'tcp')
+            result = policy.explain(args.target, transport=args.transport[0] if args.transport else 'tcp',
+                                    app=args.app[0] if args.app else None)
+            if args.profile:
+                from . import vpn_policy_profile
+                result['profile'] = vpn_policy_profile.simulate(
+                    policy, args.profile[0], args.app[0], args.target, result['transport'])
         else:
             answer = None
             if args.answer:

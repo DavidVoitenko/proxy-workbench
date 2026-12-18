@@ -63,12 +63,7 @@ def verified_review(review, report_sha256, version, commit, arch):
     return inputs, release, target
 
 
-def check_checkout(root, current, previous_review, previous_report_sha256, *, applied=False, recovering=False,
-                   require_previous=False):
-    """Check only the selected identifier, without parsing YAML from the checkout."""
-    local._require_release_dir(root)
-    if (previous_review is None) != (previous_report_sha256 is None):
-        raise pm.PackageManagerError('Use --previous-review and --previous-report-sha256 together')
+def check_layout(root, current, *, applied, recovering):
     version = current['version']
     parent = root
     for part in Path(current['manifest_dir']).parent.parts:
@@ -93,6 +88,16 @@ def check_checkout(root, current, previous_review, previous_report_sha256, *, ap
                 latest = child.name
     if applied:
         validate_tree(parent / version, names)
+    return parent, latest
+
+
+def check_checkout(root, current, previous_review, previous_report_sha256, *, applied=False, recovering=False,
+                   require_previous=False):
+    """Check only the selected identifier, without parsing YAML from the checkout."""
+    local._require_release_dir(root)
+    if (previous_review is None) != (previous_report_sha256 is None):
+        raise pm.PackageManagerError('Use --previous-review and --previous-report-sha256 together')
+    parent, latest = check_layout(root, current, applied=applied, recovering=recovering)
     if previous_review is None:
         if require_previous and latest is not None:
             raise pm.PackageManagerError(f'WinGet {latest} exists. Supply --previous-review and --previous-report-sha256')

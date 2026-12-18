@@ -1,7 +1,8 @@
 (() => {
   'use strict';
   const label = (name, values) => uiLabel('reach.' + name, values);
-  const post = body => api('/api/personal/vpn-preview', body);
+  const post = body => api('/api/personal/vpn-preview', body,
+    body.action === 'reach-status' ? {timeoutMs:4000} : undefined);
   const states = ['idle', 'pending', 'confirmed', 'expired', 'revoked', 'partial'];
   // VPN setup remounts this panel on a delivery revision change. Retain
   // only the port numbers long enough to show which checks were cancelled.
@@ -60,7 +61,7 @@
     let report = null;
     let configured = [], entries = [], previous = [], checking = false;
     let phase = 'idle', id = null, link = null, until = 0, interval = null;
-    let poll, expiry, writing = false, reading = false, sequence = 0;
+    let poll, expiry, writing = false, reading = false, sequence = 0, missed = 0;
     const open = () => !events.signal.aborted && panel.isConnected && !document.hidden;
     function forgetLink() {
       link = null;
@@ -72,6 +73,7 @@
       clearTimeout(expiry);
       id = interval = null;
       until = 0;
+      missed = 0;
       report = null;
       entries = [];
       previous = [];
@@ -109,6 +111,11 @@
         reports++;
         return {rtt_ms, results:[...results]};
       });
+      if (['confirmed', 'partial'].includes(result.state)) {
+        const last = history.at(-1);
+        if (last.rtt_ms !== result.rtt_ms ||
+            last.results.some((key, i) => outcomes[key] !== outcome(rows[i]))) throw new Error();
+      }
       return {family, state:result.state, started:attempts.length, reports,
         missing:attempts.length - reports, ports, attempts:history};
     }
@@ -152,12 +159,18 @@
     }
     function render() {
       renderHistory();
-      const message = checking ? 'checking' : phase;
+      const message = missed ? 'retryStatus' : checking ? 'checking' : phase;
       status.dataset.state = message;
       const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      status.textContent = label(message, {seconds}) +
-        (['confirmed', 'partial'].includes(phase) && interval !== null ? ' · ' + label('rtt', {ms:interval}) : '');
-      details.hidden = !entries.length;
+      const summary = [label(message, {seconds})];
+      if (['confirmed', 'partial'].includes(phase)) {
+        if (entries.length) summary.push(label('lastReport', {
+          confirmed:entries.filter(row => row.state === 'confirmed').length, total:entries.length
+        }));
+        if (interval !== null) summary.push(label('rtt', {ms:interval}));
+      }
+      status.textContent = summary.join(' · ');
+      details.hidden = !entries.length || missed > 0;
       details.replaceChildren(...entries.map((row, index) => {
         const key = outcome(row);
         const item = node('li', '', 'HTTPS ' + row.port + (checking ? '' : ' · ' + label(key, {seconds})));
@@ -228,11 +241,12 @@
           rows.some((row, i) => row?.port !== configured[i] ||
             !['pending','confirmed','failed','expired','revoked'].includes(row.state))) throw new Error();
       const prior = result.previous_entries;
-      if (prior !== undefined) {
+      if (prior !== undefined || result.state === 'partial' || (result.state === 'confirmed' && rows.length)) {
         const valid = list => Array.isArray(list) && list.length === configured.length &&
           list.every((row, i) => row?.port === configured[i] && (row.state === 'confirmed' ||
             (i > 0 && row.state === 'failed' && typeof row.request_received === 'boolean')));
-        if (action !== 'status' || !result.id || !configured.length || !valid(rows) || !valid(prior) ||
+        if (action !== 'status' || !result.id || !configured.length || !result.session ||
+            !valid(rows) || (prior !== undefined && !valid(prior)) ||
             result.state !== (rows.some(row => row.state === 'failed') ? 'partial' : 'confirmed')) throw new Error();
       }
       const cancelled = result.state === 'idle' && result.interrupted && pendingPorts;
@@ -241,6 +255,7 @@
       entries = cancelled ? pendingPorts.map(port => ({port, state:'revoked'})) : rows;
       previous = prior ?? [];
       phase = cancelled ? 'interrupted' : result.state;
+      missed = 0;
       if (!cancelled) pendingPorts = phase === 'pending' ? rows.map(row => row.port) : null;
       if (['confirmed', 'partial'].includes(phase)) interval = result.rtt_ms ?? null;
       if (phase !== 'pending') return;
@@ -281,11 +296,23 @@
       clearTimeout(poll);
       render();
       const sentAt = Date.now();
+      let replied = false;
       try {
         const result = await post(body);
+        replied = true;
         if (ticket === sequence && open()) accept(result, action, sentAt);
       } catch (error) {
         if (ticket === sequence) {
+          // A lost local poll says nothing about the phone's report. Keep
+          // cancellation and the deadline, but never redisplay a spent QR.
+          if (!replied && action === 'status' && phase === 'pending' && entries.length &&
+              open() && missed < 2 && !error?.code &&
+              (!error?.status || [408, 500, 502, 503, 504].includes(error.status))) {
+            forgetLink();
+            missed++;
+            poll = setTimeout(() => update('status'), 2000);
+            return;
+          }
           clear();
           phase = error?.code === 'preview_expired' ? 'interrupted' :
             ['invalid_share_settings','share_unavailable'].includes(error?.code) ? 'portsUnavailable' : 'unavailable';

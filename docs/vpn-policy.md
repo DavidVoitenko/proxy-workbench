@@ -68,7 +68,9 @@ python -m proxy_workbench vpn-policy explain https://api.example.test --file ci.
 python -m proxy_workbench vpn-policy explain api.example.test:53 --transport udp --file ci.json
 ```
 
-Read `classes.own.reasons`, `classes.verified.reasons` and `classes.untrusted.reasons` separately. Every row reports `action: "block"`. The first reason for `own` is the top-level `reason`. An unsupported transport takes priority there. The rows retain any rule or blocklist denial as well.
+Read `classes.own.reasons`, `classes.verified.reasons` and `classes.untrusted.reasons` separately. Every row reports `action: "block"`. The first reason for `own` is the top-level `reason`. An unsupported transport takes priority there. The rows retain any rule or blocklist denial as well. Add `--app ci-build` to check the application ID. A different ID makes all three classes ineligible.
+
+`traffic_candidate` answers whether this destination and transport can proceed to separate checks for that class. A false value rules out the combination even with successful measurements. A true value confers no trust or permission. The batch report calls this map `traffic_candidates`. The current personal policy always returns `when_unavailable.action: "block"`, `direct: false` and `downgrade: false`. There is no automatic switch to a weaker class.
 
 | Class | How to read the first example |
 | --- | --- |
@@ -191,6 +193,46 @@ Keep logins, passwords, banking, email, government, health, wallet and work data
 
 Desktop sends the selected file contents to its local session for the same offline comparison as the CLI. The report identifies rows by number. It saves neither captures nor history. Edits invalidate the displayed result. Close the panel or choose **Clear inputs and results** to clear the selection. The complete Desktop request, including JSON encoding, must fit in 32 MiB. Use the CLI for larger requests within the limits below, keeping the full history.
 
+#### Test a destination and save a restricted profile
+
+Open **Sources → Check exit trust**. Enter the application ID, target and destination policy, plus the compiled blocklist if used. Select **Test destination rules**. This step ignores measurement files, saved decisions and the reference digest. Try an allowed HTTPS URL, a blocked subdomain, a protected site and UDP. The result explains each class and shows what happens without an approved exit. Testing leaves traffic, local access settings and the vault untouched.
+
+To save a single route, prepare a policy for an executable name such as `ci-build`. The name must fit the application ID syntax below. Use the actual 64-character personal exit ID in both the policy and the current measurements. For example, take the part after `exit-` in the proxy name of your own previously reviewed Clash export. A row number, the shorter My proxies access ID or a provider label cannot replace this ID.
+
+For `https://api.example.test/ready`, a minimal `personal.json` looks like this. Replace the placeholder ID and example domain with your own before checking.
+
+```json
+{
+  "schema": 1,
+  "app": "ci-build",
+  "exit_ids": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+  "rules": [{"match": "api.example.test", "action": "allow"}]
+}
+```
+
+1. Use a standard HTTPS URL on port 443 under your control. Choose a DNS name outside the protected lists. A policy containing any IP denial cannot be reduced to a name rule because the client may resolve addresses independently. Keep such a policy in the trusted application. The earlier mixed `ci.json` example illustrates this restriction.
+2. In **My proxies**, run the ordinary check on the **exact URL**, including the path, with your own HTTPS proxy at a public IPv4 address. Use the default GET and response requirements. The latest successful check must still be unique and under 180 seconds old at download. A custom CA, custom response test or different URL requires its own separate workflow.
+3. In **Check exit trust**, supply your independent reference SHA-256, measurements and all history as above. Select **Check saved measurements**. Choose the corresponding entry under **Exit number in current file**. Only a current result eligible for separate personal review can offer a profile. Clear an expired saved decision and repeat the check with current evidence.
+4. Select **Choose a personal exit for this result**. Pick the matching access, review the process name, site and exit number, then confirm that you trust the selected access. Choose **Save device profile**. After checking the original files, current access and most recent check, Desktop asks for a separate file confirmation. Confirm within two minutes. Changes to the access, policy, evidence or delivery session can invalidate this confirmation.
+
+Cancelling the file confirmation clears the access selection and downloads nothing. Choose the access again to retry. If evidence expires while Desktop prepares the file, repeat the checks with fresh measurements. The two-minute confirmation window cannot extend the validity of any earlier check.
+
+The private `personal-destination.yaml` contains a Clash rule for **one process name, exact domain and TCP port 443** through the selected personal proxy. It rejects UDP and unmatched traffic, including other subdomains, and lists no alternate or direct exit. Protect the file because it contains the server address, process, site and exit tag. It omits credentials. Supply them separately in the client if needed. No subscription, listener, TUN or system route is activated.
+
+The client must support process lookup and compound rules. Keep the profile in rule mode. A process name cannot authenticate the application. The rule applies to every path on that host and port. It cannot verify TLS or pin DNS answers. The downloaded file cannot enforce future expiration or revocation. Discard it on any change to the access or rules. Use the in-process decision below for live checks, especially for sensitive sites.
+
+Mihomo v1.19.35 accepted the original Chrome download in an isolated configuration test (`mihomo -t -d <empty-private-directory> -f <absolute-profile-path>`) with networking disabled. This checks syntax only. It does not test operating-system process lookup, remote connectivity or traffic isolation.
+
+Test the original, unedited file offline against the same policy. Include the same optional `--blocklist` each time. Substitute the host, application name and policy file you used.
+
+```sh
+python -m proxy_workbench vpn-policy explain https://api.example.test/ready --app ci-build --file personal.json --profile personal-destination.yaml
+python -m proxy_workbench vpn-policy explain https://other.example.test --app ci-build --file personal.json --profile personal-destination.yaml
+python -m proxy_workbench vpn-policy explain api.example.test:443 --transport udp --app ci-build --file personal.json --profile personal-destination.yaml
+```
+
+For a matching process, name and TCP port, `profile.when_available` is `own`. The other two examples give `block`. All three report `profile.when_unavailable.action: "block"`. A bare name has no port. Even an HTTP URL explicitly using 443 can match the TCP rule. The simulator checks the closed profile structure and listed exit tag, with no DNS or connection. It cannot authenticate the file, server or ownership. Unsupported rules, extra routes, credentials and changed effective permissions can cause `invalid_profile`. The original top-level action stays `block`.
+
 **Input contract**
 
 - Use regular UTF-8 JSON files without duplicate or extra fields. Limits are 4 MiB for the reference and 32 MiB for measurements, 4,096 captures, 1–1,000 distinct exits, and up to 4,096 attempts per exit. Supply lowercase 64-digit hexadecimal identifiers. A different network fingerprint, duplicate attempt ID or second within one exit, future timestamp, invalid capture index or invalid encoding refuses the batch with status 2. A completed report returns 0 even if all entries fail. Entries are numbered in input order. No addresses, exit or network IDs, captured bytes or file names appear in the report.
@@ -310,7 +352,9 @@ decision = policy.decide(target, app=authenticated_application, exit=current_exi
                          profile_id=current_profile_id)
 ```
 
-Only `decision.action == "allow"` permits this TCP destination on the selected exit. For a literal IP, omit `resolution`. The policy ID hashes the normalized rules, application and sorted ID list. The check must have status `passed` and the same policy ID, positive revision and exact in-memory exit. A rotated password keeps the exit ID but invalidates the old check. Both evidence types use Unix seconds and expire at the earlier of the supplied expiry and 180 seconds after measurement. Future timestamps and a missing or incomplete resolution are refused. The trusted resolver must supply all answers, up to 32. IPv6 requires independent positive forwarding evidence on the exit. UDP is refused.
+Only `decision.action == "allow"` permits this TCP destination on the selected exit. For a literal IP, omit `resolution`. The policy ID hashes the normalized rules, application and sorted ID list. The check must have status `passed` and the same policy ID, positive revision and exact in-memory exit. A rotated password keeps the exit ID but invalidates the old check. Both evidence types use Unix seconds and expire at the earlier of the supplied expiry and 180 seconds after measurement. Future timestamps and a missing or incomplete resolution are refused. The trusted resolver must supply all answers, up to 32. IPv6 requires independent positive forwarding evidence on the exit.
+
+TCP is the default. A trusted in-process caller may request UDP only for an owner-approved SOCKS5 exit with independent positive UDP evidence, an exact current profile and a separate fresh `ExitCheck` with `transport='udp'`. Pass that same transport to `decide`. A TCP check cannot authorize UDP or vice versa. All normal destination and DNS checks still apply. This decision opens no sockets. The CLI, Desktop review and restricted profile cannot supply UDP evidence and keep UDP blocked.
 
 Use the 24-character lowercase hexadecimal ID from `personal_history.profile_id` for the checked target and its response requirements. Compare it with the independently selected current profile. For a profile-bound check, obtain the resolution at or after the check and attach the same `ExitCheck` object. A different check, missing profile or changed profile invalidates that binding. `decision.expires_at` is the earliest expiry across both pieces of evidence. Discard the decision at that instant or on any earlier change of scope. Existing profile-free decisions remain available for local analysis. They cannot produce a lab configuration.
 

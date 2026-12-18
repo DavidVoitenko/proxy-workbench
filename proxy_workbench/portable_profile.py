@@ -103,6 +103,11 @@ def _storage_probe(data):
 
 
 def _validate_args(argv, data):
+    # These gallery commands open --db directly, bypassing the desktop layout.
+    # A saved command must not install into the old copy after a move. Keep
+    # unrelated read-only inputs (exports and reports) available.
+    gallery = tuple(argv[:2]) in (('profile-gallery', 'install'), ('profile-gallery', 'sync'),
+                                  ('gallery-bundle', 'plan'), ('gallery-bundle', 'install'))
     supplied = False
     tokens = iter(argv)
     for arg in tokens:
@@ -110,10 +115,19 @@ def _validate_args(argv, data):
         if option in ('--d', '--da', '--dat', '--autostart'):
             raise ValueError(tr('Этот параметр недоступен для переносимой копии.',
                                 'This option is unavailable in portable mode.'))
-        if option == '--data':
+        if option == '--data' or (gallery and option == '--db'):
             if not equals:
                 value = next(tokens, '')
-            if supplied or not value or Path(os.path.abspath(value)) != data or '..' in Path(value).parts:
+            destinations = (data,)
+            if option == '--db':
+                from .db import DB_FILENAME
+                destinations = (data, data / DB_FILENAME)
+            if (supplied or not value or '..' in Path(value).parts
+                    or Path(os.path.abspath(value)) not in destinations):
+                if option == '--db':
+                    raise ValueError(tr(
+                        'Для --db укажите один раз папку данных этой копии из --print-paths или файл базы в ней.',
+                        'Use --db once with this copy’s data directory from --print-paths or its database file.'))
                 raise ValueError(tr('Используйте только папку данных этой копии.',
                                     'Use only this portable copy’s data directory.'))
             supplied = True

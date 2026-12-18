@@ -405,7 +405,8 @@ def _pause_lost_batch(conn, store, job, failure):
         saved = (store.checkpoint(job.id, failure.name) or {}).get('state') or {}
         for field in ('requests', 'bytes', 'seconds'):
             saved[field] = failure.counters[field]
-        if failure.name == 'execution' and job.kind == 'run' and job.scope.filters.get('check_as_collected') is True:
+        if failure.name == 'execution' and (job.kind == 'run' and job.scope.filters.get('check_as_collected') is True
+                                            or 'interruption' in failure.counters):
             # A rolled-back verdict is uncommitted. A received Retry-After
             # remains binding even if it arrived during a manual pause.
             saved.update(service_stop(failure.counters))
@@ -588,12 +589,11 @@ class JobRunner:
             return False
         return bool(digests) and digests <= {value for value in completed if isinstance(value, str)}
 
-    def _can_finish_stream(self, job, conn, sources, saved, limits):
-        """A lost final queue seal can follow the last permitted check."""
+    def _all_checks_saved(self, job, conn, saved, limits):
+        """A spent request allowance does not prove that the queued work is done."""
         checked = saved.get('checked')
         want, found = job.scope.filters.get('want'), saved.get('found')
-        if (self.scan is not None or sources.get('queue_ready') or sources.get('state') == 'partial'
-                or limits.get('max_seconds') == 0 or saved.get('pending') != 0
+        if (self.scan is not None or limits.get('max_seconds') == 0 or saved.get('pending') != 0
                 or type(checked) is not int or checked <= 0 or checked != saved.get('scope_candidates')
                 or saved.get('store_failures') or service_stop(saved)
                 or saved.get('stop_reason') not in (None, 'complete', 'want_reached', 'E_LIMIT_BUDGET')
@@ -610,7 +610,12 @@ class JobRunner:
                AND EXISTS (SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=i.endpoint_id)
             WHERE i.job_id=?""", (job.profile_id, job.profile_revision, job.scope.filters.get('reuse_fresh', True),
                                   job.collection_id, job.id)).fetchone()
-        if total != measured or measured != checked:
+        return total == measured == checked
+
+    def _can_finish_stream(self, job, conn, sources, saved, limits):
+        """A lost final queue seal can follow the last permitted check."""
+        if (sources.get('queue_ready') or sources.get('state') == 'partial'
+                or not self._all_checks_saved(job, conn, saved, limits)):
             return False
         if job.scope.filters.get('local_inputs'):
             from . import run_inputs
@@ -632,8 +637,7 @@ class JobRunner:
         if inputs:
             from . import run_inputs
             completed_inputs = dict(previous_cost.get('completed_inputs') or {})
-            prefix = previous_cost.get('input_prefix')
-            input_prefix = prefix.copy() if isinstance(prefix, dict) else {}
+            input_prefix = run_inputs.saved_prefix(previous_cost, len(inputs), staged=True)
 
         def with_feeds(counters, *, live=False):
             # Intermediate writes can append in completion order. The
@@ -695,8 +699,7 @@ class JobRunner:
             if inputs:
                 kwargs.update(_completed_inputs=completed_inputs, origin='import', allow_private_endpoints=inputs[0][3],
                               _open_input=lambda item: run_inputs.open_input(workbench.data, item))
-                if batches is not None:
-                    kwargs['_input_prefix'] = input_prefix
+                kwargs['_input_prefix'] = input_prefix
             if self.collect is None or inputs:
                 kwargs['on_checkpoint'] = save_cost
                 kwargs['_completed_feeds'] = completed_feeds
@@ -833,6 +836,18 @@ class JobRunner:
             return {'job_id': job.id, 'state': stopped.state}
         execution = store.checkpoint(job.id, 'execution')
         previous_cost = (execution or {}).get('state') or {}
+        protected = (job.kind in ('check', 'recheck') and not sample and not private_find
+                     and job.collection_id not in (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)
+                     and 'schedule_id' not in filters and self.scan is None)
+        recovery = None
+        continuing = protected and 'interruption' in previous_cost
+        if continuing:
+            from . import outage_retry
+            # A resume can also arrive from the general Jobs view or API.
+            # Recheck the delay and pinned inputs before changing any costs.
+            if not outage_retry.resume_ready(workbench, job, previous_cost):
+                paused = store.pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
+                return {'job_id': job.id, 'state': paused.state}
         interleaved = (job.kind == 'run' and not filters.get('no_sources')
                        and filters.get('check_as_collected') is True)
         if interleaved:
@@ -846,7 +861,7 @@ class JobRunner:
         # requested a delay. A fresh worker must honor it before collection,
         # profile activation, queue submission or any transport work.
         deferred = {}
-        if checking and not interleaved and previous_cost:
+        if checking and not interleaved and previous_cost and not continuing:
             deferred = service_stop(previous_cost, now=workbench.clock(), started=job.created_at)
         collecting = job.kind in ('collect', 'source')
         if collecting and limits.get('max_items') is not None:
@@ -869,6 +884,8 @@ class JobRunner:
 
         def save_cost(counters):
             counters.update(quarantine)
+            if recovery:
+                recovery.capture(counters)
             if named is None:
                 counters['min_success'] = minimum
             counters['queue_seq'] = store.last_seq(job.id)
@@ -1116,6 +1133,15 @@ class JobRunner:
                 if self.scan is None:
                     kwargs['on_checkpoint'] = save_cost
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
+                if protected and named is None:
+                    from . import outage_retry, target_health_pause
+                    if continuing or target_health_pause.enabled(self.data):
+                        try:
+                            recovery = outage_retry.protected_run(workbench.conn, job, config, kwargs, previous_cost)
+                            kwargs['_recovery_run'] = recovery
+                        except outage_retry.RetryError:
+                            if continuing:
+                                raise jobs.Validation('interrupted check changed') from None
                 if interleaved:
                     from .run_stream import RunStream
                     stream = RunStream(self, workbench, job, store, limits, started, scanner, config, kwargs,
@@ -1127,6 +1153,15 @@ class JobRunner:
                 else:
                     with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
                         asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                    # Here the staged inputs were verified and the queue sealed
+                    # before scanning. Keep a real shortfall or a service hold,
+                    # even if it coincides with the last allowed request.
+                    if (collected and filters.get('local_inputs') and not filters.get('want')
+                            and state.get('stop_reason') == 'E_LIMIT_BUDGET'
+                            and collected.get('state') != 'partial'
+                            and collected.get('inputs_done') == len(filters['local_inputs'])
+                            and self._all_checks_saved(job, workbench.conn, state, limits)):
+                        state.update(state='complete', stop_reason='complete')
                 if private_find and governed and kwargs['site_guard'].refused:
                     raise jobs.Validation('private search stopped by site policy')
                 if named is None:
@@ -1138,6 +1173,8 @@ class JobRunner:
                     state.update(state='partial', stop_reason=collected.get('stop_reason', 'E_STATE_NO_OBSERVATION'))
                 if state.get('store_failures'):
                     state.update(state='partial', stop_reason='E_DATA_WRITE')
+                if recovery:
+                    recovery.capture(state)
                 current = store.job(job.id)
                 # An automation checking stored members must not replace the
                 # active gateway export or switch the operator's last profile.
@@ -1172,7 +1209,15 @@ class JobRunner:
                 'scope_candidates', 'passed', 'exported', 'requests', 'bytes', 'seconds'
             ) if key in state}
         try:
-            current = store.record_execution(job.id, checkpoint, failure_detail=failure_detail)
+            if (recovery and not failure_detail and checkpoint.get('pending')
+                    and checkpoint.get('stop_reason') in target_health_pause.STOPS and not recovery.limited
+                    and all(n > 0 for n in checkpoint.get('budget_remaining', {}).values())):
+                with store._write():
+                    if store.job(job.id).state == 'running':
+                        store.pause(job.id, reason_code=checkpoint['stop_reason'])
+                    current = store.record_execution(job.id, checkpoint)
+            else:
+                current = store.record_execution(job.id, checkpoint, failure_detail=failure_detail)
         except jobs.Validation:
             # The terminal event was rolled back with the rejected metadata.
             # Keep only numeric costs and a public error, never the payload.

@@ -65,6 +65,8 @@ class PortalRecovery(unittest.TestCase):
 
     def query(self, command, *args, **kwargs):
         if command == '/usr/sbin/ip':
+            if 'get' in args:
+                return base.Resume.query(self, command, *args, **kwargs)
             if args == ('-j', '-6', 'route', 'show', 'table', 'main', 'default'):
                 return json.dumps([dict(dst='default', dev='eth0', gateway='2001:db8::1')])
             if args == ('-j', 'addr', 'show', 'dev', 'eth0'):

@@ -112,6 +112,26 @@ def default_route(family):
     return route
 
 
+def route(family, ip):
+    rows = json.loads(query('/usr/sbin/ip', '-j', family, 'route', 'get', ip, timeout=1))
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise ValueError
+    row = rows[0]
+    if row.get('dst') != ip or row.get('type', 'unicast') != 'unicast' or row.get('flags'):
+        raise ValueError
+    return row
+
+
+def tun_routes():
+    # Local kernel lookups only. The physical defaults and the Mihomo
+    # process can survive the loss of either TUN policy route.
+    try:
+        return all(route(family, address).get('dev') == 'pwbtun0'
+                   for family, address in (('-4', '192.0.2.1'), ('-6', '2001:db8::1')))
+    except (OSError, ValueError, RecursionError, SubprocessError):
+        return False
+
+
 def sources(physical, family, route):
     # Lease timers, address ordering and rotating IPv6 privacy addresses
     # are not network identities. mngtmpaddr itself marks a stable template.
@@ -212,6 +232,8 @@ def invocation(name, initial=False):
     elif (token != os.environ.get('INVOCATION_ID') or unit.get('MainPID') != str(os.getpid())
           or not (state == ('active', 'running') or initial and state[0] == 'activating')):
         raise ValueError
+    elif state[0] == 'activating':
+        return None
     return token
 
 
@@ -300,6 +322,7 @@ def supervise():
     if woke_up():
         raise SystemExit('TUN start blocked by suspend. Review and start locally.')
     child = subprocess.Popen(START)
+    starting = not HOME
     if HOME:
         query('/usr/bin/python3', '-I', '-S', '-B', BASE / 'ready.py', timeout=15)
     outage = False
@@ -324,8 +347,14 @@ def supervise():
             # queries once the wake is already known.
             exit_status = fence()
         current = network()
-        stable = (not woke and not outage and current == previous
-                  and child.poll() is None and (not HOME or tun_routes()))
+        stable = not woke and not outage and current == previous and child.poll() is None
+        if stable:
+            # ExecStartPost waits for the initial routes. Do not spend a
+            # replacement attempt before it has finished on a slow host.
+            if tun_routes():
+                starting = False
+            else:
+                stable = starting and invocation(CORE, initial=True) is None
         observed = now()
         interrupted = woke_up()
         if interrupted:
@@ -401,9 +430,10 @@ def supervise():
         try:
             check(session)
             confirmed = not woke_up() and current == network()
-            if confirmed and PORTAL:
-                # The operator can stop the service while busctl is
-                # reading the last sample, even after ready.py passed.
+            if confirmed:
+                # Either route may disappear after ready.py while reading
+                # the uplink. A local stop can race the route reads too.
+                confirmed = tun_routes()
                 check(session)
             observed = now()
             confirmed = confirmed and child.poll() is None and not woke_up()
@@ -419,6 +449,7 @@ def supervise():
         if HOME:
             sharing = None
         event('recovered_changed' if previous != current else 'recovered')
+        starting = False
         outage = False
         print('TUN recovered after uplink change' if previous != current else 'TUN recovered', flush=True)
         previous, pending, healthy = current, None, observed

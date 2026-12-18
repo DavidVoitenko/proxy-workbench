@@ -37,6 +37,7 @@ from pathlib import Path
 
 from . import corporate_bundle, vpn_distribution as dist
 from .branding import PRODUCT_VERSION
+from .paths import closed_write_info, regular_file
 from .vpn_exits import VpnError
 
 
@@ -257,10 +258,14 @@ class _Stage:
         self.directories[path] = (made, opened)
 
     @contextmanager
-    def write(self, path):
+    def write(self, path, *, sha256=None):
         name, parent = self._entry(path)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
-        with os.fdopen(os.open(name, flags, 0o600, dir_fd=parent), 'wb') as stream:
+        # A Windows writer may see a provisional mtime until its last handle
+        # closes. Keep a digest for the few streams without an external pin.
+        read_back = os.name == 'nt' and sha256 is None
+        flags = os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        flags |= os.O_RDWR if read_back else os.O_WRONLY
+        with os.fdopen(os.open(name, flags, 0o600, dir_fd=parent), 'w+b' if read_back else 'wb') as stream:
             self.files[path] = os.fstat(stream.fileno())
             if parent is not None:
                 # A replacement must not reuse the original inode before cleanup.
@@ -268,7 +273,15 @@ class _Stage:
             yield stream
             stream.flush()
             os.fsync(stream.fileno())
-            self.files[path] = os.fstat(stream.fileno())
+            made = self.files[path] = os.fstat(stream.fileno())
+            if read_back:
+                stream.seek(0)
+                sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if os.name == 'nt':
+            current = closed_write_info(path, made, sha256)
+            if current is None:
+                raise VpnError('changed_file')
+            self.files[path] = current
 
     def check(self):
         for path, (made, fd) in self.directories.items():
@@ -282,9 +295,10 @@ class _Stage:
         for path, made in self.files.items():
             name, fd = self._entry(path)
             now = os.stat(name, dir_fd=fd, follow_symlinks=False)
-            if (not os.path.samestat(made, now) or now.st_nlink != 1 or made.st_size != now.st_size
+            if (not regular_file(now) or not os.path.samestat(made, now)
+                    or now.st_nlink != 1 or made.st_size != now.st_size
                     or made.st_mtime_ns != now.st_mtime_ns
-                    or (os.name != 'nt' and made.st_ctime_ns != now.st_ctime_ns)):
+                    or made.st_ctime_ns != now.st_ctime_ns):
                 raise VpnError('changed_file')
 
     def cleanup(self):
@@ -327,7 +341,8 @@ def _staged_folder(target, parent_info, exists_code):
 
 
 def _write_new(path, content, stage):
-    with stage.write(path) as stream:
+    digest = hashlib.sha256(content).hexdigest() if os.name == 'nt' else None
+    with stage.write(path, sha256=digest) as stream:
         if stream.write(content) != len(content):
             raise VpnError('storage_error')
 

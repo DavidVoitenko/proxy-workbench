@@ -689,6 +689,11 @@ fail without publishing a partial set. Keep both databases private. They
 contain addresses and measurement records. The checksums detect damage but
 cannot authenticate a partition supplied by someone else.
 
+On Windows, choose an ordinary writable directory for the partition and
+the restored database. Workbench rejects directory junctions. It flushes
+each new file to disk before publication. If a flush fails, the operation
+stops and leaves the original database in place.
+
 ### Use the working copy and restore full history
 
 Keep `NEW_DIR` untouched if you want to verify or restore the partition later.

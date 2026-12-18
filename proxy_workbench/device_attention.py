@@ -1,10 +1,28 @@
-"""Private owner summary of completed profile deliveries for active grants only."""
+"""Private owner summaries of completed deliveries and invitation refreshes."""
 from __future__ import annotations
 
 import time
 
 from . import vpn_grants
 from .vpn_exits import VpnError
+
+
+def invitation_gap(item, *, at):
+    """Whole hours without a successful ordinary profile response on this live link."""
+    activation = item.get('activation') or {}
+    profile = item.get('profile_refresh') or {}
+    start = activation.get('at')
+    interval = profile.get('hours')
+    last = profile.get('checked_at')
+    since = start if last is None else last
+    # A missing/invalid clock or a backwards jump is not evidence of inactivity.
+    if (any(type(n) is not int for n in (at, start, since, interval))
+            or not 0 < start <= since <= at or interval < 1):
+        return None
+    hours = (at - since) // 3600
+    if hours >= interval:
+        return {'hours': hours, 'first': last is None}
+    return None
 
 
 def _device(row, at, days):

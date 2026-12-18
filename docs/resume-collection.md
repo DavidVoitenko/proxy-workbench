@@ -6,9 +6,15 @@ The collector skips remote lists that were fully processed and committed. In `so
 admission settings before reusing a completed file. The file is read to
 verify its contents but its rows are not parsed, inserted or charged a
 second time. The checkpoint stores the file position in the input list,
-the charged length and a fingerprint. An incomplete read, a changed file
-or rules, a stream or an older checkpoint without a fingerprint requires
-normal processing. Previously spent bytes remain charged. These local
+the charged length and a fingerprint. After 3.2.0, both forms of `run`
+can also resume inside an incomplete regular TXT file. The CLI hashes the
+committed prefix again, checks the admission rules and continues on the
+next complete line. A new suffix is read normally. `resumed_bytes` and
+`resumed_rows` in `sources-report.json` describe what was reused. The
+current invocation's counters cover the remainder. The original candidate
+limit still applies to the whole file, including the saved rows.
+A changed prefix, changed rules, a non-seekable stream or an older
+checkpoint without a fingerprint requires normal processing. Previously spent bytes remain charged. These local
 entries do not inflate the remote source reuse counter.
 
 The current CLI identifies a new run independently of the installation

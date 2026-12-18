@@ -905,6 +905,8 @@ class App(SavedViewsMixin, ResultPagesMixin):
         self.personal = personal.PersonalDesk(self.data)
         from .provider_allowlist_desktop import HomeMaintenance
         self.home_maintenance = HomeMaintenance(self.personal)
+        from .provider_replacement_schedule import ReplacementSchedule
+        self.replacement_schedule = ReplacementSchedule(self.data)
         from .owner_fetch import OwnerFetch
         self.owner_fetch = OwnerFetch.configured(self.data)
         from .proposal_sample import Proposals
@@ -7098,6 +7100,8 @@ class App(SavedViewsMixin, ResultPagesMixin):
                 self._vpn_session_start = None
         if getattr(self, "home_maintenance", None) is not None:
             self.home_maintenance.close()
+        if getattr(self, 'replacement_schedule', None) is not None:
+            self.replacement_schedule.close()
         host_vpn_panel.close(self)
         if getattr(self, '_wireguard_port', None) is not None:
             self._wireguard_port.close()
@@ -7223,7 +7227,7 @@ _OWNER_JSON_LIMITS = {
     '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
-    '/api/personal/check-save': 1024,
+    '/api/personal/check-save': 1024, '/api/personal/check-selection': 256 * 1024,
     '/api/personal/corporate-pac': 131072,
     '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 12 * 1024 * 1024,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
@@ -8310,6 +8314,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path == '/api/personal/provider-replacement':
                     from . import provider_replacement
                     result = provider_replacement.desktop(self.app.data, payload)
+                    if payload.get('action') in ('schedule-save', 'schedule-stop', 'schedule-run'):
+                        self.app.replacement_schedule.refresh()
                 elif (path == '/api/personal/purchase-history' and type(payload) is dict
                       and (payload.get('network_type') or payload.get('public_overlap') is True)):
                     asn = self.app.asn() if payload.get('network_type') else None

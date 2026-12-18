@@ -493,6 +493,7 @@ class PersonalDesk:
         self._remaining = None
         self._family_preview = None
         self._telegram_preview = None
+        self._selection_preview = None
         self._check_seed = secrets.token_bytes(32)
         self._check_waits = {}
         self.closed = False
@@ -649,7 +650,7 @@ class PersonalDesk:
         return udp.describe(self.listener) if udp is not None else self.listener.info()
 
     def listing(self):
-        from . import personal_history_family, personal_pair_default, personal_recovery, vpn_udp
+        from . import personal_history_family, personal_pair_default, personal_recovery, selection_personal, vpn_udp
         items = list(self._items())
         if self._udp_observations:
             from . import personal_udp_desktop
@@ -666,6 +667,7 @@ class PersonalDesk:
                                  expiring=sum(i['expiring'] for i in items)),
                     running=self.running, progress=dict(self.progress),
                     remaining=self._remaining.summary() if self._remaining and not self.running else None,
+                    check_lists=selection_personal.lists(self),
                     saved_checks=[] if self.running else [p.summary(self) for p in personal_recovery.saved_checks(self)],
                     udp_probe_ready=vpn_udp.Measurements.configured(),
                     listener=self._listener_info())
@@ -998,7 +1000,8 @@ class PersonalDesk:
         else:
             listener.slots.set_limit(limits.get(key))
 
-    def start(self, items, body, *, launch_limits=None, manual=False, original=None, scheduled=None):
+    def start(self, items, body, *, launch_limits=None, manual=False, original=None, scheduled=None,
+              reviewed_task=None):
         from . import personal_profiles, personal_recovery
         if (getattr(self.listener, 'scrapoxy_members', None) or getattr(self.listener, 'via', None)) and any(
                 in_use(self.listener, row['id']) for row in items):
@@ -1015,6 +1018,8 @@ class PersonalDesk:
             if manual:
                 from . import personal_check
                 task = personal_check.bind_manual_ca(self.path.parent, task, config)
+                if reviewed_task is not None and task != reviewed_task:
+                    raise PersonalError('check_profile_changed')
                 if original is not None and (task, config['exit_lookup'], minutes) != original.spec:
                     raise PersonalError('check_profile_changed')
         except (ValueError, KeyError, TypeError):
@@ -1592,6 +1597,7 @@ class PersonalDesk:
             self._remaining = None
         self._family_preview = None
         self._telegram_preview = None
+        self._selection_preview = None
         self._udp_observations.clear()
         self._file.close()
         self._file = None
@@ -1856,6 +1862,9 @@ class PersonalDesk:
             return self.listing()
         if self.running or self.sync.busy:
             raise PersonalError('busy')
+        if action == 'check-selection':
+            from . import selection_personal
+            return selection_personal.action(self, body, launch_limits=launch_limits)
         if action == 'check-save':
             from . import personal_recovery
             if set(body) != {'token', 'confirm'} or body['confirm'] is not True:
@@ -1886,6 +1895,9 @@ class PersonalDesk:
                 self._remaining = None
                 return dict(forgotten=True)
             selected = remaining.select(self, body)
+            from . import selection_personal
+            if selection_personal.exhausted(self, selected):
+                raise PersonalError('budget_exhausted')
             return self.start(selected, body, launch_limits=launch_limits, manual=True, original=remaining)
         if action.startswith('vault-'):
             return self._file_action(action, body)

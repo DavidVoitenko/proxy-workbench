@@ -8,14 +8,15 @@ import json
 import math
 import os
 import sqlite3
-import sys
 import stat
+import sys
 import uuid
 import time
 from contextlib import ExitStack, closing
 from pathlib import Path
 
 from . import db, history_partition, maintenance, orphan_compact, orphan_evidence
+from .paths import regular_file
 
 DAY = 86400
 LOCKS = ('workbench.lock', 'gui-instance.lock', 'desktop-instance.lock', 'schedule-runtime.lock')
@@ -36,16 +37,17 @@ def _snapshot(data, *, writing=False):
             raise ReportError(BUSY)
     stamps = []
     for file in (path, *(data / name for name in (*SIDECARS, *LOCKS))):
-        if file.is_symlink():
-            raise ReportError('Database, annotation and lock files must not be symbolic links.')
-        if not file.exists():
+        try:
+            info = file.lstat()
+        except FileNotFoundError:
             if file == path:
-                raise ReportError('No Workbench database found in the selected directory.')
+                raise ReportError('No Workbench database found in the selected directory.') from None
             stamps.append(None)
             continue
-        if not file.is_file():
+        if stat.S_ISLNK(info.st_mode):
+            raise ReportError('Database, annotation and lock files must not be symbolic links.')
+        if not regular_file(info):
             raise ReportError('Expected regular files in the selected directory.')
-        info = file.stat()
         stamps.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
     return stamps
 
@@ -55,11 +57,15 @@ def _guard_existing_locks(data, stack):
     # even a freshly migrated directory unchanged.
     for name in LOCKS:
         path = data / name
-        if path.is_symlink() or (path.exists() and not path.is_file()):
-            raise ReportError(BUSY)
-        if not path.exists():
+        try:
+            before = path.lstat()
+        except FileNotFoundError:
             continue
+        if not regular_file(before):
+            raise ReportError(BUSY)
         handle = stack.enter_context(path.open('rb'))
+        if not os.path.samestat(before, os.fstat(handle.fileno())):
+            raise ReportError(BUSY)
         try:
             if os.name == 'nt':
                 import msvcrt
@@ -143,7 +149,7 @@ def _token(data, stamps, action, rows):
 def report(directory, *, now=None, include_completed_jobs=False, include_superseded_checks=False, compress_cold=False):
     """Aggregate only. A missing measurement is never evidence of failure."""
     data = Path(directory).absolute()
-    if data.is_symlink() or not data.is_dir():
+    if not history_partition._plain_directory(data):
         raise ReportError('Select an existing data directory without a symbolic link.')
     when = time.time() if now is None else now
     if type(when) not in (int, float) or not 0 < when < 2**53 or not math.isfinite(when):
@@ -226,7 +232,7 @@ def _review_stamp(path):
         info = path.lstat()
     except FileNotFoundError:
         return None
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+    if not regular_file(info) or info.st_nlink != 1:
         raise ReportError('Review files must be independent regular files.')
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
@@ -263,7 +269,7 @@ def _publish_review(state, record, parent_fd, validate):
 def _weekly_review(directory, folder):
     """Run on demand. Only the separate review folder can receive writes."""
     data, requested = Path(directory).absolute(), Path(folder).absolute()
-    if not folder.strip() or requested.is_symlink() or not requested.is_dir():
+    if not folder.strip() or not history_partition._plain_directory(requested):
         raise ReportError('Use a separate existing private review folder outside the offline copy.')
     root = requested.resolve(strict=True)
     identity = root.stat()
@@ -387,7 +393,7 @@ def _move(directory, action, confirmation):
 def _compact(directory, destination, confirmation):
     """Compact already-free pages of a stopped offline copy into a new standalone file."""
     data = Path(directory).absolute()
-    if data.is_symlink() or not data.is_dir():
+    if not history_partition._plain_directory(data):
         raise ReportError('Select an existing data directory without a symbolic link.')
     target = orphan_compact.validate_target(data, destination, error_cls=ReportError)
     parent_info = target.parent.stat()
@@ -415,7 +421,7 @@ def _partition(directory, destination, confirmation, *, include_completed_jobs=F
                include_superseded_checks=False, compress_cold=False, review_staged=None):
     """Partition aged safe public archive observations into a new directory with compact DB and cold archive."""
     data = Path(directory).absolute()
-    if data.is_symlink() or not data.is_dir():
+    if not history_partition._plain_directory(data):
         raise ReportError('Select an existing data directory without a symbolic link.')
     target = history_partition.validate_output_dir(data, destination, error_cls=ReportError)
     parent_info = target.parent.stat()

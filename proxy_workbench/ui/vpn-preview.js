@@ -20,11 +20,11 @@
     control.addEventListener('click', fn);
     return control;
   }
-  function checkbox(text) {
+  function checkbox(text, tag = 'span') {
     const input = node('input');
     input.type = 'checkbox';
     input.autocomplete = 'off';
-    return {input, label:node('label', 'check-label', input, node('span', '', text))};
+    return {input, label:node('label', 'check-label', input, node(tag, '', text))};
   }
   const hint = text => node('p', 'hint', text);
   const release = text => typeof text === 'string' &&
@@ -74,7 +74,11 @@
       [uiLabel('appRules.games'), ['steam.exe', 'cs2.exe', 'dota2.exe', 'Discord.exe']],
       [uiLabel('appRules.browsers'), ['firefox.exe', 'chrome.exe', 'msedge.exe']],
       [uiLabel('appRules.calls'), ['Telegram.exe', 'Zoom.exe', 'ms-teams.exe']],
-      [uiLabel('appRules.linux'), ['firefox', 'chromium', 'brave']]
+      [uiLabel('appRules.linux'), ['firefox', 'chromium', 'brave']],
+      [uiLabel('appRules.macGames'), ['steam_osx', 'Discord']],
+      [uiLabel('appRules.torrentsWindows'), ['qbittorrent.exe', 'transmission-qt.exe']],
+      [uiLabel('appRules.torrentsMac'), ['qbittorrent', 'Transmission']],
+      [uiLabel('appRules.torrentsLinux'), ['qbittorrent', 'transmission-gtk', 'transmission-qt', 'transmission-daemon']]
     ];
     const preset = node('select'), route = node('select');
     preset.autocomplete = route.autocomplete = 'off';
@@ -513,17 +517,133 @@
   function directConsent(names, subscription) {
     if (!names.length) return {};
     const warning = title('directExposure') + (subscription ? '\n\n' + title('directSubscription') : '');
+    const approval = title('homeConfirm');
     // Keep every name visible even when the native dialog truncates long messages.
+    const space = 960 - warning.length - approval.length - 4;
     for (let i = 0; i < names.length;) {
       const block = [names[i++]];
-      while (i < names.length && block.length < 12 && block.join('\n').length + names[i].length < 800) {
+      while (i < names.length && block.length < 12 && block.join('\n').length + names[i].length < space) {
         block.push(names[i++]);
       }
-      if (!confirm(warning + '\n\n' + block.join('\n') + '\n\n' + title('directConfirm'))) return null;
+      if (!confirm(warning + '\n\n' + block.join('\n') + '\n\n' + approval)) return null;
     }
     return {approved_direct:names, confirm_direct:true, ...(subscription ? {confirm_direct_subscription:true} : {})};
   }
-  function siteList(restoring, changed, byCountry = false) {
+  // The destination list stays in this editor. Only individually chosen
+  // names become ordinary, editable DIRECT rules in the existing contract.
+  function countryPresets({valid, append, changed, saveDraft, openDraft}) {
+    const sites = node('textarea'), country = node('select'), choices = node('div', 'imp-counters');
+    const message = hint(''), file = node('input');
+    message.setAttribute('role', 'status');
+    Object.assign(sites, {rows:4, autocomplete:'off', spellcheck:false,
+      placeholder:'RU bank.invalid\nservice.example.ru\nDE own.invalid'});
+    Object.assign(file, {type:'file', accept:'.txt', autocomplete:'off'});
+    country.autocomplete = 'off';
+    const panel = node('details', 'advanced-accordion', node('summary', '', title('directCountry')));
+    panel.id = 'vpn-country-presets';
+    let revision = 0;
+    function catalog(text) {
+      if (text.length > 256 * 264 || /[^\x00-\x7f]/.test(text)) return null;
+      const entries = new Map();
+      for (const raw of text.split(/\r?\n/)) {
+        if (!raw.trim()) continue;
+        const row = /^(?:([a-z]{2})[ \t]+)?(\S+)$/i.exec(raw.trim());
+        if (!row) return null;
+        const name = row[2].toLowerCase().replace(/\.$/, '');
+        if (!valid(name) || entries.has(name) || entries.size >= 256) return null;
+        // A zone is a grouping hint only. Never infer server location or
+        // emit a suffix rule. An explicit local label takes precedence.
+        const zone = name.split('.').pop().toUpperCase();
+        const code = row[1]?.toUpperCase() || (zone === 'UK' ? 'GB' : zone === 'XN--P1AI' ? 'RU' : zone);
+        if (!COUNTRIES_BY_CODE.has(code)) return null;
+        entries.set(name, code);
+      }
+      return entries;
+    }
+    const apply = button(title('addDirectSites'), () => {
+      const names = [...choices.querySelectorAll('input:checked')].map(input => input.value);
+      if (names.length && append(names)) resetChoices();
+    });
+    function resetChoices() {
+      choices.replaceChildren();
+      apply.disabled = true;
+      if (!country.value) return;
+      for (const [name, code] of catalog(sites.value) || []) {
+        if (code !== country.value) continue;
+        const entry = checkbox(name, 'code');
+        entry.label.style.overflowWrap = 'anywhere';
+        entry.input.value = name;
+        choices.append(entry.label);
+      }
+    }
+    function resetCountries() {
+      const entries = catalog(sites.value);
+      message.textContent = entries ? '' : title('invalidSiteList');
+      country.replaceChildren(new Option(uiLabel('appRules.choose'), ''));
+      const counts = new Map();
+      for (const code of entries?.values() || []) counts.set(code, (counts.get(code) || 0) + 1);
+      for (const [code, count] of counts) {
+        country.append(new Option(code + ' · ' + getCountryName(code) + ' (' + count + ')', code));
+      }
+      country.disabled = !counts.size;
+      resetChoices();
+    }
+    sites.addEventListener('input', () => { resetCountries(); changed(); });
+    country.addEventListener('change', () => { resetChoices(); changed(); });
+    choices.addEventListener('change', () => {
+      apply.disabled = !choices.querySelector('input:checked');
+      changed();
+    });
+    const save = button(title('saveRouteDraft'), async () => {
+      const rules = saveDraft(), entries = catalog(sites.value);
+      if (!rules || !entries || (!rules.length && !entries.size)) {
+        message.textContent = title('invalidRouteDraft');
+        return;
+      }
+      const lines = ['[routes]', ...rules.map(r => r.country + ' ' + r.domain), '[sites]'];
+      for (const [name, code] of entries) lines.push(code + ' ' + name);
+      if (!confirm(title('routeDraftNote'))) return;
+      try {
+        await saveAsFallback(new Blob([lines.join('\n') + '\n'], {type:'text/plain'}), 'vpn-routes.txt');
+      } catch { message.textContent = uiLabel('comparison.saveFailed'); }
+    });
+    file.addEventListener('change', async () => {
+      const selected = file.files[0];
+      file.value = '';
+      if (!selected) return;
+      message.textContent = '';
+      changed();
+      const ticket = ++revision;
+      const current = () => revision === ticket && panel.isConnected && !panel.closest('[inert]');
+      try {
+        if (!selected.size || selected.size > 140000) throw new Error();
+        const text = new TextDecoder('utf-8', {fatal:true}).decode(await selected.arrayBuffer());
+        if (!current()) return;
+        const lines = text.replace(/\r\n/g, '\n').split('\n');
+        const split = lines.indexOf('[sites]');
+        if (lines[0] !== '[routes]' || split < 1 || /[^\x00-\x7f]/.test(text)) throw new Error();
+        const rules = lines.slice(1, split).join('\n'), list = lines.slice(split + 1).join('\n');
+        if ((!rules.trim() && !list.trim()) || !catalog(list)) throw new Error();
+        if (!openDraft(rules, sites.value)) return;
+        sites.value = list.trim();
+        resetCountries();
+      } catch {
+        if (current()) message.textContent = title('invalidRouteDraft');
+      }
+    });
+    panel.append(hint(title('siteListHint')), node('label', '', title('localSiteList'), sites),
+      node('label', '', title('siteCountry'), country), message, hint(title('directExposure')),
+      choices, apply, hint(title('routeDraftNote')), save, node('label', '', title('openRouteDraft'), file));
+    function clear() {
+      revision++;
+      sites.value = file.value = '';
+      panel.open = false;
+      resetCountries();
+    }
+    clear();
+    return {panel, clear, cancelRead:() => revision++};
+  }
+  function siteList(restoring, changed, byCountry = false, selection = null) {
     const field = node('textarea');
     field.rows = 3;
     if (!byCountry) field.maxLength = 65536;
@@ -539,17 +659,23 @@
       hint(title(note)), feedback);
     if (!byCountry) box.append(hint(title('domainScope')));
     const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-    const valid = name => name.length <= 253 && name.includes('.') &&
-      name.split('.').every(part => label.test(part)) && !/\.(?:[0-9]+|0x[\da-f]+)$/.test(name);
-    function policy(quiet = false) {
+    function valid(name) {
+      if (name.length > 253 || !name.includes('.') || !name.split('.').every(part => label.test(part)) ||
+          /\.(?:[0-9]+|0x[\da-f]+)$/.test(name)) return false;
+      if (!byCountry || !name.includes('xn--')) return true;
+      // An IDNA dot triggers the browser's IDNA validation even for an
+      // all-ASCII paste. Some URL parsers otherwise keep malformed A-labels.
+      try { return new URL('http://' + name + '\u3002').hostname === name + '.'; } catch { return false; }
+    }
+    function policy(quiet = false, text = field.value) {
       // Do not truncate a pasted rule in the middle of a domain.
-      const rows = field.value.length > 256 * 264 ? [] :
-        field.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      const rows = text.length > 256 * 264 ? [] :
+        text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
       const codes = [];
       const names = rows.map(row => {
         if (byCountry) {
           const pair = /^([a-z]{2}|DIRECT)\s+(\S+)$/i.exec(row);
-          if (!pair || /[^\x00-\x7f]/.test(pair[2])) return '';
+          if (!pair || pair[1].toUpperCase() === 'ZZ' || /[^\x00-\x7f]/.test(pair[2])) return '';
           codes.push(pair[1].toUpperCase());
           row = pair[2];
         }
@@ -573,6 +699,7 @@
 
     const base = node('input'), sample = hint(''), preview = node('div');
     Object.assign(base, {autocomplete:'off', spellcheck:false, placeholder:'site.invalid, second.invalid'});
+    sample.style.overflowWrap = preview.style.overflowWrap = 'anywhere';
     preview.id = 'vpn-country-preview';
     preview.setAttribute('role', 'status');
     function preset() {
@@ -591,17 +718,18 @@
       }
       return [...names];
     }
+    function append(names) {
+      const next = [field.value.trimEnd(), ...names.map(name => 'DIRECT ' + name)].filter(Boolean).join('\n');
+      if (!policy(false, next)) return false;
+      field.value = next;
+      field.dispatchEvent(new Event('input'));
+      return true;
+    }
     const add = button(title('directAdd'), () => {
-      const names = preset(), previous = field.value;
-      if (!names.length) return;
-      field.value = [previous.trimEnd(), ...names.map(name => 'DIRECT ' + name)].filter(Boolean).join('\n');
-      if (!policy()) {
-        field.value = previous;
-        return;
-      }
+      const names = preset();
+      if (!names.length || !append(names)) return;
       base.value = '';
       resetPreset();
-      field.dispatchEvent(new Event('input'));
     });
     function resetPreset() {
       const names = preset();
@@ -613,22 +741,42 @@
       resetPreset();
       changed();
     });
-    box.append(hint(title('directHint')), node('label', '', title('directDomain'), base), sample, add, preview);
+    const presets = countryPresets({valid, append, changed,
+      saveDraft:() => field.value.trim() ? policy(true) : [],
+      openDraft(text, prior) {
+        if (text.trim() && !policy(true, text)) throw new Error();
+        if ((field.value || prior || base.value) && !confirm(title('replaceRouteDraft'))) return false;
+        field.value = text.trim();
+        base.value = '';
+        resetPreset();
+        field.dispatchEvent(new Event('input'));
+        return true;
+      }});
+    box.addEventListener('input', presets.cancelRead, true);
+    box.append(hint(title('directHint')), node('label', '', title('directDomain'), base), sample, add,
+      presets.panel, preview);
     function review() {
       preview.replaceChildren();
       const plan = policy(true);
       if (!plan) return;
       preview.append(node('strong', '', title('directPreview')));
-      for (const row of plan) preview.append(node('div', '', row.domain + ' → ' + row.country));
+      const exits = [...selection.keys()];
+      for (const row of plan) {
+        const matches = exits.filter(exit => exit.verified_country === row.country);
+        const exit = row.country === 'DIRECT' ? '' :
+          ' · ' + (matches.length === 1 ? candidateLabel(matches[0]) : title('countryMismatch'));
+        preview.append(node('div', '', row.domain + ' → ' + row.country + exit));
+      }
       if (plan.some(row => row.country === 'DIRECT')) preview.append(node('strong', '', title('directExposure')));
     }
     field.addEventListener('input', review);
     function clear() {
       field.value = base.value = feedback.textContent = '';
+      presets.clear();
       resetPreset();
       review();
     }
-    return {box, field, policy, clear, direct:() => /^\s*DIRECT\s/im.test(field.value)};
+    return {box, field, policy, clear, review, direct:() => /^\s*DIRECT\s/im.test(field.value)};
   }
   function networkPause(state) {
     switch (state) {
@@ -1379,6 +1527,8 @@
         const {activation:a, handoff, profile_refresh:app} = row;
         const when = at => new Date(at * 1000).toLocaleString(lang);
         output.append(node('strong', '', [cut, title('inviteClaimed'), 'r' + a.revision, when(a.at)].join(' · ')));
+        const attention = window.pwbInviteAttention?.(row);
+        if (attention) output.append(node('p', '', node('strong', '', attention)));
         if (a.verified_at != null) output.append(hint(text('verified') + ' · ' + when(a.verified_at)));
         if (a.revision !== handoff.revision || a.revision !== app.revision) {
           output.append(hint(text('changed')));
@@ -2071,7 +2221,7 @@
     const directSubscription = checkbox(title('directSubscription'));
     directSubscription.input.addEventListener('change', update);
     const ruleArea = node('div'), modeNote = hint('');
-    const sites = siteList(false, policyChanged), routes = siteList(false, policyChanged, true);
+    const sites = siteList(false, policyChanged), routes = siteList(false, policyChanged, true, selected);
     const portableRules = () => output.value === 'clash' || output.value === 'sing-box';
     function forgetHomeReview() {
       if (current !== generation) return;
@@ -2421,6 +2571,7 @@
         reversed = false;
         if (entry.input.checked) selected.set(candidate, {id, revision, storage});
         else selected.delete(candidate);
+        if (byCountry.input.checked) routes.review();
         showTransport(null);
         trust.input.checked = include.input.checked = false;
         routerSecrets.input.checked = false;

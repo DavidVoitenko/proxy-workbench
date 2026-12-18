@@ -340,7 +340,10 @@ class IntegrityBundleTests(unittest.TestCase):
         os.symlink(real, link)
         empty = self.file('PRIVATE-file-empty.txt', b'')
         fifo = self.dir / 'PRIVATE-file-fifo'
-        os.mkfifo(fifo)
+        if hasattr(os, 'mkfifo'):
+            os.mkfifo(fifo)
+        else:
+            fifo = r'\\.\NUL'  # Windows character device, never an ordinary file.
 
         bad_paths = [
             str(link),

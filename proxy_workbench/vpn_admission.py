@@ -258,11 +258,22 @@ def _history(observations, own_ips, screening, now):
 
 def report(policy, target, *, app, transport, reference, measurements, history=(), reference_sha256=None):
     """Compare every class for every input position, without assigning a class."""
-    return _report_at(time.time(), policy, target, app=app, transport=transport, reference=reference,
-                      measurements=measurements, history=history, reference_sha256=reference_sha256)
+    result = _report_at(time.time(), policy, target, app=app, transport=transport, reference=reference,
+                        measurements=measurements, history=history, reference_sha256=reference_sha256)
+    return with_destination(result, policy, target, app, transport)
 
 
-def _report_at(now, policy, target, *, app, transport, reference, measurements, history, reference_sha256):
+def with_destination(result, policy, target, app, transport):
+    """Keep the original schema-1 simulation checksum reproducible on replay."""
+    plan = policy.explain(target, app=app, transport=transport)
+    result['when_unavailable'] = plan['when_unavailable']
+    result['profile_restriction'] = plan['profile_restriction']
+    result['traffic_candidates'] = {name: row['traffic_candidate'] for name, row in plan['classes'].items()}
+    return result
+
+
+def _report_at(now, policy, target, *, app, transport, reference, measurements, history, reference_sha256,
+               profile_window=None):
     """Also used to reproduce a saved simulation. Never supplies connection evidence."""
     explanation = policy.explain(target, transport=transport)
     if reference_sha256 is not None and (type(reference_sha256) is not str or not _DIGEST.fullmatch(reference_sha256)):
@@ -274,6 +285,20 @@ def _report_at(now, policy, target, *, app, transport, reference, measurements, 
             raise
         raise VpnError('invalid_reference') from None
     batches = _collect(measurements, history, network, expected, now)
+    if profile_window is not None:
+        # A vault prompt can cross a threshold after replay. Keep the first
+        # possible change across the entire batch out of the public report.
+        until = now + _FRESH
+        if screening['at'] + _DAY > now:
+            until = min(until, screening['at'] + _DAY)
+        for observations in batches.values():
+            last = observations.current_latest
+            if last is not None and last + _FRESH > now:
+                until = min(until, last + _FRESH)
+            for at in observations.checks:
+                if at + _DAY >= now:
+                    until = min(until, at + _DAY)
+        profile_window.update(policy=policy, ids=tuple(batches), checked_at=now, expires_at=until)
     results = []
     for number, (identity, observations) in enumerate(batches.items(), 1):
         stats, common, public = _history(observations, own_ips, screening, now)

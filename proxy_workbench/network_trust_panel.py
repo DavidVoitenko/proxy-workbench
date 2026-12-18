@@ -109,6 +109,8 @@ class _PortLimit(_NetworkLimit):
         self.listener = listener
         self.networks = networks
         self.returns = ()
+        self.guest = self.label is None and identity[2][0] == 'wifi'
+        self.all_guests = False
         self.suspended = None
         self.paused = False
         self.revocation = secrets.token_hex(16)
@@ -153,10 +155,19 @@ class _PortLimit(_NetworkLimit):
         return (self.tracker._last_seq > seq and self.tracker._last_observed is not None
                 and self.tracker._last_observed >= wall)
 
+    def includes(self, identity, *, returning=False):
+        selected = self.returns if returning else self.networks
+        # A guest exception only applies to an unlabelled Wi-Fi identity
+        # from _network_identity. Retain the actual association in the
+        # stability samples so two different hotspots cannot confirm each other.
+        return identity in selected or bool(
+            self.all_guests and selected and identity and identity[0] is self.tracker
+            and identity[1] is None and identity[2][0] == 'wifi')
+
     def _matches(self, identity):
         # The grant monitor calls allowed() off the listener loop before
         # attempting a return. A stay-only connection cannot clear a pause.
-        return self.auto and identity in self.returns and self._right_exit(identity)
+        return self.auto and self.includes(identity, returning=True) and self._right_exit(identity)
 
     def reset_route(self):
         # A host event or observation gap invalidates even a pending first
@@ -174,14 +185,16 @@ class _PortLimit(_NetworkLimit):
         connection = self.panel._association(self.tracker, snapshot), path
         changed = self.panel.observation and self.panel.observation[3:] != connection
         verified = (snapshot.online is True and snapshot.captive == 'no'
-                    and any(item[2:] == connection for item in self.networks))
+                    and (any(item[2:] == connection for item in self.networks)
+                         or self.all_guests and snapshot.medium == 'wifi'
+                         and self.tracker.policy.match(snapshot)[1] == 'unknown_network'))
         if (verified and (not self.routes or self.active_network[2:] == connection)
-                and not (self.paused and changed)):
+                and not ((self.paused or self.guest) and changed)):
             return
         if changed:
             self.panel.review = None
         self.panel.observation = None
-        if not verified and self.auto:
+        if self.auto and (not verified or self.guest):
             self.reset_route()
         self.pause()
 
@@ -200,10 +213,10 @@ class _PortLimit(_NetworkLimit):
                 # Mobile recovery always needs two independent readings.
                 if not automatic and self.label is not None:
                     return
-                if (not self.paused and identity in self.networks
+                if (not self.paused and self.includes(identity)
                         and (not self.routes or identity == self.active_network)):
                     return
-            if identity not in self.returns:
+            if not self.includes(identity, returning=True):
                 self.reset_route()
                 return
             revision = self.panel.guard._revision
@@ -332,7 +345,7 @@ class _PortLimit(_NetworkLimit):
             try:
                 identity = panel._network_identity(self.tracker, self.tracker.status(), verify_file=False, port=self)
                 valid = (self.remaining() and panel.guard._tracker is self.tracker
-                         and _current_port(panel.desk) is self.listener and identity in self.networks
+                         and _current_port(panel.desk) is self.listener and self.includes(identity)
                          and self._right_exit(identity))
             except (OSError, ValueError, RuntimeError):
                 valid = False
@@ -370,6 +383,7 @@ class _Panel:
         self.watching = False
         self.live_binding = None
         self.live_path = self.wifi_evidence = None
+        self.wifi_activation = None
         self.problem = None
         self.seen = self.observed_revision = self.review = self.revision = None
         self.failed = False
@@ -512,7 +526,7 @@ class _Panel:
         with self.guard._lock:
             interruption = self.port_interruption
         tracker = self._tracker()
-        path = evidence = hint = None
+        path = evidence = hint = activation = None
         started = time.monotonic()
         if live:
             delivery = self.guard.state()
@@ -525,11 +539,15 @@ class _Panel:
             if _LIVE.get(sys.platform) in _WIFI:
                 raw, path, evidence = self._wifi_read(seq, tracker, delivery, statement)
             else:
+                from . import trusted_networks_linux
                 if usb is None:
                     raw, path = tn.current_network(seq=seq, with_path=True)
                 else:
-                    from . import trusted_networks_linux
                     raw, path = trusted_networks_linux.snapshot(seq, with_path=True, usb=usb)
+                if isinstance(path, trusted_networks_linux.WifiActivation):
+                    # The reviewed rule can still match after reconnecting.
+                    # Only the current run of good readings must start over.
+                    activation, path = path, None
                 # The delivery guard compares tracker references, not paths.
                 # Give distinct mobile profiles distinct private references
                 # even when both need protection and neither has an SSID.
@@ -566,8 +584,21 @@ class _Panel:
         if live and self.observer == 'networkmanager':
             with self.guard._lock:
                 limit = self._port_limit()
-                if limit and limit.tracker is tracker:
+                reconnected = (activation is not None and self.wifi_activation is not None
+                               and activation != self.wifi_activation and self.observation is not None
+                               and self.observation[3] == self._association(tracker, snapshot))
+                if reconnected:
+                    self.observation = self.review = None
+                    if limit and limit.tracker is tracker:
+                        limit.pause()
+                        if limit.auto:
+                            limit.reset_route()
+                elif limit and limit.tracker is tracker:
                     limit.interrupt_unverified_wifi(snapshot, path)
+            if reconnected:
+                # Close the old deliveries before accepting an otherwise
+                # identical reading, just like a native network signal.
+                self.guard.interrupt('network', self.preview.close)
         result = self.preview.observe_network(raw)
         if result.outcome == 'accepted':
             self.observer = _LIVE[sys.platform] if live else 'file'
@@ -594,6 +625,7 @@ class _Panel:
                     # delivery revision untouched between two panel requests.
                     self.review = None
                 self.observation = (tracker, result.seq, self.observed_revision, association, path)
+                self.wifi_activation = activation
                 limit = self._port_limit()
                 if limit:
                     limit.observe_route(automatic, started)
@@ -727,7 +759,7 @@ class _Panel:
         name, anchors = tracker.policy._keys(snapshot)
         return snapshot.medium, name, frozenset(anchors)
 
-    def _network_identity(self, tracker, state, *, verify_file=True, port=None, mobile_review=False):
+    def _network_identity(self, tracker, state, *, verify_file=True, port=None, port_review=False):
         """Require the entire association reviewed by the owner, including the route when available."""
         if (not self.watching or self.stop.is_set() or self.preview.closed or self.failed or self.problem
                 or tracker.mode != 'operator' or not self.observation
@@ -739,13 +771,16 @@ class _Panel:
         if observed is not tracker or seq != tracker._last_seq or revision != self.guard._revision:
             return None
         if state['state'] != 'trusted':
-            # A mobile connection stays untrusted. Only the personal port
-            # can review or revalidate its session-only, unlabelled binding.
-            if ((mobile_review or isinstance(port, _PortLimit) and port.label is None)
-                    and self.observer == 'networkmanager' and state['state'] == 'protect'
-                    and state['reason'] == 'cellular' and association[0] == 'cellular'
-                    and type(path) is bytes and len(path) == 32):
-                return tracker, None, association, path
+            # Only the existing personal port can use an untrusted
+            # connection. A name-only match must never qualify as a guest.
+            if ((port_review or isinstance(port, _PortLimit) and port.label is None)
+                    and self.observer == 'networkmanager' and state['state'] == 'protect'):
+                if (state['reason'] == 'cellular' and association[0] == 'cellular'
+                        and type(path) is bytes and len(path) == 32):
+                    return tracker, None, association, path
+                if (state['reason'] == 'unknown_network' and association[0] == 'wifi'
+                        and association[1] and len(association[2]) == 1 and self.wifi_activation is not None):
+                    return tracker, None, association, None
             # Recheck the callback token at admission as well as after the
             # grant read. An OS restriction can be queued before Desktop's
             # interrupt has run. Schedules never use the port exception.
@@ -828,38 +863,43 @@ class _Panel:
             return None, None
         gateway = listener.gateway
         limit = gateway.network_limit
-        mobile = bool(identity and identity[1] is None)
-        mobile_limit = bool(limit and limit.label is None)
-        eligible = bool((mobile or index is not None and rules[index]['profile'] is None)
+        private = bool(identity and identity[1] is None)
+        private_limit = bool(limit and limit.label is None)
+        guest = private and identity[2][0] == 'wifi'
+        guest_limit = bool(limit and limit.guest)
+        mobile_limit = private_limit and not guest_limit
+        eligible = bool((private or index is not None and rules[index]['profile'] is None)
                         and not listener.phone_paused and gateway.can_admit_device()
-                        and (not limit or identity in limit.networks))
+                        and (not limit or limit.includes(identity)))
         remaining = limit.remaining() if limit else None
-        if limit and (identity not in limit.networks or not remaining):
+        if limit and (not limit.includes(identity) or not remaining):
             limit.pause()
         can_resume = bool(eligible and limit and not limit.paused and not limit.auto)
         suspended = bool(limit and limit.suspended is not None)
-        can_continue = bool(suspended and eligible and identity in limit.returns
+        can_continue = bool(suspended and eligible and limit.includes(identity, returning=True)
                             and (self.observer != 'file' or limit.observed_since_pause()))
         choices = ()
-        if limit and not limit.expired and not mobile_limit:
+        if limit and not limit.expired and not private_limit:
             choices = limit.networks
-        elif not limit and eligible and not mobile:
+        elif not limit and eligible and not private:
             choices = tuple(self.port_choices[label] for label in positions
                             if label in self.port_choices and self.port_choices[label][0] is identity[0])
         indices = [positions[item[1]] for item in choices]
-        returns = [positions[item[1]] for item in limit.returns] if limit and not mobile_limit else []
+        returns = [positions[item[1]] for item in limit.returns] if limit and not private_limit else []
         row = dict(number=listener.port, rule=index, phone=listener.phone_paused,
                    choices=indices if not limit else [], networks=indices if limit else [], returns=returns,
-                   can_limit=eligible and not limit and not mobile, can_resume=can_resume and not mobile_limit,
-                   mobile=mobile_limit, can_limit_mobile=mobile and eligible and not limit,
+                   can_limit=eligible and not limit and not private, can_resume=can_resume and not private_limit,
+                   mobile=mobile_limit, can_limit_mobile=private and not guest and eligible and not limit,
                    can_resume_mobile=mobile_limit and can_resume,
+                   guest=guest_limit, all_guests=bool(guest_limit and limit.all_guests),
+                   can_limit_guest=guest and eligible and not limit, can_resume_guest=guest_limit and can_resume,
                    suspended=suspended, can_continue=can_continue,
                    remaining=0 if limit and limit.expired else remaining,
                    paused=bool(limit and limit.paused), auto=bool(limit and limit.auto),
                    revocation=limit.revocation if limit and not limit.expired else None)
         saved = next((entry for entry in self.exits.values() if entry.matches(gateway._grant_guard)
                       and entry.fresh()), None)
-        row['can_save_exit'] = bool(eligible and not mobile and not limit and not saved and gateway._asset_cache is None
+        row['can_save_exit'] = bool(eligible and not private and not limit and not saved and gateway._asset_cache is None
                                     and len(self.exits) < tn.MAX_NETWORKS)
         row['exit'] = saved.number if saved else None
         row['exits'] = [dict(number=entry.number, port=entry.port) for entry in self.exits.values()
@@ -972,8 +1012,8 @@ class _Panel:
                 plans, plan_stamp, identity = self._plan_rows(tracker, state, rules)
                 listener = _current_port(self.desk)
                 if (identity is None and tracker and
-                        (state['state'] == 'trusted' or listener and state['reason'] == 'cellular')):
-                    identity = self._network_identity(tracker, state, mobile_review=True)
+                        (state['state'] == 'trusted' or listener and state['reason'] in ('cellular', 'unknown_network'))):
+                    identity = self._network_identity(tracker, state, port_review=True)
                 limit = listener.gateway.network_limit if listener else None
                 if identity is None and limit and limit.native_return and tracker is limit.tracker:
                     identity = self._network_identity(tracker, state, port=limit)
@@ -1004,15 +1044,17 @@ class _Panel:
                         limit.observe_route(False, time.monotonic())
                     self.review = None
                     return None
-                if payload['action'] in ('limit-mobile', 'resume-mobile'):
-                    initial = payload['action'] == 'limit-mobile'
+                if payload['action'] in ('limit-mobile', 'resume-mobile', 'limit-guest', 'resume-guest'):
+                    initial = payload['action'].startswith('limit-')
+                    field = 'can_' + payload['action'].replace('-', '_')
                     if (payload['revision'] != self.revision or not port or payload['port'] != port['number']
-                            or not port['can_limit_mobile' if initial else 'can_resume_mobile']):
+                            or not port[field]):
                         raise VpnError('stale_review')
                     if initial:
                         listener.gateway.network_limit = _PortLimit(self, identity, listener, (identity,))
                     else:
                         limit.returns = (identity,)
+                        limit.all_guests = payload.get('scope') == 'all'
                     self.review = None
                     return None
                 if payload['action'] in ('limit-port', 'resume-port'):
@@ -1048,6 +1090,10 @@ class _Panel:
                     create = self._read_policy(policy) is None
                     tn._write_policy(self.path, updated, create=create)
                     if tracker:
+                        # Forgetting home must not silently add it to the
+                        # set of unfamiliar networks allowed to return.
+                        if limit and limit.guest:
+                            limit.pause(permanent=True)
                         tracker.policy = updated
                         if payload['action'] == 'trust':
                             tracker._classify(candidate, tracker._now()[1])
@@ -1083,7 +1129,7 @@ class _Panel:
         with self.desk.lock:
             listener = _current_port(self.desk)
             limit = listener.gateway.network_limit if listener else None
-            if not limit or limit.label is not None or listener.port != port:
+            if not limit or limit.label is not None or limit.guest or listener.port != port:
                 raise VpnError('mobile_limit_required')
         # Read through the watcher so a lost path also interrupts traffic.
         # Neither the desk nor the delivery lock may span the D-Bus reads.
@@ -1162,7 +1208,7 @@ class _Panel:
                 if live_snapshot is None or self.wifi_evidence is None:
                     raise VpnError('stale_review')
             elif (action in ('trust', 'limit-plan', 'limit-port', 'resume-port', 'save-exit', 'route-port',
-                             'limit-mobile', 'resume-mobile', 'continue-port')
+                             'limit-mobile', 'resume-mobile', 'limit-guest', 'resume-guest', 'continue-port')
                   and self.observer in _LIVE.values()):
                 previous = self._view({'action': 'status'})
                 if action == 'trust':
@@ -1173,6 +1219,7 @@ class _Panel:
                     field = {'limit-port': 'can_limit', 'resume-port': 'can_resume',
                              'save-exit': 'can_save_exit', 'route-port': 'can_route',
                              'limit-mobile': 'can_limit_mobile', 'resume-mobile': 'can_resume_mobile',
+                             'limit-guest': 'can_limit_guest', 'resume-guest': 'can_resume_guest',
                              'continue-port': 'can_continue'}[action]
                     eligible = previous['port'] and previous['port'][field]
                 if not eligible or previous['revision'] != payload['revision']:
@@ -1244,6 +1291,7 @@ def action(app, payload):
               'limit-plan': {'confirm', 'revision', 'index'},
               'limit-port': {'confirm', 'revision'}, 'resume-port': {'confirm', 'revision'},
               'limit-mobile': {'confirm', 'revision', 'port'}, 'resume-mobile': {'confirm', 'revision', 'port'},
+              'limit-guest': {'confirm', 'revision', 'port'}, 'resume-guest': {'confirm', 'revision', 'port', 'scope'},
               'save-exit': {'confirm', 'revision', 'port'},
               'route-port': {'confirm', 'revision', 'port', 'rules', 'exits'},
               'revoke-port': {'confirm', 'revocation'}, 'suspend-port': {'confirm', 'revocation'},
@@ -1255,7 +1303,7 @@ def action(app, payload):
     if payload['action'] == 'inspect-mobile' and (type(payload.get('slot')) is not int
                                                    or not 1 <= payload['slot'] <= 64):
         raise VpnError('invalid_request')
-    if (payload['action'] in ('save-exit', 'limit-mobile', 'resume-mobile', 'inspect-mobile')
+    if (payload['action'] in ('save-exit', 'limit-mobile', 'resume-mobile', 'inspect-mobile', 'limit-guest', 'resume-guest')
             and (type(payload.get('port')) is not int or not 1 <= payload['port'] <= 65535)):
         raise VpnError('invalid_request')
     if payload['action'] == 'route-port':
@@ -1278,6 +1326,7 @@ def action(app, payload):
             or 'revision' in keys and type(payload['revision']) is not str
             or 'revocation' in keys and type(payload['revocation']) is not str
             or 'state' in keys and payload['state'] not in ('online', 'portal')
+            or 'scope' in keys and payload['scope'] not in ('this', 'all')
             or 'vpn' in keys and payload['vpn'] not in tn.VPN_RULES
             or 'index' in keys and type(payload['index']) is not int):
         raise VpnError('invalid_request')

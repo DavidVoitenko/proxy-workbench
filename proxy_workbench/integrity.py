@@ -40,7 +40,7 @@ import zlib
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlsplit
 
-from .paths import snapshot_time_ns
+from .paths import regular_file, unchanged_read
 from .i18n import tr
 
 
@@ -97,20 +97,19 @@ def _read_stable(path, limit):
         if '\0' in str(path) or '://' in str(path) or str(path).replace('\\', '/').startswith('//'):
             raise OSError
         before = os.lstat(path)
-        if not stat.S_ISREG(before.st_mode):
+        if not regular_file(before):
             raise OSError
         if before.st_size > limit:
             raise IntegrityError(tr('файл больше лимита чтения', 'file exceeds the read limit'))
         flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(path, flags), 'rb') as handle:
-            if not os.path.samestat(before, os.fstat(handle.fileno())):
+            opened = os.fstat(handle.fileno())
+            if not regular_file(opened) or not os.path.samestat(before, opened):
                 raise OSError
             data = handle.read(before.st_size + 1)
-            for after in (os.fstat(handle.fileno()), os.lstat(path)):
-                if (not os.path.samestat(before, after) or len(data) != before.st_size
-                        or after.st_size != before.st_size or before.st_mtime_ns != after.st_mtime_ns
-                        or snapshot_time_ns(before) != snapshot_time_ns(after)):
-                    raise OSError
+            if len(data) != before.st_size or not unchanged_read(
+                    before, opened, os.fstat(handle.fileno()), os.lstat(path)):
+                raise OSError
         return data
     except OSError:
         raise IntegrityError(tr('нужен доступный обычный файл, неизменный во время чтения',
@@ -158,7 +157,7 @@ def _read_bundle_reference(path, *, max_bytes, remaining_total, index):
     if stat.S_ISLNK(before.st_mode):
         raise IntegrityError(tr(f'пара #{index}: символические ссылки запрещены',
                                 f'pair #{index}: symbolic links are refused'))
-    if not stat.S_ISREG(before.st_mode):
+    if not regular_file(before):
         raise IntegrityError(tr(f'пара #{index}: ожидается обычный файл',
                                 f'pair #{index}: a regular file is required'))
     if before.st_size == 0:
@@ -179,16 +178,14 @@ def _read_bundle_reference(path, *, max_bytes, remaining_total, index):
     try:
         with os.fdopen(fd, 'rb') as handle:
             opened = os.fstat(handle.fileno())
-            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+            if not regular_file(opened) or not os.path.samestat(before, opened):
                 raise IntegrityError(tr(f'пара #{index}: файл изменился или не является обычным файлом',
                                         f'pair #{index}: file changed or is not a regular file'))
             data = handle.read(before.st_size + 1)
-            for after in (os.fstat(handle.fileno()), os.lstat(path)):
-                if (not os.path.samestat(before, after) or len(data) != before.st_size
-                        or after.st_size != before.st_size or before.st_mtime_ns != after.st_mtime_ns
-                        or snapshot_time_ns(before) != snapshot_time_ns(after)):
-                    raise IntegrityError(tr(f'пара #{index}: файл изменился во время чтения',
-                                            f'pair #{index}: file changed during reading'))
+            if len(data) != before.st_size or not unchanged_read(
+                    before, opened, os.fstat(handle.fileno()), os.lstat(path)):
+                raise IntegrityError(tr(f'пара #{index}: файл изменился во время чтения',
+                                        f'pair #{index}: file changed during reading'))
     except IntegrityError:
         raise
     except (OSError, ValueError):

@@ -289,6 +289,97 @@ aside before submission. Recovery uses the trusted inputs and a local record
 in private checkouts. It cannot guarantee atomic visibility across disks or
 survival of filesystem damage or power loss.
 
+## Prepare a private catalog from a partial release
+
+**Available in source after 3.2.0.** Use `package_managers_catalog.py local`
+when you have a stable build for only some platforms. Run it from a trusted
+source checkout. It generates manifests for private review and can write
+them into the selected local checkouts. It makes no release downloads,
+installs nothing and never submits a package.
+
+Put the original release `SHA256SUMS` in the build directory. Obtain its
+SHA-256 independently from a trusted release record and set `index_sha` to
+the 64 lowercase hex digits. A hash computed only from the copy in that
+directory cannot establish its origin. Keep the index intact, including
+lines for files you did not copy. Only the selected builds need to be
+present. Use separate, existing local directories without links for the
+builds and each checkout. The checkouts must support hard links.
+
+| Option | Required [build inputs](#local-generator-inputs) | Files written under the selected checkout |
+| --- | --- | --- |
+| `--bucket` | Windows x64 manifest, CLI and GUI executables, portable ZIP and setup if listed | `bucket/proxy-workbench.json` |
+| `--winget` | Same Windows files, with the per-user setup required | Three YAML files under `manifests/p/ProxyWorkbench/ProxyWorkbench/X.Y.Z/` |
+| `--tap` | macOS manifest, ZIP and DMG for each local architecture, with Developer ID signatures and notarization | `Casks/proxy-workbench.rb` |
+
+The command checks each selected manifest and every artifact it lists
+against the pinned index, then runs the local generator checks. A failure
+blocks the entire selection. For example, the 3.2.0 arm64 build lacks the
+required distribution signature and notarization. To review its Windows
+packages alone, preview a first import in a POSIX shell.
+
+```sh
+set -- local --dist dist/3.2.0 --version 3.2.0 --index-sha256 "$index_sha" \
+  --bucket ../scoop-bucket --winget ../winget-pkgs
+python packaging/package_managers_catalog.py "$@"
+```
+
+Inspect `release.verified_files`, the target hashes, signature flags and
+every path in `changes`. A first import requires empty destination paths.
+After review, use the same arguments to write and then verify the files.
+
+```sh
+python packaging/package_managers_catalog.py "$@" --apply
+python packaging/package_managers_catalog.py "$@" --check-applied
+```
+
+The read-only check returns `"verified": true` for matching files.
+`native_validation` remains `not_checked` and `submitted` remains false.
+The WinGet identifier is a placeholder. The URLs still point to the
+project's release tag. The local check establishes neither publication
+nor installation. Use [the Actions workflow](#check-the-catalog-trees-from-actions)
+for attestation and native validation evidence.
+
+For an upgrade, retain both releases, their independent pins and the same
+generator revision. For example, set `next_sha` to the new index hash and
+keep `index_sha` for the previous release.
+
+```sh
+set -- local --dist dist/3.2.1 --version 3.2.1 --index-sha256 "$next_sha" \
+  --previous-dist dist/3.2.0 --previous-version 3.2.0 --previous-index-sha256 "$index_sha" \
+  --bucket ../scoop-bucket --winget ../winget-pkgs
+python packaging/package_managers_catalog.py "$@"
+```
+
+Review, apply and verify as above. Each selected checkout must match the
+previous release byte for byte. Import newly added targets separately.
+WinGet keeps older versions and checks the latest existing folder. The
+new version must be higher and use a different installer. The check rejects
+loss of a signature, a changed Windows certificate thumbprint or Mac signing
+authority, and removal of an architecture from a cask.
+
+If interrupted, stop all writers. Keep the exact original arguments,
+release directories and checkouts in place. Preview recovery, inspect
+`observed` against `before` and `after`, then apply the reported action.
+
+```sh
+python packaging/package_managers_catalog.py "$@" --recover
+python packaging/package_managers_catalog.py "$@" --recover --apply
+```
+
+`rollback` restores the previous state. Preview again before retrying.
+`cleanup` keeps the committed files. Run `--check-applied` afterward.
+The [same recovery records and conflict rules](#recover-an-interrupted-checkout-update)
+apply. Recovery rechecks both pins on upgrades. Restore any missing original
+inputs before retrying.
+
+Run `python -m unittest tests.test_distribution154` for the offline tests.
+The optional installation test runs only on a disposable GitHub-hosted
+Windows runner with `PWB_TEST_WINDOWS_CATALOG=1`, `PWB_RELEASE` pointing
+to the 3.2.0 build directory, `PWB_INDEX_SHA256` set to its trusted index
+hash and `PWB_SCOOP_ARCHIVE` pointing to the pinned Scoop ZIP. The test
+checks the tool archive hash without a download fallback. A disabled
+WinGet local manifest policy prevents a passing install result.
+
 ## Review and hand off
 
 1. Extract the artifact in a fresh directory. From that directory run

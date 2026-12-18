@@ -21,7 +21,7 @@ import stat
 import sys
 from typing import Any
 
-from .paths import snapshot_time_ns
+from .paths import snapshot_time_ns, unchanged_read
 from . import (
     backup_guard,
     db,
@@ -359,10 +359,7 @@ def _read_regular_file_checked(
             data = handle.read(max_bytes + 1)
             if len(data) > max_bytes or len(data) != opened.st_size:
                 raise WorkspaceStoreError('source_changed')
-            after_fd = os.fstat(handle.fileno())
-            after_path = path.lstat()
-            if (after_fd.st_ctime_ns != opened.st_ctime_ns or _stat_stamp(after_fd) != expected_stamp
-                    or _stat_stamp(after_path) != expected_stamp):
+            if not unchanged_read(before, opened, os.fstat(handle.fileno()), path.lstat()):
                 raise WorkspaceStoreError('source_changed')
             return data, hashlib.sha256(data).hexdigest()
     except WorkspaceStoreError:
@@ -400,10 +397,7 @@ def _hash_file_checked(path: Path, expected_stamp: tuple[Any, ...], max_bytes: i
                 digest.update(chunk)
             if total != opened.st_size:
                 raise WorkspaceStoreError('source_changed')
-            after_fd = os.fstat(handle.fileno())
-            after_path = path.lstat()
-            if (after_fd.st_ctime_ns != opened.st_ctime_ns or _stat_stamp(after_fd) != expected_stamp
-                    or _stat_stamp(after_path) != expected_stamp):
+            if not unchanged_read(before, opened, os.fstat(handle.fileno()), path.lstat()):
                 raise WorkspaceStoreError('source_changed')
             return digest.hexdigest()
     except WorkspaceStoreError:

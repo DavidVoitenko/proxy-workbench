@@ -9,7 +9,7 @@ import re
 import sqlite3
 import time
 
-from . import apiv1, backup_guard, db, jobrunner, jobs, proxytool, quality, target_health
+from . import apiv1, backup_guard, db, jobrunner, jobs, proxytool, quality, target_health, target_health_pause
 from .route_policy import unique_fields
 
 
@@ -33,7 +33,10 @@ def _recent(conn):
         SELECT j.id FROM job j JOIN collections c ON c.id=j.collection_id
         WHERE c.kind='private' AND c.archived_at IS NULL AND c.id NOT IN (?,?)
           AND j.kind IN ('check','recheck','quick_test','run','scan')
-          AND j.state IN ('partial','succeeded') AND j.finished_at IS NOT NULL
+          AND ((j.state IN ('partial','succeeded') AND j.finished_at IS NOT NULL)
+            OR (j.state='paused' AND EXISTS (
+              SELECT 1 FROM checkpoint x WHERE x.job_id=j.id AND x.name='execution'
+              AND instr(x.state_json, '"interruption"')>0)))
           AND length(CAST(j.scope_json AS BLOB))<=65536
           AND (j.idempotency_key IS NULL OR j.idempotency_key NOT GLOB 'outage:*')
         ORDER BY j.created_at DESC,j.id DESC LIMIT 20
@@ -94,6 +97,128 @@ def _execution(conn, job_id):
     if type(saved) is not dict:
         raise RetryError('changed')
     return saved
+
+
+def _later_delay(conn, job, since, until):
+    # A later interrupted check can leave all older observations current.
+    later = conn.execute("""
+        SELECT j.id FROM job j JOIN checkpoint c ON c.job_id=j.id AND c.name='execution'
+        WHERE j.profile_id=? AND j.profile_revision=? AND j.id<>? AND c.at>=?
+          AND instr(c.state_json, '"next_attempt_at"')>0 LIMIT 101
+    """, (job.profile_id, job.profile_revision, job.id, since))
+    for index, (other,) in enumerate(later):
+        if index >= 100:
+            raise RetryError('limit')
+        end = _execution(conn, other).get('next_attempt_at')
+        if end is None:
+            continue
+        if type(end) not in (int, float) or not 0 < end <= 253402300799:
+            raise RetryError('changed')
+        until = max(until or 0, end)
+    return until
+
+
+def _protected_queue(conn, job, cfg, rules):
+    """Validate the frozen private queue on dispatch, including Jobs → Resume."""
+    if (job.collection_id in (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)
+            or any(job.scope.filters.get(k) for k in ('want', 'source_sample', 'reuse_fresh', 'desktop_find',
+                                                       'find_request', 'local_inputs', 'require_robots'))
+            or not _permitted(job, cfg) or rules.error or rules.invalid
+            or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                                (job.collection_id,)).fetchone()):
+        raise RetryError('profile')
+    items = conn.execute("""
+        SELECT i.item_id,i.endpoint_id,i.access_id,i.access_revision,i.state,i.observation_id,
+               e.canonical,m.added_at,r.checked_at
+        FROM job_item i LEFT JOIN endpoints e ON e.id=i.endpoint_id
+        LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+        LEFT JOIN results r ON r.endpoint_id=i.endpoint_id AND r.profile_id=? AND r.profile_revision=?
+              AND r.access_id=i.access_id AND r.access_revision=i.access_revision
+        WHERE i.job_id=? ORDER BY i.rowid LIMIT ?
+    """, (job.collection_id, job.profile_id, job.profile_revision, job.id, _MAX_REVIEW + 1))
+    queue = []
+    for item, endpoint, access, revision, state, obs, address, added, latest in items:
+        if (len(queue) >= _MAX_REVIEW or item != endpoint or access != db.PUBLIC_ACCESS_ID or revision != 1
+                or not address or db.endpoint_id(address) != endpoint):
+            raise RetryError('changed')
+        if state in jobs.UNFINISHED_ITEM_STATES and (
+                obs is not None or type(added) not in (int, float) or not 0 < added <= job.created_at
+                or latest is not None and latest >= job.created_at or rules.match(address)):
+            raise RetryError('changed')
+        queue.append((item, endpoint, access, revision))
+    if not queue or jobs._digest_rows(job.kind, job.scope, queue)[0] != job.input_digest:
+        raise RetryError('changed')
+    return queue
+
+
+def protected_run(conn, job, cfg, options, previous):
+    profile, digest = _profile(conn, job)
+    if profile != cfg:
+        raise RetryError('profile')
+    queue = _protected_queue(conn, job, cfg, options['denylist'])
+    windows = (target_health_pause.history(previous, digest, len(cfg['targets']))
+               if 'interruption' in previous else [])
+    armed = bool(windows) or target_health_pause._recent_pass(conn, job, cfg)
+    return target_health_pause.RecoveryRun(cfg, options, armed=armed, digest=digest,
+                                          previous=windows, created=job.created_at, queue=queue)
+
+
+def _continuation(conn, job, execution, rules):
+    cfg, digest = _profile(conn, job)
+    windows = target_health_pause.history(execution, digest, len(cfg['targets']))
+    progress = jobs.JobStore(conn).queue_progress(job)
+    report = dict(job_id=job.id, state=job.state, created_at=job.created_at, profile=job.profile_id,
+                  revision=job.profile_revision, targets=len(cfg['targets']), windows=windows,
+                  finished=progress['finished'], total=progress['total'])
+    balance = {}
+    for field in ('requests', 'bytes', 'seconds'):
+        cost = execution.get(field)
+        if (type(cost) not in ((int, float) if field == 'seconds' else (int,)) or not 0 <= cost < 2**53):
+            raise RetryError('changed')
+        cap = job.scope.budgets.get('max_' + field)
+        if field == 'seconds':
+            cap = jobrunner._minimum(cap, job.scope.budgets.get('timeout_s'), job.scope.budgets.get('deadline_s'))
+        if cap is not None:
+            left = max(0, cap - cost)
+            recorded = (execution.get('budget_remaining') or {}).get(field)
+            if type(recorded) not in (int, float) or not abs(recorded - left) <= 1e-6:
+                raise RetryError('changed')
+            balance[field] = left
+    report['remaining'] = balance
+    if job.terminal:
+        if execution['interruption']['limited']:
+            report['reason'] = 'rate'
+        elif progress['unfinished'] and any(value <= 0 for value in balance.values()):
+            report['reason'] = 'spent'
+        return report
+    _protected_queue(conn, job, cfg, rules)
+    latest = windows[-1]
+    until = execution.get('next_attempt_at')
+    if until is not None and (type(until) not in (float, int) or not job.created_at < until <= 253402300799):
+        raise RetryError('changed')
+    until = _later_delay(conn, job, job.created_at, until)
+    if execution['interruption']['limited'] or execution.get('stop_reason') == 'RATE_LIMITED':
+        report['reason'] = 'rate'
+    elif (progress['unfinished'] != latest['pending'] or progress['finished'] != latest['checked']
+          or any(execution.get(k) != latest[k] for k in ('pending', 'checked'))
+          or not progress['unfinished']):
+        report['reason'] = 'changed'
+    elif any(value <= 0 for value in balance.values()):
+        report['reason'] = 'spent'
+    elif max(until or 0, execution['interruption']['earliest']) > time.time():
+        report.update(reason='wait', until=max(until or 0, execution['interruption']['earliest']))
+    else:
+        report['resume_seq'] = progress['last_seq']
+    return report
+
+
+def resume_ready(workbench, job, previous):
+    try:
+        review = _continuation(workbench.conn, job, previous, _rules(workbench))
+        return 'resume_seq' in review
+    except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
+            OSError, RuntimeError, OverflowError, RecursionError):
+        return False
 
 
 def _observations(conn, job, cfg, denylist, counts):
@@ -196,11 +321,17 @@ def _limits(job, count, requests):
 def _plan(app, conn, job_id, expires, denylist):
     store = jobs.JobStore(conn)
     parent = store.job(job_id)
+    execution = _execution(conn, job_id)
+    if 'interruption' in execution:
+        report = _continuation(conn, parent, execution, denylist)
+        if 'resume_seq' in report and not getattr(app, '_job_runner', None):
+            del report['resume_seq']
+            report['reason'] = 'worker'
+        return report, None, ()
     if (type(parent.created_at) not in (int, float) or type(parent.finished_at) not in (int, float)
             or not 0 < parent.created_at <= parent.finished_at <= time.time()):
         raise RetryError('changed')
     cfg, digest = _profile(conn, parent)
-    execution = _execution(conn, job_id)
     counts = dict.fromkeys((*_SERVICE, 'passed', 'transport', 'pending', 'rate_limit', 'other', 'excluded'), 0)
     selected = _observations(conn, parent, cfg, denylist, counts)
     status = execution.get('target_status')
@@ -242,22 +373,7 @@ def _plan(app, conn, job_id, expires, denylist):
             (parent.collection_id, parent.profile_id)).fetchone():
         report['reason'] = 'busy'
     else:
-        # A later interrupted check may have left this older result current.
-        # Respect a newer explicit cooldown even when it produced no rows.
-        later = conn.execute("""
-            SELECT j.id FROM job j JOIN checkpoint c ON c.job_id=j.id AND c.name='execution'
-            WHERE j.profile_id=? AND j.profile_revision=? AND j.id<>? AND c.at>=?
-              AND instr(c.state_json, '"next_attempt_at"')>0 LIMIT 101
-        """, (parent.profile_id, parent.profile_revision, parent.id, parent.finished_at))
-        for index, (other,) in enumerate(later):
-            if index >= 100:
-                raise RetryError('limit')
-            end = _execution(conn, other).get('next_attempt_at')
-            if end is None:
-                continue
-            if type(end) not in (int, float) or not 0 < end <= 253402300799:
-                raise RetryError('changed')
-            until = max(until or 0, end)
+        until = _later_delay(conn, parent, parent.finished_at, until)
         if until and until > now:
             report.update(reason='cooldown', until=until)
             return report, None, ()
@@ -300,7 +416,7 @@ def _queue(app, job_id, approval):
                 raise RetryError('changed')
             report, scope, selected = plan
             if scope is None:
-                raise RetryError(report['reason'])
+                raise RetryError(report.get('reason', 'changed'))
             if not hmac.compare_digest(approval, report['approval']) or not 0 < expires - time.time() <= 120:
                 raise RetryError('changed')
             items = [jobs.QueueItem(endpoint, access_id=db.PUBLIC_ACCESS_ID, access_revision=1)
@@ -315,6 +431,13 @@ def handler(app, payload):
     if type(payload) is not dict:
         raise RetryError('invalid_request')
     action, key = payload.get('action'), payload.get('job_id')
+    if action == 'protection' and set(payload) == {'action', 'enabled'} and type(payload['enabled']) is bool:
+        try:
+            with app.mutex:
+                proxytool.atomic(app.data / target_health_pause.SETTING, json.dumps(payload['enabled']))
+            return dict(enabled=payload['enabled'])
+        except OSError:
+            raise RetryError('unavailable') from None
     if action != 'list' and (type(key) is not str or not _JOB.fullmatch(key)):
         raise RetryError('invalid_request')
     try:
@@ -327,7 +450,7 @@ def handler(app, payload):
         conn = app.read_connection()
         if conn is None:
             if action == 'list':
-                return {'jobs': []}
+                return {'jobs': [], 'enabled': target_health_pause.enabled(app.data)}
             raise RetryError('changed')
         with closing(conn):
             recent = _recent(conn)
@@ -348,7 +471,7 @@ def handler(app, payload):
                 if plan:
                     report = plan[0]
                     rows.append(dict(job_id=key, created_at=report['created_at']))
-            return {'jobs': rows}
+            return {'jobs': rows, 'enabled': target_health_pause.enabled(app.data)}
     except RetryError:
         raise
     except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,

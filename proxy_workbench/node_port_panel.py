@@ -57,6 +57,7 @@ class _Batch:
         self.rows = []
         self.interrupted = False
         self.stale = False
+        self.spent = False
 
     def bind_checkpoint(self, series):
         self.checkpoint = series.checkpoint
@@ -80,19 +81,21 @@ class _Batch:
 
     def view(self, app):
         valid = self.valid(app)
-        can_select = (valid and bool(self.receipt) and any(r['result'] == 'passed' for r in self.rows)
+        refused = any(r['result'] == 'target_refused' for r in self.rows)
+        guarded = self.named or self.subscription or self.expires is not None
+        can_select = (valid and not self.spent and not refused and (not guarded or bool(self.receipt))
+                      and any(r['result'] == 'passed' for r in self.rows)
                       and (not self.named or len(self.rows) == self.total))
         return dict(batch=self.id, total=self.total, rows=list(self.rows), stale=not valid,
                     **({'named': True} if self.named else {}),
                     **({'subscription': True} if self.subscription else {}),
-                    **(dict(can_select=can_select) if self.named or self.subscription or self.expires is not None else {}),
+                    can_select=can_select,
                     **({'mixed': True} if self.mixed else {}),
                     **(dict(partial=self.partial, expires_at=self.expires) if valid and self.partial else {}),
                     **({'files': len(self.add_conf) + 1} if self.add_conf else {}),
                     interrupted=self.interrupted, resume=valid and self.interrupted
                     and (self.receipt is not None or not self.named and not self.subscription and self.expires is None)
-                    and len(self.rows) < self.total and not any(
-                        r['result'] == 'target_refused' for r in self.rows))
+                    and len(self.rows) < self.total and not refused)
 
 
 class Panel:
@@ -138,7 +141,7 @@ class Panel:
             args.completed = result.get('completed', [])
             args.resume_after = len(args.completed)
         args.reviewed_total = len(rows) + args.resume_after
-        if args.panel_restore and args.completed and not rows:
+        if result['state'] == 'restored':
             self._begin_batch(args, binding)
             self.batch.bind_checkpoint(args.series)
             self.status = dict(ok=True, state='restored')
@@ -162,14 +165,17 @@ class Panel:
                 extra.update(mixed=True)
             if args.android_pool is not None:
                 extra.update(pool_rows=result['pool_rows'])
-            elif args.from_check:
-                extra.update(selection='checked_row', selected_check=result['selected_check'])
+        if args.panel_row:
+            extra.update(selection='checked_row', selected_check=result.get('selected_check', args.panel_row),
+                         seconds=args.seconds)
+            if args.verify_port:
+                extra['verify_port'] = True
         if result.get('selection') == 'first_reachable':
             args.candidates = [dict(item) for item in rows]
             extra.update({key: result[key] for key in ('selection', 'max_tcp_checks', 'seconds', 'protocols')})
-        if rows and (args.named or args.direct_gets or 'selection' in result or args.add_conf
+        if rows and (args.named or args.direct_gets or args.panel_row or 'selection' in result or args.add_conf
                      or args.android_pool is not None or ',' in args.target):
-            extra.update(requests=result['requests'])
+            extra.update(requests=result['requests'] + int(args.verify_port))
         if args.android_pool is not None:
             extra.update(client='android', destination_rules_included=False)
         if args.tun is not None:
@@ -214,6 +220,8 @@ class Panel:
                 if cancelled():
                     return
                 selection = {}
+                if 'port_check' in row:
+                    selection['port_check'] = row['port_check']
                 if ordered and row['state'] in ('checked', 'listening'):
                     self.batch.rows = [dict(item, checked_at=int(time.time())) for item in row['rows']]
                     selection = dict(selection='first_reachable', skipped=row['skipped'],
@@ -229,6 +237,8 @@ class Panel:
                 if row['state'] == 'listening':
                     if ordered:
                         selection.update(active_row=row['active_row'], protocols=row['protocols'], seconds=row['seconds'])
+                    elif args.panel_row:
+                        selection.update(selection='checked_row', active_row=args.serve, seconds=row['seconds'], untried=[])
                     if args.direct_gets:
                         selection.update(subscription=True, seconds=row['seconds'])
                         if args.mixed:
@@ -245,7 +255,7 @@ class Panel:
         try:
             node_port._execute(args, emit=result.update if fetching else emit,
                                cancelled=cancelled, password=self.password)
-            if fetching and result.get('state') != 'preview':
+            if fetching and result.get('state') not in ('preview', 'restored'):
                 raise VpnError('subscription_failed')
         except Exception as exc:
             failure = _error(exc)
@@ -368,6 +378,10 @@ class Panel:
                 add_subscription = tuple(map(tuple, extra))
                 fields.add('add_subscription')
             named = 'checkpoint' in body or 'resume' in body
+            if 'verify_port' in body:
+                if action != 'from_row' or body['verify_port'] is not True:
+                    raise VpnError('invalid_request')
+                fields.add('verify_port')
             if named:
                 name = body.get('checkpoint', body.get('resume'))
                 if (action not in ('preview', 'subscription_preview') or body.get('serve') != 0
@@ -426,6 +440,7 @@ class Panel:
                                        fetch_sha256=digest, subscription_host=host, additional=additional,
                                        direct_gets=direct_gets, mixed=mixed, resumable=mixed and action == 'subscription_preview',
                                        named=named, checkpoint=body.get('checkpoint'), panel_restore='resume' in body,
+                                       restore_completed='resume' in body, panel_row=None, verify_port='verify_port' in body,
                                        resume=body.get('resume'), from_check=None,
                                        android_pool=body.get('rows') if android else None,
                                        confirm_device_pool=False)
@@ -434,16 +449,25 @@ class Panel:
                 args.resume_after = 0
                 if named:
                     args.resumable = True
-                elif not subscription and action == 'preview' and not row and ',' in target:
+                elif not subscription and action == 'preview' and not row and (add_conf or ',' in target):
                     args.panel_epoch = generation
                     args.resumable = True
                 if action not in ('preview', 'subscription_preview'):
                     batch = self.batch
                     if (not batch or batch.subscription != subscription or batch.mixed != mixed
-                            or body['batch'] != batch.id or not batch.valid(app)):
+                            or body['batch'] != batch.id):
                         raise VpnError('stale_review')
+                    snapshot = batch.view(app)
+                    if snapshot['stale'] or batch.spent:
+                        raise VpnError('stale_review')
+                    if action == 'from_row':
+                        if not snapshot['can_select']:
+                            raise VpnError('stale_review')
+                        args.panel_row = next((r for r in batch.rows if r['row'] == row and r['result'] == 'passed'), None)
+                        if not args.panel_row:
+                            raise VpnError('row_not_passed' if subscription else 'stale_review')
                     if batch.named:
-                        if not batch.checkpoint or action != 'resume' and not batch.view(app)['can_select']:
+                        if not batch.checkpoint or action != 'resume' and not snapshot['can_select']:
                             raise VpnError('stale_review')
                         args.named = True
                         args.resumable = action == 'resume'
@@ -468,7 +492,7 @@ class Panel:
                     elif batch.add_conf != add_conf or batch.expires is not None and not batch.receipt:
                         raise VpnError('stale_review')
                     elif action == 'resume':
-                        if row or not batch.view(app)['resume']:
+                        if row or not snapshot['resume']:
                             raise VpnError('stale_review')
                         args.resume_after = len(batch.rows)
                         if batch.receipt:
@@ -476,7 +500,7 @@ class Panel:
                                 args.panel_epoch = generation
                             args.resumable = True
                             args.resume = batch.receipt
-                    elif not android and not any(r['row'] == row and r['result'] == 'passed' for r in batch.rows):
+                    elif tun and not any(r['row'] == row and r['result'] == 'passed' for r in batch.rows):
                         raise VpnError('stale_review')
                     elif action == 'from_row' and batch.receipt:
                         if not batch.named:
@@ -520,6 +544,7 @@ class Panel:
                 raise VpnError('invalid_request')
             args.confirm_owner = True
             args.confirm_credentials = subscription
+            args.restore_completed = args.panel_restore and fetching
             self.stop.clear()
             session = secrets.token_hex(16)
             binding = (gateway, generation)
@@ -580,6 +605,7 @@ class Panel:
         else:
             self.batch = _Batch(args.panel_source, binding, args.reviewed_total, named=args.named,
                                 subscription=bool(args.direct_gets), mixed=args.mixed, add_conf=args.panel_paths)
+            self.batch.spent = bool(args.panel_row)
             if args.panel_restore:
                 self.batch.rows = list(args.completed)
             if args.resumable and not args.direct_gets:

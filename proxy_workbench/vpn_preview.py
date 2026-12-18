@@ -182,6 +182,7 @@ class Preview:
         self._reviewed = {}
         self._router_review = None
         self._pair_review = None
+        self._policy_review = None
         self._split_review = None
         self._udp = vpn_udp.Measurements(self._now)
         self.closed = False
@@ -228,9 +229,11 @@ class Preview:
             labels = GrantStore(self.desk.path.parent, read_only=True).labels()
             from . import device_attention
             quiet = set()
+            at = None
             with suppress(VpnError):
                 summary = device_attention.report(self.desk.path.parent, now=self._now())
                 quiet = {row['grant_id'] for row in summary['devices'] if row['needs_attention']}
+                at = summary['at']
             for item in status['served']:
                 key = item['grant']['id']
                 if available is not None:
@@ -249,7 +252,10 @@ class Preview:
                     if invitation == 'claimed':
                         item['delivery'] = self.share.delivery(key)
                         item['activation'] = self.share.activation(key)
-                if key in quiet:
+                        gap = device_attention.invitation_gap(item, at=at)
+                        if gap:
+                            item['refresh_gap'] = gap
+                elif key in quiet:
                     item['needs_attention'] = True
         return status
 
@@ -262,6 +268,7 @@ class Preview:
             self._reviewed.clear()
             self._router_review = None
             self._pair_review = None
+            self._policy_review = None
             self._split_review = None
             self._udp.clear()
             try:
@@ -614,6 +621,9 @@ class Preview:
         if action in ('split-tun-export', 'default-tun-export'):
             from . import vpn_split_export
             return vpn_split_export.export(self, pool, body)
+        if action == 'policy-export':
+            from .vpn_policy_profile import export
+            return export(self, pool, body)
         if action == 'two-hop-export':
             from . import vpn_two_hop
             return vpn_two_hop.export(self, pool, body)

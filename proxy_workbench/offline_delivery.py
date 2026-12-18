@@ -213,7 +213,7 @@ def _stream_copy_new(src_path: Path, dst_path: Path, expected_size: int, expecte
             raise VpnError('changed_file')
         computed = hashlib.sha256()
         copied = 0
-        with stage.write(dst_path) as dst_stream:
+        with stage.write(dst_path, sha256=expected_sha256) as dst_stream:
             while copied < expected_size:
                 block = src_stream.read(min(dist._CHUNK, expected_size - copied))
                 if not block:
@@ -338,7 +338,7 @@ def _guide_text(app_info: dict, pins: list) -> bytes:
         f'     Linux:   sha256sum "{APP_DIR}/{app_info["filename"]}"',
         f'     Windows: Get-FileHash ".\\{APP_DIR}\\{app_info["filename"]}" -Algorithm SHA256',
         '  3. Используйте доверенные инструменты вне папки. Для полного релиза нужен весь набор файлов, для подписанного обновления — ключ издателя.',
-        f'     python packaging/verify_release.py <release-manifest.json> --dir <complete-release-dir>',
+        '     python packaging/verify_release.py <release-manifest.json> --dir <complete-release-dir>',
         f'     python -m proxy_workbench.update_preflight --manifest <update.json> '
         f'--artifact "./{APP_DIR}/{app_info["filename"]}" --data <data-dir> --publisher-key <64-hex-key>',
         '     Перед обновлением существующей установки остановите запись и сделайте резервную копию БД.',
@@ -398,7 +398,7 @@ def _guide_text(app_info: dict, pins: list) -> bytes:
         f'     Linux:   sha256sum "{APP_DIR}/{app_info["filename"]}"',
         f'     Windows: Get-FileHash ".\\{APP_DIR}\\{app_info["filename"]}" -Algorithm SHA256',
         '  3. Use trusted tools outside this folder. Release verification needs all release files. A signed update needs a trusted publisher key.',
-        f'     python packaging/verify_release.py <release-manifest.json> --dir <complete-release-dir>',
+        '     python packaging/verify_release.py <release-manifest.json> --dir <complete-release-dir>',
         f'     python -m proxy_workbench.update_preflight --manifest <update.json> '
         f'--artifact "./{APP_DIR}/{app_info["filename"]}" --data <data-dir> --publisher-key <64-hex-key>',
         '     Before upgrading an existing installation, stop writers and back up data.',

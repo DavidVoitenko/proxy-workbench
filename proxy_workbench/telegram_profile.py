@@ -390,7 +390,7 @@ def _desktop_preview(desk, body):
     return result
 
 
-def _desktop_export(desk, body):
+def _desktop_tokens(body):
     tokens = body.get('select')
     if (set(body) - {'confirm', 'confirm_credentials'} != {'select'}
             or type(tokens) is not list or not 1 <= len(tokens) <= MAX_BATCH
@@ -399,6 +399,11 @@ def _desktop_export(desk, body):
         raise personal.PersonalError('invalid_selection')
     if body.get('confirm') is not True or body.get('confirm_credentials') is not True:
         raise personal.PersonalError('confirmation_required')
+    return tokens
+
+
+def _desktop_export(desk, body):
+    tokens = _desktop_tokens(body)
     preview = desk._telegram_preview
     if not isinstance(preview, tuple):
         raise personal.PersonalError('telegram_stale')
@@ -447,7 +452,11 @@ def _desktop_export(desk, body):
 
 def desktop(desk, action, body):
     """Owner-only personal API. Caller holds the desk lock throughout."""
-    from . import file_vault, group_plan, proxybroker_serve
+    from . import file_vault, group_plan, proxybroker_serve, telegram_files
+    if action == 'telegram-preview' and 'files' in body:
+        return telegram_files.preview(desk, body)
+    if action == 'telegram-export' and isinstance(desk._telegram_preview, telegram_files.Preview):
+        return telegram_files.export(desk, _desktop_tokens(body))
     if desk._file is None:
         raise personal.PersonalError('telegram_locked')
     try:
@@ -924,9 +933,11 @@ def _combined_rows(args, desk):
 def _combined_page(socks, mt):
     rows = []
     for public, item, row in mt:
-        details = _mtproto_details(row) + f'<p>Measurement expires {_utc(public["valid_until"])}</p>'
+        details = _mtproto_details(row)
+        if socks:
+            details += f'<p>Measurement expires {_utc(public["valid_until"])}</p>'
         rows.append((item.authority, item.link, details))
-    return _render([_socks_section(item) for item in socks], rows, bool(socks[0].credentials))
+    return _render([_socks_section(item) for item in socks], rows, bool(socks and socks[0].credentials))
 
 
 def _combined(args, desk=None):

@@ -80,6 +80,9 @@ main database. Keep the original until the restored vault opens successfully.
   Keep both parent directories idle and private. Use a filesystem that
   supports these operations. POSIX permissions are `0700` for directories
   and `0600` for files. A crash or competing writer can leave staging files.
+- Windows can update the modification time as a file closes. In this case
+  Workbench rechecks the staged file against the original SHA-256 before
+  publishing the archive or restored workspace.
 - Size limits are 8 MiB each for settings and views, 2 MiB for the denylist,
   16 MiB for the manifest, 64 MiB for the sealed vault and 256 MiB for the
   source database. The portable subset supports up to 1,000 collections,

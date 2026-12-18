@@ -19,11 +19,13 @@ from .browser_check import normalize_domain
 from .browser_origin import public_ipv4
 from .route_policy import unique_fields
 from .traffic_budget import TrafficBudget, TrafficLimit
+from .trusted_modems_watch import ProfileReader
 from .vpn_exits import VpnError
 
 
 _LOCAL = '127.0.0.1'
 _PATH_LOSS = {'mobile_path_mismatch', 'mobile_path_unavailable', 'network_ambiguous', 'manager_unavailable'}
+_WATCH_LOSS = {'mobile_activation_changed', 'mobile_sim_unavailable', 'state_changed'}
 _AUTH = (b'HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="proxy-workbench"\r\n'
          b'Connection: close\r\nContent-Length: 0\r\n\r\n')
 
@@ -97,8 +99,10 @@ def _service(stream, args):
         raise VpnError('invalid_mobile_service') from None
 
 
-def _route(slot, address, previous=None):
+def _route(slot, address, previous=None, *, watch=False, recovering=False):
     try:
+        if watch:
+            return ProfileReader().read_route(slot, address, previous, recovering=recovering)
         return linux._Reader().modem_route(slot, address, previous)
     except VpnError:
         raise
@@ -170,7 +174,7 @@ def _preflight(args, stream, report):
         row = dict(slot=slot, ready=False, route=False, binding=None, matched=None)
         rows.append(row)
         try:
-            route = _route(slot, address)
+            route = _route(slot, address, watch=args.watch_profile)
             row['route'] = True
             if reviews is not None:
                 row['matched'] = False
@@ -197,7 +201,7 @@ def _preflight(args, stream, report):
                 row.setdefault('reason', 'network_ambiguous')
                 row.pop('review', None)
     ready = all(row['ready'] for row in rows)
-    report(state='preflight', ready=ready, slots=rows)
+    report(state='preflight', ready=ready, slots=rows, **({'watch_profile': True} if args.watch_profile else {}))
     return 0 if ready else 3
 
 
@@ -281,7 +285,9 @@ class _Paused(Exception):
 
 
 class _Port:
-    def __init__(self, slot, host, address, spec):
+    def __init__(self, slot, host, address, spec, watch=False):
+        self.watch = watch
+        self.losses = _PATH_LOSS | _WATCH_LOSS if watch else _PATH_LOSS
         self.slot, self.host, self.address = slot, host, address
         self.token = spec['token'].encode('ascii')
         self.number, self.seconds, self.maximum = spec['port'], spec['seconds'], spec['max_bytes']
@@ -302,6 +308,11 @@ class _Port:
         if self.stop.is_set() or self.remaining() <= 0 or self.budget.exhausted:
             raise TrafficLimit
 
+    def read_route(self, previous=None, *, recovering=False):
+        if self.watch:
+            return _route(self.slot, self.address, previous, watch=True, recovering=recovering)
+        return _route(self.slot, self.address, previous)
+
     async def check(self, *, fresh=False):
         # Pause both directions of this port during a bounded observation.
         # Other modems and their deadlines must not wait for its system bus.
@@ -311,9 +322,9 @@ class _Port:
                 raise _Paused
             if fresh or time.monotonic() >= self.next_read:
                 try:
-                    await asyncio.to_thread(_route, self.slot, self.address, self.route)
+                    await asyncio.to_thread(self.read_route, self.route)
                 except VpnError as exc:
-                    if self.resume_seconds and exc.code in _PATH_LOSS:
+                    if self.resume_seconds and exc.code in self.losses:
                         self.pause_reason = exc.code
                         self.pause_deadline = time.monotonic() + self.resume_seconds
                         self.pause_wall = time.time() + self.resume_seconds
@@ -435,7 +446,7 @@ class _Port:
 
     async def recover(self, report):
         # Keep the loopback number reserved but reject every new client.
-        # Neither the original route nor the clock or allowance is replaced.
+        # The original clock and allowance keep running throughout recovery.
         await self.disconnect()
         self.require_active()
         details = dict(selected=self.slot, port=self.number, used_bytes=self.budget.snapshot()['used_bytes'])
@@ -446,17 +457,22 @@ class _Port:
                     await asyncio.sleep(min(2, self.resume_seconds / 2))
                     self.require_window()
                     try:
-                        await asyncio.to_thread(_route, self.slot, self.address, self.route)
+                        candidate = await asyncio.to_thread(self.read_route, self.route, recovering=True)
+                        self.require_window()
+                        # A fresh binding is mandatory. This probe never connects.
+                        with _bound(candidate):
+                            if self.watch:
+                                # Catch another flap during the bind and reject
+                                # stale activations without renewing the window.
+                                await asyncio.to_thread(self.read_route, candidate)
                     except VpnError as exc:
-                        if exc.code not in _PATH_LOSS:
+                        if exc.code not in self.losses:
                             raise
                         continue
-                    # A fresh, verified binding is necessary even if no client
-                    # has tried to dial. This probe never connects.
                     self.require_window()
-                    with _bound(self.route):
-                        pass
-                    self.require_window()
+                    if self.watch:
+                        details['reactivated'] = candidate != self.route
+                        self.route = candidate
                     self.next_read = time.monotonic() + 2
                     self.paused.clear()
                     report(state='resumed', **details)
@@ -507,13 +523,13 @@ class _Port:
         report(state='stopped', selected=self.slot, used_bytes=self.budget.snapshot()['used_bytes'], reason=reason)
 
 
-async def _serve(data, slots, report, group):
-    ports = [_Port(slot, data['host'], data['address'], data['ports'][str(slot)]) for slot in slots]
+async def _serve(data, slots, report, group, watch=False):
+    ports = [_Port(slot, data['host'], data['address'], data['ports'][str(slot)], watch) for slot in slots]
     loop = asyncio.get_running_loop()
     interrupted = None
 
     async def read_routes():
-        return await asyncio.gather(*(asyncio.to_thread(_route, p.slot, p.address) for p in ports))
+        return await asyncio.gather(*(asyncio.to_thread(p.read_route) for p in ports))
 
     def stop(number, frame):
         nonlocal interrupted
@@ -562,6 +578,8 @@ async def _serve(data, slots, report, group):
             if interrupted:
                 return 128 + interrupted
             details = dict(state='listening', host=_LOCAL, username='workbench')
+            if watch:
+                details['watch_profile'] = True
             if group:
                 report(**details, slots=[dict(slot=p.slot, **p.activate()) for p in ports])
             else:
@@ -582,8 +600,10 @@ def run(args, stream, report):
         if not group:
             return _preflight(args, stream, report)
         data = _service(stream, args)
+        if args.watch_profile and any('resume_seconds' not in spec for spec in data['ports'].values()):
+            raise VpnError('invalid_mobile_service')
     else:
-        if (args.select is None or not 1 <= args.select <= 64 or args.gateway is not None
+        if (args.watch_profile or args.select is None or not 1 <= args.select <= 64 or args.gateway is not None
                 or not _limits(args.diagnostic_port, args.seconds, args.max_bytes)):
             raise VpnError('invalid_arguments')
         if not args.confirm_owned_service:
@@ -595,7 +615,7 @@ def run(args, stream, report):
             spec['review'] = data['review']
         data['ports'] = {str(args.select): spec}
     try:
-        return asyncio.run(_serve(data, slots, report, group))
+        return asyncio.run(_serve(data, slots, report, group, args.watch_profile))
     except OSError:
         raise VpnError('mobile_port_unavailable') from None
     except KeyboardInterrupt:

@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import stat
 import sys
 import tempfile
 import unittest
@@ -87,7 +88,22 @@ class IntegrityBatchTests(unittest.TestCase):
     def test_reference_inside_folder_and_special_files_are_uncertain(self):
         reference = self.file('PRIVATE-name-0-ref', BODY, self.samples)
         self.file('PRIVATE-name-1', BODY, self.samples)
-        os.mkfifo(self.samples / 'PRIVATE-name-2')
+        special = self.samples / 'PRIVATE-name-2'
+        if hasattr(os, 'mkfifo'):
+            os.mkfifo(special)
+        else:
+            # Windows named pipes are outside ordinary directories. Keep the
+            # actual directory traversal and simulate only the special mode.
+            special.write_bytes(BODY)
+            lstat = batch._lstat_or_none
+
+            def metadata(path):
+                result = lstat(path)
+                if Path(path) == special:
+                    return os.stat_result((stat.S_IFIFO | 0o600, *result[1:]))
+                return result
+
+            self.enterContext(patch.object(batch, '_lstat_or_none', metadata))
         _, report, _ = self.cli('--reference', reference, '--dir', self.samples, status=batch.EXIT_UNCERTAIN)
         self.assertEqual(self.verdicts(report), [
             (1, 'uncertain', 'reference_itself'), (2, 'matched', 'identical'), (3, 'uncertain', 'not_regular_file')])

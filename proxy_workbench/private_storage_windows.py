@@ -1,10 +1,11 @@
-"""Private local SQLite storage for device grants and usage on Windows."""
+"""Private local device databases and staged run inputs on Windows."""
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
 import ctypes as c
 from ctypes import wintypes as w
 import ntpath
+from pathlib import PureWindowsPath
 import re
 import stat
 import time
@@ -52,20 +53,24 @@ class _Windows:
         self.security = c.WinDLL('advapi32.dll', winmode=0x800, use_last_error=True)
         if self.kernel.GetDriveTypeW(path.anchor) != 3:  # DRIVE_FIXED
             raise VpnError('unsafe_path')
-        flags = w.DWORD()
+        flags, serial = w.DWORD(), w.DWORD()
         if not (self.kernel.GetVolumeInformationW(
-                path.anchor, None, 0, None, None, c.byref(flags), None, 0)
+                path.anchor, None, 0, c.byref(serial), None, c.byref(flags), None, 0)
                 and flags.value & 8):  # FILE_PERSISTENT_ACLS
             raise VpnError('private_storage_unavailable')
+        self.volume = serial.value
         self.kernel.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID,
                                             w.DWORD, w.DWORD, w.HANDLE]
         self.kernel.CreateFileW.restype = w.HANDLE
         self.sid = current_user_sid(self.kernel, self.security)
 
+    def _owner_acl(self, *, directory):
+        flags = 'OICI' if directory else ''
+        return f'O:{self.sid}D:P(A;{flags};FA;;;{self.sid})'
+
     @contextmanager
     def _attributes(self, *, directory):
-        flags = 'OICI' if directory else ''
-        descriptor = f'O:{self.sid}D:P(A;{flags};FA;;;{self.sid})'
+        descriptor = self._owner_acl(directory=directory)
         sd = w.LPVOID()
         if not (self.security.ConvertStringSecurityDescriptorToSecurityDescriptorW(
                 descriptor, 1, c.byref(sd), None) and sd.value):
@@ -80,19 +85,22 @@ class _Windows:
             if not self.kernel.CreateDirectoryW(str(path), attributes) and c.get_last_error() != 183:
                 raise VpnError('store_unavailable')
 
-    def _open(self, path, *, directory, private, auxiliary=False, attributes=None):
+    def _open(self, path, *, directory, private, auxiliary=False, attributes=None, staged=False):
         # READ_CONTROL for security, FILE_READ_ATTRIBUTES for identity. Request
         # traverse/read and withhold FILE_SHARE_DELETE to pin the name. SQLite
         # must still be free to create and remove its own transient journals.
         access = 0x80 | (0x20000 if private else 0)
         if not auxiliary:
             access |= 0x20 if directory else 1
+        if staged and not directory:
+            access = 0x80000000  # GENERIC_READ, including READ_CONTROL
+        share = 1 if staged else (7 if auxiliary else 3)
         for attempt in range(3):
             handle = w.HANDLE(self.kernel.CreateFileW(
-                str(path), access, 7 if auxiliary else 3, attributes,
+                str(path), access, share, attributes,
                 4 if attributes else 3,  # OPEN_ALWAYS with private creation or OPEN_EXISTING
                 0x02200000 if directory else 0x00200000, None))  # BACKUP_SEMANTICS | OPEN_REPARSE_POINT
-            if handle.value != w.HANDLE(-1).value:
+            if handle.value and handle.value != w.HANDLE(-1).value:
                 return handle
             error = c.get_last_error()
             if error in (2, 3):
@@ -103,31 +111,41 @@ class _Windows:
                 raise VpnError('store_unavailable')
             time.sleep(0.002)
 
-    def _verify(self, stack, handle, *, directory, private):
-        stack.callback(self.kernel.CloseHandle, handle)
+    def _inspect(self, handle, *, directory, private, staged=False):
         info = _FileInfo()
         if not self.kernel.GetFileInformationByHandle(handle, c.byref(info)):
             raise VpnError('store_unavailable')
         if (info.attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                or staged and info.volume != self.volume
                 or bool(info.attributes & stat.FILE_ATTRIBUTE_DIRECTORY) != directory
                 or not directory and info.links != 1):
             raise VpnError('unsafe_path')
         if private:
             acl = _descriptor(self.security, self.kernel, handle)
-            if not _private(acl, self.sid, directory=directory):
+            # Staged inputs never need SQLite's inherited or legacy grants.
+            if staged:
+                if acl.replace('D:PAI', 'D:P') != self._owner_acl(directory=directory):
+                    raise VpnError('unsafe_permissions')
+            elif not _private(acl, self.sid, directory=directory):
                 raise VpnError('unsafe_permissions')
+        return info
 
-    def directory(self, stack, path, *, create, private):
+    def _verify(self, stack, handle, *, directory, private, staged=False):
+        stack.callback(self.kernel.CloseHandle, handle)
+        self._inspect(handle, directory=directory, private=private, staged=staged)
+
+    def directory(self, stack, path, *, create, private, staged=False):
         try:
-            handle = self._open(path, directory=True, private=private)
+            handle = self._open(path, directory=True, private=private, staged=staged)
         except FileNotFoundError:
             if not create:
                 raise
             self._mkdir(path)
             # Verify even on ERROR_ALREADY_EXISTS, and even for new parents.
             private = True
-            handle = self._open(path, directory=True, private=True)
-        self._verify(stack, handle, directory=True, private=private)
+            handle = self._open(path, directory=True, private=True, staged=staged)
+        self._verify(stack, handle, directory=True, private=private, staged=staged)
+        return handle
 
     def file(self, stack, path, *, create):
         if create:
@@ -143,6 +161,67 @@ class _Windows:
                 continue
             with ExitStack() as check:
                 self._verify(check, journal, directory=False, private=True)
+
+    def input_file(self, stack, path, size, content):
+        # Pin every component without write or delete sharing. Only the
+        # direct child of the configured workspace may be created here.
+        for entry in reversed(path.parent.parents[:-1]):
+            self.directory(stack, entry, create=False, private=False, staged=True)
+        writing = content is not None
+        folder = self.directory(stack, path.parent, create=writing, private=True, staged=True)
+        if writing:
+            with self._attributes(directory=False) as attributes:
+                # GENERIC_READ | GENERIC_WRITE | DELETE, no sharing,
+                # CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT.
+                handle = w.HANDLE(self.kernel.CreateFileW(
+                    str(path), 0xC0010000, 0, attributes, 1, 0x00200000, None))
+                if not handle.value or handle.value == w.HANDLE(-1).value:
+                    raise VpnError('store_unavailable')
+        else:
+            handle = self._open(path, directory=False, private=True, staged=True)
+        stack.callback(self.kernel.CloseHandle, handle)
+
+        def verify(length):
+            info = self._inspect(handle, directory=False, private=True, staged=True)
+            if self.kernel.GetFileType(handle) != 1 or info.size_high or info.size_low != length:
+                raise VpnError('unsafe_path')
+
+        try:
+            verify(0 if writing else size)
+            count = w.DWORD()
+            if writing:
+                if (len(content) != size or not self.kernel.WriteFile(handle, content, size, c.byref(count), None)
+                        or count.value != size or not self.kernel.FlushFileBuffers(handle)):
+                    raise VpnError('store_unavailable')
+            else:
+                data = c.create_string_buffer(size + 1)
+                if not self.kernel.ReadFile(handle, data, len(data), c.byref(count), None) or count.value != size:
+                    raise VpnError('store_unavailable')
+                content = data[:size]
+            verify(size)
+            self._inspect(folder, directory=True, private=True, staged=True)
+            return content
+        except BaseException:
+            if writing:
+                # FileDispositionInfo targets only our CREATE_NEW handle.
+                # Never remove a pathname after a failed open or verification.
+                delete = w.BOOL(True)
+                self.kernel.SetFileInformationByHandle(handle, 4, c.byref(delete), c.sizeof(delete))
+            raise
+
+
+def run_input(data, name, size, *, content=None):
+    """Create one private chunk or snapshot its bytes through the verified handle."""
+    from .importer import MAX_IMPORT_BYTES
+    try:
+        if (type(size) is not int or not 0 < size <= MAX_IMPORT_BYTES
+                or not re.fullmatch(r'job-[0-9a-f]{16}\.txt', name)):
+            raise VpnError('unsafe_path')
+        path = PureWindowsPath(data) / 'run-inputs' / name
+        with ExitStack() as stack:
+            return _Windows(path).input_file(stack, path, size, content)
+    except (AttributeError, c.ArgumentError, OSError, TypeError, ValueError, OverflowError):
+        raise OSError('private file storage unavailable') from None
 
 
 @contextmanager

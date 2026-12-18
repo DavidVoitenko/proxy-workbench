@@ -4,6 +4,20 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Private collection searches and connectivity
+
+- Compare up to eight sets of filters in Desktop, `quick-find --cached-batch` or `POST /v1/collections/{id}/matches/batch`. Each request uses a single read of saved results. Local file imports can resume at the next committed line after a crash.
+- Save a personal selection, preview a recheck of stale entries, pause a private queue on a service interruption and continue with the remaining budget.
+- Prepare Webshare replacement proposals on a local schedule. Review each replacement before submission.
+- Import the new device invitation in sing-box for Android. The owner can see when the client last updated its profile. On Linux, restore a protected gateway after a network change and pause it at home.
+
+### Поиск по коллекциям и восстановление связи
+
+- Сравните до восьми наборов фильтров в Desktop, `quick-find --cached-batch` или `POST /v1/collections/{id}/matches/batch`. Каждая группа использует один и тот же снимок результатов. После аварийного выхода разбор локального файла продолжается со следующей строки.
+- Сохраните выборку из личного списка, проверьте устаревшие записи и продолжите прерванное задание с прежним остатком бюджета.
+- Настройте расписание локального отбора предложений Webshare. Каждая замена требует подтверждения.
+- Передайте приглашение в sing-box для Android и проверьте время последнего обновления у владельца. В Linux шлюз может восстановиться после смены сети и приостановиться дома.
+
 ### Search, providers and recovery
 
 - Resume staged text files at the last committed line after interruption. Preserve the byte budget and check the complete file identity. Concurrent private collection requests can share a scan when filters and access match.

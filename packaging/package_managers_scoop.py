@@ -3,17 +3,18 @@ from __future__ import annotations
 
 import io
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import urllib.request
 import zipfile
+from pathlib import Path
 
 import package_managers as pm
 import package_managers_catalog as catalog
-from proxy_workbench import update_preflight as local
 
+from proxy_workbench import release_proof
+from proxy_workbench import update_preflight as local
 
 # ScoopInstaller/Scoop v0.6.0. Review cache_path, shortcuts, registry and
 # downloader hooks in package_managers_scoop.ps1 before changing these pins.
@@ -41,10 +42,15 @@ def plan(win, tap, expected):
     return manifest, receipt
 
 
-def unpack_tool(root):
-    url = f'https://codeload.github.com/ScoopInstaller/Scoop/zip/{COMMIT}'
-    with urllib.request.urlopen(url, timeout=60) as response:
-        raw = response.read(4 << 20)
+def unpack_tool(root, archive_path=None):
+    if archive_path is None:
+        url = f'https://codeload.github.com/ScoopInstaller/Scoop/zip/{COMMIT}'
+        with urllib.request.urlopen(url, timeout=60) as response:
+            raw = response.read(4 << 20)
+    else:
+        release_proof.check_folder(archive_path.parent)
+        with local._checked_open(archive_path, release_proof.file_stamp(archive_path)) as stream:
+            raw = stream.read((4 << 20) + 1)
     if catalog.sha(raw) != ARCHIVE:
         raise pm.PackageManagerError('Unexpected Scoop archive SHA-256')
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -54,7 +60,7 @@ def unpack_tool(root):
     (root / f'Scoop-{COMMIT}').rename(apps / 'current')
 
 
-def check(manifest, receipt):
+def check(manifest, receipt, *, archive_path=None):
     if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or os.environ.get('RUNNER_OS') != 'Windows':
         raise pm.PackageManagerError('Scoop test requires a hosted Windows runner')
     source = Path(os.environ['SCOOP_INPUT'])
@@ -62,13 +68,13 @@ def check(manifest, receipt):
     if [p.name for p in source.iterdir()] != [receipt['artifact']]:
         raise pm.PackageManagerError('Expected only the verified Scoop portable ZIP')
     path = source / receipt['artifact']
-    pwsh = Path(os.environ['ProgramFiles']) / 'PowerShell/7/pwsh.exe'
+    pwsh = Path(os.environ['ProgramFiles']).resolve(strict=True) / 'PowerShell/7/pwsh.exe'
     with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as temp:
         root = Path(temp).resolve()
         with local._checked_open(path, local._stamp(path)) as stream, (root / 'input.zip').open('xb') as out:
             shutil.copyfileobj(stream, out)
         pm.confirm_unchanged(root, {'input.zip': receipt['sha256']})
-        unpack_tool(root)
+        unpack_tool(root, archive_path)
         bucket = root / 'scoop/buckets/review/bucket'
         bucket.mkdir(parents=True)
         (bucket / 'proxy-workbench.json').write_bytes(manifest)
@@ -84,7 +90,7 @@ def check(manifest, receipt):
         script = Path(__file__).with_suffix('.ps1').resolve()
         try:
             result = subprocess.run([pwsh, '-NoProfile', '-NonInteractive', '-File', script],
-                                    cwd=root, env=env, input=b'', capture_output=True, timeout=180)
+                                    cwd=root, env=env, input=b'', capture_output=True, timeout=180, check=False)
         except subprocess.TimeoutExpired as error:
             raise pm.PackageManagerError('Scoop validation timed out') from error
         final = 'Scoop removed: ' + receipt['cli_version']

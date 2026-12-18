@@ -54,26 +54,32 @@ or falls in the future. A recent record update alone cannot renew a
 detection. If the provider supplies no expiry, Workbench relies on its
 current flags.
 
-Only a positive result for **both** flags on a selected exit triggers a
-one-hour local pause. It covers new connections through all published entries
-with that measured IP in public gateways and group ports using the same local
-data folder. Listeners in the checking process apply it immediately. Other
+The online check automatically starts a one-hour local pause only when
+**both** flags are positive for the selected exit. With a
+[verified local file](#add-a-local-ip2proxy-snapshot) you can also choose
+to pause an exit offline. Either pause covers new connections through all
+published entries with that measured IP in public gateways and group ports
+using the same data folder. Listeners in the checking process apply it immediately. Other
 running processes pick it up on their next refresh (normally within two
 seconds). New listeners check before opening, including after an application
 restart. A group with no remaining eligible entry cannot start.
 
 An existing connection stays open. Personal ports, exported files and other
-data folders are unaffected. If a repeat check of the selected exit returns
-two negative flags during a pause, the panel shows **Insufficient information**
-alongside the active pause. A failed, inconclusive or single-signal check
-leaves the deadline unchanged. Only a new confirmed dual finding starts
-another hour. The next refresh after that hour restores otherwise eligible
+data folders are unaffected. If a report with two negative flags disagrees
+with a PX10 proxy label or an active manual pause, the panel reports the
+disagreement and leaves the current status unknown. Two negative flags during
+an online pause also leave the result inconclusive. Failed, inconclusive and
+single-signal checks leave the deadline unchanged. Only a new online report
+with both flags can renew an active pause. It becomes the displayed reason
+for the next hour. The first refresh after expiry restores otherwise eligible
 entries. For a lasting exclusion use your local denylist.
 
 The private `.exit-pauses` directory holds a writer lock and two bounded
 snapshots, `active` and `backup`. Each file contains the full set of up to
-1,024 salted SHA-256 address hashes, the salt, original wall and monotonic
+1,024 fingerprint records, the salt, original wall and monotonic
 timestamps, a version number and a checksum bound to the local data folder.
+Each paused exit takes one salted SHA-256 address hash. A manual pause
+takes one extra fingerprint derived from that hash to retain its reason.
 Neither file stores plain IPs, proxy URLs, API keys or provider reports.
 Expired records are ignored and removed on the next pause write. Protect
 both files like the original measurements. Someone with either file can
@@ -122,8 +128,8 @@ the check. Workbench never downloads or updates the data.
 
 Workbench validates all rows before showing any match. During the session
 it keeps at most one range index in memory. The index contains numeric
-ranges and flags. It stores no search history. Each page rechecks the
-entire file against the pin, including when reusing the index.
+ranges, flags and relative ages. It stores no search history. Each page
+rechecks the entire file against the pin, including when reusing the index.
 
 Choose **Show measured exits** and select a row. This stays offline.
 The note refers to the measured exit, even if the proxy has another IP.
@@ -133,23 +139,54 @@ requests described above. A file error leaves the online check available.
 
 The note distinguishes residential proxies (RES), public proxies (PUB),
 web proxies (WEB) and Tor exits (TOR). A matching row can also carry a
-separate BOTNET label from the publisher. These observations can be old.
-Neither label proves infection or lack of consent. The local file cannot
-trigger or lift a pause. A missing match, IPv6 address or failed file
+separate BOTNET label from the same publisher. **Last seen** counts days
+relative to the publisher’s snapshot. The date of the snapshot and the
+current status remain unknown, even if you just installed the file. The
+exact sample linked below is marked **Publisher sample**. Neither label
+proves infection or lack of consent. A missing match, IPv6 address or failed file
 check leaves current use unknown. [IP2Proxy LITE](https://lite.ip2location.com/ip2proxy-lite)
 covers PUB, WEB and TOR. The vendor's free sample includes some RES
 records. It cannot provide current residential network coverage.
+
+#### Pause a measured exit offline
+
+1. In **Gateway → Proxy network check**, choose **Show measured exits**.
+   Select a current measurement you are authorized to manage. Review the
+   proxy type, BOTNET label and age. Browsing alone never changes a route.
+2. **Pause offline for 1 hour** appears only for an unpaused IPv4 exit with
+   RES, PUB, WEB or TOR and BOTNET in the same row, plus a Last Seen value
+   of 1–255 days. This is a manual precaution. The two labels come from one
+   source and cannot establish a current threat. The action sends no address
+   outside Desktop and uses no online lookup allowance.
+3. Confirm within 60 seconds of loading the list. Desktop rechecks the
+   file, pin, selected measurement and pause state before saving. If the
+   file changed, the publication was replaced or another process already
+   paused the exit, reload the list. Cancelling leaves the gateway unchanged.
+4. Choose **Show measured exits** again to check the reason. All published
+   entries with the same measured exit share the pause, including IPv4
+   addresses written in IPv6 mapped form. A proxy measured with a different
+   exit is evaluated against that new address on refresh. Removing the
+   PX10 file or restarting Desktop cannot cancel a saved pause. When the hour
+   ends, a listener still needs a fresh, eligible measurement to use the exit.
 
 To reproduce the offline comparison, download the original
 [IPv4 range and CIDR samples](https://github.com/ip2location/sample-databases/tree/9359d9eb0009cc76b26361ebef7516166ae42bb8/IP2Proxy/PX10)
 as `ip2proxy-px10-sample.ipv4.csv` and `ip2proxy-px10-sample.ipv4.cidr.csv`
 in one directory. Set `PWB_TEST_IP2PROXY` to that directory and run
-`python -m unittest -v tests.test_ipproof216`. Set
+`python -m unittest -v tests.test_ipproof216 tests.test_ip154`. Set
 `PROXY_WORKBENCH_TEST_CHROME=1` to include the Desktop selector in Chrome.
 The [test](../tests/test_ipproof216.py) pins both SHA-256 digests and checks
 the shared single-address entries through Desktop. The two samples agree
 on 12 RES and one PUB entry in that comparison. They cover different
 subsets from the same vendor. Agreement cannot establish current accuracy.
+
+The [manual pause test](../tests/test_ip154.py) reads all 19,538 range rows.
+Of 42 rows carrying BOTNET, 14 PUB, one RES and one TOR row qualify.
+The 23 DCH and three VPN rows do not. Local loopback tests exercise consent
+in Chrome, a simulated conflicting report, automatic listener refresh in
+another process, changed measurements and restart just before and at the
+simulated one-hour deadline. These counts describe the sample only. No
+live reputation service or personal address is used in the tests.
 
 ### What the offline check covers
 

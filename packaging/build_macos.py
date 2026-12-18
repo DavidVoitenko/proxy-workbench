@@ -308,11 +308,12 @@ def verify_local_explanation(bundle):
     # Run only the on-device availability check, never a generation.
     from proxy_workbench import local_explanation
     try:
-        result = subprocess.run(
-            [str(explanation_helper(bundle)), 'status', '--lang', 'en'],
-            env={'PATH': '', 'LANG': 'C', 'LC_ALL': 'C'},
-            input=b'', capture_output=True, timeout=30, check=True,
-        )
+        with tempfile.TemporaryDirectory(prefix='pw-explanation-') as home:
+            result = subprocess.run(
+                [str(explanation_helper(bundle)), 'status', '--lang', 'en'],
+                env={'PATH': '', 'LANG': 'C', 'LC_ALL': 'C', 'HOME': home, 'CFFIXED_USER_HOME': home},
+                input=b'', capture_output=True, timeout=30, check=True,
+            )
         report = json.loads(result.stdout)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         raise BuildError('The packaged local explanation helper did not start.') from exc
@@ -350,7 +351,7 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
     # BROWSER keeps a launch check from taking over the build machine's browser:
     # a second start of the app asks the running one to show its page, and
     # that is a real user action even when a build script triggered it.
-    env = child_environment(home)
+    env = child_environment(home, {'CFFIXED_USER_HOME': str(home)})
     before = _bundle_state(bundle)
     command = [str(bundle_executable(bundle)), '--no-browser', '--port', '0',
                '--api-port', '0', '--no-gateway']
@@ -375,7 +376,7 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
         if _bundle_state(bundle) != before:
             raise BuildError('the built app wrote into its own bundle; an installed app must keep '
                              'state in the per-user folder.')
-        second = _second_launch(bundle, env, timeout)
+        second = _second_launch(bundle, command, env, timeout)
         return dict(address=address, data=str(data), page_bytes=len(page),
                     bundle_unchanged=True, tray=tray, second_launch=second, service_catalog=services)
     finally:
@@ -392,21 +393,11 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
 
 
 def _short_home():
-    """A throwaway HOME short enough for the control socket to fit in.
-
-    The host puts its control socket inside the data folder, and a unix socket
-    path is capped at 104 bytes.  macOS's per-user temporary directory is
-    already about 60 characters long, so a ``tempfile`` directory under it
-    pushes the socket past the limit - the control server then fails to bind,
-    the menu bar has nothing to talk to, and the check would report a broken
-    product instead of an impossible test environment.  ``/tmp`` is short and
-    is the folder the socket limit is designed around.
-    """
-    import tempfile
-    return Path(tempfile.mkdtemp(prefix='pw-launch-', dir='/tmp'))
+    """Respect the builder's TMPDIR. desktop_control shortens long socket paths."""
+    return Path(tempfile.mkdtemp(prefix='pw-launch-'))
 
 
-def _second_launch(bundle, env, timeout):
+def _second_launch(bundle, command, env, timeout):
     """A second start of the artifact must reach the first one, not rival it.
 
     The count of running instances of the bundle executable is read from the
@@ -416,8 +407,8 @@ def _second_launch(bundle, env, timeout):
     match on the bare file name would find nothing.
     """
     before = _instances(bundle)
-    second = subprocess.run([str(bundle_executable(bundle)), '--no-browser', '--port', '0'],
-                            env=env, capture_output=True, text=True, timeout=timeout)
+    # Keep both starts isolated even when the first instance exits unexpectedly.
+    second = subprocess.run(command, env=env, capture_output=True, text=True, timeout=timeout, check=False)
     after = _instances(bundle)
     if second.returncode != 0 or before < 1 or after != before:
         raise BuildError(f'second launch failed: exit={second.returncode}, instances={before}->{after}')

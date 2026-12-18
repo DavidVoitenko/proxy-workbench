@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from contextlib import closing
+import base64
+import hashlib
 import ipaddress
 import json
 import os
@@ -19,6 +21,7 @@ from .export_events_archive import _digest, _json
 from .export_events_local import _destination, _owner, _tree
 
 _MAX_AGE = 7 * 86400
+_WORKFLOW = '.github/workflows/workbench-private.yml'
 _SHA = re.compile('[0-9a-f]{40}')
 _REPO = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}')
 
@@ -66,6 +69,8 @@ def _current(plan):
     with closing(db.connect(file, read_only=True)) as conn:
         result = quick_find.cached(proxytool.Workbench(data, conn=conn), args, (), cap=5000,
                                    min_valid_seconds=60)
+    if time.time() >= plan['until']:
+        raise Refused('expired')
     permitted = set(plan['approved'])
     rows = []
     for item in result['items']:
@@ -80,6 +85,8 @@ def _workflow(plan, digest):
     local = 'gitea' in plan
     repo_id = 'github.event.repository.id' if local else 'github.repository_id'
     command = 'publish-gitea' if local else 'publish-github'
+    if plan.get('package'):
+        command = 'publish'
     return f"""name: Private Workbench snapshot
 'on':
   schedule:
@@ -108,7 +115,7 @@ jobs:
 """.encode('ascii')
 
 
-def prepare(args):
+def prepare(args, *, package=False):
     # No token lookup or GitHub connection during preview or generation.
     now = int(time.time())
     if (not _REPO.fullmatch(args.repository) or not re.fullmatch('[1-9][0-9]{0,18}', args.repository_id)
@@ -124,6 +131,9 @@ def prepare(args):
                 until=args.until, output=str(target))
     destination = {}
     provider = 'github'
+    if package:
+        # A workflow-only approval never authorizes a local copy of the lists.
+        plan['package'] = True
     if hasattr(args, 'port'):
         from .export_events_gitea import settings
         provider = 'gitea'
@@ -136,21 +146,35 @@ def prepare(args):
     if [row['proxy'] for row in rows] != plan['approved']:
         raise Refused('selection_not_fresh')
     workflow = _workflow(plan, digest)
-    confirmation = _digest(raw + workflow)
+    files = {'approval.json': raw, 'workbench-private.yml': workflow}
+    if package:
+        snapshot = {item['path']: item['content'].encode() for item in _snapshot(rows, plan)}
+        files = {'approval.json': raw, 'snapshot': snapshot,
+                 '.github': {'workflows': {'workbench-private.yml': workflow}}}
+        destination.update(workflow=_WORKFLOW, snapshot='snapshot',
+                           sha256={name: _digest(value) for name, value in snapshot.items()})
+    confirmation = _digest(raw + workflow + (_json(destination) if package else b''))
     if args.confirm is None and not args.confirm_owned:
         return dict(result=provider + '_preview', **destination, repository=args.repository,
                     repository_id=args.repository_id,
                     branch=_branch(digest), until=args.until, entries=rows, confirmation=confirmation)
     if args.confirm != confirmation or not args.confirm_owned:
         raise Refused('review_required')
-    files = {'approval.json': raw, 'workbench-private.yml': workflow}
     with offline_kit._staged_folder(target, parent, 'archive_exists') as (stage, transaction):
-        for name, value in files.items():
-            offline_kit._write_new(stage / name, value, transaction)
+        def write(folder, entries):
+            for name, value in entries.items():
+                if isinstance(value, dict):
+                    transaction.mkdir(folder / name)
+                    write(folder / name, value)
+                else:
+                    offline_kit._write_new(folder / name, value, transaction)
+
+        write(stage, files)
         _tree(stage, files)
         if _current(plan) != rows:
             raise Refused('selection_changed')
-    return dict(result=provider + '_prepared', approval=digest, branch=_branch(digest), count=len(rows))
+    return dict(result=provider + '_prepared', approval=digest, branch=_branch(digest), count=len(rows),
+                **(destination if package else {}))
 
 
 def _branch(digest):
@@ -196,11 +220,46 @@ def _sha(obj):
     return value
 
 
+def _github_tree(client, git, previous, files):
+    """Compare Git object IDs for the fixed, flat snapshot. Only send changed bytes."""
+    def oid(kind, raw):
+        header = f'{kind} {len(raw)}\0'.encode('ascii')
+        return hashlib.sha1(header + raw, usedforsecurity=False).digest()
+
+    blobs = {item['path']: oid('blob', item['content'].encode()) for item in files}
+    tree = oid('tree', b''.join(b'100644 ' + name.encode('ascii') + b'\0' + blobs[name]
+                                for name in sorted(blobs))).hex()
+    if previous == tree:
+        return tree, []
+    if previous:
+        old = _request(client, 'GET', git + 'trees/' + previous)
+        if (_sha(old) != previous or old['truncated'] is not False
+                or len(old['tree']) != len(files)
+                or {item['path'] for item in old['tree']} != blobs.keys()):
+            raise Refused('branch_changed')
+        for item in old['tree']:
+            if item['type'] != 'blob' or item['mode'] != '100644':
+                raise Refused('branch_changed')
+        existing = {item['path']: _sha(item) for item in old['tree']}
+        files = [item for item in files if existing[item['path']] != blobs[item['path']].hex()]
+    return tree, files
+
+
+def _approval(digest):
+    path = Path.home() / '.proxy-workbench-publish' / 'approval.json'
+    vpn_distribution._safe(path.parent.lstat(), directory=True)
+    raw = _read(path)
+    if _digest(raw) != digest:
+        raise Refused('invalid_approval')
+    return json.loads(raw)
+
+
 def _deliver(client, plan, digest):
     root = '/repos/' + plan['repository']
     branch = _branch(digest)
     ref = 'heads/' + branch
     marker = 'Private Workbench ' + digest + ' '
+    package = plan.get('package')
 
     def check_destination():
         repo = _request(client, 'GET', root)
@@ -208,6 +267,17 @@ def _deliver(client, plan, digest):
                 or str(repo['id']) != plan['repository_id'] or repo['full_name'] != plan['repository']
                 or repo['default_branch'] != 'main' or repo['archived'] is not False):
             raise Refused('repository_changed')
+        if package:
+            file = _request(client, 'GET', root + '/contents/' + _WORKFLOW + '?ref=main')
+            if (file['type'] != 'file' or file['encoding'] != 'base64'
+                    or base64.b64decode(file['content']) != _workflow(plan, digest)):
+                raise Refused('workflow_changed')
+
+    def recheck():
+        check_destination()
+        if _current(plan) != rows:
+            raise Refused('selection_changed')
+        _approval(digest)
 
     check_destination()
     git = root + '/git/'
@@ -223,17 +293,23 @@ def _deliver(client, plan, digest):
         if _sha(tip) != parents[0] or tip['message'] != marker + old_tree:
             raise Refused('branch_changed')
     rows = _current(plan)
-    check_destination()
-    if _current(plan) != rows:
-        raise Refused('selection_changed')
-    tree = _sha(_request(client, 'POST', git + 'trees', dict(tree=_snapshot(rows, plan))))
+    files = _snapshot(rows, plan)
+    body = dict(tree=files)
+    if package:
+        expected, changes = _github_tree(client, git, old_tree, files)
+        if old_tree:
+            body = dict(base_tree=old_tree, tree=changes)
+    recheck()
+    if package and expected == old_tree:
+        return dict(result='unchanged', count=len(rows), commit=parents[0])
+    tree = _sha(_request(client, 'POST', git + 'trees', body))
+    if package and tree != expected:
+        raise Refused('tree_mismatch')
     if tree == old_tree:
         return dict(result='unchanged', count=len(rows))
     commit = _sha(_request(client, 'POST', git + 'commits',
                            dict(message=marker + tree, tree=tree, parents=parents)))
-    check_destination()
-    if _current(plan) != rows:
-        raise Refused('selection_changed')
+    recheck()
     if parents:
         updated = _request(client, 'PATCH', git + 'refs/' + ref, dict(sha=commit, force=False))
     else:
@@ -244,26 +320,21 @@ def _deliver(client, plan, digest):
     return dict(result='published', count=len(rows), commit=commit)
 
 
-def publish(digest, *, local=False):
+def publish(digest, *, local=False, package=False):
     if not re.fullmatch('[a-f0-9]{64}', digest):
         raise Refused('invalid_approval')
-    path = Path.home() / '.proxy-workbench-publish' / 'approval.json'
-    vpn_distribution._safe(path.parent.lstat(), directory=True)
-    raw = _read(path)
-    if _digest(raw) != digest:
-        raise Refused('invalid_approval')
-    plan = json.loads(raw)
+    plan = _approval(digest)
     repo = plan['repository']
     if plan['schema'] != 1 or not _REPO.fullmatch(repo) or type(plan['until']) is not int:
         raise Refused('invalid_approval')
-    if local != ('gitea' in plan):
+    if local != ('gitea' in plan) or package != plan.get('package', False):
         raise Refused('invalid_approval')
     if local:
         from .export_events_gitea import deliver
         return deliver(plan, digest)
     required = dict(GITHUB_ACTIONS='true', GITHUB_REPOSITORY=repo,
                     GITHUB_REPOSITORY_ID=plan['repository_id'], GITHUB_REF='refs/heads/main',
-                    GITHUB_WORKFLOW_REF=repo + '/.github/workflows/workbench-private.yml@refs/heads/main',
+                    GITHUB_WORKFLOW_REF=repo + '/' + _WORKFLOW + '@refs/heads/main',
                     GITHUB_API_URL='https://api.github.com', RUNNER_OS='Linux')
     if (any(os.environ.get(k) != v for k, v in required.items())
             or os.environ.get('GITHUB_EVENT_NAME') not in ('schedule', 'workflow_dispatch')):
@@ -279,10 +350,15 @@ def publish(digest, *, local=False):
         return _deliver(client, plan, digest)
 
 
-def _parser(command):
+def _parser(command, *, runner=False):
     from .export_events import _Parser
     parser = _Parser(prog='proxy-workbench export-events ' + command, allow_abbrev=False)
-    if command in ('github-workflow', 'gitea-workflow'):
+    if command in ('github-workflow', 'gitea-workflow') or (command == 'publish' and not runner):
+        if command == 'publish':
+            parser.description = ('Preview your own saved private addresses. Confirm to write a private '
+                                  'snapshot, approval and GitHub workflow offline.')
+            parser.epilog = ('Only the installed workflow runs publish --approval SHA256 to deliver '
+                             'the current approved snapshot to a dedicated private repository.')
         if command == 'gitea-workflow':
             parser.add_argument('--port', required=True, type=int, help='HTTPS port of Gitea on 127.0.0.1')
             parser.add_argument('--ca', required=True, help='private file with the local CA certificate (PEM)')
@@ -298,10 +374,14 @@ def _parser(command):
 
 
 def main(argv):
-    generate = argv[0] in ('github-workflow', 'gitea-workflow')
-    args = _parser(argv[0]).parse_args(argv[1:])
+    package = argv[0] == 'publish'
+    args = _parser(argv[0], runner=argv[1:2] == ['--approval']).parse_args(argv[1:])
+    generate = not hasattr(args, 'approval')
     try:
-        result = prepare(args) if generate else publish(args.approval, local=argv[0] == 'publish-gitea')
+        if generate:
+            result = prepare(args, package=package)
+        else:
+            result = publish(args.approval, local=argv[0] == 'publish-gitea', package=package)
     except Refused as exc:
         result = dict(result='refused', reason=str(exc))
     except (OSError, sqlite3.Error, quick_find.Refusal, ValueError, TypeError, KeyError, AttributeError,

@@ -1,4 +1,4 @@
-"""Optional, informational IP2Proxy PX10 IPv4 snapshot for the Desktop review."""
+"""Optional, pinned IP2Proxy PX10 IPv4 snapshot for the Desktop review."""
 from __future__ import annotations
 
 from array import array
@@ -12,14 +12,16 @@ import threading
 
 
 _SIGNALS = ('RES', 'WEB', 'PUB', 'TOR')
+# Public decimal-range sample at ip2location/sample-databases, 9359d9eb.
+_SAMPLE = b'720e8e1419b84d6fc1b80c746f6d841b7588746895b0a467558cab6232bb2645'
 _index_lock = threading.Lock()
 _cached = None
 
 
 def _build_index(raw):
-    # Keep only numeric ranges and a flag byte, never queried IPs or CSV text.
+    # Keep numeric ranges, flags and relative age, never queried IPs or CSV text.
     # Validate the entire file before publishing a new snapshot.
-    starts, ends, flags = array('I'), array('I'), bytearray()
+    starts, ends, flags, ages = array('I'), array('I'), bytearray(), bytearray()
     previous = -1
     with io.TextIOWrapper(io.BytesIO(raw), encoding='utf-8-sig', newline='') as stream:
         for fields in csv.reader(stream, strict=True):
@@ -36,9 +38,14 @@ def _build_index(raw):
                 starts.append(start)
                 ends.append(end)
                 flags.append(_SIGNALS.index(kind) + (4 if 'BOTNET' in fields[13].split('/') else 0))
+                age = fields[12]
+                # Last Seen is relative to the publisher's snapshot. Zero is
+                # our sentinel for unknown. File timestamps have no bearing.
+                ages.append(int(age) if (age.isascii() and age.isdecimal()
+                                         and len(age) <= 3 and int(age) <= 255) else 0)
     if previous < 0:
         raise ValueError
-    return starts, ends, flags
+    return starts, ends, flags, ages
 
 
 def _matches(raw, ips, digest):
@@ -48,23 +55,25 @@ def _matches(raw, ips, digest):
     with _index_lock:
         if _cached is None or _cached[0] != digest:
             _cached = digest, _build_index(raw)
-        starts, ends, flags = _cached[1]
+        starts, ends, flags, ages = _cached[1]
     result = {}
+    sample = digest == _SAMPLE
     for ip in set(ips):
         if ':' in ip:
-            result[ip] = dict(signal='ipv6')
+            result[ip] = dict(signal='ipv6', sample=sample)
             continue
         address = int(ipaddress.IPv4Address(ip))
         index = bisect_left(ends, address)
         if index < len(starts) and starts[index] <= address:
-            result[ip] = dict(signal=_SIGNALS[flags[index] & 3], botnet=bool(flags[index] & 4))
+            result[ip] = dict(signal=_SIGNALS[flags[index] & 3], botnet=bool(flags[index] & 4),
+                              days=ages[index] or None, sample=sample)
         else:
-            result[ip] = dict(signal='none')
+            result[ip] = dict(signal='none', sample=sample)
     return result
 
 
 def annotate(data, entries):
-    """Attach only fixed codes. No paths, provider text or IPs go to the tab."""
+    """Return a server-only pin for revalidation. Never send provider text to the tab."""
     if not entries:
         return
     pin = Path(data) / 'ip2proxy-px10.sha256'
@@ -86,5 +95,7 @@ def annotate(data, entries):
         matches = _matches(raw, [ip for ip, _ in entries], expected)
     except (files.WorkspaceTransferError, OSError, ValueError, csv.Error):
         matches = {}
+        expected = None
     for ip, item in entries:
         item['local'] = matches.get(ip, dict(signal='error'))
+    return expected

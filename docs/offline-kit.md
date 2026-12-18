@@ -135,6 +135,8 @@ Copy missing or damaged files again from the original kit. If the listing is una
 
 The checks cover file names, types, sizes and hashes. They don't cover Windows alternate data streams or folder ACLs. Copy the kit with an ordinary file copy. Archive tools and sync clients can add extra files.
 
+Windows can finalize a file's modification time when the writer closes it. If that happens during kit creation, Workbench checks the closed file's identity and SHA-256 again before publishing the folder. A replacement or a changed digest stops publication.
+
 ## Portable offline delivery folder (application + cores + guide)
 
 When you also want to carry a locally verified Proxy Workbench package or installer to a clean device in the same bundle, use `create-delivery` and `verify-delivery`. The original core-only commands (`create`, `verify`, `install`) and the `OFFLINE-KIT.txt` format remain unchanged.

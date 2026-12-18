@@ -65,6 +65,14 @@
   Object.assign(latency, {required:false, min:0, step:'any'});
   const minValid = number(main, 'minValidSeconds', 0, 86400);
   minValid.min = 0;
+  const filters = [{want,maxItems,protocol,countries,latency,minValid}];
+  const firstHeading = node('strong');
+  const extraFilters = node('div');
+  const add = button('addFilter','light', addFilter);
+  const comparison = node('div','', extraFilters, node('div','button-row',add), text('p','compareNote','hint'));
+  const choicesBox = node('div','field-grid');
+  choicesBox.setAttribute('role','radiogroup');
+  const selectionBox = node('div','',text('p','selectFilter','hint'),choicesBox);
   const limits = node('div', 'field-grid');
   const requests = number(limits, 'requests', 100, 1000000);
   const mib = number(limits, 'mib', 8, 1024);
@@ -97,7 +105,7 @@
   run.id = 'find-desk-start';
   const stop = button('stop', 'danger', cancel);
   const form = node('form','',text('p','scopeNote','hint'),
-    node('label','check-label',savedOnly,text('span','savedOnly')),savedNote,main,advanced,
+    node('label','check-label',savedOnly,text('span','savedOnly')),savedNote,firstHeading,main,comparison,advanced,
     node('label','check-label',confirm,text('span','permission')),node('div','button-row',run,stop,refresh));
   const notice = node('p','hint');
   notice.setAttribute('role','status');
@@ -138,7 +146,7 @@
   }
   const output = node('div','',list,node('div','button-row',copy,telegram,clash,txt,json),text('p','privacy','hint'));
   report.hidden = output.hidden = true;
-  panel.append(title, node('div','accordion-content', recentBox, form, notice, report, output, sources));
+  panel.append(title, node('div','accordion-content', recentBox, form, notice, selectionBox, report, output, sources));
   const anchor = document.getElementById('quick-start');
   if (anchor) anchor.after(panel);
   else page.querySelector('.page-heading')?.after(panel);
@@ -146,6 +154,105 @@
   let ticket = 0, timer = null, job = null, running = false, busy = false;
   let catalog = null, last = null, toast = '', wizard = null;
   let savedRequest = null, expiryTimer = null;
+  let groups = [], selectedGroup = 0;
+  function resetFilters() {
+    filters.length = 1;
+    extraFilters.replaceChildren();
+  }
+  function addFilter() {
+    if (!savedOnly.checked || busy || running || filters.length >= 8) return;
+    const grid = node('div','field-grid two');
+    const filter = {};
+    for (const key of Object.keys(filters[0])) {
+      const source = filters[filters.length - 1][key];
+      const wrapper = source.parentElement.cloneNode(true);
+      const field = filter[key] = wrapper.querySelector('input,select');
+      field.removeAttribute('id');
+      field.value = source.value;
+      field.addEventListener('input', editField);
+      grid.append(wrapper);
+    }
+    filter.heading = node('strong');
+    filter.remove = node('button','button light');
+    filter.remove.type = 'button';
+    filter.remove.addEventListener('click', () => {
+      filters.splice(filters.indexOf(filter), 1);
+      filter.box.remove();
+      editField();
+      add.focus();
+    });
+    filter.box = node('div','',node('div','button-row', filter.heading, filter.remove), grid);
+    filter.box.setAttribute('role','group');
+    extraFilters.append(filter.box);
+    filters.push(filter);
+    editField();
+    filter.want.focus();
+  }
+  function renderFilters(saved) {
+    comparison.hidden = !saved;
+    firstHeading.hidden = filters.length < 2;
+    firstHeading.textContent = label('filterNumber', {n:1});
+    add.disabled = busy || running || filters.length >= 8;
+    const total = filters.reduce((sum, filter) => sum + filter.want.valueAsNumber, 0);
+    want.setCustomValidity(saved && total > 1000 ? label('compareNote') : '');
+    filters.forEach((filter, index) => {
+      filter.maxItems.min = filter.want.valueAsNumber || 1;
+      filter.latency.setCustomValidity(saved && filter.latency.valueAsNumber === 0 ? label('error_invalid') : '');
+      if (!index) return;
+      const name = label('filterNumber', {n:index + 1});
+      filter.heading.textContent = name;
+      filter.box.setAttribute('aria-label', name);
+      filter.remove.textContent = label('removeFilter', {n:index + 1});
+      filter.remove.disabled = busy || running;
+      for (const key of Object.keys(filters[0])) filter[key].disabled = !saved || busy || running;
+    });
+  }
+  function filterValues(filter) {
+    const values = {protocol:filter.protocol.value,countries:filter.countries.value.trim(),
+      want:filter.want.valueAsNumber,max_items:filter.maxItems.valueAsNumber,
+      min_valid_seconds:filter.minValid.valueAsNumber};
+    if (filter.latency.value !== '') values.max_latency_ms = filter.latency.valueAsNumber;
+    return values;
+  }
+  function showSaved(reply, index) {
+    const {groups:results, ...common} = reply;
+    groups = results ? results.map(row => ({...common,...row})) : [reply];
+    selectedGroup = index;
+    last = groups[index];
+  }
+  function renderChoices() {
+    if (!last?.cached_only) groups = [];
+    selectionBox.hidden = groups.length < 2;
+    if (selectionBox.hidden) {
+      choicesBox.replaceChildren();
+      return;
+    }
+    choicesBox.setAttribute('aria-label', label('selectFilter'));
+    groups.forEach((row, index) => {
+      let choice = choicesBox.children[index];
+      if (!choice) {
+        const radio = node('input');
+        Object.assign(radio, {type:'radio', name:'find-desk-selection', value:String(index)});
+        radio.addEventListener('change', () => {
+          if (!radio.checked || busy || !groups[index]) return;
+          selectedGroup = index;
+          last = groups[index];
+          toast = '';
+          render();
+        });
+        choice = node('label','check-label', radio, node('span'));
+        choicesBox.append(choice);
+      }
+      choice.firstChild.checked = index === selectedGroup;
+      choice.firstChild.disabled = busy;
+      choice.lastChild.textContent = [label('filterNumber',{n:index + 1}),
+        uiLabel('runForecast.found',{found:row.found,total:row.requested}), label('missing',{count:row.missing}),
+        label('protocol_' + row.protocol), row.countries.join(', ') || t('geo.countries') + ' · ' + t('filter.all'),
+        label('filterLimits',{cap:row.max_items,seconds:row.min_valid_seconds}),
+        label('maxLatency') + ' ≤ ' + (row.max_latency_ms ?? '∞')
+      ].join(' · ');
+    });
+  }
   const privateStart = button('open','light', startWizard);
   privateStart.id = 'quick-private';
   privateStart.setAttribute('aria-controls',panel.id);
@@ -178,6 +285,7 @@
     }
     if (!running) {
       savedOnly.checked = false;
+      resetFilters();
       savedRequest = null;
       wizard = {purpose, url:address};
       want.value = document.getElementById('quick-count').value;
@@ -194,7 +302,7 @@
     load();
     panel.scrollIntoView({block:'start'});
   }
-  const errors = new Set(['cooldown','permission','invalid','countries','worker','busy','changed','unavailable','invalid_profile']);
+  const errors = new Set(['cooldown','permission','invalid','countries','worker','busy','changed','unavailable','invalid_profile','duplicateFilter']);
   const visible = () => panel.open && !document.hidden && page.classList.contains('active');
   async function send(body) {
     const reply = await api('/api/collection-find', body, {timeoutMs:120000});
@@ -242,29 +350,32 @@
   // search or export will check the full collection for replacements.
   function pruneSaved() {
     clearTimeout(expiryTimer);
-    if (!last?.cached_only || !last.items.length) return;
-    const cutoff = Date.now() / 1000 + last.min_valid_seconds;
-    const items = last.items.filter(item => item.valid_until > cutoff);
-    if (items.length !== last.items.length) {
-      last = {...last, items, found:items.length, reused:items.length,
-        missing:last.requested - items.length, goal_met:false};
-      toast = 'savedExpired';
-    }
-    if (items.length) {
-      const nextExpiry = Math.min(...items.map(item => item.valid_until));
-      expiryTimer = setTimeout(render, Math.min(2147483647, Math.ceil((nextExpiry - cutoff) * 1000)));
-    }
+    if (!last?.cached_only) return;
+    const now = Date.now() / 1000;
+    let remaining = Infinity;
+    groups.forEach((row, index) => {
+      const cutoff = now + row.min_valid_seconds;
+      const items = row.items.filter(item => item.valid_until > cutoff);
+      if (items.length !== row.items.length) {
+        groups[index] = {...row, items, found:items.length, reused:items.length,
+          missing:row.requested - items.length, goal_met:false};
+        toast = 'savedExpired';
+      }
+      for (const item of items) remaining = Math.min(remaining, item.valid_until - cutoff);
+    });
+    last = groups[selectedGroup];
+    if (Number.isFinite(remaining)) expiryTimer = setTimeout(render, Math.min(2147483647, Math.ceil(remaining * 1000)));
   }
   function render() {
     pruneSaved();
-    maxItems.min = want.valueAsNumber || 1;
     const saved = savedOnly.checked;
+    renderFilters(saved);
+    renderChoices();
     const ready = Boolean((saved || catalog?.worker) && collection.value && profile.value);
     for (const input of fields) input.disabled = busy || running;
     savedOnly.disabled = busy || running;
     savedNote.hidden = latency.parentElement.hidden = minValid.parentElement.hidden = !saved;
     latency.disabled = minValid.disabled = !saved || busy || running;
-    latency.setCustomValidity(saved && latency.valueAsNumber === 0 ? label('error_invalid') : '');
     deadline.parentElement.hidden = advanced.hidden = confirm.parentElement.hidden = saved;
     if (saved) for (const input of [deadline,requests,mib,workers,rate]) input.disabled = true;
     if (profile.value === 'wizard' && wizard?.purpose === 'telegram') {
@@ -346,8 +457,10 @@
     for (const n of [openButton,privateStart,...panel.querySelectorAll('[data-find-label]')]) {
       n.textContent = label(n.dataset.findLabel);
     }
-    for (const o of protocol.options) o.textContent = label('protocol_' + o.value);
-    countries.placeholder = label('countryExample');
+    for (const filter of filters) {
+      for (const o of filter.protocol.options) o.textContent = label('protocol_' + o.value);
+      filter.countries.placeholder = label('countryExample');
+    }
     copy.textContent = t('api.copy');
     telegram.textContent = t('gateway.telegram') + ' · SOCKS5';
     adjust.textContent = document.getElementById('quick-customize')?.textContent || label('limits');
@@ -375,6 +488,7 @@
       return;
     }
     wizard = null;
+    resetFilters();
     confirm.checked = false;
     pendingProfile = JSON.stringify([ref.id, ref.revision]);
     profile.value = '';
@@ -386,7 +500,10 @@
     clearTimeout(timer);
     const serial = ++ticket;
     busy = loadingOptions = true;
-    if (savedOnly.checked) last = savedRequest = null;
+    if (savedOnly.checked) {
+      last = savedRequest = null;
+      resetFilters();
+    }
     toast = 'loading';
     confirm.checked = false;
     render();
@@ -462,18 +579,20 @@
     if (busy || running || (!saved && !confirm.checked) || !collection.value || !profile.value) return;
     const chosen = catalog.profiles[Number(profile.value)];
     if (!chosen && (saved || profile.value !== 'wizard' || !wizard)) return;
-    const body = {collection_id:collection.value,
-      protocol:protocol.value,countries:countries.value.trim(),
-      want:want.valueAsNumber,max_items:maxItems.valueAsNumber};
+    // Keep the user's choice when requesting replacements with unchanged filters.
+    const selection = groups.length ? selectedGroup : 0;
+    const body = {collection_id:collection.value};
     if (chosen) Object.assign(body, {action:saved ? 'saved' : 'start',
       profile_id:chosen.id,profile_revision:chosen.revision});
     else Object.assign(body, {action:'wizard',purpose:wizard.purpose,url:wizard.url});
     if (saved) {
-      if (latency.value !== '') body.max_latency_ms = latency.valueAsNumber;
-      body.min_valid_seconds = minValid.valueAsNumber;
+      if (filters.length > 1) Object.assign(body, {action:'saved_batch',groups:filters.map(filterValues)});
+      else Object.assign(body, filterValues(filters[0]));
       savedRequest = body;
     } else {
-      Object.assign(body, {confirm:true,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
+      Object.assign(body, {protocol:protocol.value,countries:countries.value.trim(),
+        want:want.valueAsNumber,max_items:maxItems.valueAsNumber,
+        confirm:true,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
         workers:workers.valueAsNumber,rate:rate.valueAsNumber,deadline:deadline.valueAsNumber});
     }
     clearTimeout(timer);
@@ -487,7 +606,7 @@
       const reply = await send(body);
       if (saved) {
         toast = '';
-        if (savedRequest === body && visible() && reply.cached_only) last = reply;
+        if (savedRequest === body && visible() && reply.cached_only) showSaved(reply, selection);
         return;
       }
       job = reply.job_id;
@@ -604,18 +723,20 @@
     render();
     try {
       if (query && last !== displayed) return;
-      const result = await send(query || {action:format === 'clash' ? 'clash' : 'result',job_id:job});
+      const reply = await send(query || {action:format === 'clash' ? 'clash' : 'result',job_id:job});
       if (serial !== ticket || !visible()) return;
-      if (query ? savedRequest !== query || !result.cached_only : result.job_id !== job) return;
+      if (query ? savedRequest !== query || !reply.cached_only : reply.job_id !== job) return;
+      const changed = last !== displayed;
+      if (query) showSaved(reply, selectedGroup);
+      else last = reply;
+      const result = last;
       // A saved search may substitute a new winner after expiry or revocation.
       // Show any changes before letting a second click copy or download them.
-      if (query && (last !== displayed || JSON.stringify(displayed.items) !== JSON.stringify(result.items)
+      if (query && (changed || JSON.stringify(displayed.items) !== JSON.stringify(result.items)
           || result.items.some(item => item.valid_until <= Date.now() / 1000 + result.min_valid_seconds))) {
-        last = result;
         toast = 'hint_expired';
         return;
       }
-      last = result;
       if (!result.items.length) return;
       const text = result.items.map(item => item.proxy + '\n').join('');
       if (format === 'copy') {
@@ -660,6 +781,7 @@
   }
   savedOnly.addEventListener('change', () => {
     ++ticket;
+    resetFilters();
     confirm.checked = false;
     savedRequest = last = job = wizard = null;
     toast = '';
@@ -667,14 +789,16 @@
     if (savedOnly.checked) render();
     else load();
   });
-  for (const input of fields) input.addEventListener('input', () => {
+  function editField(event) {
     confirm.checked = false;
     if (savedOnly.checked) {
+      if (event?.target === collection || event?.target === profile) resetFilters();
       last = savedRequest = null;
       toast = '';
     }
     render();
-  });
+  }
+  for (const input of fields) input.addEventListener('input', editField);
   function visibility() {
     if (visible()) {
       if (!catalog) load();

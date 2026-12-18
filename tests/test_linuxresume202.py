@@ -127,6 +127,10 @@ class Resume(unittest.TestCase):
     def query(self, command, *args, **kwargs):
         block = self.block if self.tick else ''
         if command == '/usr/sbin/ip':
+            if 'get' in args:
+                address = {'-4': '192.0.2.1', '-6': '2001:db8::1'}[args[1]]
+                self.assertEqual(args, ('-j', args[1], 'route', 'get', address))
+                return json.dumps([dict(dst=address, dev='pwbtun0', flags=[])])
             if args == ('-j', '-6', 'route', 'show', 'table', 'main', 'default'):
                 return '[]'
             if args[:-1] == ('-j', 'addr', 'show', 'dev'):

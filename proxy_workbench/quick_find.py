@@ -18,7 +18,7 @@ from .redirect_compare import write_new_file
 from .source_assessment import Refusal, _local, _Parser
 
 
-def _parser(*, resume=False):
+def _parser(*, resume=False, batch=False):
     parser = _Parser(prog='proxy-workbench quick-find', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='existing local Workbench data directory')
     parser.add_argument('--json', action='store_true', help='include counters, expiry times and any shortfall')
@@ -28,7 +28,15 @@ def _parser(*, resume=False):
         parser.add_argument('--advance', metavar='JOB_ID', action='append',
                             help='approve one more bounded queue after this completed job')
         return parser
-    parser.epilog = 'Continue with quick-find --data DIR --resume FILE [--advance JOB_ID] [--json] [--output FILE].'
+    parser.epilog = ('Continue with quick-find --data DIR --resume FILE [--advance JOB_ID] [--json] [--output FILE]. '
+                     'Compare saved filters with quick-find --data DIR --collection ID --cached-batch FILE.')
+    if batch:
+        parser.add_argument('--cached-batch', required=True, metavar='FILE',
+                            help='read 1–8 saved-match groups from a local JSON request and return JSON')
+        parser.add_argument('--collection', required=True, help='active private collection ID')
+        parser.add_argument('--deadline', '--max-seconds', type=float, default=15,
+                            help='one time limit for the full selection in seconds (default 15)')
+        return parser
     parser.add_argument('--cached-only', action='store_true',
                         help='read current saved private matches without a job, worker or network request')
     parser.add_argument('--min-valid-seconds', type=int, default=None,
@@ -363,7 +371,9 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, poll_at, va
                 # prefix while almost nothing survives both requirements.
                 poll_bounds, ceiling = bounds, requested_ceiling
                 available -= 2
-        page_size = min(page_size, available)
+    # Plain hint scans (including grouped reads) also have to fit the
+    # connection's bind limit when a full-table scan would exceed scope.
+    page_size = min(page_size, max(1, available))
     filters = dict(skip_failed=poll_at is None, poll_bounds=poll_bounds, ceiling=ceiling)
     if full_scan:
         # No extra key can contribute a hint, even beyond --max-items.
@@ -698,9 +708,9 @@ def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by
         yield source, column, where, params
 
 
-def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, after=None, added_by=None,
-                       bounds=None, by_address=False):
-    """Stop at the eligible prefix without building a job queue."""
+def _cached_member_rows(conn, args, countries, geo, cap, defer_country=False, *, after=None, added_by=None,
+                        bounds=None, by_address=False):
+    """Stream eligible private members in canonical order. The caller owns the prefix limit."""
     # One ordered range includes aliases (socks5 and socks5h). The exact
     # protocol and canonical identity are still checked by _eligible_member.
     pattern = '*'
@@ -711,16 +721,21 @@ def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, 
     if after is not None:
         filters += ' AND m.added_at <= ?'
         params.append(added_by)
-    if countries:
+    # The country index can bind the selection twice. With a small SQLite
+    # variable limit retain the ordinary membership walk and filter in Python.
+    indexed_countries = countries
+    if countries and 2 * len(countries) + 8 > conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER):
+        indexed_countries = ()
+        countries = frozenset(countries)
+    if indexed_countries:
         # Only reject canonical country codes here. Preserve Python strip/upper
         # semantics for legacy metadata and the optional GeoIP fallback.
         marks = ','.join('?' * len(countries))
         fallback = ' OR c.country IS NULL' if geo else ''
         filters += f" AND (c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
         params.extend(countries)
-    members, selected = {}, {}
     ranges = _cached_ranges(conn, args.collection, pattern, after, bounds, cap, by_address,
-                            by_country=countries if not geo else (), defer_country=defer_country)
+                            by_country=indexed_countries if not geo else (), defer_country=defer_country)
     country_sql = 'NULL' if defer_country else 'c.country'
     for source, column, where, values in ranges:
         query = (f'SELECT m.endpoint_id,e.canonical,{country_sql} FROM {source} '
@@ -730,15 +745,33 @@ def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, 
         for endpoint, address, declared in rows:
             eligible, country = _eligible_member(endpoint, address, declared, args.protocol, countries, geo)
             if eligible:
-                selected[address] = country
-                members[endpoint] = address
-                if len(members) == cap:
-                    return members, selected
+                yield endpoint, address, country
+
+
+def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, after=None, added_by=None,
+                       bounds=None, by_address=False):
+    """Stop at the eligible prefix without building a job queue."""
+    members, selected = {}, {}
+    rows = _cached_member_rows(conn, args, countries, geo, cap, defer_country,
+                               after=after, added_by=added_by, bounds=bounds, by_address=by_address)
+    for endpoint, address, country in rows:
+        selected[address] = country
+        members[endpoint] = address
+        if len(members) == cap:
+            break
     return members, selected
 
 
 def _cached_latency_key(row):
     return row.get('latency_ms', math.inf), -row['valid_until'], row['proxy']
+
+
+def _saved_windows(conn, ids):
+    """Reserve scope, membership and freshness bindings even for older result keys."""
+    size = max(1, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 7)
+    for start in range(0, len(ids), size):
+        page = ids[start:start + size]
+        yield ','.join('?' * len(page)), page
 
 
 def _ordered_matches(members, ranked, read, want, latency_key):
@@ -820,11 +853,12 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
             check_delivery = True
             if time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
-            window = (','.join('?' for _ in ids), ids)
-            return _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
-                            members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
-                            min_valid_seconds=min_valid_seconds, max_latency_ms=max_latency_ms,
-                            type_evidence=(lambda row: type_evidence(row, config['targets'])) if type_evidence else None)
+            for window in _saved_windows(wb.conn, ids):
+                yield from _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
+                                    members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
+                                    min_valid_seconds=min_valid_seconds, max_latency_ms=max_latency_ms,
+                                    type_evidence=(lambda row: type_evidence(row, config['targets']))
+                                    if type_evidence else None)
 
         # Fill countries only for the answer, including any replacements.
         # A long read must not return an address already expired at delivery.
@@ -833,8 +867,9 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         items = list(islice(ordered, args.want))
         while check_delivery:
             if defer_country:
-                for start in range(0, len(items), 400):
-                    page = {item['proxy']: item for item in items[start:start + 400]}
+                size = min(400, wb.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
+                for start in range(0, len(items), size):
+                    page = {item['proxy']: item for item in items[start:start + size]}
                     marks = ','.join('?' * len(page))
                     sql = f'SELECT proxy,country FROM candidate_meta WHERE proxy IN ({marks})'
                     for address, country in wb.conn.execute(sql, tuple(page)):
@@ -926,11 +961,37 @@ def _find(args, data, countries):
                     hint=None if met else _hint(reason, selected, countries))
 
 
+def _batch_file(args, data, output):
+    """Use exactly the batch HTTP request format, without starting an API server."""
+    from . import apiv1, integrity, private_match_batch, route_policy
+
+    if not math.isfinite(args.deadline) or args.deadline <= 0:
+        raise Refusal('invalid_limit')
+    source = _local(args.cached_batch)
+    try:
+        raw = integrity.read_reference(source, 64 * 1024, stable=True)
+        body = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        groups = private_match_batch.selections(args.collection, body)
+    except (apiv1.ApiError, integrity.IntegrityError, ValueError, RecursionError):
+        raise Refusal('invalid_batch') from None
+    with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
+        result = private_match_batch.read(engine.Workbench(data, conn=conn), groups, timeout=args.deadline)
+    text = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n'
+    if output is None:
+        sys.stdout.write(text)
+    else:
+        write_new_file(output, text)
+    return 0 if all(group['goal_met'] for group in result['groups']) else 1
+
+
 def main(argv=None):
     try:
         argv = list(sys.argv[1:] if argv is None else argv)
         resume = any(word == '--resume' or word.startswith('--resume=') for word in argv)
-        args = _parser(resume=resume).parse_args(argv)
+        batch = sum(word.split('=', 1)[0] == '--cached-batch' for word in argv)
+        if batch and (resume or batch != 1):
+            raise Refusal('invalid_arguments')
+        args = _parser(resume=resume, batch=bool(batch)).parse_args(argv)
         if resume and args.advance is not None:
             if (len(args.advance) != 1 or not re.fullmatch('job-[0-9a-f]{16}', args.advance[0])
                     or sum(word.split('=', 1)[0] == '--resume' for word in argv) != 1):
@@ -940,7 +1001,7 @@ def main(argv=None):
         if not (data / db.DB_FILENAME).is_file():
             raise Refusal('existing_database_required')
         countries = ()
-        if not resume:
+        if not resume and not batch:
             if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
                     or '@' in args.profile or not 1 <= args.profile_revision <= 2**31 - 1):
                 raise Refusal('invalid_scope')
@@ -967,6 +1028,8 @@ def main(argv=None):
                 raise Refusal('output_exists')
             if not output.parent.is_dir():
                 raise Refusal('output_directory_missing')
+        if batch:
+            return _batch_file(args, data, output)
         if not resume and args.cached_only:
             with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
                 result = cached(engine.Workbench(data, conn=conn), args, countries, cap=args.max_items or 5000,

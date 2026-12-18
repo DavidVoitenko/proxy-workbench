@@ -109,7 +109,8 @@ def _connect(child, sock, port, app, pid):
 
 
 @contextmanager
-def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEVNULL, routed_app=None):
+def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEVNULL, routed_app=None,
+           direct_port=None):
     if sys.platform != 'darwin' or os.geteuid() == 0:
         raise VpnError('macos_user_required')
     pid = os.getpid()
@@ -119,11 +120,19 @@ def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEV
     # The launcher owns the hop to Mihomo, but the client can be a different app.
     user = 'workbench' if routed_app is None else routed_app
     profile = vpn_app_routes.render([exit_], [app if routed_app is None else routed_app],
-                                    include_credentials=include_credentials, confirm=confirm)
+                                    include_credentials=include_credentials if direct_port is None else False,
+                                    confirm=confirm)
     config = json.loads(profile.to_bytes())
     proxy, = config['proxies']
     if proxy['server'] != _HOST or proxy['port'] < 1024:
         raise VpnError('local_exit_required')
+    if direct_port is not None:
+        if (type(direct_port) is not int or not 1024 <= direct_port <= 65535
+                or direct_port == proxy['port'] or routed_app is not None):
+            raise VpnError('invalid_target')
+        # A reviewed exception has only its local destination. Never give the
+        # direct core a proxy, proxy credentials or access to the exit.
+        config['proxies'] = []
     binary, _, _ = vpn_distribution.resolve_pinned(data)
     with tempfile.TemporaryDirectory(prefix='pwb-app-') as name, socket.socket() as sock:
         directory = Path(name).resolve()
@@ -132,12 +141,13 @@ def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEV
         source = sock.getsockname()[1]
         with vpn_core.reserve_ports() as ports:
             port = ports.mixed_port
-            if proxy['port'] in (source, port):
+            if proxy['port'] in (source, port) or direct_port in (source, port):
                 raise VpnError('invalid_ports')
             # Only this socket can use the rule. Keep it open until the child
             # has exited and require a fresh password even on this loopback port.
             if routed_app is None:
-                config['rules'][1] = f'SRC-PORT,{source},{proxy["name"]}'
+                action = proxy['name'] if direct_port is None else 'DIRECT'
+                config['rules'][1] = f'SRC-PORT,{source},{action}'
             else:
                 # The ephemeral port is only a deny guard on the separate core hop.
                 # Select the exit using the app identified on the incoming socket.
@@ -147,18 +157,24 @@ def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEV
                            'find-process-mode': 'off',
                            'tun': {'enable': False}, 'dns': {'enable': False}, 'geo-auto-update': False,
                            'log-level': 'silent' if log == subprocess.DEVNULL else 'info'})
-        with _sandboxed_core(binary, directory, config, log) as child:
+        with _sandboxed_core(binary, directory, config, log, direct_port=direct_port) as child:
             _connect(child, sock, port, app, pid)
             yield sock, ports, child
 
 
 @contextmanager
-def _sandboxed_core(binary, directory, config, log):
-    """Run a generated profile with access only to its single loopback exit."""
-    proxy, = config['proxies']
-    if proxy['server'] != _HOST or proxy['port'] < 1024:
-        raise VpnError('local_exit_required')
-    restrictions = _SANDBOX.format(inbound=config['port'], exit_port=proxy['port'])
+def _sandboxed_core(binary, directory, config, log, *, direct_port=None):
+    """Run a generated profile with access to one loopback port only."""
+    if direct_port is None:
+        proxy, = config['proxies']
+        if proxy['server'] != _HOST or proxy['port'] < 1024:
+            raise VpnError('local_exit_required')
+        outbound = proxy['port']
+    else:
+        if type(direct_port) is not int or not 1024 <= direct_port <= 65535 or config['proxies']:
+            raise VpnError('invalid_target')
+        outbound = direct_port
+    restrictions = _SANDBOX.format(inbound=config['port'], exit_port=outbound)
     command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions,
                binary, '-d', directory, '-f', '-']
     env = {key: str(directory) for key in ('HOME', 'TMPDIR', 'XDG_CONFIG_HOME')}
@@ -269,7 +285,7 @@ def _forward_child(client, sock, ports, host, port, verify, *, user='workbench')
         _exchange(client, tunnel, verify)
 
 
-def _export_rules(profile, sha256, exit_):
+def _export_rules(profile, sha256, exit_, *, approved_direct=None):
     """Read one pinned, password-free Desktop export. Never run imported config."""
     try:
         with vpn_distribution._read(vpn_distribution._local(profile)) as (stream, info):
@@ -287,19 +303,25 @@ def _export_rules(profile, sha256, exit_):
         rules = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)['rules']
         if type(rules) is not list or not 3 <= len(rules) <= vpn_app_routes.MAX_APPS + 2:
             raise ValueError
-        allowed, blocked = [], []
+        allowed, blocked, direct = [], [], []
         for rule in rules[1:-1]:
             _, name, target = rule.split(',')
             if target == 'DIRECT':
-                raise VpnError('direct_unsupported')
-            (blocked if target == 'REJECT' else allowed).append(name)
+                direct.append(name)
+            else:
+                (blocked if target == 'REJECT' else allowed).append(name)
     except VpnError:
         raise
     except (AttributeError, KeyError, TypeError, ValueError, RecursionError):
         raise VpnError('invalid_profile') from None
     # The independent verifier checks every selector, action, fallback, exit
     # field and ordering, including when a new digest accompanies a bad file.
-    if not vpn_app_routes.verify(raw, [exit_], allowed, blocked_apps=blocked):
+    if direct and approved_direct is None:
+        raise VpnError('direct_unsupported')
+    if approved_direct is not None and (type(approved_direct) is not list or direct != approved_direct):
+        raise VpnError('confirmation_required')
+    if not vpn_app_routes.verify(raw, [exit_], allowed, blocked_apps=blocked,
+                                 direct_apps=direct, confirm_direct=bool(direct)):
         raise VpnError('invalid_profile')
     endpoint = exit_.entry.endpoint
     if endpoint.host != _HOST or endpoint.port < 1024:
@@ -308,19 +330,24 @@ def _export_rules(profile, sha256, exit_):
 
 
 def route_export(data, exit_, client, children, profile, host, port, *, sha256,
-                 include_credentials=False, confirm=False):
+                 include_credentials=False, confirm=False, approved_direct=None):
     """Apply a reviewed Desktop profile to one accepted child TCP stream.
 
     Pin sha256 at approval time. The caller supplies the currently approved
     local exit (including any credentials), child paths and fixed destination.
-    The caller closes client on both success and refusal.
+    For local DIRECT exceptions supply the separately reviewed exact name
+    list. The caller closes client on both success and refusal.
     """
     if sys.platform != 'darwin' or os.geteuid() == 0:
         raise VpnError('macos_user_required')
     vpn_devices._check_consent(include_credentials, confirm)
-    allowed, blocked = _export_rules(profile, sha256, exit_)
-    return route_child(data, exit_, client, children, allowed, host, port, blocked_apps=blocked,
-                       include_credentials=include_credentials, confirm=confirm)
+    if approved_direct is not None:
+        if type(approved_direct) is not list:
+            raise VpnError('confirmation_required')
+        approved_direct = approved_direct.copy()
+    allowed, blocked = _export_rules(profile, sha256, exit_, approved_direct=approved_direct)
+    return _route(data, exit_, client, children, allowed, host, port, blocked,
+                  include_credentials, confirm, include_self=False, approved_direct=approved_direct)
 
 
 def route_child(data, exit_, client, children, apps, host, port, *, blocked_apps=None,
@@ -345,7 +372,8 @@ def route_application(data, exit_, client, apps, host, port, *, children=None, b
                   include_credentials, confirm, include_self=True)
 
 
-def _route(data, exit_, client, children, apps, host, port, blocked_apps, include_credentials, confirm, *, include_self):
+def _route(data, exit_, client, children, apps, host, port, blocked_apps, include_credentials, confirm, *,
+           include_self, approved_direct=None):
     if sys.platform != 'darwin' or os.geteuid() == 0:
         raise VpnError('macos_user_required')
     _check_target(host, port)
@@ -355,13 +383,16 @@ def _route(data, exit_, client, children, apps, host, port, blocked_apps, includ
     if type(apps) is not list:
         raise VpnError('invalid_apps')
     allowed = apps.copy()
-    vpn_app_routes.validate_apps(allowed, [], [] if blocked_apps is None else blocked_apps, False)
+    direct = [] if approved_direct is None else approved_direct
+    vpn_app_routes.validate_apps(allowed, direct, [] if blocked_apps is None else blocked_apps, bool(direct))
     launcher = os.getpid()
     try:
         own_path = _process_path(launcher) if include_self else None
         child, name = vpn_app_routes._verified_client(client, approved, own_path=own_path)
-        if name not in allowed:
+        if name not in allowed and name not in direct:
             raise VpnError('app_blocked')
+        if name in direct and (host != _HOST or port < 1024 or port == client.getsockname()[1]):
+            raise VpnError('invalid_target')
         pid = child.pid if child is not None else launcher
 
         def verify():
@@ -371,7 +402,8 @@ def _route(data, exit_, client, children, apps, host, port, blocked_apps, includ
 
         # Repeat ownership checks after core startup and before each send.
         with _bound(data, exit_, _app(), include_credentials, confirm,
-                    routed_app=name if include_self else None) as (sock, ports, _):
+                    routed_app=name if include_self else None,
+                    direct_port=port if name in direct else None) as (sock, ports, _):
             _forward_child(client, sock, ports, host, port, verify, user=name if include_self else 'workbench')
     except (OSError, subprocess.SubprocessError):
         raise VpnError('client_failed') from None

@@ -15,6 +15,12 @@ with `--watch-ip` stays read-only. These commands are separate from
 the CLI over TLS against an isolated test API. No live Webshare plan or
 credentials were used.
 
+If one of your **static proxy IPs** keeps refusing connections, use
+[scheduled Webshare proposals](provider-replacement.md#schedule-offline-reviews-in-desktop)
+to review the saved checks. This is separate from changing the home IP
+authorized to use your proxies. A home plan grants no replacement permission.
+Each permanent replacement requires its own approval.
+
 ## Before you start
 
 IP authorization allows use of the proxies without the proxy password.

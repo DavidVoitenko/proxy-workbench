@@ -130,6 +130,8 @@
     const list = (key, indices) => portText(key) + ' ' + indices.map(i => '#' + (i + 1)).join(', ');
     if (port.rule !== null) parts.push(text('Current') + ' #' + (port.rule + 1));
     if (port.mobile) parts.push(portText('available') + ' ' + portText('mobile'));
+    const guestScope = all => portText(all ? 'guestAll' : 'guestHere');
+    if (port.guest) parts.push(guestScope(port.all_guests));
     if (port.phone) parts.push(portText('phone'));
     if (port.routes?.[port.networks.indexOf(port.rule)] === 'home') parts.push(portText('home'));
     else if (port.exit) parts.push(portText('exit') + ' #' + port.exit);
@@ -190,6 +192,24 @@
         }
       }));
     }
+    if (port.can_limit_guest) row.append(button(portText('guestLimit'), () => {
+      if (window.confirm(portText('guestLimitConfirm') + '\n' + description)) {
+        request({action:'limit-guest', confirm:true, revision:state.revision, port:port.number});
+      }
+    }));
+    if (port.can_resume_guest) {
+      const scope = node('select');
+      scope.autocomplete = 'off';
+      scope.add(new Option(guestScope(false), 'this'));
+      scope.add(new Option(guestScope(true), 'all'));
+      scope.value = 'this';
+      row.append(node('label', '', portText('returns') + ' ', scope), button(portText('resume'), () => {
+        const prompt = [portText('guestResumeConfirm'), guestScope(scope.value === 'all'), '127.0.0.1:' + port.number];
+        if (window.confirm(prompt.join('\n'))) {
+          request({action:'resume-guest', confirm:true, revision:state.revision, port:port.number, scope:scope.value});
+        }
+      }));
+    }
     if (port.can_limit) row.append(action('limit'));
     const resume = port.can_resume && action('resume');
     let hasHome = false;
@@ -204,7 +224,9 @@
     if (port.auto || port.suspended) {
       const label = t(port.suspended ? 'sched.resume' : 'sched.pause');
       const control = button(label, () => {
-        const prompt = port.suspended
+        const prompt = port.suspended && port.guest
+          ? [portText('guestResumeConfirm'), description]
+          : port.suspended
           ? [port.mobile ? portText('mobileResumeConfirm') : portText('resumeSetConfirm'), description,
              port.mobile ? portText('mobile') : list('returns', port.returns)]
           : [portText('title') + ' · ' + label + '?', '127.0.0.1:' + port.number, portText('manual')];
@@ -220,14 +242,15 @@
     }
     if (port.revocation) row.append(action('revoke'));
     content.append(row);
-    if (port.suspended && !port.mobile) content.append(hint(t('sched.resume') + ' · ' + list('returns', port.returns)));
+    if (port.suspended && !port.mobile && !port.guest) content.append(hint(t('sched.resume') + ' · ' + list('returns', port.returns)));
     if (port.can_limit) content.append(hint(portText('exitHint')));
     networkExits(state, description, selected => {
       hasHome = selected;
       updateResume();
     });
     if (port.remaining === 0) content.append(hint(portText('ended')));
-    if (port.remaining === null && !port.can_limit && !port.can_limit_mobile && !port.phone) content.append(hint(portText('watch')));
+    if (port.remaining === null && !port.can_limit && !port.can_limit_mobile && !port.can_limit_guest && !port.phone)
+      content.append(hint(portText('watch')));
   }
   function schedules(state) {
     if (!state.plans?.length) return;

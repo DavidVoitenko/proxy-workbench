@@ -1,4 +1,4 @@
-"""One owner-approved IP reputation lookup. Never used on the gateway's network path."""
+"""Owner-approved IP review. Never performs a lookup on the gateway's network path."""
 from __future__ import annotations
 
 import asyncio
@@ -8,6 +8,7 @@ import ipaddress
 import json
 from pathlib import Path
 import secrets
+import sys
 import threading
 import time
 import weakref
@@ -27,6 +28,10 @@ _lock = threading.Lock()
 def for_folder(data):
     """The Desktop and its public listeners share exclusions, including newly opened ports."""
     key = Path(data).absolute()
+    # Match the macOS aliases handled by corporate_bundle.local_path on disk.
+    # Do not resolve arbitrary links when selecting the in-process cache.
+    if sys.platform == 'darwin' and key.parts[1:2] in (('tmp',), ('var',)):
+        key = Path('/private', *key.parts[1:])
     with _lock:
         store = _stores.get(key)
         if store is None:
@@ -184,9 +189,9 @@ class Screen:
         return frozenset(row['proxy'] for row in rows if isinstance(ip := row.get('exit_ip'), str)
                          and (ip in blocked or ':' in ip and _ip(ip) in blocked))
 
-    def _pause(self, ip):
+    def _pause(self, ip, *, verify_local=None):
         with self._lock:
-            self._cache.pause(ip, time.monotonic)
+            self._cache.pause(ip, time.monotonic, verify_local=verify_local)
 
     @staticmethod
     def _current(app):
@@ -222,12 +227,27 @@ class Screen:
                 cursor = index
                 break
             token = secrets.token_hex(16)
-            self._pending[token] = (time.monotonic() + 60, row, index, ip)
             items.append(dict(position=index + 1, proxy=row['proxy'], token=token,
                               family=6 if ':' in ip else 4, paused=ip in blocked))
+            if items[-1]['paused'] and blocked.manual(ip):
+                items[-1]['manual'] = True
             entries.append((ip, items[-1]))
-        exit_ip2proxy.annotate(app.data, entries)
+        digest = exit_ip2proxy.annotate(app.data, entries)
+        expires = time.monotonic() + 60
+        for ip, item in entries:
+            index = item['position'] - 1
+            pin = None
+            if digest and not item['paused'] and self._eligible(item):
+                item['can_pause'] = True
+                pin = digest
+            self._pending[item['token']] = (expires, rows[index], index, ip, pin)
         return dict(ok=True, page=page, next=cursor, items=items)
+
+    @staticmethod
+    def _eligible(item):
+        local = item.get('local', {})
+        return (local.get('signal') in ('RES', 'PUB', 'WEB', 'TOR')
+                and local.get('botnet') is True and local.get('days') is not None)
 
     def _verify_selection(self, app, row, index, ip):
         # Exports replaces the view whenever any measurement expires. A still
@@ -250,12 +270,28 @@ class Screen:
             raise ValueError
         ip = None
         if not own:
-            if payload['action'] != 'risk-exit' or type(payload['token']) is not str:
+            if payload['action'] not in ('risk-exit', 'risk-pause') or type(payload['token']) is not str:
                 raise ValueError
             pending = self._pending.pop(payload['token'], None)
             if not pending or pending[0] <= time.monotonic():
                 raise ValueError
-            expires, row, index, ip = pending
+            expires, row, index, ip, pin = pending
+            if payload['action'] == 'risk-pause':
+                result = dict(ok=True, family=4, paused=True, manual=True)
+
+                def verify_local():
+                    if (not pin or exit_ip2proxy.annotate(app.data, [(ip, result)]) != pin
+                            or not self._eligible(result)):
+                        raise ValueError
+                    self._verify_selection(app, row, index, ip)
+                    if expires <= time.monotonic() or ip in self.blocked:
+                        raise ValueError
+
+                # Reject stale requests without creating the pause directory.
+                # Check again once both the cache and disk writer are ours.
+                verify_local()
+                self._pause(ip, verify_local=verify_local)
+                return result
             self._verify_selection(app, row, index, ip)
             if expires <= time.monotonic():
                 raise ValueError
@@ -270,11 +306,17 @@ class Screen:
             self._verify_selection(app, row, index, ip)
             if verdict == 'flagged':
                 self._pause(ip)
-        paused = not own and ip in self.snapshot()
-        if paused and verdict == 'clear':
-            verdict = 'unknown'
+        blocked = self.snapshot() if not own else None
+        paused = not own and ip in blocked
         result = dict(ok=True, finding=verdict, family=6 if ':' in ip else 4, paused=paused)
         exit_ip2proxy.annotate(app.data, [(ip, result)])
+        if paused and blocked.manual(ip):
+            result['manual'] = True
+        if verdict == 'clear':
+            if result.get('local', {}).get('signal') in ('RES', 'PUB', 'WEB', 'TOR') or result.get('manual'):
+                result['conflict'] = True
+            if paused or result.get('conflict'):
+                result['finding'] = 'unknown'
         return result
 
     def check(self, app, payload):

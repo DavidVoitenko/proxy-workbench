@@ -1142,6 +1142,16 @@ def _desktop_offer(payload, fields):
         fields.add('offer')
 
 
+def _save_selection(conn, policy, plan_id, revision, order):
+    _, history, step = _queue_step(conn, policy, plan_id, revision, order)
+    _require(step and not history, 'queue_conflict')
+    selection = dict(policy=policy, plan_id=str(plan_id), revision=revision, order=order)
+    conn.execute(_DESKTOP)
+    conn.execute('INSERT OR REPLACE INTO provider_webshare_selection VALUES(1,?,?)',
+                 (step['key'], json.dumps(selection, separators=(',', ':'))))
+    return dict(state='saved', provider_changes=0, dry_run=True)
+
+
 def desktop_queue(data, payload):
     action = payload['action']
     if action == 'webshare-status-batch':
@@ -1174,15 +1184,9 @@ def desktop_queue(data, payload):
         return recover(data, payload['code'], job_id, desktop=(key, plan_id), offer=payload.get('offer'))
     if action == 'queue-save':
         _require(set(payload) == {'action', 'selection'}, 'invalid_request')
-        selection = payload['selection']
-        policy, plan_id, revision, order = _desktop_selection(selection)
+        selection = _desktop_selection(payload['selection'])
         with _index(data, write=True) as conn:
-            _, history, step = _queue_step(conn, policy, plan_id, revision, order)
-            _require(step and not history, 'queue_conflict')
-            conn.execute(_DESKTOP)
-            conn.execute('INSERT OR REPLACE INTO provider_webshare_selection VALUES(1,?,?)',
-                         (step['key'], json.dumps(selection, separators=(',', ':'))))
-            return dict(state='saved', provider_changes=0, dry_run=True)
+            return _save_selection(conn, *selection)
 
     opening = action == 'queue-open'
     preview_read = action in ('queue-find-preview', 'queue-recover-preview', 'queue-poll-preview')

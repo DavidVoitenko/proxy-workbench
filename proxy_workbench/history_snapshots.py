@@ -8,10 +8,10 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-import stat
 import tempfile
 
-from . import db, history_partition as history, orphans
+from . import corporate_bundle, db, history_partition as history, orphans
+from .paths import regular_file
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ def _verified(points, keep_latest, scratch_parent=None):
             if type(point.pinned) is not bool or type(point.retired) is not bool:
                 raise ValueError('Invalid recovery point flags.')
             for folder in (point.original_dir, point.partition_dir):
-                if folder.is_symlink() or not folder.is_dir() or folder.resolve() in seen:
+                if not history._plain_directory(folder) or folder.resolve() in seen:
                     raise orphans.ReportError('Each recovery point needs separate directories.')
                 seen.add(folder.resolve())
             orphans._guard_existing_locks(point.original_dir, stack)
@@ -131,9 +131,9 @@ def _inventory(points):
     while roots:
         path = roots.pop()
         info = path.lstat()
-        if stat.S_ISDIR(info.st_mode):
+        if corporate_bundle._real_directory(info):
             roots.extend(path.iterdir())
-        elif stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+        elif regular_file(info) and info.st_nlink == 1:
             files[path] = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
         else:
             raise orphans.ReportError('Cannot account for linked or nonregular files.')

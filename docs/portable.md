@@ -45,6 +45,14 @@ with the same executable to check your saved profiles before retiring the
 old copy. If the list is unexpectedly empty, stop and check the Windows
 marker or the exact spelling of the AppImage's sibling profile folder.
 
+If you install profiles from the gallery, update saved commands after a
+drive letter or mount point changes. For `profile-gallery install`,
+`profile-gallery sync`, `gallery-bundle plan` and `gallery-bundle install`,
+use `--db` once with the current `layout.data` from `--print-paths` or
+the `proxies.sqlite3` file in that folder. The portable kit and AppImage
+reject another copy's database even if the old location is still writable.
+The bundle's `--temp` option and read-only exports still work as before.
+
 When moving an ext4 USB drive between Linux computers, compare `id -u` on
 both computers. The numeric owner of the private folders must match the
 account running the image. Matching login names alone do not ensure this.
@@ -883,6 +891,9 @@ POSIX user with the project dependencies installed. This offline test uses
 synthetic Windows executables and a simulated AppImage mount. It runs the
 packaged Python launchers and CLI, copies a saved profile between private
 folders and checks the no-argument launch up to desktop host creation.
+The [gallery destination tests](../tests/test_portable323.py) leave both
+copies writable, reject the old database and verify that the new CLI
+and desktop launcher select the same profile.
 The [Windows interruption tests](../tests/test_portable321.py) terminate
 the Python installer between EXE replacements and check both launcher
 routes, relocation and recovery from a clean kit. Windows ACLs and
@@ -947,6 +958,18 @@ lab only, after A stops, remount the synthetic fixture with one mask at
 set `PWB_TEST_FAT_REFUSAL` to the mask pair and repeat the probe. It
 expects exit 2 with unchanged saved files. Unset the variable and restore
 both private masks before moving to B. Never use real data for these tests.
+
+The [gallery transfer probe](../tests/test_portable323_usb.py) also ran
+on this removable FAT32 setup using a local unsigned arm64 AppImage.
+Desktop reused the CLI profile ID on both guests. On B, an install aimed
+at a separate writable copy failed without changing that database.
+Desktop then installed a second profile. After `--quit`, the CLI read
+back its ID and content digest. The probe uses the local HTTP interface
+with a URL recorder. To repeat, add the third probe and both
+`examples/gallery/service-basic.json` and `examples/gallery/service-search.json`
+to `/lab` in both guests. Run
+`python3 -I -B /lab/test_portable323_usb.py -v GalleryTransfer`
+with the FAT32 settings above.
 
 A separate offline Linux arm64 CLI check used two real AppImage builds with
 `APPIMAGE_EXTRACT_AND_RUN=1` as UID 1000. The confirmed upgrade preserved

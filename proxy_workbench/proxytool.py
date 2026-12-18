@@ -1417,26 +1417,47 @@ def _input_fingerprint(index, denylist, allow_private, detect, line_limit, max_c
     return hashlib.sha256(json.dumps(rules).encode())
 
 
-async def _matches_local_input(handle, fingerprint, size, expected, expired):
-    """Verify on the same descriptor used for parsing if the proof fails."""
+async def _read_input_proof(handle, fingerprint, size, expired):
+    """Hash a bounded number of bytes, yielding between blocks for a stop signal."""
     proof = fingerprint.copy()
-    # Read at most one byte beyond the committed length, even if the
-    # file grows during verification. Yield between chunks for stop-file.
     remaining = size
+    last = b''
     while remaining:
         chunk = handle.buffer.read(min(remaining, 256 * 1024))
         if not chunk:
-            break
+            return None, last
         proof.update(chunk)
+        last = chunk[-1:]
         remaining -= len(chunk)
         if remaining:
             await asyncio.sleep(0)
             if expired():
-                break
-    if not remaining and not handle.buffer.read(1) and proof.hexdigest() == expected:
+                return None, last
+    return proof, last
+
+
+async def _matches_local_input(handle, fingerprint, size, expected, expired):
+    """Verify on the same descriptor used for parsing if the proof fails."""
+    proof, _ = await _read_input_proof(handle, fingerprint, size, expired)
+    if proof is not None and not handle.buffer.read(1) and proof.hexdigest() == expected:
         return True
     handle.seek(0)
     return False
+
+
+async def _resume_cli_input(handle, fingerprint, cursor, index, size, expired):
+    """Resume only complete lines. A new suffix can be read under the original limits."""
+    offset = cursor['offset']
+    if cursor['index'] != index or offset > size:
+        return 0, fingerprint
+    proof, last = await _read_input_proof(handle, fingerprint, offset, expired)
+    # A formerly bare CR may have become the first byte of a CRLF pair.
+    boundary = last == b'\n' or (last == b'\r' and handle.buffer.read(1) != b'\n')
+    if proof is not None and boundary and proof.hexdigest() == cursor['digest']:
+        handle.seek(offset)
+        return offset, proof
+    handle.seek(0)
+    return 0, fingerprint
 
 
 class _LocalGoalReached(Exception):
@@ -1946,7 +1967,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         publish()
     # Give the first probe an early turn, then amortize commits across
     # larger pages. Keep the larger size for subsequent reviewed files.
-    input_batch = 1024 if _input_prefix is None else min(128, COLLECT_WRITE_BATCH)
+    input_batch = 1024 if _input_prefix is None else min(128 if _batches is not None else 1024,
+                                                       COLLECT_WRITE_BATCH)
     for input_index, path in enumerate(inputs, 1):
         if input_index > 1:
             await asyncio.sleep(0)
@@ -1958,7 +1980,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         input_key = str(input_index)
         fingerprint = None
         start_bytes = collection_budget['bytes']
-        offset = 0
+        offset = previous_rows = 0
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
@@ -1985,10 +2007,15 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 break
                 if _completed_inputs is not None:
                     _completed_inputs.pop(input_key, None)
-                if _input_prefix:
-                    from . import run_inputs
-                    offset, fingerprint = run_inputs.resume_prefix(handle, fingerprint, _input_prefix, input_index)
+                if _input_prefix and fingerprint is not None:
+                    if _open_input:
+                        from . import run_inputs
+                        offset, fingerprint = run_inputs.resume_prefix(handle, fingerprint, _input_prefix, input_index)
+                    else:
+                        offset, fingerprint = await _resume_cli_input(
+                            handle, fingerprint, _input_prefix, input_index, input_size, collection_deadline_expired)
                     if offset:
+                        previous_rows = _input_prefix.get('rows', 0)
                         # Recover the previous queue before a later arrival
                         # can take a slot from an already committed batch.
                         await asyncio.sleep(0)
@@ -1996,6 +2023,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             break
                     else:
                         _input_prefix.clear()
+                        if collection_deadline_expired():
+                            break
+                elif _input_prefix:
+                    _input_prefix.clear()
                 # Bound allocation before reading a possibly unterminated line.
                 # The extra character distinguishes a full line from a longer one.
                 def read_line():
@@ -2012,7 +2043,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             flush_local()
                             prefix_rows, prefix_blocked = count, blocked
                             end = offset + collection_budget['bytes'] - start_bytes
-                            _input_prefix.update(index=input_index, offset=end, digest=fingerprint.hexdigest())
+                            if fingerprint is not None:
+                                _input_prefix.update(index=input_index, offset=end, rows=previous_rows + count,
+                                                     digest=fingerprint.hexdigest())
                             commit()
                             input_batch = min(turn, COLLECT_WRITE_BATCH)
                         turn += input_batch
@@ -2044,12 +2077,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         # newline='' preserves CR/LF and the first line still
                         # includes the BOM. Hash exactly what was admitted.
                         fingerprint.update(line.encode() if raw is None else raw)
-                    if not position:
+                    if not position and not offset:
                         line = line.removeprefix('\ufeff')
                     line = _local_address(line)
                     if not line:
                         continue
-                    if count >= max_source_candidates:
+                    if previous_rows + count >= max_source_candidates:
                         if window:
                             flush_local()
                         raise SourceFetchError('SOURCE_CANDIDATE_LIMIT')
@@ -2072,6 +2105,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             raise
         report = dict(input=f'local-input-{input_index}', rows=count, invalid=invalid,
                       blocked=blocked, complete=input_error is None and not goal_reached, error=input_error)
+        if offset and not _open_input:
+            report.update(resumed_bytes=offset, resumed_rows=previous_rows)
         if goal_reached:
             report['stop_reason'] = 'want_reached'
         if report['complete'] and fingerprint is not None:
@@ -4122,6 +4157,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
         elif exact_length:
             # Keep length-only evidence separate from SHA-256 counters.
             result['exact_length'] = length or 'unverified'
+        if start is not None and (observe := getattr(rate, 'observe_interruption', None)):
+            observe(target, result, deferred_response)
     return result
 
 
@@ -5269,7 +5306,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
-               _scheduled_quarantine=False, site_guard=None):
+               _scheduled_quarantine=False, site_guard=None, _recovery_run=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5314,7 +5351,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     The durable worker saves on_checkpoint counters on this connection
     before the transaction containing the corresponding results commits.
     """
-    limiter = _batches.limiter if _batches is not None else None
+    limiter = _batches.limiter if _batches is not None else _recovery_run
     if limiter is None:
         limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
                             min_success=min_success, service_limits=service_limits)
@@ -8290,6 +8327,8 @@ def _dispatch(p, args, resources=None):
                     options.update(_completed_feeds=collection_run.completed,
                                    _completed_inputs=collection_run.completed_inputs,
                                    on_checkpoint=collection_run.checkpoint, _keep_completed_page=True)
+                    if args.input:
+                        options['_input_prefix'] = collection_run.input_prefix
                     for key, counter in (('max_requests', 'requests'), ('max_bytes', 'bytes'), ('max_items', 'added')):
                         limits[key] = collection_run.remaining(counter, limits[key])
                 if skip_sources:

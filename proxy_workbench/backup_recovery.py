@@ -15,6 +15,7 @@ import tempfile
 
 from . import corporate_bundle, db
 from .backup_guard import contains_credential, unique_members
+from .paths import regular_file, unchanged_read
 
 
 def _complete_schema(reader, version):
@@ -65,25 +66,34 @@ class _Rejected(ValueError):
 
 def _pair(artifact):
     """Validate before BackupManifest.from_dict can round or coerce JSON values."""
-    companion = db.manifest_path(artifact)
-    for path in (artifact, companion):
+    def independent_file(path):
         info = path.lstat()
         if (stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
                 or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1)):
             raise _Rejected('linked_file')
         if not stat.S_ISREG(info.st_mode):
             raise _Rejected('missing_file')
+        return info
+
+    companion = db.manifest_path(artifact)
+    original = independent_file(artifact)
+    before = independent_file(companion)
     for suffix in ('-journal', '-wal'):
         try:
             info = Path(str(artifact) + suffix).lstat()
         except FileNotFoundError:
             continue
-        if not stat.S_ISREG(info.st_mode) or info.st_size:
+        if not regular_file(info) or info.st_nlink != 1 or info.st_size:
             raise _Rejected('pending_changes')
-    with companion.open('rb') as stream:
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
+    with os.fdopen(os.open(companion, flags), 'rb') as stream:
+        opened = os.fstat(stream.fileno())
+        if not regular_file(opened) or not os.path.samestat(before, opened):
+            raise _Rejected('invalid_manifest')
         raw = stream.read(65537)
-    if len(raw) > 65536:
-        raise _Rejected('invalid_manifest')
+        if (len(raw) > 65536 or len(raw) != before.st_size
+                or not unchanged_read(before, opened, os.fstat(stream.fileno()), companion.lstat())):
+            raise _Rejected('invalid_manifest')
     data = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_members)
     if (not isinstance(data, dict)
             or any(type(data[key]) is not int for key in
@@ -95,8 +105,12 @@ def _pair(artifact):
                    ('path', 'source_path', 'reason', 'tool', 'sha256'))
             or len(data['sha256']) != 64 or any(c not in '0123456789abcdef' for c in data['sha256'])):
         raise _Rejected('invalid_manifest')
-    if data['bytes'] <= 0 or data['bytes'] != artifact.stat().st_size:
+    current = independent_file(artifact)
+    if data['bytes'] <= 0 or data['bytes'] != original.st_size or data['bytes'] != current.st_size:
         raise _Rejected('size_mismatch')
+    if (not os.path.samestat(original, current) or current.st_mtime_ns != original.st_mtime_ns
+            or current.st_ctime_ns != original.st_ctime_ns):
+        raise _Rejected('checksum_mismatch')
     manifest = db.BackupManifest.from_dict(dict(data, path=str(artifact)))
     return manifest, hashlib.sha256(raw).hexdigest()
 

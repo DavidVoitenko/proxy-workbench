@@ -58,6 +58,7 @@
       case 'provider_denied': case 'inventory_conflict': return 'account';
       case 'revision_conflict': case 'not_eligible': case 'refusal_required': return 'stale';
       case 'queue_conflict': case 'queue_out_of_order': case 'approval_conflict': case 'preview_required': return 'stale';
+      case 'schedule_exists': return 'scheduleExists';
       case 'queue_pending': return 'queuePending';
       case 'queue_plan_changed': case 'included_quota_unverified': case 'provider_failure_unconfirmed':
       case 'cost_unconfirmed': return 'queueTerms';
@@ -115,7 +116,11 @@
       const identifier = address ? (row.item == null ? '—' : address(row.item)) : row.code;
       const line = node('tr', '', node('td', 'mono', identifier), node('td', '', utc(row.recorded_at)),
         node('td', '', label('follow.' + row.state)), node('td', '', label('reason.' + row.reason)));
-      if (row.webshare_state) line.lastElementChild.append(node('p', 'hint', 'Webshare · ' + row.webshare_state));
+      if (row.webshare_state) {
+        line.lastElementChild.append(node('p', 'hint', 'Webshare · ' + row.webshare_state));
+        if (row.approved_plan_id) line.lastElementChild.append(node('p', 'hint',
+          label('consent', {plan:row.approved_plan_id, time:utc(row.recorded_at)})));
+      }
       if (row.receipt) {
         line.lastElementChild.append(node('p', 'hint', label('matchReceipt', {
           matched:utc(row.receipt.matched_at), sync:utc(row.receipt.last_sync)})));
@@ -572,9 +577,124 @@
     }
   }
 
-  function panel(area, status, run, active, openPanel) {
-    area.append(node('h3', '', label('open')), hint('queueScope'), button('archive', () => openPanel(archivePanel)),
+  function reviewLine(row, proxy, actions, ranked) {
+    const state = node('td', '', label('state.' + row.state));
+    if (row.reason && row.reason !== row.state) {
+      state.append(node('p', 'hint', label('reason') + ' · ' + proposalReason(row.reason)));
+    }
+    const tr = node('tr', '', node('td', 'mono', proxy), state,
+      node('td', '', String(row.failures)), node('td', '', row.first_at == null ? '—' :
+        utc(row.first_at) + ' – ' + utc(row.last_at)));
+    if (ranked) tr.append(node('td', 'mono', row.first_at == null ? '—' : duration(row.span_seconds)));
+    tr.append(actions);
+    return tr;
+  }
+
+  function addPick(actions, row, picks, save) {
+    const pick = input('checkbox');
+    picks.set(row.item, pick);
+    pick.addEventListener('change', () => {
+      const count = [...picks.values()].filter(control => control.checked).length;
+      save.disabled = count < 1 || count > 10;
+      for (const control of picks.values()) control.disabled = !control.checked && count >= 10;
+    });
+    actions.append(node('label', 'check-label', pick, node('span', '', label('queuePick'))));
+  }
+
+  function schedulePanel(area, status, run, active, openPanel) {
+    const body = node('div');
+    let update;
+    area.append(node('h3', '', label('scheduleOpen')), hint('queueScope'), body,
       button('queueOpen', () => openPanel(queuePanel)));
+    load();
+
+    function load(request) {
+      clearTimeout(update);
+      run(async () => {
+        try {
+          if (request) {
+            const result = await queueRequest({...request, confirm:true, dry_run:true});
+            if (request.action === 'schedule-queue') return {queued:result.state === 'saved'};
+          }
+          // Stopping the timer must remain possible without vault access.
+          const {items} = await api('/api/personal/list', {}).catch(() => ({items:[]}));
+          const rows = items.filter(row => available(row) && row.managed_by === providers.webshare);
+          const data = await queueRequest({action:'schedule-open', entries:rows.map(({id, revision}) => ({id, revision}))});
+          return {rows, data};
+        } catch (error) {
+          return {failure:errorKey(error?.code)};
+        }
+      }, result => {
+        body.replaceChildren();
+        if (result.queued) return openPanel(queuePanel);
+        if (!result.data) return body.append(hint(result.failure || 'stale'), button('scheduleOpen', () => load()));
+        render(result.data, result.rows);
+      });
+    }
+
+    function render(data, rows) {
+      if (data.state === 'empty') return body.append(hint('scheduleEmpty'));
+      const {schedule_id, plan_id:plan, minutes, review:report, previous_queue} = data;
+      // Refresh an empty view after the timer runs. Never reorder an
+      // actionable shortlist under the owner's pointer.
+      if (data.next_at && !report?.proposals.length) {
+        update = setTimeout(() => {
+          if (active()) load();
+        }, Math.max(10000, data.next_at * 1000 - Date.now() + 1500));
+      }
+      body.append(node('p', '', label('scheduleSummary', {plan, minutes, approved:utc(data.approved_at),
+        checked:utc(data.checked_at), next:data.next_at ? utc(data.next_at) : '—'})),
+        button('preview', () => load({action:'schedule-run', schedule_id})),
+        button('scheduleStop', () => {
+          if (active() && confirm(label('scheduleStopConfirm', {plan}))) load({action:'schedule-stop', schedule_id});
+        }));
+      if (data.state !== 'ready') return body.append(hint(errorKey(data.issue)));
+      const address = item => rows[data.positions[item - 1]]?.proxy;
+      const request = {schedule_id, revision:report.revision};
+      const titles = [uiLabel('personal.address'), label('result'), label('failures'), label('times'),
+        label('span'), label('actions')];
+      const picks = new Map();
+      const save = button('queueSave', () => {
+        const order = report.proposals.filter(item => picks.get(item)?.checked);
+        if (!body.contains(save) || !active() || !order.length || order.length > 10 ||
+            !confirm(label('scheduleQueue', {plan, addresses:order.map(address).join('\n')}))) return;
+        load({...request, action:'schedule-queue', previous_queue, order});
+      });
+      save.disabled = true;
+      body.append(node('p', '', label('budget', report)), node('p', 'hint',
+        label('archivePeriod') + ' · ' + report.period_start + ' – ' + report.period_end),
+        node('h4', '', label('proposals', {hours:report.proposal_hours})));
+      if (report.proposals.length) {
+        const proposals = node('tbody');
+        for (const item of report.proposals) {
+          const proxy = address(item);
+          const row = report.rows[item - 1], actions = node('td');
+          if (proxy) {
+            addPick(actions, row, picks, save);
+            actions.append(button('kept', () => {
+              if (active() && body.contains(actions) && confirm(label('confirmKept', {proxy}))) {
+                load({...request, action:'schedule-keep', item});
+              }
+            }));
+          } else {
+            actions.append(hint('stale'));
+          }
+          proposals.append(reviewLine(row, proxy || '—', actions, true));
+        }
+        body.append(hint('queueHint'), table(titles, proposals), save);
+      } else {
+        body.append(hint('noProposals'));
+      }
+      const others = report.rows.filter(row => row.state !== 'review');
+      if (others.length) body.append(node('h4', '', label('others')), table(titles, node('tbody', '',
+        ...others.map(row => reviewLine(row, address(row.item) || '—', node('td'), true)))));
+    }
+  }
+
+  function panel(area, status, run, active, openPanel) {
+    const scheduled = () => openPanel((...args) => schedulePanel(...args, openPanel));
+    area.append(node('h3', '', label('open')), hint('queueScope'), button('archive', () => openPanel(archivePanel)),
+      button('queueOpen', () => openPanel(queuePanel)), button('scheduleOpen', scheduled));
     run(() => api('/api/personal/list', {}), ({items}) => {
       const rows = items.filter(available);
       const source = node('select');
@@ -664,6 +784,7 @@
             const report = await api('/api/personal/provider-replacement', request, {timeoutMs: online ? 45000 : 30000});
             if (!active() || version !== ticket || !form.contains(preview)) return;
             if (request.action === 'queue-save') return openPanel(queuePanel);
+            if (request.action === 'schedule-save') return scheduled();
             message.textContent = report.recorded ? label('saved') : '';
             if (report.recorded?.code) message.textContent += ' ' + label('savedCode', report.recorded);
             if (online) {
@@ -692,7 +813,7 @@
           // Decimal text preserves Webshare IDs beyond Number.MAX_SAFE_INTEGER.
           const plan = input('text');
           plan.inputMode = 'numeric';
-          if (policy.source === 'webshare' && report.rows.some(row => row.webshare_eligible)) {
+          if (policy.source === 'webshare' && (report.proposals || report.rows.some(row => row.webshare_eligible))) {
             results.append(hint('onlineHint'), field(label('plan'), plan));
           }
           const picks = new Map();
@@ -702,6 +823,21 @@
             return submit({action:'queue-save', selection:{order, plan_id:plan.value, policy, revision:report.revision}});
           });
           save.disabled = true;
+          if (report.proposals && policy.source === 'webshare') {
+            const minutes = input('number');
+            minutes.min = '1';
+            minutes.max = '15';
+            minutes.value = '5';
+            const schedule = button('scheduleSave', () => {
+              if (!active() || ticket !== version || !validPlan() || !minutes.reportValidity()) return;
+              const interval = minutes.valueAsNumber;
+              if (!confirm(label('scheduleConfirm', {plan:plan.value, minutes:interval,
+                  hours:report.proposal_hours, end:report.period_end, count:policy.static.length}))) return;
+              return submit({action:'schedule-save', policy, plan_id:plan.value, minutes:interval,
+                revision:report.revision, confirm:true, dry_run:true});
+            });
+            results.append(node('div', 'field-grid two', field(label('scheduleMinutes'), minutes), schedule));
+          }
           if (report.proposals) {
             // Ranking changes after a decision. Keep item numbers bound to the original policy.
             results.append(node('h4', '', label('proposals', {hours:report.proposal_hours})));
@@ -730,14 +866,7 @@
             if (row.state === 'review') {
               if (policy.source === 'webshare' && row.webshare_eligible) {
                 if (report.proposals) {
-                  const pick = input('checkbox');
-                  picks.set(row.item, pick);
-                  pick.addEventListener('change', () => {
-                    const count = [...picks.values()].filter(control => control.checked).length;
-                    save.disabled = count < 1 || count > 10;
-                    for (const control of picks.values()) control.disabled = !control.checked && count >= 10;
-                  });
-                  actions.append(node('label', 'check-label', pick, node('span', '', label('queuePick'))));
+                  addPick(actions, row, picks, save);
                 }
                 actions.append(button('online', () => {
                   if (!active() || ticket !== version || !validPlan()) return;
@@ -756,16 +885,7 @@
                 }));
               }
             }
-            const state = node('td', '', label('state.' + row.state));
-            if (row.reason && row.reason !== row.state) {
-              state.append(node('p', 'hint', label('reason') + ' · ' + proposalReason(row.reason)));
-            }
-            const tr = node('tr', '', node('td', 'mono', proxy), state,
-              node('td', '', String(row.failures)), node('td', '', row.first_at == null ? '—' :
-                utc(row.first_at) + ' – ' + utc(row.last_at)));
-            if (report.proposals) tr.append(node('td', 'mono', row.first_at == null ? '—' : duration(row.span_seconds)));
-            tr.append(actions);
-            return tr;
+            return reviewLine(row, proxy, actions, report.proposals);
           }
         }
       }

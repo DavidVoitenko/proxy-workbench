@@ -93,7 +93,10 @@ The report lists rejected entries in `skipped`. Missing or unreadable pairs
 are reported separately because their dates can be unavailable. Linked
 files, pending journals, size or SHA-256 mismatches, failed SQLite or foreign
 key checks, missing required tables, keys or columns, incompatible versions
-and detected plaintext credentials prevent selection.
+and detected plaintext credentials prevent selection. A manifest that
+changes during the read appears in `skipped` as `invalid_manifest`. An
+empty journal that is a link or a Windows reparse point also blocks the
+pair. Keep backup files and their manifests together in an idle folder.
 The path recorded inside a manifest cannot redirect recovery outside the
 local folder. If no copy qualifies, the command exits with status 2.
 

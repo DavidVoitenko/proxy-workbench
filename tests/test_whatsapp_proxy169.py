@@ -130,3 +130,84 @@ class PrivateChat(unittest.TestCase):
             const document={getElementById(k){return fields[k];}};
             """ + page.script + "\nprocess.stdout.write(fields.qr.innerHTML)"
             self.assertEqual(web.decode_qr(web.node_ok(js)), link)
+
+    def test_start_waits_for_health_and_writes_private_link(self):
+        target = self.path.with_suffix('.txt')
+
+        def healthy(_seconds):
+            self.assertFalse(target.exists())
+            self.current['State']['Health']['Status'] = 'healthy'
+
+        with patch.object(wa.time, 'sleep', side_effect=healthy) as wait:
+            result = self.cli('start', '--confirm', self.plan['plan_id'], '--output', target)
+        wait.assert_called_once()
+        self.assertTrue(result['written'] and result['ready'])
+        self.assertEqual(result['container'], ID)
+        self.assertNotIn(HOST, json.dumps(result))
+        self.assertNotIn(str(target), json.dumps(result))
+        if os.name == 'posix':
+            self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o600)
+        self.cli('guide', '--container', ID, '--output', self.path)
+        self.assertEqual(target.read_text(), Page(self.path).links[0] + '\n')
+        self.assertTrue(self.cli('stop', '--container', ID)['removed'])
+
+    def test_start_preflights_destination_and_never_replaces_files(self):
+        self.path.write_bytes(b'keep')
+        args = ['start', '--confirm', self.plan['plan_id'], '--output']
+        self.cli(*args, self.path, error='guide_not_written')
+        self.cli(*args, self.path.with_suffix('.json'), error='guide_format_required')
+        self.cli(*args, self.path.parent / 'missing' / 'phone.html', error='guide_not_written')
+        self.assertFalse(self.calls)
+        self.assertEqual(self.path.read_bytes(), b'keep')
+
+    def test_output_race_rolls_back_only_the_just_created_container(self):
+        def late_file(_seconds):
+            self.path.write_bytes(b'keep')
+            self.current['State']['Health']['Status'] = 'healthy'
+
+        with patch.object(wa.time, 'sleep', side_effect=late_file):
+            self.cli('start', '--confirm', self.plan['plan_id'], '--output', self.path,
+                     error='guide_not_written')
+        self.assertEqual(self.path.read_bytes(), b'keep')
+        self.assertEqual(self.calls[-1], ['container', 'rm', '--force', ID])
+
+    def test_start_fails_closed_on_health_timeout_or_early_exit(self):
+        args = ['start', '--confirm', self.plan['plan_id'], '--output', self.path]
+        with patch.object(wa, 'time') as clock:
+            clock.monotonic.side_effect = [0, 60]
+            self.cli(*args, error='not_ready')
+        self.assertFalse(self.path.exists())
+        self.assertEqual(self.calls[-1], ['container', 'rm', '--force', ID])
+
+        def exited(_seconds):
+            self.current['State'].update(Status='exited', Running=False)
+
+        with patch.object(wa.time, 'sleep', side_effect=exited):
+            self.cli(*args, error='startup_failed')
+        self.assertFalse(self.path.exists())
+        self.assertEqual(self.calls[-1], ['container', 'rm', '--force', ID])
+
+    def test_start_rejects_directory_replacement_during_health_check(self):
+        folder = self.path.parent / 'private'
+        folder.mkdir()
+
+        def move_folder(_seconds):
+            folder.rename(folder.with_name('original'))
+            folder.mkdir()
+            self.current['State']['Health']['Status'] = 'healthy'
+
+        with patch.object(wa.time, 'sleep', side_effect=move_folder):
+            self.cli('start', '--confirm', self.plan['plan_id'], '--output', folder / 'phone.html',
+                     error='guide_not_written')
+        self.assertEqual(list(folder.iterdir()), [])
+        self.assertEqual(self.calls[-1], ['container', 'rm', '--force', ID])
+
+    def test_start_html_and_reissue_text_for_the_same_running_service(self):
+        self.current['State']['Health']['Status'] = 'healthy'
+        result = self.cli('start', '--confirm', self.plan['plan_id'], '--output', self.path)
+        self.assertTrue(result['written'] and result['ready'])
+        self.assertIn('Звонки через прокси не работают', self.path.read_text(encoding='utf-8'))
+        target = self.path.with_suffix('.txt')
+        self.cli('guide', '--container', result['container'], '--output', target)
+        self.assertEqual(target.read_text(), Page(self.path).links[0] + '\n')
+        self.assertEqual(sum(call[1] == 'create' for call in self.calls), 1)

@@ -17,7 +17,7 @@ import warnings
 
 from cryptography.exceptions import InvalidTag
 
-from .paths import snapshot_time_ns
+from .paths import closed_write_info, regular_file, snapshot_time_ns, unchanged_read
 from . import corporate_bundle, db, file_vault, gui, personal, workspace_records as records
 from .workspace_records import WorkspaceTransferError
 
@@ -122,10 +122,7 @@ def _read_regular_file(path: Path, limit: int) -> tuple[bytes, os.stat_result]:
                 raise WorkspaceTransferError('source_changed')
             if len(data) > limit:
                 raise WorkspaceTransferError('too_large')
-            after_fd = os.fstat(handle.fileno())
-            after_path = path.lstat()
-            if (after_fd.st_ctime_ns != opened.st_ctime_ns or _stat_stamp(before) != _stat_stamp(after_fd)
-                    or _stat_stamp(before) != _stat_stamp(after_path)):
+            if not unchanged_read(before, opened, os.fstat(handle.fileno()), path.lstat()):
                 raise WorkspaceTransferError('source_changed')
             return data, before
     except WorkspaceTransferError:
@@ -357,8 +354,10 @@ def _publish_file(output_path: Path, content: bytes, parent_info, recheck) -> No
         try:
             _write_exclusive(fd, parent, name, content, created)
             recheck()
-            if (not os.path.samestat(parent_info, _local_path(output_path).parent.lstat())
-                    or _stat_stamp(created[name]) != _stat_stamp(os.stat(tmp, dir_fd=fd, follow_symlinks=False))):
+            if not os.path.samestat(parent_info, _local_path(output_path).parent.lstat()):
+                raise WorkspaceTransferError('source_changed')
+            current = os.stat(tmp, dir_fd=fd, follow_symlinks=False)
+            if not regular_file(current) or _stat_stamp(created[name]) != _stat_stamp(current):
                 raise WorkspaceTransferError('source_changed')
             try:
                 os.link(tmp, target, src_dir_fd=fd, dst_dir_fd=fd)
@@ -383,12 +382,18 @@ def _write_exclusive(stage_fd: int | None, stage_path: Path, name: str, content:
         stream.flush()
         file_vault._durable_file(stream.fileno())
         stream.seek(0)
-        if hashlib.file_digest(stream, 'sha256').digest() != hashlib.sha256(content).digest():
+        digest = hashlib.sha256(content).hexdigest()
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
             raise WorkspaceTransferError('io_error')
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != len(content):
             raise WorkspaceTransferError('io_error')
         created[name] = info
+    if os.name == 'nt':
+        current = closed_write_info(target, info, digest)
+        if current is None:
+            raise WorkspaceTransferError('source_changed')
+        created[name] = current
 
 
 def _cleanup_stage(parent_fd: int | None, stage_ref, stage_path: Path, made: os.stat_result, created: dict) -> None:
@@ -484,7 +489,8 @@ def _publish_directory(target_dir: Path, manifest: dict, vault_bytes: bytes, *, 
                 for name, expected_info in created.items():
                     ref = name if stage_fd is not None else (stage_path / name)
                     current = os.stat(ref, dir_fd=stage_fd, follow_symlinks=False)
-                    if current.st_nlink != 1 or _stat_stamp(expected_info) != _stat_stamp(current):
+                    if (not regular_file(current) or current.st_nlink != 1
+                            or _stat_stamp(expected_info) != _stat_stamp(current)):
                         raise WorkspaceTransferError('io_error')
                 if stage_fd is not None:
                     os.fsync(stage_fd)

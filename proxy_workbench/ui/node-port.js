@@ -174,13 +174,33 @@
     return request(tun ? 'tun_download' : 'apply');
   }, true);
   const cancel = button(reset);
+  let sortByTime = false, verifyPort = false;
+  function choiceControls() {
+    const sort = el('input'), verify = el('input');
+    for (const field of [sort, verify]) Object.assign(field, {type:'checkbox', autocomplete:'off'});
+    sort.addEventListener('change', () => { sortByTime = sort.checked; render(); });
+    verify.addEventListener('change', () => { verifyPort = verify.checked; render(); });
+    const orderLabel = el('span'), verifyLabel = el('span');
+    const group = el('div', 'button-row', el('label', 'check-label', sort, orderLabel),
+      el('label', 'check-label', verify, verifyLabel));
+    return {group, update(show) {
+      group.hidden = !show;
+      sort.parentElement.hidden = latest?.rows.length < 2;
+      sort.disabled = verify.disabled = busy;
+      sort.checked = sortByTime;
+      verify.checked = verifyPort;
+      orderLabel.textContent = text('sortTime');
+      verifyLabel.textContent = text('verifyPort');
+    }};
+  }
+  const choices = choiceControls(), resultChoices = choiceControls();
   const orderSummary = el('p'), fileSummary = el('ol', 'mono');
   const subscriptionSummary = el('p', 'mono');
   const approval = el('div', '', fileSummary, summary, subscriptionSummary, orderSummary, el('label', 'check-label', consent, agreement),
     extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
   panel.append(title, intro, targetsHint, form, subscriptions, fileField, filesHint, checkpointFields, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
-    approval, status, output);
+    approval, status, choices.group, output);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
   let current = {}, busy = false, token = '', chosen = '', claim = '', secret = '', visible = false, poll, expired;
@@ -202,7 +222,7 @@
   // sorting, numbering and download handlers. Only a user opt-in reveals it.
   const table = $('result-table');
   const privateRows = el('tbody'), include = el('input'), caption = el('span'), scope = el('p','hint');
-  const toggle = el('div', 'button-row', el('label','check-label', include, caption), scope);
+  const toggle = el('div', 'button-row', el('label','check-label', include, caption), scope, resultChoices.group);
   include.type = 'checkbox';
   include.id = 'show-personal-nodes';
   include.autocomplete = 'off';
@@ -213,6 +233,13 @@
     table.querySelector('thead').after(privateRows);
   }
   let latest = null;
+  // Keep the signed order and row identities intact for review, exports and
+  // continuation. Only sort a copy for display, using the full service total.
+  function displayRows() {
+    if (!sortByTime || !latest?.rows) return latest?.rows;
+    const time = row => row.result === 'passed' && Number.isFinite(row.elapsed_ms) ? row.elapsed_ms : Infinity;
+    return [...latest.rows].sort((a, b) => time(a) - time(b) || a.row - b.row);
+  }
   const canExport = () => !latest?.subscription && latest?.can_select !== false && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
   const androidCandidate = row => row.protocol === 'trojan' && row.result === 'passed' &&
     (row.checks?.length || 1) === target.value.split(',').length;
@@ -225,7 +252,7 @@
   });
   const running = () => ['fetching','checking','listening','stopping'].includes(current.state);
   function discard() {
-    if (token && (current.named || current.subscription || current.rows?.some(r => r.source)))
+    if (token && (current.named || current.subscription || current.selection === 'checked_row' || current.rows?.some(r => r.source)))
       api('/api/node-port', {action:'discard', confirmation:token}).catch(() => {});
   }
   function reset() {
@@ -271,9 +298,12 @@
       if (subscription() || current.code?.includes('subscription')) return text('subscriptionFailed');
       return text('invalid');
     }
+    if (current.state === 'checked' && current.port_check)
+      return text('portFailed', {result:verdict(current.port_check)});
     if (current.state === 'listening')
       return (current.active_row ? text('orderActive', {row:current.active_row}) + ' · ' : '') +
         text('ready', {port:current.port, time:new Date(current.expires * 1000).toLocaleTimeString(lang)}) +
+        (current.port_check ? ' · ' + text('portPassed', {result:verdict(current.port_check)}) : '') +
         (secret ? '' : ' ' + shared('lost'));
     if (current.state === 'fetching') return text('subscriptionFetching');
     if (current.state === 'checking') return text('checking', {
@@ -330,8 +360,9 @@
     scope.textContent = include.checked ? text(latest?.stale ? 'outdated' : 'resultsScope') : '';
     privateRows.replaceChildren();
     privateRows.hidden = toggle.hidden || !include.checked;
+    resultChoices.update(!privateRows.hidden && !token && !running() && latest?.can_select);
     if (privateRows.hidden) return;
-    for (const row of latest.rows) {
+    for (const row of displayRows()) {
       const tr = el('tr');
       const code = verdict(row);
       for (const column of table.querySelectorAll('thead th[data-col]')) {
@@ -361,9 +392,10 @@
   function render() {
     title.textContent = text('title');
     intro.textContent = text('intro');
-    intro.hidden = subscription() || ordered() || !!current.active_row;
+    const orderedPort = current.active_row && current.selection === 'first_reachable';
+    intro.hidden = subscription() || ordered() || !!orderedPort;
     const listHints = mixed() ? 'mixedTarget' : checkingLists() || current.selection === 'checked_row' ? 'checkListsHint' : 'subscriptionHint';
-    targetsHint.textContent = text(subscription() ? listHints : ordered() || current.active_row ? 'orderHint' : 'targetsHint');
+    targetsHint.textContent = text(subscription() ? listHints : ordered() || orderedPort ? 'orderHint' : 'targetsHint');
     for (const [i, name] of [shared('path'), text('target'), shared('mode'), text('subscriptionHost'),
       text('subscriptionPin'), text('orderRows'), shared('seconds')].entries())
       captions[i].textContent = name;
@@ -408,6 +440,8 @@
       if (field.parentElement.hidden) field.disabled = true;
     }
     const exporting = !!(tun || android);
+    const choosing = !exporting && !token && !running() && latest?.can_select;
+    choices.update(choosing);
     const conflict = subscription() && !mixed() && !!moreFiles.value;
     fileField.hidden = subscription() && !conflict;
     moreFiles.disabled = busy || running();
@@ -430,8 +464,9 @@
     if (!tun) tunFields.remove();
     else if (!tunFields.isConnected) approval.before(tunFields);
     mode.parentElement.hidden = exporting;
-    seconds.parentElement.hidden = exporting || mode.value === '0';
-    if (checkingLists()) captions[6].textContent = text('laterLifetime');
+    seconds.parentElement.hidden = exporting || mode.value === '0' && !choosing;
+    if (mode.value === '0' && !choosing && !seconds.validity.valid) seconds.value = '600';
+    if (checkingLists() || mode.value === '0') captions[6].textContent = text('laterLifetime');
     tunTitle.textContent = tun ? text('tunRow', {row:tun.row}) : '';
     scopeHint.textContent = text(multiple() ? 'groupScope' : 'tunScope');
     addressLabel.textContent = text(multiple() ? 'groupAddress' : 'tunAddress');
@@ -446,7 +481,6 @@
     keyText.textContent = text(android && mixed() ? 'poolCredentials' : 'tunCredentials');
     extra.hidden = !exportConsent();
     review.hidden = refresh.hidden = exporting;
-    if (mode.value === '0') seconds.value = '600';
     review.textContent = text(mixed() ? 'reviewSources' : subscription() ? 'subscriptionReview' : 'review');
     review.disabled = busy || running() || conflict ||
       (mixed() && (!listCount() || listCount() === lists().length + 1));
@@ -515,7 +549,7 @@
     output.replaceChildren();
     const rows = current.untried
       ? current.rows.concat(current.untried.map(r => ({...r, result:'skipped'})))
-      : token || running() ? current.rows : latest?.rows;
+      : token || running() ? current.rows : displayRows();
     if (!rows?.length) return;
     const table = el('table', 'imp-table'), body = el('tbody');
     table.append(el('thead', '', el('tr','', ...[uiLabel('family.rows'), t('filter.protocol'),
@@ -526,7 +560,7 @@
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
       if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && canExport() && !subscription())
         tr.lastElementChild.append(' ', tunButton(row.row));
-      if (!exporting && !token && !running() && row.result === 'passed' && (latest?.subscription || latest?.named) && latest.can_select) {
+      if (choosing && row.result === 'passed') {
         const open = button(() => reviewSaved(row.row));
         open.textContent = text('openReview');
         open.disabled = busy;
@@ -555,6 +589,7 @@
       if (running() || !fields.every(f => f.reportValidity())
           || subscription() && !lists().every(list => list.inputs.every(f => f.reportValidity()))) return;
       Object.assign(body, selected);
+      if (action === 'from_row' && verifyPort) body.verify_port = true;
       if (action === 'from_row' || action === 'resume') body.batch = latest.batch;
       else if (!checkpointFields.hidden && checkpoint.value)
         body[restoring ? 'resume' : 'checkpoint'] = checkpoint.value;
@@ -574,6 +609,7 @@
     clearTimeout(poll);
     clearTimeout(expired);
     if (action === 'stop') { visible = false; secret = ''; }
+    if (['from_row', 'preview', 'subscription_preview', 'resume', 'clear'].includes(action)) verifyPort = false;
     token = '';
     for (const check of checks) check.checked = false;
     render();
@@ -605,7 +641,7 @@
         if (action === 'tun_download' && latest?.stale) tun = null;
       }
       if (result.state === 'preview') {
-        if ((result.subscription || result.named) && (selectedKey !== selectionKey(selection())
+        if ((result.subscription || result.named || result.selection === 'checked_row') && (selectedKey !== selectionKey(selection())
             || (result.subscription && !result.fetch_only && chosen !== selectedKey))) {
           api('/api/node-port', {action:'discard', confirmation:result.confirmation}).catch(() => {});
           current = {state:'error', code:'stale_review'};
@@ -633,6 +669,11 @@
         summary.textContent = [...services, 'Mihomo ' + result.core].join(' · ');
         if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
         if (result.requests && result.selection !== 'first_reachable') summary.textContent += ' · ' + text('requests', {count:result.requests});
+        if (result.selection === 'checked_row' && !result.subscription)
+          summary.textContent += ' · ' + text('listPassed', {row:result.selected_check.row}) + ' · ' +
+            text('listPort', {order:result.selected_check.row, seconds:result.seconds});
+        if (result.verify_port)
+          summary.textContent += ' · ' + text('portReview', {host:selected.target.split(',')[0]});
         if (result.partial) summary.textContent += ' · ' + nextService(result);
         if (result.named && !result.subscription) {
           if (result.completed?.length) summary.textContent += ' · ' + text('listSkip', {rows:result.completed.map(row => row.row).join(', ')});
@@ -647,7 +688,8 @@
           secret = '';
         }
         if (result.active_row) {
-          mode.value = result.mixed ? 'mixed_check' : result.subscription ? 'subscription' : 'ordered';
+          mode.value = result.mixed ? 'mixed_check' : result.subscription ? 'subscription' :
+            result.selection === 'checked_row' ? String(result.active_row) : 'ordered';
           orderRows.value = result.rows.concat(result.untried).map(r => r.row).join(',');
           seconds.value = String(result.seconds);
         }
@@ -682,7 +724,7 @@
     discard();
     token = chosen = claim = secret = '';
     mixedRow = mixedLists.length = remoteLists.length = 0;
-    firstRemote.checked = false;
+    firstRemote.checked = sortByTime = verifyPort = false;
     listFields.replaceChildren();
     checkpoint.value = publisher.value = pin.value = path.value = moreFiles.value = target.value = '';
     fileSummary.replaceChildren();

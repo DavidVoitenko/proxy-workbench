@@ -125,6 +125,8 @@ def _serve(desk, args, stop):
             raise ServeError('check_first')
         if not args.matches(item) or args.prefer_connect and not item['proxy'].startswith(('http://', 'https://')):
             raise ServeError('account_filter_mismatch')
+        if args.logger:
+            args.logger.debug('serve: selected one checked personal account')
         if args.limits is not None:
             request['broker_limits'] = dict(min_req_proxy=args.limits.min_req_proxy,
                                              max_error_rate=args.limits.max_error_rate,
@@ -221,6 +223,8 @@ def _serve(desk, args, stop):
                 scheme = 'socks5' if udp is not None else 'http'
                 address = f'{scheme}://127.0.0.1:{binding.port}'
                 print(json.dumps(dict(address=address, seconds=args.seconds)) if args.json else address, flush=True)
+                if args.logger:
+                    args.logger.info('serve: loopback listener ready')
                 announced = True
             stop.wait(min(1.0, remaining))
     finally:
@@ -228,6 +232,8 @@ def _serve(desk, args, stop):
         # before releasing the desktop lock, including on an interrupted lease.
         stop.set()
         desk.handle('disconnect', {})
+        if args.logger:
+            args.logger.info('serve: loopback listener stopped')
 
 
 def run(args):

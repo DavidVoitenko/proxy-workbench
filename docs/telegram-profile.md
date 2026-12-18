@@ -14,6 +14,50 @@ after explicit confirmation. Neither mode opens Telegram or changes settings.
 
 ## Desktop
 
+Use **Sources → Telegram from files** for SOCKS5 without passwords, MTProto
+or both. Use **Sources → My proxies → Telegram QR** for accounts with
+passwords. Both workflows run offline and leave the gateway unchanged.
+
+### Telegram from files
+
+1. Prepare one or both sources. Enter full local paths on the Workbench
+   computer. Leave the other protocol's fields empty if using only one.
+   - **SOCKS5** accepts a [Fresh JSON download](#prepare-and-export) of
+     1–32 distinct SOCKS5 addresses with measured latencies. Use only your
+     own password-free servers. Optionally enter a [private SOCKS5 links
+     file](#import-your-own-socks5-links) to restrict the list to exact
+     server and port matches. Links with credentials never qualify here.
+   - **MTProto** requires your original [JSON](#export-your-own-mtproto-addresses)
+     or [link file](#import-your-own-mtproto-links) and its private
+     [`--save-checks` report](#combine-checked-socks5-and-mtproto).
+     For links, select **My source contains links instead of JSON**.
+     Use the same files in the same locations. Keep link files, MTProto
+     sources and reports private (mode `0600` or `0400` on POSIX).
+2. Approve reading the files and click **Preview checked addresses**.
+   Match row numbers to the original Fresh JSON and MTProto source,
+   starting at 1. The optional SOCKS5 filter does not change the numbering.
+   The preview omits addresses, links and secrets. Future or expired
+   measurements and missing MTProto replies are excluded. Both protocols
+   have a 15-minute limit. Fresh results can expire earlier. A malformed
+   file cancels the preview.
+3. Select 1–32 eligible rows across either or both protocols within two
+   minutes. **All** is available when the entire selection fits. Each
+   protocol lists the lowest latency first. A double MTProto check uses
+   the slower reply for sorting and the first reply for expiry.
+4. Confirm ownership and approve including the addresses and any **plaintext
+   MTProto secrets** in links and QR codes. Click **Download Telegram HTML**.
+   Save `telegram-socks5.html`, `telegram-mtproto.html` or
+   `telegram-mixed.html` to a private local folder outside cloud sync.
+   [Choose a saved address](#choose-a-saved-address) and delete the page
+   after use. A successful check cannot verify Telegram login or calls.
+
+Changing the selection clears both approvals. A new preview replaces the
+old one. Workbench reopens the input files before and after creating the
+page. A changed input or expired selection cancels the download. Preview
+again after updating the files. No unlocked vault is required.
+
+### SOCKS5 from the encrypted file
+
 With your encrypted file unlocked, you can download your SOCKS5 page
 without closing Workbench or using the command line. To add MTProto,
 you also need [checks saved by the CLI](#combine-checked-socks5-and-mtproto).
@@ -45,7 +89,8 @@ cancelled. Click **Telegram QR** again to review the current selection.
 
 ### Add MTProto to the Desktop page
 
-1. Follow step 1 above, then click **Add MTProto** before choosing the
+1. Follow [step 1 for the encrypted file](#socks5-from-the-encrypted-file),
+   then click **Add MTProto** before choosing the
    final rows. Enter two **full local paths** on the Workbench computer.
    Use the original MTProto JSON file and the checks JSON written by
    `--save-checks`. If the original was a list of links, select **My source

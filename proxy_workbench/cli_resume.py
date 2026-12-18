@@ -106,8 +106,11 @@ class CollectionRun:
         saved_feeds = saved.get('completed_feeds')
         self.completed = CompletedFeeds(saved_feeds if isinstance(saved_feeds, list) else ())
 
-        # Positions refer to this command's ordered input list. Persist only
-        # byte counts and fingerprints of files committed through EOF.
+        # A partial file is distinct from a completed input. It can only be
+        # reused after re-reading the prefix on the newly opened descriptor.
+        from .run_inputs import saved_prefix
+        self.input_prefix = saved_prefix(saved, len(args.input))
+
         self.completed_inputs = {}
         records = saved.get('completed_inputs')
         if isinstance(records, dict):
@@ -151,6 +154,8 @@ class CollectionRun:
         counters['completed_feeds'] = self.completed.checkpoint()
         if self.completed_inputs:
             counters['completed_inputs'] = self.completed_inputs
+        if self.input_prefix:
+            counters['input_prefix'] = self.input_prefix.copy()
         counters['queue_ready'] = bool(self.ids)
         try:
             if self.failed_cost is not None:

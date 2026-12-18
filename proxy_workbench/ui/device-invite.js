@@ -24,6 +24,11 @@
     if (kind === 'sing-box' || (kind === 'clash' && android)) {
       return (kind === 'sing-box' ? sing : clash) + '. ' + fallback;
     }
+    if (android && kind === 'base64') {
+      return (ru
+        ? 'Ссылки Base64 не содержат правил маршрутизации. Установите Hiddify из Google Play или с сайта hiddify.com. Для импорта выберите «Hiddify · Android». '
+        : 'Base64 links come without routing rules. Install Hiddify from Google Play or hiddify.com. Choose Hiddify · Android to import in the app. ') + fallback;
+    }
     return ru
       ? 'Для этого формата нет подтверждённого приложения в справочнике. Уточните совместимость у владельца или попросите приглашение для sing-box.'
       : 'The guide has no confirmed app for this format. Check compatibility with the owner or ask for a sing-box invitation.';
@@ -46,6 +51,19 @@
 
   window.pwbInviteDelivery = report => inviteDelivery(report, key => uiLabel('inviteDelivery.' + key),
     document.documentElement.lang || 'en');
+
+  window.pwbInviteAttention = row => {
+    const gap = row.refresh_gap;
+    if (!Number.isSafeInteger(gap?.hours) || gap.hours < 1) return '';
+    const days = gap.hours >= 24;
+    const age = new Intl.NumberFormat(document.documentElement.lang || 'en', {
+      style:'unit', unit:days ? 'day' : 'hour', unitDisplay:'long'
+    }).format(days ? Math.floor(gap.hours / 24) : gap.hours);
+    const warning = uiLabel(gap.first ? 'inviteProgress.firstGap' : 'inviteProgress.refreshGap', {age});
+    const action = uiLabel('inviteProgress.refreshAction', {check:uiLabel('inviteProgress.check')});
+    const review = row.exit_checks?.unavailable ? label('reviewExits') + ' · ' + row.grant.id.slice(-8) : '';
+    return [row.device_name, warning + ' ' + action, review].filter(Boolean).join(' · ');
+  };
 
   // The recipient may speak a different language from the owner.
   const guides = {
@@ -168,6 +186,7 @@
     ['android/sing-box', ['sing-box', singBoxSite]],
     ['ios/sing-box', ['sing-box', singBoxSite]],
     ['android/clash', ['Clash Meta for Android', 'https://github.com/MetaCubeX/ClashMetaForAndroid']],
+    ['android/hiddify', ['Hiddify', 'https://hiddify.com/app/How-to-install-Hiddify-app/']],
     ['linux/clash', ['Clash Verge Rev', null]]
   ]);
 
@@ -176,9 +195,10 @@
     if (catalog === null) {
       return {note:platform === 'linux' ? text.linux : familyGuide(lang, platform, format)};
     }
+    const client = format === 'base64' ? 'hiddify' : format;
     const row = catalog?.entries?.find(item => item?.language === lang &&
-      item.platform === platform && item.client === format);
-    const publisher = publishers.get(platform + '/' + format);
+      item.platform === platform && item.client === client);
+    const publisher = publishers.get(platform + '/' + client);
     if (!publisher || typeof row?.note !== 'string' || row.url !== publisher[1]) return {note:text.noGuide};
     const [name, url] = publisher;
     return {note:text.signed + ' ' + catalog.revision + '. ' + name + ' · ' + row.note,
@@ -318,9 +338,12 @@
     for (let node = panel; node; node = node.parentElement) {
       observer.observe(node, {childList:true, attributes:true, attributeFilter:['hidden']});
     }
+    // Keep a public format hint in the fragment so the recipient can
+    // install a client before spending the ticket. Never send it to the API.
+    const hint = ['clash', 'sing-box', 'base64', 'links'].includes(format) ? '~' + format : '';
     try {
       if (!validInvite(link, minutes)) throw new Error();
-      panel.append(...sheet(document, link, minutes));
+      panel.append(...sheet(document, link + hint, minutes));
     } catch {
       link = null;
       panel.setAttribute('role', 'alert');
@@ -363,7 +386,7 @@
     button('inviteCopy', async () => {
       if (!usable()) return;
       try {
-        await navigator.clipboard.writeText(link);
+        await navigator.clipboard.writeText(link + hint);
         if (usable()) message.textContent = uiLabel('personal.copied');
       } catch {
         if (usable()) message.textContent = label('inviteFailed');
@@ -523,7 +546,7 @@
           // Read after image decoding, even if the invitation was opened only moments ago.
           await readGuides();
           if (frame !== target || !usable()) return;
-          const install = printGuide(doc, link, minutes, deadline, expires, format, credentials === true,
+          const install = printGuide(doc, link + hint, minutes, deadline, expires, format, credentials === true,
             lang, platform.select.value, catalog);
           if (expiredGuide()) {
             install.textContent = guides[lang].noGuide;

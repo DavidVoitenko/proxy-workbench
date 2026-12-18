@@ -43,7 +43,7 @@ def private(conn, collection):
 
 @contextmanager
 def _directory(data, *, create=False):
-    # Fail closed on platforms without descriptor-relative no-follow opens.
+    """POSIX directory descriptor. Windows pins names with native handles."""
     if os.name != 'posix' or os.open not in os.supports_dir_fd:
         raise OSError('private file storage unavailable')
     flags = os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW
@@ -73,6 +73,10 @@ def _name(identifier):
 
 
 def _write(data, identifier, content):
+    if os.name == 'nt':
+        from . import private_storage_windows
+        private_storage_windows.run_input(data, _name(identifier), len(content), content=content)
+        return
     with _directory(data, create=True) as folder:
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
         with os.fdopen(os.open(_name(identifier), flags, 0o600, dir_fd=folder), 'wb') as stream:
@@ -157,9 +161,13 @@ def selection(workbench, call, collection):
     return inputs
 
 
-@contextmanager
-def open_input(data, item):
-    identifier, size, expected, _ = item
+def _read(data, identifier, size):
+    if os.name == 'nt':
+        from . import private_storage_windows
+        try:
+            return private_storage_windows.run_input(data, _name(identifier), size)
+        except OSError:
+            raise jobs.Validation('private input unavailable') from None
     with _directory(data) as folder:
         flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
         fd = os.open(_name(identifier), flags, dir_fd=folder)
@@ -168,13 +176,41 @@ def open_input(data, item):
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1
                 or info.st_mode & 0o377 or info.st_size != size or size > importer.MAX_IMPORT_BYTES):
             raise jobs.Validation('private input unavailable')
-        # Parse only the exact bytes verified here. Even a concurrent
-        # in-place edit after this point cannot change the approved input.
-        content = stream.read(size + 1)
+        return stream.read(size + 1)
+
+
+@contextmanager
+def open_input(data, item):
+    identifier, size, expected, _ = item
+    # Parse only the exact bytes verified here. Even a concurrent
+    # in-place edit after this point cannot change the approved input.
+    content = _read(data, identifier, size)
     if len(content) != size or hashlib.sha256(content).hexdigest() != expected:
         raise jobs.Validation('private input changed')
     with io.TextIOWrapper(io.BytesIO(content), encoding='utf-8', newline='') as handle:
         yield handle
+
+
+def saved_prefix(saved, input_count, *, staged=False):
+    """Keep only a cursor consistent with the committed collection counters."""
+    cursor = saved.get('input_prefix')
+    if not isinstance(cursor, dict):
+        return {}
+    index, offset, digest = (cursor.get(k) for k in ('index', 'offset', 'digest'))
+    charged, total = saved.get('bytes', 0), saved.get('raw_rows', 0)
+    if (type(index) is not int or not 1 <= index <= input_count
+            or type(charged) is not int or type(offset) is not int or not 0 < offset <= charged
+            or not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest)):
+        return {}
+    # Older staged TXT checkpoints have no per-file row count. The import
+    # itself already bounded these canonical files to 500,000 candidates.
+    result = dict(index=index, offset=offset, digest=digest)
+    if staged and 'rows' not in cursor:
+        return result
+    rows = cursor.get('rows')
+    if type(total) is not int or type(rows) is not int or not 0 <= rows <= min(total, offset):
+        return {}
+    return dict(result, rows=rows)
 
 
 def resume_prefix(handle, fingerprint, cursor, index):

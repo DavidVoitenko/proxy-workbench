@@ -22,6 +22,8 @@ network type, VPN recommendation and whether it is pinned to a profile.
 The matching row is marked. Positions may change when you remove a rule.
 Network names, addresses, hashes, local labels and profile IDs stay out of the
 browser. The panel cannot start a tunnel, change routes or resume deliveries.
+On Linux you can also [use a personal gateway on unfamiliar Wi-Fi](#return-on-unfamiliar-wi-fi-on-linux)
+without adding the access point to your trusted networks.
 
 ### Pause a personal gateway when the network changes
 
@@ -138,6 +140,13 @@ and back while the port is paused, only the fresh readings at home count.
 The port stays paused and the previous meter stays in place during these
 checks. A repeated timestamp cannot confirm a reading.
 
+The Linux watcher also checks for a new NetworkManager activation on the
+same Wi-Fi access point. If Desktop missed the notification, a changed
+activation, device, access point object, default IP families or service
+owner still interrupts the port on the next reading. The previous
+confirmation expires. Automatic return requires fresh matching readings
+from the new activation. The saved trust rule stays unchanged.
+
 A sign-in page or an unfamiliar access point interrupts active connections
 even during a manual read. **Pause** cancels a pending return even if
 Desktop has already started its next read. **Resume** starts verification
@@ -244,6 +253,50 @@ This setting only controls the personal loopback port. The gateway never
 falls back to a direct connection. Desktop leaves the system proxy and
 application network settings unchanged. Check each application's own
 fallback settings if it must never connect directly.
+
+### Return on unfamiliar Wi-Fi on Linux
+
+Use this mode to keep one checked personal gateway available when
+travelling and pause it at home. It controls the existing loopback port
+for up to one hour. Applications must use that port. It does not start
+a system VPN or protect applications that connect directly.
+
+1. Select **Watch NetworkManager** and add your home Wi-Fi to the trusted
+   list first. Every Wi-Fi name absent from this list counts as unfamiliar,
+   including home if you have never saved it.
+2. Connect to the unfamiliar Wi-Fi and complete any sign-in. Wait for
+   NetworkManager to report full connectivity. Leave the network untrusted.
+   In **My proxies**, start a [private gateway](listener-usage.md) with a
+   finite measured device grant.
+3. In **Trusted networks → Personal gateway**, check the port and confirm
+   **Limit this port to the current access point**. Without a second
+   confirmation the first interruption pauses it for the rest of the session.
+4. Before leaving, choose **Only the original Wi-Fi access point** (the
+   default) or **Any unfamiliar Wi-Fi network**. Confirm **Allow automatic
+   return** and check the scope and port number in the prompt. The wider
+   choice permits the same exit on other unfamiliar access points.
+5. On a network change, existing clients disconnect. Wait for the
+   [matching readings](#returning-after-sleep-or-a-lost-route), then
+   reconnect to the same port. Use **Refresh** to check the remaining time
+   and pause status. Traffic already used still counts.
+
+Both choices pause on trusted networks, on an unfamiliar access point
+using a trusted name, on Ethernet or mobile data, and during a sign-in
+page. A failed or ambiguous read also pauses the port. No access point is
+added to the policy. Only the gateway can use this permission. It does not
+permit a schedule, subscription delivery or a change to the system VPN.
+Editing the trusted list or withdrawing consent ends automatic return for
+this session. This prevents forgetting a home rule from silently allowing
+the gateway there. Stop the gateway before starting a new session.
+
+In an isolated Debian ARM64 guest, a Desktop session with the wider
+choice kept two simulated Wi-Fi networks untrusted. After two sleeps
+during a portal pause and local test sign-in, the same port resumed,
+served the second unfamiliar network, paused at home and resumed away.
+The byte balance stayed unchanged during the pauses. Stopping the
+gateway prevented another return. A separate run used three trusted
+networks, two assigned exits and a home pause. The [offline checks](../tests/test_roam323_wifi.py)
+also cover the narrower choice and missed reconnection signals.
 
 ### Return on mobile data and pause at home on Linux
 
@@ -682,6 +735,9 @@ and spaces. A one-byte name is valid. An empty, all-space or undecodable
 name cannot establish trust.
 No list of nearby networks, profile settings or passwords is requested.
 The reader never initiates a wireless scan or a connectivity probe.
+Desktop keeps a fingerprint of the last Wi-Fi activation in memory to
+detect reconnections. It contains no SSID or BSSID and is never saved
+with the policy or sent to the browser.
 
 For a mobile connection, Desktop checks the active NetworkManager
 `gsm` or `cdma` profile, its modem and the serving network reported by

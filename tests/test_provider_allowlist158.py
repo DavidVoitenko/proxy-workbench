@@ -145,14 +145,16 @@ class ResumeTests(unittest.TestCase):
     def test_interrupted_pair_recovers_only_matching_files_after_live_poll(self):
         self.invoke()
         publish = allow._WatchFile.publish
+        # _WatchFile canonicalizes the parent, including /var on macOS.
+        draft = self.draft.resolve()
         for address, after in ((OLD, False), (NEW, True)):
             self.current = address
 
             def stop(file, raw, after=after):
-                if file.path == self.draft and not after:
+                if file.path == draft and not after:
                     raise KeyboardInterrupt
                 publish(file, raw)
-                if file.path == self.draft and after:
+                if file.path == draft and after:
                     raise KeyboardInterrupt
 
             with patch.object(allow._WatchFile, 'publish', stop):

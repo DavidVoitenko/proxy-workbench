@@ -144,11 +144,17 @@ _SCRIPT = r"""(() => {
     return a === 10 || (a === 172 && b >= 16 && b <= 31) ||
       (a === 192 && b === 168) || host === '127.0.0.1';
   }
-  let ticket = location.hash.slice(1);
-  const valid = location.protocol === 'https:' && localHost(location.hostname) && location.pathname === '/invite' &&
-    !location.search && /^inv_[A-Za-z0-9_-]{43}$/.test(ticket);
+  const fragment = /^#(inv_[A-Za-z0-9_-]{43})(?:~(sing-box|clash|links|base64))?$/;
+  function invitation() {
+    if (location.protocol !== 'https:' || !localHost(location.hostname) ||
+        location.pathname !== '/invite' || location.search) return [];
+    return fragment.exec(location.hash)?.slice(1) || [];
+  }
+  // Only an installation hint. Import and verification use the claimed
+  // profile kind, even if a forwarded fragment carried a different hint.
+  let [ticket = '', suggestedKind = ''] = invitation();
+  const valid = Boolean(ticket);
   history.replaceState(null, '', '/invite');
-  if (!valid) ticket = '';
 
   const messages = {
     en: {
@@ -355,19 +361,23 @@ _SCRIPT = r"""(() => {
       sources.append(link);
     }
     if (catalog) {
+      const client = format === 'base64' ? 'hiddify' : format;
       const rows = currentGuide()
         ? catalog.entries.filter(row => row.language === lang && row.platform === platform &&
-            (!format || row.client === format)) : [];
+            (!client || row.client === client)) : [];
       if (!rows.length) return text.noGuide;
       const notes = rows.map(row => {
-        const name = row.client === 'sing-box' ? 'sing-box' :
+        const name = row.client === 'sing-box' ? 'sing-box' : row.client === 'hiddify' ? 'Hiddify' :
           platform === 'linux' ? 'Clash Verge Rev' : 'Clash Meta for Android';
         publisher(name, row.url);
         return name + ' · ' + row.note;
       });
       return [text.signedGuide + ' ' + catalog.revision, ...notes].join('\n');
     }
-    if (format === 'hiddify') return text.hiddify;
+    if (platform === 'android' && (format === 'base64' || format === 'hiddify')) {
+      publisher('Hiddify', 'https://hiddify.com/app/How-to-install-Hiddify-app/');
+      if (format === 'hiddify') return text.hiddify;
+    } else if (format === 'hiddify') return text.hiddifyMismatch;
     if (platform === 'linux') return text.linux;
     if (!format || format === 'sing-box') publisher('sing-box', 'https://sing-box.sagernet.org/');
     if (platform === 'android' && (!format || format === 'clash')) {
@@ -470,7 +480,7 @@ _SCRIPT = r"""(() => {
     if (status === 'interrupted' || status === 'stopped') id('claim').textContent = text.retry;
     const platform = id('platform').value;
     const selected = id('client').value;
-    const suggested = selected === 'hiddify' ? selected : kind || (selected === 'auto' ? '' : selected);
+    const suggested = selected === 'hiddify' ? selected : kind || (selected === 'auto' ? suggestedKind : selected);
     id('guide').textContent = showGuide(lang, platform, suggested);
     updateDownload();
     reviewStatus();
@@ -501,7 +511,7 @@ _SCRIPT = r"""(() => {
     if (!ticket || !transfer || typeof makeQR !== 'function') return;
     // Encode only the original invitation. Never encode a claimed subscription.
     try {
-      const svg = makeQR(location.origin + '/invite#' + ticket);
+      const svg = makeQR(location.origin + '/invite#' + ticket + (suggestedKind ? '~' + suggestedKind : ''));
       const code = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
       if (code.localName !== 'svg') return;
       id('code').replaceChildren(code);
@@ -529,7 +539,7 @@ _SCRIPT = r"""(() => {
   function clear() {
     id('pictures')?.replaceChildren();
     removeQR();
-    ticket = url = kind = '';
+    ticket = suggestedKind = url = kind = '';
     pending = snapshot = receipt = null;
     id('copy').disabled = id('claim').disabled = true;
     checked = startupAllowed = false;
@@ -828,7 +838,7 @@ _SCRIPT = r"""(() => {
     // stays local and the new ticket still needs a separate activation click.
     window.addEventListener('hashchange', () => {
       clear();
-      if (/^#inv_[A-Za-z0-9_-]{43}$/.test(location.hash)) {
+      if (fragment.test(location.hash)) {
         location.reload();
       } else {
         history.replaceState(null, '', '/invite');

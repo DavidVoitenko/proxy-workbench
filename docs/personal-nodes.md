@@ -254,8 +254,9 @@ blocks profile export. Use a different password for the local port.
    load trusted certificates once per check, on the first successful
    CONNECT. Each row still uses its own connection and verified TLS
    handshake. A continuation loads the trust store again.
-4. To connect an application, choose **Check and open a port for row N**
-   in the selector. Review and approve it separately. The selected row is
+4. To connect an application, [choose a passed row](#choose-a-passed-node-and-verify-the-application-port)
+   or choose **Check and open a port for row N** in the selector.
+   Review and approve it separately. The selected row is
    tested again before its port becomes available. Use the displayed
    `127.0.0.1` port, username `workbench` and **Show temporary password**.
    Only the initiating tab receives the password. After reload, close and
@@ -450,6 +451,41 @@ stopped. This removes the in-memory results without editing your private
 file. Quitting Desktop clears the session. Both actions leave named
 progress files and one-use markers on disk. Previously approved TUN
 files remain independent.
+
+### Choose a passed node and verify the application port
+
+1. In **Gateway → Personal nodes**, finish your [local](#combine-several-private-files-in-desktop),
+   [subscription](#check-private-https-subscriptions-in-desktop) or
+   [mixed](#mix-files-and-subscriptions-in-desktop) check. To come back after
+   closing Desktop, [name the check](#resume-a-named-check-in-desktop) before
+   starting. Restore it using the same inputs within five minutes of the
+   first review. Several local files now have this five-minute deadline
+   even for one service without a saved name. Subscriptions require new
+   download approvals.
+2. Set the port lifetime in Gateway. Compare the rows there or enable
+   **Include my latest node checks** in **Results**. With several rows,
+   select **Show passed rows first, fastest total time first**. Both views
+   rank passing nodes by the sum of their HTTPS times. Ties use the original
+   combined number. Failed rows follow in input order. Sorting makes no
+   requests and keeps source locations, row numbers and export order intact.
+3. Optionally select **Check the application port with one extra HTTPS HEAD
+   to service 1**. Then choose **Review this node in Gateway** on a passed
+   row. Check the original row number, source, services, lifetime and request
+   count. The first hostname is the one used for the extra request.
+   For subscriptions, review the publishers and approve the download
+   separately before reviewing the node.
+4. Confirm the selected row. Workbench rechecks all its services. With the
+   option enabled, a two-service check allows up to three requests. The
+   first two run on a temporary listener. The third uses the application
+   port and its actual credentials to make one verified HTTPS `HEAD /`
+   to service 1. A failure closes the port and withholds the password.
+   There is no direct retry or switch to another node.
+5. Read **Active row** and **Service 1 through this port** in Gateway.
+   An HTTP 2xx there confirms the HTTPS response through that listener.
+   The initial CONNECT acknowledgement alone cannot confirm this. Use
+   the displayed loopback address and **Show temporary password** in the
+   initiating tab. Close the port when finished. Opening it consumes the
+   saved selection even if the final check fails.
 
 ## Use the CLI
 
@@ -909,8 +945,9 @@ opportunity to continue, open a port or export the Android pool. A live
 port monitors every input file, even one contributing only duplicates.
 Desktop does no background refresh. Split TUN export requires local node files.
 
-After opening the selected row, verify each approved service's HTTPS
-response through the port. An HTTP CONNECT acknowledgement can
+You can [verify service 1 through the application port](#choose-a-passed-node-and-verify-the-application-port)
+as part of opening the selected row. Verify any remaining services in
+your client. An HTTP CONNECT acknowledgement can
 arrive before the core checks the destination. Treat an early 200 as a
 tunnel acknowledgement only. In an isolated Linux test, both HTTP CONNECT
 and SOCKS5 carried the expected HTTPS 204. A different TLS destination
@@ -1380,6 +1417,15 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [Desktop selection tests](../tests/test_nodes323.py) compare both
+sorted views and verify selection by the original row number. On macOS,
+Chrome with Mihomo 1.19.35 and a loopback sing-box 1.14.9 peer resumed a
+mixed check at service 2 after recreating the panel. A second restart
+restored the completed rows. The selected Trojan node passed both services
+again. The extra application-port check and separate HTTP CONNECT and
+SOCKS5 clients each received HTTPS 204. Simulated HTTP 429 and a changed
+denylist prevented password handoff.
 
 The [CLI recovery tests](../tests/test_nodes321.py) interrupt a simulated
 eight-node, eight-service check and count the remaining probes and rule

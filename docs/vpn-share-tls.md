@@ -147,6 +147,12 @@ When a report arrives with a missing reply, Desktop distinguishes two cases.
 Neither message proves that a port is blocked. Sending the same report
 again preserves the original observation.
 
+**Latest report** counts confirmed ports in the final check, including the
+main port. For example, two of three means the browser confirmed HTTPS on
+the main port and one extra port. Read the rows to identify which one.
+Desktop checks these results and the elapsed time against the last entry
+in the history before displaying the total or offering the file.
+
 #### Repeat on one link and save a local report
 
 **Check all ports** authorizes up to three checks on the same list. The
@@ -207,10 +213,17 @@ shows the time left on the phone when a report is ready to send. The
 server may close the check earlier. Returning from another app never
 starts a new check or restarts the countdown.
 
+While waiting for a multi-port check, Desktop hides the QR and copy
+button if a status request fails. It retries the status request up to
+twice, two seconds apart, after a temporary failure. You can still revoke
+the link while it retries. If the status remains unavailable, use
+**Refresh status** before creating another link. Refreshing only asks
+Workbench for the existing result.
+
 | What you see on the phone | What to do |
 | --- | --- |
 | **Send report** | The checks finished in the background. Return to the same tab and tap once to send the saved results. |
-| **Send report again** | The connection failed, you switched apps during delivery, or the phone waited four seconds for a reply. Reconnect from the same address and tap to resend. Desktop may already have the result. |
+| **Send report again** | The connection failed, the server returned a temporary error, you switched apps during delivery, or the phone waited four seconds for a reply. Reconnect from the same address and tap to resend. Desktop may already have the result. |
 | **Report delivery is unknown** | Check the desktop result with the owner. If desktop is still waiting, it has no accepted report yet. |
 | **The report was not sent** | The phone never submitted a report. Request a fresh link. |
 | **No confirmation** beside an extra port | The owner received a partial report. The phone shows whether the request failed, the five-second wait elapsed or the reply could not be verified. No single observation proves the port is blocked. |
@@ -273,8 +286,15 @@ After the server accepted a report and its reply was lost, reloading the page
 and resending kept one report with its original elapsed time. Revoking the
 link before the first tap prevented the open page from starting a check.
 A separate three-round check confirmed all three ports in every report.
-The test used a private virtual network. Verify access on the recipient’s
-physical phone and network separately.
+
+The browser and HTTPS server ran on two isolated private IPv4 subnets
+inside one virtual machine. In the sixth check, the server accepted a
+partial report but returned HTTP 503. Desktop also received HTTP 503 on
+its next status request. Opening the same link in another WebView could
+not start a second check. The original tab resent the report once.
+Desktop recovered automatically and showed one report, two confirmed
+ports out of three and the original elapsed time. The test did not use a
+physical phone or the recipient’s actual network.
 
 ### Проверка нескольких портов с телефона
 
@@ -304,6 +324,12 @@ Workbench выдаст QR для всех входов, только если с
 браузер ответа. Если корректный запрос не поступил, проверьте номер порта,
 сертификат и доступ браузера к локальной сети. Повторная отправка отчёта
 сохраняет исходный результат.
+
+Строка **Последний отчёт** показывает число подтверждённых портов
+в последней проверке с учётом основного. Например, «2 из 3» означает,
+что браузер подтвердил связь по HTTPS через основной и один дополнительный
+порт. В списке видно, через какой именно. Перед показом итога и сохранением
+файла Desktop сверяет результаты и время с последней записью в истории.
 
 #### Повторы по одной ссылке и сохранение отчёта
 
@@ -361,7 +387,15 @@ Workbench очищают историю. Скачанные файлы оста�
 исчезнут QR-код и кнопка копирования. Пока ожидаете отчёт, проверку ещё
 можно отменить.
 
-Если связь прервалась при отправке отчёта, оставьте вкладку открытой.
+Если при проверке нескольких портов Desktop не смог обновить статус,
+QR-код и кнопка копирования исчезнут. При временном сбое Desktop повторит
+запрос статуса до двух раз с интервалом в две секунды. В это время ссылку
+можно отозвать. Если статус по-прежнему недоступен, перед созданием новой
+ссылки нажмите **Обновить состояние**. Кнопка запрашивает у Workbench
+имеющийся результат без повторной проверки портов.
+
+Если при отправке отчёта связь прервалась или сервер вернул временную
+ошибку, оставьте вкладку открытой.
 Когда связь восстановится, нажмите **Отправить отчёт ещё раз** в той же
 вкладке. С первого нажатия **Проверить все указанные порты** есть до
 12 секунд, включая саму проверку. Срок на сервере может закончиться
@@ -411,8 +445,16 @@ Android WebView 125. QR считали прямо с экрана Desktop. Пр�
 отправили отчёт повторно. В Desktop остался один отчёт с исходным временем.
 Если ссылку отзывали до первого нажатия, с открытой страницы уже нельзя
 было начать проверку. В отдельной серии из трёх попыток все три порта
-ответили каждый раз. Испытания шли в частной виртуальной сети. Доступ
-с физического телефона в сети получателя проверьте отдельно.
+ответили каждый раз.
+
+Браузер и сервер HTTPS работали в двух изолированных частных подсетях
+IPv4 внутри одной виртуальной машины. При проверке по шестой ссылке
+сервер принял частичный отчёт и вернул HTTP 503. При следующем запросе
+статуса Desktop тоже получил HTTP 503. Запустить проверку по той же
+ссылке в другом окне WebView не удалось. Из исходной вкладки повторили
+отправку отчёта. Desktop автоматически обновил статус и показал один
+отчёт с двумя подтверждёнными портами из трёх и исходным временем.
+Физический телефон и реальную сеть получателя не проверяли.
 
 ## Invite one device
 

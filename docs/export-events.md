@@ -176,7 +176,8 @@ Restrict write access and never run untrusted pull requests there. See
    and `socks5://192.0.2.3:9222`. The examples are documentation addresses.
    Use `chmod 600 own.txt`. Leave out passwords, comments, blank lines,
    hostnames and ports belonging to other people.
-2. Use a new folder under the runner account’s home directory. Record the
+2. Use the new folder shown below under the runner account’s home directory,
+   outside any checkout and the data folder. Record the
    repository’s exact name and numeric ID. Choose a deadline more than
    two minutes and at most seven days away. Preview the export.
 
@@ -186,32 +187,43 @@ options=(--data ./data --archive "$HOME/.proxy-workbench-publish"
   --collection "$COLLECTION_ID" --profile "$PROFILE_ID" --profile-revision 1
   --allow ./own.txt --repository owner/private --repository-id 501
   --until "$until_time")
-proxy-workbench export-events github-workflow "${options[@]}"
+proxy-workbench export-events publish "${options[@]}"
 ```
 
 3. Check every entry, repository, branch and Unix deadline. If they match,
-   use the returned `confirmation` in place of `DIGEST`. This creates
-   `approval.json` and `workbench-private.yml`. It sends nothing.
+   use the returned `confirmation` in place of `DIGEST`. The confirmation
+   covers the exact snapshot and workflow. Preview again if the measurements
+   have changed. This step writes only to the new private folder.
 
 ```bash
-proxy-workbench export-events github-workflow "${options[@]}" --confirm DIGEST --confirm-owned
+proxy-workbench export-events publish "${options[@]}" --confirm DIGEST --confirm-owned
 ```
 
-4. Keep `approval.json` in that folder with mode 0600. It contains local
-   paths and the approved addresses. Install the same Workbench build and its
+4. Review the local `snapshot/` against the preview's `sha256` checksums.
+   The three text files contain one approved URI per line. The JSON file
+   contains schema version 1, each URI with `checked_at` and `valid_until`
+   and the earliest expiry. The README includes “Сделано с Proxy Workbench”.
+   These files document the initial selection. The job reads current
+   measurements from Workbench on every run. Keep this copy private and
+   discard it at expiry. Keep `approval.json` in the approved folder with
+   mode 0600. It contains local paths and the approved addresses.
+   Install the same Workbench build and its
    dependencies in `$HOME/.proxy-workbench-publish/venv`. Keep the data and
    selection file at their approved locations. Use runner labels `linux` and
    `workbench-private`. Leave access to the runner restricted to this repository.
-5. To enable delivery, place **only** `workbench-private.yml` in
-   `.github/workflows/` on the private repository’s default branch `main`.
+5. To enable delivery, install **only** the generated
+   `.github/workflows/workbench-private.yml` at that exact path on the
+   private repository’s default branch `main`. Preserve the file bytes.
+   Never commit the approval, selection, local copy or virtual environment.
    The [workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
    requests write access to contents with the job token. It needs no personal
    token. Use **Run workflow** on `main` for the first delivery. Scheduled
    starts are requested at minutes 7, 22, 37 and 52 of each hour UTC.
    A scheduled run may start late.
 
-The runner verifies the job context, repository ID, name and private
-visibility. Forks are rejected. The workflow sends only the intersection
+The runner uses `export-events publish --approval` with the generated digest.
+It verifies the job context, repository ID, name, private visibility and
+workflow on `main`. Forks are rejected. The workflow sends only the intersection
 of the reviewed file and the [read-only match query](quick-find.md#получить-только-готовые-результаты)
 for the approved profile revision. At preview all selected addresses must
 be present in the first 1,000 fresh matches among up to 5,000 members.
@@ -223,7 +235,8 @@ The separate `pwb-snapshot-…` branch contains `all.txt`, `http.txt`,
 `socks5.txt`, `proxies.json` and `README.md`. Read the metadata before using
 a list. Discard a list by `expires_at` and each address by `valid_until`.
 Timing values use Unix seconds. A new approved snapshot is a separate
-Git commit. An unchanged tree produces no new commit. The job updates
+Git commit. After the first commit the job sends only changed files.
+An identical snapshot requires only reads. The job updates
 the branch without force and stops on a conflicting commit. If a reply
 is lost, check the branch before retrying. A previous upload can already
 be visible even if the run reported `unconfirmed`.
@@ -235,9 +248,18 @@ copies remain after expiry.** Keep the repository private. Changing its
 visibility can disclose old data. For renewal use a new preview and
 replace the installed configuration after stopping the old job.
 
-[Offline tests](../tests/test_publish211.py) exercise the real CLI and
-SQLite with a simulated GitHub API, including expiry, revocation and
-a lost success reply. Live GitHub Actions delivery has not been tested.
+The earlier `github-workflow` command still creates only `approval.json`
+and `workbench-private.yml` at the folder root. Its installed workflows
+continue to use `publish-github`. Approvals are specific to each command.
+
+Run `python -B -m unittest tests.test_publish323 tests.test_publish211`
+on a POSIX host with Git for an [offline rehearsal](../tests/test_publish323.py).
+It uses synthetic measurements, the actual CLI, SQLite and real commits
+and pushes to a temporary owner-only bare repository. It checks the files,
+repeat runs, revoked access, write denial and a competing commit.
+The [earlier tests](../tests/test_publish211.py) also cover a lost success
+reply. The GitHub API, runner event and job token are simulated. Live
+GitHub Actions scheduling and permissions have not been tested.
 
 ## Schedule a private snapshot with local Gitea Actions
 

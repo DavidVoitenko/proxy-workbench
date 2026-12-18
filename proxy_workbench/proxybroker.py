@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections import Counter
+from bisect import insort
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, asynccontextmanager, closing, contextmanager
 from dataclasses import dataclass, replace
@@ -55,6 +56,60 @@ _PIPE_SECONDS = 3
 
 class BrokerError(ValueError):
     """Fixed codes only. Never copy a path or input row to an error."""
+
+
+class NoProxyError(Exception):
+    """The local queue has no fresh, available result for the requested scheme."""
+
+
+def _check_script_loop(loop):
+    if loop is not None:
+        try:
+            current = asyncio.get_event_loop()
+        except RuntimeError:
+            raise BrokerError('wrong_loop') from None
+        if loop is not current or current.is_closed():
+            raise BrokerError('wrong_loop')
+
+
+class _ScriptQueue(asyncio.Queue):
+    """Keep the original loop argument local to the launched program."""
+
+    def __init__(self, maxsize=0, *, loop=None):
+        _check_script_loop(loop)
+        super().__init__(maxsize)
+        self.explicit_loop = loop
+
+
+_QUEUE_TYPES = (asyncio.Queue, _ScriptQueue)
+
+
+def _queue_loop(queue, loop):
+    if type(queue) is _ScriptQueue and queue.explicit_loop is not None:
+        if loop is not None and loop is not queue.explicit_loop:
+            raise BrokerError('wrong_loop')
+        return queue.explicit_loop
+    return loop
+
+
+def _script_globals():
+    """Adapt only the entry script's import, never patch asyncio in the host."""
+    import builtins
+
+    def gather(*tasks, loop=None, return_exceptions=False):
+        _check_script_loop(loop)
+        return asyncio.gather(*tasks, return_exceptions=return_exceptions)
+
+    local = ModuleType('asyncio')
+    local.__dict__.update(vars(asyncio))
+    local.Queue = _ScriptQueue
+    local.gather = gather
+
+    def script_import(name, globals=None, locals=None, fromlist=(), level=0):
+        imported = builtins.__import__(name, globals, locals, fromlist, level)
+        return local if imported is asyncio and name == 'asyncio' and not level else imported
+
+    return {'__builtins__': dict(vars(builtins), __import__=script_import)}
 
 
 class Geo(NamedTuple):
@@ -167,6 +222,94 @@ class Proxy:
         return item
 
 
+class ProxyPool:
+    """One local queue selection shared by concurrent HTTP(S) consumers.
+
+    Buffer through the single end marker, even if a bounded producer has more
+    results than there are clients. No pending task or second queue reader is
+    needed. As in 0.3.2, prefer returned proxies over as yet unused ones.
+    """
+
+    def __init__(self, proxies, min_req_proxy=5, max_error_rate=0.5, max_resp_time=8):
+        from .broker_limits import Limits
+
+        if type(proxies) not in _QUEUE_TYPES:
+            raise BrokerError('invalid_queue')
+        try:
+            self._limits = Limits.parse({'min_req_proxy': min_req_proxy, 'max_error_rate': max_error_rate,
+                                         'max_resp_time': max_resp_time})
+        except ValueError:
+            raise BrokerError('invalid_limits') from None
+        self._proxies = proxies
+        self._reader = asyncio.Lock()
+        self._pending = deque()
+        self._ready = []
+        self._borrowed = {}
+        self._complete = False
+
+    def _check_scope(self):
+        """A temporary import additionally requires its original open session."""
+
+    async def get(self, scheme):
+        self._check_scope()
+        _check_script_loop(_queue_loop(self._proxies, None))
+        if type(scheme) is not str or not scheme.isascii() or scheme.upper() not in ('HTTP', 'HTTPS'):
+            raise BrokerError('invalid_filter')
+        scheme = scheme.upper()
+        async with self._reader:
+            # Keep partial input across cancellation. Only this consumer
+            # acknowledges the marker, regardless of the number of callers.
+            self._check_scope()
+            while not self._complete:
+                row = await self._proxies.get()
+                self._proxies.task_done()
+                self._check_scope()
+                if row is None:
+                    self._complete = True
+                    break
+                if type(row) is not Proxy or len(self._pending) >= personal.MAX_ROWS:
+                    self._pending.clear()
+                    self._complete = True
+                    raise BrokerError('invalid_results')
+                self._pending.append(row)
+
+            now = time.time()
+            for index, row in enumerate(self._ready):
+                if scheme in row.schemes and row.checked_at <= now < row.valid_until:
+                    self._borrowed[id(row)] = self._ready.pop(index)
+                    return row
+            while self._pending:
+                row = self._pending.popleft()
+                if not row.checked_at <= now < row.valid_until:
+                    continue
+                if scheme in row.schemes:
+                    self._borrowed[id(row)] = row
+                    return row
+                # The original pool also applies its reuse thresholds to
+                # skipped entries before offering them for another scheme.
+                self._retain(row)
+            raise NoProxyError('No more available proxies')
+
+    def put(self, proxy):
+        """Return this pool's exact borrowed result at most once."""
+        self._check_scope()
+        if type(proxy) is not Proxy or self._borrowed.pop(id(proxy), None) is not proxy:
+            raise BrokerError('invalid_proxy')
+        if not proxy.checked_at <= time.time() < proxy.valid_until:
+            return
+        self._retain(proxy)
+
+    def _retain(self, proxy):
+        limits = self._limits
+        # A Fresh export has no request/error history. Never invent requests
+        # to reach the minimum or turn an unknown error rate into zero.
+        if (proxy._counts is not None and proxy._counts[0] >= limits.min_req_proxy
+                and (proxy.error_rate > limits.max_error_rate or proxy.avg_resp_time is None
+                     or proxy.avg_resp_time > limits.max_resp_time)):
+            return
+        insort(self._ready, proxy, key=lambda row: tuple(float('inf') if val is None else val for val in row.priority))
+
+
 def _codes(values, *, countries=False):
     if values is None:
         return None
@@ -262,17 +405,25 @@ def _quality_limits(min_req_proxy, max_error_rate, http_allowed_codes, max_resp_
         raise BrokerError('unsupported_mode') from None
 
 
-def _serve_filter(types, countries, limit, max_resp_time=None, *, prefer_connect=False):
+def _serve_filter(types, countries, limit, max_resp_time=None, *, prefer_connect=False,
+                  strict=False, addresses=None, providers=None):
     """Apply the legacy pool cap and filters to exactly one approved upstream."""
     if type(limit) is not int or limit <= 0:
         raise BrokerError('invalid_limit')
     if max_resp_time is not None and (not _number(max_resp_time) or max_resp_time == 0):
         raise BrokerError('invalid_response_time')
-    schemes = _serve_protocols(types, prefer_connect)
+    if type(strict) is not bool or strict and types is None:
+        raise BrokerError('unsupported_mode')
+    # Strict admission is about the account's one stored transport. Never
+    # interpret CONNECT:80 or a requested level as extra measured schemes.
+    schemes = _codes(types) if strict else _serve_protocols(types, prefer_connect)
     regions = _codes(countries, countries=True)
 
     def matches(item):
-        return ((schemes is None or item['proxy'].partition(':')[0].upper() in schemes)
+        uri = item['proxy']
+        scheme = uri.partition(':')[0].upper()
+        return ((schemes is None or scheme in schemes and (not strict or schemes == {scheme}))
+                and _selected_uri(uri, addresses) and _selected_uri(uri, providers)
                 and (regions is None or item['country'] in regions)
                 and (max_resp_time is None or _number(item.get('latency_ms'))
                      and item['latency_ms'] / 1000 <= max_resp_time))
@@ -280,7 +431,7 @@ def _serve_filter(types, countries, limit, max_resp_time=None, *, prefer_connect
     return matches
 
 
-def _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl, *, personal=False, streams=False,
+def _check_defaults(timeout, max_conn, max_tries, judges, verify_ssl, *, personal=False, streams=False,
                     max_concurrent_conn=_UNSET, attempts_conn=_UNSET):
     # Accept deprecated 0.3.2 constructor keywords only as explicit offline
     # defaults. A second spelling can never override an unsupported setting.
@@ -292,7 +443,7 @@ def _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
     if (type(timeout) is not int or timeout != 8 and not (streams and 1 <= timeout <= 3)
             or type(max_conn) is not int or max_conn != 200 and not (streams and 1 <= max_conn <= 24)
             or type(max_tries) is not int or max_tries != 3 and not (personal and max_tries == 1)
-            or personal and (providers is not None or judges is not None) or type(verify_ssl) is not bool):
+            or personal and judges is not None or type(verify_ssl) is not bool):
         raise BrokerError('unsupported_mode')
 
 
@@ -811,10 +962,11 @@ def _addresses(data, *, required=None, verified=False, launch=False):
 
 
 def _selected(row, addresses):
-    if addresses is None:
-        return True
-    uri = row.uri
-    return uri in addresses or uri.partition('://')[2] in addresses
+    return _selected_uri(row.uri, addresses)
+
+
+def _selected_uri(uri, addresses):
+    return addresses is None or uri in addresses or uri.partition('://')[2] in addresses
 
 
 def _provider_lists(providers, *, cli=False):
@@ -1470,6 +1622,11 @@ class _QueueProducer:
     _stats = None
     _producer = None
 
+    @property
+    def _proxies(self):
+        """0.3.2 scripts sometimes pass the broker-created queue to ProxyPool."""
+        return self.queue
+
     def _set_consumers(self, consumers, personal):
         # Even with no readers left, stop/cancel must fit every end marker
         # without spawning a background task or waiting for more queue space.
@@ -1597,7 +1754,7 @@ class Broker(_QueueProducer):
     def __init__(self, queue=None, timeout=8, max_conn=200, max_tries=3, judges=None, providers=None,
                  verify_ssl=False, loop=None, *, file=None, app=None, source=None, confirm_owner=False,
                  consumers=1, max_concurrent_conn=_UNSET, attempts_conn=_UNSET):
-        _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
+        _check_defaults(timeout, max_conn, max_tries, judges, verify_ssl,
                         max_concurrent_conn=max_concurrent_conn, attempts_conn=attempts_conn,
                         personal=app is not None, streams=app is not None and queue is not None)
         if queue is None and app is None:
@@ -1616,7 +1773,7 @@ class Broker(_QueueProducer):
         self._providers = _provider_lists(providers)
         self._timeout = min(timeout, 3)
         self._max_conn = max_conn
-        self._loop = loop
+        self._loop = _queue_loop(queue, loop)
         self.queue = queue
         self._set_consumers(consumers, app is not None)
         self.file = file
@@ -1694,7 +1851,7 @@ class Broker(_QueueProducer):
                     min_req_proxy=None, max_error_rate=None, http_allowed_codes=None,
                     post=False, strict=False, dnsbl=None, data=None):
         """Publish one bounded personal lease, monitor its owner, then signal None."""
-        if self._lease is not None or not self.queue.empty() or type(self.queue) is not asyncio.Queue:
+        if self._lease is not None or not self.queue.empty() or type(self.queue) not in _QUEUE_TYPES:
             raise BrokerError('queue_busy')
         lease = None
         published = False
@@ -1709,10 +1866,9 @@ class Broker(_QueueProducer):
                 raise BrokerError('invalid_lifetime')
             if (prefer_connect is not _UNSET and type(prefer_connect) is not bool
                     or backlog is not None and (type(backlog) is not int or not 1 <= backlog <= 100)
-                    or post is not False or strict is not False or dnsbl is not None or data is not None):
+                    or post is not False or dnsbl is not None):
                 raise BrokerError('unsupported_mode')
             limits = _quality_limits(min_req_proxy, max_error_rate, http_allowed_codes, max_resp_time, max_tries)
-            matches = _serve_filter(types, countries, limit, max_resp_time, prefer_connect=prefer_connect)
             lease = self._lease = PersonalLease(port, seconds, timeout=self._timeout, max_conn=self._max_conn)
             try:
                 async with asyncio.timeout_at(lease._deadline):
@@ -1722,6 +1878,16 @@ class Broker(_QueueProducer):
                         # Keep the original witnesses through publication and monitoring.
                         lease._binding = self._selection
                         await lease._refresh()
+                    # Pin the original listener before awaiting a pipe or
+                    # worker. Recheck that same listener after reading.
+                    addresses = None
+                    if data is not None and lease.active:
+                        addresses = await asyncio.to_thread(_addresses, await _async_input(data))
+                        if not addresses:
+                            raise BrokerError('unsupported_mode')
+                        await lease._refresh()
+                    matches = _serve_filter(types, countries, limit, max_resp_time, prefer_connect=prefer_connect,
+                                            strict=strict, addresses=addresses, providers=self._providers)
                     if lease.active:
                         # The owner alone configures the socket before binding it.
                         # A script may require matching settings, never alter them.
@@ -1730,9 +1896,10 @@ class Broker(_QueueProducer):
                                 or backlog is not None and lease._binding._runner.backlog != backlog
                                 or prefer_connect is not _UNSET and service._prefer_connect is not prefer_connect):
                             raise BrokerError('unsupported_mode')
-                    if lease.active and (types is not None or countries is not None or max_resp_time is not None):
-                        if not await asyncio.to_thread(lease._matches_account, matches):
-                            raise BrokerError('account_filter_mismatch')
+                    filters = (types, countries, max_resp_time, addresses, self._providers)
+                    if (lease.active and any(value is not None for value in filters)
+                            and not await asyncio.to_thread(lease._matches_account, matches)):
+                        raise BrokerError('account_filter_mismatch')
                     if lease.active:
                         if not self.queue.empty():
                             raise BrokerError('queue_busy')
@@ -1856,7 +2023,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         def __init__(self, queue=None, timeout=8, max_conn=200, max_tries=3, judges=None, providers=None,
                      verify_ssl=False, loop=None, *, consumers=1, max_concurrent_conn=_UNSET,
                      attempts_conn=_UNSET, **options):
-            _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
+            _check_defaults(timeout, max_conn, max_tries, judges, verify_ssl,
                             max_concurrent_conn=max_concurrent_conn, attempts_conn=attempts_conn,
                             personal=approved_port is not None, streams=approved_port is not None and queue is not None)
             if verify_ssl and source is None:
@@ -1869,7 +2036,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             self._monitor = None
             if queue is None:
                 queue = asyncio.Queue()
-            if type(queue) is not asyncio.Queue:
+            if type(queue) not in _QUEUE_TYPES:
                 raise BrokerError('invalid_queue')
             if options:
                 raise BrokerError('unsupported_mode')
@@ -1878,7 +2045,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             self._max_conn = max_conn
             self.queue = queue
             self._set_consumers(consumers, approved_port is not None)
-            self._loop = loop
+            self._loop = _queue_loop(queue, loop)
             self._producer = None
             self._server = None
             brokers.add(self)
@@ -2004,6 +2171,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 self.queue.put_nowait(None)
                 raise BrokerError('invalid_listener')
             self._server = make_broker(self.queue, self._timeout, self._max_conn)
+            self._server._providers = self._providers
             active.add(self)
             try:
                 return await self._server.serve(**arguments)
@@ -2017,6 +2185,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
     module.PersonalLease = PersonalLease
     module.BrokerError = BrokerError
     module.WORKBENCH_LOCAL = True
+    module.__version__ = __version__
     # Support the documented submodule imports without searching installed packages.
     module.__path__ = []
     module.api = ModuleType('proxybroker.api')
@@ -2028,6 +2197,19 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         def check_scope():
             if closed or sys.modules.get('proxybroker') is not module:
                 raise BrokerError('scope_closed')
+
+        class LocalPool(ProxyPool):
+            def _check_scope(self):
+                check_scope()
+
+        module.ProxyPool = LocalPool
+        module.NoProxyError = NoProxyError
+        module.server = ModuleType('proxybroker.server')
+        module.server.ProxyPool = LocalPool
+        module.errors = ModuleType('proxybroker.errors')
+        module.errors.NoProxyError = NoProxyError
+        modules[module.server.__name__] = module.server
+        modules[module.errors.__name__] = module.errors
 
         def create_parser():
             check_scope()
@@ -2059,6 +2241,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 _write_stream(outfile, _render(rows, format, legacy_output=True))
 
         module.cli = ModuleType('proxybroker.cli')
+        module.cli.Broker = Broker
         module.cli.create_parser = create_parser
         module.cli.outformat = outformat
         module.cli.cli = cli
@@ -2118,7 +2301,7 @@ def _run_script(args, app):
                               verify_ssl=args.verify_ssl, judges=args.judges, app=app, port=args.port[0] if args.port else None,
                               max_latency_ms=args.max_latency_ms, sort=args.sort, data=_input_data(args))
     argv, path = sys.argv, sys.path
-    runner = None
+    runner = host_loop = None
     try:
         # Stop any synchronous serve monitors before closing a loop we own.
         with scope:
@@ -2128,22 +2311,25 @@ def _run_script(args, app):
                     raise ValueError
             except (OSError, ValueError):
                 raise BrokerError('invalid_script') from None
-            # Python 3.14 no longer supplies an implicit event loop for
-            # module-level gather(). Never close a loop provided by the host.
-            if sys.version_info >= (3, 14) or app is not None:
-                try:
-                    loop = asyncio.get_event_loop()
-                except RuntimeError:
-                    runner = asyncio.Runner()
-                    runner.get_loop()
-                else:
-                    if app is not None and (loop.is_closed() or loop.is_running()):
-                        raise BrokerError('wrong_loop')
+            # An earlier asyncio.run() (or Python 3.14) may leave no loop
+            # for module-level gather(). Never close a host-provided loop.
+            try:
+                loop = asyncio.get_event_loop()
+            except RuntimeError:
+                runner = asyncio.Runner()
+                runner.get_loop()
+            else:
+                if loop.is_closed() or loop.is_running():
+                    raise BrokerError('wrong_loop')
+                host_loop = loop
             sys.argv = [script, *args.script_args]
             sys.path = [os.path.dirname(os.path.abspath(script)), *path]
-            runpy.run_path(script, run_name='__main__')
+            runpy.run_path(script, init_globals=_script_globals(), run_name='__main__')
     finally:
         sys.argv, sys.path = argv, path
+        # A modern asyncio.run() inside the script clears the current loop.
+        if host_loop is not None and not host_loop.is_closed():
+            asyncio.set_event_loop(host_loop)
         if runner is not None:
             if runner.get_loop().is_closed():
                 asyncio.set_event_loop(None)
@@ -2199,7 +2385,9 @@ def _source_options(command, *, launch=False):
                          help='Use ProxyBroker 0.3.2 display and nested JSON for saved results')
     mode.add_argument('--file', help='Workbench Fresh JSON for your own endpoints')
     mode.add_argument('--data', action='store' if launch else 'append',
-                      help='Local Workbench directory' + ('' if launch else ' or, with --file, one address list'))
+                      help='Local Workbench directory' + ('' if launch else ' or, with --file or --workbench-data, one address list'))
+    if not launch:
+        _workbench_directory(command)
     command.add_argument('-i', '--input-file', action='append', metavar='FILE',
                          help='Filter by a local list (host:port or IPv4 and port columns), '
                               'ProxyBroker report or - for redirected stdin')
@@ -2215,19 +2403,34 @@ def _source_options(command, *, launch=False):
                          help='Fastest measured results first, unknown timings last')
 
 
-def _cli_source(args):
-    selection = (args.collection, args.collection_revision, args.profile, args.profile_revision)
-    if args.command in ('find', 'grab'):
-        if args.file is None:
-            if not args.data:
-                raise BrokerError('invalid_arguments')
-            args.data = args.data[-1]
-        elif args.data is not None:
-            # ProxyBroker --data is an input list. It can only narrow a
-            # separate Fresh export, never replace owner or scope checks.
+def _workbench_directory(command):
+    command.add_argument('--workbench-data', action='append', metavar='DIR',
+                         help='Use this private directory and keep the original --data FILE address filter')
+
+
+def _split_directory(args):
+    """Keep 0.3.2 --data FILE independent of the approved Workbench source."""
+    if args.workbench_data:
+        if (len(args.workbench_data) != 1 or getattr(args, 'file', None) is not None
+                or args.data and (len(args.data) != 1 or args.input_file)):
+            raise BrokerError('invalid_arguments')
+        args.input_file = args.data or args.input_file
+        args.data = args.workbench_data[0]
+    elif getattr(args, 'file', None) is not None:
+        if args.data:
             if len(args.data) != 1 or args.input_file:
                 raise BrokerError('invalid_arguments')
             args.input_file, args.data = args.data, None
+    elif not args.data or args.command == 'serve' and len(args.data) != 1:
+        raise BrokerError('invalid_arguments')
+    else:
+        args.data = args.data[-1]
+
+
+def _cli_source(args):
+    selection = (args.collection, args.collection_revision, args.profile, args.profile_revision)
+    if args.command in ('find', 'grab'):
+        _split_directory(args)
     if args.data is None:
         if any(value is not None for value in selection):
             raise BrokerError('invalid_arguments')
@@ -2239,16 +2442,21 @@ def _cli_source(args):
 
 def _log_option(parser, dest):
     parser.add_argument('--log', dest=dest, choices=_LOG_LEVELS, nargs='?', action='append', const='WARNING',
-                        help='Log local find/grab counts on stderr at this level (default CRITICAL)')
+                        help='Log local selection or listener status on stderr at this level (default CRITICAL)')
 
 
-def _log_selection(level, command, source, count):
+def _local_logger(level):
     # Keep host logging configuration and potentially sensitive library logs
     # out of this invocation, even at DEBUG or NOTSET.
     logger = logging.Logger('proxybroker', level)
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(name)s - %(message)s', '[%H:%M:%S]'))
     logger.addHandler(handler)
+    return logger
+
+
+def _log_selection(level, command, source, count):
+    logger = _local_logger(level)
     logger.debug('%s source: %s', command, 'private collection' if source else 'Fresh JSON')
     if not count:
         logger.warning('%s: no matching saved results', command)
@@ -2262,7 +2470,7 @@ def _parser() -> argparse.ArgumentParser:
     _judge_option(parser, 'global_judges')
     parser.add_argument('-v', '--version', action='version', version=f'Proxy Workbench {__version__}')
     parser.add_argument('--provider', '--providers', dest='provider_files', action='append', metavar='FILE',
-                        help='One or more local .txt or .list filters for find/grab')
+                        help='One or more local .txt or .list filters for find/grab/serve')
     parser.add_argument('--show-stats', action='store_true',
                         help='Print local find/grab selection counts as JSON on stderr')
     parser.add_argument('-t', '--timeout', dest='global_timeout', action='append', type=int,
@@ -2281,7 +2489,16 @@ def _parser() -> argparse.ArgumentParser:
     scopes.add_argument('--data', required=True, help='Local Workbench data directory')
     serve = commands.add_parser('serve', allow_abbrev=False,
                                 help='Serve one recently checked account from your encrypted file on loopback')
-    serve.add_argument('--data', required=True, help='Private Workbench data directory, with Desktop stopped')
+    serve.add_argument('--data', action='append',
+                       help='Private directory with Desktop stopped, or an address filter with --workbench-data')
+    _workbench_directory(serve)
+    serve.add_argument('-i', '--input-file', action='append', metavar='FILE',
+                       help='Require the selected account in this local address list, report or redirected stdin (-)')
+    serve.add_argument('--provider', '--providers', dest='providers', nargs='+', action='extend', metavar='FILE',
+                       help='Require the selected account in at least one of these local .txt or .list files')
+    serve.add_argument('-s', '--strict', action='store_true',
+                       help='Require every named scheme to match the one selected account transport')
+    _log_option(serve, 'log')
     serve.add_argument('--host', default=_LOOPBACK, help='Only 127.0.0.1 is allowed')
     serve.add_argument('--port', type=int, default=0, help='0 for automatic allocation or a free port 1024–65535')
     serve.add_argument('--seconds', type=int, default=300, help='Listener lifetime in seconds (1–900)')
@@ -2371,12 +2588,12 @@ def _provider_args(argv):
         if token in ('find', 'grab', 'serve', 'scopes', 'run'):
             # Refuse malformed SSL switches before argparse can expand
             # -ssl1 to -s -s -l1. Never interpret a 'run' script's own args.
-            if token in ('find', 'grab') and any(part.startswith('-ssl') and part != '-ssl'
-                                                    for part in argv[index + 1:]):
+            if token in ('find', 'grab', 'serve') and any(
+                    part.startswith('-ssl') and (token == 'serve' or part != '-ssl') for part in argv[index + 1:]):
                 raise BrokerError('invalid_arguments')
             yield from argv[index:]
             return
-        if token == '--log' and index + 1 < len(argv) and argv[index + 1] in ('find', 'grab'):
+        if token == '--log' and index + 1 < len(argv) and argv[index + 1] in ('find', 'grab', 'serve'):
             token = '--log=WARNING'
         if token.startswith('-'):
             repeat = token if token in options else None
@@ -2395,7 +2612,7 @@ def _connection_value(before, after):
 
 async def _legacy_rows(proxies):
     """Drain one saved queue and acknowledge its marker, including on a bounded queue."""
-    if type(proxies) is not asyncio.Queue:
+    if type(proxies) not in _QUEUE_TYPES:
         raise BrokerError('invalid_queue')
     rows = []
     while True:
@@ -2453,6 +2670,7 @@ class _ScriptParser(_Parser):
     def __init__(self, check_scope, *, saved_judge):
         super().__init__(prog='proxybroker', allow_abbrev=False)
         self._check_scope = check_scope
+        self.add_argument('-v', '--version', action='version', version=f'Proxy Workbench {__version__}')
         _log_option(self, 'log')
         _ssl_option(self, 'verify_ssl')
         _judge_option(self, 'judges')
@@ -2557,10 +2775,10 @@ def main(argv=None, *, app=None):
         args.judges = ((args.global_judges or []) + (getattr(args, 'judges', None) or [])) or None
         if app is not None and args.command != 'run':
             raise BrokerError('invalid_source')
-        if (args.provider_files or args.show_stats or args.global_log) and args.command not in ('find', 'grab'):
+        if args.show_stats and args.command not in ('find', 'grab'):
             raise BrokerError('invalid_arguments')
         if args.command in ('scopes', 'run'):
-            if args.global_timeout or args.global_connections or args.global_tries:
+            if args.global_timeout or args.global_connections or args.global_tries or args.provider_files or args.global_log:
                 raise BrokerError('invalid_arguments')
             if args.command == 'run':
                 return _run_script(args, app)
@@ -2569,8 +2787,17 @@ def main(argv=None, *, app=None):
         args.timeout = _connection_value(args.global_timeout, args.timeout)
         args.max_conn = _connection_value(args.global_connections, args.max_conn)
         args.max_tries = _connection_value(args.global_tries, args.max_tries)
+        providers = (args.provider_files or []) + (args.providers or [])
+        log = (args.global_log or []) + (args.log or [])
+        if len(log) > 1:
+            raise BrokerError('invalid_arguments')
         if args.command == 'serve':
             from .proxybroker_serve import ServeError, run
+            _split_directory(args)
+            if ((args.list_accounts and (providers or args.input_file or args.strict or log))
+                    or args.passphrase_stdin and args.input_file and '-' in args.input_file):
+                raise BrokerError('invalid_arguments')
+            args.logger = _local_logger(log[0]) if log else None
             if ((args.prefer_connect or 0) > 1 or any(len(opt or ()) > 1 for opt in (
                     args.max_resp_time, args.backlog, args.min_req_proxy, args.max_error_rate,
                     args.http_allowed_codes))):
@@ -2589,7 +2816,9 @@ def main(argv=None, *, app=None):
                 raise BrokerError('invalid_arguments')
             args.matches = _serve_filter(args.types, args.countries, 100 if args.limit is None else args.limit,
                                          args.max_resp_time[0] if args.max_resp_time else None,
-                                         prefer_connect=args.prefer_connect)
+                                         prefer_connect=args.prefer_connect, strict=args.strict,
+                                         addresses=_addresses(_input_data(args)),
+                                         providers=_provider_lists(providers or None, cli=True))
             try:
                 return run(args)
             except ServeError as exc:
@@ -2597,8 +2826,7 @@ def main(argv=None, *, app=None):
         # Forwarded constructor defaults cannot change the local selection or start checks.
         if args.timeout not in (None, 8) or args.max_conn not in (None, 200) or args.max_tries not in (None, 3):
             raise BrokerError('invalid_arguments')
-        log = (args.global_log or []) + (args.log or [])
-        if len(log) > 1 or len(args.outfile or []) > 1 or len(args.format or []) > 1:
+        if len(args.outfile or []) > 1 or len(args.format or []) > 1:
             raise BrokerError('invalid_arguments')
         outfile = args.outfile[0] if args.outfile else '-'
         format = args.format[0] if args.format else None
@@ -2606,7 +2834,6 @@ def main(argv=None, *, app=None):
         if args.page_size is not None and format not in (None, 'json'):
             raise BrokerError('invalid_arguments')
         destination = _destination(outfile, format, args.page_size) if outfile != '-' else None
-        providers = (args.provider_files or []) + (args.providers or [])
         types = _cli_types(args, args.judges)
         rows, next_cursor = _results(args.file, types, args.countries, args.limit, args.page_size,
                                      args.cursor, source=source, max_latency_ms=args.max_latency_ms,

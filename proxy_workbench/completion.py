@@ -60,7 +60,7 @@ _TOOLS = {
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
     'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --reference-sha256= --measurements= --history= --save-review= --check-review=',
-    'vpn-policy/explain': '--file= --blocklist= --transport=',
+    'vpn-policy/explain': '--file= --blocklist= --transport= --app= --profile=',
     'vpn-policy/linux-status': '--verify-firewall --home --wait-recovered=',
     'ipv6-pair/serve-echo': '--ipv4= --ipv6= --confirm-owned= --port= --seconds= --cert= --key=',
     'vpn-policy/windows-service': '--profile= --output= --arch= --confirm-owner --confirm=',
@@ -169,7 +169,7 @@ def _grammar(names):
     flags(redirect_report._parser(), 'redirect-report')
     flags(export_events._parser(), 'export-events')
     from . import export_events_github
-    for verb in ('github-workflow', 'gitea-workflow', 'publish-github', 'publish-gitea'):
+    for verb in ('publish', 'github-workflow', 'gitea-workflow', 'publish-github', 'publish-gitea'):
         flags(export_events_github._parser(verb), 'export-events/' + verb)
     flags(integrity._parser(), 'integrity')
     flags(integrity_batch._parser(), 'integrity-batch')
@@ -229,6 +229,7 @@ def _grammar(names):
     from . import quick_find, pipx_update
     flags(quick_find._parser(), 'quick-find')
     flags(quick_find._parser(resume=True), 'quick-find')
+    flags(quick_find._parser(batch=True), 'quick-find')
     flags(pipx_update._parser(), 'pipx-update')
     from . import oci_cache, reference_store
     flags(oci_cache._parser(), 'oci-cache')
@@ -308,7 +309,7 @@ def _grammar(names):
     table['value/evidence-self-check/--lang'] = ('en', 'ru')
     table['value/source-assessment/--source-format'] = table['value/--source-format']
     for path in ('source-assessment', 'source-sample', 'proxy-pool', 'quick-find',
-                 'export-events/github-workflow', 'export-events/gitea-workflow'):
+                 'export-events/publish', 'export-events/github-workflow', 'export-events/gitea-workflow'):
         table[f'value/{path}/--collection'] = names.get('collections', ())
         table[f'value/{path}/--profile'] = names.get('profiles', ())
     table['value/quick-find/--profile-id'] = names.get('profiles', ())

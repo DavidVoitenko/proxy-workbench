@@ -152,8 +152,7 @@ class Continuation:
             # continuation. Raw receipts remain selection-only on completion.
             self.restore_complete = bool(self.checkpoint and selection is None and self.receipt.startswith('nc1.')
                                          and getattr(args, 'restore_completed', False))
-            restoring = self.restore_complete or self.checkpoint and getattr(args, 'panel_restore', False)
-            if (not match or selection is None and not restoring and self.receipt.startswith('nc1.')
+            if (not match or selection is None and not self.restore_complete and self.receipt.startswith('nc1.')
                     or not hmac.compare_digest(self._sign(self.receipt.rsplit('.', 1)[0]), match[4])):
                 raise VpnError('resume_changed')
             self.issued, self.nonce = int(match[1]), match[2]

@@ -65,7 +65,9 @@ def _clean_png(value):
                 raise ValueError
             clean.extend(data[offset:end])
             return base64.b64encode(clean).decode('ascii')
-        elif kind in (b'sRGB', b'gAMA', b'pHYs', b'cHRM', b'iCCP'):
+        elif kind in (b'sRGB', b'gAMA', b'pHYs', b'cHRM', b'iCCP', b'eXIf'):
+            # WebKit's canvas can add a fresh EXIF block on PNG export.
+            # Discard it before the invitation is sealed or delivered.
             offset = end
             continue
         else:

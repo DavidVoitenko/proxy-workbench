@@ -88,6 +88,30 @@ def _saved(app, payload):
     return result
 
 
+def _saved_batch(app, payload):
+    """Use the same closed request schema and single snapshot as the private API."""
+    from . import apiv1, private_match_batch
+
+    body = dict(payload)
+    body.pop('action')
+    collection = _identity(body.pop('collection_id', None))
+    try:
+        groups = private_match_batch.selections(collection, body)
+    except apiv1.ApiError as exc:
+        raise Refusal('countries' if exc.details.get('field') == 'countries' else 'invalid') from None
+    seen = set()
+    for group in groups:
+        # Desktop's saved-only mode always lists the fastest measurements first.
+        group.sort = 'latency'
+        key = (group.protocol, group.countries, group.want, group.max_items,
+               group.max_latency_ms, group.min_valid_seconds)
+        if key in seen:
+            raise Refusal('duplicateFilter')
+        seen.add(key)
+    with closing(db.connect(app.data / db.DB_FILENAME, read_only=True)) as conn:
+        return private_match_batch.read(proxytool.Workbench(app.data, conn=conn), groups, timeout=15)
+
+
 def _recent(conn):
     # Bound JSON work even for a long-lived installation. Use the existing
     # creation index rather than decoding every retained scope on each visit.
@@ -514,6 +538,8 @@ def handler(app, payload):
             value = _options(app)
         elif action == 'saved':
             value = _saved(app, payload)
+        elif action == 'saved_batch':
+            value = _saved_batch(app, payload)
         elif action in ('start', 'wizard'):
             value = _start(app, payload)
         elif action in ('resume', 'advance') and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:

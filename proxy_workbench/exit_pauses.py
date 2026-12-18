@@ -30,16 +30,26 @@ def _digest(salt, ip):
     return hashlib.sha256(salt + ip.encode('ascii')).digest()
 
 
+def _manual_marker(key):
+    # A second fingerprint for Desktop only. Gateways (including older
+    # versions) still use a single ordinary address hash for admission.
+    return hashlib.sha256(b'PX10\0' + key).digest()
+
+
 @dataclass(frozen=True, repr=False)
 class Snapshot:
     salt: bytes = b''
     fingerprints: frozenset = frozenset()
+    manual_fingerprints: frozenset = frozenset()
 
     def __bool__(self):
         return bool(self.fingerprints)
 
     def __contains__(self, ip):
         return bool(self) and ip and ip.isascii() and _digest(self.salt, ip) in self.fingerprints
+
+    def manual(self, ip):
+        return _digest(self.salt, ip) in self.manual_fingerprints
 
 
 @dataclass(frozen=True, repr=False)
@@ -225,32 +235,49 @@ class Cache:
     def _install(self, salt, records, now, wall):
         active = {key: now + left for key, pair in records.items()
                   if (left := _remaining(pair, wall, now)) > 0}
+        # A later online confirmation supersedes the manual reason. Older
+        # writers may leave its original timestamp in a newer snapshot.
+        manual = {key for key in active if records.get(_manual_marker(key)) == records[key]}
+        for key in manual:
+            del active[_manual_marker(key)]
         if self.blocked.salt == salt:
             for key, deadline in self.until.items():
                 active[key] = max(deadline, active.get(key, 0))
         elif any(deadline > now for deadline in self.until.values()):
             raise ValueError
         self.until = active
-        self._snapshot(now, salt)
+        self._snapshot(now, salt, manual)
 
-    def _snapshot(self, now, salt):
+    def _snapshot(self, now, salt, manual):
         self.until = {key: deadline for key, deadline in self.until.items() if now < deadline}
-        snapshot = Snapshot(salt, frozenset(self.until)) if self.until else Snapshot()
+        keys = frozenset(self.until)
+        snapshot = Snapshot(salt, keys, keys.intersection(manual)) if keys else Snapshot()
         if snapshot != self.blocked:
             self.blocked = snapshot
 
-    def pause(self, ip, clock):
+    def pause(self, ip, clock, *, verify_local=None):
         folder, scope = _folder(self.data, True)
         with _writer(folder, scope):
             stamps = _stamps(folder)
             previous, repair = _load(folder, scope, stamps)
+            if verify_local is not None:
+                # Waiting for the interprocess lock can outlive a selection.
+                verify_local()
             wall, now = time.time(), clock()
             records = {key: pair for key, pair in previous.records.items() if _remaining(pair, wall, now) > 0}
             salt = previous.salt if records else secrets.token_bytes(16)
             if (any(deadline > now for deadline in self.until.values())
                     and (previous.generation < self.generation or salt != self.blocked.salt)):
                 raise ValueError
-            records[_digest(salt, ip)] = wall, now
+            key = _digest(salt, ip)
+            if verify_local is not None:
+                # Another process may have paused the exit since selection.
+                if key in records:
+                    raise ValueError
+                records[_manual_marker(key)] = wall, now
+            else:
+                records.pop(_manual_marker(key), None)
+            records[key] = wall, now
             if len(records) > _LIMIT or previous.generation == 2**64 - 1:
                 raise ValueError
             state = _State(previous.generation + 1, salt, records)
@@ -290,4 +317,4 @@ class Cache:
             # An interrupted read cannot revoke a known pause.
             pass
         if self.until:
-            self._snapshot(clock(), self.blocked.salt)
+            self._snapshot(clock(), self.blocked.salt, self.blocked.manual_fingerprints)

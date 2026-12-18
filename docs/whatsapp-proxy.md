@@ -4,8 +4,8 @@ Use `proxy-workbench whatsapp-proxy` to run the [official WhatsApp Chat
 Proxy](https://github.com/WhatsApp/proxy) on a Linux computer you administer.
 The proxy serves devices that can already reach your chosen private IPv4
 address. It publishes only TCP 443 for chat and TCP 587 for media. It leaves
-the statistics port unpublished. This workflow does not provide VPN service
-or test calls.
+the statistics port unpublished. The phone needs no VPN client. WhatsApp
+calls do not go through this proxy.
 
 Choose a trusted network. The container has no Workbench password or
 client allowlist. Other devices reaching those ports can use the service.
@@ -42,32 +42,44 @@ configures the firewall or adds a user to the Docker group.
 
    Compare the result with `image_id`. Stop if it differs. Workbench uses
    the local image ID and refuses to pull an image automatically.
-4. Replace `PLAN_ID` with the full `plan_id` from the reviewed plan.
+4. Choose a new filename in a private local folder. Replace `PLAN_ID` with
+   the full `plan_id` from the reviewed plan. Run these commands on the
+   Linux host, locally or in your existing SSH session.
 
    ```sh
-   proxy-workbench whatsapp-proxy start --host 192.168.40.2 --confirm PLAN_ID
+   proxy-workbench whatsapp-proxy start --host 192.168.40.2 --confirm PLAN_ID \
+     --output phone.html
    proxy-workbench whatsapp-proxy status --host 192.168.40.2
    ```
+
+   With `--output`, start waits for Docker health for up to 60 seconds
+   before writing the file. Look for `ready: true` and `written: true`.
+   Keep the returned `container` ID for later. For a server without a
+   browser, use `--output phone.txt` instead. This saves only the setup
+   link. Both files are owner-only. The command keeps the link out of
+   console output. Transfer the file privately to a trusted device.
 
    Start creates a dedicated container and verifies the image, command,
    label and port bindings. A name conflict never replaces a container.
    It sets a 65,536 file descriptor limit inside the container for HAProxy.
    No Docker log driver or automatic restart is enabled. The service can
    remain active after closing the terminal. Use `status` to see the full
-   container ID, process state and Docker health. Startup can take time.
-   The status `starting` does not confirm connectivity.
+   container ID, process state and Docker health. Omit `--output` to
+   start without waiting. The status `starting` does not confirm
+   connectivity.
 
 ## Share privately and stop
 
-Once `status` shows `ready: true`, use the current 64-character ID for
-`CONTAINER_ID` and choose a new HTML filename in a private local folder.
+If you started without a file or need another copy, wait for `status` to
+show `ready: true`. Use the current 64-character ID for `CONTAINER_ID`
+and choose a new `.html` or `.txt` filename in a private local folder.
 
 ```sh
 proxy-workbench whatsapp-proxy guide --host 192.168.40.2 \
-  --container CONTAINER_ID --output phone.html
+  --container CONTAINER_ID --output another-phone.html
 ```
 
-Open the file locally. Its QR is rendered offline. Scanning the QR or
+Open the HTML file locally. Its QR is rendered offline. Scanning the QR or
 opening the [setup link format](https://github.com/WhatsApp/proxy/issues/282)
 can disclose the address to `wa.me`. Check the details on the phone.
 If the client does not recognize the link, follow the
@@ -96,9 +108,16 @@ Disable the proxy on the phone when finished.
   command may already have created a stopped container.
 - For `container_changed` or `bindings_changed`, review the container
   directly in Docker. Workbench will not operate on a mismatched identity.
-- For `not_ready`, check the host's network and Docker health and retry
-  `status` before generating a guide. `guide_not_written` can mean a file
-  already exists. The command never replaces it.
+- If `start --output` reports `not_ready`, the Docker health check timed
+  out. `startup_failed` indicates an early exit. Check the host's network,
+  DNS and Docker configuration. To observe startup, start without
+  `--output` and use `status`.
+- `guide_not_written` can mean the file already exists or its directory
+  is unavailable. Use a new local filename ending in `.html` or `.txt`.
+  Workbench never replaces a file. If startup or file creation fails after
+  `start` creates a container, it tries to remove that new container.
+  Running `guide` separately leaves the service in place even on failure.
+  If `guide` reports `not_ready`, check `status` before retrying.
 
 ## Verification scope
 
@@ -108,6 +127,10 @@ container, reported the two private bindings and refused an unrelated
 ID. The initial guest default of 4,096 file descriptors prevented HAProxy
 from starting. With the container limit raised to 65,536, the official
 image reached healthy status against local DNS and TCP fixtures.
-The CLI generated the private guide and removed its container on stop.
-A separate test decoded the QR and matched it against the setup link.
-The real messaging service and a physical phone were not part of this test.
+The CLI saved a private setup link during startup and generated an HTML
+guide for that same container. The QR decoded from the guest's guide
+matched the link. Using the settings in that link, a test client exchanged
+synthetic bytes in both directions through TCP 443 (TLS 1.3) and TCP 587
+with local fixtures on ports 5222 and 443 respectively. Stopping removed
+the container and released both ports. These checks cover Linux startup
+and link generation. Phone import and live message delivery remain untested.

@@ -24,18 +24,27 @@ class RecipientLink(unittest.TestCase):
         _, ticket = self.issue()
         headers = {'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate',
                    'Sec-Fetch-Dest': 'document', 'Sec-Fetch-User': '?1'}
-        for path in ('/check.js', '/invite', '/phone', '/api/state', '/check?extra'):
+        for path in ('/check.js', '/invite.js', '/invite.css', '/phone', '/api/state', '/check?extra', '/invite?extra'):
             self.assertEqual(self.remote.get(path, headers=headers).status_code, 403)
+        no_activation = {key: value for key, value in headers.items() if key != 'Sec-Fetch-User'}
+        for path in ('/check', '/invite'):
+            denied = self.remote.get(path, headers=no_activation)
+            self.assertEqual(denied.status_code, 403)
+            self.assertIn('Open the original link', denied.text)
+            self.assertNotIn(ticket, denied.text)
+            self.assertEqual(self.remote.get(path, headers=no_activation | {'Cookie': 'dummy=1'}).content, b'')
         for change in ({'Sec-Fetch-Mode': 'cors'}, {'Sec-Fetch-Dest': 'iframe'},
                        {'Sec-Fetch-User': '?0'}, {'Cookie': 'dummy=1'}, {'Authorization': 'dummy'}):
-            self.assertEqual(self.remote.get('/check', headers=headers | change).status_code, 403)
+            for landing in ('/check', '/invite'):
+                self.assertEqual(self.remote.get(landing, headers=headers | change).status_code, 403)
         response = self.remote.post('/check/begin', headers=headers | self.origin,
                                     json=dict(ticket=ticket, confirm_variants=True))
         self.assertEqual(response.status_code, 403)
         for site in ('cross-site', 'same-site'):
-            page = self.remote.get('/check', headers=headers | {'Sec-Fetch-Site': site})
-            self.assertEqual(page.status_code, 200)
-            self.assertNotIn(ticket, page.text)
+            for landing in ('/check', '/invite'):
+                page = self.remote.get(landing, headers=headers | {'Sec-Fetch-Site': site})
+                self.assertEqual(page.status_code, 200)
+                self.assertNotIn(ticket, page.text)
         self.assertNotIn('checking', self.post('reach-status'))
         self.begin(ticket)
         self.assertTrue(self.post('reach-status')['checking'])

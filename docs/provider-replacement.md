@@ -42,7 +42,8 @@ can replace an address.
    Reopen the panel after the private list changes.
 
 The form lives only in this panel. Changing provider or closing the panel
-clears unsaved choices. A saved Webshare queue survives a restart.
+clears unsaved choices. A saved Webshare queue and an approved
+[offline review schedule](#schedule-offline-reviews-in-desktop) survive a restart.
 For past requests open [Request history](#follow-up-in-desktop).
 The Desktop and CLI use the same local log and revision checks. Desktop
 shows private addresses from **My proxies** so you can identify the rows.
@@ -75,6 +76,53 @@ separate approval for one address. After an estimate, choose **Review saved
 checks** again. For sequential approvals,
 [save a queue](#work-through-a-webshare-queue-in-desktop). Clear the hours field to
 return to ordinary review, which also considers TCP timeouts.
+
+### Schedule offline reviews in Desktop
+
+1. In **Sources → My proxies → Review replacements**, select Webshare,
+   your static entries, independent controls and your own service profiles.
+   Enter the UTC period and allowance. Set **Minimum TCP refusal span in
+   hours** and choose **Review saved checks**. You can start with an empty
+   shortlist. Use direct HTTP entries with unique public IPv4 addresses.
+2. Enter **Webshare plan ID** and **Review interval in minutes** (1–15,
+   default 5). Choose **Schedule offline reviews**. Verify the plan, entry
+   count, threshold, interval and excluded end date before confirming.
+   This only schedules a local review of saved observations. Continue
+   checking the selected entries and controls separately. No Webshare
+   request, address check, credential read or reservation runs on this timer.
+3. Open **Review replacements → Scheduled Webshare proposals** to see
+   the approval time, last and next review in UTC, balance and ranked
+   results. The latest failure must still be within 15 minutes. A success,
+   conflicting control or service pause can remove an entry from the list.
+   If the evidence changed since the last review, choose **Review saved
+   checks** here to update the list immediately. **Keep for this period**
+   excludes a proposal and frees its place for another candidate.
+4. Select **Add to queue** for 1–10 proposals. Choose **Save Webshare
+   queue** and check the exact addresses and plan. Confirming replaces
+   the saved queue selection in ranked order. The schedule itself never
+   replaces a queue. Follow the [queue steps](#work-through-a-webshare-queue-in-desktop)
+   to approve each estimate, verify its included cost and then authorize
+   the permanent replacement separately. Declining a confirmation sends
+   nothing for that step.
+5. To change the schedule, choose **Stop scheduled reviews**, confirm and
+   start a fresh review. Stopping removes the schedule and shortlist.
+   Your saved queue, decisions and submission history remain available.
+
+Desktop stores one schedule in the private system index, including the
+selected IDs and revisions, plan and policy, a fingerprint of the original
+connection and endpoints, approval time and latest shortlist. It resumes
+while Desktop is running, even if the panel is closed. After a restart it
+reviews an overdue schedule once. It never makes up missed observations
+or carries the schedule into a new allowance period.
+
+If the connection, managed rows or period change, check the original
+selection and save a new schedule if needed. A dash for the next review
+means the timer is stopped. Resolve any pending sync, estimate or replacement
+before proceeding. Open the saved queue or request history to recover a
+lost reply. A local slot remains reserved after an uncertain submission.
+In **Request history**, an approved Webshare replacement shows its plan
+and the UTC time the approval was recorded, even if the outcome is unknown.
+This confirms your decision only. Check the provider result separately.
 
 ### Estimate one replacement in Desktop
 

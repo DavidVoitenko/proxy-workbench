@@ -33,6 +33,12 @@ def _require(condition):
 
 
 @dataclass(frozen=True, repr=False)
+class WifiActivation:
+    """Transient evidence of a reconnection, separate from the trusted rule."""
+    fingerprint: bytes
+
+
+@dataclass(frozen=True, repr=False)
 class ModemRoute:
     """Private, non-transferable activation and kernel egress evidence."""
     physical: str
@@ -264,6 +270,10 @@ class _Reader:
                 _require(self._get(other, _DEVICE, 'IpInterface', 's') != iface)
         index = socket.if_nametoindex(iface)
         route = self._egress(address, iface)
+        return self._route_evidence(physical, profile, device, identity, address, route, index)
+
+    def _route_evidence(self, physical, profile, device, identity, address, route, index):
+        iface = identity[-1]
         evidence = (profile, device, identity, address, route)
         return ModemRoute(physical, iface, index, route[0], hashlib.sha256(json.dumps(evidence).encode()).digest())
 
@@ -345,6 +355,11 @@ class _Reader:
                     _require(first[0][:3] == (profile, device, kind))
         _require(first == second and self._identity() == self.identity)
         self._timeout()
+        if first[1]['medium'] == 'wifi':
+            # A missed D-Bus event can leave the SSID and BSSID unchanged
+            # across a new activation. Never export the object paths.
+            identity = self.identity.bus, self.identity.owner, first[0]
+            return first[1], WifiActivation(hashlib.sha256(json.dumps(identity).encode()).digest())
         return first[1], first[2]
 
     def read(self, *, usb=None):

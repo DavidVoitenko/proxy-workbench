@@ -417,20 +417,36 @@
       const key = {RES:'localRes', PUB:'localPub', TOR:'localTor', WEB:'localWeb',
         none:'localNone', ipv6:'localV6'}[local.signal];
       if (!key) return label('localFailed');
-      return label('localRisk', {signal:label(key)}) + (local.botnet ? ' ' + label('localBotnet') : '');
+      if (!('sample' in local)) return label('localRisk', {signal:label(key)});
+      const parts = ['IP2Proxy PX10', label(key)];
+      if (local.sample) parts.push(label('pxSample'));
+      if (local.days) parts.push(label('pxAge', {days:local.days}));
+      parts.push(label('pxUnknown'));
+      if (local.botnet) parts.push(label('localBotnet'));
+      return parts.join(' · ');
     }
 
-    async function lookup(row) {
-      const question = row ? row.proxy + ' · IPv' + row.family + '\n' + label('riskAsk') : label('riskOwnAsk');
+    function reason(row) {
+      return row.manual ? label('pxReason') : label('pxOnlineReason');
+    }
+
+    async function lookup(row, localOnly = false) {
+      const question = row ? row.proxy + ' · IPv' + row.family + '\n' +
+        (localOnly ? localSignal(row.local) + '\n' + label('pxAsk') : label('riskAsk')) : label('riskOwnAsk');
       if (!active() || busy || !window.confirm(question)) return;
       if (row) listing.replaceChildren();
-      const reply = await request(row ? {action:'risk-exit', token:row.token, consent:true}
+      const reply = await request(row ? {action:localOnly ? 'risk-pause' : 'risk-exit', token:row.token, consent:true}
         : {action:'risk-self', consent:true});
       if (!reply || !active()) return;
       const title = row ? row.proxy : label('riskOwn');
-      status.textContent = title + ' · IPv' + reply.family + ' · ' + label(answers[reply.finding] || 'riskUnknown');
-      if (reply.paused) status.append(' · ', label('riskPaused'), '. ', label('riskExisting'));
+      status.textContent = title + ' · IPv' + reply.family;
+      if (!localOnly) status.append(' · proxycheck.io · ',
+        label(reply.conflict ? 'pxConflict' : answers[reply.finding] || 'riskUnknown'));
       if (reply.local) status.append(' · ', localSignal(reply.local));
+      if (reply.paused) {
+        if (reply.manual || reply.finding !== 'flagged') status.append(' · ', reason(reply));
+        status.append(' · ', label('riskPaused'), '. ', label('riskExisting'));
+      }
       clearTimeout(riskTimer);
       riskTimer = setTimeout(resetRisk, 60000);
     }
@@ -450,13 +466,20 @@
         }
         controls.append(node('label', '', node('span', '', label('riskChoose')), options),
           button('riskReview', () => lookup(result.items[options.selectedIndex])));
-        if (result.items[0].local) {
+        if (result.items.some(row => row.local || row.paused)) {
           const note = hint();
           note.setAttribute('role', 'status');
-          const show = () => { note.textContent = localSignal(result.items[options.selectedIndex].local); };
+          const pause = button('pxPause', () => lookup(result.items[options.selectedIndex], true));
+          const show = () => {
+            const row = result.items[options.selectedIndex];
+            note.textContent = [row.local && localSignal(row.local), row.paused && reason(row)]
+              .filter(Boolean).join(' · ');
+            pause.hidden = !row.can_pause;
+          };
           options.addEventListener('change', show);
           show();
           listing.append(note);
+          controls.append(pause);
         }
       } else {
         controls.append(hint(label('riskEmpty')));

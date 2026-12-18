@@ -121,7 +121,16 @@ and replace the pair with a reviewed version generated without both flags.
   interface. Split defaults, a missing address for a routed family or
   conflicting interface names or indices block startup and pause recovery.
 - The supervisor checks the local routes and interface addresses every
-  second. It tracks the interface name and index, each default gateway
+  second. After startup, it also checks where the kernel would send IPv4
+  and IPv6 traffic to the same test destinations used by `ready.py`.
+  These lookups send no packets. If either route stops using `pwbtun0`
+  or cannot be read, the supervisor stops the old core under the guard
+  and starts recovery, even when Mihomo is still running and the Wi-Fi
+  connection is unchanged. Look for `route_loss` in the recovery timeline
+  from `proxy-workbench vpn-policy linux-status`.
+  The supervisor checks both routes again after the last uplink reading
+  before reporting recovery.
+- The supervisor tracks the interface name and index, each default gateway
   and the preferred source address (`prefsrc`) for each routed family.
   Without a preferred source it compares the set of usable global-scope
   addresses on that interface. A single address remains the same source
@@ -735,6 +744,27 @@ external portal. Physical radios and public sign-in services were outside
 this test. The [lease tests](../tests/test_handoff217.py) isolate a source
 change without sleep or a new connection, including a change during the
 last check before restart.
+
+### Route loss and a second sleep during a portal pause
+
+In an isolated Debian ARM64 guest the non-root Desktop operator started
+the tunnel once. Taking the TUN link down left Mihomo running and the
+physical Wi-Fi unchanged. The supervisor detected route loss, replaced
+the core and restored both routes. During a portal pause the guest
+entered `s2idle` twice, woke on RTC alarms and received a new DHCP lease.
+The access points shared the sleeping guest and the lab restarted them
+on each wake. Direct TCP failed during both pauses. An invalid test
+voucher left the portal active. After a local test client completed
+sign-in, the tunnel returned automatically. Switching to another Wi-Fi
+triggered the third recovery.
+
+The supervisor and guard stayed in the same service invocations and each
+new TUN delivered a fresh request through the guest's HTTPS test exit.
+The station capture showed no unexpected outgoing IP packets and no
+capture loss. A Desktop stop held across later Wi-Fi changes. This test
+used simulated radios and a loopback login service with no external
+network. The [offline checks](../tests/test_roam323.py) also exercise
+loss of one route, sleep and manual stop during the final checks.
 
 ### Address changes without a new activation
 

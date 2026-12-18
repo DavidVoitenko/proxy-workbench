@@ -8,10 +8,9 @@ import os
 from pathlib import Path
 import re
 import sys
-import stat
 import tempfile
 
-from .paths import snapshot_time_ns
+from .paths import regular_file, unchanged_read
 from . import issue_report, proxytool, source_catalog
 
 
@@ -122,21 +121,19 @@ def load_bundle(value, *, options=None):
     path = _local_path(os.fspath(value))
     try:
         before = os.lstat(path)
-        if not stat.S_ISREG(before.st_mode):
+        if not regular_file(before):
             raise BundleError('Expected a regular local bundle file.')
         if before.st_size > MAX_BYTES:
             raise BundleError(f'Bundle exceeds {MAX_BYTES} bytes.')
         flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
         with os.fdopen(os.open(path, flags), 'rb') as handle:
             opened = os.fstat(handle.fileno())
-            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+            if not regular_file(opened) or not os.path.samestat(before, opened):
                 raise BundleError('Source bundle changed.')
             data = handle.read(MAX_BYTES + 1)
-            for info in (os.fstat(handle.fileno()), os.lstat(path)):
-                if (not os.path.samestat(before, info) or len(data) != info.st_size
-                        or before.st_size != info.st_size or before.st_mtime_ns != info.st_mtime_ns
-                        or snapshot_time_ns(before) != snapshot_time_ns(info)):
-                    raise BundleError('Source bundle changed.')
+            if len(data) != before.st_size or not unchanged_read(
+                    before, opened, os.fstat(handle.fileno()), os.lstat(path)):
+                raise BundleError('Source bundle changed.')
     except OSError:
         raise BundleError('Cannot read the local source bundle.') from None
     return parse_bundle(data)

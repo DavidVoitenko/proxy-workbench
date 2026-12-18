@@ -153,6 +153,10 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 ## First check
 
+**After 3.2.0, from source.** In **Sources → My proxies**, [save a selection](personal.md#reuse-a-selection) of up to 1,000 entries from one store. Restore it, choose a profile, and preview which rows are new or due for another check. Confirm the eligible rows only after reviewing the omissions. An expired preview requires another review.
+
+For ordinary private HTTPS checks, you can [pause an interrupted queue](target-health.md#pause-a-private-check-when-connectivity-changes) under **Results → Retry after a service interruption**. Confirm continuation to keep the same job and remaining budget. A partially checked row can request some services again. [Webshare proposals](provider-replacement.md#schedule-offline-reviews-in-desktop) run locally on a schedule. Each replacement still needs your approval.
+
 **3.2.0.** [Scheduled providers](provider-adapters.md#when-several-schedules-are-due) can read their lists concurrently. Under **Sources**, [compare two traffic readings per login](provider-invoice.md#compare-two-provider-counters) with the local gateway log. [Connect one Oxylabs Enterprise list](oxylabs.md) using its UUID and separate API and proxy logins. You can also [import your own Telegram HTML page](telegram-profile.md#import-your-own-page-in-desktop).
 
 **3.2.0.** In **Providers**, [connect IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) by API token. The Datacenter adapter still uses your local export. For a saved job, go to **Results → Local check failures** and [compare DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) using your two local files. The same comparison is available with `service-evidence --batch`. To check the next run times before saving a plan, use [`schedule preview`](schedule-cli.md).
@@ -362,6 +366,10 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
+**After 3.2.0, from source.** In **Gateway**, [check the selected application port](personal-nodes.md#choose-a-passed-node-and-verify-the-application-port) against the first approved HTTPS service before use. [Check exit trust](vpn-policy.md#test-a-destination-and-save-a-restricted-profile) can restrict a Clash profile to one application and site. For your own server, [save the WhatsApp setup link and QR](whatsapp-proxy.md#review-and-start) when the service is ready. Under **Sources**, [Telegram from files](telegram-profile.md#telegram-from-files) uses fresh personal records and saved measurements.
+
+On Linux, choose [automatic return on unfamiliar Wi-Fi](trusted-networks.md#return-on-unfamiliar-wi-fi-on-linux) only for the port and networks you intend. Save your home network first. [Monitor a USB modem](usb-modems.md) with `--watch-profile` on both preflight and startup. When following a [device invitation](device-invite.md#если-профиль-давно-не-обновлялся), check when the client last retrieved its profile. A QR scan alone cannot establish that the app imported it.
+
 **3.2.0.** For [Hiddify on Android](hiddify-android.md), issue Base64 links. Choose **Hiddify · Android** on the invitation page, check the subscription and tap **Open in Hiddify**. Verify the server before confirming. Use **Update profile** in the app to get later changes. For [FlClash](flclash-android.md), choose Clash. Both apps retain the last saved file after revocation. Check [activation and delivery](device-invite.md#как-читать-проверку-подключения) separately. On a Mac, [test app routing](app-routes.md#проверка-на-своём-mac) with `app-routes check-mac --data ./data`.
 
 **Recovery in 3.2.0.** [Review the saved system proxy plan](system-proxy.md#review-recovery-on-macos-and-windows) before confirming recovery. If Windows reports service error 1067, [restart the installed tunnel](vpn-windows-service.md#restart-after-an-unexpected-service-exit) with your existing network guard. Read the migration warning before upgrading an older service.
@@ -559,6 +567,8 @@ On [Android](personal-vpn-android.md#mobile-proxy-over-usb), wait up to ten seco
 <a id="api"></a>
 
 ## Read the local API
+
+**After 3.2.0, from source.** Compare up to eight sets of filters in [one read](api.md#compare-saved-matches-from-one-collection) using `POST /v1/collections/{id}/matches/batch`. Save the same JSON request and use `quick-find --data DIR --collection ID --cached-batch filters.json` for a local file. Both commands return groups in input order without contacting the addresses. After an interrupted local import, [repeat the original CLI command](resume-collection.md) to check the saved prefix and resume at the next line. [Windows staging](windows-run-inputs.md) requires a fixed drive with access control lists. In Desktop, use [Add filter](quick-find.md#сравнение-фильтров) to compare up to eight selections from one snapshot and choose one for export.
 
 **3.2.0.** [Stage a large private list](api.md#check-a-large-local-list) in chunks on the local POSIX API. Review the counts and submit the approved IDs to `/v1/checks/run`. The private files stay in the data directory. In Python, [resume a group watch](watch-jobs.md#resume-a-typed-union-watch-in-python) with `resume_matches`.
 
@@ -864,6 +874,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**After 3.2.0, from source.** Review the publisher and date of your [local IP2Proxy file](connection-review.md#pause-a-measured-exit-offline) before pausing an exit for an hour. Two labels in the same historical file come from one publisher. They cannot establish that a device is compromised. The offline pause requires confirmation and leaves existing connections open.
 
 **Source checkout.** If Webshare stopped responding, [retry verification in Desktop](provider-allowlist.md#retry-verification-on-an-unstable-connection). The additional reads do not repeat the change. On the phone, [restore an interrupted report](vpn-share-tls.md#repeat-a-check-after-an-interruption) in the original tab before the deadline.
 

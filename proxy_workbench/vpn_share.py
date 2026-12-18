@@ -652,6 +652,14 @@ def _handler(share):
             if content:
                 self.wfile.write(content)
 
+        def _landing_navigation(self):
+            return (self.command == 'GET' and self.path in ('/check', '/invite')
+                    and self.headers.get_all('Sec-Fetch-Site') in (['cross-site'], ['same-site'])
+                    and self.headers.get_all('Sec-Fetch-Mode') == ['navigate']
+                    and self.headers.get_all('Sec-Fetch-Dest') == ['document']
+                    and not any(name in self.headers for name in (
+                        'Cookie', 'Authorization', 'Proxy-Authorization')))
+
         def _addressed(self):
             if self.server.proof_only:
                 port = self.server.server_port
@@ -667,13 +675,7 @@ def _handler(share):
             # the static landing document. The fragment and the subsequent
             # same-origin POST still require explicit recipient confirmation.
             site = self.headers.get_all('Sec-Fetch-Site')
-            check_link = (self.command == 'GET' and self.path == '/check'
-                          and site in (['cross-site'], ['same-site'])
-                          and self.headers.get_all('Sec-Fetch-Mode') == ['navigate']
-                          and self.headers.get_all('Sec-Fetch-Dest') == ['document']
-                          and self.headers.get_all('Sec-Fetch-User') == ['?1']
-                          and not any(name in self.headers for name in (
-                              'Cookie', 'Authorization', 'Proxy-Authorization')))
+            check_link = self._landing_navigation() and self.headers.get_all('Sec-Fetch-User') == ['?1']
             return (self.server is share._server and not share._stopping.is_set()
                     and self.headers.get_all('Host') == [share.settings.origin[8:]]
                     and (site in (None, ['none'], ['same-origin']) or check_link)
@@ -726,6 +728,16 @@ def _handler(share):
         def do_GET(self):
             if (not self._addressed() or self.headers.get_all('Content-Length') not in (None, ['0'])
                     or 'Origin' in self.headers):
+                # Some mobile browsers omit the user-activation header. Never
+                # consume or echo a ticket while explaining how to retry.
+                if (self.server is share._server and not share._stopping.is_set()
+                        and self._landing_navigation() and 'Sec-Fetch-User' not in self.headers
+                        and self.headers.get_all('Host') == [share.settings.origin[8:]]
+                        and self.headers.get_all('Content-Length') in (None, ['0'])
+                        and not any(name in self.headers for name in ('Origin', 'Transfer-Encoding', 'Expect'))):
+                    message = ('Open the original link directly in your browser or scan its QR code.\n'
+                               'Откройте исходную ссылку прямо в браузере или отсканируйте QR-код.')
+                    return self._send(403, message.encode('utf-8'), 'text/plain; charset=utf-8')
                 return self._send(403)
             if self.path in _ASSETS:
                 mime, asset = _ASSETS[self.path]

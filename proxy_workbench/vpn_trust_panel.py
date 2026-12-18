@@ -16,7 +16,15 @@ def _capture_bytes(value, code):
     raise VpnError(code)
 
 
-def handler(app, payload):
+def handler(app, payload, *, profile_window=None):
+    if type(payload) is dict and payload.get('action') == 'explain':
+        if (payload.keys() != {'action', 'target', 'app', 'transport', 'policy', 'blocklist'}
+                or type(payload['app']) is not str or not vpn_policy._APP.fullmatch(payload['app'])
+                or type(payload['policy']) is not str or type(payload['target']) is not str
+                or (payload['blocklist'] is not None and type(payload['blocklist']) is not str)):
+            raise VpnError('invalid_request')
+        policy = vpn_policy.Policy(payload['policy'], blocklist=payload['blocklist'])
+        return policy.explain(payload['target'], app=payload['app'], transport=payload['transport'])
     fields = {'target', 'app', 'transport', 'policy', 'blocklist', 'reference', 'measurements', 'history'}
     if type(payload) is dict and 'review' in payload:
         fields.add('review')
@@ -41,7 +49,7 @@ def handler(app, payload):
     if 'review' in payload:
         from . import vpn_policy_review
         return vpn_policy_review.evaluate(
-            **inputs, policy=_capture_bytes(payload['policy'], 'invalid_policy'),
+            **inputs, policy=_capture_bytes(payload['policy'], 'invalid_policy'), profile_window=profile_window,
             blocklist=None if payload['blocklist'] is None else _capture_bytes(payload['blocklist'], 'invalid_blocklist'),
             review=None if payload['review'] is None else _capture_bytes(payload['review'], 'invalid_review'))
     policy = vpn_policy.Policy(payload['policy'], blocklist=payload['blocklist'])

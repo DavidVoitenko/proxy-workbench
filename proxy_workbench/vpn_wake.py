@@ -186,7 +186,8 @@ class DeliveryGuard:
         """Called under Preview.lock. Keep revocation available even during a hold."""
         action = body.get('action')
         if action not in ('status', 'wake-status', 'restore-status', 'restore-issue',
-                          'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export', 'router-export',
+                          'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export',
+                          'policy-export', 'router-export',
                           'udp-template', 'udp-import', 'udp-probe', 'udp-export', 'two-hop-export', 'split-tun-export',
                           'default-tun-export', 'private-port-open',
                           'check', 'readiness', 'formats'):

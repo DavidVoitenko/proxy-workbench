@@ -1,4 +1,4 @@
-"""Stage a local kit, or use transfer --help to update checkouts from validated Actions catalogs."""
+"""Stage a local kit. Use local --help for pinned builds or transfer --help for validated Actions catalogs."""
 from __future__ import annotations
 
 import argparse
@@ -186,6 +186,9 @@ def prepare(dist, version, out, *, tap=None, bucket=None, previous=None):
 def main(argv=None):
     if argv is None:
         argv = sys.argv[1:]
+    if argv[:1] == ['local']:
+        import package_managers_local
+        return package_managers_local.main(argv[1:])
     if argv[:1] == ['transfer']:
         import package_managers_transfer
         return package_managers_transfer.main(argv[1:])

@@ -8,7 +8,6 @@ import math
 import os
 import shutil
 import sqlite3
-import stat
 import tempfile
 import time
 from collections import Counter
@@ -17,6 +16,7 @@ from itertools import chain, groupby, zip_longest
 from pathlib import Path
 
 from . import backup_guard, corporate_bundle, db, history_compression, orphan_compact, orphan_evidence, proxytool, quality
+from .paths import regular_file
 
 DAY = orphan_evidence.DAY
 MIN_RETENTION_DAYS = 90
@@ -868,6 +868,14 @@ def plan_fingerprint(plan, eligible_pairs, *, compress_cold=False):
     ]
 
 
+def _plain_directory(path):
+    """Windows junctions can pass both is_dir() and a negative symlink check."""
+    try:
+        return corporate_bundle._real_directory(path.lstat())
+    except OSError:
+        return False
+
+
 def validate_output_dir(data, destination, *, error_cls, parent_info=None):
     """Validate that destination is a brand-new local directory outside --data."""
     if not isinstance(destination, (str, Path)):
@@ -891,7 +899,7 @@ def validate_output_dir(data, destination, *, error_cls, parent_info=None):
     if target.name in ('', '.', '..') or target.name.rstrip(' .').casefold().endswith(_SIDECARS):
         raise error_cls('Partition target must be a new local directory path.')
     parent = target.parent
-    if not parent.exists() or not parent.is_dir() or parent.is_symlink():
+    if not _plain_directory(parent):
         raise error_cls('Partition target parent directory must exist and must not be a symbolic link.')
     if parent_info is not None and not os.path.samestat(parent_info, parent.stat()):
         raise error_cls('Partition target directory changed.')
@@ -925,6 +933,9 @@ def _read_file_header(path):
 def _stage_dir(parent, parent_info, prefix, error_cls):
     with ExitStack() as stack:
         parent_fd = None
+        entry = parent.lstat()
+        if not corporate_bundle._real_directory(entry) or not os.path.samestat(parent_info, entry):
+            raise error_cls('Target parent directory changed.')
         if shutil.rmtree.avoids_symlink_attacks and os.stat in os.supports_dir_fd:
             parent_fd = os.open(parent, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0) | getattr(os, 'O_NOFOLLOW', 0))
             stack.callback(os.close, parent_fd)
@@ -933,7 +944,7 @@ def _stage_dir(parent, parent_info, prefix, error_cls):
         folder = Path(tempfile.mkdtemp(prefix=prefix, dir=parent))
         name = folder.name if parent_fd is not None else folder
         original = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
-        if not stat.S_ISDIR(original.st_mode):
+        if not corporate_bundle._real_directory(original):
             raise error_cls('Staging directory changed.')
         try:
             yield folder, parent_fd
@@ -947,7 +958,10 @@ def _stage_dir(parent, parent_info, prefix, error_cls):
 
 
 def _fsync_file(path):
-    fd = os.open(path, os.O_RDONLY)
+    # Windows _commit needs a writable handle. Never create or truncate a
+    # missing stage, or open a SQLite file in CRT text mode.
+    flags = os.O_RDWR | os.O_BINARY if os.name == 'nt' else os.O_RDONLY
+    fd = os.open(path, flags)
     try:
         os.fsync(fd)
     finally:
@@ -968,7 +982,7 @@ def _fsync_dir(path_or_fd):
 def _publish_directory(stage, target_dir, *, parent_fd, parent_info, error_cls, cold_filename=COLD_DB_FILENAME):
     # A sequence of links in a public directory exposes a partial database
     # and makes rollback unsafe if another process places its own files there.
-    if not os.path.samestat(parent_info, target_dir.parent.stat()):
+    if not os.path.samestat(parent_info, target_dir.parent.lstat()):
         raise error_cls('Partition target parent directory changed.')
     if parent_fd is not None and not os.path.samestat(parent_info, os.fstat(parent_fd)):
         raise error_cls('Partition target parent directory changed.')
@@ -1403,11 +1417,12 @@ def _partition_snapshot(part_dir):
                 raise ValueError('Partition database has active SQLite sidecar files.')
     stamps = []
     for path in (compact_path, cold_path, manifest_path):
-        if path.is_symlink():
-            raise ValueError('Partition files must not be symbolic links.')
-        if not path.is_file():
-            raise ValueError('Partition directory is missing required files.')
-        info = path.stat()
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            raise ValueError('Partition directory is missing required files.') from None
+        if not regular_file(info):
+            raise ValueError('Partition files must be regular files without links.')
         if info.st_nlink != 1:
             raise ValueError('Partition database files must be independent copies.')
         stamps.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
@@ -1573,7 +1588,7 @@ def restore_partition(
 ):
     """Verify a partitioned directory and losslessly reconstruct the full database into a new standalone file."""
     part_dir = Path(partition_dir).absolute()
-    if part_dir.is_symlink() or not part_dir.is_dir():
+    if not _plain_directory(part_dir):
         raise error_cls('Select an existing partition directory without a symbolic link.')
 
     target = orphan_compact.validate_target(part_dir, destination, error_cls=error_cls)

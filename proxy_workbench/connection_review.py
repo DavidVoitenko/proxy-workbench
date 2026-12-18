@@ -257,7 +257,7 @@ def handler(app, payload) -> dict:
     """Authenticated local GUI only. Never return the observed IP, owner URL or raw exception."""
     try:
         _check(type(payload) is dict)
-        if payload.get('action') in ('risk-page', 'risk-self', 'risk-exit'):
+        if payload.get('action') in ('risk-page', 'risk-self', 'risk-exit', 'risk-pause'):
             from . import exit_screen
             screen = vars(app).setdefault('_exit_screen', exit_screen.for_folder(app.data))
             return screen.check(app, payload)

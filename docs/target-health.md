@@ -5,6 +5,64 @@ Only an explicit [direct control](#pair-a-saved-direct-control) contacts the
 network. Desktop and the CLI require [separate consent for a body check](#measure-a-direct-response-body-once).
 No report changes request limits or admission.
 
+## Pause a private check when connectivity changes
+
+Open **Results → Retry after a service interruption**. Select **Pause new
+private HTTPS checks and rechecks** before submitting your next ordinary
+`check` or `recheck` for a private collection. The option starts off and is
+saved in this data folder. It only changes how the local worker handles
+an interruption. It sends no direct control and starts no check by itself.
+You can turn it off for future checks without changing a paused job.
+
+Use the original saved, active HTTPS URL profile and a fixed queue of up to
+500 credential-free members. The option excludes public lists, schedules,
+searches, source samples, reuse of fresh results, interactive rechecks,
+custom headers, query strings and auxiliary probes. The
+[existing retry for completed refusals](outage-retry.md) is a separate
+action that creates a bounded new job.
+
+### Read the interruption before continuing
+
+Refresh the panel and select the original job. It considers the latest
+20 eligible jobs. Expand a run to see its end time relative to submission,
+cumulative queue progress and attempt counts for each numbered service in
+that run. The latest 20 runs are retained. The time between two runs can
+include a manual pause. It does not measure continuous downtime.
+
+| What the worker observed | What to check |
+| --- | --- |
+| The operating system reported a disconnected network | Restore the device connection first. Previous observations for pending entries are kept. |
+| Three distinct proxy hosts stopped answering within 60 seconds | Check the device connection and DNS. A timeout alone cannot identify a fault. The worker needs an earlier success in this check, a success in the same list, profile revision and network within 24 hours, or a previous interruption of this job. |
+| Repeated rejected HTTPS 502, 503 or 504 on three hosts within 60 seconds, or an explicit service delay | Review the indicated service and its gateway logs. Check how the other services behaved. The primary stop code belongs to a service, never to every pending address. An HTTP 429 blocks continuation in this panel. |
+| One queue entry failed to connect to every service while peers passed | Inspect the indicated proxy, its login and connection. This comparison requires complete checks against at least two service hosts and passing peers on at least two other proxy hosts within one minute. It cannot identify the faulty component. |
+
+A tunnel refusal, authentication error or timeout after receiving headers
+does not count toward three silent hosts. An intervening answer breaks the
+silence. Multiple ports on a single proxy host count once. Unfinished rows
+receive no new failure verdict or success credit during an interruption.
+An independent success already in flight can still finish.
+If the remaining queue is too small to confirm a pattern and nobody
+succeeds on the next run, unresolved timeouts or temporary refusals can
+leave it paused with **Insufficient or conflicting measurements**.
+
+### Continue the same queue
+
+Once connectivity and service availability are restored, refresh and choose
+**Continue unfinished checks**. Confirm the job ID and remaining count.
+The worker rechecks the saved profile and membership, the local denylist,
+request spacing and service delays. A newer measurement for a pending
+member or a changed profile prevents dispatch. The same safeguards apply
+to **Resume** from Jobs. If you request continuation too early, the job
+stays paused. There is no automatic follow-up.
+
+Each finished entry keeps its observation. An interrupted entry restarts
+its measurement against all original targets, so an individual request
+can recur. All requests, bytes and active seconds already spent, including
+those on unfinished entries, reduce the original allowance. A dash means
+that no ceiling was set for that unit. An exhausted budget leaves a partial
+result. Check each service in the latest run after completion. Finishing
+the queue alone does not establish recovery.
+
 ## Results view
 
 The summary, issue pages and attempt details classify the same saved

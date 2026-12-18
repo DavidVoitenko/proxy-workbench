@@ -457,6 +457,14 @@ def require_scope(principal, kind, object_id):
                    action=tr('объект вне scope ключа', 'the object is outside the key scope'))
 
 
+def require_saved_matches(principal, collection, now):
+    if principal.kind != 'api_key':
+        raise ApiError('E_AUTH_PERMISSION', status=403)
+    require_scope(principal, 'collection', collection)
+    for permission in ('collections.read', 'read.results', 'read.results.detail'):
+        require_permission(principal, permission, now)
+
+
 class KeyStore:
     """Key storage implemented by ``proxy_workbench.apikeys``.
 
@@ -1322,28 +1330,50 @@ class Route:
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': snapshot}
-        if self.operation == 'collections.matches':
+        if self.operation in ('collections.matches', 'collections.matches_batch'):
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request')
-            out['parameters'].append({
-                'name': 'If-None-Match', 'in': 'header', 'required': False,
-                'schema': {'type': 'string'},
-                'description': 'Weak ETag of a previous selection. A 304 retains its original as_of and elapsed_s.',
-            })
+            if self.operation == 'collections.matches':
+                out['parameters'].append({
+                    'name': 'If-None-Match', 'in': 'header', 'required': False,
+                    'schema': {'type': 'string'},
+                    'description': 'Weak ETag of a previous selection. A 304 retains its original as_of and elapsed_s.',
+                })
+                filters = next(p for p in parameters if p['name'] == 'filter')['schema']['properties']
+            else:
+                notes.append('One read-only snapshot. Groups retain request order and may share addresses. '
+                             f'The sum of want must not exceed {MATCH_TOTAL_LIMIT}. '
+                             'Each max_items defaults to 5000 and must cover want')
+                request = out['requestBody']['content']['application/json']['schema']
+                request['required'] = ['profile_id', 'profile_revision', 'groups']
+                filters = {field.name: field.spec() for field in MATCH_FILTERS}
+                request['properties']['groups']['items'] = {
+                    'type': 'object', 'additionalProperties': False, 'required': ['want'], 'properties': filters}
             notes.append('A positive max_latency_ms requires a recorded measurement within the limit. '
                          'sort=latency puts the fastest results first and unknown timings last.')
-            filters = next(p for p in parameters if p['name'] == 'filter')['schema']['properties']
             filters['max_latency_ms']['exclusiveMinimum'] = 0
             count = {'type': 'integer', 'minimum': 0}
             fields = dict(proxy={'type': 'string'}, country={'type': ['string', 'null']},
                           checked_at={'type': 'number'}, valid_until={'type': 'number'}, reused={'const': True})
-            out['responses']['200']['content']['application/json']['schema'].update(
-                required=['cached_only', 'as_of', 'requested', 'found', 'missing', 'items'],
-                properties=dict(cached_only={'const': True}, as_of={'type': 'number'}, requested=count,
-                                found=count, missing=count, eligible=count, max_items=count, min_valid_seconds=count,
-                                items={'type': 'array', 'maxItems': 1000, 'items': {
-                                    'type': 'object', 'required': list(fields),
-                                    'properties': dict(fields, latency_ms={'type': 'number', 'minimum': 0})}}))
+            result = out['responses']['200']['content']['application/json']['schema']
+            group = dict(requested=count, found=count, missing=count, eligible=count, max_items=count,
+                         min_valid_seconds=count, items={'type': 'array', 'maxItems': MATCH_TOTAL_LIMIT, 'items': {
+                             'type': 'object', 'required': list(fields),
+                             'properties': dict(fields, latency_ms={'type': 'number', 'minimum': 0})}})
+            snapshot = dict(cached_only={'const': True}, as_of={'type': 'number'})
+            if self.operation == 'collections.matches':
+                result.update(required=['cached_only', 'as_of', 'requested', 'found', 'missing', 'items'],
+                              properties=dict(snapshot, **group))
+            else:
+                group.update(goal_met={'type': 'boolean'}, reused=count, protocol=filters['protocol'],
+                             countries={'type': 'array', 'items': {'type': 'string'}})
+                groups = {'type': 'array', 'minItems': 1, 'maxItems': MATCH_GROUP_LIMIT, 'items': {
+                    'type': 'object', 'required': list(group),
+                    'properties': dict(group, sort=filters['sort'], max_latency_ms=filters['max_latency_ms'])}}
+                snapshot.update(collection_id={'type': 'string'}, profile_id={'type': 'string'},
+                                profile_revision={'type': 'integer'}, requests={'const': 0}, bytes={'const': 0},
+                                elapsed_s={'type': 'number'}, groups=groups)
+                result.update(required=list(snapshot), properties=snapshot)
         if self.operation == 'checks.plan':
             notes.append('Requires jobs.submit and read.results. No probes or source requests. '
                          'Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run.')
@@ -1375,6 +1405,8 @@ class Route:
             codes.extend(('409', '503'))
         if self.operation == 'collections.matches':
             codes.append('503')
+        if self.operation == 'collections.matches_batch':
+            codes.extend(('413', '503'))
         if self.operation == 'checks.plan':
             codes = ['400', '401', '403', '404', '409', '413', '429', '503']
         if self.sse:
@@ -1456,6 +1488,34 @@ def sort_fields():
 
 STABLE_ONLY = Field('stable_only', 'bool')
 STABILITY_GRANT = (('stable_only', 'read.results.detail'),)
+
+MATCH_GROUP_LIMIT = 8
+MATCH_TOTAL_LIMIT = 1000
+MATCH_PROFILE = (Field('profile_id', max_len=128, required=True),
+                 Field('profile_revision', 'int', minimum=1, maximum=2**31 - 1, required=True))
+MATCH_FILTERS = (Field('want', 'int', minimum=1, maximum=MATCH_TOTAL_LIMIT, required=True),
+                 Field('countries', max_len=512), Field('protocol', choices=canon_protocols()),
+                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400, default=0),
+                 Field('max_latency_ms', 'float', minimum=0, maximum=600000),
+                 Field('sort', choices=('latency',)),
+                 Field('max_items', 'int', minimum=1, maximum=5000, default=5000))
+MATCH_BATCH_BODY = MATCH_PROFILE + (Field('groups', 'list', required=True, min_items=1, max_items=MATCH_GROUP_LIMIT),)
+
+
+def validate_match_batch(data):
+    """Validate all selections before opening a private snapshot."""
+    body = validate_object(MATCH_BATCH_BODY, data)
+    groups = []
+    for index, group in enumerate(body['groups']):
+        location = f'groups[{index}]'
+        try:
+            groups.append(validate_object(MATCH_FILTERS, group, location))
+        except ApiError as exc:
+            exc.details['where'] = location
+            raise
+    if sum(group['want'] for group in groups) > MATCH_TOTAL_LIMIT:
+        raise field_error('groups', f'combined want must be <= {MATCH_TOTAL_LIMIT}')
+    return dict(body, groups=groups)
 
 
 # These are per-job ceilings. An API caller may reduce the checker's
@@ -1626,14 +1686,10 @@ ROUTES = (
     Route('GET', '/v1/collections/{id}/matches', 'collections.matches', 'read.results.detail',
           'fresh saved matches for one private collection without scheduling checks',
           scope=(('collection', 'id'),), tags=('collections', 'results'),
-          query=(Field('profile_id', max_len=128, required=True),
-                 Field('profile_revision', 'int', minimum=1, maximum=2**31 - 1, required=True),
-                 Field('want', 'int', minimum=1, maximum=1000, required=True),
-                 Field('countries', max_len=512), Field('protocol', choices=canon_protocols()),
-                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400, default=0),
-                 Field('max_latency_ms', 'float', minimum=0, maximum=600000),
-                 Field('sort', choices=('latency',)),
-                 Field('max_items', 'int', minimum=1, maximum=5000, default=5000))),
+          query=MATCH_PROFILE + MATCH_FILTERS),
+    Route('POST', '/v1/collections/{id}/matches/batch', 'collections.matches_batch', 'read.results.detail',
+          'compare saved private matches from one collection and profile in a single read',
+          scope=(('collection', 'id'),), tags=('collections', 'results'), body=MATCH_BATCH_BODY),
     Route('GET', '/v1/collections/{id}/members', 'collections.members', 'collections.read',
           'members of one collection', paginated=True, query=PAGE_QUERY,
           scope=(('collection', 'id'),), tags=('collections',)),
@@ -2688,15 +2744,13 @@ class ApiV1:
                 # Both a scan and a wait for another reader can outlive the
                 # grants checked at entry. Verify this request's secret again.
                 self._check_job_grants(request, route, principal)
-            if route.operation == 'collections.matches':
+            if route.operation in ('collections.matches', 'collections.matches_batch'):
                 # A private ranking may have waited for another request. A
                 # rotated secret or reduced scope must not receive those rows.
                 latest, _ = self._authenticate(request, route)
                 if latest.key_id != principal.key_id or latest.kind != 'api_key':
                     raise ApiError('E_AUTH_INVALID', status=401)
-                require_scope(latest, 'collection', params['id'])
-                for permission in ('collections.read', 'read.results', 'read.results.detail'):
-                    require_permission(latest, permission, self.clock())
+                require_saved_matches(latest, params['id'], self.clock())
             if type(result) is ProgressRead:
                 # A miss still needs its read inside both concurrency limits.
                 return self._response(route, request, result, principal, extra_headers, query)
@@ -2886,12 +2940,15 @@ class ApiV1:
                            action=tr('тело должно быть application/json',
                                      'the body must be application/json'))
         try:
-            if route.operation in ('jobs.batch', 'checks.plan', 'checks.run', 'imports.preview', 'imports.commit'):
+            if route.operation in ('jobs.batch', 'checks.plan', 'checks.run', 'imports.preview', 'imports.commit',
+                                   'collections.matches_batch'):
                 from .route_policy import unique_fields
                 data = json.loads(request.body.decode('utf-8'), object_pairs_hook=unique_fields)
+                if route.operation == 'collections.matches_batch':
+                    return validate_match_batch(data)
                 return validate_job_batch(data) if route.operation == 'jobs.batch' else validate_object(route.body, data)
             data = json.loads(request.body.decode('utf-8'))
-        except (ValueError, UnicodeDecodeError) as exc:
+        except (ValueError, RecursionError) as exc:
             raise ApiError('E_VALIDATION_SCHEMA', details={'reason': 'invalid json'}) from exc
         return validate_object(route.body, data)
 
@@ -3120,7 +3177,7 @@ class ApiV1:
                                          'a long operation must return a job id'))
             headers.append(('Location', f'{API_PREFIX}/jobs/{body["job_id"]}'))
         payload = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
-        if route.operation == 'collections.matches' or (
+        if route.operation in ('collections.matches', 'collections.matches_batch') or (
                 route.operation in ('jobs.get', 'jobs.progress') and (query or {}).get('matches')):
             # Only the private reader can prove that the time window is stable.
             headers.extend(self._cors_headers(request))

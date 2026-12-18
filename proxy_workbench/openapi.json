@@ -2979,6 +2979,361 @@
         "description": "Requires an API key with collections.read, read.results and read.results.detail. Current saved private results only. A shortfall never creates a job or makes a network request. A positive max_latency_ms requires a recorded measurement within the limit. sort=latency puts the fastest results first and unknown timings last."
       }
     },
+    "/v1/collections/{id}/matches/batch": {
+      "post": {
+        "operationId": "collections.matches_batch",
+        "summary": "compare saved private matches from one collection and profile in a single read",
+        "tags": [
+          "collections",
+          "results"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cached_only",
+                    "as_of",
+                    "collection_id",
+                    "profile_id",
+                    "profile_revision",
+                    "requests",
+                    "bytes",
+                    "elapsed_s",
+                    "groups"
+                  ],
+                  "properties": {
+                    "cached_only": {
+                      "const": true
+                    },
+                    "as_of": {
+                      "type": "number"
+                    },
+                    "collection_id": {
+                      "type": "string"
+                    },
+                    "profile_id": {
+                      "type": "string"
+                    },
+                    "profile_revision": {
+                      "type": "integer"
+                    },
+                    "requests": {
+                      "const": 0
+                    },
+                    "bytes": {
+                      "const": 0
+                    },
+                    "elapsed_s": {
+                      "type": "number"
+                    },
+                    "groups": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requested",
+                          "found",
+                          "missing",
+                          "eligible",
+                          "max_items",
+                          "min_valid_seconds",
+                          "items",
+                          "goal_met",
+                          "reused",
+                          "protocol",
+                          "countries"
+                        ],
+                        "properties": {
+                          "requested": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "found": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "missing": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "eligible": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "max_items": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "min_valid_seconds": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "items": {
+                            "type": "array",
+                            "maxItems": 1000,
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "proxy",
+                                "country",
+                                "checked_at",
+                                "valid_until",
+                                "reused"
+                              ],
+                              "properties": {
+                                "proxy": {
+                                  "type": "string"
+                                },
+                                "country": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "checked_at": {
+                                  "type": "number"
+                                },
+                                "valid_until": {
+                                  "type": "number"
+                                },
+                                "reused": {
+                                  "const": true
+                                },
+                                "latency_ms": {
+                                  "type": "number",
+                                  "minimum": 0
+                                }
+                              }
+                            }
+                          },
+                          "goal_met": {
+                            "type": "boolean"
+                          },
+                          "reused": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "protocol": {
+                            "type": "string",
+                            "enum": [
+                              "all",
+                              "http",
+                              "https",
+                              "socks4",
+                              "socks5"
+                            ],
+                            "maxLength": 4096
+                          },
+                          "countries": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "sort": {
+                            "type": "string",
+                            "enum": [
+                              "latency"
+                            ],
+                            "maxLength": 4096
+                          },
+                          "max_latency_ms": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 600000,
+                            "exclusiveMinimum": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "profile_id": {
+                    "type": "string",
+                    "description": "required",
+                    "maxLength": 128
+                  },
+                  "profile_revision": {
+                    "type": "integer",
+                    "description": "required",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "groups": {
+                    "type": "array",
+                    "description": "required",
+                    "maxItems": 8,
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "want"
+                      ],
+                      "properties": {
+                        "want": {
+                          "type": "integer",
+                          "description": "required",
+                          "minimum": 1,
+                          "maximum": 1000
+                        },
+                        "countries": {
+                          "type": "string",
+                          "maxLength": 512
+                        },
+                        "protocol": {
+                          "type": "string",
+                          "enum": [
+                            "all",
+                            "http",
+                            "https",
+                            "socks4",
+                            "socks5"
+                          ],
+                          "maxLength": 4096
+                        },
+                        "min_valid_seconds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 86400
+                        },
+                        "max_latency_ms": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 600000,
+                          "exclusiveMinimum": 0
+                        },
+                        "sort": {
+                          "type": "string",
+                          "enum": [
+                            "latency"
+                          ],
+                          "maxLength": 4096
+                        },
+                        "max_items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5000
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "profile_id",
+                  "profile_revision",
+                  "groups"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Requires an API key with collections.read, read.results and read.results.detail. Current saved private results only. A shortfall never creates a job or makes a network request. One read-only snapshot. Groups retain request order and may share addresses. The sum of want must not exceed 1000. Each max_items defaults to 5000 and must cover want. A positive max_latency_ms requires a recorded measurement within the limit. sort=latency puts the fastest results first and unknown timings last."
+      }
+    },
     "/v1/collections/{id}/members": {
       "get": {
         "operationId": "collections.members",

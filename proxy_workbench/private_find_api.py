@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import replace
 import hashlib
 import json
@@ -240,19 +240,8 @@ class _MatchPoll:
         return apiv1.MatchRead(result, tag)
 
 
-def cached(service, call):
-    """Only an authorized API key may receive saved, credential-free private results."""
-    collection = call.params['id']
-
-    def authorize():
-        if call.principal.kind != 'api_key':
-            raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
-        apiv1.require_scope(call.principal, 'collection', collection)
-        for permission in ('collections.read', 'read.results', 'read.results.detail'):
-            apiv1.require_permission(call.principal, permission, service.clock())
-
-    authorize()
-    options = dict(call.query)
+def _saved_filters(collection, query):
+    options = dict(query)
     cap = options.pop('max_items', 5000)
     minimum = options.pop('min_valid_seconds', 0)
     maximum = options.pop('max_latency_ms', None)
@@ -260,21 +249,44 @@ def cached(service, call):
     if maximum == 0:
         raise apiv1.field_error('max_latency_ms', 'must be positive')
     try:
-        args = collection_find._settings(dict(options, collection_id=collection, confirm=True))
+        args = collection_find._search_args(dict(options, collection_id=collection))
     except Refusal as exc:
         field = 'countries' if str(exc) == 'countries' else 'profile_id'
         raise apiv1.field_error(field, 'invalid private search filters') from None
     if cap < args.want:
         raise apiv1.field_error('max_items', 'must be at least want')
+    args.max_items = cap
+    args.min_valid_seconds = minimum
+    args.max_latency_ms = maximum
+    args.sort = sort
+    return args
+
+
+def cached_batch(service, call):
+    from . import private_match_batch
+    collection = call.params['id']
+    apiv1.require_saved_matches(call.principal, collection, service.clock())
+    groups = private_match_batch.selections(collection, call.body)
+    with _saved_workbench(service) as wb:
+        result = private_match_batch.read(wb, groups, timeout=call.deadline_s or 15)
+    apiv1.require_saved_matches(call.principal, collection, service.clock())
+    return result
+
+
+def cached(service, call):
+    """Only an authorized API key may receive saved, credential-free private results."""
+    collection = call.params['id']
+    apiv1.require_saved_matches(call.principal, collection, service.clock())
+    args = _saved_filters(collection, call.query)
 
     def read(request, previous=None):
-        answer = _read_saved(service, request, args, cap, minimum, maximum, sort, previous)
-        authorize()
+        answer = _read_saved(service, request, args, previous)
+        apiv1.require_saved_matches(call.principal, collection, service.clock())
         return answer
 
     # Even the default expiry order can scan the entire eligible prefix.
     # Conditional requests already have a cheap validation path.
-    if type(call) is not apiv1._MatchCall or call.offered or cap < 400:
+    if type(call) is not apiv1._MatchCall or call.offered or args.max_items < 400:
         return read(call)
     return _parallel_read(service, call, read)
 
@@ -327,17 +339,14 @@ def _parallel_read(service, call, read):
     return result
 
 
-def _read_saved(service, call, args, cap, minimum, maximum, sort, previous):
-    poll = _MatchPoll(service, call) if type(call) is apiv1._MatchCall else None
+@contextmanager
+def _saved_workbench(service):
     conn = service.connection()
     if conn is None:
         raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503)
     try:
         with closing(conn):
-            wb = engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
-            result = quick_find.cached(wb, args, args.countries, cap=cap,
-                                       min_valid_seconds=minimum, timeout=call.deadline_s or 15, poll=poll,
-                                       max_latency_ms=maximum, sort=sort)
+            yield engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
@@ -348,6 +357,14 @@ def _read_saved(service, call, args, cap, minimum, maximum, sort, previous):
         raise apiv1.field_error('profile_revision', 'saved profile or measurements unavailable') from None
     except (OSError, sqlite3.Error, engine.WorkbenchError):
         raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503) from None
+
+
+def _read_saved(service, call, args, previous):
+    poll = _MatchPoll(service, call) if type(call) is apiv1._MatchCall else None
+    with _saved_workbench(service) as wb:
+        result = quick_find.cached(wb, args, args.countries, cap=args.max_items,
+                                   min_valid_seconds=args.min_valid_seconds, timeout=call.deadline_s or 15, poll=poll,
+                                   max_latency_ms=args.max_latency_ms, sort=args.sort)
     if previous is not None and result is None:
         # A successful internal validation still needs a complete 200 response.
         # Give this caller the time of its own check and detached records.

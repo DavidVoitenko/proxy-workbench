@@ -251,6 +251,7 @@ class RefreshReport:
     full_number: int = 0
     profile_reason: str | None = None
     profile_http: int | None = None
+    profile_checked_at: int | None = None
 
     def transfer(self, variant, revision, result, stamp, rows=None, *, reason=None, http=None):
         previous = self.transfers.get(variant, {})
@@ -259,6 +260,10 @@ class RefreshReport:
             if result == 'started' or previous.get('result') != 'started':
                 self.profile_number += 1
             self.profile_reason, self.profile_http = reason, http
+            # A completed 304 is a successful refresh, even if a later
+            # attempt fails. Page checks and startup files never reset it.
+            if result in ('sent', 'not_modified'):
+                self.profile_checked_at = stamp if stamp is not None else 0
             if result == 'sent':
                 self.full_number = self.profile_number
         full = previous.get('full')
@@ -1075,6 +1080,8 @@ class Subscriptions:
                         if report is not None:
                             device['handoff'] = report.handoff(item.refresh.revision)
                             device['profile_refresh'] = report.profile_status(item)
+                            device['profile_refresh'].update(checked_at=report.profile_checked_at,
+                                                             hours=item.refresh.hours)
                         grants.append(device)
                         shared = item.grant_id in self._https_only
                         if not shared or report is not None:  # Pending invitations have no active client.

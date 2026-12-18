@@ -25,21 +25,6 @@ LAN_FLAG = SYS / 'conf' / LAN / 'forwarding'
 TUN_FLAG = SYS / 'conf/pwbtun0/forwarding'
 
 
-def route(family, ip):
-    row, = json.loads(query('/usr/sbin/ip', '-j', family, 'route', 'get', ip))
-    if (row.get('dst') != ip or row.get('type', 'unicast') != 'unicast' or row.get('flags')):
-        raise ValueError
-    return row
-
-
-def tun_routes():
-    try:
-        return all(route(family, address).get('dev') == 'pwbtun0'
-                   for family, address in (('-4', '192.0.2.1'), ('-6', '2001:db8::1')))
-    except (ValueError, subprocess.CalledProcessError):
-        return False
-
-
 def home_network(wan):
     if not wan or wan[0] == LAN:
         raise ValueError

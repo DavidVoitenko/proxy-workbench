@@ -492,9 +492,9 @@ def _follow_up(conn, p, now, *, archive=False, desktop_view=False):
             'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start']))}
     jobs = {}
     if submitted and p['source'] == 'webshare' and _has_ledger(conn, 'provider_webshare_job'):
-        jobs = dict(conn.execute(
-            'SELECT j.review,j.state FROM provider_webshare_job j JOIN provider_replacement d USING(review) '
-            'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start'])))
+        jobs = {row['review']: row for row in conn.execute(
+            'SELECT j.review,j.state,j.plan_id FROM provider_webshare_job j JOIN provider_replacement d USING(review) '
+            'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start']))}
     receipts = {}
     if submitted and _has_ledger(conn, 'provider_replacement_receipt'):
         receipts = {row['review']: _receipt(row) for row in conn.execute(
@@ -531,15 +531,19 @@ def _follow_up(conn, p, now, *, archive=False, desktop_view=False):
             row['item'] = item
         job = jobs.get(decision['review'])
         if job:
-            row['webshare_state'] = job
-            if desktop_view and archive and job == 'unknown' and state == 'missing':
+            row['webshare_state'] = job['state']
+            if desktop_view and archive:
+                # The approval itself stays in the ledger. A manual entry
+                # never gets this receipt, even with a matching address.
+                row['approved_plan_id'] = str(job['plan_id'])
+            if desktop_view and archive and job['state'] == 'unknown' and state == 'missing':
                 from . import provider_replacement_webshare
                 plan = provider_replacement_webshare.single_plan(conn, decision['review'])
                 if plan is not None:
                     row['single_plan_id'] = str(plan)
         if decision['review'] in receipts:
             row['receipt'] = receipts[decision['review']]
-            row['receipt']['provider_confirmed'] = job == 'completed'
+            row['receipt']['provider_confirmed'] = row.get('webshare_state') == 'completed'
         rows.append(row)
         counts[state] += 1
     used = p['prior_used'] + len(submitted)
@@ -803,6 +807,10 @@ def desktop(data: Path, payload):
     try:
         _require(type(payload) is dict, 'invalid_request')
         action = payload.get('action')
+        if action in ('schedule-open', 'schedule-save', 'schedule-stop', 'schedule-run',
+                      'schedule-keep', 'schedule-queue'):
+            from . import provider_replacement_schedule
+            return provider_replacement_schedule.desktop(data, payload)
         if action in ('queue-save', 'queue-open', 'queue-estimate', 'queue-prepare', 'queue-submit',
                       'queue-find-preview', 'queue-recover-preview', 'queue-poll-preview', 'queue-find-submission',
                       'webshare-status', 'webshare-status-batch', 'webshare-recover', 'webshare-recover-single'):

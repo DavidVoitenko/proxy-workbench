@@ -25,6 +25,7 @@ local source or account. Use `-v` or `--version` to see the Workbench version.
 | `grab -c DE -l 10 -f JSON` | Read the same checked sources. No unchecked addresses enter the queue. |
 | `serve --host 127.0.0.1 --port 8888 --types HTTP -l 10` | Require an approved HTTP account. The pool contains only this account. Supply the vault directory, account, revision and confirmation. |
 | `from proxybroker import Broker` | Launch a trusted queue script with `run`, or use the temporary import inside the owner process. |
+| `from proxybroker import ProxyPool` | [Share a checked queue between HTTP clients](#share-a-queue-with-proxypool). Return an item with `pool.put(proxy)`. |
 | `from proxybroker.cli import cli, handle` | [Keep a command wrapper or queue writer](#keep-a-command-wrapper-or-queue-writer) inside a saved-result script. |
 | `from proxybroker.cli import create_parser, outformat` | [Parse the old flags and write custom columns](#write-a-custom-queue-report) from that same queue. |
 
@@ -37,6 +38,7 @@ your own. The port commands require [an approved account](#start-a-personal-port
 | `find --file fresh.json --provider west.txt east.list -f txt` | Select checked entries appearing in either local list. No provider fetches. |
 | `--provider west.txt east.list grab --file fresh.json --data - -f json < wanted.txt` | Intersect the union of two local lists with redirected input and current results. |
 | `serve --data DATA --account ACCOUNT_ID --revision REVISION --confirm-owner --max-conn 1 --timeout 2` | Admit one TCP client at a time and bound handshake and relay waits. No parallel checks. |
+| `serve --workbench-data DATA --data owned.txt --types HTTP -s` | [Limit an approved account by list and scheme](#limit-a-personal-port-by-address-list). Supply the account ID, revision and confirmation too. |
 | `run --file fresh.json --confirm-owner script.py` | The trusted script can use `Broker(queue, providers=['west.txt', 'east.list'])`. |
 
 Use [`--judge`](#select-a-saved-judge) with a private collection to select
@@ -96,33 +98,40 @@ are separate. The following results apply to the temporary import on Python 3.14
 | `basic.py` | Runs unchanged and prints the HTTP(S) queue. |
 | `find_and_save.py`, `only_grab.py` | Run unchanged. Each opens `proxies.txt` for writing in the current directory and can overwrite it. Use a separate empty directory. The first script builds its own scheme from the type names, which can differ from a saved tunnel's URI. |
 | `proxy_server.py` | The original server options work on a [matching private listener](#require-response-codes-and-stop-on-errors). The test changed just the assigned port and the target URL list. An ordinary listener without those settings refuses the script. |
-| `find_and_use.py` | Requires a separate pool, external providers and judges, anonymity checks and obsolete asyncio arguments. Unsupported. |
+| `find_and_use.py` | The test replaces only the three lists `providers`, `judges` and `urls` with local inputs. The original imports, pool, strict HTTP levels, `Queue(loop=loop)` and concurrent client get two real loopback responses. The public lists in the original file cannot run as supplied. |
 | `proxy_smtp_port.py` | Requires SMTP, CONNECT:25 and DNS blocklist checks. Unsupported. |
 
 The upstream README's `grab` flags work with a local source and a new
 output file. Its `find --lvl High` example needs your private collection
-and exact saved HTTP judge URL. The `serve` example cannot use `--lvl`. Use [local logs](#inspect-a-local-selection)
-for `find` and `grab`. On `serve`, `--data` selects the Workbench directory.
-The `serve` command does not offer strict multi-protocol checking. One account handles the traffic.
+and exact saved HTTP judge URL. The parser comparison covers the original
+flag names. `grab` has all of them. `find` lacks `--post`. `serve` lacks
+`--lvl`, `--dnsbl` and `--post` because personal accounts have no matching
+measurements. The original global flag names are present, with the local
+restrictions above. For example, a saved judge or TLS filter cannot apply
+to a personal port. `serve --strict` checks the single account's transport.
+The adapter exposes no public discovery, SMTP, SOCKS4, updater, raw proxy
+connections or upstream `Provider`, `Judge`, `Checker` and `Server` objects.
 
 To repeat the release tests from this repository, set
 `PROXY_WORKBENCH_TEST_PROXYBROKER_032` to the absolute path of the tagged
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
-They need no upstream installation. The local server case uses an existing
-`aiohttp` installation and restricts test sockets to loopback.
+They need no upstream installation. The local server and pool clients use an existing
+`aiohttp` installation. The tests restrict sockets to loopback.
 With the tagged source tree alongside `examples`, the writer test also
 checks the digest of `proxybroker/cli.py` and compares output bytes with
 the original `handle` and `outformat` functions for empty and populated queues.
 The custom report tests also compare parsed options with the release parser
 and run its unchanged `handle` with Workbench's `outformat`. To also compare
 `--data -` with the original parser and queue loader, place the unmodified
-0.3.2 source distribution at `release.tar.gz` in the test directory. The
+0.3.2 source distribution at `release.tar.gz` in the test directory.
+The pool test compares return thresholds and selection order with the
+release's `ProxyPool` class from this same archive. The
 pipe, [two-column list](#read-a-two-column-ipv4-list) and text report tests
 verify its SHA-256 before reading those functions.
 The text report tests also compare the address selection for a line
@@ -529,8 +538,10 @@ Use `--input-file` (`-i`) alongside the collection arguments above or
 `--file` for Fresh JSON. On `find --file` or `grab --file`, the original
 `--data addresses.txt` spelling works in place of `-i addresses.txt`.
 Use `-i -` or `--data -` to read redirected ASCII input through EOF.
-Interactive input is refused. In collection mode `--data` names the
-Workbench directory, so use `-i` for the list.
+Interactive input is refused. In collection mode use `--data DIR -i FILE`
+or `--workbench-data DIR --data FILE`. The latter keeps the original
+ProxyBroker address argument in `find` and also works with `grab` and
+`serve`. Keep the collection, profile, revisions and confirmation unchanged.
 
 ```sh
 python -m proxy_workbench proxybroker find "$@" -i addresses.txt --limit 10
@@ -645,7 +656,7 @@ pass its decoded `items` list to Python or save a new unpaged array.
 ### Select from several local provider lists
 
 Use `--provider` or `--providers` with one or more local `.txt` or
-`.list` paths. You can repeat either option before or after `find` or `grab`.
+`.list` paths. You can repeat either option before or after `find`, `grab` or `serve`.
 Use one text entry per line in these files. Supply up to 16 regular files,
 with at most 2 MiB and 1,000 entries **combined**. One invalid file rejects
 the request. Empty files contribute no addresses.
@@ -741,8 +752,12 @@ that script after its name. Place all Workbench options before the name.
 The launcher supplies an event loop when needed for older scripts that
 call `asyncio.gather(...)` at module level and then use
 `asyncio.get_event_loop().run_until_complete(...)`, including on Python 3.14.
-Use a current Python queue. The obsolete `asyncio.Queue(loop=...)` argument
-belongs to Python itself and still needs removing.
+The entry script can keep `asyncio.Queue(loop=loop)` and
+`asyncio.gather(..., loop=loop)` when the argument names its current open
+loop. The launcher adapts `import asyncio` and `from asyncio import Queue, gather`
+in that script. It leaves the host and imported helper modules on standard
+asyncio. Remove these obsolete arguments from helpers and from programs
+using `local_proxybroker` directly.
 
 `--confirm-owner` confirms you have permission to use **every** endpoint in
 the export or selected collection. The launcher validates the source before
@@ -770,6 +785,8 @@ packages and system settings stay unchanged. Finish all consumers inside
 the block. Cached broker references cannot read a later session's data.
 
 The temporary module exports `Broker`, `Proxy`, `PersonalLease` and `BrokerError`.
+Its `__version__` is the Workbench version. Queue sessions also provide
+`ProxyPool` and `NoProxyError`.
 The [ProxyBroker API](https://proxybroker.readthedocs.io/en/latest/api.html)
 import paths `from proxybroker.api import Broker` and
 `from proxybroker.proxy import Proxy` also work within the block.
@@ -810,6 +827,67 @@ For a file or collection, use the following queue operations.
   checks, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
   host must [select a running personal listener](#serve-an-existing-personal-port).
+
+### Share a queue with ProxyPool
+
+Run the [pool example](../examples/proxybroker/pool_app.py) to print
+one local URI per available client scheme. It sends no requests.
+
+```sh
+python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner examples/proxybroker/pool_app.py
+```
+
+In an existing script, keep `from proxybroker import Broker, ProxyPool`
+or `from proxybroker.server import ProxyPool`. Import `NoProxyError`
+from `proxybroker.errors` to handle exhaustion. For the direct import,
+all three names are in `proxy_workbench.proxybroker`.
+
+```python
+import asyncio
+from proxybroker import Broker, ProxyPool
+from proxybroker.errors import NoProxyError
+
+async def use(pool, scheme):
+    try:
+        proxy = await pool.get(scheme=scheme)
+    except NoProxyError:
+        return
+    try:
+        print(proxy.uri)
+    finally:
+        pool.put(proxy)
+
+async def main():
+    queue = asyncio.Queue(maxsize=1)
+    broker = Broker(queue)
+    pool = ProxyPool(queue)
+    await asyncio.gather(broker.find(types=['HTTP', 'HTTPS'], limit=10),
+                         use(pool, 'http'), use(pool, 'https'))
+    await queue.join()
+
+asyncio.run(main())
+```
+
+- Use one dedicated queue, one pool and one `find` or `grab` call. Keep
+  `consumers=1` even with several clients. The first `get` collects up to
+  1,000 results through the final `None` and acknowledges the queue.
+  Start the producer and clients together when the queue has a size limit.
+  Always await the producer to catch a failed selection.
+- `get` accepts `http` or `https` and checks `proxy.schemes` and expiry.
+  When no fresh matching item is free it raises `NoProxyError` immediately.
+  Returning a borrowed item can make it available again. Return that exact
+  object once. Copies, unrelated objects and duplicate returns are refused.
+- The default `ProxyPool(queue, min_req_proxy=5, max_error_rate=0.5,
+  max_resp_time=8)` checks the saved statistics on reuse, including
+  candidates set aside for another scheme. At the request minimum, a higher
+  error rate, a longer response time in seconds or missing timing excludes
+  the result. Fresh files lack request counts, so the thresholds apply only
+  to collection results with recorded counts. Returned results take priority,
+  with lower measured error rate and latency first and unknown values last.
+  The pool never updates measurements or connects to an endpoint.
+- Admission, membership and policy checks occur during selection. The pool
+  rechecks the timestamps on each handoff. To refresh membership or access,
+  start a new selection with a new pool. A temporary pool ends with its import.
 
 ## Keep a command wrapper or queue writer
 
@@ -1384,6 +1462,38 @@ new selection. For automation, `--passphrase-stdin` accepts a single line
 from a private pipe that is then closed. Keep the passphrase out of
 arguments, environment variables, logs and shell history.
 
+### Limit a personal port by address list
+
+Keep the account, revision and confirmation from the [CLI setup](#start-a-personal-port-from-the-cli).
+Use `--workbench-data DIR` to reserve `--data FILE` for an existing list.
+The equivalent spelling is `--data DIR -i FILE`.
+
+```sh
+proxy-workbench proxybroker --provider west.txt east.list serve \
+  --workbench-data DATA --account ACCOUNT_ID --revision REVISION --confirm-owner \
+  --data owned.txt --types HTTP --strict --log INFO
+```
+
+The approved upstream must occur in `owned.txt` and in at least one of
+the provider files. Use the same [credential-free list formats](#filter-by-an-existing-address-list)
+as for `find`, with the upstream address, excluding its login. The files
+cannot choose an account, change the destination policy or enable rotation.
+The command reads them once before opening the listener. Empty or mismatched
+lists cannot start the port. Never use `--data -` or `-i -` together with
+`--passphrase-stdin`. Omit these filters with `--list-accounts`.
+
+Without `-s`, the schemes in `--types` are alternatives. With `-s` or
+`--strict`, every named scheme must equal the account's stored transport.
+An HTTP account qualifies for `--types HTTP -s`. No single transport can
+qualify for `--types HTTP HTTPS -s`. This admission rule provides no
+multi-protocol measurement. Strict mode needs an explicit scheme and
+rejects CONNECT labels. To verify actual protocol support on saved
+measurements use [strict find](#require-verified-protocols).
+
+`--log INFO` reports listener readiness and shutdown on stderr. `DEBUG`
+also reports account selection. These messages omit IDs, addresses and
+credentials. The client address stays on stdout.
+
 ### Choose the TCP queue and HTTP request mode
 
 Use these options on a new personal TCP listener. The example requires an
@@ -1595,9 +1705,13 @@ With the temporary import only, `serve()` uses the approved port.
 Both imports accept `serve(host, port, limit, types=..., countries=..., max_resp_time=...)`
 with the same single-account admission rules as the CLI. The optional
 `max_resp_time` is in seconds. It compares the latest saved latency once
-at startup. Scripts can retain explicit `post=False`, `strict=False`,
-`dnsbl=None` and `data=None`. Other values for these four arguments, a
-different host or port, provider options, `find` and `grab` are refused.
+at startup. For [list and scheme checks](#limit-a-personal-port-by-address-list),
+use `Broker(providers=["west.txt"])` in the temporary import and
+`broker.serve(types=["HTTP"], strict=True, data=addresses)` with a
+nonempty address list or open file. The direct import also accepts these
+options with its usual queue, app and port. Scripts can retain explicit
+`post=False` and `dnsbl=None`. Other values for those two arguments, a
+different host or port, online providers, `find` and `grab` are refused.
 
 Both imports accept `backlog` and `prefer_connect` on `serve` as requirements
 on the existing port. Omitting either uses its owner's setting. The usual

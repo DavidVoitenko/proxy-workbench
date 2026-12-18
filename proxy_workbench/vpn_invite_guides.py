@@ -23,6 +23,7 @@ _SOURCES = {
     ('android', 'sing-box'): _SING,
     ('ios', 'sing-box'): _SING,
     ('android', 'clash'): 'https://github.com/MetaCubeX/ClashMetaForAndroid',
+    ('android', 'hiddify'): 'https://hiddify.com/app/How-to-install-Hiddify-app/',
     ('linux', 'clash'): None,
 }
 _FIELDS = {'schema', 'revision', 'issued_at', 'expires_at', 'entries'}
