@@ -38,17 +38,17 @@ func link() (int, bool, error) {
 
 var toLUID = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("ConvertInterfaceIndexToLuid")
 
-func routeLUID() uint64 {
-	index, up, err := link()
-	if err != nil || !up {
-		return 0
-	}
+func bestInterfaces() (uint32, uint32) {
 	v4 := windows.SockaddrInet4{Addr: [4]byte{192, 0, 2, 1}}
 	v6 := windows.SockaddrInet6{Addr: [16]byte{0x20, 0x01, 0x0d, 0xb8, 15: 1}}
 	var first, second uint32
-	if windows.GetBestInterfaceEx(&v4, &first) != nil || windows.GetBestInterfaceEx(&v6, &second) != nil || first != uint32(index) || second != first {
-		return 0
+	if windows.GetBestInterfaceEx(&v4, &first) != nil || windows.GetBestInterfaceEx(&v6, &second) != nil {
+		return 0, 0
 	}
+	return first, second
+}
+
+func interfaceLUID(index int) uint64 {
 	var luid uint64
 	result, _, _ := toLUID.Call(uintptr(index), uintptr(unsafe.Pointer(&luid)))
 	if result != 0 {
@@ -106,12 +106,11 @@ func (service) Execute(args []string, commands <-chan svc.ChangeRequest, states 
 		return true, 8
 	}
 	var active supervisor
-	sample := func() routePath {
-		luid := routeLUID()
-		if luid == 0 {
-			return routePath{}
-		}
-		return routePath{luid, readUplink(lockedFiles.endpoint.Addr(), luid)}
+	routes := routeProbe{
+		link: link, luid: interfaceLUID, best: bestInterfaces,
+		external: func(tunnel uint64) uplink {
+			return readUplink(lockedFiles.endpoint.Addr(), tunnel)
+		},
 	}
 	allow := func(path routePath) (func() error, error) {
 		return allowTunnel(lockedFiles.endpoint, app, path.tunnel, path.external.luid)
@@ -162,7 +161,7 @@ func (service) Execute(args []string, commands <-chan svc.ChangeRequest, states 
 					}
 				}
 			}
-			if code := active.check(sample, allow); code != 0 {
+			if code := active.check(routes.sample, allow); code != 0 {
 				return true, code
 			}
 			if active.revoke == nil {

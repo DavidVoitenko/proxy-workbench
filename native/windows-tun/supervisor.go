@@ -39,7 +39,7 @@ func (s *supervisor) power(event uint32) bool {
 	}
 	// Keep the job and the identities it was bound to. Recheck before
 	// restoring permits, even on a resume with no preceding suspend.
-	s.state = readiness{}
+	s.state.interrupt()
 	s.previous = routePath{}
 	return s.block()
 }
@@ -85,6 +85,9 @@ func (s *supervisor) check(sample func() routePath, allow func(routePath) (func(
 		return s.retry(6)
 	}
 	path := sample()
+	if !s.running() {
+		return s.retry(6)
+	}
 	if s.luid != 0 && path.tunnel != 0 && s.luid != path.tunnel {
 		return s.retry(6)
 	}
@@ -97,21 +100,21 @@ func (s *supervisor) check(sample func() routePath, allow func(routePath) (func(
 	}
 	// A temporary loss revokes immediately. Keep the four-sample grace
 	// for restarting the job, but require two new matches to reopen.
-	if valid && s.revoke == nil && s.state.phase == connected {
-		s.state = readiness{}
-	}
-	if s.state.phase == waiting && s.previous != path {
+	previous := s.previous
+	if previous != path {
 		s.state.consecutive = 0
 	}
 	s.previous = path
 	switch s.state.observe(true, valid) {
 	case failed:
-		if path.tunnel == 0 {
+		// The deadline can land on the first good sample after a TUN
+		// failure. Preserve that diagnosis until two samples agree.
+		if path.tunnel == 0 || (valid && previous.tunnel != path.tunnel) {
 			return s.retry(6)
 		}
 		return s.retry(10)
 	case connected:
-		if !valid || s.revoke != nil {
+		if s.revoke != nil {
 			return 0
 		}
 		if reason := s.recheck(path, sample); reason != 0 {
