@@ -236,7 +236,8 @@ def _fixture_report(before, after):
 
 def _summary(item):
     return dict(result=item['_result'], status=item['response']['status'],
-                received_bytes=item['response']['_receivedBytes'], time_ms=item['time'])
+                received_bytes=item['response']['_receivedBytes'], time_ms=item['time'],
+                **owner_fetch_har.response_sizes(item['response']))
 
 
 def _group_comparison(first, second):

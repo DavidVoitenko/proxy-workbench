@@ -2,7 +2,8 @@
 
 [Installed Desktop](#download-in-desktop) and
 [`update-preflight --fetch-version`](#fetch-and-check-a-release) can download
-a signed `updates.json` and this computer’s installer from public buckets.
+a signed `updates.json` and this computer’s installer from your own public
+HTTPS servers, GCS buckets or S3 buckets.
 Both support macOS ARM64 and x86_64 DMGs and Windows x64 setup EXEs.
 The download never opens the installer, inspects the live database or starts
 an installation. After checking the report, you can
@@ -13,14 +14,15 @@ The regular [local preview](update-preflight.md) and recovery commands stay offl
 
 Use the installed, non-portable app. On Windows this requires a build with
 Python 3.13 or later. Obtain the exact version, the SHA-256 of the original
-`updates.json`, the publisher’s public key and the approved bucket names
-independently of the mirrors. Workbench supplies no hosted mirrors.
+`updates.json`, the publisher’s public key and the approved server addresses
+through an independent trusted channel. Workbench supplies no hosted mirrors.
 
 1. Save the [publisher key](update-preflight.md#signed-catalog-notifications)
    in `DATA/update-publisher.pub`. Save `DATA/update-mirrors.json` beside it
    as UTF-8. Replace all example values below. Use the three fields shown
-   and one to three distinct public GCS or S3 buckets in priority order.
-   URLs, commands, keys and extra fields in the JSON file are rejected.
+   and one to three distinct [public mirrors](#mirror-layout-and-transport)
+   in priority order. Include the full HTTPS base path for your own server.
+   Commands, keys, credentials and extra fields in the JSON file are rejected.
    Use regular local files without links. On POSIX, your account must own
    both files and the data folder. Only the owner may have write access.
 
@@ -28,20 +30,20 @@ independently of the mirrors. Workbench supplies no hosted mirrors.
    {
      "version": "2.3.4",
      "catalog_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-     "mirrors": ["gcs:your-first-bucket", "s3:your-backup-bucket"]
+     "mirrors": ["https://downloads.example.org/releases", "s3:your-backup-bucket"]
    }
    ```
 
 2. Open **How it works → Version notifications → Signed desktop catalog**.
    Turn off daily GitHub **catalog** checks. Choose **Review mirror download**.
    This reads the saved settings offline. Compare the version, installer name,
-   catalog SHA-256, Ed25519 key ID and bucket order against your own records.
+   catalog SHA-256, Ed25519 key ID and mirror order against your own records.
    The key ID is the SHA-256 of the raw public key.
 3. Choose **Download or resume from mirrors** and confirm. Cancel sends no
    request. Approval covers one attempt with the reviewed values and expires
    after 24 hours. Desktop rechecks those values before each request. The
    providers see your IP address and the requested object paths. A failed
-   connection or overloaded mirror can trigger a retry on the next bucket.
+   connection or overloaded mirror can trigger a retry on the next mirror.
 4. Desktop checks the release and the saved copy in
    `~/.proxy-workbench-desktop-updates`. On success, continue at
    [step 2 of the cache check](#check-the-cache-in-desktop).
@@ -67,7 +69,7 @@ For the [Desktop controls](#check-the-cache-in-desktop), use exactly the
 home folder path shown below. In PowerShell, the same path is
 `"$HOME/.proxy-workbench-desktop-updates"`. Other private caches work with
 [CLI staging](#stage-the-release-for-desktop).
-Replace the example buckets with one to three approved, distinct public buckets
+Replace the example sources with one to three approved, distinct public mirrors
 in priority order. Workbench supplies no hosted mirrors. A normal release may
 have no signed catalog.
 
@@ -77,7 +79,7 @@ proxy-workbench update-preflight \
   --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
   --confirm-sha256 "${CATALOG_SHA256:?catalog digest required}" \
   --cache "$HOME/.proxy-workbench-desktop-updates" \
-  --mirror gcs:your-first-bucket --mirror s3:your-backup-bucket
+  --mirror https://downloads.example.org/releases --mirror s3:your-backup-bucket
 ```
 
 On success the JSON report has `ok: true`, `code: "update_fetched"` and
@@ -90,17 +92,33 @@ of this value and the fetch report for comparison.
 The command never overwrites a release.
 
 The client checks the catalog hash, the Ed25519 signatures of the catalog
-and **every** pointer, the requested version, the host target and this build's
+and **every** pointer, the requested version, the selected target and this build's
 supported data schema before requesting the installer. It checks the signed
 size, SHA-256 and basic PE or UDIF header on disk before publishing. The signed
 GitHub URLs must match the official release names. The client never follows them.
 
+### Fetch for another computer
+
+To prepare an offline transfer, including from Linux, use the same command
+with `--fetch-target macos-arm64`, `--fetch-target macos-x86_64` or
+`--fetch-target windows-x64`. Replace the cache argument with a separate
+private directory for that platform, for example `--cache "$HOME/pwb-win-x64"`
+for Windows. The Desktop cache is reserved for automatic host selection.
+The publisher's public key and original catalog digest remain mandatory.
+
+Transfer the verified `vVERSION/` folder to a separate private cache on
+the target computer. [Stage it there](#stage-the-release-for-desktop) with
+the independent catalog digest and locally pinned publisher key. Staging
+and preview always detect the actual host and reject `--fetch-target`.
+The explicit selection only downloads files. It grants no permission to
+open a package.
+
 ## Resume an interrupted fetch
 
-If the installer transfer breaks, Workbench asks the next approved bucket
+If the installer transfer breaks, Workbench asks the next approved mirror
 for the remaining bytes automatically. If all mirrors fail, repeat
 **Review mirror download** and **Download or resume from mirrors** in Desktop
-or repeat the same fetch command. Keep the same cache, publisher, version and
+or repeat the same fetch command. Keep the same target, cache, publisher, version and
 catalog digest. Each attempt downloads and authenticates the catalog again.
 The previous release stays available throughout.
 
@@ -277,21 +295,35 @@ version history. The command cannot discover the latest published version.
 | `latest_cached_version_required`, `catalog_rollback` | Check the latest signed version in this cache and the version already accepted by Desktop. Keep the existing history. |
 | `trusted_public_key_required`, `database_required`, `instance_running` | Stage against the correct stopped Desktop data directory with its existing database and independent public key. |
 | `invalid_update_history` | Preserve the damaged Desktop update history and restore a verified copy before staging. |
+| `separate_cache_required` | Choose a platform-specific cache outside `.proxy-workbench-desktop-updates` for `--fetch-target`. |
 | `invalid_cache`, `changed_file`, `changed_during_check` | Stop concurrent writes and check the cache. Restore the last intact backup if needed. The highest cached catalog must authenticate under the supplied key and match its folder. |
 | `catalog_mismatch`, `version_mismatch`, `publisher_key_mismatch`, `invalid_publisher_signature`, `artifact_mismatch` | Leave all files closed. Confirm the publisher, version and original catalog digest independently. |
-| `invalid_mirrors`, `download_refused`, `download_failed`, `download_timeout` | Check the approved bucket names, direct object availability and connection. Never use files from a temporary `.pwb-kit-*` directory. |
+| `invalid_mirrors`, `download_refused`, `download_failed`, `download_timeout` | Check the approved mirror addresses, certificate, direct object availability and connection. Never use files from a temporary `.pwb-kit-*` directory. |
 
 ## Mirror layout and transport
 
 Use the existing [signed Desktop catalog format](update-preflight.md#prepare-a-desktop-catalog-maintainers).
 Serve the unchanged `updates.json` and each installer under its original
-filename in `proxy-workbench/desktop/vVERSION/` in each bucket. Supply the
-complete file digest separately. The client does no uploading.
+filename in `proxy-workbench/desktop/vVERSION/` below every approved base
+path or bucket. Supply the complete catalog digest separately.
 
-The [bucket naming rules](vpn-distribution.md#optional-public-mirrors) apply.
-Requests go over HTTPS to `storage.googleapis.com` or `s3.amazonaws.com`,
-with the bucket in the path. Providers see the requesting IP and object paths.
-No credentials, cookies, local paths or publisher keys are sent.
+- For your own server, use a lowercase public DNS name and a nonempty
+  path, such as `https://downloads.example.org/releases`. For version 2.3.4
+  the catalog path is `/releases/proxy-workbench/desktop/v2.3.4/updates.json`.
+  Use ASCII letters, digits and `._~-` between slashes. Omit a trailing slash,
+  empty or dot segments, an explicit port, credentials, query and fragment.
+  The entire base URL must fit within 512 characters.
+- For `gcs:BUCKET` or `s3:BUCKET`, follow the
+  [bucket naming rules](vpn-distribution.md#optional-public-mirrors).
+  Requests go to `storage.googleapis.com` or `s3.amazonaws.com`,
+  with the bucket in the path.
+
+A plan containing your own server checks every DNS answer before connecting,
+including on fallback to a bucket. A private or unsafe address stops the fetch.
+The client connects to a checked IP on port 443 and verifies the TLS certificate
+against the approved hostname. Certificate failures stop the fetch. Mirrors see
+the requesting IP and object paths. Workbench sends no credentials, cookies,
+local paths or publisher keys.
 
 All requests share a 120-second download budget. A blocking DNS lookup may
 delay return. If a connection or object is unavailable, the next approved

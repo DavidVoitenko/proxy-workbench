@@ -416,7 +416,7 @@
                 notice.textContent = '';
                 lastLine = selection.line;
                 start.disabled = true;
-                showPort(names, info);
+                showPort(names, info, selected);
               } catch (error) {
                 notice.textContent = problem(error);
               } finally {
@@ -426,9 +426,50 @@
             updateSelection();
             gateway.append(single, checks, label(text('portNumber'),port), launch);
           }
-          function showPort(names, info) {
+          function showPort(names, info, selected) {
             gateway.replaceChildren(hint(store), node('code','','127.0.0.1:' + info.port));
-            if (info.profiles) gateway.append(hint(text('multiActive')));
+            const controls = [];
+            let refreshTimer, version = 0;
+            const canRecheck = plan.profiles.some(p => p.spec.exit_lookup);
+            if (info.profiles) gateway.append(hint(text(canRecheck ? 'liveHelp' : 'multiActive')));
+            function enableChecks() {
+              const enabled = chosen()?.spec.exit_lookup === true && !controls.some(c => c.pending);
+              for (const control of controls) control.button.disabled = !enabled;
+            }
+            async function observe(check) {
+              const sequence = ++version;
+              clearTimeout(refreshTimer);
+              if (!active() || !close.isConnected) return;
+              try {
+                const data = await post({binding:info.binding, ...(check ?
+                  {action:'recheck-group-port', confirm:true, ...check} : {action:'group-port-status'})});
+                if (version !== sequence || !active() || !close.isConnected) return;
+                const labels = {fresh:'liveFresh', stale:'liveStale', failed:'liveFailed',
+                  pending:'livePending', changed:'liveChanged'};
+                let delay = Infinity;
+                data.rows.forEach((row, i) => {
+                  const control = controls[i];
+                  if (control.pending && row.state !== 'pending') {
+                    document.dispatchEvent(new Event('pwb:personal-change'));
+                  }
+                  control.pending = row.state === 'pending';
+                  control.status.textContent = [text(labels[row.state]), row.country,
+                    row.until && new Date(row.until * 1000).toLocaleTimeString()].filter(Boolean).join(' ');
+                  if (row.until) delay = Math.min(delay, Math.max(1000, row.until * 1000 - Date.now() + 100));
+                  if (control.pending) delay = Math.min(delay, 600);
+                });
+                enableChecks();
+                if (Number.isFinite(delay)) refreshTimer = setTimeout(() => observe(), delay);
+              } catch (error) {
+                if (version !== sequence || !active() || !close.isConnected) return;
+                notice.textContent = failure(error);
+                if (check) observe();
+                else for (const control of controls) {
+                  control.status.textContent = '—';
+                  control.button.disabled = true;
+                }
+              }
+            }
             (info.profiles || [info]).forEach((profile, i) => {
               const value = node('code');
               const reveal = button(uiLabel('privatePort.show'), () => {
@@ -437,9 +478,27 @@
                 reveal.remove();
                 setTimeout(() => { value.textContent = ''; }, 30000);
               });
-              gateway.append(node('fieldset','', node('legend','',names[i]),
+              const field = node('fieldset','', node('legend','',names[i]),
                 hint(text('portUser') + ' · ' + (profile.username || 'workbench')),
-                hint(text('portPassword')), reveal, value));
+                hint(text('portPassword')), reveal, value);
+              gateway.append(field);
+              if (info.profiles) {
+                const result = hint('');
+                result.setAttribute('role','status');
+                const recheck = button(text('liveCheck'), () => {
+                  const p = chosen();
+                  if (!p?.spec.exit_lookup || recheck.disabled || !confirm([text('liveCheck'), names[i],
+                      profiles.selectedOptions[0].text, details.textContent, text('liveHelp'), text('own')].join('\n'))) return;
+                  notice.textContent = '';
+                  for (const c of controls) c.button.disabled = true;
+                  const {line, country} = selected[i];
+                  observe({line, country, profile:p.token});
+                });
+                recheck.disabled = true;
+                controls.push({status:result, button:recheck});
+                field.append(result);
+                if (canRecheck) field.append(recheck);
+              }
             });
             const close = button(personal('stopPrivateGateway'), async () => {
               if (!active() || !confirm(text('portStop'))) return;
@@ -448,6 +507,8 @@
                 await post({action:'stop-group-port', binding:info.binding, confirm:true});
                 document.dispatchEvent(new Event('pwb:private-port-changed'));
                 if (!active()) return;
+                clearTimeout(refreshTimer);
+                profiles.removeEventListener('change', enableChecks);
                 gateway.replaceChildren();
                 notice.textContent = '';
                 await refreshPorts();
@@ -458,6 +519,10 @@
               }
             });
             gateway.append(hint(text('portActive')), close);
+            if (info.profiles) {
+              profiles.addEventListener('change', enableChecks);
+              observe();
+            }
           }
           panel.append(label(personal('siteToCheck'),url), start, stop, report, gateway);
           ports(plan.exits);

@@ -359,6 +359,33 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         yield item
 
 
+def _rare_country_range(conn, countries, where, bounds, cap):
+    """Use a covering index only when it can bound the whole candidate set.
+
+    A country can cover almost the entire database. For that case a small
+    membership or an early canonical match is cheaper than sorting every hit.
+    Probe the metadata alone, with an explicit work limit, before joining.
+    """
+    if not conn.in_transaction or not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='index' AND name='candidate_country_lookup' "
+            "AND tbl_name='candidate_meta' AND sql=?", (db.COUNTRY_INDEX,)).fetchone():
+        return None
+    marks = ','.join('?' for _ in countries)
+    source = 'candidate_meta c INDEXED BY candidate_country_lookup'
+    # Keep the catch-all bucket. The full query and _eligible_member still
+    # decide whether each country, endpoint and grant actually qualifies.
+    present = db.COUNTRY_ROWS.format(field='c.country')
+    bucket = db.COUNTRY_BUCKET.format(field='c.country')
+    condition = f"{present} AND {bucket} IN ('',{marks}) AND {where}"
+    values = (*countries, *bounds)
+    bound = min(4096, max(256, cap * 4))
+    if conn.execute(f'SELECT 1 FROM {source} WHERE {condition} LIMIT 1 OFFSET ?',
+                    (*values, bound)).fetchone():
+        return None
+    return (f'{source} CROSS JOIN endpoints e ON e.canonical=c.proxy '
+            'CROSS JOIN membership m ON m.endpoint_id=e.id', 'c.proxy', condition, values)
+
+
 def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by_country, defer_country):
     """Cover the requested key range once, starting with a bounded index walk."""
     metadata = '' if defer_country else 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
@@ -385,6 +412,12 @@ def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by
         upper, end = f' AND {column} < ?', (prefix[:-1] + chr(ord(prefix[-1]) + 1),)
     if after is not None:
         lower, start = f'{column} > ? AND {lower}', (after, *start)
+
+    if by_country:
+        rare = _rare_country_range(conn, by_country, lower + upper, (*start, *end), cap)
+        if rare is not None:
+            yield rare
+            return
 
     # First try four pages. For a short page interleaved with unrelated
     # addresses, try a wider index range before paying for a membership
@@ -432,7 +465,7 @@ def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, 
         params.extend(countries)
     members, selected = {}, {}
     ranges = _cached_ranges(conn, args.collection, pattern, after, bounds, cap, by_address,
-                            by_country=bool(countries and not geo), defer_country=defer_country)
+                            by_country=countries if not geo else (), defer_country=defer_country)
     country_sql = 'NULL' if defer_country else 'c.country'
     for source, column, where, values in ranges:
         query = (f'SELECT m.endpoint_id,e.canonical,{country_sql} FROM {source} '

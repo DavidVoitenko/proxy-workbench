@@ -181,7 +181,7 @@ class Panel:
                 path, target = body['path'], body['target']
                 row, seconds = (body['row'], None) if tun else (body['serve'], body['seconds'])
                 if (type(path) is not str or not os.path.isabs(path) or not path.endswith('.conf')
-                        or len(path) > 4096 or type(target) is not str or len(target) > 253
+                        or len(path) > 4096 or type(target) is not str or len(target) > 2031
                         or type(row) is not int or not 0 <= row <= 8
                         or (not tun and (type(seconds) is not int or not 1 <= seconds <= 86400))):
                     raise VpnError('invalid_request')
@@ -207,11 +207,12 @@ class Panel:
                     args.panel_source = batch.source
                 result = {}
                 node_port._execute(args, emit=result.update, cancelled=lambda: False)
-                args.reviewed_total = result['requests'] + args.resume_after
+                args.reviewed_total = len(result['rows']) + args.resume_after
                 args.confirm = result['confirm']
                 handle = secrets.token_hex(32)
                 self.review = (handle, args, gateway, generation, time.monotonic() + 60)
                 return dict(ok=True, state='preview', rows=result['rows'], core=result['core'], confirmation=handle,
+                            **(dict(requests=result['requests']) if ',' in target else {}),
                             **(dict(route=result['route'], platform=result['platform']) if tun else {}))
             download = action == 'tun_download'
             approvals = {'confirm', 'confirm_route', 'confirm_credentials'} if download else {'confirm'}

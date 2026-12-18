@@ -501,39 +501,73 @@ class Subscriptions:
 
     def bind_regional_dns(self, grant_id, approval, *, confirm):
         """Opt one local device grant into one already measured revision."""
-        from . import vpn_subscription_dns
         key = vpn_grants._grant_id(grant_id)
+        measured = self._bind_dns({key: (None, None, approval)}, confirm)
+        return dict(id=key, dns_revision=measured.revision, transport=measured.transport)
+
+    def bind_regional_dns_batch(self, devices, approval, *, confirm):
+        """Apply one reviewed DNS publication to all named local grants or none."""
+        from . import vpn_subscription_dns
+        choices = vpn_subscription_dns.batch_choices(devices, approval)
+        measured = self._bind_dns(choices, confirm)
+        return dict(ids=list(choices), dns_revision=measured.revision, transport=measured.transport)
+
+    def _bind_dns(self, choices, confirm):
+        from . import vpn_subscription_dns
         with self._lock, self._desk.lock, ExitStack() as publication:
-            served = next((item for item in self._served.values() if item.grant_id == key), None)
-            if (self._closed or self._desk.closed or not self._permits_delivery()
-                    or served is None or key in self._https_only):
+            if self._closed or self._desk.closed or not self._permits_delivery():
                 raise VpnError('not_active')
-            if served.kind not in ('clash', 'sing-box') or served.country_plan is not None or served.client is not None:
-                raise VpnError('invalid_kind')
             measured = getattr(self._desk, '_dns_measured', None)
-            if (confirm is not True or measured is None or type(approval) is not dict
-                    or tuple(served.identities) != (measured.account,)):
+            if confirm is not True or measured is None:
                 raise VpnError('confirmation_required')
-            binding = vpn_subscription_dns.approve(served.kind, measured, approval)
-            old = served.regional_dns.measured if served.regional_dns else None
-            if old and (old.public_key != measured.public_key or old.country != measured.country
-                        or old.revision >= measured.revision):
-                raise VpnError('plan_changed')
-            row = self._store._active_grant(key)
-            served.check_members(vpn_grants._keys(row['selection']))
-            document = served.checked_policy(vpn_grants._checked_policy(row))
-            if self._pool.candidates().identities.get(measured.account) != served.identities[measured.account]:
-                raise VpnError('selection_changed')
-            rows = self._store._public(row, self._clock())['selection']
-            exits, _ = self._resolve_profile(served, rows, document)
-            body = self._render(exits, served.kind, served.credentials, document)
-            vpn_subscription_dns.render(self._desk, binding, body, publication, credentials=served.credentials)
+            grants = {item.grant_id: item for item in self._served.values()}
+            planned = []
+            for key, (kind, credentials, approval) in choices.items():
+                served = grants.get(key)
+                if served is None or key in self._https_only:
+                    raise VpnError('not_active')
+                if (served.kind not in ('clash', 'sing-box') or served.country_plan is not None
+                        or served.client is not None):
+                    raise VpnError('invalid_kind')
+                if (type(approval) is not dict or tuple(served.identities) != (measured.account,)
+                        or kind is not None and (served.kind != kind or served.credentials is not credentials)):
+                    raise VpnError('confirmation_required')
+                binding = vpn_subscription_dns.approve(served.kind, measured, approval)
+                old = served.regional_dns.measured if served.regional_dns else None
+                if old and (old.public_key != measured.public_key or old.country != measured.country
+                            or old.revision >= measured.revision):
+                    raise VpnError('plan_changed')
+                row = self._store._active_grant(key)
+                served.check_members(vpn_grants._keys(row['selection']))
+                document = served.checked_policy(vpn_grants._checked_policy(row))
+                refresh = replace(served.refresh, revision=served.refresh.revision + 1)
+                planned.append((served, binding, refresh, row, document))
+
+            identity = self._pool.candidates().identities.get(measured.account)
+            vpn_subscription_dns.lock_publication(self._desk, publication)
+            for served, binding, _, row, document in planned:
+                if identity != served.identities[measured.account]:
+                    raise VpnError('selection_changed')
+                rows = self._store._public(row, self._clock())['selection']
+                exits, _ = self._resolve_profile(served, rows, document)
+                body = self._render(exits, served.kind, served.credentials, document)
+                vpn_subscription_dns.render_locked(self._desk, binding, body, credentials=served.credentials)
+
+            # An external grant command may have revoked an earlier member
+            # while we checked the others. Compare all rows in one snapshot.
+            with self._store._transaction(write=False) as conn:
+                now, rolled = self._store._tick(conn, write=False)
+                for served, _, _, row, _ in planned:
+                    current = conn.execute('SELECT * FROM grants WHERE id=?', (served.grant_id,)).fetchone()
+                    if rolled or current != row or now >= row['expires_at']:
+                        raise VpnError('not_active')
             if not self._permits_delivery():
                 raise VpnError('preview_expired')
-            served.regional_dns = binding
-            served.refresh = replace(served.refresh, revision=served.refresh.revision + 1)
-            served.sealed = None
-            return dict(id=key, dns_revision=measured.revision, transport=measured.transport)
+            for served, binding, refresh, _, _ in planned:
+                served.regional_dns = binding
+                served.refresh = refresh
+                served.sealed = None
+            return measured
 
     def _profile_proof(self, rows, body):
         # Different accounts can have the same redacted wire representation.

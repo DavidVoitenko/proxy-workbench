@@ -39,6 +39,7 @@ def verify(path):
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections',
                        'api_page_rows', 'api_result_index', 'community_gallery', 'asset_catalog_mirrors',
+                       'export_events_gitea', 'ipv6_pair_site', 'trusted_modems',
                        'asset_catalog_core', 'desktop_updates_bundle', 'device_bundle_running', 'ssh_port_batch',
                        'node_port_resume', 'scrapoxy_saved', 'scrapoxy_profiles', 'personal_vpn_macos',
                        'ipv6_pair_domain', 'vpn_subscription_dns',

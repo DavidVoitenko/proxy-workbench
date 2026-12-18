@@ -25,6 +25,28 @@ def hostname(value):
     return value
 
 
+MAX_SERVICES = 8
+
+
+def hostnames(value):
+    """The input order is also the route and check order. No wildcard expansion."""
+    if type(value) is not str or len(value) > MAX_SERVICES * 254 - 1:
+        raise ValueError
+    names = tuple(hostname(name) for name in value.split(','))
+    if len(names) > MAX_SERVICES or len(set(names)) != len(names):
+        raise ValueError
+    return names
+
+
+def route_addresses(value, names):
+    if type(value) is not str or len(value) > MAX_SERVICES * 16 - 1:
+        raise ValueError
+    addresses = tuple(public_ipv4(address) for address in value.split(','))
+    if len(addresses) != len(names) or len(set(addresses)) != len(names):
+        raise ValueError
+    return addresses
+
+
 def _decode(value):
     if not re.fullmatch(r'[A-Za-z0-9+/_-]+={0,2}', value):
         raise ValueError
@@ -202,18 +224,21 @@ def parse(raw):
 
 def render(node, target, port, password, *, address=None, platform=None):
     """Use the same node and destination restriction in a live port and a split profile."""
-    match = 'DOMAIN,' + hostname(target)
+    names = hostnames(target)
+    matches = ['DOMAIN,' + name for name in names]
     if address is not None:
-        match = 'IP-CIDR,' + public_ipv4(address) + '/32,no-resolve'
-        if address == node.server:
+        addresses = route_addresses(address, names)
+        if node.server in addresses:
             raise VpnError('route_conflict')
+        matches = ['IP-CIDR,' + ip + '/32,no-resolve' for ip in addresses]
     config = {
         'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
         'log-level': 'silent', 'find-process-mode': 'off',
         'ipv6': False, 'tun': {'enable': False}, 'dns': {'enable': False},
         'geo-auto-update': False, 'profile': {'store-selected': False},
         'proxies': [node.outbound()],
-        'rules': ['NETWORK,UDP,REJECT', f'AND,(({match}),(DST-PORT,443)),Personal', 'MATCH,REJECT'],
+        'rules': ['NETWORK,UDP,REJECT',
+                  *(f'AND,(({match}),(DST-PORT,443)),Personal' for match in matches), 'MATCH,REJECT'],
     }
     if platform is None:
         if type(port) is not int or not 1024 <= port <= 65535 or not password:
@@ -224,13 +249,13 @@ def render(node, target, port, password, *, address=None, platform=None):
         raise VpnError('invalid_destination')
     config['tun'] = {
         'enable': True, 'device': 'pwbtun0', 'stack': 'gvisor', 'auto-route': True,
-        'auto-redirect': False, 'auto-detect-interface': False, 'route-address': [address + '/32'],
+        'auto-redirect': False, 'auto-detect-interface': False, 'route-address': [ip + '/32' for ip in addresses],
     }
     return vpn_core._device_document(config, platform, whole_device=False)
 
 
 def client_profile(node, target, port, client, password):
-    """External mixed listener, restricted to the same TLS host as the approval probe."""
+    """External mixed listener, restricted to the TLS hosts covered by the approval probes."""
     if client == 'mihomo':
         return render(node, target, port, password)
     if client != 'sing-box' or type(port) is not int or not 1024 <= port <= 65535 or not password:
@@ -258,7 +283,7 @@ def client_profile(node, target, port, client, password):
                           users=[dict(username='workbench', password=password)])],
         'outbounds': [outbound],
         'route': {'rules': [
-            dict(domain=[hostname(target)], network='tcp', port=443, action='route', outbound='Personal'),
+            dict(domain=list(hostnames(target)), network='tcp', port=443, action='route', outbound='Personal'),
             dict(action='reject'),
         ]},
     })

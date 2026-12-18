@@ -21,11 +21,14 @@ from .vpn_exits import VpnError
 
 
 @contextmanager
-def supported(args):
+def supported(args, *, node_services=False):
     if (sys.version_info < (3, 13) or c.sizeof(c.c_void_p) != 8
             or sys.getwindowsversion().major < 10):
         raise VpnError('unsupported_platform')
-    if len(args.conf) != 1 or len(args.allow) != 1 or args.group or args.at:
+    # The node workflow separately checks every named service on one
+    # authenticated loopback listener. WireGuard retains its single peer.
+    maximum = 8 if node_services else 1
+    if len(args.conf) != 1 or not 1 <= len(args.allow) <= maximum or args.group or args.at:
         raise VpnError('single_profile_and_service_required')
     try:
         _local_paths(args.data, args.conf[0])

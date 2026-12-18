@@ -77,6 +77,9 @@ def _current(plan):
 
 def _workflow(plan, digest):
     # No paths, user content, IPs, credentials or shell arguments from config.
+    local = 'gitea' in plan
+    repo_id = 'github.event.repository.id' if local else 'github.repository_id'
+    command = 'publish-gitea' if local else 'publish-github'
     return f"""name: Private Workbench snapshot
 'on':
   schedule:
@@ -88,7 +91,7 @@ jobs:
   publish:
     if: >-
       github.repository == '{plan["repository"]}' &&
-      github.repository_id == '{plan["repository_id"]}' &&
+      {repo_id} == '{plan["repository_id"]}' &&
       github.event.repository.private == true &&
       github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, workbench-private]
@@ -101,7 +104,7 @@ jobs:
         env:
           PWB_PUBLISH_TOKEN: ${{{{ github.token }}}}
         run: |
-          "$HOME/.proxy-workbench-publish/venv/bin/python" -IB -m proxy_workbench export-events publish-github --approval {digest}
+          "$HOME/.proxy-workbench-publish/venv/bin/python" -IB -m proxy_workbench export-events {command} --approval {digest}
 """.encode('ascii')
 
 
@@ -119,6 +122,12 @@ def prepare(args):
                 approved=_allow(allow), repository=args.repository, repository_id=args.repository_id,
                 collection=args.collection, profile=args.profile, revision=args.profile_revision,
                 until=args.until, output=str(target))
+    destination = {}
+    provider = 'github'
+    if hasattr(args, 'port'):
+        from .export_events_gitea import settings
+        provider = 'gitea'
+        plan[provider] = destination = settings(args.port, args.ca)
     raw = _json(plan)
     if len(raw) > 32768:
         raise Refused('file_too_large')
@@ -129,7 +138,8 @@ def prepare(args):
     workflow = _workflow(plan, digest)
     confirmation = _digest(raw + workflow)
     if args.confirm is None and not args.confirm_owned:
-        return dict(result='github_preview', repository=args.repository, repository_id=args.repository_id,
+        return dict(result=provider + '_preview', **destination, repository=args.repository,
+                    repository_id=args.repository_id,
                     branch=_branch(digest), until=args.until, entries=rows, confirmation=confirmation)
     if args.confirm != confirmation or not args.confirm_owned:
         raise Refused('review_required')
@@ -140,7 +150,7 @@ def prepare(args):
         _tree(stage, files)
         if _current(plan) != rows:
             raise Refused('selection_changed')
-    return dict(result='github_prepared', approval=digest, branch=_branch(digest), count=len(rows))
+    return dict(result=provider + '_prepared', approval=digest, branch=_branch(digest), count=len(rows))
 
 
 def _branch(digest):
@@ -234,7 +244,7 @@ def _deliver(client, plan, digest):
     return dict(result='published', count=len(rows), commit=commit)
 
 
-def publish(digest):
+def publish(digest, *, local=False):
     if not re.fullmatch('[a-f0-9]{64}', digest):
         raise Refused('invalid_approval')
     path = Path.home() / '.proxy-workbench-publish' / 'approval.json'
@@ -246,6 +256,11 @@ def publish(digest):
     repo = plan['repository']
     if plan['schema'] != 1 or not _REPO.fullmatch(repo) or type(plan['until']) is not int:
         raise Refused('invalid_approval')
+    if local != ('gitea' in plan):
+        raise Refused('invalid_approval')
+    if local:
+        from .export_events_gitea import deliver
+        return deliver(plan, digest)
     required = dict(GITHUB_ACTIONS='true', GITHUB_REPOSITORY=repo,
                     GITHUB_REPOSITORY_ID=plan['repository_id'], GITHUB_REF='refs/heads/main',
                     GITHUB_WORKFLOW_REF=repo + '/.github/workflows/workbench-private.yml@refs/heads/main',
@@ -267,7 +282,10 @@ def publish(digest):
 def _parser(command):
     from .export_events import _Parser
     parser = _Parser(prog='proxy-workbench export-events ' + command, allow_abbrev=False)
-    if command == 'github-workflow':
+    if command in ('github-workflow', 'gitea-workflow'):
+        if command == 'gitea-workflow':
+            parser.add_argument('--port', required=True, type=int, help='HTTPS port of Gitea on 127.0.0.1')
+            parser.add_argument('--ca', required=True, help='private file with the local CA certificate (PEM)')
         for name in ('data', 'archive', 'collection', 'profile', 'allow', 'repository', 'repository-id'):
             parser.add_argument('--' + name, required=True)
         parser.add_argument('--profile-revision', required=True, type=int)
@@ -280,10 +298,10 @@ def _parser(command):
 
 
 def main(argv):
-    generate = argv[0] == 'github-workflow'
+    generate = argv[0] in ('github-workflow', 'gitea-workflow')
     args = _parser(argv[0]).parse_args(argv[1:])
     try:
-        result = prepare(args) if generate else publish(args.approval)
+        result = prepare(args) if generate else publish(args.approval, local=argv[0] == 'publish-gitea')
     except Refused as exc:
         result = dict(result='refused', reason=str(exc))
     except (OSError, sqlite3.Error, quick_find.Refusal, ValueError, TypeError, KeyError, AttributeError,

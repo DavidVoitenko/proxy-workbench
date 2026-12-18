@@ -26,7 +26,8 @@ _COLUMNS = ('ipv4', 'ipv6')
 
 def _parser():
     parser = reference_store._Parser(prog='proxy-workbench ipv6-pair', description=__doc__, allow_abbrev=False,
-                                     epilog='See ipv6-pair domain --help to choose one IPv6 address from local DNS, '
+                                     epilog='See ipv6-pair site --help for a site and a separate IPv6 echo, '
+                                            'ipv6-pair domain --help to choose one IPv6 address from local DNS, '
                                             'ipv6-pair serve-echo --help for a peer-family endpoint or '
                                             'ipv6-pair export --help for offline selection from saved checks.')
     parser.add_argument('--data', required=True, help='Existing local data directory for denylist.txt')
@@ -68,6 +69,14 @@ def _base_config(target, target_echo):
     return dict(config, max_bytes=BODY_BYTES, exit_lookup=target_echo)
 
 
+def _pin_ipv6(config, address):
+    rule = config['targets'][0]
+    target = rule['url']
+    consent = dict(address=address, confirm_owned=dict(target=target, address=address))
+    rule.update(ipv6_pin=personal_check_ipv6.pin(dict(rule, target=target, ipv6_pin=consent)),
+                _family_pair=True)
+
+
 class _PairRun(personal._PrivateCheckRun):
     """Distinguish a pause before admission from a response that caused it."""
 
@@ -98,6 +107,13 @@ async def _check(row, key, store, endpoint, access, config, limiter, rules):
     status = 'timeout' if result[3] == 'proxy_timeout' else result[3]
     observed = result[5] if config['exit_lookup'] and status == 'passed' else None
     row[key] = dict(family.outcome(status, time.time(), observed), ms=result[1], body_bytes=result[4])
+    if 'echo' in row:
+        # Keep a refusal from either HTTPS service separate from a rejected CONNECT.
+        lesson = getattr(result, 'lesson', None) or {}
+        code = None if lesson.get('proxy_status') else lesson.get('status')
+        row[key]['http_status'] = code
+        if code in (401, 403, 451) or status in ('blocked', 'verification_required'):
+            limiter.pause_window(code)
 
 
 async def _measure(rows, store, jobs, configs, rules, columns):
@@ -116,7 +132,7 @@ async def _measure(rows, store, jobs, configs, rules, columns):
                                                for key, config in zip(columns, configs)))
                     finally:
                         if echo:
-                            tag = network.proof(sum(row[k]['result'] != 'missing' for k in _COLUMNS))
+                            tag = network.proof(sum(row[k]['result'] != 'missing' for k in columns))
                             row['_route'] = tag
                 if echo and network.changed:
                     return 'network_changed'
@@ -189,6 +205,9 @@ def main(argv=None):
         from . import ipv6_pair_export
         return ipv6_pair_export.main(argv[1:])
     try:
+        if argv and argv[0] == 'site':
+            from . import ipv6_pair_site
+            return ipv6_pair_site.run(argv[1:])
         if argv and argv[0] == 'domain':
             from . import ipv6_pair_domain
             return ipv6_pair_domain.run(argv[1:])

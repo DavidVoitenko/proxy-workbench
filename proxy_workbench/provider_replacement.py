@@ -867,7 +867,7 @@ def _parser():
     mode.add_argument('--webshare-status', action='append', metavar='CODE',
                       help='check a recorded Webshare submission by local code without resubmitting')
     mode.add_argument('--webshare-recover', action='append', nargs=2, metavar=('CODE', 'JOB_ID'),
-                      help='verify a lost queue reply against Webshare history and a freshly synced list (GET only)')
+                      help='verify a lost single or queued reply against Webshare history and a fresh sync (GET only)')
     parser.add_argument('--plan-id', action='append', help='Webshare plan number for preview, preparation or submission')
     parser.add_argument('--webshare-queue', action='append', metavar='ITEMS',
                         help='ordered proposal numbers, e.g. 3,1. Keep the original --revision for every step')

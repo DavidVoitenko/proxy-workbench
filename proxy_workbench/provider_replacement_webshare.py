@@ -444,6 +444,7 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=Non
         address, binding, ref, identity, entry, endpoint = selection
         _require(ipaddress.ip_address(urlsplit(endpoint).hostname).version == 4, 'inventory_conflict')
         if not step:
+            _queue_clear(conn, plan_id)
             preview_id = _validated_preview(conn, address, binding, revision)
         else:
             _require(_has_ledger(conn, 'provider_webshare_preview'), 'preview_required')
@@ -465,7 +466,7 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=Non
             if approval is not None:
                 _require(hmac.compare_digest(approval, digest), 'approval_conflict')
             conn.execute('BEGIN IMMEDIATE')
-            policy = _policy(path) if step and not isinstance(path, dict) else path
+            policy = path if isinstance(path, dict) else _policy(path)
             current = _selection(conn, policy, item, revision, plan_id, reserve=approval is not None)
             _require(selection == current, 'revision_conflict')
             _require(preview_id == _validated_preview(conn, address, binding, revision), 'preview_required')
@@ -480,17 +481,20 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=Non
                         'proxies_removed': 1, 'proxies_added': 1, 'replace_with': 'any'}
             decision, context = _submission(conn, 'webshare', _request_code(revision))
             _require(decision['review'] == revision, 'submission_conflict')
-            if step:
-                _queue_clear(conn, plan_id)
-                before = json.loads(context['inventory'])
-                _require(isinstance(before, dict) and list(before.values()).count(address) == 1, 'inventory_conflict')
+            _queue_clear(conn, plan_id)
+            before = json.loads(context['inventory'])
+            _require(isinstance(before, dict) and list(before.values()).count(address) == 1, 'inventory_conflict')
             conn.execute(_JOBS)
             conn.execute("""INSERT INTO provider_webshare_job
                 (review,approval,plan_id,preview_id,available,body_key,old_port,state)
                 VALUES(?,?,?,?,?,?,?,'unknown')""",
                 (revision, approval, plan_id, preview_id, available, _digest(body), urlsplit(endpoint).port))
-            if step:
-                _reserve_step(conn, policy, step, plan, credentials[0])
+            # A standalone approval has a one-step history of its own. Use a
+            # distinct namespace so it can never advance a CLI or Desktop queue.
+            if step is None:
+                step = dict(key=_digest(['webshare-single/1', plan_id, revision, item]),
+                            position=0, revision=revision)
+            _reserve_step(conn, policy, step, plan, credentials[0])
             _require(time.monotonic() < deadline, 'preview_timeout')
             conn.commit()
             return _poll(conn, client, deadline, revision, address, body)

@@ -7,8 +7,10 @@ from http.client import HTTPException, IncompleteRead
 import os
 from pathlib import Path
 import re
+import ssl
 import sys
 
+from . import asset_catalog_mirrors as mirrors
 from . import db, desktop, offline_kit as kit, update_preflight as check, vpn_distribution as dist
 from .vpn_exits import VpnError
 
@@ -89,24 +91,31 @@ def _transfer(response, output, size, deadline, offset=0):
 
 def _download(sources, version, name, output, deadline, *, size=None, guard=None):
     """Retry only unavailable objects. Never change the pinned catalog on failover."""
+    resource = f'/proxy-workbench/desktop/v{version}/{name}'
+    custom = any(item.startswith('https://') for item in sources)
     for index, source in enumerate(sources):
         if guard:
             guard()
-        provider, _, bucket = source.partition(':')
-        resource = f'/{bucket}/proxy-workbench/desktop/v{version}/{name}'
         remaining = len(sources) - index
         until = deadline - dist._remaining(deadline) * (remaining - 1) / remaining
         offset = output.tell() if size is not None else 0
         if offset == size:
             return  # Complete but untrusted file left by a previous process.
         try:
-            options = dict(offset=offset) if offset else {}
-            with dist._response(dist._BUCKET_HOSTS[provider], resource, until, **options) as response:
+            if custom and not source.startswith('https://'):
+                # In a mixed plan, pin public addresses for the bucket hops too.
+                provider, _, bucket = source.partition(':')
+                request = mirrors._https(dist._BUCKET_HOSTS[provider], '/' + bucket + resource, until, offset)
+            else:
+                request = mirrors.response(source, resource, until, offset=offset)
+            with request as response:
                 _transfer(response, output, size, until, offset)
             return
         except VpnError as exc:
             if exc.code not in ('download_failed', 'download_timeout') or remaining == 1:
                 raise
+        except ssl.SSLError:
+            raise check.Refusal('download_refused') from None
         except (OSError, HTTPException, ValueError):
             if remaining == 1:
                 raise VpnError('download_failed') from None
@@ -195,31 +204,26 @@ def _history(cache, public, version, stage=None):
     return highest, stamp
 
 
-def _request(version, pin):
+def _request(version, pin, target=None):
     if not check.VERSION.fullmatch(version) or desktop.compare_versions(version, check.PRODUCT_VERSION) <= 0:
         raise check.Refusal('newer_stable_version_required')
     if not re.fullmatch('[a-f0-9]{64}', pin):
         raise check.Refusal('invalid_digest')
-    name = check._target(version)
+    name = check._target(version) if target is None else f'proxy-workbench-{version}-{check.FETCH_TARGETS[target]}'
     if os.name == 'nt' and sys.version_info < (3, 13):
         raise check.Refusal('private_storage_unavailable')
     return name
 
 
-def _sources(mirrors):
-    sources = dist._sources(mirrors)
-    if 'github' in sources:
-        raise check.Refusal('invalid_mirrors')
-    return sources
-
-
 def _fetch(args, *, guard=None):
-    sources = _sources(args.mirror)
+    sources = mirrors.sources(args.mirror)
     version, public = args.fetch_version, args.publisher_key
     if not re.fullmatch('[a-fA-F0-9]{64}', public):
         raise check.Refusal('trusted_public_key_required')
-    name = _request(version, args.confirm_sha256)
+    name = _request(version, args.confirm_sha256, args.fetch_target)
     cache = dist._local(args.cache)
+    if args.fetch_target and any(part.casefold() == _CACHE for part in cache.parts):
+        raise check.Refusal('separate_cache_required')
     cache.mkdir(mode=0o700, exist_ok=True)
     parent = cache.lstat()
     dist._safe(parent, directory=True)
@@ -232,9 +236,12 @@ def _fetch(args, *, guard=None):
                 _download(sources, version, _CATALOG, output, deadline, guard=guard)
             stage.check()
             stamp, payload = check._read_pointer(catalog, expected_sha256=args.confirm_sha256)
-            selected, candidate = check._select_catalog(payload, public, require_newer=True)
-            if candidate.version != version or selected != name:
+            candidates = check._verify_catalog(payload, public, require_newer=True)
+            if payload['version'] != version:
                 raise check.Refusal('version_mismatch')
+            if name not in candidates:
+                raise check.Refusal('target_not_in_catalog')
+            candidate = candidates[name]
             check._check_schema(candidate, db.SCHEMA_VERSION)
             artifact = root / name
             _installer(sources, candidate, args.confirm_sha256, artifact, stage, deadline, guard)
@@ -368,7 +375,7 @@ def _desktop_plan(data):
     if (type(plan) is not dict or set(plan) != {'version', 'catalog_sha256', 'mirrors'}
             or type(plan['version']) is not str or type(plan['catalog_sha256']) is not str):
         raise check.Refusal('invalid_mirror_plan')
-    plan['mirrors'] = _sources(plan['mirrors'])
+    plan['mirrors'] = mirrors.sources(plan['mirrors'])
     name = _request(plan['version'], plan['catalog_sha256'])
     _require_history(plan['version'], dist._local(data / updates.STATE_NAME))
     check._require_unchanged(path, stamp)
@@ -395,7 +402,7 @@ def desktop_download(data, approved, active):
             if plan != approved:
                 raise check.Refusal('changed_during_check')
             active()
-            args = Namespace(fetch_version=plan['version'], confirm_sha256=plan['catalog_sha256'],
+            args = Namespace(fetch_version=plan['version'], fetch_target=None, confirm_sha256=plan['catalog_sha256'],
                              mirror=plan['mirrors'], publisher_key=public, cache=_desktop_cache())
             fetched = _fetch(args, guard=guard)
             guard()

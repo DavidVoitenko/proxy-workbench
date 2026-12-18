@@ -161,11 +161,24 @@
    приложение не перебирает остальные строки. Общий лимит провайдера
    и очередь действуют на весь порт, расход по доступам учитывается отдельно.
    Внешний IP может менять сам провайдер.
-5. Через 15 минут после замера строка перестаёт принимать новые подключения.
-   Открытые соединения продолжают работать в пределах лимитов. Чтобы обновить
-   замеры или изменить состав, остановите шлюз, откройте сохранённую группу
-   и повторите проверку. После закрытия панели остановить весь порт можно
-   в **Моих прокси**.
+5. Для каждой строки показано, до какого времени подтверждена страна.
+   Через 15 минут после замера новые подключения для этой строки блокируются.
+   Открытые соединения продолжают работать в пределах лимитов.
+6. Для повторной проверки без перезапуска порта выберите выше **Сохранённый
+   профиль проверки** с HTTPS и определением страны. В блоке нужной строки
+   нажмите **Перепроверить этот выход**. Сверьте номер, исходную страну
+   и адрес проверки, затем подтвердите. Это можно сделать и после истечения
+   двух минут на сверку. Для нового или изменённого профиля откройте группу
+   заново после остановки шлюза.
+7. Во время замера новые подключения этой строки приостановлены. Если выход
+   недоступен, базы расходятся или страна изменилась, строка останется
+   заблокированной. Новую подтверждённую страну вы увидите рядом с исходной.
+   Повторный успешный замер исходной страны даёт ещё 15 минут с теми же
+   реквизитами. Очередь провайдера, минимальный интервал, карантин и лимиты
+   сохраняются. Проверки запускаются вручную. Между замерами смена страны
+   может остаться незамеченной. Для смены страны или состава остановите шлюз,
+   заново откройте группу и подтвердите новый выбор. После закрытия панели
+   остановить весь порт можно в **Моих прокси**.
 
 ### Проверка новых записей
 
@@ -526,11 +539,24 @@ the protocol.
    another choice. All accounts share the provider limit and queue.
    Usage is metered separately per account. The provider can change the
    external IP.
-5. Each account stops accepting new connections 15 minutes after its
-   measurement. Existing connections continue within their limits. To
-   refresh checks or change membership, stop the gateway, reopen the saved
-   group and repeat the check. If you close the panel, you can still stop
-   the entire port in **My proxies**.
+5. Each record shows when its country check expires. After 15 minutes
+   the account stops accepting new connections. Existing connections
+   continue within their limits.
+6. To refresh one record without restarting the port, select a **Saved
+   check profile** with HTTPS and exit country lookup above the records.
+   Choose **Recheck this exit** under the record and confirm the line,
+   original country and check URL. This also works after the two-minute
+   review expires. To use a new or edited profile, stop the gateway and
+   reopen the group.
+7. New connections for that account pause during the check. An unreachable
+   exit, conflicting databases or a different country keeps them paused.
+   A newly confirmed country appears alongside the original. Confirming
+   the original country again grants another 15 minutes with the same
+   credentials. The provider queue, minimum interval, quarantine and
+   limits still apply. Checks are manual. A country change between checks
+   can go undetected. To accept a different country or account, stop the
+   gateway, reopen the group and confirm a new selection. If you close the
+   panel, you can still stop the entire port in **My proxies**.
 
 ### Check the newly added accounts
 

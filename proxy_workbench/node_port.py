@@ -1,4 +1,4 @@
-"""Check personal encrypted nodes against one owned HTTPS service or open a checked local port."""
+"""Check personal encrypted nodes against owned HTTPS services or open a checked local port."""
 from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext
@@ -34,25 +34,25 @@ def _parser():
     once = wireguard_profile._Once
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
     add('--conf', required=True, action=once, help='Private .conf with up to eight TLS, QUIC or Shadowsocks AEAD links or one approved HTTPS source URL')
-    add('--target', required=True, action=once, help='One HTTPS hostname you operate, port 443')
+    add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Enable one-use continuation for an interrupted full check')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
-    add('--serve', metavar='ROW', type=int, action=once, help='Check this row and keep the port for the approved host')
+    add('--serve', metavar='ROW', type=int, action=once, help='Check this row and keep the port for the approved services')
     add('--export-port', metavar='ROW', type=int, action=once, help='Check one node and export a private loopback client profile')
     add('--client', choices=('mihomo', 'sing-box'), action=once, help='External core for --export-port')
-    add('--tun', metavar='ROW', type=int, action=once, help='Check one node and export a split TUN for one IPv4')
-    add('--route-ip', action=once, help='Approved public IPv4 of the target HTTPS name for --tun')
+    add('--tun', metavar='ROW', type=int, action=once, help='Check one node and export a split TUN for the approved IPv4 addresses')
+    add('--route-ip', action=once, help='One public IPv4 per name in --target order, separated by commas')
     add('--platform', choices=('linux','macos','windows'), action=once, help='External client platform for --tun')
     add('--output', action=once, help='New private directory for --export-port, --tun or --fetch-sha256')
     add('--fetch-sha256', action=once, metavar='HEX',
         help='Fetch one owner-hosted HTTPS list, matching the independently approved SHA-256')
     add('--subscription-host', action=once, metavar='HOST',
         help='Review a pinned private list in memory for --resumable or --resume with --fetch-sha256')
-    add('--confirm-route', action='store_true', help='Authorize the single-host route in the exported file')
+    add('--confirm-route', action='store_true', help='Authorize the exact /32 routes in the exported file')
     add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
     add('--port', type=int, action=once, help='Required local port for --export-port, optional for --serve')
     add('--seconds', type=int, action=once, help='Lifetime of the checked local port, default 600')
-    add('--confirm-owner', action='store_true', help='I control these nodes, the target and any subscription host and authorize this operation')
+    add('--confirm-owner', action='store_true', help='I control these nodes, all targets and any subscription host and authorize this operation')
     add('--confirm', action=once, help='Five-minute preview approval')
     add('--password-stdin', action='store_true', help='Read a new loopback password from a private pipe for --serve')
     return parser
@@ -68,11 +68,11 @@ def _private(path):
 def _policy(data, selected, target, address, subscription=None):
     deny = proxytool.load_local_denylist(Path(data))
     peers = [(n.server, n.port) for _, n in selected] + [(n.sni, n.port) for _, n in selected if n.sni]
-    peers.append((target, 443))
+    peers.extend((name, 443) for name in vpn_nodes.hostnames(target))
     if subscription:
         peers.append((subscription, 443))
     if address:
-        peers.append((address, 443))
+        peers.extend((ip, 443) for ip in address.split(','))
     if deny.error or deny.invalid or any(deny.match(f'https://{host}:{port}') for host, port in peers):
         raise VpnError('local_policy')
     return deny.digest
@@ -171,7 +171,8 @@ def _subscription(args, emit, cancelled):
             or any(x is not None for x in (args.port, args.seconds, args.route_ip, args.platform))):
         raise VpnError('invalid_subscription')
     try:
-        target = vpn_nodes.hostname(args.target)
+        target = args.target
+        names = vpn_nodes.hostnames(target)
         host = vpn_nodes.hostname(args.subscription_host)
     except ValueError:
         raise VpnError('invalid_target') from None
@@ -218,7 +219,7 @@ def _subscription(args, emit, cancelled):
         # Keep the first preview's clock. A GET approval must never start a node.
         _, issued, nonce, _ = token.split('.')
         confirm = _token(raw, ['check', scope], int(issued), nonce)
-        emit(ok=True, state='preview', requests=len(pending), direct_gets=1,
+        emit(ok=True, state='preview', requests=len(pending) * len(names), direct_gets=1,
              completed=series.previous, rows=[dict(row=i, protocol=n.kind) for i, n in pending],
              confirm=confirm, **details)
         return None
@@ -228,7 +229,8 @@ def _subscription(args, emit, cancelled):
 
 def _review(args):
     try:
-        target = vpn_nodes.hostname(args.target)
+        target = args.target
+        names = vpn_nodes.hostnames(target)
     except ValueError:
         raise VpnError('invalid_target') from None
     client_row = getattr(args, 'export_port', None)
@@ -245,7 +247,7 @@ def _review(args):
                 or not args.route_ip or (not args.output and not getattr(args, 'panel_source', None))):
             raise VpnError('invalid_tun_selection')
         try:
-            vpn_nodes.public_ipv4(args.route_ip)
+            addresses = vpn_nodes.route_addresses(args.route_ip, names)
         except ValueError:
             raise VpnError('invalid_destination') from None
     elif client_row is None and (any(x is not None for x in (args.platform, args.output, args.route_ip))
@@ -262,7 +264,7 @@ def _review(args):
     policy = _policy(args.data, selected, target, args.route_ip)
     export = _destination(args) if client_row is not None else None
     if args.tun is not None:
-        if selected[0][1].server == args.route_ip:
+        if selected[0][1].server in addresses:
             raise VpnError('route_conflict')
         # The Desktop can only return one profile to the initiating request.
         # Its reviewed batch supplies the source. It never accepts a file destination.
@@ -341,8 +343,13 @@ def _probe(target, port, password, tls_context, address=None):
 def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None):
     if sys.platform == 'win32':
         from . import wireguard_port_windows as runtime
-        platform = runtime.supported(SimpleNamespace(conf=[args.conf], data=args.data, allow=[args.target],
-                                                     group=None, at=None))
+        try:
+            names = vpn_nodes.hostnames(args.target)
+        except ValueError:
+            raise VpnError('invalid_target') from None
+        options = SimpleNamespace(conf=[args.conf], data=args.data, allow=names, group=None, at=None)
+        platform = runtime.supported(options) if len(names) == 1 else runtime.supported(
+            options, node_services=True)
     elif sys.platform in ('darwin', 'linux'):
         from . import wireguard_port_runtime as runtime
         if not os.getuid() or os.getuid() != os.geteuid() or os.getgid() != os.getegid():
@@ -385,16 +392,18 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     series = getattr(args, 'series', None)
     exporting_port = getattr(args, 'export_port', None) is not None
     seconds = (args.seconds or 600) if args.serve else 0
+    names = vpn_nodes.hostnames(args.target)
+    addresses = vpn_nodes.route_addresses(args.route_ip, names) if args.route_ip else (None,) * len(names)
     if args.confirm is None:
         if args.password_stdin:
             raise VpnError('review_required')
-        emit(ok=True, state='preview', core=pin[2], target=args.target, requests=len(selected),
+        emit(ok=True, state='preview', core=pin[2], target=args.target, requests=len(selected) * len(names),
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
              port=args.port or 0, seconds=seconds, confirm=token,
              **(dict(completed=series.previous, expires_at=series.issued + 300) if series else {}),
              **(dict(client=args.client, host=_LOCAL, contains_credentials=True, system_routes_changed=False)
                 if exporting_port else {}),
-             **(dict(route=args.route_ip + '/32', platform=args.platform, contains_credentials=True,
+             **(dict(route=','.join(ip + '/32' for ip in addresses), platform=args.platform, contains_credentials=True,
                      system_routes_changed=False) if args.tun is not None else {}))
         return 0
     if (not args.confirm_owner or (args.tun is not None and not (args.confirm_route and args.confirm_credentials))
@@ -418,12 +427,27 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                 or _policy(args.data, selected, args.target, args.route_ip, subscription) != policy):
             raise VpnError('profile_changed')
 
+    def hold(child, port):
+        wall = time.time() + seconds
+        end = time.monotonic() + seconds
+        emit(ok=True, state='listening', host=_LOCAL, ports=[port],
+             username='workbench', seconds=seconds, rows=rows)
+        next_review = 0.
+        while not cancelled() and time.monotonic() < end and time.time() < wall:
+            if child.poll() is not None:
+                raise VpnError('core_stopped')
+            if time.monotonic() >= next_review:
+                current()
+                next_review = time.monotonic() + 1
+            time.sleep(.25)
+
     current()
+    preflight = bool(secret) and len(names) > 1
     with runtime.verified_core(*pin) as core:
         for index, node in selected:
             current()
-            password = secret or secrets.token_urlsafe(32)
-            listen_port = args.port if args.serve else None
+            password = secret if secret and not preflight else secrets.token_urlsafe(32)
+            listen_port = args.port if args.serve and not preflight else None
             with _listener(runtime, core, node, args.target, listen_port, password, args.route_ip) as (child, port):
                 current()
                 if series and not rows:
@@ -431,7 +455,20 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                         series.claim()
                     current()
                     rows.extend(series.previous)
-                measurement = _probe(args.target, port, password, tls_context, args.route_ip)
+                checks = []
+                for name, address in zip(names, addresses, strict=True):
+                    if checks:
+                        current()
+                        if child.poll() is not None:
+                            raise VpnError('core_stopped')
+                    checks.append(_probe(name, port, password, tls_context, address))
+                    if checks[-1]['result'] != 'passed':
+                        break
+                if len(names) == 1:
+                    measurement = checks[0]
+                else:
+                    from .node_port_resume import summarize
+                    measurement = summarize(checks)
                 # Record the completed attempt before testing liveness. A core
                 # exit after HEAD must never turn a refusal into a retry.
                 rows.append(dict(row=index, protocol=node.kind, **measurement))
@@ -442,19 +479,15 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                 current()
                 if measurement['result'] == 'target_refused':
                     break
-                if secret and measurement['result'] == 'passed':
-                    wall = time.time() + seconds
-                    end = time.monotonic() + seconds
-                    emit(ok=True, state='listening', host=_LOCAL, ports=[port],
-                         username='workbench', seconds=seconds, rows=rows)
-                    next_review = 0.
-                    while not cancelled() and time.monotonic() < end and time.time() < wall:
-                        if child.poll() is not None:
-                            raise VpnError('core_stopped')
-                        if time.monotonic() >= next_review:
-                            current()
-                            next_review = time.monotonic() + 1
-                        time.sleep(.25)
+                if secret and measurement['result'] == 'passed' and not preflight:
+                    hold(child, port)
+            if preflight and measurement['result'] == 'passed':
+                # The owner's known secret must not work while the remaining
+                # services are still being checked. Bind a clean listener now.
+                current()
+                with _listener(runtime, core, node, args.target, args.port, secret, None) as (child, port):
+                    current()
+                    hold(child, port)
     total = series.total if series else len(selected)
     success = len(rows) == total and all(row['result'] == 'passed' for row in rows)
     if exporting_port and success:

@@ -1,6 +1,9 @@
 """One loopback socket. Each approved pair owns a fixed private route and meter."""
 from __future__ import annotations
 
+from collections import Counter
+import secrets
+import threading
 import time
 
 from . import (file_vault, gateway, personal, personal_usage, provider_budget,
@@ -17,7 +20,7 @@ class _Profile:
         self.line = line
         self.username = f'workbench-{line}'
         self.row = row
-        self.deadline = time.monotonic() + (row['checked_at'] + vpn_personal.MAX_AGE - time.time())
+        self.publish(row)
         self.access = desk._access(store, row)
         self.endpoint = vaults.parse_endpoint(row['proxy'], normalizer=engine.normalize_custom)
         self.prior_hold = row.get('reserved_bytes')
@@ -28,8 +31,30 @@ class _Profile:
             if self.budget.exhausted:
                 raise personal.PersonalError('budget_exhausted')
 
+    def publish(self, row):
+        # The gateway thread reads one snapshot. Never change the approved country,
+        # account or budget when replacing an observation.
+        code = vpn_personal.observed_country(row)
+        until = row['checked_at'] + vpn_personal.MAX_AGE if code else 0
+        state = 'failed'
+        if code:
+            state = 'fresh' if code == self.row['country'] else 'changed'
+        self.evidence = state, row, time.monotonic() + (until - time.time())
+
+    def status(self):
+        state, row, deadline = self.evidence
+        if state == 'fresh' and (time.monotonic() >= deadline or
+                                  vpn_personal.observed_country(row) != self.row['country']):
+            state = 'stale'
+        result = dict(line=self.line, state=state)
+        if state == 'fresh':
+            result['until'] = row['checked_at'] + vpn_personal.MAX_AGE
+        if state == 'changed':
+            result['country'] = row['country']
+        return result
+
     def fresh(self):
-        return time.monotonic() < self.deadline and vpn_personal.observed_country(self.row) == self.row['country']
+        return self.status()['state'] == 'fresh'
 
     def reserve(self, desk, shared):
         conn = desk._db['file']
@@ -109,7 +134,13 @@ class _GroupGateway(_PrivateGateway):
         route = self._client.get().scrapoxy_route
         if self.shutting_down or not route.profile.fresh():
             raise gateway.UpstreamError('NO_PROXIES')
-        return await route._connect_request(*args, **options)
+        evidence = route.profile.evidence
+        lease, stream = await route._connect_request(*args, **options)
+        # A check may have started while waiting for the upstream CONNECT reply.
+        if self.shutting_down or evidence is not route.profile.evidence or not route.profile.fresh():
+            route._discard(lease, stream)
+            raise gateway.UpstreamError('NO_PROXIES')
+        return lease, stream
 
     async def relay(self, *args, **options):
         await self._client.get().scrapoxy_route.relay(*args, **options)
@@ -129,6 +160,7 @@ class _Listener(PersonalListener):
     storage = 'file'
 
     def __init__(self, desk, profiles, shared, port, limit):
+        self.check_stop = None
         self.scrapoxy_members = {p.access.id: p for p in profiles}
         first = profiles[0]
         super().__init__(desk.path.parent, first.endpoint, first.access, desk._file, first.row['expires'],
@@ -139,6 +171,11 @@ class _Listener(PersonalListener):
 
     def _make_gateway(self, data, bind, **options):
         return _GroupGateway(data, bind, self.scrapoxy_members.values(), **options)
+
+    def close(self):
+        if self.check_stop is not None:
+            self.check_stop.set()
+        super().close()
 
     def settle(self, desk):
         _settle(desk, self.scrapoxy_members.values(), self.provider_budget)
@@ -174,3 +211,102 @@ def open_profiles(desk, selected, port):
         _settle(desk, profiles, shared, cancel=True)
         desk._save_file()
         raise
+
+
+def live(desk, body):
+    """Owner requests only, independent of the two-minute import preview."""
+    listener = desk.listener
+    recheck = body['action'] == 'recheck-group-port'
+    fields = {'action', 'binding'}
+    if recheck:
+        fields.update(('line', 'country', 'profile', 'confirm'))
+    if body.keys() != fields or (recheck and (type(body['line']) is not int or type(body['profile']) is not str)):
+        raise personal.PersonalError('invalid_request')
+    if (desk.closed or not isinstance(listener, _Listener) or not listener.thread.is_alive()
+            or body['binding'] != listener.scrapoxy_binding):
+        raise personal.PersonalError('scrapoxy_stale')
+    members = listener.scrapoxy_members.values()
+    if recheck:
+        if body['confirm'] is not True:
+            raise personal.PersonalError('confirmation_required')
+        if desk.running or desk.sync.busy:
+            raise personal.PersonalError('busy')
+        member = next((p for p in members if p.line == body['line']), None)
+        saved = listener.check_profiles.get(body['profile'])
+        if not member or body['country'] != member.row['country'] or not saved:
+            raise personal.PersonalError('scrapoxy_stale')
+        _recheck(desk, listener, member, saved)
+    return dict(rows=[p.status() for p in members])
+
+
+def _recheck(desk, listener, member, saved):
+    from . import personal_profiles, personal_recovery, scrapoxy_saved
+
+    scrapoxy_saved.current(desk)
+    profile = {key: value for key, value in saved.items() if key != 'token'}
+    if (profile not in personal_profiles.entries(desk._db) or
+            profile['spec'].keys() - {'target', 'expected_status', 'contains', 'interval_min', 'exit_lookup',
+                                      'ipv6_pin'}):
+        raise personal.PersonalError('scrapoxy_stale')
+    task, config, minutes = personal_profiles.validate(profile['spec'])
+    selection = dict(ids=[member.access.id], expected_accesses=[['file', member.row['revision']]])
+    items = desk._selected(selection)
+    row, = items
+    if row['provider'] != 'Scrapoxy' or row.get('managed') or row['status'] in ('expired', 'delete_pending'):
+        raise personal.PersonalError('scrapoxy_stale')
+    if row['over_limit'] or member.budget and member.budget.exhausted:
+        raise personal.PersonalError('budget_exhausted')
+    personal_recovery.check_delay(desk, items, config)
+    if not any(personal_profiles.eligible(items, task, minutes, False, time.time())):
+        raise personal.PersonalError('interval_active')
+    rules = engine.load_local_denylist(desk.path.parent)
+    if rules.error:
+        raise personal.PersonalError('invalid_denylist')
+    # Standard private checks prohibit active accounts. This narrower admission
+    # accepts just one pinned member and pauses it before starting the same worker.
+    desk._refresh_listener_limit()
+    queue = personal._CheckQueue(items, desk._admission_limits(items), listener.slots, manual=True)
+    queue.remaining = personal_recovery.Remaining(items, task, config, minutes, False)
+    queue.network = personal_recovery.NetworkWindow(items, task, resuming=False)
+    queue.scheduled = queue.batch = None
+
+    def measure():
+        try:
+            desk._worker(items, config, rules)
+            with desk.lock:
+                if desk.listener is not listener or desk.closed:
+                    return
+                if desk.progress.get('retry_at'):
+                    personal_recovery.record_delay(desk, 'file', secrets.token_bytes(16), config,
+                                                   desk.progress['retry_at'])
+                if (desk.stop.is_set() or desk.progress.get('error') or desk.progress['checked'] != 1
+                        or queue.remaining.pending):
+                    return
+                scrapoxy_saved.current(desk)
+                latest, = desk._selected(selection)
+                if (latest['checked_at'] > (row['checked_at'] or 0) and
+                        (latest.get('history') or {}).get('quarantined') is False):
+                    member.publish(latest)
+        except Exception:
+            # Never log transport details or restore a previous pass after an error.
+            with desk.lock:
+                desk.progress['error'] = 'unavailable'
+        finally:
+            with desk.lock:
+                if member.evidence[0] == 'pending':
+                    member.evidence = 'failed', None, None
+                listener.check_stop = None
+
+    desk.stop.clear()
+    desk.progress = dict(checked=0, total=1, skipped=0)
+    desk.outcomes = Counter()
+    desk._check_queue = queue
+    listener.check_stop = desk.stop
+    member.evidence = 'pending', None, None
+    desk.worker = threading.Thread(target=measure, daemon=True, name='scrapoxy-exit-check')
+    try:
+        desk.worker.start()
+    except RuntimeError:
+        desk.worker = desk._check_queue = listener.check_stop = None
+        member.evidence = 'failed', None, None
+        raise personal.PersonalError('unavailable') from None

@@ -103,6 +103,8 @@ def handle(desk, body):
         group.approval = None
         listener.scrapoxy_binding = secrets.token_hex(16)
         if multi:
+            listener.check_profiles = {p['token']: p for p in group.profiles(desk)
+                                       if p['spec'].get('exit_lookup') is True}
             return dict(port=port, binding=listener.scrapoxy_binding, profiles=[
                 dict(line=p.line, username=p.username, password=p.route.token)
                 for p in listener.scrapoxy_members.values()])

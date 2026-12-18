@@ -18,7 +18,7 @@ Integration contract (all failures are VpnError with a fixed code):
 elsewhere. This module never approves a profile and never widens trust. Create
 a new tracker when the observer restarts: a tracker begins in `hold`, and the
 event sequence numbers must increase strictly.
-CLI: python -m proxy_workbench.trusted_networks {init,show,trust,forget,check,interactive}
+CLI: python -m proxy_workbench.trusted_networks {init,show,trust,forget,check,interactive,modems}
 """
 from __future__ import annotations
 
@@ -679,6 +679,9 @@ def _parser():
     parser = _Parser(prog='python -m proxy_workbench.trusted_networks', description=__doc__.split('\n')[0],
                      allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
+    modems = commands.add_parser('modems', allow_abbrev=False, help='inspect active USB modem profiles on Linux')
+    modems.add_argument('--select', type=int, help='check the primary route for this one-based profile number')
+    modems.add_argument('--gateway', type=int, help='also check this metered Desktop port (owner session on stdin)')
     for name in ('init', 'show', 'trust', 'forget', 'check', 'interactive'):
         sub = commands.add_parser(name, allow_abbrev=False)
         sub.add_argument('--policy', required=True, type=Path)
@@ -726,6 +729,11 @@ def main(argv=None, *, stdin=None, stdout=None):
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == 'modems':
+            from . import trusted_modems
+            result = trusted_modems.inspect(args.select, args.gateway, stdin)
+            _emit(stdout, dict(command='modems', applied=False, **result))
+            return 0
         if args.command == 'init':
             _write_policy(args.policy, TrustPolicy.new(), create=True)
             _emit(stdout, dict(command='init', networks=[], applied=False))

@@ -216,7 +216,10 @@ or pairing with a browser HAR returns exit 2. A matching tag cannot prove
 that a file is genuine. Compare your own unmodified exports.
 
 For these files, changed rows also include `result`, `request_header_bytes`,
-`received_bytes` and `body_bytes` for each side. The last field is −1 for
+`response_header_bytes`, `transfer_bytes`, `received_bytes` and `body_bytes`
+for each side. On older recordings the first two response wire counts
+are unknown (−1). See [what is counted](owner-fetch.md#record-one-private-har).
+The last field is −1 for
 an incomplete or skipped body. The corresponding field names in `fields`
 identify changes. Each summary counts `transfer_errors`, including errors
 after a successful HTTP status. These require review even when the error

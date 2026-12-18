@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import json
 
 from . import device_bundle, device_bundle_check, dns_lab_sing_box
-from . import dns_gateway_region, dns_lab_profile, region_presets, router_profile
+from . import dns_gateway_region, dns_lab_profile, region_presets, router_profile, vpn_grants
 from .vpn_exits import VpnError
 
 
@@ -29,19 +29,53 @@ def approve(kind, measured, approval):
     return Binding(measured, version)
 
 
+def batch_choices(devices, approval):
+    """Expand only explicitly named grants. Never inherit another client's CA consent."""
+    if (type(devices) is not list or not 2 <= len(devices) <= vpn_grants.MAX_ACTIVE
+            or type(approval) is not dict
+            or set(approval) != {'country', 'revision', 'publisher_sha256', 'binding_sha256', 'release_sha256'}):
+        raise VpnError('invalid_request')
+    choices = {}
+    for item in devices:
+        if type(item) is not dict or item.get('confirm') is not True or type(item.get('credentials')) is not bool:
+            raise VpnError('confirmation_required')
+        kind = item.get('format')
+        extra = {'ca_sha256', 'client_version'} if kind == 'sing-box' else set()
+        if kind not in ('clash', 'sing-box') or set(item) != {'id', 'format', 'confirm', 'credentials'} | extra:
+            raise VpnError('invalid_request')
+        key = vpn_grants._grant_id(item['id'])
+        if key in choices:
+            raise VpnError('invalid_request')
+        choices[key] = (kind, item['credentials'], {**approval, **{k: item[k] for k in extra}})
+    return choices
+
+
+def lock_publication(desk, publication):
+    """Hold one release lock for all profiles, including through the final grant check."""
+    data = desk.path.parent
+    try:
+        if dns_lab_profile._WINDOWS:
+            from . import dns_lab_windows
+            publication.enter_context(dns_lab_windows.storage(data, desktop=True))
+        folder = region_presets._directory(data)
+        publication.enter_context(region_presets._install_lock(folder, blocking=False))
+    except (OSError, ValueError, RuntimeError):
+        raise VpnError('invalid_lab_profile') from None
+
+
 def render(desk, binding, body, publication, *, credentials):
     """Caller owns the desk lock. Keep the release locked through handoff."""
+    lock_publication(desk, publication)
+    return render_locked(desk, binding, body, credentials=credentials)
+
+
+def render_locked(desk, binding, body, *, credentials):
     measured, version = binding.measured, binding.sing_box_version
     data = desk.path.parent
     try:
         if (desk._file is None or measured.unlock != desk._file.unlock_id
                 or measured != getattr(desk, '_dns_measured', None)):
             raise ValueError
-        if dns_lab_profile._WINDOWS:
-            from . import dns_lab_windows
-            publication.enter_context(dns_lab_windows.storage(data, desktop=True))
-        folder = region_presets._directory(data)
-        publication.enter_context(region_presets._install_lock(folder, blocking=False))
         if dns_gateway_region._snapshot(data) != measured.stamp:
             raise ValueError
 

@@ -63,15 +63,17 @@ python -m proxy_workbench device-bundle \
 them. Use only a trusted program. A matching digest verifies the selected
 bytes and cannot establish the publisher's identity. Supply one
 `--check-client TARGET PATH SHA256` for every structured target in this
-mode. URI lists (`links` and `base64`) always receive structural checks
-only and cannot take a checker.
+mode. The generic `links` and `base64` targets accept structural checks
+only. Choose [`hiddify`](#check-a-hiddify-core-import) to check a URI list
+with Hiddify Core. That target always requires a pinned checker.
 
 | Target | Workbench minimum | Checks |
 | --- | --- | --- |
 | `sing-box@VERSION` | 1.11.0 | `sing-box version` must match the requested release exactly. Then `sing-box check -c config.json` must succeed. |
+| `hiddify` | Hiddify Core 6.1.0 only | `hiddify-core version`, then `hiddify-core parse config.txt -o imported.json` and a comparison of the parsed records. |
 | `clash` | Mihomo 1.19.35 | `mihomo -v` must meet the project baseline in the [core manifest](../proxy_workbench/vpn-cores.json). Then `mihomo -t -d . -f config.yaml` must succeed. |
 
-Each structured row includes `client_check` with `program`,
+Each checked row includes `client_check` with `program`,
 `minimum_version`, `installed_version`, `status` and `compatibility`.
 Only `passed` allows that file to be written. Preview can succeed even
 when some or all files are blocked. Check each row before confirming.
@@ -79,7 +81,7 @@ when some or all files are blocked. Check each row before confirming.
 | Compatibility | What the local check established |
 | --- | --- |
 | `compatible` | The pinned version met the requirements and accepted the exact configuration (`passed`). |
-| `incompatible` | The release is below a required minimum (`version_too_old`) or the local configuration check rejected the file (`invalid_config`). |
+| `incompatible` | The release is below a required minimum (`version_too_old`), the client rejected the file (`invalid_config`) or the parsed records changed (`import_mismatch`). |
 | `unverified` | The requested check could not establish compatibility. Check the digest for `wrong_hash`, the target for `version_mismatch`, and structural rejection reasons for `not_run`. Timeouts, an unavailable sandbox and unreadable versions also prevent validation. |
 
 The checker runs a verified private copy with a clean environment and
@@ -103,6 +105,54 @@ one private JSON file. The typed DNS server and default domain resolver
 raise the minimum to 1.12.0. The regular bundle converter accepts only
 its original selector formats and cannot carry DNS overrides.
 
+### Check a Hiddify Core import
+
+Start with a Workbench `links` or `base64` file. This example checks
+Hiddify Core against the owner-approved minimum on a local Mihomo installation.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.txt --input-format links \
+  --server-data ./data --server-minimum hiddify-core 6.1.0 \
+  --client hiddify --minimum-client hiddify 6.1.0 \
+  --check-client hiddify /opt/clients/hiddify-core "$HIDDIFY_SHA256" \
+  --confirm-client-check --with-manifest --output ./checked-devices --confirm-owner
+```
+
+Check the `hiddify-core` release itself. Its bundled sing-box fork has a
+separate version. A lower release gives `version_too_old`, a higher one
+gives `version_unverified` and a prerelease or wrong program gives
+`invalid_version`. No candidate is passed to these binaries.
+A higher minimum in the server policy can therefore block every currently
+verified Hiddify release.
+
+On success the file is `hiddify.txt`. Workbench compares the number, order,
+host, port, HTTP or SOCKS5 type, TLS settings and credentials of the parsed
+entries with the exact URI file. Missing entries, added options, duplicate
+tags and changed values block the whole file. The temporary JSON stays
+private. `--recheck` and `--reissue` repeat the import. The two optional
+exchange modes are unavailable for Hiddify (`hiddify_exchange_unsupported`).
+Use a separate bundle to run those tests with Mihomo and sing-box.
+
+**Keep structured profiles in their original client.** In an isolated
+Linux ARM64 test, Hiddify Core 6.1.0 reported success while dropping
+`route.rules` from sing-box and Clash imports, including the UDP rejection.
+Its Clash conversion also changed the manual selector to automatic testing.
+Workbench refuses both structured input formats for this target before
+launch. A `socks5h` URI is refused because the parser loses the remote DNS
+marker. This check covers the local parser only. It cannot verify a phone,
+the app's saved settings or a connection to a remote server.
+
+To repeat the [integration tests](../tests/test_profiles218.py) use a
+disposable loopback-only Linux ARM64 guest and a regular user with user
+and network namespaces. Set `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to the
+pinned 1.19.35 archive and `PROXY_WORKBENCH_TEST_HIDDIFY` and
+`PROXY_WORKBENCH_TEST_SING_BOX` to the absolute paths of the unpacked
+6.1.0 and 1.14.9 executables. For the rejection tests set
+`PROXY_WORKBENCH_TEST_HIDDIFY_600` and `PROXY_WORKBENCH_TEST_SING_BOX_BETA`
+to Hiddify Core 6.0.0 and sing-box 1.15.0-beta.1 respectively.
+Run `python -m unittest -v tests.test_profiles218`.
+
 ## Apply the server's client requirements
 
 ### Create a snapshot from the installed server core
@@ -125,7 +175,8 @@ python -m proxy_workbench device-bundle \
 
 For multiple sing-box targets, add one `--server-minimum sing-box X.Y.Z`
 and a separate check and approval for each target. Supply exactly one
-server minimum per selected program. Only structured clients qualify.
+server minimum per selected program. Choose `clash`, `sing-box@VERSION` or
+`hiddify` with its corresponding checker.
 
 Even in preview, Workbench verifies the selected local executable against
 the packaged manifest and runs a private copy with `-v` under the same
@@ -348,11 +399,11 @@ or detect later changes on the server.
 }
 ```
 
-Include the minimum for each selected program. Use `mihomo` for `clash`
-and `sing-box` for all sing-box targets. Use explicit `X.Y.Z` versions.
+Include the minimum for each selected program. Use `mihomo` for `clash`,
+`sing-box` for all sing-box targets and `hiddify-core` for `hiddify`.
+Use explicit `X.Y.Z` versions.
 Duplicate keys, other fields and missing program requirements cause
-`invalid_server_requirements`. Only structured targets can be checked
-against this file.
+`invalid_server_requirements`. This file requires a pinned checker for each target.
 
 Choose an approved minimum for each target before running the check.
 For example, to require sing-box 1.14.0 even though the server accepts
@@ -371,7 +422,7 @@ python -m proxy_workbench device-bundle \
 
 You can use `--minimum-client` without a server file to enforce a local
 minimum. All server options and `--minimum-client` require installed-client
-checks and exactly one approved minimum per structured target.
+checks and exactly one approved minimum per checked target.
 Use a release within the project limits in the table above. A missing
 approval gives `missing_client_minimum`. Invalid or duplicate approvals
 give `invalid_client_minimum`. By default, installed-client checks use the
@@ -437,7 +488,7 @@ reject these manifests. Existing installed-core manifests still work.
 
 Keep the preview's `manifest_sha256` separately in a trusted place.
 Use `confirmation` for the write. It covers the manifest too. Only
-successful structured profiles appear in the private `bundle.json`, with
+successfully checked profiles appear in the private `bundle.json`, with
 their SHA-256 values, the original client releases and the digest of
 `server.json`. Exports without this option keep their usual file layout.
 An older folder alone cannot establish what you originally approved.
@@ -563,6 +614,7 @@ Choose one input format and up to 16 distinct targets.
 | --- | --- |
 | `sing-box@VERSION` | `sing-box-VERSION.json`. The personal selector uses rule actions. The project version gate currently accepts 1.11.0 through 1.15.0. |
 | `clash` | `personal-device.yaml`. Workbench's JSON-compatible manual selector. No version claim for a particular Clash build. |
+| `hiddify` | `hiddify.txt`. Checked HTTP, HTTPS and SOCKS5 URIs from `links` or `base64` only. Requires Hiddify Core 6.1.0. |
 | `links` | `personal-device.txt`. Canonical UTF-8 proxy URIs with one entry per line. |
 | `base64` | `personal-device-base64.txt`. The same URI list in reversible Base64. |
 
@@ -573,12 +625,12 @@ additional listeners, per-site exit assignments, ambiguous duplicate
 identities and unsupported policy shapes are refused. URI inputs must
 use Workbench's canonical spelling and LF terminators.
 
-- A structured profile always rejects UDP. Neither URI format can preserve
-  that rule or a destination policy, so both URI targets are refused for
-  structured input. An empty destination rule list still blocks every site.
+- A structured profile always rejects UDP. URI lists cannot preserve
+  that rule or a destination policy, so `links`, `base64` and `hiddify` are
+  refused for structured input. An empty destination rule list still blocks every site.
 - A URI list can contain `http`, `https`, `socks5` and `socks5h`. The
   structured renderers cannot encode the remote DNS marker in `socks5h`.
-  The affected rows appear in the preview and the structured file is refused.
+  The affected rows appear in the preview and block structured and Hiddify files.
 - Supported types refer to the supplied records. The default assessment
   covers structure only. Client import, DNS behavior, availability and
   network performance remain unknown in both modes.

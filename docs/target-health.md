@@ -187,7 +187,40 @@ same tolerance. All other targets must pass and every paired direct GET
 must return 200. Compare these byte counts with service and gateway logs.
 The direct control recorded no body length.
 
-For example, if reads stopped at 16,384–16,480 bytes and every later
+##### Did the same download stop at the same byte count again?
+
+Run `python -m proxy_workbench service-evidence --data ./data --batch`
+and read `service_review.finding`. Compare the first service with at least
+one other service on a different host. Each conclusion below requires at
+least three distinct proxy hosts, two attempts per service and a paired
+direct HTTP 200. The other services must have passed throughout.
+
+| Finding | What to check |
+| --- | --- |
+| `client_limit` | All first-service reads reached the saved response ceiling. Compare `limit_bytes` with the expected size. A smaller run allowance has its own [per-attempt evidence](#interpret-failed-transfers). |
+| `path_interruption` | Only `failed_item` stopped at the same byte count on all its attempts. The other paths completed longer responses. Review that queue position and the service logs. This finding cannot locate the fault. |
+| `interrupted_transfer` | Every path stopped below the ceiling. Check `service_review.sequence.finding` to see whether it happened again. |
+
+For example, two checks with six reads each stopping at 16,384 bytes
+and a 32,768-byte limit can yield `repeated_threshold`. The two direct
+checks must have distinct completion times. The same set of endpoints
+must appear exactly once per job, in any order, with up to 4,096 per job.
+The report compares the smallest and largest byte count across **all**
+attempts in the sequence. The [same tolerance](#compare-interrupted-downloads)
+applies throughout. Three checks at 16,384, 16,500 and 16,600 bytes give
+`different_lengths` even though each adjacent pair is close.
+
+Each interrupted window includes its sequence to date. A new sequence
+starts after any other finding or a gap over 120 seconds between window
+starts or between the nearest controls. `insufficient_control_times` and
+`paths_not_comparable` leave the repeat unconfirmed. A shared connection
+failure followed by a clean window appears separately as recovery from
+`internet_connection`. A matching direct gateway error can yield
+`target`. See [the diagnosis table](#read-the-overall-diagnosis).
+
+To confirm recovery, every completed read must exceed the **largest**
+interruption in the sequence. For example, if reads stopped at
+16,384–16,480 bytes and every later
 attempt completed with HTTP 200 and at least 16,481 bytes, the next
 clean window can show `event: recovery` and
 `recovered_from: interrupted_transfer`. The window gives

@@ -37,11 +37,11 @@ def _parser():
     parser.add_argument('--input', metavar='FILE', help='one private Workbench device file for export')
     parser.add_argument('--input-format', choices=tuple(vpn_devices.RENDERERS))
     parser.add_argument('--client', action='append', metavar='TARGET',
-                        help='repeat for sing-box@VERSION, clash, links or base64')
+                        help='repeat for sing-box@VERSION, clash, hiddify, links or base64')
     parser.add_argument('--check-client', nargs=3, action='append', metavar=('TARGET', 'PATH', 'SHA256'),
-                        help='pin a local checker for each sing-box@VERSION and clash (Mihomo) target')
+                        help='pin a checker for each sing-box@VERSION, clash (Mihomo) and hiddify target')
     parser.add_argument('--minimum-client', nargs=2, action='append', metavar=('TARGET', 'VERSION'),
-                        help='require an approved X.Y.Z minimum for each pinned structured target')
+                        help='require an approved X.Y.Z minimum for each pinned target')
     parser.add_argument('--server-requirements', action='append', metavar='FILE',
                         help='check a local minClientVer policy against each approved client')
     parser.add_argument('--server-data', action='append', metavar='DIRECTORY',
@@ -53,7 +53,7 @@ def _parser():
                         help='with --running-server in loopback-only Linux, test every pinned client through '
                              'the existing direct-mode HTTP mixed listener, even in preview')
     parser.add_argument('--server-minimum', nargs=2, action='append', metavar=('PROGRAM', 'VERSION'),
-                        help='with --server-data, specify the server minimum for each program (mihomo or sing-box)')
+                        help='with --server-data, specify the server minimum for each program (mihomo, sing-box or hiddify-core)')
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
     parser.add_argument('--confirm-loopback-check', action='store_true',
@@ -163,7 +163,7 @@ def _protocols(pool):
 
 
 def _target(value):
-    if value in ('clash', 'links', 'base64'):
+    if value in ('clash', 'hiddify', 'links', 'base64'):
         return value, None
     match = re.fullmatch(r'sing-box@(latest|current|v?[0-9]{1,3}(?:\.[0-9]{1,3}){0,2})', value)
     if not match:
@@ -177,9 +177,14 @@ def _target(value):
 def _client_pins(args, targets):
     if bool(args.check_client) != args.confirm_client_check:
         raise VpnError('client_confirmation_required')
+    if ('hiddify', None) in targets:
+        if not args.check_client:
+            raise VpnError('missing_client_pin')
+        if args.confirm_loopback_check or args.confirm_running_exchange:
+            raise VpnError('hiddify_exchange_unsupported')
     pins = {}
     if args.check_client:
-        required = {target for target in targets if target[0] in _STRUCTURED}
+        required = {target for target in targets if target[0] in device_bundle_check.BUNDLE_PROGRAMS}
         for value, path, digest in args.check_client:
             target = _target(value)
             if target not in required or target in pins:
@@ -216,7 +221,7 @@ def _server_requirements(source):
             raise ValueError
         device_bundle_check.release(doc['serverVersion'])
         limits = doc['minClientVer']
-        if type(limits) is not dict or set(limits) - set(device_bundle_check.PROGRAMS.values()):
+        if type(limits) is not dict or set(limits) - set(device_bundle_check.BUNDLE_PROGRAMS.values()):
             raise ValueError
         for text in limits.values():
             device_bundle_check.release(text)
@@ -242,7 +247,7 @@ class _Server:
         return 'installed_core' if self.pin else 'snapshot'
 
     def minimum(self, kind):
-        name = device_bundle_check.PROGRAMS[kind]
+        name = device_bundle_check.BUNDLE_PROGRAMS[kind]
         return device_bundle_check.release(self.snapshot['minClientVer'][name])
 
     def recheck_running(self):
@@ -292,7 +297,7 @@ def _server(args, targets, minimums):
         raise VpnError('invalid_server_requirements')
     if not minimums:
         raise VpnError('missing_client_minimum')
-    programs = device_bundle_check.PROGRAMS
+    programs = device_bundle_check.BUNDLE_PROGRAMS
     required = {programs[kind] for kind, _ in targets}
     path = raw = doc = directory = pin = stamp = None
     if args.server_requirements:
@@ -364,16 +369,21 @@ def _render(kind, version, pool, tags, policy, credentials):
 
 
 def _filename(kind, version):
+    if kind == 'hiddify':
+        return 'hiddify.txt'
     return f'sing-box-{version}.json' if version else vpn_devices.FILENAMES[kind]
 
 
 def _client(kind, version, pool, tags, policy, credentials):
-    result = vpn_devices._transfer(kind, pool, credentials, credentials, version, policy)
+    # Hiddify Core's default parser discards route rules in structured
+    # profiles. Only plain URI inputs have no policy to lose.
+    renderer = 'links' if kind == 'hiddify' else kind
+    result = vpn_devices._transfer(renderer, pool, credentials, credentials, version, policy)
     rejected = {key: [i + 1 for i in result['positions'][key]] for key in result['reasons']}
-    if kind in _URI and tags is not None and policy is None:
+    if renderer in _URI and tags is not None and policy is None:
         # Even an unrestricted selector has an explicit UDP refusal.
         rejected['udp_policy_not_representable'] = list(range(1, len(pool) + 1))
-    if kind in _STRUCTURED:
+    if kind in device_bundle_check.BUNDLE_PROGRAMS:
         remote = [i for i, item in enumerate(pool, 1) if item.entry.endpoint.scheme == 'socks5h']
         if remote:
             rejected['remote_dns_marker_not_representable'] = remote
@@ -381,7 +391,7 @@ def _client(kind, version, pool, tags, policy, credentials):
         rejected[result['refusal']] = list(range(1, len(pool) + 1))
     data = None
     if not rejected:
-        data = _render(kind, version, pool, tags, policy, credentials)
+        data = _render(renderer, version, pool, tags, policy, credentials)
         # Round-tripping endpoints alone cannot detect an extra option.
         # Apply the input field allowlist to the final candidate too.
         if kind in _STRUCTURED:
@@ -501,7 +511,7 @@ def _approved_profiles(raw, digest):
         profiles = {}
         for label, item in doc['profiles'].items():
             kind, version = _target(label)
-            if (kind not in _STRUCTURED or set(item) != {'installed', 'sha256'}
+            if (kind not in device_bundle_check.BUNDLE_PROGRAMS or set(item) != {'installed', 'sha256'}
                     or not re.fullmatch('[a-f0-9]{64}', item['sha256'])
                     or version and (label != 'sing-box@' + version or item['installed'] != version)):
                 raise ValueError
@@ -571,14 +581,14 @@ def _recheck(args):
     protocols = {}
     for target, (previous, expected) in profiles.items():
         kind, version = target
-        program = device_bundle_check.PROGRAMS[kind]
+        program = device_bundle_check.BUNDLE_PROGRAMS[kind]
         old_limit = snapshot['minClientVer'].get(program)
         if not old_limit or previous < device_bundle_check.release(old_limit):
             raise VpnError('invalid_manifest')
         data = _read(folder / _filename(*target))
         if hashlib.sha256(data).hexdigest() != expected:
             raise VpnError('profile_mismatch')
-        pool, _, _ = _profile(data, kind)
+        pool, _, _ = _profile(data, 'links' if kind == 'hiddify' else kind)
         if not args.confirm_credentials and any(item.entry.username is not None for item in pool):
             raise VpnError('credential_confirmation_required')
         if version and not exportsvc.check_singbox(json.loads(data), version)[0]:

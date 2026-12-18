@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Check up to eight owned HTTPS names through one personal node. Review each route, require a pass for all services before opening the client port, and export multiple /32 routes with the same checks.
+- Bound saved searches for rare countries with a SQLite index. Separate IPv6 reachability of an approved site from an independent exit measurement and flag repeated interruptions at the same transfer size.
+- Recheck individual accounts on the shared migration port. Recover a single Webshare replacement after a lost reply. Verify the current USB modem path in Linux before trusting a metered port.
+- Publish private snapshots with a same-host Gitea Actions runner, approve a measured DNS revision for a group of local subscriptions and verify the profiles Hiddify actually imports.
+- Count wire bytes in signed HARs. Allow a release download from an approved HTTPS mirror into a separate cache for another computer.
 - Moderate community profile pull requests on Gitea and import approved Git revisions from Desktop. Recheck the commit and the destination before saving an update.
 - Support private Shadowsocks AEAD, Hysteria 2 and TUIC v5 nodes for a reviewed HTTPS service. Import a verified subscription in Clash on Linux without including its secret in the display name. Deliver measured regional DNS to sing-box.
 - Index published results incrementally for detail and observation requests. Retain the earliest match for each identifier and check collection access per request.

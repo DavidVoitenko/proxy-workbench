@@ -17,7 +17,7 @@ with mode 0600 or 0400 and no extra hard links. On Windows use Python
 ACL. The system and local Administrators may also have access. Run
 Workbench under your ordinary account.
 
-Use a literal public IPv4 for each server. Applications use TCP to one approved HTTPS service.
+Use a literal public IPv4 for each server. Applications use TCP to the approved HTTPS services.
 For VLESS, VMess and Trojan, use TLS and a lower-case DNS name in
 `sni` that matches the node certificate.
 
@@ -93,11 +93,57 @@ blocks profile export. Use a different password for the local port.
 
 The port accepts HTTP CONNECT or SOCKS5 with authentication. Send the
 original destination hostname through the proxy. The rules restrict TCP
-to this one host and port 443. Other hosts and UDP are rejected. The port
+to the reviewed names on port 443. Other hosts and UDP are rejected. The port
 does not inspect application TLS. Keep HTTPS and certificate checks enabled
 in your client. The port is separate from the main gateway. Desktop keeps
 the latest check in memory and shows no server credentials or addresses
 in the result rows.
+
+## Check several services on the same node
+
+In **Gateway → Personal nodes**, enter up to eight distinct HTTPS names
+separated by commas without spaces. Use only services you operate.
+For example, enter `status.example.test,assets.example.test`. Review
+both names, the selected rows and the maximum request count before
+confirming. To check several services from the command line, use
+the same list with `--target`.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf \
+  --target status.example.test,assets.example.test
+python -m proxy_workbench "$@"
+```
+
+Read the preview first. Pass its exact approval with `--confirm-owner`
+and `--confirm "$APPROVAL"`. If you change the names, their order, the
+file or the action, obtain a fresh preview. The subscription source
+remains a single HTTPS address. To check the nodes in a pinned
+subscription, use the [two-step in-memory review](#check-and-resume-a-pinned-subscription-in-memory).
+Only the service selection uses multiple names.
+
+Each selected node must pass an HTTPS `HEAD /` request to each listed
+service on port 443. Workbench tries names in order. A transport or TLS
+error ends that node's checks. A service refusal such as 429 ends the
+whole batch. The CLI reports a `checks` array in input order for each
+multi-service row. The row verdict covers every required check. The
+top-level status belongs to the last attempted service. For a passing
+row, elapsed time is the sum of its checks. The same service numbers
+appear in Desktop. A continuation skips completed rows. An interrupted
+row is checked again from its first service.
+
+**Port mode.** The checks use a separate temporary listener and password.
+Only after all checks pass does Workbench open the approved application
+port. Both export formats restrict client requests to the reviewed names
+on TCP 443. Changing one name in the denylist interrupts the live port.
+
+**Split tunnel.** Enter one distinct public IPv4 per service in the same
+order. For example, `--route-ip "$STATUS_IP,$ASSETS_IP"` pairs the first
+IP with `status.example.test` and the second with `assets.example.test`.
+Check every name-to-address pair in the preview. Each numeric destination
+is tested with the corresponding TLS name. The exported profile contains
+one /32 route per address. The node address itself is forbidden.
+Another service at one of these IPs may also use port 443, so keep
+certificate verification enabled in each application.
 
 ## See live results and continue a stopped check
 
@@ -269,7 +315,7 @@ This workflow cannot serve a port or export a tunnel.
 ## Export a local port for Mihomo or sing-box
 
 Use this CLI option when a separate client should run the port. It needs
-one of your own encrypted nodes and a hostname you operate. Choose a free port
+one of your own encrypted nodes and the hostnames you operate. Choose a free port
 from 1024 through 65535 on the client machine and a new private output
 directory. Start with a preview.
 
@@ -303,7 +349,7 @@ in a separate working directory. Check that the core owns the selected
 port before connecting an application. Use HTTP CONNECT or SOCKS5 at
 `127.0.0.1`, username `workbench` and the generated local password. Pass the
 original hostname through the proxy and keep HTTPS verification enabled.
-Only TCP to the reviewed hostname on port 443 is allowed. The profile has
+Only TCP to the reviewed hostnames on port 443 is allowed. The profile has
 no direct fallback. Disable direct retries in the application as well.
 
 This profile starts no TUN and changes no system routes. The external
@@ -334,8 +380,8 @@ or `windows` for the external client and review the exact IP and row.
    Preview sends no traffic. Editing a field cancels approval.
 4. Within one minute, confirm ownership, the route and the private
    credential export. Choose **Recheck and download profile**. Desktop
-   checks the numeric destination once through the selected node with
-   the original TLS name. If the check passes and the reviewed inputs,
+   checks each numeric destination through the selected node with
+   its original TLS name. If all checks pass and the reviewed inputs,
    core, network and local policy still match, save `personal-node.yaml`
    in your private directory. The browser controls the file permissions.
    Desktop never starts the tunnel or changes routes.
@@ -359,8 +405,8 @@ proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm-route --con
 **The file contains the node credential.** Keep `personal-node.yaml`
 private. Review it locally before loading
 it in an external compatible client with permission to manage routes.
-The client captures the selected IPv4 /32. It permits TCP port 443 to
-that address, blocks other captured traffic and opens no proxy or
+The client captures the selected IPv4 /32 routes. It permits TCP port 443 to
+those addresses, blocks other captured traffic and opens no proxy or
 controller port. Another service at the same IP can share that TCP port.
 The profile has no system-wide kill switch. DNS, IPv6 and other addresses
 keep their existing routes. A service that changes IP may go directly.
@@ -368,6 +414,15 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+In a separate isolated Linux ARM64 run with Hysteria 2 and TUIC v5,
+a pinned subscription, authenticated HTTP CONNECT and SOCKS5 clients,
+both exported client formats and split TUN profiles reached two owned
+HTTPS services. Each service received 27 HEAD requests. Both routes were
+present and an unrelated address stayed outside the tunnel. A 429 on the
+second service prevented export. The [Desktop tests](../tests/test_multinode218.py)
+also exercise review, results and a two-address download in Chrome with
+the core and HTTP measurements simulated.
 
 For Hysteria 2 and TUIC v5, a Linux ARM64 guest without an external
 network adapter fetched a pinned subscription and checked both entries.

@@ -110,10 +110,7 @@ def _check(args):
     selected = _select(host, port, choices, len(entries))
     if not data.is_dir() or pair._denylist(data).digest != rules.digest:
         raise ReferenceError('denylist_changed')
-    consent = dict(address=selected, confirm_owned=dict(target=args.target, address=selected))
-    rule = config['targets'][0]
-    rule.update(ipv6_pin=personal_check_ipv6.pin(dict(rule, target=args.target, ipv6_pin=consent)),
-                _family_pair=True)
+    pair._pin_ipv6(config, selected)
     return pair._execute(entries, [config], rules, ('ipv6',))
 
 

@@ -21,10 +21,12 @@
   panel.id = 'node-port';
   const path = el('input'), target = el('input'), mode = el('select'), seconds = el('input');
   Object.assign(path, {maxLength:4096, placeholder:'/…/nodes.conf'});
-  Object.assign(target, {maxLength:253, placeholder:'status.example.test'});
+  Object.assign(target, {maxLength:2031, placeholder:'status.example.test'});
   Object.assign(seconds, {type:'number', min:'1', max:'86400', value:'600'});
   for (let row = 0; row <= 8; row++) mode.add(new Option('', String(row)));
   const fields = [path, target, mode, seconds];
+  const targetsHint = el('p', 'hint');
+  const multiple = () => target.value.includes(',');
   const captions = fields.map(() => el('span', 'hint'));
   let tun = null;
   const selection = () => tun ? {path:path.value, target:target.value, ...tun,
@@ -46,7 +48,7 @@
   const password = el('code'), status = el('p', 'hint'), output = el('div', 'table-wrap');
   const consent = el('input'), agreement = el('span'), summary = el('p', 'mono');
   const address = el('input'), platform = el('select'), addressLabel = el('span'), platformLabel = el('span');
-  Object.assign(address, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
+  Object.assign(address, {maxLength:127, autocomplete:'off', required:true, spellcheck:false});
   for (const name of ['Linux', 'macOS', 'Windows']) platform.add(new Option(name, name.toLowerCase()));
   for (const field of [address, platform]) {
     field.addEventListener('input', reset);
@@ -67,11 +69,16 @@
   const cancel = button(reset);
   const approval = el('div', '', summary, el('label', 'check-label', consent, agreement), extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
-  panel.append(title, intro, form, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase),
+  panel.append(title, intro, targetsHint, form, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase),
     approval, status, output);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
   let current = {}, busy = false, token = '', chosen = '', claim = '', secret = '', visible = false, poll, expired;
+  function verdict(row) {
+    const status = item => item.http_status ? 'HTTP ' + item.http_status : text('uncertain');
+    if (!row.checks) return status(row);
+    return row.checks.map((item, n) => text('service', {index:n + 1}) + ' · ' + status(item)).join(' / ');
+  }
   const nodeProtocol = row => row.protocol === 'ss' ? 'Shadowsocks · AEAD' : row.protocol + ' · TLS';
   // A second tbody keeps private node rows outside the public selection,
   // sorting, numbering and download handlers. Only a user opt-in reveals it.
@@ -105,7 +112,7 @@
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
     if (current.state === 'error') {
-      if (['invalid_destination','route_conflict'].includes(current.code)) return text('tunInvalid');
+      if (['invalid_destination','route_conflict'].includes(current.code)) return text(multiple() ? 'groupInvalid' : 'tunInvalid');
       if (current.code === 'lan_enabled') return shared('lan');
       if (['not_installed','binary_mismatch'].includes(current.code)) return shared('core');
       if (['stale_review','review_changed','review_expired'].includes(current.code)) return shared('changed');
@@ -163,7 +170,7 @@
     if (privateRows.hidden) return;
     for (const row of latest.rows) {
       const tr = el('tr');
-      const code = row.http_status ? 'HTTP ' + row.http_status : text('uncertain');
+      const code = verdict(row);
       for (const column of table.querySelectorAll('thead th[data-col]')) {
         const name = column.dataset.col;
         const td = el('td', '', '—');
@@ -190,6 +197,7 @@
   function render() {
     title.textContent = text('title');
     intro.textContent = text('intro');
+    targetsHint.textContent = text('targetsHint');
     for (const [i, name] of [shared('path'), text('target'), shared('mode'), shared('seconds')].entries())
       captions[i].textContent = name;
     for (let row = 0; row <= 8; row++)
@@ -200,14 +208,14 @@
     mode.parentElement.hidden = !!tun;
     seconds.parentElement.hidden = !!tun || mode.value === '0';
     tunTitle.textContent = tun ? text('tunRow', {row:tun.row}) : '';
-    scopeHint.textContent = text('tunScope');
-    addressLabel.textContent = text('tunAddress');
+    scopeHint.textContent = text(multiple() ? 'groupScope' : 'tunScope');
+    addressLabel.textContent = text(multiple() ? 'groupAddress' : 'tunAddress');
     platformLabel.textContent = text('tunPlatform');
     previewTun.textContent = text('tunReview');
     closeTun.textContent = t('common.cancel');
     closeTun.hidden = previewTun.hidden = !!token;
     address.disabled = platform.disabled = previewTun.disabled = closeTun.disabled = busy || running();
-    routeText.textContent = text('tunRoute');
+    routeText.textContent = text(multiple() ? 'groupRoute' : 'tunRoute');
     keyText.textContent = text('tunCredentials');
     extra.hidden = !tun;
     review.hidden = refresh.hidden = !!tun;
@@ -226,7 +234,7 @@
     stop.hidden = !running();
     stop.disabled = current.state === 'stopping' || busy;
     approval.hidden = !token;
-    agreement.textContent = text('confirm');
+    agreement.textContent = text(multiple() ? 'groupConfirm' : 'confirm');
     run.textContent = tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
     cancel.textContent = t('common.cancel');
     for (const check of checks) check.disabled = busy;
@@ -244,7 +252,7 @@
     table.append(el('thead', '', el('tr','', ...[uiLabel('family.rows'), t('filter.protocol'),
       uiLabel('personal.status'), uiLabel('personal.latency')].map(x => el('th', '', x)))), body);
     for (const row of rows) {
-      const result = row.http_status ? 'HTTP ' + row.http_status : row.result ? text('uncertain') : '—';
+      const result = row.result ? verdict(row) : '—';
       const latency = Number.isFinite(row.elapsed_ms) ? fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms') : '—';
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
       if (!tun && !token && !running() && row.result === 'passed' && latest && !latest.stale)
@@ -305,8 +313,12 @@
       if (result.state === 'preview') {
         chosen = JSON.stringify(selected);
         token = result.confirmation;
-        summary.textContent = [selected.path, selected.target + ':443', 'Mihomo ' + result.core].join(' · ');
-        if (result.route) summary.textContent += ' · ' + result.route + ' · TCP 443 · ' + result.platform;
+        const routes = result.route?.split(',');
+        const services = selected.target.split(',').map((name, n) =>
+          name + ':443' + (routes ? ' → ' + routes[n] : ''));
+        summary.textContent = [selected.path, ...services, 'Mihomo ' + result.core].join(' · ');
+        if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
+        if (result.requests) summary.textContent += ' · ' + text('requests', {count:result.requests});
         expired = setTimeout(reset, 60000);
       } else {
         summary.textContent = '';

@@ -239,6 +239,56 @@ replace the installed configuration after stopping the old job.
 SQLite with a simulated GitHub API, including expiry, revocation and
 a lost success reply. Live GitHub Actions delivery has not been tested.
 
+## Schedule a private snapshot with local Gitea Actions
+
+For an isolated Linux host with **Gitea and the runner on the same machine**,
+use `gitea-workflow`. This is a separate destination with its own approval.
+GitHub jobs never switch to Gitea. The same address selection, expiry,
+four starts per hour, five output files and retention warnings apply.
+
+1. Use a dedicated private repository with default branch `main`, Actions
+   enabled and no untrusted writers. Set up a repository-only Linux
+   act_runner in host mode with labels
+   `self-hosted:host,linux:host,workbench-private:host`. Use a dedicated
+   runner account with Bash and Git at `/usr/bin/git`. A host job has access
+   to that account's files. Keep the runner separate from the server account.
+2. Use HTTPS at `https://127.0.0.1:3080` or change the port below. The server
+   certificate must cover IP address `127.0.0.1`. Configure the runner to
+   trust the local CA. Give the runner account a private copy of the CA
+   certificate in PEM format, without a private key (`chmod 600 ca.pem`).
+3. Build the `options` array from the [GitHub example](#schedule-a-private-github-snapshot)
+   with the **Gitea** repository name and numeric ID, a fresh deadline and
+   a new approval folder. Check the preview including the port, CA fingerprint
+   and approved addresses before replacing `DIGEST` with its confirmation.
+
+```bash
+local_options=("${options[@]}" --port 3080 --ca ./ca.pem)
+proxy-workbench export-events gitea-workflow "${local_options[@]}"
+proxy-workbench export-events gitea-workflow "${local_options[@]}" --confirm DIGEST --confirm-owned
+```
+
+4. Install Workbench in `$HOME/.proxy-workbench-publish/venv` as above.
+   Commit only the generated `.gitea/workflows/workbench-private.yml` file
+   to `main`, copying it byte for byte from the approval folder. Keep the
+   approval, CA and selection files local. Monitor the job in Gitea Actions.
+
+Each job checks the CA fingerprint, repository identity and privacy, and
+the workflow bytes on `main`. It uses the job token for Gitea's API and
+Git over HTTPS, with no redirects or force pushes. A CA change requires
+new approval. On `push_unconfirmed`, check the snapshot branch, its write
+permissions and branch protection before retrying. Previous commits still
+contain older entries even after an empty snapshot.
+
+[Offline tests](../tests/test_snap218.py) cover approval and runner checks.
+An isolated Linux VM with loopback only ran the generated workflow with
+Gitea 1.25.4, act_runner 0.2.13 and Git 2.47.3. Advancing the guest clock
+triggered the real scheduler. The runs created the snapshot, removed a
+revoked entry while retaining the parent commit, skipped an identical
+tree and preserved the branch when write access was denied. After write
+access returned, the next run committed the empty selection. A subsequent
+run preserved an operator's intervening commit and reported failure.
+This test does not exercise GitHub.com or GitHub's token permissions.
+
 ## Private archive of local group ports
 
 Use this one-shot mode to keep a private copy of the client addresses for

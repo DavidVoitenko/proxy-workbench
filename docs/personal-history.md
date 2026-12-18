@@ -174,6 +174,7 @@ when it supplied a valid HTTPS echo. If several profiles share the latest
 timestamp, the last exit is unknown. You can combine this filter with the
 target filter. For example, an IPv6 echo from another service can establish
 the last exit family while the selected target remains unverified.
+To test both now on distinct URLs, use [the site and echo command](#check-a-site-and-a-separate-ipv6-echo).
 
 The local list returns `history.sites[].target_family` as `4`, `6` or `null`.
 The corresponding `exit_family` belongs to that attempt. The optional
@@ -467,6 +468,50 @@ addresses, credentials and response bodies.
 The exit code is 0 for all pairs passed, 1 for a complete run with definite
 failures, 2 for invalid input or setup, 3 for incomplete or uncertain results,
 and 130 for Ctrl+C.
+
+### Check a site and a separate IPv6 echo
+
+If your HTTPS page does not report the caller's address, use `ipv6-pair site`
+to check it alongside [your own echo](#compare-exit-and-target-families-in-one-run).
+Both can run on IPv6-only services. Use distinct URLs. Two paths on the same
+host also work. Choose a small page returning an uncompressed HTTP 200.
+
+Use the [private file format and limits above](#run-both-checks-now-from-the-cli).
+Replace both URLs and documentation addresses throughout. Confirm that you
+control both endpoints and authorize two GETs through each of the 1–20 accesses.
+
+```sh
+proxy-workbench ipv6-pair site --data ./workbench-data --input ./private.txt \
+  --target https://status.example.org/health --ipv6 2001:db8::10 \
+  --echo https://echo.example.org/peer-family --echo-ipv6 2001:db8::20 \
+  --confirm-owned https://status.example.org/health 2001:db8::10 \
+                  https://echo.example.org/peer-family 2001:db8::20 --trust-proxies
+```
+
+The two GETs on a line can overlap. Each uses its own fixed IPv6 destination,
+Host, TLS SNI and certificate check. Neither destination requires a DNS lookup.
+The local denylist applies to both destinations and the proxy. The command
+leaves saved checks and profiles untouched.
+
+Read `matching_lines` by one-based input line.
+
+* `exit_ipv6` and `exit_ipv4` use only the family reported by the echo.
+* `target_ipv6` requires a successful HTTPS check of the actual page. Its
+  body never supplies exit evidence.
+* `both_ipv6` selects lines with both confirmations. The echo measures its
+  own connection. A proxy may use a different exit for the page.
+
+For example, if the echo saw IPv6 twice and the site returned 200 then 404,
+`exit_ipv6` contains both lines and `both_ipv6` contains only line 1.
+Inspect `rows[].echo` and `rows[].ipv6` for the individual results and
+`http_status` when available. A missing echo leaves the exit unknown. A
+changed or unverified connection to the proxy or inconsistent timestamps
+exclude the row from the filters. An access refusal, verification page or
+service pause stops new requests.
+
+Exit code 0 means every line matched both conditions. Code 1 means a complete
+check saw an IPv4 peer or a site failure. Incomplete results take precedence
+with code 3. Setup errors give 2 and Ctrl+C gives 130.
 
 ### Check one IPv6 destination by domain
 

@@ -83,7 +83,7 @@ def _signals(row, reports, pair, targets):
         raise ValueError
     if not pair:
         return observed, None
-    if observed[0] == 'repeated_interruption':
+    if observed[0] in ('repeated_interruption', 'client_limit'):
         # A saved control carries a status only. It can neither confirm a
         # partial read nor prove a successful transfer beyond the break.
         direct = reports[0]['control']
@@ -184,6 +184,8 @@ class _Window:
         self.control = None
         self.endpoints = set()
         self.shortest = None
+        self.cut_path = None
+        self.body_limit = None
         self.dns_only = False
         self.fresh = True
         self.start = self.end = start
@@ -242,6 +244,10 @@ class _Window:
             self.families = None
         if not self.peers and len(self.endpoints) < _MAX_HOSTS:
             self.endpoints.add(record[0])
+        if signals[0] == 'repeated_interruption':
+            self.cut_path = (position, record[0])
+        if signals[0] == 'client_limit' and reports[0]['transfer']['reason'] == 'body_limit':
+            self.body_limit = reports[0]['transfer']['limit_bytes']
         if pair:
             self.direct_at = pair['control_at']
             dns, tcp, http = pair['control']['probes']
@@ -280,6 +286,24 @@ class _Window:
             self.hosts.add(host)
         elif host not in self.hosts:
             self.capped = True
+
+    def transfer_evidence(self, evidence, summary):
+        """Keep whole-queue comparisons separate from connectivity verdicts."""
+        if (self.blocker or len(self.counts) < 2
+                or any(c != {'passed': self.rows} for c in self.counts[1:])):
+            return
+        if self.pairs == {'http_200': self.rows}:
+            if summary['finding'] == 'similar_interruptions':
+                evidence['interruption'] = summary['targets'][0]['interruption']
+            elif (summary['reasons'] == ['client_limit'] and self.body_limit
+                  and self.counts[0] == {'client_limit': self.rows}):
+                evidence['body_limit'] = self.body_limit
+        elif (summary['finding'] == 'unstable' and self.rows == len(self.hosts)
+              and self.counts[0] == {'repeated_interruption': 1, 'passed': self.rows - 1}
+              and self.pairs == {'http_200': 1, 'passed': self.rows - 1}):
+            read = self.reads[0]
+            if read['min_bytes'] == read['max_bytes'] and self.shortest > read['max_bytes']:
+                evidence.update(cut_path=self.cut_path, interruption=read)
 
     def result(self, origin, target_hosts, attempts, untimed):
         reasons = self.reasons
@@ -421,13 +445,11 @@ def _job(conn, scope, config, now):
                         observed_until=max(window.end, anchor or 0),
                         dns_only=window.dns_only and window.rows == total)
         summary = windows[-1]
-        if (window.rows == total and window.direct_at and not window.blocker
-                and len(hosts) >= 2 and summary.get('failed_targets') == [0]
-                and summary['finding'] == 'similar_interruptions' and window.pairs == {'http_200': total}):
-            evidence['interruption'] = summary['targets'][0]['interruption']
+        if window.rows == total and window.direct_at:
+            window.transfer_evidence(evidence, summary)
         # Keep the paired device checks visible even when only TCP failed,
         # or when the direct status disagreed with a partial HTTP 200.
-        if direct or (window.rows == total and window.direct_at and not window.dns_only
+        if direct or 'cut_path' in evidence or (window.rows == total and window.direct_at and not window.dns_only
                       and any(window.pairs[k] == total for k in ('device_network', 'http_200', 'http_429',
                                                                   'http_502', 'http_503', 'http_504'))):
             evidence.update(control=window.control, control_at=window.direct_at, shortest=window.shortest,

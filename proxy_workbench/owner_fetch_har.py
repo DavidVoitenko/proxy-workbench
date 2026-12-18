@@ -7,6 +7,7 @@ import hmac
 import json
 import re
 from time import monotonic_ns
+from weakref import WeakMethod
 
 from . import branding
 from .route_policy import unique_fields
@@ -84,6 +85,72 @@ def verified_fixture(data, language, digest, *, plain=False):
     return text, language
 
 
+class _ResponseBytes:
+    """One fresh origin TLS stream. Retain counters only, never HTTP data."""
+
+    def __init__(self):
+        self.total = self.headers = -1
+        self._block = self._status = self._newline = 0
+
+    def attach(self, stream):
+        # The HTTPX trace hands us this GET's stream after CONNECT and TLS.
+        # Count each existing read before h11 strips whitespace and de-chunks.
+        # Never change a class, another client or the number/size of reads.
+        try:
+            original = WeakMethod(stream.read)
+
+            async def measured(*args, **kwargs):
+                read = original()
+                data = await read(*args, **kwargs)
+                self.count(data)
+                return data
+
+            stream.read = measured
+        except (AttributeError, TypeError):
+            return  # A backend without this per-stream hook has unknown sizes.
+        self.total = 0
+
+    def count(self, data):
+        start = self.total
+        self.total += len(data)
+        if self.headers >= 0:
+            return
+        # HTTP/1.x SP ddd. Include interim 1xx blocks until the final
+        # response. Match h11's LF or CRLF blank line, even across reads.
+        for offset, byte in enumerate(data, start + 1):
+            if 10 <= offset - self._block <= 12:
+                self._status = self._status * 10 + byte - 48
+            if byte == 10:
+                if self._newline:
+                    if not 100 <= self._status < 200 or self._status == 101:
+                        self.headers = offset
+                        return
+                    self._block, self._status, self._newline = offset, 0, 0
+                else:
+                    self._newline = 1
+            elif byte == 13 and self._newline == 1:
+                self._newline = 2
+            else:
+                self._newline = 0
+
+
+def response_sizes(response):
+    """Check measured totals and keep pre-counter HARs explicitly unknown."""
+    headers = response['headersSize']
+    total = response.get('_transferSize', -1)
+    received = response['_receivedBytes']
+    if (type(headers) is not int or type(total) is not int or type(received) is not int
+            or not 0 <= received <= 2**53 - 1 or not response['status'] and received
+            or '_transferSize' in response and not 0 <= total <= 2**53 - 1):
+        raise ValueError('invalid_response_sizes')
+    if total < 0 or not response['status']:
+        if headers != -1:
+            raise ValueError('unexpected_header_size')
+    elif not len(b'HTTP/1.1 200\n\n') <= headers <= total - received:
+        raise ValueError('invalid_header_size')
+    return dict(response_header_bytes=headers, transfer_bytes=total)
+
+
 class Capture:
     """Record scalar measurements and, only with explicit consent, verified test data."""
 
@@ -98,6 +165,7 @@ class Capture:
         self.session = False
         self.start = self.tls = self.secure = self.send = self.sent = self.headers = self.end = None
         self.request_size = -1
+        self._wire = _ResponseBytes()
         self.version = ''
         self.status = 0
         self.received = 0
@@ -109,6 +177,7 @@ class Capture:
             self.tls = monotonic_ns()
         elif event == 'proxy.start_tls.complete':
             self.secure = monotonic_ns()
+            self._wire.attach(info.get('return_value'))
         elif event == 'http11.send_request_headers.started' and info['request'].method == b'GET':
             request = info['request']
             # HTTP/1.1 request line, h11's "name: value" lines and terminating CRLF.
@@ -160,6 +229,10 @@ class Capture:
                          'content': {'size': size, 'mimeType': ''}},
             'cache': {},
         }
+        if self._wire.total >= 0 and (not self.status or self._wire.headers >= 0):
+            entry['response']['_transferSize'] = self._wire.total
+            if self.status:
+                entry['response']['headersSize'] = self._wire.headers
         document = {'log': {
             'version': '1.2',
             'creator': {'name': branding.PRODUCT_NAME, 'version': branding.PRODUCT_VERSION},
@@ -221,6 +294,9 @@ def check_layout(document, *, fixture_sha256=None, text_role=None):
                                            plain=text_role is not None)
     capture.status = response['status']
     capture.received = response['_receivedBytes']
+    sizes = response_sizes(response)
+    capture._wire.headers = sizes['response_header_bytes']
+    capture._wire.total = sizes['transfer_bytes']
     capture.request_size = entry['request']['headersSize']
     capture.version = response['httpVersion']
     timings = entry['timings']

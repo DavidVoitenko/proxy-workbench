@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** To [download for another computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
+
 **Source checkout.** For [signed data and core files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior), you can approve a private HTTPS mirror with a public DNS address. Verify its URL and publisher key separately.
 
 **Source checkout.** For a [Linux AppImage on FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux), use a trusted volume that permits execution and keeps both directories and files private. Use `--quit` and wait for shutdown before ejecting the drive.
@@ -99,6 +101,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** For [a saved country search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#получить-только-готовые-результаты), the API and CLI can use an optional country index without changing the saved results. A [separate IPv6 echo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) distinguishes the connection family from a site’s HTTP result.
+
+**Source checkout.** If a transfer repeatedly ends at the same size, [compare it with client limits and control requests](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#interpret-failed-transfers). A repeated size cannot establish who closed the connection.
 
 **Source checkout.** In **Sources → Check profile gallery**, select a [community entry from approved main](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gallery-bundle.md#community-desktop). Review the file hash and settings before importing. If the branch changes, refresh the list. An approved update keeps the existing profile ID and history.
 
@@ -247,6 +253,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In **Personal nodes**, [check several HTTPS services](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-several-services-on-the-same-node) by entering up to eight names separated by commas without spaces. The port opens after all of them pass. For split TUN, enter the corresponding IPv4 addresses in the same order.
+
+**Source checkout.** On a shared migration port, select [Recheck this exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) to verify the original country before accepting new connections. On Linux, [compare a USB modem with the active metered port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#check-an-active-usb-modem-on-linux) without reconnecting.
+
 **Source checkout.** For [private QUIC nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#use-a-private-quic-server), allow UDP to the node. Applications still use TCP 443. For Linux Wi-Fi with DHCP, [regenerate and install the service kit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#dhcp-sleep-and-portal-sign-in-in-one-session) to detect a changed source address behind the same gateway.
 
 **Source checkout.** During [provider allowlist maintenance](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection), `--retry-reads` can repeat an interrupted verification read. A changed plan ends the attempt without another write.
@@ -394,6 +404,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** After losing a Webshare submission reply, [verify the existing job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply) against a fresh list. Do not send a second replacement request. [HAR measurements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-one-private-har) report response header, transfer and payload sizes separately.
+
 **Source checkout.** [Open a result by ID](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#open-a-result-card-while-a-list-is-loading) with `read.results.detail`. In [ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#match-any-verified-protocol-in-an-existing-script) use `--verified-types` with `find` or `grab` to select by measured capabilities.
 
 **Source checkout.** To compare two approved ports, [open a signed test response in Chrome DevTools](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#inspect-a-signed-text-response-in-chrome-devtools). Recording requires a matching digest and separate consent.
@@ -503,6 +515,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** For devices on this computer you can [approve one measured DNS revision for several subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#approve-one-dns-revision-for-several-local-subscriptions). To export a private snapshot on a local schedule, see [Gitea Actions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#schedule-a-private-snapshot-with-local-gitea-actions).
 
 **Source checkout.** On Linux, use [Open in Clash](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#open-a-subscription-on-the-recipient-device) after checking the subscription. Refresh it in the client. Revoking the address does not delete the saved profile. A [regional DNS update in sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-sing-box) requires a fresh measurement and approval.
 

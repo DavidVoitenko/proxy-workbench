@@ -442,12 +442,15 @@ or retried automatically.
 
 ### Recover a lost queue reply
 
-Use this only for the last submitted step of a Desktop or CLI queue when
+Use this for the last submitted step of a Desktop or CLI queue, or for a
+[standalone CLI submission](#submit-one-included-webshare-replacement), when
 `--webshare-status` reports `submission_unknown`. **Never submit it again.**
 Get the local 12-character `CODE` from the saved queue or archive. Check
 the original IP, plan, time and balance directly with Webshare. Set `JOB_ID`
 to the decimal ID of the completed replacement in Webshare's records.
-If you cannot identify that exact job, leave the queue stopped.
+If you cannot identify that exact job, keep the reservation unresolved.
+Older standalone submissions without a saved plan fingerprint cannot be
+recovered this way. A `queue_conflict` leaves those entries unchanged.
 
 Refresh the same system-store connection in **Sources → Providers**, finish
 any pending review and run this within 15 minutes of the successful refresh.
@@ -462,7 +465,8 @@ approved request and a single manual replacement pair with both ports.
 The job must have been created during the original 30-second submission
 window and completed by the refresh. Missing or inconsistent timestamps
 prevent recovery. The synced list must account for the entire queue so far,
-including previously verified pairs. A missing IP or a successful service
+including previously verified pairs. For a standalone request it must show
+exactly one removed IP and one new IP. A missing IP or a successful service
 check alone cannot confirm a replacement.
 
 Only `completed` with `provider_confirmed=true` saves the verified job ID
@@ -592,7 +596,10 @@ estimate, local evidence and allowance before the single replacement POST.
 A changed plan or balance invalidates the approval. Review again after
 a conflict. The private index commits the submission, baseline inventory,
 plan and job references, approval and request digests and one local slot
-before sending. Never add a second `--record submitted` for this request.
+before sending. Each standalone submission also saves a fingerprint of the
+plan terms bound to the account key, separate from any saved queue.
+An unresolved submission blocks another preparation or submission on that
+plan (`queue_pending`). Never add a second `--record submitted` for this request.
 Keep the local `code`. If interrupted, find it in [the archive](#follow-up-on-submitted-requests).
 The local reservation remains even on failure. Never move to a fresh or
 restored database to retry a submission.
@@ -624,8 +631,10 @@ python -m proxy_workbench provider-replacement --data ./data --webshare-status "
 - `failed` records a failed job. `unknown` means no trustworthy job ID
   was saved. Even a crash before transmission can leave this marker.
   Workbench never sends the request again and blocks matching. Verify
-  the result and actual balance directly with Webshare. For a queued request
-  with a known completed job ID, see [CLI recovery](#recover-a-lost-queue-reply).
+  the result and actual balance directly with Webshare. If you have the exact
+  completed job ID, [recover the lost reply](#recover-a-lost-queue-reply)
+  for a standalone or queued request. After an interrupted recovery, check
+  status again before taking any other action.
 
 In submission and status output, `provider_changes` describes the recorded
 job. It remains null until the pair is confirmed. Status never submits a

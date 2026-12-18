@@ -249,6 +249,13 @@ lookups and older database layouts use a fresh read. The server can also
 omit the tag if a future-dated observation could become eligible, or a
 winning observation expired during the read.
 
+A tracked measurement write prepares an optional SQLite index for
+`/v1/collections/{id}/matches`. A query with a rare or absent country
+can read only that range and legacy codes. The API still checks current
+collection membership, origin, access restrictions, freshness and the
+denylist. Read-only calls never build the index. With a local GeoIP
+database, missing country labels still use the ordinary lookup.
+
 ### Preview and approve one private search
 
 Planning is optional. For a local estimate use the `base` and

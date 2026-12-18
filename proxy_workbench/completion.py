@@ -163,12 +163,14 @@ def _grammar(names):
     flags(redirect_report._parser(), 'redirect-report')
     flags(export_events._parser(), 'export-events')
     from . import export_events_github
-    flags(export_events_github._parser('github-workflow'), 'export-events/github-workflow')
+    for verb in ('github-workflow', 'gitea-workflow', 'publish-github', 'publish-gitea'):
+        flags(export_events_github._parser(verb), 'export-events/' + verb)
     flags(integrity._parser(), 'integrity')
     flags(integrity_batch._parser(), 'integrity-batch')
     flags(integrity_pair._parser(), 'integrity-pair')
     from . import ipv6_pair, ipv6_pair_export
-    from . import ipv6_pair_domain
+    from . import ipv6_pair_domain, ipv6_pair_site
+    flags(ipv6_pair_site._parser(), 'ipv6-pair/site')
     flags(ipv6_pair_domain._parser(), 'ipv6-pair/domain')
     flags(ipv6_pair._parser(), 'ipv6-pair')
     flags(ipv6_pair_export._parser(), 'ipv6-pair/export')
@@ -293,7 +295,8 @@ def _grammar(names):
     table['value/explain-check/--lang'] = ('en', 'ru')
     table['value/evidence-self-check/--lang'] = ('en', 'ru')
     table['value/source-assessment/--source-format'] = table['value/--source-format']
-    for path in ('source-assessment', 'source-sample', 'proxy-pool', 'quick-find', 'export-events/github-workflow'):
+    for path in ('source-assessment', 'source-sample', 'proxy-pool', 'quick-find',
+                 'export-events/github-workflow', 'export-events/gitea-workflow'):
         table[f'value/{path}/--collection'] = names.get('collections', ())
         table[f'value/{path}/--profile'] = names.get('profiles', ())
     table['value/quick-find/--profile-id'] = names.get('profiles', ())

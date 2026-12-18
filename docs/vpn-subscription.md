@@ -13,6 +13,7 @@ subscription server does not resolve names or change routes.
 
 ## Deliver a measured regional DNS revision to local Mihomo
 
+For several existing links, see [one review for multiple subscriptions](#approve-one-dns-revision-for-several-local-subscriptions).
 For sing-box, see [the separate consent for the client and CA](#deliver-a-measured-regional-dns-revision-to-local-sing-box).
 
 Use one **local Clash subscription** on the same computer as Desktop and
@@ -62,7 +63,7 @@ Mihomo uses its own trust store. The CA digest protects the Workbench
 inputs and does not pin the live TLS peer inside Mihomo.
 
 For a newer signed revision from the same publisher and country, repeat
-the Desktop refresh and step 3 for each bound link. A catalog update alone
+the Desktop refresh and step 3 for each bound link, or use the batch request below. A catalog update alone
 grants no consent. Every GET, including a conditional GET, rechecks the
 current signed file and saved pair. During an update, on expiry or after a
 file change the server returns an empty `503` instead of sending a stale
@@ -117,6 +118,79 @@ During the change even a conditional GET returns an empty `503` until
 approval succeeds. A stale approval cannot resume delivery. Revoke the
 grant to stop future downloads. Remove any saved client copies separately.
 After a vault lock or restart, measure again and issue a new link.
+
+## Approve one DNS revision for several local subscriptions
+
+Use this when two or more local clients share one measured DNS service,
+checked account and set of site rules. Keep a separate URL for each
+client. All clients must run on the Desktop computer because the measured
+server listens on loopback. HTTPS invitations and country routes are
+excluded. For one link, keep using `subscription-dns` above.
+
+1. Complete [Desktop measurement](#deliver-a-measured-regional-dns-revision-to-local-mihomo)
+   once. Check the warning, signature fingerprint, resolver, TLS trust and
+   Desktop binding for the new revision. Copy the five common approval
+   values from the successful `region-apply` result.
+2. Request `{"action":"status"}` from the authenticated owner endpoint
+   `/api/personal/vpn-preview`. Review each intended entry in
+   `devices.served`. Copy its full `grant.id`, `kind` as `format`, and
+   `credentials`. That flag must match the existing decision and cannot
+   change it. Include 2–32 distinct, active links. For each sing-box link,
+   check the installed version and authorize embedding the exact public CA
+   as [described above](#deliver-a-measured-regional-dns-revision-to-local-sing-box).
+   Mihomo must already trust the CA.
+3. POST the following JSON to the same endpoint with `X-Workbench-Token`.
+   Use the current `delivery.revision`, including `null` if returned.
+   Confirm each selected link and the whole list.
+
+```json
+{
+  "action": "subscription-dns-batch",
+  "delivery_revision": null,
+  "confirm": true,
+  "approval": {
+    "country": "DE",
+    "revision": 8,
+    "publisher_sha256": "<publisher fingerprint>",
+    "release_sha256": "<signed file digest>",
+    "binding_sha256": "<Desktop binding>"
+  },
+  "devices": [
+    {"id": "<Mihomo grant ID>", "format": "clash", "credentials": false, "confirm": true},
+    {"id": "<sing-box grant ID>", "format": "sing-box", "credentials": false, "confirm": true,
+     "client_version": "1.14.9", "ca_sha256": "<reviewed CA file digest>"}
+  ]
+}
+```
+
+Check `ids` in request order, `dns_revision` and `transport`. A stale
+consent, duplicate, revoked grant or incompatible profile prevents the
+whole batch from changing. Review status again and submit only the links
+that still need the revision. Unselected links keep their own approvals.
+
+Clients pick up the change independently on their next GET to the original
+URL. The approval sends no telemetry and makes no DNS queries. It cannot
+confirm that a client imported the profile. A newer release needs fresh
+measurement and approval. Previously bound links awaiting review return
+an empty `503` even with a matching ETag. Revoking one link returns an
+empty `404` on its next GET and leaves the other approvals intact.
+
+### Repeat the two-client test
+
+On macOS, set `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to the local archive
+listed in [the core manifest](../proxy_workbench/vpn-cores.json).
+Set `PROXY_WORKBENCH_TEST_SING_BOX` to a local executable and
+`PROXY_WORKBENCH_TEST_SING_BOX_SHA256` and
+`PROXY_WORKBENCH_TEST_SING_BOX_VERSION` to its verified digest and release.
+Run `python -m unittest -v tests.test_dns218`. Without these inputs the
+corresponding client checks are omitted.
+
+The test uses the owner API, two subscription URLs and temporary DoT and
+DoH servers. Both cores check the downloaded bytes. For live DNS requests
+in the macOS sandbox, sing-box uses the downloaded file unchanged. Mihomo
+uses the same DNS block with a temporary CA and a local authenticated
+controller added for the test. The test refreshes the URLs explicitly.
+It does not exercise a client's background schedule.
 
 ## Refresh an activated device
 

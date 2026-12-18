@@ -583,13 +583,13 @@ proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.hea
 5. Open Chrome on `about:blank`, open DevTools and select **Network →
    Import HAR file**. Choose either file, click **owner.invalid** and
    select **Response**. Verify the three lines above. **Headers** shows
-   only selected fields. For the body length use **Content-Length** or
-   the CLI's `received_bytes`. Chrome can show an inaccurate transfer
-   total because the HAR marks response header size as unknown. The
-   URL and start date are placeholders. The file's `log.comment` names
-   the group role without revealing the group ID. Loading a HAR sends
-   no signed GET. Keep both files private and use the originals for
-   offline comparison.
+   only selected fields. The Network footer shows **32 B resources**
+   for this example. Compare **transferred** with the CLI's
+   `transfer_bytes`, which includes even the HTTP fields omitted from
+   the file. The URL and start date are placeholders. The file's
+   `log.comment` names the group role without revealing the group ID.
+   Loading a HAR sends no signed GET. Keep both files private and use
+   the originals for offline comparison.
 
 Desktop allows one text pair per launch across all authorized callers.
 The first attempt spends the permission even if the transfer fails.
@@ -699,20 +699,34 @@ startup permission returns 403. Unset the variable and restart to revoke it.
   `log.entries[0]._result` and `response.status` together. Results include
   `success`, `redirect`, `http_error`, `other_status` and transfer errors
   such as `timeout` or `too_large`. A 2xx response can still have an
-  incomplete body. Status 0 means no response headers arrived after the
-  GET was sent. A failure before sending the GET or a changed group
-  returns the usual error without a recording. Service pauses still apply.
+  incomplete body. Status 0 means the client did not receive a valid
+  final header block after sending the GET. A failure before sending the
+  GET or a changed group returns the usual error without a recording.
+  Service pauses still apply.
 - Timings are in milliseconds. `connect` includes the connection to the
   group, tunnel setup and TLS handshake. `ssl` measures that handshake
   separately within `connect`. `send` measures the signed GET write,
   `wait` ends at complete response headers or failure and `receive`
   covers body processing until completion or stop. DNS and queue time
   are unavailable. The readiness check and signing are outside the sample.
-- The request header size includes its request line. Response header size
-  is unavailable. Successful body sizes count payload bytes excluding
-  chunk framing. Unknown sizes use −1. `response._receivedBytes` counts
-  payload bytes read even for an interrupted transfer. Refusal bodies
-  are skipped.
+- The request header size includes its request line. For the response,
+  `headersSize` counts HTTP/1.x bytes through the final blank line,
+  including status lines, original whitespace and any interim responses.
+  `_transferSize` counts all bytes the client read for that response,
+  including the headers, chunk framing and trailers. Both measurements
+  come from this GET's own stream after TLS. They exclude the tunnel
+  handshake, TLS records and network overhead.
+- `response._receivedBytes` counts payload bytes processed, including
+  partial data before an interruption. Only a successful transfer has a
+  known `bodySize`. The client skips refusal bodies. Bytes already
+  buffered with the headers still count toward `_transferSize`. On an
+  error this is the amount read before stopping, even if the server
+  advertised more. Check `_result` before using any count as a full size.
+- In `owner-har` summaries and changed rows from `har-compare`, compare
+  `response_header_bytes`, `transfer_bytes` and `received_bytes` separately.
+  Unknown sizes are −1. Older recordings or transports without counters
+  omit `_transferSize` and report both new metrics as −1. Record again
+  before relying on the Chrome transfer total for those files.
 - The URL and start date are fixed placeholders. No original addresses,
   paths, credentials, IDs, headers, cookies, signatures or bodies appear.
   Keep files private because status, sizes and durations remain visible.

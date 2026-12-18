@@ -260,6 +260,65 @@ protection. The exception cannot authorize a schedule or turn off a VPN.
 To change the mobile connection or use different exits for trusted
 networks, stop the gateway and start a new session.
 
+### Check an active USB modem on Linux
+
+Run these commands as an ordinary user on the Linux machine. The list
+requires NetworkManager, ModemManager and `busctl`. Selecting a profile
+also requires `ip`. No policy file is needed.
+
+```sh
+python -m proxy_workbench trusted-networks modems
+python -m proxy_workbench trusted-networks modems --select 1
+```
+
+The first command lists connected USB modems with an activated GSM or
+CDMA profile in NetworkManager. Each row gives its temporary `slot`, its
+`kind` and whether NetworkManager marks it `primary`. Idle modems, saved
+profiles and phone hotspots on Wi-Fi do not appear. Positions can change
+when connections change. Read the list again before selecting a position.
+
+The second command checks the selected profile against the current
+primary route. It needs two consistent readings, full connectivity and
+the single default route per active family described under
+[Linux with NetworkManager](#linux-with-networkmanager). Selection lasts
+for one check. It cannot change a route or start a connection.
+
+To check the personal port too, first complete steps 1 and 2 under
+[Return on mobile data](#return-on-mobile-data-and-pause-at-home-on-linux).
+Leave the watcher running. A local launcher that owns this Desktop session
+can pass its credentials through a private pipe, as in this Python example.
+
+```python
+import json
+import subprocess
+import sys
+
+result = subprocess.run(
+    [sys.executable, "-m", "proxy_workbench", "trusted-networks", "modems",
+     "--select", str(slot), "--gateway", str(gateway_port)],
+    input=json.dumps(dict(api_port=desktop_port, api_token=owner_token)),
+    text=True, capture_output=True,
+)
+print(result.stdout)
+```
+
+Use the current Desktop API port and owner token from the launcher.
+Keep the token out of command arguments, environment variables and logs.
+Terminal input is refused. This check calls only Desktop on loopback.
+It takes a fresh watcher reading, which can interrupt traffic or delivery
+if the path changes. It never grants access or enables automatic return.
+
+A result of `matched: true` means the selected primary path matched the
+active restriction on that metered port at the time of the check. It does
+not verify the destination or reserve traffic. Exit code 3 means the check
+failed. For `mobile_profile_missing` or `mobile_not_primary`, review the
+list again. For `mobile_limit_required`, check the port and its mobile
+restriction. For `mobile_path_mismatch`, `mobile_path_unavailable` or
+`mobile_port_paused`, keep applications disconnected and review Desktop.
+A replacement modem cannot inherit consent for the same profile.
+No phone number, subscriber identifier, APN, hardware or profile identifier,
+network address or interface name appears in the report.
+
 ### Limit an existing personal schedule to one network
 
 1. In **Sources → My proxies → Schedules**, check the position, interval

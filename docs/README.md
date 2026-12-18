@@ -10,6 +10,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Check several owned services | [One personal node](personal-nodes.md#check-several-services-on-the-same-node) · [IPv6 site and echo](personal-history.md#check-a-site-and-a-separate-ipv6-echo) · [Transfer diagnosis](target-health.md#interpret-failed-transfers) |
+| Keep private access current | [Verify a USB modem](trusted-networks.md#check-an-active-usb-modem-on-linux) · [Recover Webshare](provider-replacement.md#recover-a-lost-queue-reply) · [Проверка страны на общем порту](migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) |
+| Manage device profiles | [Verify Hiddify import](device-bundle.md#check-a-hiddify-core-import) · [Approve DNS for several subscriptions](vpn-subscription.md#approve-one-dns-revision-for-several-local-subscriptions) |
+| Use a local server | [Scheduled export in Gitea](export-events.md#schedule-a-private-snapshot-with-local-gitea-actions) · [Cache a release for another computer](update-mirrors.md#fetch-for-another-computer) |
 | Maintain a profile gallery | [Gitea PR checks](profile-gallery.md#gitea-review) · [Approved profiles in Desktop](gallery-bundle.md#community-desktop) |
 | Use a checked connection | [Private QUIC nodes](personal-nodes.md#use-a-private-quic-server) · [DHCP and sleep](vpn-linux-tun.md#dhcp-sleep-and-portal-sign-in-in-one-session) · [Open in Clash](vpn-share-tls.md#open-a-subscription-on-the-recipient-device) |
 | Inspect results | [Individual cards](api.md#open-a-result-card-while-a-list-is-loading) · [Signed test responses in DevTools](owner-fetch.md#inspect-a-signed-text-response-in-chrome-devtools) |

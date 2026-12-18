@@ -91,7 +91,11 @@ def _owner_metrics(item, invalid):
             or type(sent) is not int or not 0 < sent <= 2**53 - 1
             or type(size) is not int or size != (received if result == 'success' else -1)):
         raise invalid
-    return dict(result=result, request_header_bytes=sent, received_bytes=received, body_bytes=size)
+    try:
+        sizes = owner.response_sizes(response)
+    except (KeyError, ValueError):
+        raise invalid from None
+    return dict(result=result, request_header_bytes=sent, received_bytes=received, body_bytes=size, **sizes)
 
 
 def _load(path, name, domains, max_bytes, max_steps):

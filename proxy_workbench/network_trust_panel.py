@@ -458,7 +458,7 @@ class _Panel:
         online = evidence[0] == 'online'
         return dict(raw, online=online, captive='no' if online else 'yes'), path, evidence
 
-    def _observe(self, automatic, *, live=False, statement=None):
+    def _observe(self, automatic, *, live=False, statement=None, usb=None):
         with self.guard._lock:
             interruption = self.port_interruption
         tracker = self._tracker()
@@ -475,7 +475,11 @@ class _Panel:
             if _LIVE.get(sys.platform) in _WIFI:
                 raw, path, evidence = self._wifi_read(seq, tracker, delivery, statement)
             else:
-                raw, path = tn.current_network(seq=seq, with_path=True)
+                if usb is None:
+                    raw, path = tn.current_network(seq=seq, with_path=True)
+                else:
+                    from . import trusted_networks_linux
+                    raw, path = trusted_networks_linux.snapshot(seq, with_path=True, usb=usb)
                 # The delivery guard compares tracker references, not paths.
                 # Give distinct mobile profiles distinct private references
                 # even when both need protection and neither has an SSID.
@@ -587,9 +591,9 @@ class _Panel:
                 tracker._hold('snapshot_unavailable', tracker._last_mono)
         self.guard.interrupt('network', self.preview.close)
 
-    def _live(self, automatic, *, statement=None):
+    def _live(self, automatic, *, statement=None, usb=None):
         try:
-            return self._observe(automatic, live=True, statement=statement)
+            return self._observe(automatic, live=True, statement=statement, usb=usb)
         except (OSError, ValueError, RuntimeError) as error:
             self.problem = ('ambiguous' if isinstance(error, VpnError) and error.code == 'network_ambiguous'
                             else 'hidden' if isinstance(error, VpnError) and error.code == 'wifi_hidden'
@@ -1013,12 +1017,39 @@ class _Panel:
                     rules=[dict(medium=row['medium'], vpn=row['vpn'], pinned=row['profile'] is not None,
                                 current=row['label'] == state['label']) for row in rules])
 
+    def _inspect_mobile(self, port, slot):
+        from .trusted_networks_linux import check_selection
+        if sys.platform != 'linux' or self.observer != 'networkmanager' or not self.watching:
+            raise VpnError('mobile_watch_required')
+        with self.desk.lock:
+            listener = _current_port(self.desk)
+            limit = listener.gateway.network_limit if listener else None
+            if not limit or limit.label is not None or listener.port != port:
+                raise VpnError('mobile_limit_required')
+        # Read through the watcher so a lost path also interrupts traffic.
+        # Neither the desk nor the delivery lock may span the D-Bus reads.
+        profiles = []
+        if self._live(False, usb=profiles) is None:
+            raise VpnError('mobile_path_unavailable')
+        check_selection(profiles, slot)
+        # permits() takes the delivery lock itself.
+        with self.desk.lock:
+            if listener is not _current_port(self.desk) or listener.gateway.network_limit is not limit:
+                raise VpnError('mobile_limit_required')
+            if not self.live_path or limit.identity[3] != self.live_path:
+                raise VpnError('mobile_path_mismatch')
+            if not limit.permits() or listener.phone_paused or not listener.gateway.can_admit_device():
+                raise VpnError('mobile_port_paused')
+        return dict(matched=True)
+
     def dispatch(self, payload):
         with self.lock:
             if self.stop.is_set() or self.preview.closed:
                 raise VpnError('unavailable')
             action = payload['action']
             live_snapshot = None
+            if action == 'inspect-mobile':
+                return self._inspect_mobile(payload['port'], payload['slot'])
             if action in ('observe-live', 'watch-live'):
                 if sys.platform not in _LIVE or self.observer == 'file':
                     raise VpnError('unavailable')
@@ -1143,6 +1174,7 @@ def action(app, payload):
     if panel is None:
         raise VpnError('unavailable')
     fields = {'status': set(), 'observe': {'confirm'}, 'trust': {'confirm', 'revision', 'vpn'},
+              'inspect-mobile': {'confirm', 'port', 'slot'},
               'observe-live': {'confirm'}, 'watch-live': {'confirm'}, 'stop-live': {'confirm'},
               'mac-connectivity': {'state', 'confirm', 'revision'},
               'windows-connectivity': {'state', 'confirm', 'revision'},
@@ -1157,7 +1189,10 @@ def action(app, payload):
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
     keys = fields.get(payload['action'])
-    if (payload['action'] in ('save-exit', 'limit-mobile', 'resume-mobile')
+    if payload['action'] == 'inspect-mobile' and (type(payload.get('slot')) is not int
+                                                   or not 1 <= payload['slot'] <= 64):
+        raise VpnError('invalid_request')
+    if (payload['action'] in ('save-exit', 'limit-mobile', 'resume-mobile', 'inspect-mobile')
             and (type(payload.get('port')) is not int or not 1 <= payload['port'] <= 65535)):
         raise VpnError('invalid_request')
     if payload['action'] == 'route-port':

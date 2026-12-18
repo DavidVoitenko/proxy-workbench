@@ -22,7 +22,9 @@ from .i18n import utf8_output
 FIELDS = frozenset(('product', 'version', 'url', 'size', 'sha256', 'channel', 'min_data_schema',
                     'max_data_schema', 'target_data_schema', 'key_id', 'signature'))
 MAX_MANIFEST = 64 * 1024
-TARGETS = ('macos-arm64.dmg', 'macos-x86_64.dmg', 'windows-x64-setup.exe')
+FETCH_TARGETS = {'macos-arm64': 'macos-arm64.dmg', 'macos-x86_64': 'macos-x86_64.dmg',
+                 'windows-x64': 'windows-x64-setup.exe'}
+TARGETS = tuple(FETCH_TARGETS.values())
 CATALOG = 'proxy-workbench-update-catalog-v1'
 VERSION = re.compile(r'(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}')
 ROLLBACK = (
@@ -378,11 +380,13 @@ def _parser():
     source.add_argument('--manifest', type=Path, help='one signed update pointer, used with --artifact')
     source.add_argument('--catalog', type=Path, help='signed desktop catalog, used with --release-dir')
     source.add_argument('--fetch-version', metavar='X.Y.Z',
-                        help='fetch a signed catalog and the package for this host without installing')
+                        help='fetch a signed catalog and one package without installing (default: this host)')
     source.add_argument('--stage-version', metavar='X.Y.Z',
                         help='copy a verified cached update into stopped Desktop data for separate confirmation')
-    parser.add_argument('--mirror', action='append', metavar='PROVIDER:BUCKET',
-                        help='approved gcs:BUCKET or s3:BUCKET for --fetch-version, in priority order')
+    parser.add_argument('--fetch-target', choices=FETCH_TARGETS,
+                        help='fetch for a specified platform into a separate cache, only with --fetch-version')
+    parser.add_argument('--mirror', action='append', metavar='SOURCE',
+                        help='approved https://host/path, gcs:BUCKET or s3:BUCKET in priority order')
     parser.add_argument('--cache', type=Path, help='dedicated private release cache for fetch or staging')
     source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
     source.add_argument('--restore-recovery', type=Path, metavar='FILE', help='recover into a new data directory')
@@ -408,6 +412,8 @@ def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
     recovering = args.restore_recovery or args.verify_recovery or args.rehearse_recovery
+    if args.fetch_target and args.fetch_version is None:
+        parser.error('target selection is for fetch only')
     if args.resume_restore and not args.restore_recovery:
         parser.error('resume requires a restore')
     if args.fetch_version is not None:

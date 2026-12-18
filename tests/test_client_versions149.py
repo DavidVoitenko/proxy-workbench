@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -86,8 +87,11 @@ class ClientVersions(unittest.TestCase):
             code = __main__.main([*self.base, *args])
         output = stdout.getvalue()
         self.assertEqual(stderr.getvalue(), '')
-        for marker in ('PRIVATE', 'private-host', '8443', str(self.home)):
+        for marker in ('PRIVATE', 'private-host', str(self.home)):
             self.assertNotIn(marker, output)
+        # A randomly generated SHA-256 can contain these four digits.
+        # Still reject a literal port, an address or a port in a URL.
+        self.assertNotIn('8443', re.sub(r'\b[a-f0-9]{64}\b', '', output))
         self.assertEqual(code, 2 if error else 0, output)
         return output if '--table' in args else json.loads(output)
 

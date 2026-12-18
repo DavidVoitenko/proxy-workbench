@@ -1572,8 +1572,18 @@ def assert_current(conn):
     return user_version
 
 
+# A read-only search may use this optional index after a tracked measurement.
+# Malformed / non-canonical legacy labels still need Python's strip and upper.
+# Keep them together in a separate bucket instead of silently skipping them.
+COUNTRY_BUCKET = "CASE WHEN {field} GLOB '[A-Z][A-Z]' THEN {field} ELSE '' END"
+COUNTRY_ROWS = "{field} IS NOT NULL AND {field} != ''"
+COUNTRY_INDEX = ("CREATE INDEX candidate_country_lookup ON candidate_meta("
+                 + COUNTRY_BUCKET.format(field='country') + ",proxy,country) WHERE "
+                 + COUNTRY_ROWS.format(field='country'))
+
+
 def ensure_observation_lookup(conn):
-    """Prepare an optional query index on the first tracked measurement write.
+    """Prepare optional query indexes on the first tracked measurement write.
 
     Resolving the access for each address otherwise scans every access ever
     recorded. The index carries no uniqueness constraint or new data fields.
@@ -1586,6 +1596,7 @@ def ensure_observation_lookup(conn):
         return
     assert_current(conn)
     conn.execute("CREATE INDEX IF NOT EXISTS accesses_by_endpoint ON accesses(endpoint_id)")
+    conn.execute(COUNTRY_INDEX.replace("CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ", 1))
 
 
 def _require_space(directory, required, *, backup=False):

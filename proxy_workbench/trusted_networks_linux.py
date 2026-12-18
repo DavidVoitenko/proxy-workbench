@@ -1,4 +1,4 @@
-"""Opt-in observation of the current primary Linux NetworkManager connection only."""
+"""Opt-in observation of the Linux NetworkManager connections."""
 from __future__ import annotations
 
 import hashlib
@@ -67,7 +67,7 @@ class _Reader:
         value = reply['data']
         if type(value) is list and len(value) == 1 and (signature not in ('ay', 'ao') or type(value[0]) is list):
             value = value[0]
-        expected = {'s': str, 'o': str, 'u': int, 'b': bool, 'ay': list, 'ao': list}[signature]
+        expected = {'s': str, 'o': str, 'u': int, 'i': int, 'b': bool, 'ay': list, 'ao': list}[signature]
         _require(type(value) is expected)
         return value
 
@@ -106,6 +106,62 @@ class _Reader:
                  and row.get('state') in (['REACHABLE'], ['PERMANENT']))
         return config, (iface, str(address)), row['lladdr']
 
+    def _modem_owner(self):
+        owner = nm._bus('call', nm._BUS, nm._BUS_PATH, nm._BUS, 'GetNameOwner', 's', _MM,
+                        signature='s', timeout=self._timeout())
+        _require(nm.Identity(self.identity.bus, owner).valid())
+        return owner
+
+    def _usb(self):
+        # Start from active NM profiles, never GetManagedObjects (which
+        # would include SIM and bearer properties). Keep object paths private.
+        get = self._get
+        owner = self._modem_owner()
+        primary = get(nm._ROOT, nm._NM, 'PrimaryConnection', 'o')
+        active = get(nm._ROOT, nm._NM, 'ActiveConnections', 'ao')
+        _require(len(active) <= 64 and all(type(p) is str and nm._SESSION.fullmatch(p) for p in active)
+                 and len(set(active)) == len(active) and (primary == '/' or primary in active))
+        rows = {}
+        for profile in active:
+            kind = get(profile, nm._ACTIVE, 'Type', 's')
+            if kind not in ('gsm', 'cdma') or get(profile, nm._ACTIVE, 'State', 'u') != 2:
+                continue
+            devices = get(profile, nm._ACTIVE, 'Devices', 'ao')
+            _require(len(devices) == 1 and type(devices[0]) is str and _DEVICE_PATH.fullmatch(devices[0]))
+            device = devices[0]
+            _require(get(device, _DEVICE, 'DeviceType', 'u') == 8
+                     and get(device, _DEVICE, 'State', 'u') == 100
+                     and get(device, _DEVICE, 'ActiveConnection', 'o') == profile)
+            modem = get(device, _DEVICE, 'Udi', 's')
+            _require(re.fullmatch(r'/org/freedesktop/ModemManager1/Modem/[0-9]+', modem))
+            physical = get(modem, _MM + '.Modem', 'Device', 's', owner=owner)
+            if not (physical.startswith('/sys/devices/') and re.search(r'/usb[0-9]+/[0-9]+-[0-9]+', physical)):
+                continue
+            _require(physical not in rows and get(modem, _MM + '.Modem', 'State', 'i', owner=owner) == 11)
+            rows[physical] = (profile, device, modem, kind)
+        return owner, primary, rows
+
+    @staticmethod
+    def _public_usb(inventory):
+        _, primary, rows = inventory
+        return [dict(slot=i, kind=rows[key][3], primary=rows[key][0] == primary)
+                for i, key in enumerate(sorted(rows), 1)]
+
+    def usb_profiles(self, slot=None):
+        inventory = self._usb()
+        rows = self._public_usb(inventory)
+        if slot is not None:
+            # Do not let a modem-only CLI query read an unrelated Wi-Fi
+            # association or Ethernet neighbour when the primary changes.
+            check_selection(rows, slot)
+            event, path = self._read_current(inventory)
+            if event['medium'] != 'cellular' or not path:
+                raise VpnError('mobile_path_unavailable')
+        else:
+            _require(inventory == self._usb() and self._identity() == self.identity)
+            self._timeout()
+        return rows
+
     def _mobile(self, primary, device, kind, families):
         # Consent covers a single NetworkManager profile on this modem and
         # serving network. Never request settings, phone numbers or SIM data.
@@ -117,9 +173,7 @@ class _Reader:
         _require(re.fullmatch(r'/org/freedesktop/ModemManager1/Modem/[0-9]+', modem))
         hardware = get(device, _MODEM, 'DeviceId', 's')
         _require(re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', hardware) and hardware.strip('0'))
-        owner = nm._bus('call', nm._BUS, nm._BUS_PATH, nm._BUS, 'GetNameOwner', 's', _MM,
-                        signature='s', timeout=self._timeout())
-        _require(nm.Identity(self.identity.bus, owner).valid())
+        owner = self._modem_owner()
         _require(get(modem, _MM + '.Modem', 'DeviceIdentifier', 's', owner=owner) == hardware)
         if kind == 'gsm':
             interface = _MM + '.Modem.Modem3gpp'
@@ -156,9 +210,11 @@ class _Reader:
                    kind, profile, network, iface, families)
         return hashlib.sha256(json.dumps(binding).encode('ascii')).digest()
 
-    def _current(self):
+    def _current(self, expected=None):
         get = self._get
         primary = get(nm._ROOT, nm._NM, 'PrimaryConnection', 'o')
+        if expected is not None:
+            _require(expected == primary)
         connectivity = get(nm._ROOT, nm._NM, 'Connectivity', 'u')
         _require(connectivity in _CONNECTIVITY)
         if primary == '/':
@@ -209,21 +265,41 @@ class _Reader:
             medium='wifi' if wifi else 'ethernet', name=name, anchors=[anchor] if anchor is not None else [],
             captive=captive, online=online), path
 
-    def read(self):
-        first = self._current()
-        second = self._current()
+    def _read_current(self, inventory):
+        expected = inventory[1] if inventory is not None else None
+        first = self._current(expected)
+        second = self._current(expected)
+        if inventory is not None:
+            _require(inventory == self._usb())
+            for profile, device, _, kind in inventory[2].values():
+                if profile == expected:
+                    _require(first[0][:3] == (profile, device, kind))
         _require(first == second and self._identity() == self.identity)
         self._timeout()
         return first[1], first[2]
 
+    def read(self, *, usb=None):
+        inventory = self._usb() if usb is not None else None
+        result = self._read_current(inventory)
+        if usb is not None:
+            usb.extend(self._public_usb(inventory))
+        return result
 
-def snapshot(seq, *, with_path=False):
+
+def check_selection(profiles, slot):
+    if not 1 <= slot <= len(profiles):
+        raise VpnError('mobile_profile_missing')
+    if not profiles[slot - 1]['primary']:
+        raise VpnError('mobile_not_primary')
+
+
+def snapshot(seq, *, with_path=False, usb=None):
     """Return a short-lived internal event. Never serialize or log this result."""
     from .trusted_networks import parse_event
 
     started = time.time()
     try:
-        row, path = _Reader().read()
+        row, path = _Reader().read(usb=usb)
         event = dict(row, type='snapshot', seq=seq, observed_at=started)
         parse_event(event)
         return (event, path) if with_path else event

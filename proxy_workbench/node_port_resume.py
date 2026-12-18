@@ -15,16 +15,35 @@ from .vpn_exits import VpnError
 
 # Only the consecutive prefix of non-refused measurements can be represented.
 _RESULT = r'(?:t|u|2[0-9]{2}-[0-9]{1,10})'
-_RECEIPT = re.compile(rf'nr1\.([0-9]{{10}})\.([0-9a-f]{{32}})\.({_RESULT}(?:,{_RESULT}){{0,6}})\.([0-9a-f]{{64}})')
+_ROW = rf'{_RESULT}(?:;{_RESULT}){{0,7}}'
+_RECEIPT = re.compile(rf'nr1\.([0-9]{{10}})\.([0-9a-f]{{32}})\.({_ROW}(?:,{_ROW}){{0,6}})\.([0-9a-f]{{64}})')
+
+
+def summarize(checks):
+    # A row passes only after every service passed. A failed check ends the row.
+    result = dict(checks[-1], checks=checks)
+    if result['result'] == 'passed':
+        result['elapsed_ms'] = sum(check['elapsed_ms'] for check in checks)
+    return result
 
 
 def _encode(row):
+    if 'checks' in row:
+        return ';'.join(_encode(check) for check in row['checks'])
     if row['result'] == 'passed':
         return f"{row['http_status']}-{row['elapsed_ms']}"
     return {'timeout': 't', 'path_unconfirmed': 'u'}[row['result']]
 
 
-def _decode(value):
+def _decode(value, services=1):
+    if services > 1:
+        checks = [_decode(item) for item in value.split(';')]
+        if (len(checks) > services or any(item['result'] != 'passed' for item in checks[:-1])
+                or len(checks) < services and checks[-1]['result'] == 'passed'):
+            raise VpnError('resume_changed')
+        return summarize(checks)
+    if ';' in value:
+        raise VpnError('resume_changed')
     if value in ('t', 'u'):
         return dict(result='timeout' if value == 't' else 'path_unconfirmed')
     status, elapsed = value.split('-')
@@ -35,6 +54,7 @@ class Continuation:
     """Bind the whole series to the first review and the original full selection."""
 
     def __init__(self, args, raw, source, nodes=None):
+        self.services = len(vpn_nodes.hostnames(args.target))
         self.network = local_network.route_addresses()
         if not self.network:
             raise VpnError('network_unavailable')
@@ -61,7 +81,7 @@ class Continuation:
         self.total = len(nodes)
         if not len(self.results) < self.total <= vpn_nodes.MAX_NODES:
             raise VpnError('resume_changed')
-        self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value))
+        self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value, self.services))
                          for i, value in enumerate(self.results, 1)]
 
     def _sign(self, payload):

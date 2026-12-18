@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
 import re
@@ -18,11 +19,17 @@ from .vpn_exits import VpnError
 
 
 # Workbench support floors. Mihomo's baseline is the release in vpn-cores.json.
-_MINIMUM = {'sing-box': exportsvc.SINGBOX_RULE_ACTIONS_FROM, 'clash': (1, 19, 35)}
+_HIDDIFY = (6, 1, 0)
+_MINIMUM = {'sing-box': exportsvc.SINGBOX_RULE_ACTIONS_FROM, 'clash': (1, 19, 35), 'hiddify': _HIDDIFY}
+_MAXIMUM = {'sing-box': exportsvc.SINGBOX_MAX_VERIFIED, 'hiddify': _HIDDIFY}
 TYPED_DNS_FROM = (1, 12, 0)
 PROGRAMS = {'sing-box': 'sing-box', 'clash': 'mihomo'}
-_FIELDS = {'sing-box': ['route.rules[].action'], 'clash': ['proxy-groups', 'rules']}
+# PROGRAMS is also the subscription allowlist. Plain URI verification is bundle-only.
+BUNDLE_PROGRAMS = {**PROGRAMS, 'hiddify': 'hiddify-core'}
+_FIELDS = {'sing-box': ['route.rules[].action'], 'clash': ['proxy-groups', 'rules'],
+           'hiddify': ['outbounds[].type', 'outbounds[].version', 'outbounds[].tls']}
 _BANNERS = {
+    'hiddify': re.compile(rb'hiddify-core version v([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s|$)'),
     'sing-box': re.compile(rb'sing-box version v?([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s|$)'),
     'clash': re.compile(rb'Mihomo(?: Meta)? v([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s|$)', re.I),
 }
@@ -50,7 +57,7 @@ def release(text):
 
 def approved_minimum(kind, text):
     version = release(text)
-    if version < _MINIMUM[kind] or (kind == 'sing-box' and version > exportsvc.SINGBOX_MAX_VERIFIED):
+    if version < _MINIMUM[kind] or (kind in _MAXIMUM and version > _MAXIMUM[kind]):
         raise VpnError('invalid_client_minimum')
     return version
 
@@ -122,13 +129,16 @@ def _versioned_binary(kind, pin):
         _verify(executable, pin)
         executable.chmod(0o500)
         command = [*prefix, str(executable)]
-        sing = kind == 'sing-box'
-        banner = _invoke([*command, 'version' if sing else '-v'], work, version=True)
+        banner = _invoke([*command, '-v' if kind == 'clash' else 'version'], work, version=True)
         match = _BANNERS[kind].match(banner)
         if not match:
             raise VpnError('invalid_version')
         _verify(executable, pin)
-        yield work, command, tuple(map(int, match[1].split(b'.')))
+        try:
+            version = release(match[1].decode('ascii'))
+        except VpnError:
+            raise VpnError('invalid_version') from None
+        yield work, command, version
 
 
 @contextmanager
@@ -174,21 +184,59 @@ def server_core(directory):
     return pin, tag[1:]
 
 
+def _verify_hiddify(path, data):
+    """Compare every consumed field. A successful parse can silently drop records or options."""
+    from . import device_policy_review, route_policy, vpn_devices
+
+    try:
+        with vpn_distribution._read(path) as (stream, info):
+            if not 0 < info.st_size <= device_policy_review._MAX_BYTES:
+                raise ValueError
+            parsed = json.loads(stream.read(info.st_size).decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        expected = vpn_devices._records('links', data, ())
+        if set(parsed) != {'outbounds'} or type(parsed['outbounds']) is not list:
+            raise ValueError
+        tags = set()
+        for row, (scheme, host, port, user, password) in zip(parsed['outbounds'], expected, strict=True):
+            tag = row.pop('tag')
+            if type(tag) is not str or not tag or tag in tags or type(row['server_port']) is not int:
+                raise ValueError
+            tags.add(tag)
+            wanted = dict(type='http', server=host, server_port=port)
+            if scheme == 'https':
+                if row['tls']['enabled'] is not True:
+                    raise ValueError
+                wanted['tls'] = {'enabled': True}
+            elif scheme == 'socks5':
+                wanted.update(type='socks', version='5')
+            elif scheme != 'http':
+                raise ValueError
+            if user is not None:
+                wanted.update(username=user, password=password)
+            if row != wanted:
+                raise ValueError
+    except (ValueError, KeyError, TypeError, RecursionError, AttributeError):
+        raise VpnError('import_mismatch') from None
+
+
 def _check(kind, requested, pin, data, report, minimum, *, recheck):
     sing = kind == 'sing-box'
     with _versioned_binary(kind, pin) as (work, command, version):
         report['installed_version'] = '.'.join(map(str, version))
         if version < minimum:
             raise VpnError('version_too_old')
-        if sing and recheck and version > exportsvc.SINGBOX_MAX_VERIFIED:
+        if kind in _MAXIMUM and version > _MAXIMUM[kind]:
             raise VpnError('version_unverified')
         if sing and not recheck and report['installed_version'] != requested:
             raise VpnError('version_mismatch')
-        filename = 'config.json' if sing else 'config.yaml'
+        filename = {'sing-box': 'config.json', 'clash': 'config.yaml', 'hiddify': 'config.txt'}[kind]
         with vpn_core._new_file(work / filename) as config:
             config.write(data)
-        args = ['check', '-c', filename] if sing else ['-t', '-d', '.', '-f', filename]
+        args = {'sing-box': ['check', '-c', filename], 'clash': ['-t', '-d', '.', '-f', filename],
+                'hiddify': ['parse', filename, '-o', 'imported.json']}[kind]
         _invoke([*command, *args], work, version=False)
+        if kind == 'hiddify':
+            _verify_hiddify(work / 'imported.json', data)
         with vpn_distribution._read(work / filename) as (config, info):
             if info.st_size != len(data) or config.read(len(data) + 1) != data:
                 raise VpnError('changed_file')
@@ -200,9 +248,9 @@ def _profile_minimum(kind, typed_dns):
 
 def profile_limits(kind, *, typed_dns=False):
     minimum = _profile_minimum(kind, typed_dns)
-    limits = dict(program=PROGRAMS[kind], profile_minimum_version='.'.join(map(str, minimum)))
-    if kind == 'sing-box':
-        limits['maximum_verified_version'] = '.'.join(map(str, exportsvc.SINGBOX_MAX_VERIFIED))
+    limits = dict(program=BUNDLE_PROGRAMS[kind], profile_minimum_version='.'.join(map(str, minimum)))
+    if kind in _MAXIMUM:
+        limits['maximum_verified_version'] = '.'.join(map(str, _MAXIMUM[kind]))
     return limits
 
 
@@ -241,7 +289,7 @@ def check(kind, requested, pin, data, *, approved=None, server=None, previous=No
         report['compatibility'] = 'compatible'
     except VpnError as exc:
         report['status'] = exc.code
-        if exc.code in ('version_too_old', 'invalid_config'):
+        if exc.code in ('version_too_old', 'invalid_config', 'import_mismatch'):
             report['compatibility'] = 'incompatible'
     except subprocess.TimeoutExpired:
         report['status'] = 'timeout'
