@@ -157,6 +157,8 @@ proxy-workbench
 
 **После 3.2.0, в исходниках.** После обновления исходников [проверьте запуск](guide.md#start-from-source-after-an-update) командой `./Start.command --version` на Mac, `./run.sh --version` в Linux или `Start.bat --version` в Windows. Ланчер сначала проверит импорты и версии локально. При обычном первом запуске [схема базы может обновиться](storage.md#workbench-database-backups). Сохраните резервную копию.
 
+**После 3.2.0, в исходниках.** Для [выхода из Desktop](guide.md#stop-a-running-desktop-on-macos-and-linux) на Mac или Linux запустите `./run.sh --quit` с той же папкой данных. В активном сеансе обычный `SIGTERM` также запускает штатное завершение. Дождитесь выхода процесса, прежде чем открывать профиль снова.
+
 **После 3.2.0, в исходниках.** Для [проверки частной сборки](asset-catalog.md#verify-the-publishers-in-a-desktop-build) запустите `asset-catalog publishers` с `--expect-assets` и `--expect-desktop`. Оба отпечатка заранее получите у издателя по независимому каналу. При отсутствии ожидаемого ключа проверка завершится ошибкой.
 
 **После 3.2.0, в исходниках.** В Linux [соберите переносимую версию](portable.md#build-a-private-linux-copy-with-two-publisher-keys) с этими двумя открытыми ключами. Сверьте отпечатки через программу, которую собираетесь запускать.

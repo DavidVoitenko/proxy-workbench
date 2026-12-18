@@ -1019,6 +1019,33 @@ def _start_gui(args):
                 raise SystemExit(message) from None
 
 
+class _RequestedStop(Exception):
+    """Raised only between requests, outside database and listener startup."""
+
+
+@contextmanager
+def _termination_request():
+    """Defer POSIX termination to the server loop. Leave embedding applications in control."""
+    import signal
+
+    if (os.name != 'posix' or threading.current_thread() is not threading.main_thread()
+            or signal.getsignal(signal.SIGTERM) != signal.SIG_DFL):
+        yield None
+        return
+    requested = False
+
+    def remember(number, frame):
+        nonlocal requested
+        requested = True
+
+    previous = signal.signal(signal.SIGTERM, remember)
+    try:
+        yield lambda: requested
+    finally:
+        if signal.getsignal(signal.SIGTERM) is remember:
+            signal.signal(signal.SIGTERM, previous)
+
+
 def main(argv=None):
     utf8_output()
     parser = argparse.ArgumentParser(description=tr(f'Локальный интерфейс {PRODUCT_NAME}', f'{PRODUCT_NAME} local interface'))
@@ -1049,6 +1076,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error(tr('--port должен быть от 0 до 65535', '--port must be between 0 and 65535'))
+    with _termination_request() as stopping:
+        return _serve_interface(args, stopping)
+
+
+def _serve_interface(args, stopping):
+    stop_requested = stopping or (lambda: False)
     os.umask(0o077)
     update_checked = desktop_updates.allow_startup(args.data, interactive=not args.no_browser)
     if not update_checked:
@@ -1056,6 +1089,16 @@ def main(argv=None):
     server = _start_gui(args)
     if server is None:
         return
+    if stopping:
+        service_actions = getattr(server, 'service_actions', None)
+
+        def between_requests():
+            if stop_requested():
+                raise _RequestedStop
+            if service_actions:
+                service_actions()
+
+        server.service_actions = between_requests
     # This public identifier is independent of the GUI token and changes
     # every time the application obtains the folder lock and starts listening.
     server.gui_instance = secrets.token_hex(16)
@@ -1073,7 +1116,7 @@ def main(argv=None):
     url = f'http://127.0.0.1:{server.server_port}/'
     print(tr(f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nНе закрывайте это окно, пока работает приложение. Ctrl+C — закрыть.', f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nKeep this window open while you use the application. Ctrl+C closes it.'), flush=True)
     api_server = None
-    if not args.no_api:
+    if not args.no_api and not stop_requested():
         try:
             api_server = api.make_api_server(args.data, '127.0.0.1', args.api_port, execute_jobs=True)
         except (OSError, ValueError):
@@ -1091,7 +1134,7 @@ def main(argv=None):
                      f'(get a key on the Keys page, {url}#keys)'), flush=True)
             for line in server.app.api_key_banner():
                 print(line, flush=True)
-    if not args.no_gateway:
+    if not args.no_gateway and not stop_requested():
         # A saved address or environment variable is not consent to share.
         # Only the explicit --lan invocation applies for this process.
         local = api.is_loopback(args.gateway_host)
@@ -1129,11 +1172,12 @@ def main(argv=None):
             if gateway_state['mobile_ready']:
                 print(tr('LAN-шлюз включён: QR содержит пароль; разрешите порт в брандмауэре.',
                          'LAN gateway enabled: the QR contains the password; allow the port in the firewall.'), flush=True)
-    if not args.no_browser:
+    if not args.no_browser and not stop_requested():
         webbrowser.open(url)
     try:
-        server.serve_forever()
-    except KeyboardInterrupt:
+        if not stop_requested():
+            server.serve_forever()
+    except (KeyboardInterrupt, _RequestedStop):
         pass
     finally:
         if api_server:

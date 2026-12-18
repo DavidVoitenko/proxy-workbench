@@ -376,6 +376,21 @@ If the environment’s Python or pip is broken, close the app, rename
 installed. Keep the old environment until the new one works. Leave
 `data/` in place.
 
+### Stop a running Desktop on macOS and Linux
+
+From a terminal, use `./run.sh --quit` for the current profile. If you
+started with a separate data folder, pass the same `--data DIR`. In the
+foreground you can also use Ctrl+C. Closing a browser tab does not stop
+Desktop.
+
+**After 3.2.0, from source.** A process manager's normal `SIGTERM`
+also goes through the shutdown path of an active Desktop or GUI. The
+signal sets a flag. Between requests, the server stops accepting work,
+closes listeners, asks workers to stop and releases its profile locks.
+Give the process time to finish. A forced kill, power loss or a parent
+application with a custom signal handler can prevent this cleanup. See
+[interrupted system proxy sessions](system-proxy.md#if-the-session-was-interrupted).
+
 ## 🧭 How it works
 
 ```mermaid

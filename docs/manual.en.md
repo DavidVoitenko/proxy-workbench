@@ -157,6 +157,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** After updating the source, [check the launcher](guide.md#start-from-source-after-an-update) with `./Start.command --version` on Mac, `./run.sh --version` on Linux or `Start.bat --version` on Windows. The launcher checks imports and versions locally before deciding whether pip is needed. A normal first start may [upgrade the database](storage.md#workbench-database-backups). Keep a backup.
 
+**After 3.2.0, from source.** To [stop Desktop](guide.md#stop-a-running-desktop-on-macos-and-linux) on macOS or Linux, use `./run.sh --quit` with the same data folder. A normal `SIGTERM` also requests cleanup during an active session. Wait for the process to exit before reopening that profile.
+
 **After 3.2.0, from source.** To [verify a private build](asset-catalog.md#verify-the-publishers-in-a-desktop-build), run `asset-catalog publishers` with `--expect-assets` and `--expect-desktop`. Use the two fingerprints obtained independently from the publisher. A missing pin fails the check.
 
 **After 3.2.0, from source.** On Linux, [prepare a private portable build](portable.md#build-a-private-linux-copy-with-two-publisher-keys) with the same two public keys. Verify the fingerprints with the launcher you will use.
