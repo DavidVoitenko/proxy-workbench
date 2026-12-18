@@ -133,13 +133,17 @@ class PersonalPool:
         self._approved = ()
 
     def _available(self, selected=None):
+        return self._eligible_items(self._desk._items(), selected)
+
+    def _eligible_items(self, items, selected):
+        """Use one desk-locked snapshot for the chooser and local schedule review."""
         desk = self._desk
         now = self._clock()
         rules = proxytool.load_local_denylist(desk.path.parent)
         if desk.closed or type(now) not in (int, float) or not math.isfinite(now) or rules.error:
             raise VpnError('unavailable')
         available = {}
-        for item in desk._items():
+        for item in items:
             if selected is not None and _key(item) not in selected:
                 continue
             stamp = item['checked_at']

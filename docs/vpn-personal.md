@@ -36,6 +36,65 @@ snapshot. Expiry, quota, credential, policy and connection checks still
 apply to every delivery. Rechecking an entry never renews a grant or proves
 that a device imported the updated file.
 
+## Track check deadlines
+
+Open **Sources → VPN setup → Track check deadlines** beside one active
+device. Desktop rereads local state while that section is open and visible.
+Closing it, changing tabs or closing Desktop ends this view. Opening or
+closing it sends no proxy checks and changes no timer, approval or device
+lifetime. Reopen it for a fresh view after a change.
+
+The list follows the original grant order. Each line identifies an exit by
+its ID suffix and revision, shows its current check expiry, then lists
+matching personal timers by ID, interval and next attempt. An already
+approved timer can cover just part of this device or include other entries.
+Each exit counts once when at least one timer can attempt it **before**
+both that check expires and the device grant ends. A paused or busy
+timer, an unapproved network, a changed profile, a skipped member of a
+partial retry and an attempt already in progress give no credit. Service
+delays, the profile cooldown and the scheduler’s current wait apply.
+A missing or ineligible check has no remaining window.
+
+**The shortest interval is 15 minutes. A successful check must be less
+than 15 minutes old.** A new timer therefore cannot prevent the first
+gap. For example, a check at 10:00 expires at 10:15. A timer created at
+10:01 first becomes due at 10:16 or later. A successful manual check at
+10:06 can move that exit’s deadline to 10:21. A due time only predicts a
+start. Other work, power saving, traffic limits or a failed check can still
+interrupt updates. Review all original exits before a planned download.
+
+### Set up or restore a matching schedule
+
+1. While all original checks qualify, select **Review schedules in My
+   proxies**. The app opens **Schedules** for that device. For unavailable
+   checks, use **Review original exits** first. System-store entries always
+   require manual checks.
+2. Review the existing timers. To add one, use a saved profile in the same
+   store, or choose **Save check profile** to enter a target you control
+   and save its rules. Set an interval at least as long as the profile
+   cooldown, then choose **Create a schedule**. Check the target, device,
+   interval and original revisions before confirming. This action always
+   uses the complete original group in that store. Changing table checkboxes
+   cannot change it. For mixed session and file entries, review each store
+   separately.
+3. After restarting Desktop, unlock the same encrypted file, check the
+   entries and issue a new device link. The old link cannot be recovered.
+   From the new device review, choose **Resume** on a matching saved plan.
+   Only a verified plan with the exact file members can be resumed here.
+   Review the wait, pending entries and any new network approval needed.
+   Cancelling leaves the timer off. Session timers disappear on exit.
+4. Use **Remove** to stop an exact timer. Manage wider plans and stale
+   selections under ordinary **My proxies → Schedules**. These are
+   independent [personal schedules](personal-schedule.md). Revoking or
+   expiring a device link leaves confirmed timers running. Stopping a timer
+   never extends device access or removes a service wait.
+
+The Desktop owner endpoint uses `exit-schedules` for the local observation,
+`exit-schedule-review` for the matching plans and `exit-schedule-start`
+for one confirmed create or resume. It rechecks the live grant, delivery
+revision, original access identities, storage and profile rules before
+accepting a timer. It never uses a device URL to authorize a check.
+
 ## Integration
 
 Keep one pool per desk. Call its synchronous methods from the local application.

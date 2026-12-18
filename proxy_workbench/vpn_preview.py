@@ -486,6 +486,9 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if action in ('exit-schedules', 'exit-schedule-review', 'exit-schedule-start'):
+            from . import vpn_preview_schedule
+            return vpn_preview_schedule.action(self, body)
         if action in ('subscription-region-review', 'subscription-region-follow'):
             from . import vpn_subscription_region
             return vpn_subscription_region.action(self, body)

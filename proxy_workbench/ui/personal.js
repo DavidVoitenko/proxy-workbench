@@ -774,6 +774,8 @@
   function list(area, status, run, active, initialSelection = null) {
     showingList = true;
     const fromSubscription = !!initialSelection?.exits;
+    const scheduleScope = initialSelection?.scheduleScope;
+    const originals = store => scheduleScope.selection.filter(key => key.storage === store);
     const selected = new Set(), target = input('url'), echo = input('checkbox');
     const pinIPv6 = input('checkbox'), pinAddress = input('text');
     pinIPv6.id = 'personal-ipv6-pin';
@@ -1091,6 +1093,7 @@
       storage.append(new Option(sessionTitle(), 'session'));
       storage.value = 'session';
       if (data.file_unlocked) storage.append(new Option(fileTitle(), 'file'));
+      if (scheduleScope && !originals('session').length) storage.value = 'file';
       const save = button(uiLabel('personal.profileSave'), () => {
         if (!name.reportValidity()) return;
         const fields = checkSpec();
@@ -1155,7 +1158,7 @@
         }
       }
       box.inert = !!data.running;
-      return {box, save};
+      return {box, save, storage};
     }
     target.required = true;
     target.placeholder = 'https://example.org/';
@@ -1208,27 +1211,52 @@
       run(() => post('stop', {}), () => {}).finally(() => { if (active()) nextProgress(500); });
     });
     let restoredInterval;
-    function schedules(data, restore) {
+    function schedules(data, restore, editProfile) {
       const box = node('details', 'advanced-accordion', node('summary', '', t('sched.title')));
       const minutes = input('number'), plans = node('div');
+      const createButtons = new Map();
       minutes.min = '15';
       minutes.max = '10080';
       minutes.step = '1';
-      minutes.value = String(restoredInterval || 60);
-      box.open = !!restoredInterval;
+      minutes.value = String(restoredInterval || (scheduleScope ? 15 : 60));
+      box.open = !!restoredInterval || !!scheduleScope;
       restoredInterval = null;
-      const load = () => post('schedule', {action:'list', saved:true});
-      const change = body => run(async () => {
-        await post('schedule', body);
+      const scoped = async payload => {
+        try {
+          return await post('vpn-preview', {...scheduleScope, ...payload});
+        } catch (error) {
+          if (['not_active', 'preview_expired', 'unknown_grant', 'check_selection_changed'].includes(error?.code)) {
+            plans.replaceChildren(hint(uiLabel('vpn.exitsChanged')));
+            throw Object.assign(new Error(), {code:'check_selection_changed'});
+          }
+          throw error;
+        }
+      };
+      const load = async () => {
+        if (!scheduleScope) return post('schedule', {action:'list', saved:true});
+        return scoped({action:'exit-schedule-review'});
+      };
+      const change = (body, entry) => run(async () => {
+        if (scheduleScope && entry) {
+          const plan = body.saved ? {saved:body.saved} :
+            {storage:body.storage, profile_id:body.profile_id, interval_min:body.interval_min};
+          await scoped({action:'exit-schedule-start',
+            plan, spec:entry.spec, confirm:true});
+        } else await post('schedule', body);
         return load();
       }, show);
+      const scopeNote = scheduleScope && uiLabel('vpn.watchScope', {device:scheduleScope.id.slice(-8)});
+      function describe(entry) {
+        return scheduleScope ? [scopeNote, ...originals(entry.storage).map(key =>
+          key.id.slice(-10) + ' · r' + key.revision)] : [];
+      }
       const review = (entry, count, period) => {
         const {target, reference_pair:pair, ipv6_pin:pin} = entry.spec;
         return [entry.name + ' · ' + storeName(entry.storage), target,
           ...(pair ? [pair.text, pair.js, uiLabel('integrityNow.pairHelp')] : []),
           ...(pin ? [pin.address, uiLabel('personal.pinConfirm')] : []),
           uiLabel('personal.selected') + ' ' + count, t('sched.interval') + ' ' + period,
-          entry.storage === 'file' ? uiLabel('scheduleOwn.remember') : sessionTitle()];
+          entry.storage === 'file' ? uiLabel('scheduleOwn.remember') : sessionTitle(), ...describe(entry)];
       };
       function savedPlans(rows) {
         if (!rows.length) return;
@@ -1282,11 +1310,12 @@
             });
             const resume = button(t('sched.resume'), () => {
               if (confirm([t('sched.resume') + '?', ...details, ...info.slice(1)].join('\n')))
-                change({action:'create', saved:plan.token, confirm:true});
+                change({action:'create', saved:plan.token, confirm:true}, entry);
             }, 'primary');
-            actions.append(select, resume);
+            if (!scheduleScope) actions.append(select);
+            actions.append(resume);
           }
-          actions.append(forget);
+          if (!scheduleScope) actions.append(forget);
           plans.append(actions);
         }
       }
@@ -1302,8 +1331,10 @@
             if (plan.storage !== 'file' || plan.reason === 'vault_locked' || confirm(uiLabel('scheduleOwn.remove')))
               change({action:'delete', id:plan.id});
           });
-          plans.append(node('div', 'button-row', node('b', '', entry?.name || plan.id),
-            node('span', '', uiLabel('personal.selected') + ' ' + plan.count + ' · ' + t('pool.nextAttempt') + ' ' + when), remove));
+          const planTitle = entry ? entry.name + (scheduleScope ? ' · ' + plan.id : '') : plan.id;
+          plans.append(node('div', 'button-row', node('b', '', planTitle),
+            node('span', '', uiLabel('personal.selected') + ' ' + plan.count + ' · ' + t('pool.nextAttempt') + ' ' + when),
+            ...(!scheduleScope || plan.exact ? [remove] : [])));
           if (plan.pending > 0) plans.append(hint(t('progress.remaining', {count:fmt(plan.pending)})));
           if (plan.network_paused) plans.append(hint(uiLabel('scheduleOwn.network')));
           const last = plan.last;
@@ -1326,28 +1357,53 @@
           }
         }
         savedPlans(result.saved);
+        if (scheduleScope) {
+          for (const [profile, control] of createButtons) {
+            control.hidden = result.plans.some(p => p.exact && p.profile_id === profile.id && p.storage === profile.storage) ||
+              (profile.storage === 'file' && result.saved.some(p => p.profile_id === profile.id));
+          }
+        }
       };
       box.addEventListener('toggle', () => {
         if (box.open) run(load, show);
         else plans.replaceChildren();
       });
+      if (scheduleScope) {
+        box.append(node('strong', '', scopeNote), hint(uiLabel('vpn.watchNote')));
+        for (const store of ['session', 'file']) {
+          const rows = originals(store);
+          if (!rows.length) continue;
+          box.append(node('div', 'button-row', node('b', '', storeName(store)),
+            hint(rows.map(key => key.id.slice(-10) + ' · r' + key.revision).join(', ')),
+            button(uiLabel('personal.profileSave'), () => editProfile(store))));
+        }
+      }
       box.append(hint((data.file_unlocked ? uiLabel('scheduleOwn.remember') : sessionTitle()) + ' · ' + t('sched.interval') + ' 15–10080'),
         label(t('sched.interval'), minutes), plans);
       for (const profile of data.profiles) {
-        const title = profile.name + ' · ' + (profile.storage === 'file' ? fileTitle() : sessionTitle());
+        if (scheduleScope && !originals(profile.storage).length) continue;
+        const title = profile.name + ' · ' + (profile.storage === 'file' ? fileTitle() : sessionTitle()) +
+          (scheduleScope ? ' · ' + profile.spec.target + ' · ' + t('sched.interval') + ' ≥ ' +
+            Math.max(profile.spec.interval_min || 0, 15) : '');
         const schedule = button(t('sched.create'), () => {
           const period = Number(minutes.value);
+          const ids = scheduleScope ? originals(profile.storage).map(key => key.id) : [...selected];
           if (!Number.isInteger(period) || period < 15 || period > 10080 ||
-            period < (profile.spec.interval_min || 0) || !selected.size || selected.size > 200 ||
-            data.items.some(x => selected.has(x.id) && x.storage !== profile.storage)) {
+            period < (profile.spec.interval_min || 0) || !ids.length || ids.length > 200 ||
+            (!scheduleScope && data.items.some(x => selected.has(x.id) && x.storage !== profile.storage))) {
             status.textContent = t('error.input') + ' · ' + t('sched.interval') + ' 15–10080 · ' + uiLabel('personal.selected') + ' 1–200';
             return;
           }
-          if (confirm(review(profile, selected.size, period).join('\n')))
-            change({action:'create', confirm:true, ids:[...selected], storage:profile.storage,
-              profile_id:profile.id, interval_min:period});
+          if (confirm(review(profile, ids.length, period).join('\n')))
+            change({action:'create', confirm:true, ids, storage:profile.storage,
+              profile_id:profile.id, interval_min:period}, profile);
         });
-        box.append(node('div', 'button-row', node('strong', '', title), schedule));
+        if (scheduleScope) {
+          const row = node('div', 'button-row', node('strong', '', title), schedule);
+          row.hidden = true;
+          createButtons.set(profile, row);
+          box.append(row);
+        } else box.append(node('div', 'button-row', node('strong', '', title), schedule));
       }
       return box;
     }
@@ -1451,7 +1507,7 @@
           return;
         }
         for (const id of members.keys()) selected.add(id);
-        status.textContent = uiLabel('vpn.exitsSelected', {count:members.size});
+        status.textContent = scheduleScope ? uiLabel('vpn.watchSetup') : uiLabel('vpn.exitsSelected', {count:members.size});
       }
       if (failed?.length) {
         selected.clear();
@@ -1682,7 +1738,20 @@
         if (subnetCap) area.append(hint(uiLabel('personal.subnetShown', {shown:items.length, total:candidates.length})));
         if (candidates.some(item => item.network.shared)) area.append(hint(uiLabel('personal.subnetWarning')));
       }
-      if (Array.isArray(data.profiles)) area.append(schedules(data, restoreSelection));
+      if (Array.isArray(data.profiles)) {
+        const box = schedules(data, restoreSelection, store => {
+          controls.storage.value = store;
+          controls.box.open = true;
+          target.scrollIntoView({block:'center'});
+          target.focus({preventScroll:true});
+        });
+        area.append(box);
+        if (scheduleScope) requestAnimationFrame(() => {
+          if (!active() || !area.contains(box)) return;
+          box.scrollIntoView({block:'start', inline:'nearest'});
+          box.firstElementChild.focus({preventScroll:true});
+        });
+      }
       if (running) {
         status.textContent = uiLabel('personal.checkingProxies');
         nextProgress(1500);
@@ -3310,7 +3379,7 @@
           edit.append(hint(uiLabel('family.stale')));
         else familyHistory(selection, report ? [report] : []);
       }
-      if (exits) {
+      if (exits && !scheduleScope) {
         requestAnimationFrame(() => {
           if (!active() || !area.contains(target)) return;
           target.scrollIntoView({block:'center', inline:'nearest'});
@@ -3423,15 +3492,22 @@
     openPanel((area, status, run, active) => list(area, status, run, active,
       {id, revision, storage:'system', replacement:true}));
   });
-  document.addEventListener('pwb:review-vpn-exits', event => {
-    const rows = event.detail;
+  function reviewSubscription(event) {
+    const scope = event.type === 'pwb:schedule-vpn-exits' ? event.detail : null;
+    if (scope && (typeof scope.id !== 'string' || !/^grt_[a-f0-9]{24}$/.test(scope.id) ||
+        !Number.isSafeInteger(scope.renewals) || !Number.isSafeInteger(scope.expires_at))) return;
+    const rows = scope ? scope.selection : event.detail;
     if (currentTab !== 'sources' || document.hidden || !Array.isArray(rows) || !rows.length || rows.length > 30 ||
         rows.some(row => typeof row?.id !== 'string' || !/^acc_[a-f0-9]{24}$/.test(row.id) ||
           !['session','system','file'].includes(row.storage) || !Number.isSafeInteger(row.revision) || row.revision < 1) ||
         new Set(rows.map(row => row.id)).size !== rows.length) return;
     const exits = rows.map(({id, revision, storage}) => ({id, revision, storage}));
-    openPanel((area, status, run, active) => list(area, status, run, active, {exits}));
-  });
+    const scheduleScope = scope && {id:scope.id, expires_at:scope.expires_at, renewals:scope.renewals,
+      delivery_revision:scope.delivery_revision, selection:exits};
+    openPanel((area, status, run, active) => list(area, status, run, active, {exits, scheduleScope}));
+  }
+  document.addEventListener('pwb:review-vpn-exits', reviewSubscription);
+  document.addEventListener('pwb:schedule-vpn-exits', reviewSubscription);
   document.addEventListener('pwb:renewal-open', event => {
     const item = event.detail;
     if (currentTab !== 'sources' || document.hidden || !item ||

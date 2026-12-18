@@ -1479,6 +1479,93 @@
       form.append(compare, result);
       return panel;
     }
+    let watched;
+    function checkWindow(total, {unavailable, earliest_expiry}) {
+      return unavailable ? uiLabel('vpn.exitCheckUnavailable', {count:unavailable, total}) :
+        uiLabel('vpn.exitCheckWindow', {time:new Date(earliest_expiry * 1000).toLocaleString(lang)});
+    }
+    function exitSchedules(grant, cut, summary) {
+      const {id, expires_at, renewals, selection} = grant;
+      const scope = {id, expires_at, renewals, selection, delivery_revision:status.delivery?.revision ?? null};
+      const review = () => post({action:'exit-schedules', ...scope});
+      const output = node('div');
+      const panel = node('details', 'advanced-accordion',
+        node('summary', '', title('watchExits') + ' · ' + cut), hint(title('watchNote')), output);
+      const visible = () => current === generation && panel.open && panel.isConnected &&
+        !document.hidden && !removing && watched?.panel === panel;
+      const setup = button(title('watchSetup'), async () => {
+        if (!visible() || setup.disabled) return;
+        setup.disabled = true;
+        try {
+          const report = await review();
+          if (!visible()) return;
+          show(report);
+          if (report.exits.every(exit => exit.expires_at))
+            document.dispatchEvent(new CustomEvent('pwb:schedule-vpn-exits', {detail:scope}));
+        } catch {
+          if (visible()) stale();
+        } finally { setup.disabled = false; }
+      });
+      panel.append(setup);
+      const time = stamp => new Date(stamp * 1000).toLocaleString(lang);
+      const results = {before:title('watchBefore'), late:title('watchLate'), skipped:t('sched.skipped'),
+        paused:t('sched.paused'), network:uiLabel('scheduleOwn.network'), stale:t('pickedList.stale'),
+        busy:uiLabel('personal.waitForTheCurrentCheckTo'), running:uiLabel('personal.working')};
+      function show({exits, at}) {
+        const count = exits.filter(exit => exit.plans.some(p => p.result === 'before')).length;
+        const list = node('ol');
+        exits.forEach(({expires_at, plans}, i) => {
+          const key = selection[i];
+          const expiry = expires_at ? title('expires') + ' ' + time(expires_at) : uiLabel('personal.unavailable');
+          const line = node('li', '', node('code', '', key.id.slice(-10) + ' · r' + key.revision),
+            ' · ' + expiry);
+          if (key.storage === 'system') line.append(hint(title('watchManual')));
+          else if (!plans.length) line.append(hint(t('sched.empty')));
+          for (const plan of plans) line.append(hint([plan.id, t('sched.interval') + ' ' + plan.interval_min,
+            plan.next_at && t('pool.nextAttempt') + ' ' + time(plan.next_at), results[plan.result]].filter(Boolean).join(' · ')));
+          list.append(line);
+        });
+        output.replaceChildren(node('strong', '', uiLabel('vpn.watchCount', {count, total:exits.length})),
+          ' · ' + time(at), list);
+        const unavailable = exits.filter(exit => !exit.expires_at).length;
+        summary.textContent = checkWindow(exits.length, {unavailable,
+          earliest_expiry:Math.floor(Math.min(...exits.map(exit => exit.expires_at)))});
+        setup.hidden = unavailable > 0 || selection.every(row => row.storage === 'system');
+        if (unavailable) output.append(hint(title('reviewExits')));
+      }
+      function stale() {
+        summary.textContent = '';
+        output.replaceChildren(hint(title('exitsChanged')));
+        setup.hidden = true;
+      }
+      let pending = false;
+      async function refresh() {
+        if (pending || !visible() || setup.disabled) return;
+        pending = true;
+        try {
+          const report = await review();
+          if (visible() && !setup.disabled) show(report);
+        } catch (error) {
+          if (visible()) {
+            if (error?.code === 'busy') output.replaceChildren(hint(uiLabel('personal.working')));
+            else { stale(); watched = null; }
+          }
+        } finally { pending = false; }
+      }
+      panel.addEventListener('toggle', () => {
+        output.replaceChildren();
+        setup.hidden = true;
+        if (!panel.open) {
+          if (watched?.panel === panel) watched = null;
+          return;
+        }
+        if (watched) watched.panel.open = false;
+        watched = {panel, refresh};
+        output.append(hint(uiLabel('personal.working')));
+        refresh();
+      });
+      return panel;
+    }
     function reviewExits(grant, cut) {
       const review = button(title('reviewExits') + ' · ' + cut, async () => {
         if (removing || current !== generation || !review.isConnected || review.disabled) return;
@@ -1570,6 +1657,7 @@
       return node('div', '', output, check);
     }
     function drawDevices(data) {
+      watched = null;
       checkClients = null;
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
       const active = data.served.filter(item => item.grant.state === 'active');
@@ -1629,14 +1717,9 @@
           button(title('renew') + ' · ' + cut, () => renew(grant, ttl, directField)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
         if (grant.selection?.length) {
-          const actions = node('div', 'button-row', reviewExits(grant, cut));
-          if (exit_checks) {
-            const text = exit_checks.unavailable ?
-              uiLabel('vpn.exitCheckUnavailable', {count:exit_checks.unavailable, total:grant.selection.length}) :
-              uiLabel('vpn.exitCheckWindow', {time:new Date(exit_checks.earliest_expiry * 1000).toLocaleString(lang)});
-            actions.append(hint(text));
-          }
-          devices.append(actions);
+          const summary = hint(exit_checks ? checkWindow(grant.selection.length, exit_checks) : '');
+          const actions = node('div', 'button-row', reviewExits(grant, cut), summary);
+          devices.append(actions, exitSchedules(grant, cut, summary));
         }
         if (invitation) devices.append(invitationProgress(device));
       }
@@ -1888,6 +1971,7 @@
           drawRestore(lastRestore);
         }
         if (idle()) await checkClients?.();
+        if (idle()) await watched?.refresh();
       } catch {
         // A busy or unreachable host is not a transition. Retry only this read.
       } finally {
