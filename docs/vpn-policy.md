@@ -233,6 +233,22 @@ python -m proxy_workbench vpn-policy explain api.example.test:443 --transport ud
 
 For a matching process, name and TCP port, `profile.when_available` is `own`. The other two examples give `block`. All three report `profile.when_unavailable.action: "block"`. A bare name has no port. Even an HTTP URL explicitly using 443 can match the TCP rule. The simulator checks the closed profile structure and listed exit tag, with no DNS or connection. It cannot authenticate the file, server or ownership. Unsupported rules, extra routes, credentials and changed effective permissions can cause `invalid_profile`. The original top-level action stays `block`.
 
+#### Recheck an existing personal profile
+
+Use **Sources → Check exit trust** before reusing a downloaded profile. Stop using it whenever access, trust, the network or rules change. Desktop cannot revoke a copy already imported into a client.
+
+1. Enter the application ID, exact HTTPS URL and TCP. Supply the current policy, compiled blocklist if used, independent reference, approved reference SHA-256, current measurements and all earlier batches. In **My proxies**, the same access must have a successful check of this exact URL less than three minutes old.
+2. Select the original download under **Existing personal-destination.yaml (optional)**. Use the unedited UTF-8 file (up to 16 KiB) without credentials. Choose **Check saved measurements**, then the matching **Exit number in current file**. An ineligible row shows the reason for rejection immediately.
+3. Click **Choose a personal exit for this result**, select the original access, then click **Check existing profile**. Comparison mode has no trust checkbox or download action. Desktop recalculates the result from the supplied inputs, checks the current access and its latest check again, and compares the file locally. It sends no probe and grants no traffic rights.
+
+| Result | What to do |
+| --- | --- |
+| **Keep the file** | The exact bytes, access revision, scope, effective rules and approved reference match a confirmed export in this Desktop session. Check again by the displayed UTC deadline or immediately after a change. |
+| **Replace the file** | The file fits the current route but Desktop cannot confirm the same original access, rules or session. Stop using this copy. If you still trust the access, select **Clear inputs and results** and follow the separate save procedure above. |
+| **Reject the file** | Do not use the file. Check the indicated issue, including stale or failed measurements, a changed access or a blocked destination. Discard altered files. Even an added rule, different proxy port or formatting change fails the exact comparison. |
+
+Desktop keeps fingerprints for up to 64 distinct confirmed profile files in memory. The comparison never retrieves credentials from the vault. Restarting Desktop, changing the delivery session or selecting a file issued before this feature removes the basis for **Keep**. If several exports have identical bytes, only the most recent confirmation applies. Desktop checks the selected copy and the supplied evidence at review time. It cannot verify the running client, omitted history or future changes. All three traffic classes remain blocked in the report, with no direct fallback.
+
 **Input contract**
 
 - Use regular UTF-8 JSON files without duplicate or extra fields. Limits are 4 MiB for the reference and 32 MiB for measurements, 4,096 captures, 1–1,000 distinct exits, and up to 4,096 attempts per exit. Supply lowercase 64-digit hexadecimal identifiers. A different network fingerprint, duplicate attempt ID or second within one exit, future timestamp, invalid capture index or invalid encoding refuses the batch with status 2. A completed report returns 0 even if all entries fail. Entries are numbered in input order. No addresses, exit or network IDs, captured bytes or file names appear in the report.
