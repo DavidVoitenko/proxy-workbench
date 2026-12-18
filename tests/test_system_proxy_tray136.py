@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -96,6 +97,30 @@ class SystemProxyTray(unittest.TestCase):
                 self.assertNotIn('Proxy!', backend.title)
                 self.assertFalse(any('system proxy' in item['label'] for item in backend.items))
                 tray.stop()
+
+    def test_gateway_restart_rechecks_proxy_status_when_a_menu_click_arrives(self):
+        self.app.mutex = threading.RLock()
+        self.app.gateway_bind = {'host': '127.0.0.1'}
+        self.app.gateway = self.state['gateway'] = None
+        self.app.system_proxy = SimpleNamespace(status=lambda: self.state['system_proxy'])
+        self.app.start_gateway = Mock()
+        host = self.host('win32')
+        self.reported('error', code='gateway_changed')
+        status = host.status()
+        self.assertIn('Proxy!', status['badge'])
+        self.assertNotIn('gateway_changed', json.dumps(status))
+        click, = (item for item in status['menu'] if item.get('action') == 'gateway-resume')
+        for phase, code in [('recovery', 'gateway_changed'), ('starting', ''), ('active', ''), ('stopping', ''),
+                            ('error', 'restore_unverified'), ('error', 'settings_changed'), ('error', '')]:
+            with self.subTest(phase=phase, code=code):
+                self.reported(phase, code=code)
+                self.assertFalse(host.status()['gateway']['controllable'])
+                self.assertFalse(host.handle(click)['ok'])
+                self.app.start_gateway.assert_not_called()
+        self.reported('error', code='gateway_changed')
+        self.assertTrue(host.handle(click)['ok'])
+        self.app.start_gateway.assert_called_once_with()
+        self.action.assert_not_called()
 
     def test_mac_helper_action_does_not_forward_options_or_raw_errors(self):
         self.assertIn('case "system-proxy-stop": return #selector(stopSystemProxy)', desktop.TRAY_HELPER_SOURCE)
