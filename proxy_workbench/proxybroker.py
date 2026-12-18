@@ -2419,7 +2419,7 @@ def _run_script(args, app):
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
-        raise BrokerError('invalid_arguments')
+        raise BrokerError('invalid_arguments') from None
 
 
 def _ssl_option(parser, dest):
@@ -2547,6 +2547,12 @@ def _log_selection(level, command, source, count):
     logger.info('%s: selected %d', command, count)
 
 
+def preflight(argv, *, data=None, account=None, revision=None, confirm_owner=False, passphrase_stdin=False):
+    """Assess 0.3.2 serve arguments or a quoted command line without executing it."""
+    from .proxybroker_preflight import check
+    return check(argv, data, account, revision, confirm_owner, passphrase_stdin)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
     _log_option(parser, 'global_log')
@@ -2572,6 +2578,16 @@ def _parser() -> argparse.ArgumentParser:
     launch.add_argument('script_args', nargs=argparse.REMAINDER, help='Arguments passed to the script')
     scopes = commands.add_parser('scopes', allow_abbrev=False, help='List private collection and profile revisions')
     scopes.add_argument('--data', required=True, help='Local Workbench data directory')
+    review = commands.add_parser('preflight', allow_abbrev=False,
+                                 help='Check a ProxyBroker 0.3.2 serve command offline, without opening a port',
+                                 epilog='Example: preflight -- proxybroker serve --types HTTP --port 8181')
+    _workbench_directory(review)
+    review.add_argument('--account', action='append', help='Optionally compare one file-vault account by ID')
+    review.add_argument('--revision', action='append', type=int, help='Approved revision of this account')
+    review.add_argument('--confirm-owner', action='store_true', help='Approve reading the selected account')
+    review.add_argument('--passphrase-stdin', action='store_true', help='Read the vault passphrase from a private pipe')
+    review.add_argument('--line-stdin', action='store_true', help='Read a single quoted command from stdin instead of -- ARGS')
+    review.add_argument('legacy', nargs=argparse.REMAINDER, help='Use -- followed by the old serve command and arguments')
     serve = commands.add_parser('serve', allow_abbrev=False,
                                 help='Serve one recently checked account from your encrypted file on loopback')
     serve.add_argument('--data', action='append',
@@ -2671,7 +2687,7 @@ def _provider_args(argv):
     repeat = None
     options = ('--provider', '--providers', '--judge', '--judges')
     for index, token in enumerate(argv):
-        if token in ('find', 'grab', 'serve', 'scopes', 'run'):
+        if token in ('find', 'grab', 'serve', 'scopes', 'run', 'preflight'):
             # Refuse malformed SSL switches before argparse can expand
             # -ssl1 to -s -s -l1. Never interpret a 'run' script's own args.
             if token in ('find', 'grab', 'serve') and any(
@@ -2864,11 +2880,14 @@ def main(argv=None, *, app=None):
             raise BrokerError('invalid_source')
         if args.show_stats and args.command not in ('find', 'grab'):
             raise BrokerError('invalid_arguments')
-        if args.command in ('scopes', 'run'):
+        if args.command in ('scopes', 'run', 'preflight'):
             if args.global_timeout or args.global_connections or args.global_tries or args.provider_files or args.global_log:
                 raise BrokerError('invalid_arguments')
             if args.command == 'run':
                 return _run_script(args, app)
+            if args.command == 'preflight':
+                from .proxybroker_preflight import run
+                return run(args)
             print(json.dumps(_scopes(args.data)))
             return 0
         args.timeout = _connection_value(args.global_timeout, args.timeout)
@@ -2948,4 +2967,7 @@ def main(argv=None, *, app=None):
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    # Helper modules import BrokerError by the package name. Run the same
+    # entry point so their fixed errors cannot escape as a second class.
+    from . import proxybroker
+    raise SystemExit(proxybroker.main())
