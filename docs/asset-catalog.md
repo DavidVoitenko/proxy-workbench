@@ -1494,6 +1494,58 @@ invalid signatures, unexpected file types, wrong versions, conflicting
 sizes or SHA-256 mismatches stop the operation. Only a fully
 verified release becomes visible at its final path.
 
+### Require an existing personal tunnel for the last mirror
+
+**After 3.2.0, from source.** Add `tun+https://HOST/PATH` as the last
+mirror in a local asset or installer plan. Use a public HTTPS folder you
+control. A GitHub tree, CDN or bucket shorthand cannot follow `tun+`.
+One tunnel entry may accompany up to five ordinary mirrors. Omit the
+ordinary mirrors to require a tunnel for every file. For example, to
+fetch a signed release through the existing tunnel only, run
+
+```sh
+proxy-workbench asset-catalog fetch --version 7 --public-key-file ./publisher.pub \
+  --cache ./assets --confirm-sha256 "$CATALOG_SHA256" \
+  --mirror tun+https://downloads.team.example/releases
+```
+
+An ordinary mirror follows the operating system's routing table, including
+an active default VPN. It can expose your direct IP. A final `tun+https`
+entry does not protect earlier entries. The owner must approve this
+route explicitly. For each file it stays last, even if it worked for
+the previous one. Normal TLS, signature, digest, version, expiry and
+installation controls continue to apply.
+
+Workbench requires an already running personal tunnel with both default
+routes. It checks the operating system before resolving the name, checks
+the specific destination and binds the HTTPS socket before connecting.
+It checks the selected interface again before TLS and HTTP. Failure to
+verify a route or bind the socket stops the download with `download_refused`.
+Review the installed tunnel and its permissions before trying again.
+This action never starts a VPN, changes routes or retries a tunnel-only
+URL as an ordinary mirror.
+
+- Linux checks the active Workbench system services and `pwbtun0`, then
+  uses [SO_BINDTODEVICE](https://man7.org/linux/man-pages/man7/socket.7.html).
+- macOS requires the installed service, a matching core and the same
+  `utun` for both address families. It binds by system interface index.
+- Windows checks the personal `pwbtun0` adapter and its best routes. It
+  uses the Winsock interface index for [IPv4](https://learn.microsoft.com/en-us/windows/win32/winsock/ipproto-ip-socket-options)
+  or [IPv6](https://learn.microsoft.com/en-us/windows/win32/winsock/ipproto-ipv6-socket-options).
+
+The system resolver handles DNS separately. Interface checks do not prove
+which recursive resolver or physical connection carries a query, independently
+authenticate the VPN operator or verify firewall rules. A split tunnel without
+both default routes does not qualify.
+
+In an isolated Debian ARM64 guest with no external network adapter, the real
+CLI downloaded and verified a four-component test catalog through the
+installed personal TUN. It also used that mirror after HTTP 404 responses.
+With the service stopped, a tunnel-only request was refused before reaching
+the server. The macOS and Windows routes and socket options were tested
+with simulated system responses. No public mirrors or real provider accounts
+participated.
+
 ### Use a direct GitHub tree
 
 **After 3.2.0, from source.** Prepare an immutable public tree with the

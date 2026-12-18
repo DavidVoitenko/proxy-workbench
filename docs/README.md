@@ -102,6 +102,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Upgrade to 3.2.0 | [Install 3.2.0](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
+| Require a running VPN for updates | [Bind to the existing personal tunnel](asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |
 | Combine signed mirrors | [Direct GitHub tree, CDN, HTTPS and buckets](asset-catalog.md#use-a-direct-github-tree) |
 | Configure trusted downloads | [Pin publisher keys](update-mirrors.md#build-with-separate-asset-and-desktop-keys) · [Select mirrors by country](region-presets.md#choose-asset-mirrors-by-country) |
 | Check a private route | [Through a personal HTTPS proxy](personal.md#check-through-a-personal-https-proxy) · [Выходить через личный прокси](personal.ru.md#проверить-через-личный-https-прокси) · [Saved ProxyBroker JSON](proxybroker.md#reuse-a-saved-json-report) |

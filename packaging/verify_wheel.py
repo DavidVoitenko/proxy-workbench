@@ -64,6 +64,7 @@ def verify(path):
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections', 'api_stability',
                        'target_health_plan', 'target_health_pause', 'telegram_receive', 'telegram_files',
                        'api_page_rows', 'api_result_index', 'community_gallery', 'asset_catalog_mirrors',
+                       'asset_tunnel',
                        'export_events_gitea', 'ipv6_pair_site', 'trusted_modems', 'trusted_modems_port', 'android_usb',
                        'android_usb_forward', 'personal_pair_recheck', 'vpn_subscription_compat',
                        'export_selection',

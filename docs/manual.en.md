@@ -159,6 +159,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** You can now [choose up to five mirrors](asset-catalog.md#use-a-direct-github-tree) for a signed download. Use `github:OWNER/REPO@COMMIT` for direct delivery or `jsdelivr:OWNER/REPO@COMMIT` for the CDN. Review the full commit ID and the order before confirming.
 
+**After 3.2.0, from source.** For a signed download through an [existing personal VPN](asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror), set the only mirror to `tun+https://HOST/PATH`. To allow ordinary requests first, list those mirrors before the tunnel. If the route cannot be confirmed, check your VPN before retrying.
+
 **After 3.2.0, from source.** When a [signed data download](asset-catalog.md#resume-an-interrupted-pair-download) stops, keep the same approved mirror, release and cache to resume an interrupted object. Changing mirrors restarts that file.
 
 **After 3.2.0, from source.** After cancelling a [download from several mirrors](asset-catalog.md#prepare-updates-in-desktop), keep the caches. Review the mirror order again and confirm that the publisher and release match. Workbench verifies saved bytes before resuming the installer and Mihomo downloads. Installation needs separate approval.

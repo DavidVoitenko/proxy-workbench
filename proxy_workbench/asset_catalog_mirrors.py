@@ -17,6 +17,7 @@ from .workload_proxy import FORBIDDEN_HOSTS
 _CDN = 'cdn.jsdelivr.net'
 _RAW = 'raw.githubusercontent.com'
 _TREES = ('github:', 'jsdelivr:')
+TUN_ROOT = 'tun+https://'
 _TREE = re.compile(r'(?:github|jsdelivr):([A-Za-z0-9](?:-?[A-Za-z0-9]){0,38})/'
                    r'([A-Za-z0-9][A-Za-z0-9._-]{0,99})@([0-9a-f]{40})')
 
@@ -44,17 +45,23 @@ def _owner_root(source):
 
 def sources(mirrors, *, assets=False):
     """Check the complete approval list offline, before any lookup or request."""
-    _require(type(mirrors) in (list, tuple) and 1 <= len(mirrors) <= 5, 'invalid_mirrors')
+    _require(type(mirrors) in (list, tuple) and 1 <= len(mirrors) <= 6, 'invalid_mirrors')
+    _require(len(mirrors) <= 5 or type(mirrors[-1]) is str and mirrors[-1].startswith(TUN_ROOT),
+             'invalid_mirrors')
     # Pin every hop in a Git tree plan. Desktop also pins bucket fallbacks
     # whenever an owner-supplied HTTPS server is present.
-    roots = _TREES if assets else (*_TREES, 'https://')
+    roots = (*_TREES, TUN_ROOT) if assets else (*_TREES, TUN_ROOT, 'https://')
     pin_buckets = any(type(item) is str and item.startswith(roots) for item in mirrors)
     approved = []
     trees = set()
-    for item in mirrors:
+    for position, item in enumerate(mirrors, 1):
         _require(type(item) is str and item != 'github', 'invalid_mirrors')
         if item.startswith(_TREES):
             host, prefix = _tree_root(item)
+        elif item.startswith(TUN_ROOT):
+            _require(position == len(mirrors), 'invalid_mirrors')
+            host, prefix = _owner_root(item.removeprefix('tun+'))
+            _require(host not in (_CDN, _RAW), 'invalid_mirrors')
         elif item.startswith('https://'):
             host, prefix = _owner_root(item)
             _require(host != _CDN, 'invalid_mirrors')
@@ -88,16 +95,23 @@ def _address(host):
 
 
 @contextmanager
-def _https(host, path, deadline, offset, *, if_range=None):
+def _https(host, path, deadline, offset, *, if_range=None, tunnel=False):
     dist._remaining(deadline)
+    if tunnel:
+        from . import asset_tunnel
+        link = asset_tunnel.capture(deadline)
     address = _address(host)
     context = ssl.create_default_context()
     family = socket.AF_INET6 if ':' in address else socket.AF_INET
     with socket.socket(family, socket.SOCK_STREAM) as raw, closing(HTTPConnection(host)) as connection:
         # Only the checked literal reaches connect. Preserve the DNS name for SNI,
         # certificate verification and Host. Never allow a reconnect by name.
+        if tunnel:
+            asset_tunnel.require_socket(raw, link, address, deadline, bind=True)
         raw.settimeout(min(20, dist._remaining(deadline)))
         raw.connect((address, 443))
+        if tunnel:
+            asset_tunnel.require_socket(raw, link, address, deadline)
         raw.settimeout(min(20, dist._remaining(deadline)))
         connection.auto_open = False
         connection.sock = sock = context.wrap_socket(raw, server_hostname=host)
@@ -112,6 +126,8 @@ def _https(host, path, deadline, offset, *, if_range=None):
         watchdog.daemon = True
         watchdog.start()
         try:
+            if tunnel:
+                asset_tunnel.require_socket(sock, link, address, deadline)
             headers = {'Accept-Encoding': 'identity', 'User-Agent': 'ProxyWorkbench'}
             if offset:
                 headers['Range'] = f'bytes={offset}-'
@@ -128,6 +144,9 @@ def _https(host, path, deadline, offset, *, if_range=None):
 @contextmanager
 def response(source, resource, deadline, *, offset=0, if_range=None):
     options = dict(if_range=if_range) if offset and if_range is not None else {}
+    if source.startswith(TUN_ROOT):
+        source = source.removeprefix('tun+')
+        options['tunnel'] = True
     if source.startswith(('https://', *_TREES)):
         host, prefix = _tree_root(source) if source.startswith(_TREES) else _owner_root(source)
         request = _https(host, prefix + resource, deadline, offset, **options)

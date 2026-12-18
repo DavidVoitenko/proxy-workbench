@@ -487,6 +487,8 @@ class _Mirrors:
     def __init__(self, sources, version, *, before_request=None):
         self.before_request = before_request
         self.sources = list(sources)
+        self.tunnel = (self.sources.pop() if self.sources and self.sources[-1].startswith(
+            asset_catalog_mirrors.TUN_ROOT) else None)
         self.version = version
         self.deadline = dist.monotonic() + dist._DOWNLOAD_SECONDS
 
@@ -496,12 +498,13 @@ class _Mirrors:
     def request(self, operation):
         # Stay with the last working mirror, but a missing object does not
         # disqualify that source for other files. At most one lap per object.
-        for remaining in range(len(self.sources), 0, -1):
+        # A tunnel is always the last resort for an object, even if it worked last time.
+        for remaining in range(len(self.sources) + int(self.tunnel is not None), 0, -1):
             if self.before_request is not None:
                 self.before_request()
             until = self.deadline - dist._remaining(self.deadline) * (remaining - 1) / remaining
             try:
-                return operation(self.sources[0], until)
+                return operation(self.tunnel if self.tunnel and remaining == 1 else self.sources[0], until)
             except VpnError as exc:
                 if exc.code not in ('download_failed', 'download_timeout') or remaining == 1:
                     raise
@@ -742,7 +745,8 @@ def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
     parser.set_defaults(preview=False, confirm_sha256=None)
     mirror_help = ('approve up to five mirrors in priority order: gcs:BUCKET, s3:BUCKET, https://HOST/PATH, '
-                   'github:OWNER/REPO@COMMIT or jsdelivr:OWNER/REPO@COMMIT (40 lowercase hex digits)')
+                   'github:OWNER/REPO@COMMIT or jsdelivr:OWNER/REPO@COMMIT (40 lowercase hex digits), '
+                   'plus optional tun+https://HOST/PATH last for an already active personal tunnel')
     from . import asset_catalog_prepare
     commands = parser.add_subparsers(dest='command', required=True)
     asset_catalog_prepare.add_parser(commands)

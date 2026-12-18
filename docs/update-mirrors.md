@@ -389,6 +389,14 @@ path, bucket or repository root. Supply the complete catalog digest separately.
 - For `jsdelivr:OWNER/REPO@COMMIT`, follow the
   [repository instructions](#use-a-pinned-github-tree-through-jsdelivr) below.
 
+**After 3.2.0, from source.** One optional
+[personal-tunnel HTTPS root](asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror)
+can follow the ordinary mirrors or stand alone. For example, use
+`["tun+https://downloads.team.example/releases"]` to require the active
+tunnel for both the catalog and installer. Do not list ordinary mirrors
+if you require this check for all requests. The system resolves DNS
+separately. The mode cannot set up a tunnel or change the device configuration.
+
 A plan containing your own server, GitHub or jsDelivr checks every DNS answer before connecting,
 including on fallback to a bucket. A private or unsafe address stops the fetch.
 The client connects to a checked IP on port 443 and verifies the TLS certificate
