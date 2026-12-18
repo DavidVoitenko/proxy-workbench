@@ -268,6 +268,57 @@ def detail(conn, row, config, status, access, now):
     return history['checks'], summary
 
 
+def _score(records, scope, endpoint, candidate, config, transfer_targets, generation, now):
+    """Score a retained timeline up to the exact measurement selected by its reader."""
+    proxy, at, checks, first = candidate
+    identity = dict(scope, proxy=proxy)
+    rating = _Window(now)
+    expiry = None
+    retained = size = 0
+    oldest = None
+    for record in records:
+        _, started, raw = record[:3]
+        if started > at:
+            continue
+        if raw is None:
+            break
+        if not raw:
+            continue
+        size += len(raw)
+        if size > quality.BYTE_LIMIT:
+            break
+        # After ten confirmed checks, older verdicts cannot affect
+        # the score or missing-start rule. Still charge every byte
+        # and validate all ties at the tenth timestamp.
+        if rating.checks == 10 and started < rating.oldest:
+            continue
+        observed = quality._observation(raw, identity, endpoint, started)
+        if observed is None:
+            continue
+        saved, passed = observed
+        if saved.get('generation', generation) != generation:
+            continue
+        if len(record) > 3 and saved.get('job_id') and saved['job_id'] != record[3]:
+            continue
+        retained += 1
+        oldest = started
+        if started > now - 7 * quality.DAY and _confirmed(
+                saved, passed, config, transfer_targets=transfer_targets):
+            rating.add(started, passed)
+            # No older outcome can undo a leading failure, a tie
+            # or three failures in an 80%-of-ten rating.
+            if rating.newest is None or rating.ambiguous or rating.checks - rating.passes > 2:
+                break
+    else:
+        missing = _missing_start(dict(checks=checks, first_checked=first), retained, oldest)
+        expiry = rating.expires(missing)
+    # An excluded address may enter when an old refusal or a tie ages out.
+    boundary = expiry if expiry is not None else float('inf')
+    if rating.oldest is not None:
+        boundary = min(boundary, rating.oldest + 7 * quality.DAY)
+    return expiry, boundary
+
+
 def stable_addresses(conn, config, status, access, now, *, collections=None, pools=None):
     """Return proxy -> (result timestamp, exclusive rating deadline) in endpoint order.
 
@@ -343,46 +394,11 @@ def stable_addresses(conn, config, status, access, now, *, collections=None, poo
         transfer_targets = len(config['targets'])
         generation = status.get('generation')
         for endpoint, records in groupby(conn.execute(sql, parameters), key=lambda record: record[0]):
-            proxy, at, checks, first = candidates[endpoint]
-            identity = dict(scope, proxy=proxy)
-            rating = _Window(now)
-            retained = size = 0
-            oldest = None
-            for _, started, raw in records:
-                if started > at:
-                    continue
-                if raw is None:
-                    break
-                if not raw:
-                    continue
-                size += len(raw)
-                if size > quality.BYTE_LIMIT:
-                    break
-                # After ten confirmed checks, older verdicts cannot affect
-                # the score or missing-start rule. Still charge every byte
-                # and validate all ties at the tenth timestamp.
-                if rating.checks == 10 and started < rating.oldest:
-                    continue
-                observed = quality._observation(raw, identity, endpoint, started)
-                if observed is None:
-                    continue
-                saved, passed = observed
-                if saved.get('generation', generation) != generation:
-                    continue
-                retained += 1
-                oldest = started
-                if started > parameters['week'] and _confirmed(
-                        saved, passed, config, transfer_targets=transfer_targets):
-                    rating.add(started, passed)
-                    # No older outcome can undo a leading failure, a tie
-                    # or three failures in an 80%-of-ten rating.
-                    if rating.newest is None or rating.ambiguous or rating.checks - rating.passes > 2:
-                        break
-            else:
-                missing = _missing_start(dict(checks=checks, first_checked=first), retained, oldest)
-                expiry = rating.expires(missing)
-                if expiry is not None:
-                    stable[proxy] = (at, expiry)
+            proxy, at, _, _ = candidates[endpoint]
+            expiry, _ = _score(records, scope, endpoint, candidates[endpoint], config,
+                               transfer_targets, generation, now)
+            if expiry is not None:
+                stable[proxy] = (at, expiry)
         return stable
     except sqlite3.OperationalError as exc:
         # Legacy workspaces can predate the scoped identity or observation log.
@@ -417,3 +433,90 @@ def next_boundary(conn, profile, members, now):
                 return now
             end = min(end, moment + offset)
     return end
+
+
+class PrivateRatings:
+    """Rate only admitted winners in this read, sharing work across overlapping groups."""
+
+    def __init__(self, conn, config, identity, now, principal):
+        self.conn = conn
+        self.config = config
+        self.scope = dict(collection_id=identity.collection_id, profile_id=identity.profile_id,
+                          profile_revision=identity.profile_revision, network_id=identity.network_id,
+                          access_id=db.PUBLIC_ACCESS_ID, access_revision=1)
+        self.now = now
+        self.until = float('inf')
+        self.pending = {}
+        self.stable = set()
+        self.enabled = _transfer(config)
+        self.collections = getattr(principal, 'collections', ())
+        self.pools = getattr(principal, 'pools', ()) or None
+
+    def consider(self, endpoint, row):
+        # Admission has resolved legacy recency, canonical membership and freshness.
+        # Keep only scalar lifetime hints from that winner, never its raw samples.
+        if (not self.enabled or not _matches(row, {}, self.scope, self.now)
+                or row['checked_at'] <= self.now - quality.DAY
+                or row.get('last_observation_state', 'measured') != 'measured'
+                or row.get('access_ref') or row.get('credentials_state') == 'reference'
+                or not isinstance(row.get('history'), dict)):
+            return
+        lifetime = row['history']
+        checks, first = lifetime.get('checks'), lifetime.get('first_checked')
+        self.pending[endpoint] = (row['proxy'], row['checked_at'], checks if type(checks) is int else None,
+                                  first if type(first) in (float, int) else None)
+
+    def select(self, ids):
+        candidates = {key: self.pending.pop(key) for key in ids if key in self.pending}
+        if not candidates or not self.enabled:
+            return self.stable
+        try:
+            records = self._records(candidates)
+            for endpoint, timeline in groupby(records, key=lambda record: record[0]):
+                expiry, boundary = _score(timeline, self.scope, endpoint, candidates[endpoint], self.config,
+                                          len(self.config['targets']), None, self.now)
+                self.until = min(self.until, boundary)
+                if expiry is not None:
+                    self.stable.add(endpoint)
+        except sqlite3.OperationalError as exc:
+            if not str(exc).startswith(('no such table:', 'no such column:')):
+                raise
+            self.enabled = False
+        return self.stable
+
+    def _records(self, candidates):
+        from .jobs import scope_sql
+
+        # A scoped key needs a visible job even on a legacy standalone observation.
+        # An unrestricted reader can also verify records without a job, but a
+        # linked job must always belong to this exact private search scope.
+        filters, values = scope_sql(None, self.pools)
+        pool = ' AND ' + filters[0].replace('?', ':pools') if filters else ''
+        standalone = '' if self.collections or self.pools else 'h.job_id IS NULL OR '
+        visible = f"""({standalone}EXISTS (
+            SELECT 1 FROM job j WHERE j.id=h.job_id AND j.collection_id=:collection_id
+              AND j.profile_id=:profile_id AND j.profile_revision=:profile_revision {pool}))"""
+        # Observation access IDs name the credential store, whereas the JSON
+        # verdict carries the consumer access. Both identities must agree.
+        where = f"""h.endpoint_id=q.key AND h.started_at>0 AND h.started_at<=q.value
+            AND h.profile_id=:profile_id AND h.profile_revision=:profile_revision AND {visible}
+            AND h.access_revision=1 AND EXISTS (
+                SELECT 1 FROM accesses a WHERE a.id=h.access_id AND a.endpoint_id=h.endpoint_id
+                  AND a.access_revision=1 AND a.mode='none' AND a.secret_ref IS NULL)"""
+        # Cap each visible timeline before loading any verdicts. Sort row IDs
+        # only. LIMIT -1 prevents flattening that ordered page, and CROSS JOIN
+        # keeps it as the outer loop for the single-row blob lookups.
+        sql = f"""
+            WITH page AS (
+                SELECT h.rowid AS rid FROM json_each(:ids) q CROSS JOIN observations h
+                WHERE NOT EXISTS (SELECT 1 FROM observations h WHERE {where} LIMIT 1 OFFSET :limit)
+                  AND {where}
+                ORDER BY h.endpoint_id, h.started_at DESC LIMIT -1
+            )
+            SELECT h.endpoint_id, h.started_at, CASE WHEN length(CAST(h.verdict AS BLOB))<=:cap
+                THEN CAST(h.verdict AS BLOB) END, h.job_id
+            FROM page CROSS JOIN observations h ON h.rowid=page.rid
+        """
+        return self.conn.execute(sql, dict(self.scope, ids=json.dumps({k: v[1] for k, v in candidates.items()}),
+                                           limit=quality.HISTORY_CANDIDATES, cap=quality.VERDICT_LIMIT,
+                                           pools=values[0] if values else None))

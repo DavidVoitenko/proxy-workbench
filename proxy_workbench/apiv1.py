@@ -1355,7 +1355,9 @@ class Route:
                 request['properties']['groups']['items'] = {
                     'type': 'object', 'additionalProperties': False, 'required': ['want'], 'properties': filters}
             notes.append('A positive max_latency_ms requires a recorded measurement within the limit. '
-                         'sort=latency puts the fastest results first and unknown timings last.')
+                         'sort=latency puts the fastest results first and unknown timings last. '
+                         'stable_only requires five confirmed checks in seven days, at least 80% passes among '
+                         'the latest ten and a latest confirmed success less than 24 hours old.')
             filters['max_latency_ms']['exclusiveMinimum'] = 0
             count = {'type': 'integer', 'minimum': 0}
             fields = dict(proxy={'type': 'string'}, country={'type': ['string', 'null']},
@@ -1368,13 +1370,14 @@ class Route:
             snapshot = dict(cached_only={'const': True}, as_of={'type': 'number'})
             if self.operation == 'collections.matches':
                 result.update(required=['cached_only', 'as_of', 'requested', 'found', 'missing', 'items'],
-                              properties=dict(snapshot, **group))
+                              properties=dict(snapshot, stable_only={'const': True}, **group))
             else:
                 group.update(goal_met={'type': 'boolean'}, reused=count, protocol=filters['protocol'],
                              countries={'type': 'array', 'items': {'type': 'string'}})
                 groups = {'type': 'array', 'minItems': 1, 'maxItems': MATCH_GROUP_LIMIT, 'items': {
                     'type': 'object', 'required': list(group),
-                    'properties': dict(group, sort=filters['sort'], max_latency_ms=filters['max_latency_ms'])}}
+                    'properties': dict(group, stable_only={'const': True}, sort=filters['sort'],
+                                       max_latency_ms=filters['max_latency_ms'])}}
                 snapshot.update(collection_id={'type': 'string'}, profile_id={'type': 'string'},
                                 profile_revision={'type': 'integer'}, requests={'const': 0}, bytes={'const': 0},
                                 elapsed_s={'type': 'number'}, groups=groups)
@@ -1502,7 +1505,7 @@ MATCH_FILTERS = (Field('want', 'int', minimum=1, maximum=MATCH_TOTAL_LIMIT, requ
                  Field('countries', max_len=512), Field('protocol', choices=canon_protocols()),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400, default=0),
                  Field('max_latency_ms', 'float', minimum=0, maximum=600000),
-                 Field('sort', choices=('latency',)),
+                 Field('sort', choices=('latency',)), STABLE_ONLY,
                  Field('max_items', 'int', minimum=1, maximum=5000, default=5000))
 MATCH_BATCH_BODY = MATCH_PROFILE + (Field('groups', 'list', required=True, min_items=1, max_items=MATCH_GROUP_LIMIT),)
 
@@ -1514,6 +1517,8 @@ def validate_match_batch(data):
     for index, group in enumerate(body['groups']):
         location = f'groups[{index}]'
         try:
+            if isinstance(group, dict) and 'stable_only' in group and type(group['stable_only']) is not bool:
+                raise field_error('stable_only', 'expected a boolean')
             groups.append(validate_object(MATCH_FILTERS, group, location))
         except ApiError as exc:
             exc.details['where'] = location
@@ -2756,7 +2761,7 @@ class ApiV1:
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
             if (route.operation in ('jobs.get', 'jobs.progress') and query.get('matches')
-                    or query.get('stable_only')):
+                    or query.get('stable_only') and route.operation != 'collections.matches'):
                 # Both a scan and a wait for another reader can outlive the
                 # grants checked at entry. Verify this request's secret again.
                 self._check_job_grants(request, route, principal)
@@ -2767,6 +2772,9 @@ class ApiV1:
                 if latest.key_id != principal.key_id or latest.kind != 'api_key':
                     raise ApiError('E_AUTH_INVALID', status=401)
                 require_saved_matches(latest, params['id'], self.clock())
+                if (query.get('stable_only') or any(g.get('stable_only') for g in body.get('groups', ()))) and (
+                        latest.collections, latest.pools) != (principal.collections, principal.pools):
+                    raise ApiError('E_AUTH_PERMISSION', status=403)
             if type(result) is ProgressRead:
                 # A miss still needs its read inside both concurrency limits.
                 return self._response(route, request, result, principal, extra_headers, query)

@@ -103,7 +103,7 @@ def _ordered(group, prefix, countries, hints, now, admit):
     def read(page, cutoff):
         # Admission is independent of request-specific ranking and filters.
         # Apply even the ceiling only to the actual winning observation.
-        for item in admit(page, countries):
+        for item in admit(page, countries, group.stable_only):
             if item['valid_until'] <= after or (maximum is not None and item.get('latency_ms', math.inf) > maximum):
                 continue
             yield item
@@ -117,6 +117,8 @@ def _group_result(group, eligible, countries, items):
     result = dict(requested=group.want, found=len(items), missing=missing, goal_met=not missing,
                   eligible=eligible, max_items=group.max_items, min_valid_seconds=group.min_valid_seconds,
                   reused=len(items), countries=list(group.countries), protocol=group.protocol, items=[])
+    if group.stable_only:
+        result['stable_only'] = True
     if group.sort:
         result['sort'] = group.sort
     if group.max_latency_ms is not None:
@@ -129,7 +131,7 @@ def _group_result(group, eligible, countries, items):
     return result
 
 
-def read(wb, groups, *, timeout, poll=None):
+def read(wb, groups, *, timeout, poll=None, principal=None):
     """Read one authorized profile, one policy and one snapshot for the whole request."""
     started = time.monotonic()
     deadline = started + timeout
@@ -146,39 +148,49 @@ def read(wb, groups, *, timeout, poll=None):
         if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, 0, current=unique):
             return None
         members, selections = _prefixes(wb, groups, geo, deadline)
-        now = wb.clock()
-        # A future-dated observation can become eligible while another
-        # request waits. Make sure ordinary admission gets to see it.
-        poll_at = now if poll is not None and poll.stable else None
-        hints = _hints(conn, identity, members, now, started, timeout, poll_at=poll_at) if unique else None
-        admitted = {}
+        need_history = any(group.stable_only for group in groups)
 
-        def admit(ids, countries):
-            if time.monotonic() >= deadline:
-                raise Refusal('deadline')
-            pending = [endpoint for endpoint in ids if members[endpoint] not in admitted]
-            # The ordinary reader resolves legacy recency first. Cache only
-            # its public projection or a miss, never the measurement payload.
-            for endpoint in pending:
-                admitted[members[endpoint]] = None
-            for window in quick_find._saved_windows(conn, pending):
-                for item in quick_find._matches(wb, identity, countries, policy, denylist, minimum, now, window,
-                                                members=members if unique else None, include_latency=True, poll=poll):
-                    admitted[item['proxy']] = item
-            for endpoint in ids:
-                item = admitted[members[endpoint]]
-                if item is not None:
-                    yield item
+        def streams_at(now):
+            ratings = None
+            if need_history:
+                from .result_stability import PrivateRatings
+                ratings = PrivateRatings(conn, config, identity, now, principal)
+            # A future-dated observation can become eligible while another
+            # request waits. Make sure ordinary admission gets to see it.
+            poll_at = now if poll is not None and poll.stable else None
+            hints = _hints(conn, identity, members, now, started, timeout, poll_at=poll_at) if unique else None
+            admitted = {}
 
-        streams = []
-        for group in groups:
-            prefix, countries = selections[group.protocol, group.countries]
-            eligible, ordered = _ordered(group, prefix, countries, hints, now, admit)
-            streams.append((group, eligible, countries, ordered, []))
+            def admit(ids, countries, stable_only):
+                if time.monotonic() >= deadline:
+                    raise Refusal('deadline')
+                pending = [endpoint for endpoint in ids if members[endpoint] not in admitted]
+                # The ordinary reader resolves legacy recency first. Cache only
+                # its public projection or a miss, never the measurement payload.
+                for endpoint in pending:
+                    admitted[members[endpoint]] = None
+                for window in quick_find._saved_windows(conn, pending):
+                    for item in quick_find._matches(wb, identity, countries, policy, denylist, minimum, now, window,
+                                                    members=members if unique else None, include_latency=True,
+                                                    poll=poll, ratings=ratings):
+                        admitted[item['proxy']] = item
+                stable = ratings.select(ids) if stable_only else None
+                for endpoint in ids:
+                    item = admitted[members[endpoint]]
+                    if item is not None and (stable is None or endpoint in stable):
+                        yield item
+
+            streams = []
+            for group in groups:
+                prefix, countries = selections[group.protocol, group.countries]
+                eligible, ordered = _ordered(group, prefix, countries, hints, now, admit)
+                streams.append((group, eligible, countries, ordered, []))
+            return streams, ratings
 
         # Reading the last group can age out an earlier winner. Refill
         # from that same snapshot and check all groups against one clock.
-        at = now
+        at = wb.clock()
+        streams, ratings = streams_at(at)
         while True:
             for group, _, _, ordered, items in streams:
                 fresh = (row for row in ordered if row['valid_until'] > at + group.min_valid_seconds)
@@ -187,6 +199,11 @@ def read(wb, groups, *, timeout, poll=None):
             if current < at or time.monotonic() >= deadline:
                 raise Refusal('deadline')
             at = current
+            if ratings is not None and at >= ratings.until:
+                # A previously rejected row can now outrank a whole group.
+                # Re-evaluate the same approved prefixes on the pinned snapshot.
+                streams, ratings = streams_at(at)
+                continue
             refill = False
             for group, _, _, _, items in streams:
                 valid = [item for item in items if item['valid_until'] > at + group.min_valid_seconds]
@@ -195,6 +212,8 @@ def read(wb, groups, *, timeout, poll=None):
                     refill = True
             if not refill:
                 break
+        if poll is not None and ratings is not None:
+            poll.history_until = ratings.until
         results = [_group_result(group, eligible, countries, items)
                    for group, eligible, countries, _, items in streams]
         return dict(cached_only=True, collection_id=first.collection, profile_id=first.profile,

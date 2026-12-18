@@ -30,6 +30,8 @@ def _parser(*, resume=False, batch=False):
         return parser
     parser.epilog = ('Continue with quick-find --data DIR --resume FILE [--advance JOB_ID] [--json] [--output FILE]. '
                      'Compare saved filters with quick-find --data DIR --collection ID --cached-batch FILE.')
+    parser.add_argument('--stable-only', action='store_true',
+                        help='require stable saved history with --cached-only or for every --cached-batch group')
     if batch:
         parser.add_argument('--cached-batch', required=True, metavar='FILE',
                             help='read 1–8 saved-match groups from a local JSON request and return JSON')
@@ -539,7 +541,7 @@ def _cached_measurements(conn, identity, members, window, valid_after, *, compac
 
 def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *,
              poll=None, members=None, cutoff=None, include_latency=False, type_evidence=None, min_valid_seconds=0,
-             max_latency_ms=None, admissions=None):
+             max_latency_ms=None, admissions=None, ratings=None):
     if not selected:
         return
     compact = type_evidence is None
@@ -601,6 +603,8 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
             checked, until = float(row['checked_at']), float(row['valid_until'])
         else:
             verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
+            if ratings is not None and verdict.time_state == core.TIME_FUTURE:
+                ratings.until = min(ratings.until, verdict.checked_at)
             if (poll is not None and verdict.time_state == core.TIME_FUTURE
                     and core._identity_reason(row, identity, engine.PUBLIC_ACCESS, policy) is None):
                 # This observation can become admissible without a database write.
@@ -610,6 +614,8 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
             checked, until = verdict.checked_at, verdict.valid_until
         if too_slow or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict):
             continue
+        if ratings is not None:
+            ratings.consider(endpoint, row)
         item = dict(proxy=address, country=selected[address], checked_at=checked,
                     valid_until=until, reused=job_id is None or row.get('job_id') != job_id)
         if latency is not None:
@@ -809,7 +815,7 @@ def _ordered_matches(members, ranked, read, want, latency_key):
 
 
 def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None, include_latency=False,
-           type_evidence=None, max_latency_ms=None, sort=None):
+           type_evidence=None, max_latency_ms=None, sort=None, stable_only=False, principal=None):
     """Read one private snapshot. No run, source fetch, measurement or cache write."""
     started = time.monotonic()
     if not 1 <= args.want <= min(cap, 1000) or not cap <= 5000 or not 0 <= min_valid_seconds <= 86400:
@@ -818,6 +824,20 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         raise Refusal('invalid_limit')
     if sort not in (None, 'latency'):
         raise Refusal('invalid_options')
+    if stable_only:
+        from . import private_match_batch
+        from types import SimpleNamespace
+        group = SimpleNamespace(collection=args.collection, profile=args.profile, profile_revision=args.profile_revision,
+                                protocol=args.protocol, countries=tuple(countries), want=args.want, max_items=cap,
+                                min_valid_seconds=min_valid_seconds, max_latency_ms=max_latency_ms, sort=sort,
+                                stable_only=True)
+        result = private_match_batch.read(wb, [group], timeout=timeout, poll=poll, principal=principal)
+        if result is None:
+            return None
+        answer, = result.pop('groups')
+        for name in ('countries', 'protocol', 'sort', 'max_latency_ms'):
+            answer.pop(name, None)
+        return dict(result, **answer)
     fastest = sort == 'latency'
     include_latency = include_latency or fastest or max_latency_ms is not None
     wb.conn.execute('BEGIN')
@@ -972,6 +992,9 @@ def _batch_file(args, data, output):
         raw = integrity.read_reference(source, 64 * 1024, stable=True)
         body = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         groups = private_match_batch.selections(args.collection, body)
+        if args.stable_only:
+            for group in groups:
+                group.stable_only = True
     except (apiv1.ApiError, integrity.IntegrityError, ValueError, RecursionError):
         raise Refusal('invalid_batch') from None
     with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
@@ -1016,7 +1039,7 @@ def main(argv=None):
                 raise Refusal('invalid_country')
             if (args.cached_only and (args.plan or args.plan_only)
                     or not args.cached_only and (args.min_valid_seconds is not None
-                                                 or args.max_latency_ms is not None or args.sort)):
+                                                 or args.max_latency_ms is not None or args.sort or args.stable_only)):
                 raise Refusal('invalid_options')
             if args.plan_only and not args.plan:
                 raise Refusal('plan_file_required')
@@ -1034,8 +1057,8 @@ def main(argv=None):
             with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
                 result = cached(engine.Workbench(data, conn=conn), args, countries, cap=args.max_items or 5000,
                                 min_valid_seconds=args.min_valid_seconds or 0, timeout=args.deadline,
-                                max_latency_ms=args.max_latency_ms, sort=args.sort)
-            if not result['goal_met'] and (args.sort or args.max_latency_ms is not None):
+                                max_latency_ms=args.max_latency_ms, sort=args.sort, stable_only=args.stable_only)
+            if not result['goal_met'] and (args.sort or args.max_latency_ms is not None or args.stable_only):
                 result['hint'] = tr('Недостаточно свежих совпадений. Проверьте фильтры и --max-items.',
                                     'Not enough fresh matches. Check the filters and --max-items.')
             else:
