@@ -1330,6 +1330,7 @@ class Route:
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': snapshot}
+            answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
         if self.operation in ('collections.matches', 'collections.matches_batch'):
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request')
@@ -3395,6 +3396,11 @@ def openapi_document():
     paths = {}
     for route in ROUTES:
         paths.setdefault(route.path, {})[route.method.lower()] = route.spec()
+    count = {'type': 'integer', 'minimum': 0}
+    sizes = dict.fromkeys(('bytes_saved', 'bytes_total', 'bytes_remaining'), count)
+    counters = dict(sizes, candidates_saved=count, candidates_total=count, candidates_remaining=count)
+    current = {'type': 'object', 'required': ['index', *sizes],
+               'properties': dict(counters, index={'type': 'integer', 'minimum': 1, 'maximum': 128})}
     return {
         'openapi': '3.1.0',
         'info': {
@@ -3426,6 +3432,13 @@ def openapi_document():
                                              'never a query parameter'},
             },
             'schemas': {
+                'StagedProgress': {
+                    'type': 'object',
+                    'description': ('Progress for staged TXT runs. Counts committed files and the saved line boundary. '
+                                    'current gives the one-based input index and its own counters. '
+                                    'Older records may lack candidate counts.'),
+                    'required': ['inputs_done', 'inputs_total', *sizes],
+                    'properties': dict(counters, inputs_done=count, inputs_total=count, current=current)},
                 'Error': {'type': 'object', 'required': ['error'], 'properties': {'error': {
                     'type': 'object', 'required': ['code', 'message'],
                     'properties': {'code': {'type': 'string', 'enum': sorted(MESSAGES)},

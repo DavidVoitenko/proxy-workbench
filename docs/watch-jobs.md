@@ -43,6 +43,14 @@ For progress and page counts, omit `--format jsonl` or use
   A reused observation has no new verdict. Progress counts describe the
   queue, and the result stream excludes removed collection members.
 
+For [staged TXT runs](api.md#poll-several-jobs-in-one-snapshot), the
+`progress` row also includes `staged`. Read `staged.bytes_remaining`
+and `staged.candidates_remaining` to follow collection before checks
+begin. For a saved position inside a file, `staged.current.index` starts
+at 1 and `staged.current.candidates_saved` counts rows in that file.
+Older checkpoints can lack candidate counts. Progress alone never moves
+the result cursor.
+
 By default both formats discard addresses, credentials, item IDs and free text.
 Treat job IDs and timestamps as private. A cursor advances in either
 format. Use separate files if you want both views of the same history.
@@ -698,7 +706,9 @@ starts from the earliest available result.
 
 By default one conditional `GET /v1/jobs/progress` watches the selection with
 `If-None-Match` and `wait_s`. An unchanged snapshot costs no result
-requests. The client fetches up to 64 events per job per round through
+requests. After processing a changed snapshot the client can start
+the next conditional wait immediately, including while a job is paused.
+The client fetches up to 64 events per job per round through
 `GET /v1/jobs/{id}/results`. On HTTP 409 it refreshes that job's progress
 and replays its stream from the start once per snapshot, skipping already
 delivered sequence numbers. Access denial, an unavailable job, a cursor

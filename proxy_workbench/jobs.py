@@ -476,6 +476,7 @@ class Job:
                 filters.pop(field, None)
         if 'local_inputs' in filters:
             filters['inputs_total'] = len(filters.pop('local_inputs'))
+            filters.pop('staged_candidates', None)
         return {
             'id': self.id, 'kind': self.kind, 'state': self.state, 'stream': stream_id(self.id),
             'scope': scope, 'input_digest': self.input_digest,
@@ -2305,6 +2306,9 @@ class JobStore:
             # at most 32 entries lie on either side of it. As in
             # _INDEXED_PROGRESS, derive one large state from the page
             # count, subtracting both neighbours and the remaining states.
+            # Claims usually follow insertion order. A point lookup near
+            # the middle lets us skip a long finished range late in a run.
+            # Holes or out-of-order work only affect which count we derive.
             sql = """
                 states(id, kind, status, last_seq, value) AS (
                     SELECT v.id, v.kind, v.state, v.last_seq,
@@ -2322,7 +2326,9 @@ class JobStore:
                       AND id=(SELECT job_id FROM job_item ORDER BY job_id DESC LIMIT 1 OFFSET 32)
                       AND EXISTS (SELECT 1 FROM job_item WHERE job_id=states.id AND state=states.value
                                   LIMIT 1 OFFSET 31)
-                    ORDER BY value='pending' DESC LIMIT 1
+                    ORDER BY value=(SELECT state FROM job_item WHERE job_id=states.id AND rowid=
+                                    ((SELECT min(rowid) FROM job_item) + (SELECT max(rowid) FROM job_item))/2)
+                             DESC, value='pending' DESC LIMIT 1
                 )
                 SELECT s.id, s.kind, s.status, s.last_seq, s.value,
                        CASE WHEN k.id IS NULL THEN
@@ -2356,6 +2362,32 @@ class JobStore:
             progress, item_state, size = skipped
             self._add_state_count(progress, item_state, size - progress['total'])
         return visible
+
+    def staged_progress(self, visible):
+        """Supplement an authorized batch of queues within its read transaction."""
+        runs = [row['id'] for row in visible.values() if row['kind'] == 'run']
+        if not runs:
+            return
+        from . import run_inputs
+
+        # Restrict the checkpoint lookup to staged runs. Ordinary jobs can
+        # have a large source journal that a progress poll must not load.
+        marks = ','.join('?' for _ in runs)
+        rows = self._conn.execute(f"""
+            SELECT j.id, j.scope_json, c.state_json FROM job j
+            LEFT JOIN checkpoint c ON c.job_id=j.id AND c.name='collection'
+            WHERE j.id IN ({marks}) AND instr(j.scope_json, '"local_inputs"')""", runs)
+        for job_id, scope, state in rows:
+            try:
+                scope = json.loads(scope)
+                saved = json.loads(state) if state is not None else {}
+            except (ValueError, TypeError, RecursionError):
+                continue
+            filters = scope.get('filters') if isinstance(scope, dict) else None
+            if isinstance(filters, dict):
+                counters = run_inputs.progress(filters.get('local_inputs'), filters.get('staged_candidates'), saved)
+                if counters:
+                    visible[job_id]['staged'] = counters
 
     @staticmethod
     def _add_state_count(progress, item_state, count):

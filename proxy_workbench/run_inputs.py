@@ -131,6 +131,8 @@ def prepare(service, workbench, call, plan, *, commit):
                 raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
             store.start(job.id)
             _write(workbench.data, job.id, content)
+            # Keep the original preview proof and import idempotency digest.
+            store.save_checkpoint(job.id, 'staged_counts', dict(candidates=len(keep)), emit=False)
             store.finish(job.id, state='succeeded', reason_code=jobs.CODE_OK)
     return dict(result, state='staged', job_id=job.id, local_input_id=job.id)
 
@@ -145,6 +147,7 @@ def selection(workbench, call, collection):
     if not private(workbench.conn, collection):
         raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
     inputs = []
+    counts = []
     store = workbench.jobs()
     for identifier in identifiers:
         try:
@@ -156,9 +159,12 @@ def selection(workbench, call, collection):
                 or meta.get('input_owner') != owner(call)):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
         inputs.append((identifier, meta['input_size'], meta['input_sha256'], meta['allow_private_endpoints']))
+        saved = (store.checkpoint(identifier, 'staged_counts') or {}).get('state') or {}
+        rows = saved.get('candidates')
+        counts.append(rows if type(rows) is int and 1 <= rows <= 500_000 else None)
     if len({item[3] for item in inputs}) != 1:
         raise apiv1.field_error('local_input_ids', 'use one endpoint policy for the whole run')
-    return inputs
+    return inputs, counts
 
 
 def _read(data, identifier, size):
@@ -211,6 +217,73 @@ def saved_prefix(saved, input_count, *, staged=False):
     if type(total) is not int or type(rows) is not int or not 0 <= rows <= min(total, offset):
         return {}
     return dict(result, rows=rows)
+
+
+def progress(inputs, counts, saved):
+    """Count complete files and the saved line boundary, never the cost of a second pass."""
+    if not isinstance(inputs, (list, tuple)) or not 1 <= len(inputs) <= 128 or not isinstance(saved, dict):
+        return None
+    sizes = [item[1] for item in inputs if isinstance(item, (list, tuple)) and len(item) == 4]
+    if len(sizes) != len(inputs) or not all(type(n) is int and 0 < n <= importer.MAX_IMPORT_BYTES for n in sizes):
+        return None
+    if counts is None:
+        counts = [None] * len(inputs)
+    if (not isinstance(counts, (list, tuple)) or len(counts) != len(inputs)
+            or any(n is not None and (type(n) is not int or not 1 <= n <= min(size, 500_000))
+                   for n, size in zip(counts, sizes))):
+        return None
+
+    completed = saved.get('completed_inputs', {})
+    if (not isinstance(completed, dict) or type(saved.get('inputs_total', len(inputs))) is not int
+            or saved.get('inputs_total', len(inputs)) != len(inputs)
+            or type(saved.get('inputs_done', 0)) is not int or saved.get('inputs_done', 0) != len(completed)):
+        return None
+    done = [i for i in range(len(inputs)) if str(i + 1) in completed]
+    if len(done) != len(completed):
+        return None
+    for i in done:
+        proof = completed[str(i + 1)]
+        if (not isinstance(proof, list) or len(proof) != 2 or type(proof[0]) is not int or proof[0] != sizes[i]
+                or not isinstance(proof[1], str) or not re.fullmatch('[a-f0-9]{64}', proof[1])):
+            return None
+
+    def counters(size, offset, total, rows):
+        data = dict(bytes_saved=offset, bytes_total=size, bytes_remaining=size - offset)
+        if rows is not None:
+            data['candidates_saved'] = rows
+        if total is not None:
+            data['candidates_total'] = total
+            if rows is not None:
+                data['candidates_remaining'] = total - rows
+        return data
+
+    current = None
+    offset = rows = 0
+    if 'input_prefix' in saved:
+        prefix = saved_prefix(saved, len(inputs), staged=True)
+        if not prefix:
+            return None
+        i = prefix['index'] - 1
+        offset, rows = prefix['offset'], prefix.get('rows')
+        if (i in done or offset >= sizes[i]
+                or rows is not None and counts[i] is not None and rows >= counts[i]):
+            return None
+        current = dict(index=i + 1, **counters(sizes[i], offset, counts[i], rows))
+
+    offset += sum(sizes[i] for i in done)
+    if rows is not None and all(counts[i] is not None for i in done):
+        rows += sum(counts[i] for i in done)
+    else:
+        rows = None
+    charged, raw = saved.get('bytes', 0), saved.get('raw_rows', 0)
+    if (type(charged) is not int or charged < offset
+            or rows is not None and (type(raw) is not int or raw < rows)):
+        return None
+    result = counters(sum(sizes), offset, sum(counts) if None not in counts else None, rows)
+    result.update(inputs_done=len(done), inputs_total=len(inputs))
+    if current:
+        result['current'] = current
+    return result
 
 
 def resume_prefix(handle, fingerprint, cursor, index):

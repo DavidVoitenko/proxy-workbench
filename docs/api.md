@@ -722,14 +722,18 @@ in one SQLite read transaction. With the `job_item_state` index, SQLite
 counts states in separate index ranges for each visible job. If one
 queue occupies nearly the entire table, SQLite can count by page and
 subtract the other items to get an exact count for one large state.
+The server checks a row near the middle to choose a range to skip.
+The counts stay exact even if the worker processes items out of order.
 Older databases without that index use a grouped scan of the selected
 queues. Both paths include committed changes that produce no event.
 Neither loads measurements, profile configurations or event bodies.
 
-Simultaneous requests for the same set of jobs can share a queue count
-while it is in progress if the database version and collection and pool
-access match. Each request still uses its own concurrency slot and
-returns items in the requested order with its own ETag.
+If another request is already counting all the jobs you selected, your
+request can share the read when the database version and collection and
+pool access match. Each request still uses its own concurrency slot and
+returns only its selected items in the requested order, with its own
+totals and ETag. The server releases the snapshot before reusing a
+read-only connection.
 
 The response follows the input order. For example, if only the first job
 is visible, the response might be
@@ -759,6 +763,30 @@ Missing and inaccessible jobs produce the same entry and contribute
 nothing to `totals`. A visible job can have an empty queue. The counts
 refer to queue items, including failures and blocked items among
 `finished`. In a collecting run, the queue can still grow.
+
+For a [staged TXT run](#check-a-large-local-list), check `items[].staged`
+even while the queue is empty. The same object appears as `staged` on
+`GET /v1/jobs/{id}?progress=true`. These counters describe the last
+committed restart position, including complete files and any saved
+prefix of the next file.
+
+- `inputs_done` and `inputs_total` count files. `bytes_saved`,
+  `bytes_total` and `bytes_remaining` count canonical TXT bytes.
+- `candidates_saved`, `candidates_total` and `candidates_remaining`
+  count rows after deduplication within each file. A row in two files
+  counts twice. Blocked rows also count. Older records can omit
+  candidate counters when their values are unknown.
+- When a line boundary is saved inside a file, `current.index` gives
+  its one-based position in the submitted list. `current` repeats the
+  byte and candidate counters for that file alone. The counters exclude
+  paths, input IDs and fingerprints.
+
+The worker rechecks local rules on resume. It may read a prefix again
+and charge the budget again. That second pass does not increase the
+saved position twice. A goal or budget can stop a run with a remainder.
+Use queue counters for checks and `collect.bytes` on the single job for
+charged bytes. A new saved boundary can change the ETag without a new
+queue event.
 
 This Python example gets IDs from the compact listing and reads two
 snapshots of the same selection. Set `PROXY_WORKBENCH_KEY` in the

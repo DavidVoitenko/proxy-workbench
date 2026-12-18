@@ -8847,6 +8847,9 @@
                                 }
                               }
                             }
+                          },
+                          "staged": {
+                            "$ref": "#/components/schemas/StagedProgress"
                           }
                         }
                       }
@@ -9165,6 +9168,9 @@
                           }
                         }
                       }
+                    },
+                    "staged": {
+                      "$ref": "#/components/schemas/StagedProgress"
                     }
                   }
                 }
@@ -14874,6 +14880,91 @@
       }
     },
     "schemas": {
+      "StagedProgress": {
+        "type": "object",
+        "description": "Progress for staged TXT runs. Counts committed files and the saved line boundary. current gives the one-based input index and its own counters. Older records may lack candidate counts.",
+        "required": [
+          "inputs_done",
+          "inputs_total",
+          "bytes_saved",
+          "bytes_total",
+          "bytes_remaining"
+        ],
+        "properties": {
+          "bytes_saved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytes_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytes_remaining": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "candidates_saved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "candidates_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "candidates_remaining": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inputs_done": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inputs_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "type": "object",
+            "required": [
+              "index",
+              "bytes_saved",
+              "bytes_total",
+              "bytes_remaining"
+            ],
+            "properties": {
+              "bytes_saved": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bytes_total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bytes_remaining": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "candidates_saved": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "candidates_total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "candidates_remaining": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 128
+              }
+            }
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "required": [
