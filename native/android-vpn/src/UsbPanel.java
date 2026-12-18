@@ -16,6 +16,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
@@ -89,10 +90,18 @@ final class UsbPanel {
         form.setPadding(pad, 0, pad, 0);
         EditText name = field(form, "Домен без https://", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText ip = field(form, "Публичный IPv4 сервера", InputType.TYPE_CLASS_PHONE);
+        EditText kib = field(form, "Лимит, КиБ (1–8192)", InputType.TYPE_CLASS_TEXT);
+        EditText seconds = field(form, "Время, с (1–300)", InputType.TYPE_CLASS_TEXT);
+        // Request a numeric keyboard without silently discarding pasted signs or punctuation.
+        kib.setRawInputType(InputType.TYPE_CLASS_NUMBER);
+        seconds.setRawInputType(InputType.TYPE_CLASS_NUMBER);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(form);
         show(new AlertDialog.Builder(activity).setTitle("Мобильный прокси по USB")
             .setMessage("Подключите свой телефон кабелем к доверенному ПК с ADB. "
-                + "Разрешите отладку только ему. Основной сетью должна быть мобильная, без VPN.")
-            .setView(form).setNegativeButton("Отмена", null).setPositiveButton("Проверить", null));
+                + "Разрешите отладку только ему. Основной сетью должна быть мобильная, без VPN. "
+                + "Пустые поля лимитов означают 8 МиБ и 5 минут.")
+            .setView(scroll).setNegativeButton("Отмена", null).setPositiveButton("Проверить", null));
         AlertDialog entry = dialog;
         approve().setOnClickListener(v -> {
             if (dialog != entry || !entry.isShowing()) return;
@@ -103,34 +112,60 @@ final class UsbPanel {
                     Toast.LENGTH_LONG).show();
                 return;
             }
-            review(target, null);
+            UsbBudget budget;
+            try {
+                budget = UsbBudget.parse(target, kib.getText().toString(), seconds.getText().toString(),
+                    SystemClock::elapsedRealtime);
+            } catch (IllegalArgumentException invalid) {
+                Toast.makeText(activity, "Введите целые числа от 1 до 8192 КиБ и от 1 до 300 секунд",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            review(budget, null);
         });
     }
 
-    // Keep only the reviewed destination. A network change never restarts a listener.
-    private void review(UsbProtocol target, String interruption) {
+    private void review(UsbBudget budget, String interruption) {
         stop();
         boolean retry = interruption != null;
+        boolean carry = retry && budget.restricted();
         long deadline = SystemClock.elapsedRealtime() + REVIEW_MS;
         String reminder = retry ? interruption + "\nУберите ручной проброс ADB на ПК. "
             + "Когда мобильная сеть вернётся, подтвердите новый сеанс. Пароль изменится.\n\n" : "";
+        String limits = budget.restricted()
+            ? "До " + budget.bytes / 1024 + " КиБ за " + budget.seconds + " с. "
+                + "Повторное подтверждение сохраняет остаток трафика и исходный срок."
+            : "До 8 МиБ за 5 минут на каждый подтверждённый сеанс.";
+        String message = reminder + "Подтверждаю, что это мой телефон и мой HTTPS-сервис\n\n"
+            + budget.target.host + "\n" + budget.target.address + ":443\n\n"
+            + "Разрешаю мобильный TLS-трафик в обе стороны. " + limits
+            + " Оператор может учесть больше трафика и списать плату. "
+            + "Прокси остановится при сворачивании или потере сети.";
         show(new AlertDialog.Builder(activity).setTitle(retry ? "Прокси остановлен" : "Проверка назначения")
-            .setMessage(reminder + "Подтверждаю, что это мой телефон и мой HTTPS-сервис\n\n"
-                + target.host + "\n" + target.address + ":443\n\n"
-                + "Разрешаю трафик по мобильной сети до 8 МиБ за 5 минут. Оператор может списать плату. "
-                + "Прокси остановится при сворачивании или потере сети.")
-            .setNegativeButton("Отмена", null)
+            .setMessage(message).setNegativeButton("Отмена", null)
             .setPositiveButton(retry ? "Подтверждаю новый сеанс" : "Подтверждаю и запускаю", null));
         AlertDialog review = dialog;
         approve().setOnClickListener(button -> {
             if (dialog != review || !review.isShowing()) return;
-            if (SystemClock.elapsedRealtime() >= deadline) stop();
-            else start(target, retry);
+            if (SystemClock.elapsedRealtime() >= deadline || (carry && budget.millisLeft() == 0)) stop();
+            else start(budget, retry);
         });
-        main.postDelayed(() -> { if (dialog == review) stop(); }, REVIEW_MS);
+        if (carry) updateReview(review, message, budget);
+        else main.postDelayed(() -> { if (dialog == review) stop(); }, REVIEW_MS);
     }
 
-    private void start(UsbProtocol target, boolean retry) {
+    private void updateReview(AlertDialog review, String message, UsbBudget budget) {
+        if (dialog != review) return;
+        long left = budget.millisLeft();
+        if (left == 0) {
+            finish("Время истекло");
+            return;
+        }
+        review.setMessage(budget.usage() + "\n\n" + message);
+        main.postDelayed(() -> updateReview(review, message, budget), Math.min(1000, left));
+    }
+
+    private void start(UsbBudget budget, boolean retry) {
         try {
             Network selected = networks.getActiveNetwork();
             if (TunnelService.active >= 0 || TunnelService.starting() || !CoreSession.current(networks, selected, true)) {
@@ -140,13 +175,13 @@ final class UsbPanel {
                 return;
             }
             stop();
-            proxy = new UsbProxy(target, (socket, destination) -> {
+            proxy = new UsbProxy(budget, (socket, destination) -> {
                 if (!CoreSession.current(networks, selected, true)) throw new IOException();
                 selected.bindSocket(socket);
                 if (!CoreSession.current(networks, selected, true)) throw new IOException();
                 socket.connect(destination, 8000);
                 if (!CoreSession.current(networks, selected, true)) throw new IOException();
-            }, UsbProxy.SECONDS, UsbProxy.MAX_BYTES);
+            });
             UsbSession<Network> session = new UsbSession<>(proxy, selected,
                 () -> TunnelService.active < 0 && !TunnelService.starting()
                     && CoreSession.current(networks, selected, true), SystemClock::elapsedRealtime);
@@ -173,32 +208,34 @@ final class UsbPanel {
             status.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
             status.setSaveEnabled(false);
             status.setTypeface(Typeface.MONOSPACE);
-            update(target, session);
+            update(session);
         } catch (RuntimeException unavailable) {
             finish("Не удалось запустить прокси");
         }
     }
 
-    private void update(UsbProtocol target, UsbSession<Network> session) {
+    private void update(UsbSession<Network> session) {
         if (proxy != session.proxy) return;
         if (!dialog.isShowing()) {
             stop();
             return;
         }
+        UsbBudget budget = proxy.budget;
+        UsbProtocol target = budget.target;
         session.tick();
         if (proxy.closed) {
             if (proxy.trafficLimit) finish("Прокси остановлен по лимиту трафика");
-            else if (proxy.secondsLeft() <= 0) finish("Время истекло");
+            else if (budget.millisLeft() == 0) finish("Время истекло");
             else if (session.failure() == UsbSession.Failure.TIMEOUT)
-                review(target, "Android не подтвердил доступ к мобильной сети за 10 секунд.");
+                review(budget.forReview(), "Android не подтвердил доступ к мобильной сети за 10 секунд.");
             else if (session.failure() == UsbSession.Failure.NETWORK)
-                review(target, "Мобильная сеть изменилась или недоступна.");
-            else review(target, "Проверьте мобильную сеть и сервер.");
+                review(budget.forReview(), "Мобильная сеть изменилась или недоступна.");
+            else review(budget.forReview(), "Проверьте мобильную сеть и сервер.");
             return;
         }
         if (proxy.port > 0) {
             dialog.setMessage(target.host + "\n" + target.address + ":443\n"
-                + "Осталось " + proxy.secondsLeft() + " с · " + proxy.remaining + " байт\n\n"
+                + budget.usage() + "\n\n"
                 + "Порт телефона для проверки на ПК\n--phone-port " + proxy.port
                 + "\nПароль на сеанс\n" + proxy.password
                 + "\n\nДля ручного проброса вместо SERIAL укажите серийный номер USB\n"
@@ -206,7 +243,9 @@ final class UsbPanel {
                 + "\n\nHTTP-прокси на ПК\n127.0.0.1:ПОРТ\nПОРТ выдаст ADB.\n"
                 + "Логин workbench"
                 + "\n\nПосле остановки уберите порт на ПК\nadb -s SERIAL forward --remove tcp:ПОРТ");
+        } else {
+            dialog.setMessage("Ожидание подтверждения мобильной сети…\n" + budget.usage());
         }
-        main.postDelayed(() -> update(target, session), session.starting() ? 100 : 1000);
+        main.postDelayed(() -> update(session), Math.min(budget.millisLeft(), session.starting() ? 100 : 1000));
     }
 }

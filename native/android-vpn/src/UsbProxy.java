@@ -26,36 +26,34 @@ final class UsbProxy implements AutoCloseable {
         void connect(Socket socket, InetSocketAddress destination) throws IOException;
     }
 
-    static final int SECONDS = 300, MAX_BYTES = 8 * 1024 * 1024;
+    final UsbBudget budget;
     private final UsbProtocol service;
     private final Connector connector;
     private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
-    private final long deadline;
     private ServerSocket listener;
     private Socket client, remote;
     final String password;
-    volatile int port, remaining;
+    volatile int port;
     volatile boolean closed;
     volatile boolean trafficLimit;
 
-    UsbProxy(UsbProtocol service, Connector connector, int seconds, int bytes) {
-        if (seconds < 1 || seconds > SECONDS || bytes < 1 || bytes > MAX_BYTES)
-            throw new IllegalArgumentException();
-        this.service = service;
+    UsbProxy(UsbBudget budget, Connector connector) {
+        this.service = budget.target;
+        this.budget = budget;
         this.connector = connector;
-        this.remaining = bytes;
-        deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+        budget.approve();
         byte[] random = new byte[32];
         new SecureRandom().nextBytes(random);
         password = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
     }
 
-    int secondsLeft() {
-        return (int) Math.ceil((deadline - System.nanoTime()) / 1e9);
-    }
-
     void start() {
-        timer.schedule(this::close, deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+        long left = budget.millisLeft();
+        if (left == 0 || budget.remaining() == 0) {
+            close();
+            return;
+        }
+        timer.schedule(this::close, left, TimeUnit.MILLISECONDS);
         new Thread(this::serve, "USB proxy").start();
     }
 
@@ -79,7 +77,7 @@ final class UsbProxy implements AutoCloseable {
             InetAddress local = InetAddress.getByAddress(new byte[]{127, 0, 0, 1});
             try (ServerSocket server = new ServerSocket()) {
                 synchronized (this) {
-                    if (closed) return;
+                    if (closed || budget.millisLeft() == 0) return;
                     listener = server;
                 }
                 server.bind(new InetSocketAddress(local, 0), 1);
@@ -88,7 +86,7 @@ final class UsbProxy implements AutoCloseable {
                     try (Socket from = server.accept(); Socket to = new Socket(Proxy.NO_PROXY)) {
                         if (!local.equals(from.getInetAddress())) continue;
                         synchronized (this) {
-                            if (closed) return;
+                            if (closed || budget.millisLeft() == 0) return;
                             client = from;
                             remote = to;
                         }
@@ -120,8 +118,8 @@ final class UsbProxy implements AutoCloseable {
         } finally {
             timeout.cancel(false);
         }
-        if (closed || from.isClosed()) return;
-        if (hello.length > remaining) {
+        if (closed || from.isClosed() || budget.millisLeft() == 0) return;
+        if (hello.length > budget.remaining()) {
             trafficLimit = true;
             close();
             return;
@@ -164,14 +162,13 @@ final class UsbProxy implements AutoCloseable {
 
     private void send(Socket socket, byte[] data, int count) throws IOException {
         synchronized (this) {
-            if (closed || secondsLeft() <= 0) throw new IOException();
-            if (remaining < count) {
+            if (closed || budget.millisLeft() == 0) throw new IOException();
+            if (!budget.charge(socket == remote, count)) {
                 trafficLimit = true;
                 close();
                 throw new IOException();
             }
-            remaining -= count;
-            if (remaining == 0) trafficLimit = true;
+            if (budget.remaining() == 0) trafficLimit = true;
         }
         try {
             socket.getOutputStream().write(data, 0, count);

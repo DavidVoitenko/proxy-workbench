@@ -334,12 +334,18 @@ It binds each outgoing socket to that one Android Network.
 There is no fallback to Wi-Fi, network reconfiguration or background proxy.
 The one allowed destination is a reviewed domain and public IPv4 on port
 443. A random 32-byte session password protects the IPv4 loopback listener.
-A session lasts at most five minutes or 8 MiB combined in both directions.
-After loss, the panel releases the listener, sockets and callback. It
-offers a [fresh review](../../docs/personal-vpn-android.md#after-a-mobile-interruption)
-of the same destination for up to five minutes. Confirming starts a
-separate session with a fresh password and new Android network checks.
-No prior approval, callback or open connection transfers to that session.
+Before review, choose 1–8192 KiB and 1–300 seconds. Each blank field
+uses its maximum. The panel reports both directions and the shared
+remaining TLS byte allowance. Writes reserve bytes before forwarding.
+
+After loss, the panel releases the listener, sockets and callback. A
+[fresh review](../../docs/personal-vpn-android.md#after-a-mobile-interruption)
+keeps the same destination. Lowering either limit also keeps the counters
+and the original deadline through all interruptions and reviews. With both
+limits at their maximum you have up to five minutes to authorize another
+full session. Every new session requires manual confirmation, a fresh
+password and new Android network checks. No prior approval, callback or
+open connection transfers.
 
 Use the [paired command-line check](../../docs/personal-vpn-android.md#verify-a-forward-from-the-computer)
 to verify the forwarded session and make one request without sending
@@ -353,8 +359,9 @@ reach the service. Check the source in your server logs on an authorized
 request. Test **Остановить**, leaving the activity, losing mobile data and
 changing the default network during transfer. Verify the old port closes
 and no connection retries over Wi-Fi. Remove each ADB forward separately.
-The JVM test covers stale credentials, delayed callbacks and an exact
-two-way traffic limit. A separate Android 13 test used a virtual USB
+The JVM test covers invalid limits, expiry while waiting for approval,
+stale credentials, delayed callbacks and an exact two-way limit shared
+across a reconnection. A separate Android 13 test used a virtual USB
 controller and a simulated cellular link in a Linux guest. It exercised
 the app, ADB, the CLI and an isolated TLS service, including loss, refusal
 of the old password and reconnection after a fresh review. Check physical

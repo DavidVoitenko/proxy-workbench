@@ -273,11 +273,16 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
    Use a local-only ADB server and never expose the forward on the LAN.
 2. Tap **Мобильный прокси по USB**, enter the lowercase ASCII certificate
    name and a public IPv4 you have independently verified for that service.
-   Tap **Проверить**, review both values and TCP port 443, then tap
-   **Подтверждаю и запускаю** within five minutes. Keep the app open.
-   It waits up to ten seconds for Android to confirm mobile data and
-   allow the app to use it. Only then does the phone open a temporary port
-   and show its number after `--phone-port`, followed by a fresh session
+   To reduce the allowance, set **Лимит, КиБ** (1–8192 KiB), **Время, с**
+   (1–300 seconds) or both. Enter whole numbers without leading zeros.
+   Leave either field empty to use its maximum. For example, enter `256`
+   and `90` for 256 KiB combined over 90 seconds, including interruptions.
+   Tap **Проверить**, review the name, address, TCP port 443 and both
+   limits, then tap **Подтверждаю и запускаю** within five minutes.
+   Keep the app open. The clock runs while the phone waits up to ten
+   seconds for Android to confirm mobile data and allow the app to use it.
+   Only then does the phone open a temporary port and show its number
+   after `--phone-port`, followed by a fresh session
    password. Keep the password private. If confirmation times out,
    [review the service again](#after-a-mobile-interruption).
 3. For one HTTPS check, use [a temporary forward](#check-with-a-temporary-usb-forward)
@@ -313,12 +318,16 @@ The phone listens only on IPv4 loopback. Other local apps could try that port.
 ADB handles the USB transport. The app cannot identify a USB cable from a
 loopback connection, so unplugging alone does not stop the listener. Closing
 the panel, leaving the app, a default network change, blocked or suspended
-mobile service, five minutes or 8 MiB of combined TLS traffic ends the
-session and closes active connections. The counter covers TLS bytes the
-proxy forwards in both directions. The carrier may count additional
-traffic, including network overhead. Returning to the same network
-does not reopen the port. Remove the old ADB forward even after the phone
-stops listening.
+mobile service or either limit ends the session and closes active
+connections. Returning to the same network does not reopen the port.
+Remove the old ADB forward even after the phone stops listening.
+
+The panel shows uploaded and downloaded bytes separately and the remaining
+bytes and seconds. One allowance covers both directions, including the TLS
+handshake. The proxy reserves bytes before writing and keeps that charge
+even if a write fails. It stops if the next block would exceed the balance.
+A very small allowance may run out during setup. The carrier may count
+additional traffic, including network overhead and data already in transit.
 
 The app accepts one authenticated CONNECT at a time, checks the first TLS
 ClientHello for the exact visible SNI and dials the approved IP directly.
@@ -331,15 +340,24 @@ that route other domains internally.
 
 If the mobile connection changes or fails, the phone closes the listener
 and active connections. **Прокси остановлен** shows the approved name
-and IPv4 for up to five minutes. It also appears after a network approval
-timeout or a failed connection to the service. Remove any manual ADB
-forward. For a temporary forward, let the CLI finish cleanup first.
+and IPv4. It also appears after a network approval timeout or a failed
+connection to the service. Remove any manual ADB forward. For a temporary
+forward, let the CLI finish cleanup first.
 
 When mobile data is back, check the service and tap
 **Подтверждаю новый сеанс**. The phone checks the network again. If mobile
-data is still unavailable, tap again when it returns. You authorize a new
-five-minute session of up to 8 MiB. Use the displayed phone port and new
-password for a fresh check on the computer. Existing transfers cannot resume.
+data is still unavailable, tap again when it returns. Use the displayed
+phone port and new password for a fresh check on the computer. Existing
+transfers cannot resume.
+
+* **At least one lower limit** keeps both the unused bytes and the original
+  deadline for this service. The review shows the remaining balance.
+  Time continues to run while offline and while waiting for confirmation.
+  For example, after using 96 KiB of a 256 KiB allowance, at most 160 KiB
+  remain, including the next TLS handshake.
+* **Both limits at their maximum** (including blank fields) give you up
+  to five minutes to review the service again. Confirming authorizes a
+  separate allowance of 8 MiB for five minutes.
 
 **Отмена**, leaving the app or letting the review expire discards the
 destination. After a manual stop, time limit or traffic limit, start again
@@ -399,7 +417,12 @@ the guest. Android's network monitor checked a local HTTPS endpoint.
 The app refused to start both offline and when the endpoint returned 503.
 The CLI received HTTP 204 through the Android app before an interruption
 and again after a new confirmation. The old password failed on the new
-session. The CLI removed its temporary forwards. Losing the network,
+session. The panel retained the two traffic counters and the original
+deadline across a new confirmation with 256 KiB and 90 seconds selected.
+An interrupted download used part of the allowance, and the proxy stopped
+a new download within the remaining balance. A four-second limit expired
+during the offline review. The CLI removed
+its temporary forwards. Losing the network,
 tapping **Остановить** and pressing Home each closed an active transfer.
 Cancelling the new session kept the proxy off. The traffic cap cut short
 a 10 MiB transfer. These checks used test certificates and no external network.
