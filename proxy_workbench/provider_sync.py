@@ -45,6 +45,10 @@ def _provider(source):
     return SOURCE if source == dedicated.SOURCE else source
 
 
+def _supports_pages(storage, source):
+    return source == SOURCE or (storage == 'file' and source == dedicated.SOURCE)
+
+
 def _failure(exc):
     if isinstance(exc, personal.PersonalError) and type(exc.code) is str and exc.code in _FETCH_CODES:
         return exc.code
@@ -505,7 +509,7 @@ class Sync:
         self._selection_nonce = secrets.token_bytes(32)
         self._pages = {}
         self._decodo_retries = {}
-        self._file_attempt = secrets.token_bytes(16)
+        self._file_attempt = {source: secrets.token_bytes(16) for source in (SOURCE, dedicated.SOURCE)}
         # A preview has no saved account. Match retries in this desk only,
         # without retaining the submitted API key or a reusable fingerprint.
         self._pause_secret = secrets.token_bytes(32)
@@ -673,6 +677,10 @@ class Sync:
     def _begin_pages(self, storage, store, account, payload, key_proof):
         # File checkpoints belong to the encrypted file and credential,
         # independent of this unlock. Other stores remain session-only.
+        source = account['source']
+        if storage == 'file' and source == dedicated.SOURCE:
+            proof = provider_sync_pages._account_binding(store, account, payload, b'websharededicated/pages/1')
+            return self._restore_pages(store, account, proof)
         if storage == 'file':
             store.vault.require_current(store.vault.unlock_id)
             binding = hmac.new(payload.password.encode(), b'webshare/pages/1' + store.vault.header, 'sha256')
@@ -688,10 +696,7 @@ class Sync:
             binding.update(repr(tuple(record)).encode())
         proof = binding.digest()
         if storage == 'file':
-            pages = provider_sync_pages.restore(store, proof, _account_id(storage, SOURCE, account['ref']))
-            self._file_attempt = secrets.token_bytes(16)
-            self._pages[storage] = pages
-            return pages
+            return self._restore_pages(store, account, proof)
         pages = self._pages.get(storage)
         if pages is not None and not hmac.compare_digest(pages.binding, proof):
             self._discard_pages(storage)
@@ -703,12 +708,23 @@ class Sync:
             pages.begin()
         return pages
 
+    def _restore_pages(self, store, account, proof):
+        source = account['source']
+        pages = provider_sync_pages.restore(store, source, proof, _account_id('file', source, account['ref']))
+        self._file_attempt[source] = secrets.token_bytes(16)
+        # Webshare accounts always download serially, even in a parallel batch.
+        self._pages['file'] = pages
+        return pages
+
     def _page_status(self, storage, source, ref):
+        if not _supports_pages(storage, source):
+            return None
         pages = self._pages.get(storage)
-        if source == SOURCE and pages and pages.account_id == _account_id(storage, source, ref):
+        if pages and pages.account_id == _account_id(storage, source, ref):
             return pages.public()
-        if source == SOURCE and storage == 'file' and self.desk._file:
-            return provider_sync_pages.public(self.desk._db['file'], self.desk._file.unlock_id, self._file_attempt)
+        if storage == 'file' and self.desk._file:
+            return provider_sync_pages.public(self.desk._db['file'], source, self.desk._file.unlock_id,
+                                              self._file_attempt[source])
         return None
 
     def _show_progress(self, item, ref):
@@ -720,7 +736,7 @@ class Sync:
             item['sync_progress'] = progress
 
     def _reset_pages(self, storage, source, body):
-        if (source != SOURCE or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
+        if (not _supports_pages(storage, source) or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
                 or body['confirm'] is not True or type(body['progress_id']) is not str):
             raise personal.PersonalError('invalid_request')
         with self._writing(storage):
@@ -740,7 +756,7 @@ class Sync:
                 # Keep the stop visible until the in-flight response closes.
                 pages.cancel.set()
             if storage == 'file':
-                provider_sync_pages.clear(self.desk._db[storage])
+                provider_sync_pages.clear(self.desk._db[storage], source)
                 self.desk._save_file()
             self._failures.pop((storage, source), None)
             return dict(reset=True)
@@ -1045,7 +1061,7 @@ class Sync:
             if progress_id is not None:
                 current = account and self._page_status(storage, source, account['ref'])
                 if (not current or current['state'] != 'paused' or current['progress_id'] != progress_id
-                        or providers.ADAPTERS[source] is not providers.webshare):
+                        or providers.ADAPTERS[source] not in (providers.webshare, dedicated.dedicated)):
                     raise personal.PersonalError('preview_expired')
             if bool(account) != (key is None):
                 raise personal.PersonalError('provider_conflict')
@@ -1078,6 +1094,8 @@ class Sync:
                 if account:
                     payload = store.vault.get(account['ref'])
                     if payload.username != source or not payload.matches(payload.password):
+                        if storage == 'file' and _supports_pages(storage, source):
+                            provider_sync_pages.clear(conn, source)
                         raise personal.PersonalError('provider_conflict')
                     key = payload.password
                     if storage == 'file' and source in _FILE_LISTS:
@@ -1087,9 +1105,19 @@ class Sync:
                 # Share the hold across proxy logins using the same API key.
                 composite = source in ('proxycheap', 'decodo', royal.SOURCE, oxy.SOURCE, dedicated.SOURCE)
                 api_key = key.partition('\n')[0] if composite else key
-                pause_key = _provider(source), hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
+                key_bytes = api_key.encode('utf-8', 'surrogatepass')
+                pause_key = _provider(source), hmac.digest(self._pause_secret, key_bytes, 'sha256')
                 now = time.time()
                 self._pauses = {k: pause for k, pause in self._pauses.items() if pause[0] > now}
+                # A restart clears the in-memory hold. Check the other saved
+                # Webshare plan only on an authorized read of this same file.
+                if storage == 'file' and _provider(source) == SOURCE and pause_key not in self._pauses:
+                    peer = _account(conn, dedicated.SOURCE if source == SOURCE else SOURCE)
+                    until = _rate_deadline(peer, now)
+                    if until:
+                        peer_key = store.vault.get(peer['ref']).password.partition('\n')[0]
+                        if hmac.compare_digest(peer_key.encode(), key_bytes):
+                            self._pauses[pause_key] = (until, None, peer['source'])
                 if pause_key in self._pauses:
                     pause_until, preview_storage, _ = self._pauses[pause_key]
                     if not account and preview_storage is None:
@@ -1105,7 +1133,9 @@ class Sync:
                 adapter = provider_iproyal.iproyal if source == 'iproyal' else providers.ADAPTERS[source]
                 if progress_id is not None and _account(conn, source) != account:
                     raise personal.PersonalError('preview_expired')
-                if source == SOURCE and account and adapter is providers.webshare:
+                if account and _supports_pages(storage, source) and adapter in (providers.webshare, dedicated.dedicated):
+                    if _account(conn, source) != account:
+                        raise personal.PersonalError('provider_conflict')
                     if storage != 'file' and batch and batch.retry:
                         self._discard_pages(storage)
                     pages = self._begin_pages(storage, store, account, payload, pause_key[1])
@@ -1168,14 +1198,18 @@ class Sync:
             if pages:
                 options['resume'] = pages
                 if storage == 'file':
-                    def checkpoint():
+                    def checkpoint(*, save=True):
                         nonlocal stamp
                         with self._writing(storage):
-                            if is_cancelled() or _stamp(conn) != (group.stamps[conn] if group else stamp):
+                            if (is_cancelled() or self.desk._db.get(storage) is not conn
+                                    or _stamp(conn) != (group.stamps[conn] if group else stamp)):
                                 raise personal.PersonalError('preview_expired')
                             if store.vault.get(account['ref']) != payload:
                                 raise personal.PersonalError('provider_conflict')
-                            provider_sync_pages.save(conn, pages)
+                            if not save:
+                                store.vault.require_current(store.vault.unlock_id)
+                                return
+                            provider_sync_pages.save(conn, source, pages)
                             stamp = _stamp(conn)
                             self.desk._save_file()
 
@@ -1199,7 +1233,7 @@ class Sync:
                 if pages and self._pages.get(storage) is pages:
                     del self._pages[storage]
                 if pages and storage == 'file':
-                    provider_sync_pages.clear(conn)
+                    provider_sync_pages.clear(conn, source)
                     stamp = _stamp(conn)
                 if list_prefix:
                     provider_sync_pages.clear_list_prefix(conn, source)
@@ -1301,7 +1335,7 @@ class Sync:
                         # An in-flight stop must not double as consent to discard or resume.
                         pages.progress_id = secrets.token_hex(16)
                     if not paused and storage == 'file':
-                        provider_sync_pages.clear(conn)
+                        provider_sync_pages.clear(conn, source)
                 if cancelled and code != 'provider_rate':
                     # Do not let the timer immediately repeat a request that
                     # was already sent. Untouched accounts keep their dates.
@@ -1466,6 +1500,14 @@ class Sync:
             elif 'secret' in body:
                 raise personal.PersonalError('invalid_request')
             return self._fetch(storage, key, source=source)
+        if action == 'provider-refresh':
+            if set(body) - {'source', 'storage'}:
+                if (not _supports_pages(storage, source) or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
+                        or body['confirm'] is not True or type(body['progress_id']) is not str
+                        or not re.fullmatch('[0-9a-f]{32}', body['progress_id'])):
+                    raise personal.PersonalError('invalid_request')
+                return self._fetch(storage, None, source=source, progress_id=body['progress_id'])
+            return self._fetch(storage, None, source=source)
         if ('key' in body or 'secret' in body or 'username' in body or 'protocol' in body or 'plan_id' in body
                 or (source in ('iproyal', royal.SOURCE, oxy.SOURCE, dedicated.SOURCE) and set(body) - {
                     'source', 'storage', 'confirm', 'ticket', 'automatic', 'interval_minutes'})):
@@ -1474,14 +1516,6 @@ class Sync:
                 with self.desk.lock:
                     self._expire(body.get('ticket'))
             raise personal.PersonalError('invalid_request')
-        if action == 'provider-refresh':
-            if set(body) - {'source', 'storage'}:
-                if (source != SOURCE or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
-                        or body['confirm'] is not True or type(body['progress_id']) is not str
-                        or not re.fullmatch('[0-9a-f]{32}', body['progress_id'])):
-                    raise personal.PersonalError('invalid_request')
-                return self._fetch(storage, None, source=source, progress_id=body['progress_id'])
-            return self._fetch(storage, None, source=source)
         with self.desk.lock:
             if self.desk.closed:
                 raise personal.PersonalError('unavailable')

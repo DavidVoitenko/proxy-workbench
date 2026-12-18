@@ -64,7 +64,8 @@
     return box;
   }
   const post = (name, args) => api('/api/personal/provider-' + name, args, {timeoutMs:120000});
-  function pageProgress(progress, mode, onReset) {
+  const supportsPages = (source, mode) => source === 'webshare' || (source === 'websharededicated' && mode === 'file');
+  function pageProgress(progress, source, mode, onReset) {
     const box = el('div');
     if (progress.state === 'cancelling') {
       box.append(hint(t('phase.stopping')));
@@ -87,7 +88,7 @@
       if (!confirm(uiLabel('providerResume.confirm'))) return;
       stop.disabled = true;
       try {
-        await post('reset-pages', {storage:mode, source:'webshare', progress_id:progress.progress_id, confirm:true});
+        await post('reset-pages', {storage:mode, source, progress_id:progress.progress_id, confirm:true});
         onReset(true);
       } catch {
         onReset(false);
@@ -411,8 +412,8 @@
         const reason = row.insertCell();
         reason.textContent = item.error === 'provider_rate' ? uiLabel('attempt.kind.rate_limit') :
           item.error ? errorText(item.error, item.source) : '—';
-        if (item.source === 'webshare' && item.sync_progress) {
-          reason.append(pageProgress(item.sync_progress, item.storage, () => load()));
+        if (supportsPages(item.source, item.storage) && item.sync_progress) {
+          reason.append(pageProgress(item.sync_progress, item.source, item.storage, () => load()));
         }
       }
       retry.hidden = data.busy || !retryNames.length || retryNames.length !== retryOffer.account_ids.length;
@@ -1603,8 +1604,8 @@
       if (signature === lastProgress) return;
       lastProgress = signature;
       progressArea.replaceChildren();
-      if (source !== 'webshare' || !progress) return;
-      progressArea.append(pageProgress(progress, storage, ok => {
+      if (!supportsPages(source, storage) || !progress) return;
+      progressArea.append(pageProgress(progress, source, storage, ok => {
         // A late stop response must not overwrite a completed refresh or a provider pause.
         if (current !== turn || lastProgress !== signature) return;
         progressTurn++;
@@ -1634,7 +1635,7 @@
       }
     }
     async function readProgress(id, retryAt = 0, watching = false) {
-      if (current !== turn || id !== progressTurn || source !== 'webshare') return;
+      if (current !== turn || id !== progressTurn || !supportsPages(source, storage)) return;
       try {
         const data = await post('calendar', {});
         if (current !== turn || id !== progressTurn) return;
@@ -1709,7 +1710,7 @@
       if (current !== turn || area.inert) return;
       const mode = storage;
       const id = ++progressTurn;
-      if (action === 'refresh' && source === 'webshare') {
+      if (action === 'refresh' && supportsPages(source, storage)) {
         showProgress(null);
         setTimeout(() => readProgress(id), 250);
       }

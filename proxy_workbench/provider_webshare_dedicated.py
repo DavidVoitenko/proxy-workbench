@@ -1,7 +1,8 @@
 """Read the direct list for one explicit, static Webshare Dedicated plan."""
 from __future__ import annotations
 
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
+import hmac
 import ipaddress
 import re
 import time
@@ -57,76 +58,86 @@ def _configuration(document):
     return token
 
 
-def _read_pages(read, plan_id, expected, secrets):
+def _record(row, secrets, addresses):
     from . import providers
 
-    accounts, seen, addresses = [], set(), set()
-    for page in range(1, 41):
-        # Never use the server's next URL, even on the same origin. A missing
-        # plan_id would silently switch to this account's default plan.
-        doc = read(f'v2/proxy/list/?mode=direct&plan_id={plan_id}&page={page}&page_size=100')
-        if (type(doc) is not dict or type(doc.get('count')) is not int or doc['count'] != expected
-                or type(doc.get('results')) is not list or not 1 <= len(doc['results']) <= 100
-                or 'next' not in doc or doc.get('next_page') is not None or 'pagination' in doc
-                or doc.get('has_more', False) is not False or len(accounts) + len(doc['results']) > expected):
-            raise lists._invalid()
-        for row in doc['results']:
-            try:
-                identity, item = providers._record(row)
-            except personal.PersonalError:
-                raise lists._invalid() from None
-            # A temporarily invalid assignment must not remove a saved login.
-            if not item or identity in seen:
-                raise lists._invalid()
-            ip = ipaddress.ip_address(row['proxy_address'])
-            if ip in addresses or getattr(ip, 'ipv4_mapped', None) is not None:
-                raise lists._invalid()
-            if any(secret == field or (len(secret) >= 8 and secret in field)
-                   for secret in secrets for field in (item.entry.username, item.entry.password)):
-                raise lists._invalid()
-            seen.add(identity)
-            addresses.add(ip)
-            accounts.append(item)
-        if doc['next'] is None:
-            if len(accounts) != expected:
-                raise lists._invalid()
-            return accounts
-        if type(doc['next']) is not str or not doc['next'].strip() or len(accounts) >= expected:
-            raise lists._invalid()
-    raise personal.PersonalError('provider_limit')
+    try:
+        identity, item = providers._record(row)
+    except personal.PersonalError:
+        raise lists._invalid() from None
+    # A temporarily invalid assignment must not remove a saved login.
+    if not item:
+        raise lists._invalid()
+    ip = ipaddress.ip_address(row['proxy_address'])
+    if ip in addresses or getattr(ip, 'ipv4_mapped', None) is not None:
+        raise lists._invalid()
+    if any(secret == field or (len(secret) >= 8 and secret in field)
+           for secret in secrets for field in (item.entry.username, item.entry.password)):
+        raise lists._invalid()
+    addresses.add(ip)
+    return identity, item
 
 
-def dedicated(value, *, transport=None, cancelled=None):
+def dedicated(value, *, transport=None, cancelled=None, resume=None):
+    from . import providers
+
     key, _, plan_id = value.partition('\n') if type(value) is str else ('', '', '')
     credentials(key, plan_id)
-    headers = {'Authorization': 'Token ' + key}
+    headers = {'Authorization': 'Token ' + key, 'Accept-Encoding': 'identity', 'Accept': 'application/json'}
     deadline, remaining = time.monotonic() + 30, lists._LIMIT
 
-    def read(path):
+    def read(path, page=None):
         nonlocal remaining
-        raw, _ = lists._download_list(_BASE + path, headers, (), wire, cancelled, None, None,
-                                      deadline=deadline, remaining=remaining)
-        remaining -= len(raw)
-        return lists._decode(raw.decode('utf-8-sig'))
+
+        def stream(request_headers):
+            if resume and resume.checkpoint:
+                resume.checkpoint(save=False)
+            request = httpx.Request('GET', _BASE + path, headers=request_headers,
+                                    extensions={'timeout': httpx.Timeout(6).as_dict()})
+            return closing(wire.handle_request(request))
+
+        doc, tag, size = providers._webshare_page(
+            stream, headers, page, resume, cancelled, deadline, remaining, strict=True)
+        remaining -= size
+        return (doc, tag, size) if page else doc
+
+    def read_page(page):
+        # Never follow a next URL. Even a same-origin URL can omit plan_id.
+        return read(f'v2/proxy/list/?mode=direct&plan_id={plan_id}&page={page}&page_size=100', page)
 
     try:
-        # Keep a TLS connection across pages without cookies, redirects or
-        # HTTPX client logs containing the selector.
+        # Keep a TLS connection without a cookie jar, redirects or HTTPX
+        # client logs containing the selector.
         manager = nullcontext(transport) if transport is not None else httpx.HTTPTransport(trust_env=False)
         with manager as wire:
             path = f'v2/subscription/plan/{plan_id}/'
+            config = f'v3/proxy/config?plan_id={plan_id}'
             before = _plan(read(path), plan_id)
-            token = _configuration(read(f'v3/proxy/config?plan_id={plan_id}'))
+            token = _configuration(read(config))
             secrets = (key, plan_id, token) if token else (key, plan_id)
-            accounts = _read_pages(read, plan_id, before[0], secrets)
+            resumed = resume and resume.plan_proof is not None
+            if resume:
+                # Bind to this plan version and configuration without persisting
+                # the download token or provider metadata in the checkpoint.
+                proof = hmac.digest(resume._secret, repr((_BASE, before, token)).encode(), 'sha256')
+                if resumed and not hmac.compare_digest(proof, resume.plan_proof):
+                    raise lists._invalid()
+                resume.plan_proof = proof
+            accounts = providers._webshare_list(read_page, key, resume, expected=before[0], dedicated_secrets=secrets)
+            if resume and resume.checkpoint:
+                # A lost final plan response must not lose the last complete page.
+                resume.checkpoint()
+                if (resumed or resume.public()['pages'] > 1) and _configuration(read(config)) != token:
+                    raise lists._invalid()
             if _plan(read(path), plan_id) != before:
                 raise lists._invalid()
         if cancelled and cancelled():
             raise personal.PersonalError('unavailable')
-        if time.monotonic() >= deadline:
-            raise personal.PersonalError('provider_limit')
+        providers._check_page_time(deadline, resume)
         return accounts
     except (httpx.HTTPError, httpx.StreamError, OSError):
+        if resume:
+            resume.retryable = True
         raise personal.PersonalError('provider_unavailable') from None
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         raise lists._invalid() from None

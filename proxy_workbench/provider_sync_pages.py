@@ -6,6 +6,7 @@ import json
 import secrets
 
 from . import personal, provider_decodo, provider_lists, provider_oxylabs, providers
+from . import provider_webshare_dedicated as dedicated
 
 
 def _exists(conn):
@@ -13,15 +14,15 @@ def _exists(conn):
         WHERE type='table' AND name='provider_webshare_pages'""").fetchone() is not None
 
 
-def clear(conn):
+def clear(conn, source):
     if _exists(conn):
-        conn.execute("DELETE FROM provider_webshare_pages WHERE source='webshare'")
+        conn.execute("DELETE FROM provider_webshare_pages WHERE source=?", (source,))
 
 
-def _metadata(conn):
+def _metadata(conn, source):
     if _exists(conn):
         return conn.execute("""SELECT page, pages, records, expected, nonce
-            FROM provider_webshare_pages WHERE source='webshare'""").fetchone()
+            FROM provider_webshare_pages WHERE source=?""", (source,)).fetchone()
 
 
 def _counts(row):
@@ -34,23 +35,23 @@ def _counts(row):
     return dict(page=page, pages=pages, records=records, expected=expected)
 
 
-def public(conn, unlock_id, attempt):
-    row = _metadata(conn)
+def public(conn, source, unlock_id, attempt):
+    row = _metadata(conn, source)
     status = _counts(row) if row else None
     if status:
         # Never accept a stale reset, even after an unsuccessful retry
         # of the same page or another unlock of the same file.
-        token = hmac.digest(unlock_id, attempt + row['nonce'], 'sha256').hex()[:32]
+        token = hmac.digest(unlock_id, source.encode() + attempt + row['nonce'], 'sha256').hex()[:32]
         return dict(status, progress_id=token, state='paused')
     return None
 
 
-def _aad(status):
-    return repr(('webshare/pages/1', status['page'], status['pages'],
+def _aad(source, status):
+    return repr((source + '/pages/1', status['page'], status['pages'],
                  status['records'], status['expected'])).encode()
 
 
-def save(conn, pages):
+def save(conn, source, pages):
     # Keep even temporary rows opaque to SQLite queries, dumps and tracing.
     # The per-account key is derived again only on an authorized refresh.
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -58,34 +59,42 @@ def save(conn, pages):
     status = pages.public()
     rows = [(count, proof.hex(), pages.cache.get(i))
             for i, (count, proof) in sorted(pages._pages.items())]
-    raw = json.dumps([pages._secret.hex(), rows], separators=(',', ':'), ensure_ascii=False).encode()
+    record = [pages._secret.hex(), rows]
+    if pages.plan_proof is not None:
+        record.append(pages.plan_proof.hex())
+    raw = json.dumps(record, separators=(',', ':'), ensure_ascii=False).encode()
     nonce = secrets.token_bytes(12)
-    sealed = AESGCM(pages.binding).encrypt(nonce, raw, _aad(status))
+    sealed = AESGCM(pages.binding).encrypt(nonce, raw, _aad(source, status))
     conn.execute("""CREATE TABLE IF NOT EXISTS provider_webshare_pages(
         source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
         page INTEGER NOT NULL, pages INTEGER NOT NULL, records INTEGER NOT NULL,
         expected INTEGER NOT NULL, nonce BLOB NOT NULL, sealed BLOB NOT NULL)""")
     conn.execute("""INSERT OR REPLACE INTO provider_webshare_pages
-        VALUES('webshare', ?, ?, ?, ?, ?, ?)""",
-                 (status['page'], status['pages'], status['records'], status['expected'], nonce, sealed))
+        VALUES(?, ?, ?, ?, ?, ?, ?)""",
+                 (source, status['page'], status['pages'], status['records'], status['expected'], nonce, sealed))
 
 
-def restore(store, binding, account_id):
+def restore(store, source, binding, account_id):
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
     pages = providers.WebsharePages(binding, account_id)
     conn = store.conn
-    row = _metadata(conn)
+    row = _metadata(conn, source)
     if row is None:
         return pages
     try:
         status = _counts(row)
         if not status:
             raise ValueError
-        sealed, = conn.execute("SELECT sealed FROM provider_webshare_pages WHERE source='webshare'").fetchone()
-        raw = AESGCM(binding).decrypt(row['nonce'], sealed, _aad(status))
-        secret, rows = json.loads(raw)
+        sealed, = conn.execute("SELECT sealed FROM provider_webshare_pages WHERE source=?", (source,)).fetchone()
+        raw = AESGCM(binding).decrypt(row['nonce'], sealed, _aad(source, status))
+        record = json.loads(raw)
+        if source == dedicated.SOURCE:
+            secret, rows, proof = record
+            pages.plan_proof = bytes.fromhex(proof)
+        else:
+            secret, rows = record
         pages._secret = bytes.fromhex(secret)
         pages.page, pages.expected = status['page'], status['expected']
         for index, (length, proof, cached) in enumerate(rows, 1):
@@ -96,7 +105,7 @@ def restore(store, binding, account_id):
     except (InvalidTag, ValueError, TypeError, RecursionError):
         # A stale credential, managed set, vault or format never grants
         # permission to send a request. A later fresh attempt is possible.
-        clear(conn)
+        clear(conn, source)
         raise personal.PersonalError('provider_conflict') from None
 
 

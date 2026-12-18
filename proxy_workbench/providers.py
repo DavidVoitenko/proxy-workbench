@@ -76,6 +76,7 @@ class WebsharePages:
         self._pages = {}
         self.cache = {}
         self.checkpoint = None
+        self.plan_proof = None
         self.expected = None
         self.page = 1
         self.cancel = threading.Event()
@@ -154,27 +155,29 @@ def _check_page_time(deadline, resume, code='provider_limit'):
         raise personal.PersonalError(code)
 
 
-def _webshare_page(client, url, params, headers, cached, resume, cancelled, deadline, remaining):
+def _webshare_page(stream, headers, page, resume, cancelled, deadline, remaining, *, strict=False):
+    cached = resume.cache.get(page) if resume and page else None
     # A validator is local to this exact account and page. A weak, missing or
     # mismatched response tag cannot authorize reusing rows, even on a 304.
     if cached and not _safe_validator(cached[0], cached[2]):
-        resume.forget_body(params['page'])
+        resume.forget_body(page)
         cached = None
     for candidate in ((cached, None) if cached else (None,)):
         if cancelled and cancelled():
             raise personal.PersonalError('unavailable')
-        _check_page_time(deadline, resume, 'provider_unavailable')
+        _check_page_time(deadline, resume, 'provider_limit' if strict else 'provider_unavailable')
         request_headers = dict(headers)
         if candidate:
             request_headers['If-None-Match'] = candidate[0]
-        # A provider cookie must not change which list a later page selects.
-        client.cookies.clear()
-        with client.stream('GET', url, params=params, headers=request_headers) as reply:
+        with stream(request_headers) as reply:
             if reply.status_code in (401, 403):
                 raise personal.PersonalError('provider_key')
             if resume:
                 resume.retryable = reply.status_code in (408, 429, 500, 502, 503, 504)
             provider_lists.check_rate_limit(reply)
+            if strict and ('link' in reply.headers or 'multipart/' in reply.headers.get('content-type', '').lower()
+                           or reply.status_code in (206, 416)):
+                raise _invalid()
             tag = provider_lists.strong_etag(reply.headers)
             if candidate and reply.status_code in (200, 304, 412):
                 previous, size, result = candidate
@@ -188,7 +191,7 @@ def _webshare_page(client, url, params, headers, cached, resume, cancelled, dead
                 # Keep the proof but revoke the old body before a replacement
                 # can fail mid-read or the one unconditional GET can be paused.
                 if reply.status_code != 200 or tag != previous:
-                    resume.forget_body(params['page'])
+                    resume.forget_body(page)
                 if reply.status_code != 200:
                     continue
             if reply.status_code in (304, 412):
@@ -209,7 +212,88 @@ def _webshare_page(client, url, params, headers, cached, resume, cancelled, dead
             if declared is not None and len(raw) != declared:
                 raise _invalid()
         _check_page_time(deadline, resume)
-        return provider_lists._decode(raw.decode('utf-8')), tag, len(raw)
+        return provider_lists._decode(raw.decode('utf-8-sig' if strict else 'utf-8')), tag, len(raw)
+
+
+def _webshare_list(read_page, token, resume, *, expected=None, dedicated_secrets=()):
+    """Verify every page in one attempt, including the prefix after a resume."""
+    addresses = set()
+    accounts, seen, distinct = [], set(), set()
+    if resume and resume.expected is not None:
+        if expected is not None and expected != resume.expected:
+            raise _invalid()
+        expected = resume.expected
+    first = resume.page if resume else 1
+    prefix = resume.prefix() if resume else 0
+    tail = None
+    # Start with the failed page. Only after reaching the final page
+    # re-read the prefix, so another interruption advances the cursor
+    # without repeatedly fetching the same successful pages.
+    for page in chain(range(first, 41), range(1, first)):
+        if tail is not None and page >= first:
+            continue
+        if page < first and tail is None:
+            raise personal.PersonalError('provider_limit')
+        if resume:
+            resume.requesting(page)
+            if page != first and resume.checkpoint:
+                resume.checkpoint()
+        result, tag, size = read_page(page)
+        if tag and any(value in tag for value in (dedicated_secrets or (token,))):
+            tag = None
+        if (not isinstance(result, dict) or type(result.get('count')) is not int
+                or result['count'] < 0 or not isinstance(result.get('results'), list)
+                or 'next' not in result):
+            raise _invalid()
+        if expected is None:
+            expected = result['count']
+        if expected > personal.MAX_ROWS:
+            raise personal.PersonalError('provider_limit')
+        if (result['count'] != expected or len(result['results']) > 100
+                or len(seen) + len(result['results']) > expected):
+            raise _invalid()
+        if dedicated_secrets and (not result['results'] or result.get('next_page') is not None
+                                  or 'pagination' in result or result.get('has_more', False) is not False):
+            raise _invalid()
+        records = []
+        for record in result['results']:
+            if dedicated_secrets:
+                key, item = dedicated._record(record, dedicated_secrets, addresses)
+            else:
+                key, item = _record(record)
+            if resume:
+                # Ignore provider housekeeping fields such as the
+                # last health probe time. Include every imported field.
+                records.append((key, item.entry.endpoint.canonical, item.entry.username,
+                                item.entry.password, item.country) if item else (key, None))
+            if key in seen or (item and item.entry.key in distinct):
+                raise _invalid()
+            seen.add(key)
+            if item:
+                # An echoed API credential must never become a proxy
+                # login that a later check would send to a third party.
+                if token in (item.entry.username, item.entry.password):
+                    raise _invalid()
+                distinct.add(item.entry.key)
+                accounts.append(item)
+        if result['next'] is None:
+            if page < first or prefix + len(seen) != expected:
+                raise _invalid()
+            tail = len(accounts)
+        elif (not result['results'] or not isinstance(result['next'], str) or not result['next'].strip()
+              or (page >= first and prefix + len(seen) >= expected)):
+            raise _invalid()
+        if resume:
+            resume.accept(page, result, records, tag, size)
+        if tail is not None and (first == 1 or page == first - 1):
+            if expected != len(seen):
+                raise _invalid()
+            if not accounts:
+                raise personal.PersonalError('provider_empty')
+            # Preserve provider order even if the transfer resumed
+            # partway through the final consistency pass.
+            return accounts[tail:] + accounts[:tail]
+    raise personal.PersonalError('provider_limit')
 
 
 def webshare(token, *, transport=None, cancelled=None, resume=None):
@@ -219,80 +303,23 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
     url = 'https://proxy.webshare.io/api/v2/proxy/list/'
     headers = {'Authorization': 'Token ' + token, 'Accept-Encoding': 'identity', 'Accept': 'application/json'}
     deadline = time.monotonic() + 30
-    accounts, seen, distinct = [], set(), set()
-    expected = resume.expected if resume else None
-    first = resume.page if resume else 1
-    prefix = resume.prefix() if resume else 0
-    tail = None
     remaining = 4 * 1024 * 1024
     try:
         with httpx.Client(transport=transport, follow_redirects=False, trust_env=False, timeout=6) as client:
-            # Start with the failed page. Only after reaching the final page
-            # re-read the prefix, so another interruption advances the cursor
-            # without repeatedly fetching the same successful pages.
-            for page in chain(range(first, 41), range(1, first)):
-                if tail is not None and page >= first:
-                    continue
-                if page < first and tail is None:
-                    raise personal.PersonalError('provider_limit')
-                if resume:
-                    resume.requesting(page)
-                    if page != first and resume.checkpoint:
-                        resume.checkpoint()
+            def read_page(page):
+                nonlocal remaining
                 params = dict(mode='direct', page=page, page_size=100)
-                result, tag, size = _webshare_page(
-                    client, url, params, headers, resume.cache.get(page) if resume else None,
-                    resume, cancelled, deadline, remaining)
+
+                def stream(request_headers):
+                    # A provider cookie must not change which list a later page selects.
+                    client.cookies.clear()
+                    return client.stream('GET', url, params=params, headers=request_headers)
+
+                result, tag, size = _webshare_page(stream, headers, page, resume, cancelled, deadline, remaining)
                 remaining -= size
-                if tag and token in tag:
-                    tag = None
-                if (not isinstance(result, dict) or type(result.get('count')) is not int
-                        or result['count'] < 0 or not isinstance(result.get('results'), list)
-                        or 'next' not in result):
-                    raise _invalid()
-                if expected is None:
-                    expected = result['count']
-                if expected > personal.MAX_ROWS:
-                    raise personal.PersonalError('provider_limit')
-                if (result['count'] != expected or len(result['results']) > 100
-                        or len(seen) + len(result['results']) > expected):
-                    raise _invalid()
-                records = []
-                for record in result['results']:
-                    key, item = _record(record)
-                    if resume:
-                        # Ignore provider housekeeping fields such as the
-                        # last health probe time. Include every imported field.
-                        records.append((key, item.entry.endpoint.canonical, item.entry.username,
-                                        item.entry.password, item.country) if item else (key, None))
-                    if key in seen or (item and item.entry.key in distinct):
-                        raise _invalid()
-                    seen.add(key)
-                    if item:
-                        # An echoed API credential must never become a proxy
-                        # login that a later check would send to a third party.
-                        if token in (item.entry.username, item.entry.password):
-                            raise _invalid()
-                        distinct.add(item.entry.key)
-                        accounts.append(item)
-                if result['next'] is None:
-                    if page < first or prefix + len(seen) != expected:
-                        raise _invalid()
-                    tail = len(accounts)
-                elif (not result['results'] or not isinstance(result['next'], str) or not result['next'].strip()
-                      or (page >= first and prefix + len(seen) >= expected)):
-                    raise _invalid()
-                if resume:
-                    resume.accept(page, result, records, tag, size)
-                if tail is not None and (first == 1 or page == first - 1):
-                    if expected != len(seen):
-                        raise _invalid()
-                    if not accounts:
-                        raise personal.PersonalError('provider_empty')
-                    # Preserve provider order even if the transfer resumed
-                    # partway through the final consistency pass.
-                    return accounts[tail:] + accounts[:tail]
-            raise personal.PersonalError('provider_limit')
+                return result, tag, size
+
+            return _webshare_list(read_page, token, resume)
     except (httpx.HTTPError, httpx.StreamError, OSError) as exc:
         # An interrupted body is never accepted. An encrypted checkpoint
         # can retain earlier complete pages even after a read failure.
