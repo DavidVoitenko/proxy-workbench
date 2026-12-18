@@ -39,6 +39,35 @@ takes priority.
    a new ID. Check it before reconnecting and account for retained manual
    entries when reviewing skipped matches.
 
+## Resume an interrupted Dedicated list
+
+For a connected **Webshare Dedicated** account in **Encrypted file**,
+unlock the same file after a restart. Open the account and choose **Resume
+from page …**. **Check progress** reads the local calendar. A provider
+pause still applies. An enabled schedule or a confirmed batch can also
+resume the download when due. Keep Workbench running and the file unlocked
+for scheduled refreshes.
+
+Workbench records completed pages in the encrypted file. On each attempt
+it checks the selected plan and Auto-Replace settings before requesting
+any list page. It starts at the interrupted page and rechecks every earlier
+page. A matching strong ETag and a valid HTTP 304 let it reuse that page
+without transferring its body. If the server supplies no usable validator,
+Workbench downloads the full page and compares the imported fields with a
+keyed digest. A lost final plan response also allows page recovery.
+
+If the plan version, eligibility, configuration or a recorded page changes,
+Workbench rejects the attempt and keeps your previous list. A changed key,
+plan ID or managed entry revision invalidates the checkpoint before any
+provider request. Refresh again to start over after checking the connection.
+Every proposed change still needs **Apply changes**.
+
+**Stop this download** or **Discard page progress** clears only this
+account's unfinished read. The last successful list, schedule, any provider
+pause and the default Webshare account's progress stay in place. Previews,
+session storage and the system password store start Dedicated reads at
+page one.
+
 ## Requests and limits
 
 The authenticated Desktop `POST /api/personal/provider-preview` body takes
@@ -47,7 +76,11 @@ The authenticated Desktop `POST /api/personal/provider-preview` body takes
 without leading zeros, at most 9223372036854775807. Keep credentials
 out of command lines and URLs. For `provider-connect` and `provider-apply`,
 send the same source and storage, the returned ticket and `confirm` set
-to true. Use only source and storage for `provider-refresh`.
+to true. An ordinary `provider-refresh` takes just the source and storage.
+For a specific paused download in `file`, use the
+[Webshare progress controls](provider-adapters.md#resume-an-interrupted-webshare-list)
+with `source` set to `websharededicated`. The two connections have separate
+progress IDs.
 
 Each read uses HTTPS GET with the key in the Authorization header.
 The sole destination is `proxy.webshare.io`. The provider can see the
@@ -58,8 +91,9 @@ plan ID in the path and query.
   eligibility, number of proxies and any reported update timestamp must
   agree. These checks cannot guarantee a frozen snapshot during a read.
 - It checks the [configuration](https://apidocs.webshare.io/proxy-config/get_proxy_config)
-  at `/api/v3/proxy/config?plan_id={id}` before reading the list. A download
-  token in the response is never saved or used for requests.
+  at `/api/v3/proxy/config?plan_id={id}` before reading the list. Connected
+  encrypted-file refreshes check it again after multi-page or resumed
+  reads. The download token is never saved or used for requests.
 - It builds every [list request](https://apidocs.webshare.io/proxy-list/list)
   locally at `/api/v2/proxy/list/` with `mode=direct`, the chosen `plan_id`,
   page number and page size 100. No redirects, returned URLs, cookies or
@@ -68,10 +102,13 @@ plan ID in the path and query.
 Limits are 1,000 records, 40 list pages, 4 MiB across all responses and a
 30-second budget. Empty, invalid or incomplete assignments, duplicate
 IDs or IPs, failed pages and count mismatches preserve the saved list.
-An interrupted read starts over on the next attempt. Both Webshare
-connections share [provider pauses](provider-adapters.md) for the same
-key during the app session and never refresh in parallel.
+The limits include any reused page bodies. Both Webshare connections
+share [provider pauses](provider-adapters.md) for the same key during the
+app session and never refresh in parallel. After a restart a read in the
+same encrypted file also checks the other connection's saved pause before
+contacting the provider.
 
-The [tests](../tests/test_webshare_dedicated160.py) use synthetic provider
+The [connection tests](../tests/test_webshare_dedicated160.py) and
+[recovery tests](../tests/test_dedicated_pages162.py) use synthetic provider
 responses, a loopback TLS server and Chrome against a local Desktop server.
 No live account or proxy was tested.

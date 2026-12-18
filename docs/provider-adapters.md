@@ -115,8 +115,13 @@ With `review: true`, the local `provider-refresh` response includes
 
 ## Resume an interrupted Webshare list
 
-Page recovery applies to the default Webshare connection. [Webshare Dedicated](webshare-dedicated.md)
-starts each read by checking the selected plan again.
+The steps below describe the default Webshare connection. In a source
+checkout, [Webshare Dedicated](webshare-dedicated.md#resume-an-interrupted-dedicated-list)
+has separate page progress for connected accounts in **Encrypted file**.
+Choose **Webshare Dedicated** to resume or discard its download. Workbench
+rechecks that plan and its Auto-Replace settings, rejects invalid assignments
+and requires approval for every change. In the authenticated actions below,
+use `websharededicated` and `file` for this connection.
 
 Open the connected Webshare account or the provider refresh calendar to see
 the current page, the number of recorded pages and the number of rows out
@@ -343,8 +348,9 @@ The calendar's `batch` field holds the current or last result for this session.
 After an interrupted or incomplete download, reopen the calendar and choose
 **Retry failed accounts**. Review the provider and storage names in the
 confirmation. Each confirmed retry starts a new batch. With a compatible
-encrypted file checkpoint, Webshare can resume an interrupted page.
-Proxy-Cheap, Proxy-Seller and Decodo can resume an interrupted list.
+encrypted file checkpoint, Webshare can resume at the interrupted page.
+In a source checkout this also applies to Webshare Dedicated. Proxy-Cheap,
+Proxy-Seller and Decodo can resume an interrupted list.
 In a source checkout, [Oxylabs](oxylabs.md#resume-an-interrupted-oxylabs-list)
 can resume the selected IP list after checking the full account index.
 Other downloads restart from the beginning. The last successful list remains available
