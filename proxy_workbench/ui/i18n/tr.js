@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "Kaynaklar veya veritabanı değişti. Politikayı yeniden gözden geçirin.",
     'workspace.findDesk.title': "Koleksiyonumda çalışan adresleri bul",
     'workspace.findDesk.open': "Koleksiyonumda bul",
+    'workspace.findDesk.minValidSeconds': "Kalan geçerlilik süresi şundan uzun (saniye)",
+    'workspace.findDesk.savedExpired': "Bazı sonuçlar artık süre koşulunu karşılamıyor. Yerine geçecek sonuçları bulmak için “Kaydedilen sonuçları göster” seçeneğini yeniden seçin.",
     'workspace.findDesk.savedOnly': "Yalnızca kayıtlı kontrolleri kullan, en hızlılar önce",
     'workspace.findDesk.savedNote': "Yeni kontrol veya görev oluşturulmaz. Ölçümü olmayan adresleri sona eklemek için gecikme sınırını boş bırakın.",
     'workspace.findDesk.showSaved': "Kayıtlı sonuçları göster",

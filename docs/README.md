@@ -104,7 +104,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Configure private connections | [ZeroOmega](omega-profile.md) · [Telegram SOCKS5](telegram-profile.md) · [Webshare allowlist](provider-allowlist.md) |
 | Diagnose a failed check | [Direct response length](target-health.md#measure-a-direct-response-body-once) · [Delivery endpoint](owner-fetch.md#identify-the-proxy-for-one-delivery) |
 | Work with personal servers | [Clash JSON import](personal-nodes.md#import-a-clash-or-mihomo-json-list) · [Resume an SSH batch](ssh-port.md#resume-an-interrupted-cli-batch) |
-| Review a candidate list | [Rank by latency](quick-find.md#получить-только-готовые-результаты) · [Search saved results in Desktop](quick-find.md#только-готовые-проверки) · [Sample saved checks](source-assessment.md) · [Draft a suggestion](source-proposal.md) · [Choose a GitHub or Gitea repository](source-proposal.md#send-a-proposal-to-a-different-repository) |
+| Review a candidate list | [Rank by latency](quick-find.md#получить-только-готовые-результаты) · [Search saved results in Desktop](quick-find.md#только-готовые-проверки) · [Wait for N results](watch-jobs.md#stop-after-the-first-n-current-matches) · [Sample saved checks](source-assessment.md) · [Draft a suggestion](source-proposal.md) · [Choose a GitHub or Gitea repository](source-proposal.md#send-a-proposal-to-a-different-repository) |
 | Confirm access from a phone | [One-time HTTPS check](vpn-share-tls.md#check-https-access-from-a-phone) |
 | Use a local installation | [pipx](python-package.md) · [Proxmox LXC](proxmox.md) · [Read-only OCI cache](oci-cache.md) · [Local Docker pull](oci-cache.md#pull-a-local-image-with-docker) |
 | Check saved file fingerprints | [Reference store](integrity.md) |

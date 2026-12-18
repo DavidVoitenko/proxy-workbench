@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "Les sources ou la base de données ont changé. Vérifiez à nouveau la règle.",
     'workspace.findDesk.title': "Trouver des adresses fonctionnelles dans ma collection",
     'workspace.findDesk.open': "Rechercher dans ma collection",
+    'workspace.findDesk.minValidSeconds': "Validité restante supérieure à (secondes)",
+    'workspace.findDesk.savedExpired': "Certains résultats ne respectent plus le délai requis. Sélectionnez à nouveau « Afficher les résultats enregistrés » pour trouver des remplacements.",
     'workspace.findDesk.savedOnly': "Utiliser uniquement les vérifications enregistrées, les plus rapides en premier",
     'workspace.findDesk.savedNote': "Aucune nouvelle vérification ni tâche. Laissez la limite de latence vide pour inclure à la fin les adresses sans mesure.",
     'workspace.findDesk.showSaved': "Afficher les résultats enregistrés",

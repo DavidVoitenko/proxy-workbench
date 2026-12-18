@@ -79,6 +79,16 @@ DIGESTS = {
 }
 
 
+def run_in_child(case, module):
+    """Keep aiohttp's process-lifetime pycares worker out of Desktop shutdown checks."""
+    test = f'{type(case).__name__}.{case._testMethodName}'
+    child = subprocess.run([sys.executable, '-B', '-m', module, test], cwd=files.ROOT,
+                           capture_output=True, text=True, timeout=30)
+    case.assertEqual(child.returncode, 0, child.stderr)
+    case.assertIn('Ran 1 test', child.stderr)
+    case.assertNotIn('skipped=', child.stderr)
+
+
 def example(name):
     source = (Path(EXAMPLES) / name).read_bytes()
     if hashlib.sha256(source).hexdigest() != DIGESTS[name]:
@@ -130,15 +140,8 @@ class LocalServer(unittest.TestCase):
     check = personal.ListenerLimits.check
 
     def test_original_server_options_refused_then_local_aiohttp_client(self):
-        # aiohttp may start a process-lifetime pycares cleanup thread. Keep
-        # it out of Desktop shutdown checks, which require all workers gone.
         if __name__ != '__main__':
-            child = subprocess.run(
-                [sys.executable, '-B', '-m', 'tests.test_livebroker215', f'LocalServer.{self._testMethodName}'],
-                cwd=files.ROOT, capture_output=True, text=True, timeout=30)
-            self.assertEqual(child.returncode, 0, child.stderr)
-            self.assertIn('Ran 1 test', child.stderr)
-            return
+            return run_in_child(self, 'tests.test_livebroker215')
         personal.ListenerLimits.setUp(self)
         self.desk.handle('connect', dict(ids=[self.access], confirm=True, backlog=100, prefer_connect=True))
         port = self.desk.listener.port

@@ -47,6 +47,8 @@ class Owner(clients.Tunnel, unittest.TestCase):
 
     @unittest.skipUnless(upstream.EXAMPLES, 'set PROXY_WORKBENCH_TEST_PROXYBROKER_032 to v0.3.2 examples')
     def test_upstream_server_all_options_unchanged(self):
+        if __name__ != '__main__':
+            return upstream.run_in_child(self, 'tests.test_limits216')
         self.start()
         script = self.home / 'proxy_server.py'
         original = upstream.example(script.name).decode()
@@ -156,3 +158,7 @@ class Command(clients.Tunnel, unittest.TestCase):
             self.assertEqual(__main__.main(args), 0, errors.getvalue())
             peer.result(timeout=5)
             resolve.assert_awaited_once()
+
+
+if __name__ == '__main__':
+    unittest.main()

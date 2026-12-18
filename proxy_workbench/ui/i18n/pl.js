@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "Źródła lub baza danych uległy zmianie. Sprawdź zasady ponownie.",
     'workspace.findDesk.title': "Znajdź działające adresy w mojej kolekcji",
     'workspace.findDesk.open': "Znajdź w mojej kolekcji",
+    'workspace.findDesk.minValidSeconds': "Pozostały czas ważności dłuższy niż (sekundy)",
+    'workspace.findDesk.savedExpired': "Niektóre wyniki nie spełniają już wymogu czasowego. Wybierz ponownie „Pokaż zapisane wyniki”, aby znaleźć zamienniki.",
     'workspace.findDesk.savedOnly': "Użyj tylko zapisanych sprawdzeń, od najszybszych",
     'workspace.findDesk.savedNote': "Bez nowych sprawdzeń ani zadań. Pozostaw limit opóźnienia pusty, aby na końcu uwzględnić adresy bez pomiaru.",
     'workspace.findDesk.showSaved': "Pokaż zapisane wyniki",

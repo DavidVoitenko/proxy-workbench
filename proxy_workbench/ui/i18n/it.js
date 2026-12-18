@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "Le fonti o il database sono cambiati. Rivedi di nuovo la regola.",
     'workspace.findDesk.title': "Trova indirizzi funzionanti nella mia raccolta",
     'workspace.findDesk.open': "Cerca nella mia raccolta",
+    'workspace.findDesk.minValidSeconds': "Validità residua superiore a (secondi)",
+    'workspace.findDesk.savedExpired': "Alcuni risultati non soddisfano più il requisito temporale. Seleziona di nuovo «Mostra risultati salvati» per cercare sostituti.",
     'workspace.findDesk.savedOnly': "Usa solo i controlli salvati, prima i più rapidi",
     'workspace.findDesk.savedNote': "Nessun nuovo controllo o lavoro. Lascia vuoto il limite di latenza per includere alla fine gli indirizzi senza misurazione.",
     'workspace.findDesk.showSaved': "Mostra i risultati salvati",

@@ -80,6 +80,54 @@ use the same request, time and byte limits but never advance the cursor.
 Restarting with `--matches` requests a new snapshot even when all earlier
 measurements have been delivered. In Python use `matches=True`.
 
+## Stop after the first N current matches
+
+Use `--matches --until-matches N` with one private job to get a single
+usable list as soon as the job has enough results. The job keeps running.
+For example, to wait up to 30 seconds for two addresses with more than
+one minute of validity left, run
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --min-valid-seconds 60 --max-seconds 30
+```
+
+Both formats print one private `matches` line on success. It contains
+the first N qualifying items in API order from **one** snapshot.
+`found` is N, `missing` is zero relative to this request and `reused`
+counts the selected items. The client checks `valid_until > local time + S`
+immediately before writing. It only considers the job's returned list.
+N must be 1–1000 and within the original search goal. The optional
+`--min-valid-seconds S` accepts 0–86400 and defaults to zero.
+
+The reader skips progress output and the measurement stream, so there
+are no partial lists or measurement acknowledgments. A supplied
+`--resume` cursor is checked and stays in place. `--max-events` counts
+only measurements. Request, byte and time limits still apply.
+
+Exit 0 in this mode means the list was delivered. Exit 4
+(`match_shortfall`) means the job ended with too few qualifying matches.
+Limits still return 3 and errors return 2. Check the exit code before
+using the line. A slow output stream can receive bytes before a failed
+flush, a deadline or `matches_expired` during delivery. Discard the
+output in that case. Check validity again when using the addresses.
+
+In Python the same call writes the line and returns the decoded record.
+Use a private output stream to keep addresses off the terminal.
+
+```python
+from io import StringIO
+from proxy_workbench.watch_jobs import watch_jobs
+
+async def first_pair(job_id):
+    result = await watch_jobs([job_id], matches=True, until_matches=2,
+                              min_valid_seconds=60, max_seconds=30, output=StringIO())
+    return result["items"]
+```
+
+As with ordinary reads, failures raise `WatchError`. The error code for
+a terminal shortfall is `match_shortfall`.
+
 ## What survives a restart
 
 With `--resume FILE`, the client locks a sibling `.lock` file for the
@@ -123,7 +171,7 @@ The reader honors `Retry-After` in seconds or HTTP date form. The session
 deadline also covers that delay. A blocked local output sink can delay
 shutdown.
 
-Exit 0 means all selected jobs reached terminal states and the reader
+Without `--until-matches`, exit 0 means all selected jobs reached terminal states and the reader
 drained the available results. Inspect `progress.state` in summary mode
 to tell successful jobs from failed, cancelled or partial jobs. Exit 3
 indicates a time, request, event or byte limit. Exit 2 indicates a refusal,

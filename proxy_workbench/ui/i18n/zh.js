@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "来源或数据库已更改。请重新检查策略。",
     'workspace.findDesk.title': "在我的收藏中查找可用地址",
     'workspace.findDesk.open': "在我的收藏中查找",
+    'workspace.findDesk.minValidSeconds': "剩余有效期超过（秒）",
+    'workspace.findDesk.savedExpired': "部分结果已不再满足时间要求。请再次选择“显示已保存的结果”以查找替代结果。",
     'workspace.findDesk.savedOnly': "仅使用已保存的检查结果，最快的优先",
     'workspace.findDesk.savedNote': "不会进行新的检查或创建任务。将延迟上限留空，即可在末尾包含没有测量值的地址。",
     'workspace.findDesk.showSaved': "显示已保存的结果",

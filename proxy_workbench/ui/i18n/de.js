@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "Quellen oder Datenbank wurden geändert. Prüfen Sie die Richtlinie erneut.",
     'workspace.findDesk.title': "Funktionierende Adressen in meiner Sammlung finden",
     'workspace.findDesk.open': "In meiner Sammlung suchen",
+    'workspace.findDesk.minValidSeconds': "Verbleibende Gültigkeit länger als (Sekunden)",
+    'workspace.findDesk.savedExpired': "Einige Ergebnisse erfüllen die Zeitvorgabe nicht mehr. Wählen Sie erneut „Gespeicherte Ergebnisse anzeigen“, um Ersatz zu finden.",
     'workspace.findDesk.savedOnly': "Nur gespeicherte Prüfungen verwenden, schnellste zuerst",
     'workspace.findDesk.savedNote': "Keine neuen Prüfungen oder Aufträge. Lass das Latenzlimit leer, damit Adressen ohne Messwert am Ende erscheinen.",
     'workspace.findDesk.showSaved': "Gespeicherte Ergebnisse anzeigen",

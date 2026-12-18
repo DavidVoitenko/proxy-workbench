@@ -18,7 +18,7 @@ from .source_assessment import Refusal
 _SEARCH_FIELDS = frozenset({'action', 'collection_id', 'profile_id', 'profile_revision',
                             'protocol', 'countries', 'want', 'max_items'})
 _START_FIELDS = _SEARCH_FIELDS | {'confirm', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate'}
-_SAVED_FIELDS = _SEARCH_FIELDS | {'max_latency_ms'}
+_SAVED_FIELDS = _SEARCH_FIELDS | {'max_latency_ms', 'min_valid_seconds'}
 
 
 def _integer(value, high):
@@ -76,10 +76,14 @@ def _saved(app, payload):
     limit = payload.get('max_latency_ms')
     if 'max_latency_ms' in payload and (type(limit) not in (int, float) or not 0 < limit <= 600000):
         raise Refusal('invalid')
+    minimum = payload.get('min_valid_seconds', 0)
+    if type(minimum) is not int or not 0 <= minimum <= 86400:
+        raise Refusal('invalid')
     # cached owns its read transaction. app.read_connection() would begin a nested one.
     with closing(db.connect(app.data / db.DB_FILENAME, read_only=True)) as conn:
         result = quick_find.cached(proxytool.Workbench(app.data, conn=conn), args, args.countries,
-                                   cap=args.max_items, sort='latency', max_latency_ms=limit)
+                                   cap=args.max_items, sort='latency', max_latency_ms=limit,
+                                   min_valid_seconds=minimum)
     result.update(protocol=args.protocol, countries=sorted(args.countries), sort='latency', max_latency_ms=limit)
     return result
 

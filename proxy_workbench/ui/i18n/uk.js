@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "Джерела або база даних змінилися. Перегляньте правила ще раз.",
     'workspace.findDesk.title': "Знайти робочі адреси в моїй колекції",
     'workspace.findDesk.open': "Знайти в моїй колекції",
+    'workspace.findDesk.minValidSeconds': "Залишок строку дії понад (секунд)",
+    'workspace.findDesk.savedExpired': "Деякі результати більше не відповідають вимозі щодо часу. Виберіть «Показати збережені результати» ще раз, щоб знайти заміну.",
     'workspace.findDesk.savedOnly': "Використовувати лише збережені перевірки, найшвидші спочатку",
     'workspace.findDesk.savedNote': "Нових перевірок чи завдань не буде. Залиште обмеження затримки порожнім, щоб додати наприкінці адреси без вимірювання.",
     'workspace.findDesk.showSaved': "Показати збережені результати",

@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "ソースまたはデータベースが変更されました。ポリシーをもう一度確認してください。",
     'workspace.findDesk.title': "コレクション内の利用可能なアドレスを検索",
     'workspace.findDesk.open': "コレクション内を検索",
+    'workspace.findDesk.minValidSeconds': "有効期間の残りが次の秒数を超える",
+    'workspace.findDesk.savedExpired': "一部の結果が時間の条件を満たさなくなりました。「保存済みの結果を表示」をもう一度選択して、代わりの結果を探してください。",
     'workspace.findDesk.savedOnly': "保存済みのチェックのみを使用し、最も速い順に表示",
     'workspace.findDesk.savedNote': "新しいチェックやジョブは実行しません。レイテンシの上限を空欄にすると、未測定のアドレスも末尾に表示されます。",
     'workspace.findDesk.showSaved': "保存済みの結果を表示",

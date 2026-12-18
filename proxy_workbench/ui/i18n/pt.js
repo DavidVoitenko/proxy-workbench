@@ -4916,6 +4916,8 @@
     'workspace.archiveDesk.policy_inputs_changed': "As fontes ou o banco de dados mudaram. Revise a política novamente.",
     'workspace.findDesk.title': "Encontrar endereços ativos na minha coleção",
     'workspace.findDesk.open': "Buscar na minha coleção",
+    'workspace.findDesk.minValidSeconds': "Validade restante superior a (segundos)",
+    'workspace.findDesk.savedExpired': "Alguns resultados já não cumprem o requisito de tempo. Selecione «Mostrar resultados salvos» novamente para buscar substitutos.",
     'workspace.findDesk.savedOnly': "Usar apenas verificações salvas, com as mais rápidas primeiro",
     'workspace.findDesk.savedNote': "Nenhuma nova verificação ou tarefa. Deixe o limite de latência em branco para incluir no final os endereços sem medição.",
     'workspace.findDesk.showSaved': "Mostrar resultados salvos",

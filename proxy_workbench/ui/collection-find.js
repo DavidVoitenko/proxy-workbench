@@ -63,6 +63,8 @@
   const deadline = number(main, 'deadline', 60, 86400);
   const latency = number(main, 'maxLatency', '', 600000);
   Object.assign(latency, {required:false, min:0, step:'any'});
+  const minValid = number(main, 'minValidSeconds', 0, 86400);
+  minValid.min = 0;
   const limits = node('div', 'field-grid');
   const requests = number(limits, 'requests', 100, 1000000);
   const mib = number(limits, 'mib', 8, 1024);
@@ -143,7 +145,7 @@
 
   let ticket = 0, timer = null, job = null, running = false, busy = false;
   let catalog = null, last = null, toast = '', wizard = null;
-  let savedRequest = null;
+  let savedRequest = null, expiryTimer = null;
   const privateStart = button('open','light', startWizard);
   privateStart.id = 'quick-private';
   privateStart.setAttribute('aria-controls',panel.id);
@@ -236,14 +238,32 @@
     choices(profile, options, match?.value);
     if (wizard) wizard.choose = false;
   }
+  // One local wake-up at the next strict boundary. The next explicit
+  // search or export will check the full collection for replacements.
+  function pruneSaved() {
+    clearTimeout(expiryTimer);
+    if (!last?.cached_only || !last.items.length) return;
+    const cutoff = Date.now() / 1000 + last.min_valid_seconds;
+    const items = last.items.filter(item => item.valid_until > cutoff);
+    if (items.length !== last.items.length) {
+      last = {...last, items, found:items.length, reused:items.length,
+        missing:last.requested - items.length, goal_met:false};
+      toast = 'savedExpired';
+    }
+    if (items.length) {
+      const nextExpiry = Math.min(...items.map(item => item.valid_until));
+      expiryTimer = setTimeout(render, Math.min(2147483647, Math.ceil((nextExpiry - cutoff) * 1000)));
+    }
+  }
   function render() {
+    pruneSaved();
     maxItems.min = want.valueAsNumber || 1;
     const saved = savedOnly.checked;
     const ready = Boolean((saved || catalog?.worker) && collection.value && profile.value);
     for (const input of fields) input.disabled = busy || running;
     savedOnly.disabled = busy || running;
-    savedNote.hidden = latency.parentElement.hidden = !saved;
-    latency.disabled = !saved || busy || running;
+    savedNote.hidden = latency.parentElement.hidden = minValid.parentElement.hidden = !saved;
+    latency.disabled = minValid.disabled = !saved || busy || running;
     latency.setCustomValidity(saved && latency.valueAsNumber === 0 ? label('error_invalid') : '');
     deadline.parentElement.hidden = advanced.hidden = confirm.parentElement.hidden = saved;
     if (saved) for (const input of [deadline,requests,mib,workers,rate]) input.disabled = true;
@@ -263,6 +283,7 @@
     advance.hidden = !last?.can_advance || !catalog?.worker;
     advance.disabled = resume.disabled = busy || running;
     for (const control of [txt,json,copy,clash,telegram,adjust,widen,sources]) control.disabled = busy || running;
+    if (saved && !last?.items.length) txt.disabled = json.disabled = copy.disabled = true;
     sources.hidden = running || Boolean(catalog?.collections.length && !last?.missing);
     const hint = toast || (catalog && (!saved && !catalog.worker ? 'error_worker' :
       !catalog.collections.length ? 'noLists' : !wizard && !catalog.profiles.length ? 'noProfiles' : ''));
@@ -449,6 +470,7 @@
     else Object.assign(body, {action:'wizard',purpose:wizard.purpose,url:wizard.url});
     if (saved) {
       if (latency.value !== '') body.max_latency_ms = latency.valueAsNumber;
+      body.min_valid_seconds = minValid.valueAsNumber;
       savedRequest = body;
     } else {
       Object.assign(body, {confirm:true,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
@@ -563,9 +585,16 @@
   }
   adjust.addEventListener('click', () => editSearch(false));
   widen.addEventListener('click', () => editSearch(true));
-  async function save(format) {
+  list.addEventListener('copy', event => {
+    if (!savedOnly.checked) return;
+    event.preventDefault();
+    const selection = list.value.slice(list.selectionStart, list.selectionEnd);
+    if (selection) save('copy', selection);
+  });
+  async function save(format, selection) {
     if (busy || running || !last?.items?.length) return;
     const query = savedRequest;
+    const displayed = last;
     if (last.cached_only ? !query || !['copy','txt','json'].includes(format) :
         !job || last.job_id !== job || query) return;
     const selected = last.items.find(item => telegramResultLink(item.proxy))?.proxy;
@@ -574,12 +603,14 @@
     toast = '';
     render();
     try {
+      if (query && last !== displayed) return;
       const result = await send(query || {action:format === 'clash' ? 'clash' : 'result',job_id:job});
       if (serial !== ticket || !visible()) return;
       if (query ? savedRequest !== query || !result.cached_only : result.job_id !== job) return;
       // A saved search may substitute a new winner after expiry or revocation.
       // Show any changes before letting a second click copy or download them.
-      if (query && JSON.stringify(last.items) !== JSON.stringify(result.items)) {
+      if (query && (last !== displayed || JSON.stringify(displayed.items) !== JSON.stringify(result.items)
+          || result.items.some(item => item.valid_until <= Date.now() / 1000 + result.min_valid_seconds))) {
         last = result;
         toast = 'hint_expired';
         return;
@@ -589,7 +620,7 @@
       const text = result.items.map(item => item.proxy + '\n').join('');
       if (format === 'copy') {
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(selection || text);
           toast = 'copied';
         } catch {
           toast = 'copyFailed';
@@ -660,6 +691,9 @@
   panel.addEventListener('toggle', visibility);
   document.addEventListener('pwb:tab', visibility);
   document.addEventListener('visibilitychange', visibility);
+  window.addEventListener('focus', () => {
+    if (visible() && last?.cached_only) render();
+  });
   document.addEventListener('pwb:language', translate);
   window.addEventListener('pagehide', () => {
     clearTimeout(timer);

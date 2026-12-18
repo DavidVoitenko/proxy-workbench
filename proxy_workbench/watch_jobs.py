@@ -43,6 +43,10 @@ def _parser():
                         help='existing check job ID, repeat up to 50 times')
     parser.add_argument('--matches', action='store_true',
                         help='also print current private addresses for one private_find job')
+    parser.add_argument('--until-matches', type=int, metavar='N',
+                        help='with --matches, print only the first N current matches and exit (1 to 1000)')
+    parser.add_argument('--min-valid-seconds', type=int, metavar='S',
+                        help='with --until-matches, require more than S seconds left (0 to 86400)')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
     parser.add_argument('--resume', metavar='FILE', help='private cursor file for this set of jobs')
     parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
@@ -325,8 +329,11 @@ class _Reader:
             delay = min(delay * 2, 8)
 
 
-def _emit(output, item):
-    line = json.dumps(item, allow_nan=False, separators=(',', ':')) + '\n'
+def _line(item):
+    return json.dumps(item, allow_nan=False, separators=(',', ':')) + '\n'
+
+
+def _write(output, line):
     try:
         _require(output.write(line) == len(line), 'output_failed')
         output.flush()
@@ -334,11 +341,19 @@ def _emit(output, item):
         raise WatchError('output_failed') from None
 
 
-def _private_progress(raw, job, position, output, previous):
+def _emit(output, item):
+    _write(output, _line(item))
+
+
+def _private_snapshot(raw, job, position):
     detail = _decode(raw)
     info = _counts(detail)
     _require(info['last_seq'] >= position, 'cursor_ahead')
-    selection = _matches(detail, job)
+    return info, _matches(detail, job)
+
+
+def _private_progress(raw, job, position, output, previous):
+    info, selection = _private_snapshot(raw, job, position)
     # A fresh read can change as_of alone. Retain only a fingerprint between polls.
     digest = apiv1.digest_of((selection['items'], selection['missing']))
     if digest != previous:
@@ -346,7 +361,40 @@ def _private_progress(raw, job, position, output, previous):
     return {job: info}, digest
 
 
-async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, matches=False):
+def _deliver_matches(raw, job, position, output, target, minimum, deadline):
+    """Deliver exactly one complete selection, never a union of earlier snapshots."""
+    info, selection = _private_snapshot(raw, job, position)
+    _require(target <= selection['found'] + selection['missing'], 'invalid_limit')
+
+    def cutoff():
+        _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+        now = time.time()
+        _require(selection['as_of'] <= now, 'clock_rollback')
+        return now + minimum
+
+    items = selection['items']
+    threshold = cutoff()
+    while True:
+        items = [item for item in items if item['valid_until'] > threshold]
+        if len(items) < target:
+            _require(info['state'] not in jobs.TERMINAL_JOB_STATES, 'match_shortfall')
+            return None
+        chosen = items[:target]
+        expires = min(item['valid_until'] for item in chosen)
+        result = dict(selection, items=chosen, found=target, missing=0,
+                      reused=sum(item['reused'] for item in chosen))
+        line = _line(result)
+        # Serialization can cross a validity boundary. Try the remaining
+        # candidates in the same authorized snapshot before polling again.
+        threshold = cutoff()
+        if expires > threshold:
+            _write(output, line)
+            _require(expires > cutoff(), 'matches_expired')
+            return result
+
+
+async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, matches=False,
+                 until_matches=None, min_valid_seconds=0, deadline=None):
     previous, tag = {}, None
     last_selection = None
     while True:
@@ -360,7 +408,13 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
         else:
             query = {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}
             raw, tag = await reader.get('jobs/progress', query, etag=tag)
-        if raw is not None:
+        if raw is not None and until_matches is not None:
+            result = _deliver_matches(raw, ids[0], positions[ids[0]], output,
+                                      until_matches, min_valid_seconds, deadline)
+            del raw
+            if result is not None:
+                return result
+        elif raw is not None:
             if matches:
                 progress, last_selection = _private_progress(raw, ids[0], positions[ids[0]], output, last_selection)
                 del raw
@@ -433,13 +487,20 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
 
 
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
-                     max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None):
-    """Deliver progress and measurements to a text stream. Raise WatchError on refusal or limits."""
+                     max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
+                     until_matches=None, min_valid_seconds=None):
+    """Stream results or, with matches and until_matches, write and return one complete private selection."""
     _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
              and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
                      and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
              and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
     _require(type(matches) is bool and (not matches or len(job_ids) == 1), 'invalid_jobs')
+    if until_matches is not None:
+        _require(matches, 'invalid_arguments')
+        _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
+    if min_valid_seconds is not None:
+        _require(until_matches is not None, 'invalid_arguments')
+        _require(type(min_valid_seconds) is int and 0 <= min_valid_seconds <= 86400, 'invalid_limit')
     for value, lower, upper in ((api_port, 1, 65535), (wait_s, 1, 15), (max_seconds, 1, 3600),
                                 (max_requests, 1, 1000), (max_events, 1, 10000),
                                 (max_bytes, 1, 64 * 1024**2), (retries, 0, 10)):
@@ -450,14 +511,15 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
     ids = tuple(job_ids)
     try:
         with _positions(resume, ids, api_port) as (positions, save):
-            async with asyncio.timeout(max_seconds):
+            async with asyncio.timeout(max_seconds) as timer:
                 async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{api_port}/v1/', trust_env=False,
                                              follow_redirects=False, timeout=wait_s + 5,
                                              headers={'Authorization': 'Bearer ' + key,
                                                       'Accept-Encoding': 'identity'}) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries)
-                    await _watch(reader, ids, positions, save, output if output is not None else sys.stdout,
-                                 format, wait_s, max_events, matches)
+                    return await _watch(reader, ids, positions, save, output if output is not None else sys.stdout,
+                                        format, wait_s, max_events, matches, until_matches, min_valid_seconds or 0,
+                                        timer.when())
     except TimeoutError:
         raise WatchError('time_limit') from None
     except (OSError, RuntimeError, TypeError, ValueError):
@@ -473,6 +535,8 @@ def main(argv=None):
     except WatchError as exc:
         code = str(exc)
         print(json.dumps({'error': code}), file=sys.stderr)
+        if code == 'match_shortfall':
+            return 4
         return 3 if code in ('request_limit', 'byte_limit', 'time_limit', 'event_limit') else 2
 
 
