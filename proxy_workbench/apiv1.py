@@ -1331,6 +1331,10 @@ class Route:
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': snapshot}
             answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
+            if self.operation == 'jobs.get':
+                answer['properties']['eta'] = {
+                    'type': 'object', 'description': 'Run forecasts returned with eta=true.',
+                    'properties': {'staged': {'$ref': '#/components/schemas/StagedReadEstimate'}}}
         if self.operation in ('collections.matches', 'collections.matches_batch'):
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request')
@@ -3412,6 +3416,13 @@ def openapi_document():
     counters = dict(sizes, candidates_saved=count, candidates_total=count, candidates_remaining=count)
     current = {'type': 'object', 'required': ['index', *sizes],
                'properties': dict(counters, index={'type': 'integer', 'minimum': 1, 'maximum': 128})}
+    measure = {'type': ['number', 'null'], 'minimum': 0}
+    allowance = {'type': ['integer', 'null'], 'minimum': 0}
+    forecast = dict(active_s=measure, bytes_per_s=measure, candidates_per_s=measure,
+                    budget_bytes_remaining=allowance, budget_shortfall_bytes=allowance, eta_read_s=measure,
+                    eta_read_reason={'enum': [None, 'insufficient_byte_budget', 'budget_exhausted', 'paused',
+                                              'not_running', 'read_stopped', 'awaiting_checkpoint',
+                                              'insufficient_samples']})
     return {
         'openapi': '3.1.0',
         'info': {
@@ -3450,6 +3461,13 @@ def openapi_document():
                                     'Older records may lack candidate counts.'),
                     'required': ['inputs_done', 'inputs_total', *sizes],
                     'properties': dict(counters, inputs_done=count, inputs_total=count, current=current)},
+                'StagedReadEstimate': {
+                    'type': 'object', 'allOf': [{'$ref': '#/components/schemas/StagedProgress'}],
+                    'description': ('Time to read the remaining staged TXT bytes at the committed average rate. '
+                                    'Excludes pauses. Zero confirms EOF. A null estimate has a reason. '
+                                    'Byte allowances refer only to collect_budget.max_bytes. '
+                                    'Checks may continue after reading finishes.'),
+                    'required': list(forecast), 'properties': forecast},
                 'Error': {'type': 'object', 'required': ['error'], 'properties': {'error': {
                     'type': 'object', 'required': ['code', 'message'],
                     'properties': {'code': {'type': 'string', 'enum': sorted(MESSAGES)},

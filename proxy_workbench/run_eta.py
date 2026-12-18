@@ -1,6 +1,7 @@
 """Estimate a durable run from committed counters, never from individual addresses."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 import math
 
 
@@ -20,6 +21,66 @@ def _eta(units, rate):
     return None, 'insufficient_samples'
 
 
+def _staged_estimate(filters, saved, state, *, goal_met):
+    """Estimate time to the last reviewed line, independently of check progress."""
+    from .run_inputs import progress
+
+    data = progress(filters['local_inputs'], filters.get('staged_candidates'), saved)
+    if data is None:
+        return None
+
+    # Only complete files and committed line boundaries advance the numerator.
+    # A retry can increase both charged bytes and elapsed time without advancing it.
+    remaining = data['bytes_remaining']
+    rows = data.get('candidates_saved')
+    active = _seconds(saved.get('seconds'))
+    rate = row_rate = None
+    samples = rows if rows is not None else data['inputs_done']
+    if active and samples >= 2:
+        rate = data['bytes_saved'] / active
+        if not math.isfinite(rate):
+            rate = None
+        elif rows is not None:
+            row_rate = rows / active
+
+    budget = filters.get('collect_budget', {})
+    limited = not isinstance(budget, Mapping) or 'max_bytes' in budget
+    cap = _count(budget.get('max_bytes')) if isinstance(budget, Mapping) else None
+    left = shortfall = None
+    if cap is not None:
+        spent = _count(saved.get('bytes')) if saved else 0
+        balance = saved.get('budget_remaining', {})
+        if spent is not None and spent <= cap and isinstance(balance, dict):
+            if 'bytes' not in balance or _count(balance['bytes']) == cap - spent:
+                left = cap - spent
+                shortfall = max(0, remaining - left)
+
+    eta = reason = None
+    if not remaining:
+        eta = 0
+    elif shortfall:
+        reason = 'insufficient_byte_budget'
+    elif saved.get('stop_reason') in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED'):
+        reason = 'budget_exhausted'
+    elif state == 'paused':
+        reason = 'paused'
+    elif state != 'running':
+        reason = 'not_running'
+    elif saved.get('queue_ready') is True or goal_met:
+        reason = 'read_stopped'
+    elif limited and left is None:
+        reason = 'awaiting_checkpoint'
+    elif not rate:
+        reason = 'insufficient_samples'
+    else:
+        # Reserve zero for a confirmed EOF, even for a very short tail.
+        eta = max(0.001, round(remaining / rate, 3))
+
+    return dict(data, active_s=active, bytes_per_s=rate, candidates_per_s=row_rate,
+                budget_bytes_remaining=left, budget_shortfall_bytes=shortfall,
+                eta_read_s=eta, eta_read_reason=reason)
+
+
 def estimate(job, execution, collection, counts, *, current):
     """Report the last measured active segment totals. Paused wall time never enters the rate."""
     filters = job.scope.filters
@@ -37,12 +98,19 @@ def estimate(job, execution, collection, counts, *, current):
     found = _count(execution.get('found')) if target and unit else None
     remaining = max(0, target - found) if found is not None else None
     active = _seconds(execution.get('seconds'))
-    total = _count(collection.get('sources_total'))
-    complete = collection.get('queue_ready') is True or (
-        filters.get('check_as_collected') is True and total is not None
-        and _count(collection.get('sources_done')) == total)
+    staged = None
+    complete = collection.get('queue_ready') is True
     if job.cli_owned:
         complete = execution.get('collection_done') is True
+    elif filters.get('local_inputs'):
+        # Staged runs have zero remote sources even in the middle of a file.
+        staged = _staged_estimate(filters, collection, state, goal_met=current and remaining == 0)
+        if filters.get('check_as_collected') is True and staged and not staged['bytes_remaining']:
+            complete = True
+    elif filters.get('check_as_collected') is True:
+        total = _count(collection.get('sources_total'))
+        if total is not None and _count(collection.get('sources_done')) == total:
+            complete = True
     # Legacy jobs can lack the split. A run that explicitly disabled reuse
     # has no cached verdicts, including in checkpoints from earlier versions.
     new = _count(counts.get('new_checks'))
@@ -91,13 +159,16 @@ def estimate(job, execution, collection, counts, *, current):
             # Yield is the observed number of requested units per verdict.
             goal_eta, goal_reason = _eta(remaining, rate * (found / checked))
 
-    return dict(state=state, checked=checked, pending=pending, requested=target, count_what=unit,
-                found=found, remaining=remaining, active_s=active, checks_per_s=rate,
-                new_checks=new, reused_checks=reused,
-                new_share=new / checked if checked and new is not None else None,
-                reused_share=reused / checked if checked and reused is not None else None,
-                eta_goal_s=goal_eta, eta_goal_reason=goal_reason,
-                eta_queue_s=queue_eta, eta_queue_reason=queue_reason)
+    result = dict(state=state, checked=checked, pending=pending, requested=target, count_what=unit,
+                  found=found, remaining=remaining, active_s=active, checks_per_s=rate,
+                  new_checks=new, reused_checks=reused,
+                  new_share=new / checked if checked and new is not None else None,
+                  reused_share=reused / checked if checked and reused is not None else None,
+                  eta_goal_s=goal_eta, eta_goal_reason=goal_reason,
+                  eta_queue_s=queue_eta, eta_queue_reason=queue_reason)
+    if staged is not None:
+        result['staged'] = staged
+    return result
 
 
 def main(argv=None):
@@ -108,7 +179,7 @@ def main(argv=None):
     from . import api, apiv1, jobs
 
     parser = argparse.ArgumentParser(prog='proxy-workbench run-eta', allow_abbrev=False,
-                                     description='Inspect a saved run forecast without changing the queue.')
+                                     description='Inspect saved check and staged TXT read forecasts.')
     parser.add_argument('--data', type=Path, required=True, help='local Workbench data directory')
     parser.add_argument('--job', required=True, help='run job identifier')
     args = parser.parse_args(argv)

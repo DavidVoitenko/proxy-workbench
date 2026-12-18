@@ -45,11 +45,21 @@ For progress and page counts, omit `--format jsonl` or use
 
 For [staged TXT runs](api.md#poll-several-jobs-in-one-snapshot), the
 `progress` row also includes `staged`. Read `staged.bytes_remaining`
-and `staged.candidates_remaining` to follow collection before checks
-begin. For a saved position inside a file, `staged.current.index` starts
+and `staged.candidates_remaining` to follow collection before and during
+checks. For a saved position inside a file, `staged.current.index` starts
 at 1 and `staged.current.candidates_saved` counts rows in that file.
 Older checkpoints can lack candidate counts. Progress alone never moves
 the result cursor.
+
+To estimate how long the staged TXT reader will take, use
+`proxy-workbench run-eta --data ./data --job JOB_ID` on the service host
+or request [the run forecast](api.md#estimate-remaining-work) with
+`GET /v1/jobs/{id}?eta=true`. Inspect `staged.eta_read_s` in the CLI
+output or `eta.staged.eta_read_s` in the API response. Zero means all
+files were read. Checks may continue. For a null value, see
+`eta_read_reason` alongside it. A positive `budget_shortfall_bytes` means
+the byte allowance cannot cover the unread part. Reading this snapshot
+leaves the watch cursor unchanged.
 
 By default both formats discard addresses, credentials, item IDs and free text.
 Treat job IDs and timestamps as private. A cursor advances in either
