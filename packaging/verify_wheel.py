@@ -24,7 +24,7 @@ def verify(path):
                        'source_http', 'collection_inputs', 'collection_store', 'collection_run',
                        'workbench', 'candidate_selection', 'probe_config', 'probe_runtime',
                        'probe_transport', 'probe_http', 'probe_results', 'scan_plan', 'scan_run', 'scan_jobs',
-                       'api_artifacts', 'api_checks', 'api_export_view', 'api_gateway', 'api_jobs', 'api_legacy',
+                       'api_artifacts', 'api_checks', 'api_export_view', 'api_ranked_chunks', 'api_gateway', 'api_jobs', 'api_legacy',
                        'api_profiles', 'api_query', 'api_reservations', 'api_results', 'api_service',
                        'api_v1_contract', 'api_v1_errors', 'api_v1_events', 'api_v1_http', 'api_v1_identity',
                        'api_v1_limits', 'api_v1_responses', 'api_v1_routes', 'api_v1_validation', 'gui_actions',

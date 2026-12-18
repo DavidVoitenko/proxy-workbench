@@ -851,6 +851,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** Use [`eta.staged.eta_read_s`](api.md#estimate-remaining-work) for the time left to read the TXT parts. Check `budget_shortfall_bytes` before resuming. Checks and input processing can run at the same time.
 
+**After 3.2.0, from source.** When you refresh a [partly changed API ranking](api-results-performance.md#when-only-some-measurements-change), keep publishing the full set. Unchanged sections can load faster. If a companion file fails verification, restore the original file and retry the read.
+
 **After 3.2.0, from source.** To [explain up to 20 private HTTPS queues](api.md#explain-saved-private-https-checks) in one request, use `GET /v1/jobs/progress?ids=ID1,ID2&digest=true`. The key must allow job and detailed result reads. A row with status 404 has no visible diagnosis.
 
 **After 3.2.0, from source.** For several paused jobs, use [`watch-jobs --snapshot-recovery`](watch-jobs.md#inspect-recovery-for-several-jobs) with a `--job` for each ID. To follow changes, use `--recovery`. A shared delay can keep work on hold after the displayed deadline. Neither command starts a check.
