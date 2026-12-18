@@ -284,8 +284,19 @@ public final class DeviceCheck extends Instrumentation {
         byte[] sealed = Files.readAllBytes(file.toPath());
         check(!new String(sealed, StandardCharsets.US_ASCII).contains(secret));
         verifySaved(file, key, pool);
+        stage = "check-cancel";
+        click("Проверить пул без VPN");
+        onMain(() -> find("Проверить все") != null && find("Проверить все").getFilterTouchesWhenObscured());
+        click("Отмена");
+        onMain(() -> find("Проверить все") == null && ((CompoundButton) find(NODE)).isChecked());
+
+        stage = "check-recreate";
+        click("Проверить пул без VPN");
+        onMain(() -> find("Проверить все") != null);
         runOnMainSync(initial::recreate);
-        onMain(() -> initial.isDestroyed() && find(NODE) != null);
+        onMain(() -> initial.isDestroyed() && find(NODE) != null && find("Проверить все") == null);
+        check(Arrays.equals(sealed, Files.readAllBytes(file.toPath())));
+        check(VpnService.prepare(app) != null);
 
         stage = "invalid-file";
         importFile((link + "\n" + link).getBytes(StandardCharsets.US_ASCII), "Заменить пул", null);

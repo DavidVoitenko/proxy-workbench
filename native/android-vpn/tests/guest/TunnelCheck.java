@@ -226,6 +226,28 @@ public final class TunnelCheck extends Instrumentation {
         }
         return false;
     }
+    private static TextView reportRow(View view, String prefix) {
+        if (!view.isShown()) return null;
+        if (view instanceof CompoundButton && ((TextView) view).getText().toString().startsWith(prefix))
+            return (TextView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = reportRow(group.getChildAt(i), prefix);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static TextView reportRow(String prefix) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            TextView found = reportRow(root, prefix);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
     private void shown(String snippet) {
         onMain(() -> {
             for (View v : WindowInspector.getGlobalWindowViews()) if (contains(v,snippet)) return true;
@@ -304,8 +326,27 @@ public final class TunnelCheck extends Instrumentation {
         shown("№1  ·  DNS работает");
         shown("№2  ·  DNS работает");
         shown("№3  ·  DNS не подтверждён");
+        stage="pool-choice";
+        onMain(() -> {
+            TextView first = reportRow("№1  ·  DNS работает");
+            TextView second = reportRow("№2  ·  DNS работает");
+            TextView failed = reportRow("№3  ·  DNS не подтверждён");
+            check(first.isEnabled() && second.isEnabled() && !failed.isEnabled());
+            check(!find("Выбрать").isEnabled() && second.getFilterTouchesWhenObscured());
+            check(second.getText().toString().matches("№2  ·  DNS работает  ·  [0-9]+ мс\n"
+                + "gateway[.]invalid  ·  93[.]184[.]216[.]34:18444"));
+            second.performClick();
+            return true;
+        });
+        String rowA = "1. gateway.invalid  ·  93.184.216.34:18443";
+        String rowB = "2. gateway.invalid  ·  93.184.216.34:18444";
+        onMain(() -> ((CompoundButton) find(rowA)).isChecked() && find("Выбрать №2").isEnabled());
+        click("Выбрать №2");
+        onMain(() -> find("Закрыть") == null && ((CompoundButton) find(rowB)).isChecked());
+        verifySaved(file,keys().getKey(KEY,null),pool);
+        check(VpnService.prepare(app)!=null);
         event("checked");
-        click("Закрыть");
+        click(rowA);
 
         stage="connect";
         Intent consent=VpnService.prepare(app);

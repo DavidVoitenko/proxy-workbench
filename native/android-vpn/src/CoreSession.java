@@ -34,11 +34,24 @@ final class CoreSession implements Runnable {
     private final boolean cellularOnly;
     private final Runnable ready;
     private final Consumer<Pool.Check> finished;
+    private final long checkDeadline;
     private volatile boolean cancelled;
     private volatile Process child;
 
     CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
                 boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished) {
+        this(context, account, index, descriptor, network, cellularOnly, ready, finished, Long.MAX_VALUE);
+        if (descriptor == null) throw new IllegalArgumentException();
+    }
+
+    CoreSession(Context context, Vault account, int index, Network network, boolean cellularOnly,
+                long deadline, Consumer<Pool.Check> finished) {
+        this(context, account, index, null, network, cellularOnly, null, finished, deadline);
+    }
+
+    private CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
+                        boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished, long deadline) {
+        checkDeadline = deadline;
         this.context = context.getApplicationContext();
         networks = context.getSystemService(ConnectivityManager.class);
         node = account.pool.nodes.get(index);
@@ -66,6 +79,10 @@ final class CoreSession implements Runnable {
             && eligible(networks.getNetworkCapabilities(network), cellularOnly);
     }
 
+    private boolean expired() {
+        return cancelled || descriptor == null && SystemClock.elapsedRealtime() >= checkDeadline;
+    }
+
     // Bind the child's unconnected socket before it can dial, even if the
     // default changes before Android delivers the callback on main.
     private void bind(LocalSocket channel) throws Exception {
@@ -73,9 +90,9 @@ final class CoreSession implements Runnable {
         if (sockets == null) throw new IOException();
         try {
             if ((descriptor != null && !cellularOnly) || sockets.length != 1
-                    || cancelled || !current(networks, network, cellularOnly)) throw new IOException();
+                    || expired() || !current(networks, network, cellularOnly)) throw new IOException();
             network.bindSocket(sockets[0]);
-            if (cancelled || !current(networks, network, cellularOnly)) throw new IOException();
+            if (expired() || !current(networks, network, cellularOnly)) throw new IOException();
         } finally {
             for (FileDescriptor socket : sockets) Os.close(socket);
         }
@@ -83,10 +100,10 @@ final class CoreSession implements Runnable {
     }
 
     @Override public void run() {
-        if (cancelled) return;
+        if (expired()) return;
         Pool.Check result = Pool.Check.ERROR;
         try (LocalSocket channel = launch()) {
-            if (cancelled || !current(networks, network, cellularOnly)) throw new IOException();
+            if (expired() || !current(networks, network, cellularOnly)) throw new IOException();
             OutputStream output = channel.getOutputStream();
             if (descriptor == null) {
                 output.write(2);
@@ -99,7 +116,7 @@ final class CoreSession implements Runnable {
                 .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
                 .put("CellularOnly", cellularOnly);
             output.write(selected.toString().getBytes(StandardCharsets.UTF_8));
-            long deadline = SystemClock.elapsedRealtime() + 30000;
+            long deadline = Math.min(checkDeadline, SystemClock.elapsedRealtime() + 30000);
             byte[] signal = new byte[1];
             while (!cancelled) {
                 long remaining = deadline - SystemClock.elapsedRealtime();

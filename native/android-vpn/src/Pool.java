@@ -51,45 +51,62 @@ final class Pool {
         }
     }
 
-    /** One ordered, foreground-only pass. Results never grant backup or connection consent. */
+    /** Main-thread state for a single pass. Dispatch and display in pool order. */
     static final class Checks {
         static final long LIMIT_MS = 5 * 60_000L;
-        private final long deadline;
+        static final int PARALLEL = 2;
+        private final long approved;
         private final Check[] results;
-        private int next;
+        private final long[] started, duration;
+        private int next, done;
         private boolean stopped;
 
         Checks(int size, long now) {
             require(size > 0 && size <= 8);
+            approved = now;
             results = new Check[size];
-            deadline = now + LIMIT_MS;
+            started = new long[size];
+            duration = new long[size];
         }
 
-        boolean valid(long now) { return !stopped && now < deadline; }
+        boolean valid(long now) {
+            if (now < approved || now - approved >= LIMIT_MS) stop();
+            return !stopped;
+        }
+
+        long deadline() { return approved + LIMIT_MS; }
+
         void stop() { stopped = true; }
-        int pending() { return stopped || next == results.length ? -1 : next; }
+
+        int claim(long now) {
+            if (!valid(now) || next == results.length || next - done >= PARALLEL) return -1;
+            started[next] = now;
+            return next++;
+        }
+
         boolean record(int index, Check result, long now) {
-            if (!valid(now) || index < 0 || index != pending() || result == null) return false;
-            results[next++] = result;
+            if (!valid(now) || index < 0 || index >= next || results[index] != null
+                    || result == null || now < started[index]) return false;
+            results[index] = result;
+            duration[index] = now - started[index];
+            done++;
             return true;
         }
 
-        int firstPassed(long now) {
-            if (valid(now) && next == results.length)
-                for (int i = 0; i < next; i++) if (results[i] == Check.PASSED) return i;
-            return -1;
+        boolean complete() { return !stopped && done == results.length; }
+
+        boolean selectable(int index, long now) {
+            return valid(now) && complete() && index >= 0 && index < results.length
+                && results[index] == Check.PASSED;
         }
 
-        String report() {
-            StringBuilder text = new StringBuilder();
-            for (int i = 0; i < results.length; i++) {
-                if (i > 0) text.append("\n");
-                text.append("№").append(i + 1).append("  ·  ");
-                text.append(i == next ? "Проверка…" : i > next ? "В очереди" :
-                    results[i] == Check.PASSED ? "DNS работает" :
-                    results[i] == Check.FAILED ? "DNS не подтверждён" : "Ошибка проверки");
-            }
-            return text.toString();
+        String row(int index) {
+            String prefix = "№" + (index + 1) + "  ·  ";
+            Check result = results[index];
+            if (result == null) return prefix + (index < next ? "Проверка…" : "В очереди");
+            String status = result == Check.PASSED ? "DNS работает" :
+                result == Check.FAILED ? "DNS не подтверждён" : "Ошибка проверки";
+            return prefix + status + "  ·  " + duration[index] + " мс";
         }
     }
 

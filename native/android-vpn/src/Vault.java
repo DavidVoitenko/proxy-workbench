@@ -37,6 +37,18 @@ final class Vault {
         return new AtomicFile(new File(c.getNoBackupFilesDir(), "pool-v1"));
     }
 
+    /** A re-save changes the sealed bytes even if every visible label stays the same. */
+    boolean unchanged(Context c) {
+        synchronized (Vault.class) {
+            try {
+                byte[] data = file(c).readFully();
+                return MessageDigest.isEqual(revision, MessageDigest.getInstance("SHA-256").digest(data));
+            } catch (Exception unreadable) {
+                return false;
+            }
+        }
+    }
+
     private static KeyStore store() throws Exception {
         KeyStore keys = KeyStore.getInstance("AndroidKeyStore");
         keys.load(null);
