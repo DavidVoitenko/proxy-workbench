@@ -1867,6 +1867,18 @@ def _scope_values(principal, kind):
     return set(values)
 
 
+def _job_visible(job, collections, pools):
+    """Keep single-job reads and actions aligned with progress and list scope_sql."""
+    if job is None or (collections is not None and job.collection_id not in collections):
+        return False
+    if pools is None:
+        return True
+    pool = job.scope.filters.get('pool_id')
+    if pool is None:
+        return not job.kind.startswith('pool_')
+    return isinstance(pool, str) and pool in pools
+
+
 def _require_compare_scope(call):
     if _scope_values(call.principal, 'collections') is not None:
         require_named_collections(call)
@@ -3075,8 +3087,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
             job = store.job(job_id) if store is not None else None
         except (jobs_module.JobNotFound, jobs_module.Validation):
             job = None
-        allowed = _scope_values(call.principal, 'collections')
-        if job is None or (allowed is not None and job.collection_id not in allowed):
+        if not _job_visible(job, _scope_values(call.principal, 'collections'), _scope_values(call.principal, 'pools')):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
         return job
 
@@ -3133,17 +3144,21 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
         with self._job_reader() as store:
             allowed = _scope_values(call.principal, 'collections')
             scoped = sorted(allowed) if allowed is not None else None
+            pools = _scope_values(call.principal, 'pools')
+            scope = {'collection_ids': scoped}
+            if pools is not None:
+                scope['pool_ids'] = sorted(pools)
             if store is None:
                 items, total = [], 0
-            elif call.query.get('compact') is True:
-                # Status dashboards can skip the original, potentially large
-                # filter document. Keep counts and rows on the same snapshot.
-                items = store.job_summaries(collection_ids=scoped, limit=limit, offset=offset)
-                total = store.count_jobs(collection_ids=scoped)
             else:
-                jobs = store.jobs(collection_ids=scoped, limit=limit, offset=offset)
-                items = [_job_dict(job) for job in jobs]
-                total = store.count_jobs(collection_ids=scoped)
+                # Apply both restrictions before pagination. A short nonempty
+                # final page already gives the exact size on this snapshot.
+                if call.query.get('compact') is True:
+                    items = store.job_summaries(**scope, limit=limit, offset=offset)
+                else:
+                    items = [_job_dict(job) for job in store.jobs(**scope, limit=limit, offset=offset)]
+                total = (offset + len(items) if len(items) < limit and (items or not offset)
+                         else store.count_jobs(**scope))
         items = self._guard_objects(items, call, 'id', 'jobs')
         return {'items': items, 'stream_id': 'jobs', 'total': total,
                 'cursor_seq': offset + len(items) if items else None,
@@ -3226,19 +3241,14 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
     # -- jobs ---------------------------------------------------------------
 
     def _job_store_of(self, workbench, call, *, background=False):
-        """Apply the same collection boundary to job control as to job reads."""
+        """Apply both collection and pool restrictions before changing a job."""
         from . import jobs as jobs_module
         store = jobs_module.JobStore(workbench.conn, clock=self.clock)
-        allowed = _scope_values(call.principal, 'collections')
-        if allowed is not None:
-            try:
-                job = store.job(call.params.get('id'))
-            except jobs_module.JobNotFound:
-                job = None
-            if job is None or job.collection_id not in allowed:
-                raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
-        if background:
+        if any(_scope_values(call.principal, kind) is not None for kind in SCOPE_KINDS):
+            job = self._read_job(store, call, call.params.get('id'))
+        elif background:
             job = store.job(call.params.get('id'))
+        if background:
             if job.scope.filters.get('local_inputs'):
                 from . import run_inputs
                 run_inputs.require_owner(job, call, self.clock())
@@ -3270,12 +3280,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
                 job = store.job(job_id)
             except jobs.JobNotFound:
                 return None
-            if collections is not None and job.collection_id not in collections:
-                return None
-            pool = job.scope.filters.get('pool_id')
-            if pools is not None and (pool is not None or job.kind.startswith('pool_')) and pool not in pools:
-                return None
-            return job
+            return job if _job_visible(job, collections, pools) else None
 
         def apply(store, job):
             if action == 'resume' and job.scope.filters.get('local_inputs'):

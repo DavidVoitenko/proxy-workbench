@@ -2013,21 +2013,24 @@ class JobStore:
             "SELECT state, count(*) FROM job WHERE state IN ('queued','running','paused') GROUP BY state"))
 
     def jobs(self, *, kind: str | None = None, state: str | None = None,
-             collection_ids: Sequence[str] | None = None,
+             collection_ids: Sequence[str] | None = None, pool_ids: Sequence[str] | None = None,
              limit: int | None = None, offset: int = 0, newest_first: bool = False) -> list[Job]:
         rows = self._job_rows(_JOB_COLUMNS, collection_ids, limit, offset,
-                              kind=kind, state=state, newest_first=newest_first)
+                              kind=kind, state=state, newest_first=newest_first, pool_ids=pool_ids)
         return [self._job_from_row(row) for row in rows]
 
-    def job_summaries(self, *, collection_ids: Sequence[str] | None = None,
+    def job_summaries(self, *, collection_ids: Sequence[str] | None = None, pool_ids: Sequence[str] | None = None,
                       limit: int | None = 50, offset: int = 0) -> list[dict]:
         """Page operator-visible fields in the default jobs() order."""
-        rows = self._job_rows(_SUMMARY_COLUMNS, collection_ids, limit, offset)
+        rows = self._job_rows(_SUMMARY_COLUMNS, collection_ids, limit, offset, pool_ids=pool_ids)
         return [dict(zip(_SUMMARY_COLUMNS, row), stream=stream_id(row[0])) for row in rows]
 
-    def _job_rows(self, columns, collection_ids, limit, offset, *, kind=None, state=None, newest_first=False):
+    def _job_rows(self, columns, collection_ids, limit, offset, *, kind=None, state=None, newest_first=False,
+                  pool_ids=None):
         clauses, params = [], []
-        if collection_ids is not None:
+        if pool_ids is not None:
+            clauses, params = scope_sql(collection_ids, pool_ids)
+        elif collection_ids is not None:
             if not collection_ids:
                 return ()
             clauses.append(f'collection_id IN ({",".join("?" * len(collection_ids))})')
@@ -2040,7 +2043,7 @@ class JobStore:
                 raise Validation(f'unknown job state {state}')
             clauses.append('state=?')
             params.append(state)
-        source = ' FROM job'
+        source = ' FROM job AS j' if pool_ids is not None else ' FROM job'
         if collection_ids is None and state is None and kind is not None:
             # A kind-only filter has no matching ordering index. State polls
             # can instead seek directly to the running or queued range.
@@ -2064,7 +2067,12 @@ class JobStore:
             source = ' FROM job WHERE rowid IN (SELECT rowid' + source + ')' + order
         return self._conn.execute(f'SELECT {", ".join(columns)}' + source, params)
 
-    def count_jobs(self, *, collection_ids: Sequence[str] | None = None) -> int:
+    def count_jobs(self, *, collection_ids: Sequence[str] | None = None,
+                   pool_ids: Sequence[str] | None = None) -> int:
+        if pool_ids is not None:
+            conditions, params = scope_sql(collection_ids, pool_ids)
+            return int(self._conn.execute(
+                'SELECT count(*) FROM job AS j WHERE ' + ' AND '.join(conditions), params).fetchone()[0])
         if collection_ids is None:
             return int(self._conn.execute('SELECT count(*) FROM job').fetchone()[0])
         if not collection_ids:

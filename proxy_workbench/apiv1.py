@@ -2233,6 +2233,15 @@ def _names_out_of_scope(principal, body):
             value = scope.get(key)
             if isinstance(value, str) and not principal.allows(kind, value):
                 return True
+        # A saved job carries its pool binding inside the frozen filters.
+        # Check even a previously issued receipt against the current scope.
+        filters = scope.get('filters')
+        if principal.pools and isinstance(filters, dict):
+            pool = filters.get('pool_id')
+            if pool is not None:
+                return not isinstance(pool, str) or not principal.allows('pool', pool)
+            if str(body.get('kind', '')).startswith('pool_'):
+                return True
     return False
 
 
@@ -2685,6 +2694,8 @@ class ApiV1:
         if idem_key and route.operation != 'jobs.batch':
             cached = self.idempotency.get(bucket, idem_key, digest)
             if cached is not None:
+                if route.operation in ('jobs.pause', 'jobs.resume', 'jobs.cancel', 'jobs.retry'):
+                    _guard_scope(principal, cached.json())
                 if route.operation in ('checks.run', 'imports.commit'):
                     # The same key may now be restricted to another collection.
                     receipt = cached.json()

@@ -772,6 +772,14 @@ Each item contains `id`, `kind`, `state`, `stream`, `profile_id`, `profile_revis
 Pass `compact=true` on subsequent pages along with the cursor. Omit the option for full
 items including `scope` and `input_digest`. Both forms refer to the same jobs.
 
+**After 3.2.0, from source.** If the key names specific pools, the list
+includes work from those pools and ordinary jobs with no pool binding.
+Collection restrictions still apply. A pool job without a recorded pool
+is unavailable to a pool-restricted key. Filtering happens before the
+page limit and total. Job details, progress, events, results and control
+requests use the same boundaries. A job outside them returns HTTP `404`.
+After changing a key's scope, restart pagination from the first page.
+
 The optional indexes `job_created` and `job_collection_created` let SQLite
 read a page in order for the full history or a single collection. When a
 key can read several collections, the server selects the row IDs for a
