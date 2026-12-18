@@ -239,7 +239,12 @@ class ResponseMixin:
             # Only the private reader can prove that the time window is stable.
             headers.extend(self._cors_headers(request))
         elif route.method == 'GET':
-            etag = '"' + hashlib.sha256(payload).hexdigest()[:32] + '"'
+            checksum = hashlib.sha256(payload)
+            if (query or {}).get('digest'):
+                # The same counts from a different scope cannot validate this selection.
+                checksum.update(digest_of((principal.key_id, principal.collections, principal.pools,
+                                           sorted(principal.permissions), principal.expires_at)).encode())
+            etag = '"' + checksum.hexdigest()[:32] + '"'
             if validator is not None:
                 with self._page_lock:
                     self._page_tags[validator] = etag

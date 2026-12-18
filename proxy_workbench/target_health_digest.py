@@ -13,11 +13,10 @@ from . import target_health_plan as plan
 from . import target_health_private as private
 
 
-def _search_goal(conn, job, execution, directory):
+def _search_goal(conn, job, execution, directory, store):
     """Only the selected queue's goal. Never recompute a handoff from today's matches."""
     from . import apiv1, collection_find, private_find_advance, quick_find_plan
 
-    store = jobs.JobStore(conn)
     flags = job.scope.filters
     want = flags['want']
     saved = execution.get('interruption', {}).get('goal')
@@ -46,7 +45,7 @@ def _search_goal(conn, job, execution, directory):
     return want, 'find_parent' in flags
 
 
-def _run(conn, job, config, execution, directory, total, rules):
+def _run(conn, job, config, execution, directory, total, rules, store):
     """Accept only a frozen search or stored sweep with a zero-source handoff."""
     from . import quick_find
 
@@ -59,7 +58,7 @@ def _run(conn, job, config, execution, directory, total, rules):
             or config['request_profile_digest'] != branding.profile_digest(config['request_profile'])
             or execution.get('profile') != job.profile_id
             or type(execution.get('scope_candidates')) is not int or execution['scope_candidates'] != total
-            or 'interruption' not in execution and jobs.JobStore(conn).has_search_pause(job.id)):
+            or 'interruption' not in execution and store.has_search_pause(job.id)):
         raise ValueError
     addresses = conn.execute(f"""
         SELECT e.canonical, m.added_at, {quick_find._restricted_member_sql(conn)}
@@ -71,8 +70,8 @@ def _run(conn, job, config, execution, directory, total, rules):
         raise ValueError
     if not job.private_search:
         return None
-    goal, successor = _search_goal(conn, job, execution, directory)
-    finished = jobs.JobStore(conn).queue_progress(job)['finished']
+    goal, successor = _search_goal(conn, job, execution, directory, store)
+    finished = store.queue_progress(job)['finished']
     found = execution['found']
     reached = execution.get('stop_reason') == 'want_reached'
     if (execution.get('count_what') != 'endpoint'
@@ -84,9 +83,10 @@ def _run(conn, job, config, execution, directory, total, rules):
     return dict(goal=goal, successor=successor, found=found, stopped_at_goal=reached, reused=0, reused_confirmed=0)
 
 
-def _private(conn, key, directory, now, rules):
+def _private(conn, key, directory, now, rules, *, store=None):
     """Require the same recent private, credential-free queue accepted by interruption review."""
-    job = jobs.JobStore(conn).job(key)
+    store = store or jobs.JobStore(conn)
+    job = store.job(key)
     if (not health._timestamp(job.created_at) or job.created_at > now
             or job.terminal and (not health._timestamp(job.finished_at) or not job.created_at <= job.finished_at <= now)):
         raise ValueError
@@ -110,7 +110,7 @@ def _private(conn, key, directory, now, rules):
             raise ValueError
     elif job.state == 'paused':
         raise ValueError
-    search = _run(conn, job, config, execution, directory, len(queue), rules) if job.kind == 'run' else None
+    search = _run(conn, job, config, execution, directory, len(queue), rules, store) if job.kind == 'run' else None
     return scope, config, interruption, search, job
 
 
@@ -150,7 +150,11 @@ def desktop(directory, body):
         result = read(directory, body['job_id'], time.time(), collection_id=body['collection_id'])
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
         raise local_failures.LocalFailureError('job_unavailable') from None
-    # Desktop localizes the fixed codes. No journal text or CLI prose.
+    return codes(result)
+
+
+def codes(result):
+    """Fixed codes and counts for Desktop and local clients. No journal text or CLI prose."""
     for entry in [result, *result['services']]:
         entry.pop('summary', None)
         entry.pop('recommendation', None)
@@ -193,19 +197,7 @@ def read(directory, key, now, *, collection_id=None):
                         WHERE j.id=? AND (m.added_at IS NULL OR m.added_at<=0 OR m.added_at>j.created_at)
                         LIMIT 1""", (key,)).fetchone():
                     raise ValueError
-            health._check_profile(config)
-            if (config.get('tls_verified', True) is not True or any(
-                    urlsplit(t['url']).scheme != 'https' or t.get('tls_verified', True) is not True
-                    for t in config['targets'])):
-                raise ValueError
-            observations = _Observations(config, now, search, period)
-            report = batch.review(conn, scope, config, now, keys=keys, digest=observations)
-            if search:
-                observations.reused(conn, scope)
-            pending, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'
-                                       AND observation_id IS NULL AND error_code IS NULL""",
-                                    (scope['job_id'],)).fetchone()
-            result = observations.result(report, pending, interruption, keys is None)
+            result, report, observations = measure(conn, scope, config, now, keys, search, period, interruption)
             if period:
                 periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)
                 private.attach(result, periods, now)
@@ -221,6 +213,24 @@ def read(directory, key, now, *, collection_id=None):
             raise ValueError from None
 
 
+def measure(conn, scope, config, now, keys, search, period, interruption):
+    """Read the selected queue once within the caller's existing snapshot."""
+    health._check_profile(config)
+    if (config.get('tls_verified', True) is not True or any(
+            urlsplit(t['url']).scheme != 'https' or t.get('tls_verified', True) is not True
+            for t in config['targets'])):
+        raise ValueError
+    observations = _Observations(config, now, search, period)
+    report = batch.review(conn, scope, config, now, keys=keys, digest=observations)
+    if search:
+        observations.reused(conn, scope)
+    pending, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'
+                               AND observation_id IS NULL AND error_code IS NULL""",
+                            (scope['job_id'],)).fetchone()
+    result = observations.result(report, pending, interruption, keys is None)
+    return result, report, observations
+
+
 class _Observations:
     """Collect counts in the original job pass, before old window details roll off."""
 
@@ -231,6 +241,7 @@ class _Observations:
         self.search = search
         self.first = self.latest = None
         self.fresh_until = now + proxytool.TARGET_OUTAGE_WINDOW_S
+        self.next_change = math.inf
         self.measured = self.complete = self.confirmed = self.fresh = 0
         self.failed_item = None
         self.services = [{'service': i, 'confirmed': 0, 'complete': 0, 'attempts': Counter(), 'repeats': 0,
@@ -284,6 +295,11 @@ class _Observations:
         self.first = min(self.first or at, at)
         self.latest = max(self.latest or at, at)
         self.fresh_until = min(self.fresh_until, row['valid_until'], at + proxytool.TARGET_OUTAGE_WINDOW_S)
+        # A partial queue can contain both expired and still valid observations.
+        # The next change may differ from the oldest freshness deadline.
+        for boundary in (row['valid_until'], math.nextafter(at + proxytool.TARGET_OUTAGE_WINDOW_S, math.inf)):
+            if boundary > self.now:
+                self.next_change = min(self.next_change, boundary)
         self.measured += 1
         self.fresh += self.now - at <= proxytool.TARGET_OUTAGE_WINDOW_S and proxytool.row_fresh(row, self.now)
         confirmed = len(reasons.get('valid', ())) == len(reports)

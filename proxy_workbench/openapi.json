@@ -8639,6 +8639,14 @@
             "in": "query"
           },
           {
+            "name": "digest",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query"
+          },
+          {
             "name": "match_limit",
             "required": false,
             "schema": {
@@ -8890,6 +8898,9 @@
                                 "description": "Exclusive Unix time to refresh the rating, independent of valid_until."
                               }
                             }
+                          },
+                          "digest": {
+                            "$ref": "#/components/schemas/HttpsDigest"
                           },
                           "staged": {
                             "$ref": "#/components/schemas/StagedProgress"
@@ -9215,7 +9226,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With recovery=true, include each visible job’s saved interruption report. Use only with ids and optional wait_s. Conditional reads recheck cooldowns. No checks or control actions are sent. With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. extra permission needed: matches requires read.results, matches requires read.results.detail"
+        "description": "With recovery=true, include each visible job’s saved interruption report. Use only with ids and optional wait_s. Conditional reads recheck cooldowns. No checks or control actions are sent. With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true alone with an API key to read saved private HTTPS outcomes. For progress supply ids only, up to 20 distinct jobs. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: matches requires read.results, matches requires read.results.detail, digest requires read.results, digest requires read.results.detail"
       }
     },
     "/v1/jobs/{id}": {
@@ -9244,6 +9255,9 @@
               "type": "object",
               "additionalProperties": false,
               "properties": {
+                "digest": {
+                  "type": "boolean"
+                },
                 "progress": {
                   "type": "boolean"
                 },
@@ -9375,6 +9389,9 @@
                           "description": "Exclusive Unix time to refresh the rating, independent of valid_until."
                         }
                       }
+                    },
+                    "digest": {
+                      "$ref": "#/components/schemas/HttpsDigest"
                     },
                     "staged": {
                       "$ref": "#/components/schemas/StagedProgress"
@@ -9580,6 +9597,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9587,7 +9614,7 @@
             "bearerKey": []
           }
         ],
-        "description": "Use recovery=true separately to inspect a protected private queue and saved service outcomes. No checks are sent. Eligibility is revalidated by the worker on resume. With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent"
+        "description": "Use recovery=true separately to inspect a protected private queue and saved service outcomes. No checks are sent. Eligibility is revalidated by the worker on resume. With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true alone with an API key to read saved private HTTPS outcomes. For progress supply ids only, up to 20 distinct jobs. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: digest requires read.results, digest requires read.results.detail"
       }
     },
     "/v1/jobs/{id}/pause": {
@@ -15231,6 +15258,122 @@
       }
     },
     "schemas": {
+      "HttpsDigest": {
+        "type": "object",
+        "required": [
+          "version",
+          "scope",
+          "finding",
+          "fresh",
+          "queue",
+          "services",
+          "history"
+        ],
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "scope": {
+            "const": "private"
+          },
+          "finding": {
+            "type": "string"
+          },
+          "fresh": {
+            "type": "boolean"
+          },
+          "wait_until": {
+            "type": "number"
+          },
+          "queue": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unavailable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "incomplete": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "complete": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "confirmed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fresh": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "history": {
+            "type": "object",
+            "properties": {
+              "jobs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "paths": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fresh_jobs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "services": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "service",
+                "observations",
+                "attempts",
+                "history"
+              ],
+              "properties": {
+                "service": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "observations": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "attempts": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "history": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
       "StagedProgress": {
         "type": "object",
         "description": "Progress for staged TXT runs. Counts committed files and the saved line boundary. current gives the one-based input index and its own counters. Older records may lack candidate counts.",

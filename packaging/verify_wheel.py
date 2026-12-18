@@ -68,7 +68,7 @@ def verify(path):
                        'vpn_preview_schedule', 'vpn_policy_profile', 'private_storage_windows', 'desktop_updates_startup',
                        'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_metrics_stability', 'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
-                       'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections', 'api_stability',
+                       'private_matches', 'phone_control_port', 'api_job_reads', 'api_job_digest', 'api_collections', 'api_stability',
                        'target_health_plan', 'target_health_pause', 'telegram_receive', 'telegram_files',
                        'api_page_rows', 'api_result_index', 'community_gallery', 'asset_catalog_mirrors',
                        'asset_tunnel',
