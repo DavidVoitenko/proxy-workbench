@@ -16,6 +16,17 @@ an existing schema 20 workspace, Workbench verifies a pre-migration backup.
 Keep that backup and the matching older application together. Do not open
 the upgraded file in an older build or edit the version number manually.
 
+**After 3.2.0, from source.** An upgrade can safely repeat the last
+migration already recorded by an older build. Its existing migration
+journal entry retains the original date, application version and backup
+path. New migrations record the new backup. A missing entry for the
+starting version is filled during the upgrade.
+
+For a separate trial, copy the source checkout without its data or
+environment and [start it](guide.md#start-from-source-after-an-update)
+with an explicit new private `--data` directory. Changing only `HOME`
+does not redirect a source checkout's usual `data/` directory.
+
 Existing measurements keep their original verdicts. The four new observation
 fields remain empty for them. A present-day database cannot establish what an
 old measurement showed. Existing valid pool policies supply their count unit.

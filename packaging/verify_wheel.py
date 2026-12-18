@@ -20,7 +20,7 @@ def verify(path):
         for module in ('__init__', '__main__', 'proxytool', 'desktop', 'gui', 'owner_fetch',
                        'desktop_artifacts', 'desktop_autostart', 'desktop_commands', 'desktop_profile',
                        'desktop_tray', 'desktop_wake', 'proxybroker_post', 'target_health_digest',
-                       'device_bundle_panel', 'provider_budget_combined', 'node_port_pipeline',
+                       'device_bundle_panel', 'provider_budget_combined', 'node_port_pipeline', 'sing_box_pins',
                        'source_http', 'collection_inputs', 'collection_store', 'collection_run',
                        'workbench', 'candidate_selection', 'probe_config', 'probe_runtime',
                        'probe_transport', 'probe_http', 'probe_results', 'scan_plan', 'scan_run', 'scan_jobs',

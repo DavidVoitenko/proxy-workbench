@@ -147,11 +147,15 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **Source checkout.** For an offline Windows x64 computer, a maintainer can [prepare a ZIP with embedded Python](windows-embedded.md). For an antivirus warning, stop and [check the download](download-warnings.md). Keep your security software enabled.
 
+**After 3.2.0, from source.** To [check the restored personal vault](workspace-transfer.md#check-the-restored-personal-vault), add `--check-vault` to `python -m proxy_workbench.workspace_transfer verify`. Keep Desktop closed. Enter the archive and vault passphrases separately in the terminal. Check for `vault_verified: true` before relying on the copy.
+
 **After 3.2.0, from source.** To [verify a restored transfer](workspace-transfer.md#verify-a-restored-workspace) before opening it, run `python -m proxy_workbench.workspace_transfer verify` with the bundle, target and expected digest. Keep the original until the transferred records and sealed vault match.
 
 **After 3.2.0, from source.** To [copy a workspace](storage.md#copy-a-workspace-in-desktop), choose an empty destination in **How it works → Move the data folder**. Check the staged TXT count, then review the backup path and SHA-256 after copying. Desktop stays on the original folder. Keep personal vaults separately.
 
 **After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
+
+**After 3.2.0, from source.** After updating the source, [check the launcher](guide.md#start-from-source-after-an-update) with `./Start.command --version` on Mac, `./run.sh --version` on Linux or `Start.bat --version` on Windows. The launcher checks imports and versions locally before deciding whether pip is needed. A normal first start may [upgrade the database](storage.md#workbench-database-backups). Keep a backup.
 
 **After 3.2.0, from source.** To [verify a private build](asset-catalog.md#verify-the-publishers-in-a-desktop-build), run `asset-catalog publishers` with `--expect-assets` and `--expect-desktop`. Use the two fingerprints obtained independently from the publisher. A missing pin fails the check.
 
@@ -176,6 +180,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 **After 3.2.0, from source.** For a [saved search](target-health.md#explain-a-saved-https-queue), select the original queue or a specific continuation under **Jobs and their progress**. The report separates new attempts from results reused for the goal. The CLI accepts the same job ID with `service-evidence --digest --job-id ID`.
 
 **After 3.2.0, from source.** To [explain an HTTPS queue](target-health.md#explain-a-saved-https-queue) in Desktop, open **Pools & Schedules → Jobs and their progress** and choose **Explain HTTPS queue** on the job. The summary uses stored evidence only. Select the job again to update the report.
+
+**After 3.2.0, from source.** When you refresh the [source catalog](guide.md#review-a-service-before-checking-it), reopening **Sources** in the same tab checks the status without requesting another download. Keep Desktop open until the result appears.
 
 **After 3.2.0, from source.** In [Service catalog](guide.md#review-a-service-before-checking-it), open **Service** to check the exact request and pass conditions without sending it. Select several entries to compare requests per pass, the largest byte limit and combined weight.
 
@@ -429,6 +435,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 **After 3.2.0, from source.** You can [fetch signed regional presets](region-presets.md#automatic-remote-updates) from a public HTTPS folder you control or `github:OWNER/REPO@COMMIT`. Set up to three sources with `--mirror`. Review before enabling downloads. Restart the watcher to approve a different commit.
 
 **After 3.2.0, from source.** Before installing a [signed regional update](region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
+
+**After 3.2.0, from source.** For [device bundle checks](device-bundle.md#compare-selected-bundles-in-desktop), choose the unpacked executable first. **Release identified by SHA-256** fills the program, version and digest for a known release. Verify the platform and enter the approved minimum. For an unknown file use independently confirmed values. The client file stays in the browser.
 
 **After 3.2.0, from source.** In **Advanced mode → Mobile & Clients**, choose [Check device bundles before or after copying](device-bundle.md#compare-selected-bundles-in-desktop). Supply independent hashes and the current server requirements. The report checks file integrity and version limits. Test the actual import on the client separately.
 

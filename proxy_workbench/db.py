@@ -1683,9 +1683,12 @@ def _migrate(path, backup_dir, app_version, now, create):
             try:
                 conn.execute("BEGIN IMMEDIATE")
                 migration.apply(conn, context)
+                # The boundary migration runs again on upgrades. Keep its
+                # original timestamp, app version and pre-upgrade backup path.
                 conn.execute(
-                    "INSERT OR REPLACE INTO schema_migrations"
-                    "(version, applied_at, app_version, backup_path) VALUES (?,?,?,?)",
+                    "INSERT INTO schema_migrations"
+                    "(version, applied_at, app_version, backup_path) VALUES (?,?,?,?) "
+                    "ON CONFLICT(version) DO NOTHING",
                     (migration.version, now, app_version, backup.path if backup else None))
                 conn.execute(f"PRAGMA user_version={migration.version}")
                 conn.execute("COMMIT")

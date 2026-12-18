@@ -132,4 +132,3 @@ class BuildPins(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.stage(**case)
             self.assertEqual(list(self.home.iterdir()), [])
-

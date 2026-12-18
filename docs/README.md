@@ -15,6 +15,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Task | Guide |
 | --- | --- |
 | Find the implementation | [CLI, API and Desktop modules](code-layout.ru.md) · [Regional update sources](region-presets.md#automatic-remote-updates) |
+| After an update | [Start from source](guide.md#start-from-source-after-an-update) · [Check a transferred vault](workspace-transfer.md#check-the-restored-personal-vault) · [Identify the client release](device-bundle.md#compare-selected-bundles-in-desktop) |
 | Review a saved search or outage | [Per-queue results](target-health.md#explain-a-saved-https-queue) · [Time to read a group](api-results-performance.md#polling-recovery-for-several-jobs) · [Replay a HAR series offline](owner-fetch.md#replay-a-whole-series-offline) |
 | Keep one mobile data limit | [Choose USB time and traffic limits](personal-vpn-android.md#mobile-proxy-over-usb) |
 | Understand saved jobs | [Read several interruptions](watch-jobs.md#inspect-recovery-for-several-jobs) · [Service definitions and costs](guide.md#review-a-service-before-checking-it) |
