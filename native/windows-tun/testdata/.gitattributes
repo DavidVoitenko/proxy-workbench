@@ -1,0 +1,2 @@
+# Keep the exact bytes emitted by vpn_core, including the final LF.
+*.json text eol=lf

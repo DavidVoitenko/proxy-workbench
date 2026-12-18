@@ -54,6 +54,14 @@ verification used [Go 1.27.5](https://go.dev/dl/) and the versions in
 The first module download may contact the configured Go module proxy.
 A prepared build cache allows the same build with `GOPROXY=off`.
 
+The JSON fixtures in `native/windows-tun/testdata` must match the Python
+export byte for byte, including its final LF. If `TestWindowsExport` and
+`TestConsentBindsToOneWindowsExport` both fail on `login` in an older
+Windows checkout, check for CRLF conversion with
+`git ls-files --eol native/windows-tun/testdata/*.json` from the repository
+root. A fresh checkout should show `w/lf` for all three files. Never edit
+an approved profile to change its line endings.
+
 ```powershell
 Set-Location native/windows-tun
 go mod verify

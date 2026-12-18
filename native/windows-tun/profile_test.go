@@ -22,6 +22,7 @@ func TestWindowsExport(t *testing.T) {
 			t.Fatal("unbound receipt")
 		}
 		for _, edit := range [][2]string{
+			{"\n", "\r\n"},
 			{"93.184.216.34", "127.0.0.1"},
 			{"93.184.216.35", "93.184.216.34"},
 			{"93.184.216.35", "169.254.169.254"},
