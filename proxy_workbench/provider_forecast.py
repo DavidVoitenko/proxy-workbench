@@ -222,6 +222,9 @@ def handler(app, payload):
         if desk.closed:
             raise PersonalError('unavailable')
         try:
+            if action in ('combined-options', 'combined-forecast'):
+                from . import provider_budget_combined
+                return provider_budget_combined.read(desk, payload)
             if action == 'quota-alerts' and set(payload) == {'action'}:
                 alerts = []
                 for storage in provider_sync.STORES:

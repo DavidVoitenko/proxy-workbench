@@ -49,6 +49,99 @@ A limit of 0 blocks traffic. Use **Disable traffic budget** to remove a cap.
 Review the label, store and value before confirming. Stop a running private
 gateway for that provider before editing. Refresh to see the latest usage.
 
+## Estimate one quota across stores
+
+Open **Sources → My proxies → Shared quota across stores** when the same
+plan pays for logins in different stores. This is a one-time estimate.
+Each gateway still enforces its own saved limits. It cannot stop another
+store when their combined usage reaches the amount entered here.
+
+1. Unlock the encrypted file first if needed. Select 2–128 logins from at
+   least two stores. Match the storage, provider label and `personal-`
+   suffix against your records. No login is preselected. Matching labels
+   do not establish that the plans match. Only use logins sharing one
+   traffic allowance, counting uploads and downloads in the same way.
+2. Enter the start and next reset of the **current** period in UTC,
+   up to 366 days. The calendar month is prefilled. Use one period for
+   every login and for the figures you enter. Stop active transfers and
+   allow the last second of a completed session to pass.
+3. Enter the **total plan limit** in decimal GB. Choose **Remaining** and
+   enter the current balance once, or choose **Usage outside selection**
+   and enter all usage during this period outside the selected journals.
+   Include other apps, unselected logins and earlier usage such as a
+   previous app session. Enter zero only if you know it was zero.
+   Both fields accept a dot or comma and up to nine fractional digits.
+4. Choose **Usage forecast**. Check the timestamp, each login's verified
+   bytes, combined gateway traffic, remaining quota, estimated daily use,
+   demand at reset, excess and estimated time of exhaustion. Change the
+   selection or period to clear the reading. **Refresh** starts a new
+   selection. Closing the panel discards the inputs and results.
+
+For example, if the allowance is 6 GB and two selected logins used 1 and
+2 GB, a remaining balance of 2 GB means 4 GB used in total. The 1 GB
+difference is outside the measured subtotal. It may include differences
+in metering or delayed updates. Entering 1 GB of outside usage instead
+gives the same result. At the midpoint of the period, continuing at this
+pace would require 8 GB by reset, 2 GB above the limit.
+
+### What the estimate can establish
+
+The gateway records label-bound, whole sessions. The panel omits
+unlabelled, removed and locally expired entries, locked stores and
+unresolved managed connections. A readable System index needs no keychain
+lookup. This panel never checks a password, contacts a provider, saves
+a group or verifies the provider's plan, billing dates or payment.
+
+The local subtotal uses verified uploads plus downloads from the start
+through the last complete second. Failed bytes are already included.
+Lifetime traffic is used only to check the retained journal. The estimate
+does not add saved gateway balances, reservations, provider snapshots or
+invoice imports. They can cover different periods or repeat the same
+usage. Open, unverified, unassigned or boundary-crossing sessions, changed
+bindings, missing sessions and lifetime mismatches prevent a combined
+estimate. A dash means unknown. The panel also withholds the total if
+selected sessions appear to be copies or the entered balance implies less
+usage than was measured. Check the journals and the provider's readings.
+Matching times can also occur by coincidence. Always exclude restored
+copies yourself.
+
+The rate is total usage, including the amount outside the selection,
+divided by elapsed seconds in the period. Estimated demand assumes this
+same rate through reset. The estimated limit date appears only for a
+future crossing before reset. A zero balance is already exhausted.
+This estimate cannot predict a change in demand or access expiry.
+
+### Authenticated combined quota requests
+
+Use the local owner route `POST /api/provider-ledger`. First send
+`{"action":"combined-options"}`. The `combined-quota/1` response contains
+`issued_at`, `expires_at`, `unavailable` stores and `accounts`. Use the
+returned `issued_at` and exactly the selected `storage` and `key` pairs.
+For example, replace the illustrative keys and times below with current
+values. Times are Unix seconds and byte amounts are nonnegative integers
+up to 9,007,199,254,740,991.
+
+```json
+{
+  "action": "combined-forecast",
+  "issued_at": 1781568000,
+  "accounts": [
+    {"storage": "session", "key": "11111111111111111111111111111111"},
+    {"storage": "system", "key": "22222222222222222222222222222222"}
+  ],
+  "start": 1780272000,
+  "reset_at": 1782864000,
+  "limit_bytes": 6000000000,
+  "remaining_bytes": 2000000000
+}
+```
+
+Replace `remaining_bytes` with `external_bytes` for the other input mode.
+The response includes `as_of`, per-login `accounts`, `totals`, `forecast`
+and `reasons`. Unavailable totals and forecasts are null. Refresh after
+ten minutes, a desk restart, a file relock or any change to a selected
+login. Do not reuse a previous outside amount with a new selection.
+
 ## Review account readiness and set warnings
 
 Open **Sources → Account readiness and quota alerts** before checking

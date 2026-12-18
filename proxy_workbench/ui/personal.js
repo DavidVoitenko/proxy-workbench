@@ -145,11 +145,14 @@
   }
 
   // A new panel owns each visit. Late responses cannot repopulate a closed view.
+  let clearQuota;
   let panel, timer, ticket, usageTimer, udpHistoryTimer, telegramTimer, showingList = false;
   function discard(token) {
     if (token) post('discard', {ticket:token}).catch(() => {});
   }
   function reset() {
+    clearQuota?.();
+    clearQuota = null;
     clearTimeout(telegramTimer);
     clearTimeout(udpHistoryTimer);
     clearTimeout(usageTimer);
@@ -1695,6 +1698,8 @@
           filters.append(label(uiLabel('personal.ipv6Checks'), windowChoice));
         }
       }
+      if (window.pwbCombinedQuota) filters.append(button(uiLabel('combinedQuota.title'), () =>
+        openPanel((...args) => { clearQuota = window.pwbCombinedQuota(...args); })));
       area.append(filters);
       if (profile) area.append(hint(uiLabel(targetIPv6 || profileExitIPv6 ?
         'personal.ipv6Rules' : 'personal.profileIPv6Hint')));
@@ -3416,6 +3421,9 @@
     refresh();
   }
 
+  for (const event of ['pwb:vault-change','pwb:personal-change','pwb:private-port-changed']) {
+    document.addEventListener(event, () => { if (clearQuota) reset(); });
+  }
   document.addEventListener('pwb:language', reset);
   // The import card holds only an opaque receipt. Keep the one-time choice in
   // My proxies, separate from ordinary filters, saved selections and Check all.

@@ -457,6 +457,161 @@
     const digits = String(n).padStart(10,'0');
     return (digits.slice(0,-9) + '.' + digits.slice(-9)).replace(/0+$/, '').replace(/\.$/, '');
   }
+  window.pwbCombinedQuota = function combinedQuota(area, status, run) {
+    const text = key => uiLabel('combinedQuota.' + key);
+    const stamp = at => new Date(at * 1000).toISOString().slice(0,19).replace('T',' ') + ' UTC';
+    const amount = n => Number.isSafeInteger(n) ? gb(n) + ' GB' : '—';
+    const refresh = button(uiLabel('traffic.refresh'), load);
+    const header = el('div'), content = el('div');
+    header.className = 'card-title';
+    header.append(el('h3', text('title')), refresh);
+    area.append(header, hint(text('scope')), hint(text('pace')), content);
+    let timer, generation = 0;
+    function invalidate() {
+      generation++;
+      clearTimeout(timer);
+      content.replaceChildren();
+      status.textContent = quotaText('changed');
+    }
+    function expireAt(seconds) {
+      clearTimeout(timer);
+      timer = setTimeout(invalidate, Math.max(0, seconds * 1000 - Date.now()));
+    }
+    function load() {
+      invalidate();
+      const id = generation;
+      run(() => quotaRead({action:'combined-options'}), data => {
+        if (id !== generation) return;
+        if (data.schema !== 'combined-quota/1') throw new Error();
+        expireAt(data.expires_at);
+        display(data);
+      });
+    }
+    function display(data) {
+      const fields = el('div'), accounts = el('div'), report = el('div');
+      fields.className = accounts.className = 'field-grid two';
+      report.setAttribute('aria-live', 'polite');
+      const checks = new Map(), titles = new Map();
+      for (const storage of data.unavailable) {
+        content.append(hint(uiLabel(quotaStores[storage]) + ' · ' + uiLabel('personal.unavailable')));
+      }
+      for (const row of data.accounts) {
+        const box = el('input');
+        box.type = 'checkbox';
+        box.autocomplete = 'off';
+        const title = [uiLabel(quotaStores[row.storage]), row.provider,
+          names[row.source] || uiLabel('ledger.manual'), 'personal-' + row.entry_code, row.expires].filter(Boolean).join(' · ');
+        checks.set(row.key, box);
+        titles.set(row.key, title);
+        accounts.append(label(title, box));
+      }
+      content.append(accounts);
+      if (new Set(data.accounts.map(row => row.storage)).size < 2) {
+        status.textContent = text('select');
+        return;
+      }
+      const from = el('input'), until = el('input'), limit = el('input'), value = el('input'), mode = el('select');
+      const date = new Date(data.issued_at * 1000);
+      date.setUTCDate(1);
+      date.setUTCHours(0,0,0,0);
+      for (const input of [from, until]) {
+        input.type = 'datetime-local';
+        input.step = '1';
+        input.required = true;
+        input.value = date.toISOString().slice(0,19);
+        date.setUTCMonth(date.getUTCMonth() + 1);
+      }
+      for (const input of [limit, value]) {
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.maxLength = 17;
+        input.autocomplete = 'off';
+        input.required = true;
+      }
+      mode.append(new Option(uiLabel('allowance.remaining'), 'remaining_bytes'),
+        new Option(text('external'), 'external_bytes'));
+      mode.onchange = () => { value.value = ''; clear(); };
+      fields.append(label(uiLabel('meter.from'), from), label(uiLabel('meter.until'), until),
+        label(uiLabel('allowance.limit'), limit), label(uiLabel('meter.title'), mode),
+        label(uiLabel('invoice.amount') + ' (GB)', value));
+      const calculate = button(uiLabel('allowance.forecast'), estimate);
+      const selection = () => data.accounts.filter(row => checks.get(row.key).checked);
+      content.append(hint(text('select')), fields, calculate, report);
+      function clear() {
+        report.replaceChildren();
+        expireAt(data.expires_at);
+        status.textContent = '';
+        const chosen = selection();
+        calculate.disabled = chosen.length > 128 || new Set(chosen.map(row => row.storage)).size < 2;
+      }
+      accounts.oninput = () => { value.value = ''; clear(); };
+      fields.oninput = event => {
+        if (event.target !== value) value.value = '';
+        clear();
+      };
+      clear();
+      function estimate() {
+        clear();
+        if (calculate.disabled || ![from, until, limit, value].every(field => field.reportValidity())) return;
+        const start = from.valueAsNumber / 1000, reset_at = until.valueAsNumber / 1000;
+        const now = Math.floor(Date.now()/1000);
+        if (!(start < now && now < reset_at && reset_at - start <= 366*86400)) {
+          status.textContent = text('period');
+          return;
+        }
+        const limit_bytes = bytes(limit.value), reading = bytes(value.value);
+        if (limit_bytes === null || reading === null) {
+          status.textContent = uiLabel('allowance.invalid');
+          return;
+        }
+        const id = generation;
+        const payload = {action:'combined-forecast', issued_at:data.issued_at, start, reset_at, limit_bytes,
+          accounts:selection().map(({storage, key}) => ({storage, key})), [mode.value]:reading};
+        run(async () => {
+          try { return await quotaRead(payload); }
+          catch (error) {
+            if (['invalid_selection','vault_locked'].includes(error?.code)) return null;
+            throw error;
+          }
+        }, result => {
+          if (id !== generation) return;
+          if (!result || Date.now() >= Math.min(data.expires_at, reset_at) * 1000) { invalidate(); return; }
+          if (result.schema !== data.schema || result.accounts.length !== payload.accounts.length ||
+              result.accounts.some(row => !checks.get(row.key)?.checked)) throw new Error();
+          expireAt(Math.min(data.expires_at, reset_at));
+          const line = (key, n) => uiLabel(key) + ' · ' + amount(n);
+          report.append(hint(uiLabel('runForecast.snapshot', {time:stamp(result.as_of)})));
+          for (const row of result.accounts) {
+            report.append(hint(titles.get(row.key) + ' · ' + amount(row.gateway_bytes) +
+              ' · ' + uiLabel('meter.sessions') + ' ' + row.sessions));
+          }
+          for (const reason of result.reasons) {
+            const message = ['unassigned','login_changed','history_gap'].includes(reason) ? uiLabel('invoice.' + reason) :
+              ['conflict','duplicate'].includes(reason) ? text(reason) :
+              reason === 'range' ? uiLabel('allowance.invalid') : uiLabel('meter.' + reason);
+            report.append(hint(message));
+          }
+          const t = result.totals, f = result.forecast;
+          if (t) {
+            report.append(el('strong', line('allowance.remaining', t.remaining_bytes)),
+              hint([line('ledger.activity', t.gateway_bytes), line('combinedQuota.external', t.external_bytes),
+                line('allowance.used', t.used_bytes)].join(' · ')));
+          }
+          if (f) {
+            report.append(hint([line('allowance.dailyUsage', f.daily_bytes), line('allowance.atReset', f.projected_bytes),
+              line('allowance.excess', f.excess_bytes), uiLabel('allowance.resets') + ' ' + stamp(result.reset_at)].join(' · ')));
+            const state = f.state === 'at_risk' ? 'predicted' : f.state;
+            report.append(el('strong', quotaText(state) + (f.exhaust_at === null ? '' :
+              ' · ' + uiLabel('allowance.runsOut') + ' ' + stamp(f.exhaust_at))));
+          } else report.append(hint(uiLabel('allowance.uncertain')));
+          report.append(hint(uiLabel('allowance.paymentUnknown')));
+        });
+      }
+    }
+    load();
+    return () => { clearTimeout(timer); generation++; };
+  };
+
   function invoice(initialStorage = 'session', initialProvider = '', counters = false) {
     const current = ++turn;
     discard();
