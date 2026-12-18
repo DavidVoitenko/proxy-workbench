@@ -16,7 +16,7 @@ import httpx
 
 from . import ipv6_pair, ipv6_pair_site, personal, personal_check, personal_check_ipv6
 from . import personal_history_family, personal_pair_recheck as retry, personal_recovery
-from . import proxytool as engine, secrets as vaults
+from . import personal_pair_resume as resume, proxytool as engine, secrets as vaults
 from .personal import PersonalError
 
 
@@ -40,7 +40,10 @@ def action(desk, items, name, body):
     echo = body.get('target_echo', False)
     fields = _SELECTION | {'action', *names}
     recheck = separate and 'select' in body
-    if recheck:
+    resuming = separate and 'resume' in body
+    if resuming:
+        fields |= {'run', 'resume'}
+    elif recheck:
         fields |= {'run', 'select'}
         if not preview and 'confirm_unconfirmed' in body:
             fields.add('confirm_unconfirmed')
@@ -75,13 +78,18 @@ def action(desk, items, name, body):
     if separate:
         personal_recovery.check_delay(desk, items, configs[1])
     bindings = [(row['storage'], row['id'], row['revision'], row['proxy']) for row in items]
-    jobs = None
+    jobs = last = None
     extra = {}
-    if recheck:
+    original = items
+    if resuming:
+        jobs, started, last, missing, resume_scope = resume.plan(desk, items, rules, body, values)
+        extra = dict(run=body['run'], resume=body['resume'], missing=missing)
+        items = [item for item in items if item['id'] in jobs]
+    elif recheck:
         jobs, started, duplicate = retry.plan(desk, items, rules, body, values)
         extra = dict(run=body['run'], select=body['select'], unconfirmed=duplicate)
         items = [item for item in items if item['id'] in jobs]
-    scope = hashlib.sha256(json.dumps([bindings, values, echo, extra]).encode()).digest()
+    scope = hashlib.sha256(json.dumps([bindings, values, echo, extra, rules.digest]).encode()).digest()
     v6 = configs[1]['targets'][0]['ipv6_pin']['address']
     identity = ([values[0], v6, values[2], configs[0]['targets'][0]['ipv6_pin']['address']]
                 if separate else [*values[:2], v6])
@@ -90,7 +98,7 @@ def action(desk, items, name, body):
     if preview:
         ticket = secrets.token_hex(16)
         desk._family_preview = ticket, scope, time.monotonic() + personal.PREVIEW_SECONDS
-        count = len(body['select']) if recheck else 2 * len(items)
+        count = sum(len(sides) for _, sides in jobs.values()) if jobs else 2 * len(items)
         return dict(ticket=ticket, code=code, requests=count, target_echo=echo, **extra)
     plan, desk._family_preview = desk._family_preview, None
     if not plan or body['ticket'] != plan[0] or scope != plan[1] or time.monotonic() >= plan[2]:
@@ -100,18 +108,26 @@ def action(desk, items, name, body):
     queue = personal._CheckQueue(items, desk._admission_limits(items), desk.listener.slots if desk.listener else None,
                                  launch_limits=dict(workers=1, rate=ipv6_pair.RATE))
     queue.scheduled = queue.batch = queue.remaining = None
-    uses_file = any(item['storage'] == 'file' for item in items)
+    uses_file = any(item['storage'] == 'file' for item in original)
     if uses_file:
         queue.unlock_id = desk._file.unlock_id
         desk._require_batch_vault(queue)
     queue.jobs = jobs
     queue.targets = values if separate else None
-    queue.run = body['run'] if recheck else secrets.token_hex(16)
+    queue.resuming = resuming
+    queue.resume_scope = resume_scope if resuming else None
+    queue.recheck = recheck
+    queue.original = original
+    queue.last = last
+    queue.run = body['run'] if jobs else secrets.token_hex(16)
     queue.code = code
     queue.first_side = personal_history_family.ECHO_SIDE if separate else 4
-    queue.started = started if recheck else time.time()
-    if not separate:
-        personal_history_family.start_dual(desk._db, items, queue.run, queue.started, fingerprint, echo)
+    queue.started = started if jobs else time.time()
+    if not jobs:
+        if separate:
+            resume.start(desk, queue, items)
+        else:
+            personal_history_family.start_dual(desk._db, items, queue.run, queue.started, fingerprint, echo)
         if uses_file:
             desk._save_file()
     desk.stop.clear()
@@ -148,12 +164,18 @@ async def _check(desk, items, configs, rules):
     targets = [config['targets'][0] for config in configs]
     limiter = _Limiter(queue.rate, dict(configs[0], targets=targets), desk.stop, items)
 
+    if queue.last:
+        limiter.next = time.perf_counter() + max(0, queue.last + limiter.interval - time.time())
+
     def delay(when):
         with desk.lock:
             if desk.closed:
                 return
             desk.progress['retry_at'] = when
-            for storage in {item['storage'] for item in items}:
+            for storage in {item['storage'] for item in queue.original}:
+                conn = desk._db[storage]
+                if queue.targets and personal_recovery._has(conn, 'private_family_resume'):
+                    conn.execute('UPDATE private_family_resume SET retry_at=? WHERE run=?', (when, queue.run))
                 personal_recovery.record_delay(desk, storage, secrets.token_bytes(16), limiter.current_config, when)
 
     limiter.on_delay = delay
@@ -180,7 +202,12 @@ async def _check(desk, items, configs, rules):
                     store = desk._store(item['storage'])
                     access = desk._access(store, item)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
-                with personal_check_ipv6.PairNetwork(queue.run) if configs[0]['exit_lookup'] else nullcontext() as path:
+                network = nullcontext()
+                if queue.resuming:
+                    network = resume.Network(queue.run, queue.jobs[item['id']][0])
+                elif configs[0]['exit_lookup']:
+                    network = personal_check_ipv6.PairNetwork(queue.run)
+                with network as path:
                     stop = await _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules, path)
                 with desk.lock:
                     desk.progress['checked'] += 1
@@ -227,6 +254,7 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
     elif queue.targets:
         binding = retry.Binding.create(queue.run, queue.targets, item, path.tag)
     observed_before = 0
+    address = None
 
     def save(version, status, ms=None, size=0, observed=None):
         with desk.lock:
@@ -239,13 +267,16 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
                 expected = observed_before + 1 if binding else (2 if version == 6 else 1)
                 proof = path.proof(expected)
                 echo = (observed if status == 'passed' else None, proof)
+            update = queue.recheck or bool(binding and limiter.dispatched_side)
             personal_history_family.save_attempt(store.conn, item, queue.run, queue.started, queue.code,
                                                  version, status, ms, size, echo=echo, binding=binding,
-                                                 recheck=bool(queue.jobs), targets=queue.targets,
+                                                 recheck=update, targets=queue.targets,
+                                                 address=address, resumed=queue.resuming,
                                                  socket_path=path.path if binding else None)
             if item['storage'] == 'file':
                 desk._save_file()
 
+    limiter.dispatched_side = False
     # Pin a single validated proxy address for both sequential requests.
     # An admission failure never triggers another lookup or another login.
     if rules.match(endpoint.canonical):
@@ -284,6 +315,8 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
         with desk.lock:
             if not retry.current(desk, queue, item, binding, rules):
                 raise asyncio.CancelledError
+            if queue.resuming and not resume.current(desk, queue, configs):
+                raise asyncio.CancelledError
             # A lost reply must require duplicate consent, even after a second interruption.
             save(version, 'interrupted')
 
@@ -292,7 +325,7 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
             continue
         observed_before = path.observed if path else 0
         limiter.current_config = config
-        limiter.reserve = reserve if queue.jobs else None
+        limiter.reserve = reserve if binding else None
         if desk.stop.is_set() or limiter.backoff or path and path.changed:
             return True
         if item['storage'] == 'file':

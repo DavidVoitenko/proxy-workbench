@@ -658,7 +658,7 @@ class PersonalDesk:
         return udp.describe(self.listener) if udp is not None else self.listener.info()
 
     def listing(self):
-        from . import personal_history_family, personal_pair_default, personal_recovery, selection_personal, vpn_udp
+        from . import personal_history_family, personal_pair_default, personal_pair_resume, personal_recovery, selection_personal, vpn_udp
         items = list(self._items())
         if self._udp_observations:
             from . import personal_udp_desktop
@@ -676,6 +676,7 @@ class PersonalDesk:
                     running=self.running, progress=dict(self.progress),
                     remaining=self._remaining.summary() if self._remaining and not self.running else None,
                     check_lists=selection_personal.lists(self),
+                    family_pending=[] if self.running else personal_pair_resume.pending(self, items),
                     saved_checks=[] if self.running else [p.summary(self) for p in personal_recovery.saved_checks(self)],
                     udp_probe_ready=vpn_udp.Measurements.configured(),
                     listener=self._listener_info())

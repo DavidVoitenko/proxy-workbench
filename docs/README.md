@@ -30,6 +30,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Review signed limits in Desktop | [Confirm a private search and resume it after interruption](quick-find.md#подписанные-ограничения-в-desktop) |
 | Observe active Linux modems | [Check up to four existing connections](usb-modems.md#observe-in-desktop) |
 | Follow an installed Mac tunnel | [Observe launchd and route changes after administrator action](vpn-macos-status.md#follow-an-administrator-command-in-desktop) |
+| Resume site and IPv6 checks | [Restore unfinished rows in Desktop](personal-history.md#resume-an-unfinished-site-and-echo-check) |
 | After an update | [Start from source](guide.md#start-from-source-after-an-update) · [Check a transferred vault](workspace-transfer.md#check-the-restored-personal-vault) · [Identify the client release](device-bundle.md#compare-selected-bundles-in-desktop) |
 | Review a saved search or outage | [Per-queue results](target-health.md#explain-a-saved-https-queue) · [Time to read a group](api-results-performance.md#polling-recovery-for-several-jobs) · [Replay a HAR series offline](owner-fetch.md#replay-a-whole-series-offline) |
 | Keep one mobile data limit | [Choose USB time and traffic limits](personal-vpn-android.md#mobile-proxy-over-usb) |

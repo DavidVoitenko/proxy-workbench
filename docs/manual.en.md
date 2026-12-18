@@ -424,6 +424,8 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 **Source checkout.** Review [interruptions and recovery](target-health.md#follow-one-address-through-earlier-jobs) with `service-evidence --data ./data --item 1 --recovery`. Select the row you want. Results for one path alone cannot confirm a service outage.
 
+**After 3.2.0, from source.** If a site and IPv6 echo check stops, use [Restore site and echo rows](personal-history.md#resume-an-unfinished-site-and-echo-check) in **My proxies** within one hour. Reconfirm the missing requests. A request that may have reached the service requires a separate decision.
+
 **After 3.2.0, from source.** Select your rows in **My proxies** and open [IPv6 site and exit history](personal-history.md#compare-saved-site-and-exit-checks). Choose a site, an optional echo profile and a window of 24 hours or seven days. A missing measurement is different from a failed check. Two profiles measured within an hour can match without sharing a route.
 
 In [provider schedules](provider-adapters.md#retry-failed-accounts), retry failed reads while the session is open. If a Webshare reply is missing, [review the queue](provider-replacement.md#recover-a-lost-reply-in-desktop) before requesting another replacement. After a network change, [check the existing move](provider-allowlist.md#verify-after-a-home-network-switch) before editing access. To retrieve a completed [named node report](personal-nodes.md#resume-a-named-cli-check), use `node-port --resume NAME` with the original options. A subscription still needs approval to check that its contents match.

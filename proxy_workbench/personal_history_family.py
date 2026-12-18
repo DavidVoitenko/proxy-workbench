@@ -301,7 +301,7 @@ def desktop_history(desk, body):
 
 
 def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None, binding=None,
-                 recheck=False, targets=None, socket_path=None):
+                 recheck=False, targets=None, socket_path=None, address=None, resumed=False):
     """Keep the two sides together, even across cancellation or a later partial run.
 
     These are paired diagnostics, not two independent votes on access stability.
@@ -338,6 +338,9 @@ def save_attempt(conn, item, run, started, code, version, status, ms, size, *, e
                 FOREIGN KEY(id,run,version) REFERENCES private_family_checks(id,run,version)
                 ON DELETE CASCADE)""")
             conn.execute('INSERT OR REPLACE INTO private_family_echo VALUES(?,?,?,?,?)', (item['id'], run, version, *echo))
+            if binding:
+                from . import personal_pair_resume
+                personal_pair_resume.record(conn, (item['id'], run), address, socket_path, echo[1], resumed)
             if binding and targets and socket_path and echo[1]:
                 _link_previous(conn, item, run, started, targets, socket_path)
         conn.execute("""DELETE FROM private_family_checks WHERE id=? AND

@@ -712,6 +712,50 @@ uncompressed HTTP 200.
    exit** → **Paired check history**. Choose the run by time and short
    code. Reading, filtering and exporting send no probes.
 
+##### Resume an unfinished site and echo check
+
+Desktop saves the ordered selection before the first request. For one hour
+from the original start, **My proxies** shows the run time, short code and
+missing requests. For example, after the first echo finishes in a two-row
+run, only three requests remain. Nothing starts automatically.
+
+1. Reopen **My proxies**. Unlock the encrypted file if used. Clear any
+   filters hiding the original rows. Choose **Restore site and echo rows**
+   to select those rows and review the saved results. If no request started,
+   Desktop opens the form directly.
+2. Choose **Review missing requests** in the report. Enter the original
+   URLs and fixed IPv6 addresses if the form is empty. Choose **Preview
+   selected checks**. Check the row and service for each remaining GET.
+3. Confirm ownership, trust and permission again. Choose **Start missing
+   checks**. A refusal or HTTP 429 stops further starts. Honor any displayed
+   service pause. A saved refusal, failure or IPv4 echo stays in the same run
+   with its original timestamp.
+
+Desktop records a reservation before dispatch. If the application exits
+without saving a reply, the request stays interrupted and resume skips it.
+Only [an explicit recheck](#recheck-individual-measurements) can repeat a
+request with an uncertain outcome, with separate permission for a possible
+duplicate. A run with no missing requests has no resume button.
+
+After an application restart, every access must still be available in its
+original persistent store. A session-only selection ends when Desktop closes.
+Desktop compares run-specific fingerprints of the inputs, access revisions,
+local route and, for a partial pair, the resolved proxy and observed socket
+addresses. It saves no raw URL, pins, socket addresses or credentials in the
+remainder. An unavailable route at the first start prevents recovery across
+processes. A changed input, route, expired access, exhausted allowance or
+local denial prevents reuse. Networks using identical addresses may look
+the same. Keep the data directory private.
+
+The local `list` response includes `family_pending` when idle. Each entry
+contains `selection`, `run`, `started`, `code`, an opaque `token`, optional
+`retry_at` and `missing` entries with one-based `position` and `side`
+(`echo` or `site`). Send the exact selection fields, original four target
+strings, `run` and `resume` set to this token in both `family-check` actions.
+Review `missing` and `requests` in the preview. Start with the one-use ticket
+and both usual confirmations. Read the list again after any progress.
+A resume token cannot select rechecks or exports.
+
 ##### Download rows confirmed in the last two runs
 
 In **Paired check history**, open the most recent site and echo run for
@@ -777,8 +821,9 @@ The [Desktop limits and retention rules](#check-both-families-in-desktop)
 apply. The short code covers both URL and address pairs. Only observations
 within the last hour on the same verified network enter the filters when
 history is read. After an application restart, unlock the encrypted store
-to review its saved observations. The previous network can no longer be
-verified, so those rows remain visible only in the unfiltered table.
+to review its saved observations. Earlier observations remain unverified
+unless a resumed site request verifies the same socket path as the retained
+echo. A completed pair from an earlier process stays in the unfiltered table.
 
 For this mode, the local `family-check` action takes `target`, `ipv6`,
 `echo` and `echo_ipv6` in place of the dual-family fields. Repeat those

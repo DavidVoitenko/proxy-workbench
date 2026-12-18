@@ -73,7 +73,7 @@ def verify(path):
                        'api_page_rows', 'api_result_index', 'community_gallery', 'asset_catalog_mirrors',
                        'asset_tunnel',
                        'export_events_gitea', 'ipv6_pair_site', 'trusted_modems', 'trusted_modems_port', 'android_usb',
-                       'android_usb_forward', 'personal_pair_recheck', 'vpn_subscription_compat',
+                       'android_usb_forward', 'personal_pair_recheck', 'personal_pair_resume', 'vpn_subscription_compat',
                        'export_selection',
                        'asset_catalog_prepare', 'asset_catalog_resume', 'asset_catalog_core',
                        'desktop_updates_bundle', 'device_bundle_running', 'ssh_port_batch',

@@ -2701,7 +2701,27 @@
         picker.addEventListener('change', filter);
         filter();
       }
+      function missingSummary(plan) {
+        const positions = familyPositions(plan.selection);
+        return plan.missing.map(({position, side}) =>
+          uiLabel('family.rows') + ' ' + positions[position - 1] + ' · ' +
+          uiLabel(side === 'echo' ? 'family.siteEcho' : 'family.siteTarget')).join(' / ');
+      }
+      function resumeFamily(plan, report) {
+        if (JSON.stringify(plan.selection) !== JSON.stringify(familySelection())) {
+          status.textContent = uiLabel('family.stale');
+          return;
+        }
+        familyForm(true, {run:plan.run, resume:plan.token, missing:plan.missing, summary:missingSummary(plan),
+          values:report?.values, previous:report?.rows.map(row => [row.echo.checked_at, row.ipv6.checked_at])});
+      }
       function familyRecheck(output, report, selection, picker, byPosition) {
+        const plan = data.family_pending?.find(p => p.run === report.run &&
+          JSON.stringify(p.selection) === JSON.stringify(selection));
+        if (plan) {
+          output.append(hint(missingSummary(plan)), button(uiLabel('family.resumeReview', {count:plan.missing.length}),
+            () => resumeFamily(plan, report), 'primary'));
+        }
         const choices = [];
         for (const row of report.rows) {
           for (const [side, offer] of Object.entries(row.recheck || {})) {
@@ -2776,7 +2796,7 @@
           if (separate && report.previous) {
             const prior = report.previous[row.position - 1];
             [row.echo, row.ipv6].forEach((probe, i) => {
-              if (probe.checked_at !== null)
+              if (probe.checked_at !== null && prior[i] !== null)
                 tr.cells[i + 1].append(hint(uiLabel(probe.checked_at === prior[i]
                   ? 'family.recheckKept' : 'family.recheckUpdated')));
             });
@@ -2917,13 +2937,15 @@
             ? {...selection, target:values[0], ipv6:values[1], echo:values[2], echo_ipv6:values[3]}
             : {...selection, target:values[0], ipv4:values[1], ipv6:values[2]};
           if (echo.checked) spec.target_echo = true;
-          if (retry) Object.assign(spec, {run:retry.run, select:retry.select});
+          if (retry?.resume) Object.assign(spec, {run:retry.run, resume:retry.resume});
+          else if (retry) Object.assign(spec, {run:retry.run, select:retry.select});
           run(() => post('family-check', {...spec, action:'preview'}), plan => {
             if (echo.checked !== Boolean(plan.target_echo) || echo.checked !== Boolean(spec.target_echo)) return;
-            if (retry && (retry.run !== plan.run || JSON.stringify(retry.select) !== JSON.stringify(plan.select))) return;
+            if (retry && (retry.run !== plan.run || JSON.stringify(retry.select) !== JSON.stringify(plan.select) ||
+                retry.resume !== plan.resume || JSON.stringify(retry.missing) !== JSON.stringify(plan.missing))) return;
             const owned = input('checkbox'), duplicate = input('checkbox');
             const permitted = () => owned.checked && (!plan.unconfirmed || duplicate.checked);
-            const start = button(uiLabel(retry ? 'family.recheckStart' : 'family.start'), () => {
+            const start = button(uiLabel(retry?.resume ? 'family.resumeStart' : retry ? 'family.recheckStart' : 'family.start'), () => {
               if (!permitted() || !review.contains(start) || echo.checked !== Boolean(spec.target_echo) ||
                   fields.some((field, i) => field.value !== values[i])) return;
               review.replaceChildren();
@@ -3380,6 +3402,28 @@
           area.append(panel);
         }
       }
+      if (!running) for (const plan of data.family_pending || []) {
+        const selection = plan.selection;
+        if (!selection.ids.every(key => visibleIds.has(key))) continue;
+        const show = button(uiLabel('family.resumeRestore'), () => {
+          selected.clear();
+          for (const id of selection.ids) selected.add(id);
+          boxes.forEach((box, i) => { box.checked = selected.has(ids[i]); });
+          sync();
+          run(() => post('family-history', selection), result => {
+            const report = result.runs.find(entry => entry.run === plan.run);
+            if (report) familyHistory(selection, [report]);
+            else resumeFamily(plan);
+          });
+        });
+        const title = uiLabel('family.siteCheck') + ' · ' + plan.code + ' · ' +
+          new Date(plan.started * 1000).toLocaleString(lang);
+        const box = node('div', 'maint-block', node('strong', '', title), hint(missingSummary(plan)), show);
+        if (plan.retry_at) box.append(hint(uiLabel('keepCheck.wait', {
+          time:new Date(plan.retry_at * 1000).toLocaleString(lang)})));
+        savedQueues.append(box);
+      }
+      if (savedQueues.childElementCount && !area.contains(savedQueues)) area.append(savedQueues);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
         node('div', 'button-row', change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, compareHistory, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),
