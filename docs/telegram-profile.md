@@ -188,6 +188,11 @@ An unsupported link, extended secret, extra parameter, fragment, comment
 or blank line rejects the whole file with `invalid_mtproto_link`. For
 `duplicate_endpoint`, keep only one line for each server and port.
 
+In an isolated Linux guest, the CLI read a private `tg://proxy` file and
+contacted a separate test server over loopback. A matching first reply
+allowed export with mode 0600. A mismatched reply left no file. This
+exercise used no Telegram service or account.
+
 ## Check your own MTProto servers
 
 This optional command initiates the first MTProto exchange through a

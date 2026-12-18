@@ -498,6 +498,13 @@ CLI and Desktop resume tests verify that only the earlier HTTP 403
 service receives a second request, including after a Desktop restart. Simulated interruptions and cleanup failures exercise
 the progress file and the fresh confirmation requirement.
 
+A four-profile `--exact` run in a loopback-only Linux ARM64 guest used
+OpenSSH, temporary keys and four local HTTPS services. After 200 and 403,
+SIGINT interrupted the batch. With two workers, both remaining checks
+reached their services concurrently. Each of the four services received
+one GET. The earlier 403 kept the final exit status at 1 even though
+there was no work left. No worker socket directory remained.
+
 A separate `ssh-port check-saved` test ran two approved profiles under
 UID 1000 in a Linux ARM64 guest with loopback only. The real OpenSSH
 server accepted two connections using disposable keys. Two local HTTPS

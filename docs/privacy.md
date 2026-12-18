@@ -16,6 +16,22 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
+[Private setup links](telegram-profile.md)
+can use `tg://proxy` or `https://t.me/proxy`. The local importer reads
+these strings as data. It never opens the links or contacts `t.me`.
+Keep the input file private because it contains unencrypted secrets.
+
+A [saved wait for matches](watch-jobs.md)
+stores keyed authentication codes, a journal position, deadlines and
+remaining limits. It contains no addresses or API key. Resuming contacts
+the local API again and can print private addresses to the terminal.
+
+For a [signed read of your page](owner-fetch.md),
+an approved second group may handle the GET if TCP to the first port
+failed before CONNECT. It requires separate consent and disjoint proxy
+lists. Both listeners receive a local readiness check. The page sees
+the successful connection and can report its source IP if you opt in.
+
 An [MTProto export](telegram-profile.md) puts the selected server secrets
 into unencrypted links and QR codes. The normal export makes no network requests. With
 `--check-mtproto --confirm --confirm-network`, Workbench resolves the
