@@ -837,6 +837,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** With `matches=true` on a single job or a batch, add `stable_only=true` to [keep stable results](watch-jobs.md#select-stable-addresses-from-saved-checks). In `watch-jobs` use `--stable-only`. A saved history can expire before a measurement does. Refresh at `history_until`, even when no rows matched.
 
+**After 3.2.0, from source.** Use [`proxybroker preflight --check-files`](proxybroker.md#check-and-pin-local-filters) to match one authorized account against your local lists. Supply the returned digest with `serve --confirm-preflight`. A detected file change stops this port.
+
 **After 3.2.0, from source.** To [check a ProxyBroker command](proxybroker.md#check-a-serve-command-before-migration) without starting a listener, run `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Resolve any incompatible options before using the actual listener.
 
 **After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.

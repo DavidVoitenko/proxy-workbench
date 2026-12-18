@@ -835,6 +835,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **После 3.2.0, в исходниках.** При `matches=true` у одного задания или группы укажите `stable_only=true`, чтобы [оставить стабильные результаты](watch-jobs.md#select-stable-addresses-from-saved-checks). В `watch-jobs` используйте `--stable-only`. История может устареть раньше измерения. Обновите ответ к `history_until`, даже если список пуст.
 
+**После 3.2.0, в исходниках.** Чтобы [сверить один свой аккаунт с локальными списками](proxybroker.md#check-and-pin-local-filters), используйте `proxybroker preflight --check-files`. Передайте полученную сумму в `serve --confirm-preflight`. При обнаружении изменений файла порт остановится.
+
 **После 3.2.0, в исходниках.** Чтобы [сверить параметры ProxyBroker](proxybroker.md#check-a-serve-command-before-migration) без запуска порта, выполните `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Устраните несовместимости до запуска.
 
 **После 3.2.0, в исходниках.** [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) применяйте только к личной коллекции с сохранённой проверкой HTTP POST из своего профиля Python. Адаптер читает результаты локально, не отправляет запрос и не принимает тело или реквизиты.
