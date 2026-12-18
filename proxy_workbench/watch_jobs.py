@@ -97,6 +97,8 @@ def _parser():
     source.add_argument('--inspect-matches', metavar='FILE',
                         help='use alone to inspect local wait limits offline, without a key or addresses')
     views = parser.add_mutually_exclusive_group()
+    views.add_argument('--eta', action='store_true',
+                       help='watch only summary progress and run forecasts, without fetching results')
     views.add_argument('--matches', action='store_true',
                        help='also print current private addresses for one private_find job')
     views.add_argument('--batch-matches', action='store_true',
@@ -258,7 +260,7 @@ def _positions(resume, ids, port):
         yield positions, save
 
 
-def _progress(raw, ids):
+def _progress(raw, ids, *, eta=False):
     page = _decode(raw)
     items = page.get('items')
     _require(isinstance(items, list) and len(items) == len(ids) == page.get('requested'))
@@ -267,6 +269,8 @@ def _progress(raw, ids):
         _require(isinstance(item, dict) and item.get('id') == job)
         _require(item.get('status') == 200, 'job_unavailable')
         result[job] = _counts(item)
+        if eta and item['kind'] == 'run':
+            result[job]['eta'] = _forecast(item.get('eta'), result[job].get('staged'))
     return result
 
 
@@ -313,6 +317,46 @@ def _staged_counts(staged):
                  and 0 < current['bytes_remaining'] <= data['bytes_remaining'])
         data['current'] = dict(index=index, **current)
     return data
+
+
+def _forecast(data, staged):
+    """Project the aggregate forecast only. Even reason strings come from a fixed vocabulary."""
+    def fields(source, counts, measures):
+        values = {}
+        for name in counts:
+            _require(name in source and (source[name] is None or _number(source[name])))
+            values[name] = source[name]
+        for name in measures:
+            _require(name in source)
+            value = source[name]
+            _require(value is None or type(value) in (float, int) and 0 <= value < float('inf'))
+            values[name] = value
+        return values
+
+    def reason(source, name, choices):
+        key = 'eta_' + name + '_reason'
+        _require(key in source)
+        value = source[key]
+        _require(value in choices if source['eta_' + name + '_s'] is None else value is None)
+        return value
+
+    _require(isinstance(data, dict) and data.get('state') in jobs.JOB_STATES
+             and 'count_what' in data and data['count_what'] in ('endpoint', 'ip', 'exit', None))
+    result = fields(data, ('checked', 'pending', 'requested', 'found', 'remaining', 'new_checks', 'reused_checks'),
+                    ('active_s', 'checks_per_s', 'new_share', 'reused_share', 'eta_goal_s', 'eta_queue_s'))
+    common = ('paused', 'not_running', 'awaiting_checkpoint', 'insufficient_samples')
+    check = common + ('collecting', 'cli_batch_journal')
+    result.update(state=data['state'], count_what=data['count_what'],
+                  eta_queue_reason=reason(data, 'queue', check),
+                  eta_goal_reason=reason(data, 'goal', check + ('no_goal', 'target_unreachable', 'no_matches')))
+    if staged is not None or 'staged' in data:
+        read = data.get('staged')
+        _require(_staged_counts(read) == staged)
+        forecast = fields(read, ('budget_bytes_remaining', 'budget_shortfall_bytes'),
+                          ('active_s', 'bytes_per_s', 'candidates_per_s', 'eta_read_s'))
+        choices = common + ('insufficient_byte_budget', 'budget_exhausted', 'read_stopped')
+        result['staged'] = dict(staged, **forecast, eta_read_reason=reason(read, 'read', choices))
+    return result
 
 
 def _timestamp(value):
@@ -806,7 +850,7 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, chec
 
 
 async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=False,
-                 until_matches=None, min_valid_seconds=0, deadline=None, **filters):
+                 until_matches=None, min_valid_seconds=0, deadline=None, *, eta=False, **filters):
     previous, tag = {}, None
     last_selection = None
     expires = float('inf')
@@ -830,6 +874,8 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
             raw, tag = await reader.get('jobs/' + ids[0], query, etag=tag)
         else:
             query = {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}
+            if eta:
+                query['eta'] = 'true'
             raw, tag = await reader.get('jobs/progress', query, etag=tag)
         unchanged = raw is None
         if raw is not None and until_matches is not None:
@@ -845,15 +891,16 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                     deadline=deadline if reader.slots else None, min_valid_seconds=min_valid_seconds, **filters)
                 del raw
             else:
-                progress = _progress(raw, ids)
-            terminal = all(row['state'] in jobs.TERMINAL_JOB_STATES for row in progress.values())
+                progress = _progress(raw, ids, eta=eta)
+            # Later CLI batches can still be active after the first job finished.
+            terminal = all(row.get('eta', row)['state'] in jobs.TERMINAL_JOB_STATES for row in progress.values())
             pending = {}
             for job, info in progress.items():
                 _require(info['last_seq'] >= positions[job], 'cursor_ahead')
                 old = previous.get(job)
                 if mode == 'summary' and old != info:
                     _emit(output, dict(type='progress', job_id=job, **info))
-                if info['measured'] and (not old or info['measured'] != old['measured']):
+                if not eta and info['measured'] and (not old or info['measured'] != old['measured']):
                     pending[job] = positions[job]
             replayed = set()
             # One page per job per round keeps a large backlog from starving its peers.
@@ -1418,9 +1465,13 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
-                     snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None):
-    """Stream events or explicitly select private addresses in one snapshot or a live watch."""
+                     snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False):
+    """Watch forecasts, stream events or explicitly select private addresses."""
     ids = _job_ids(job_ids)
+    _require(type(eta) is bool, 'invalid_arguments')
+    if eta:
+        _require(format == 'summary' and resume is None and not (matches or batch_matches or snapshot_matches),
+                 'invalid_arguments')
     _require(type(matches) is bool and (not matches or len(ids) == 1), 'invalid_jobs')
     _require(type(batch_matches) is bool and (not batch_matches or len(ids) >= 2), 'invalid_jobs')
     _require(type(snapshot_matches) is bool and not (snapshot_matches and (batch_matches or matches or resume is not None)),
@@ -1482,7 +1533,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                                                   min_valid_seconds or 0, timer.when(), filters)
                     return await _watch(reader, ids, positions, save, sink,
                                         format, wait_s, matches, until_matches, min_valid_seconds or 0,
-                                        timer.when(), **filters)
+                                        timer.when(), eta=eta, **filters)
     except TimeoutError:
         raise WatchError('time_limit') from None
     except (OSError, RuntimeError, TypeError, ValueError):

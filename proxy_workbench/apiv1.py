@@ -1282,6 +1282,9 @@ class Route:
                         schema['exclusiveMinimum'] = 0
                     out['parameters'].append(dict(name=option.name, required=False, schema=schema,
                                                   **{'in': 'query'}))
+            notes.append('With eta=true, include a forecast for each visible run in this snapshot. '
+                         'Other items are unchanged. Supports If-None-Match and wait_s. '
+                         'Incompatible with matches=true')
             notes.append('With matches=true, read current private search matches from one database snapshot. '
                          'Each visible job must be a private search. Sort and time filters apply to each '
                          'queue before its goal. Optional match_limit caps each returned goal. '
@@ -1331,10 +1334,15 @@ class Route:
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': snapshot}
             answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
-            if self.operation == 'jobs.get':
-                answer['properties']['eta'] = {
-                    'type': 'object', 'description': 'Run forecasts returned with eta=true.',
-                    'properties': {'staged': {'$ref': '#/components/schemas/StagedReadEstimate'}}}
+            seconds = {'type': ['number', 'null'], 'minimum': 0}
+            reason = {'type': ['string', 'null']}
+            answer['properties']['eta'] = {
+                'type': 'object',
+                'description': ('Run forecasts in seconds with eta=true. Goal and queue estimates refer to '
+                                'checks. A null estimate has a reason. Staged TXT reading may overlap checks.'),
+                'properties': {'eta_goal_s': seconds, 'eta_goal_reason': reason,
+                               'eta_queue_s': seconds, 'eta_queue_reason': reason,
+                               'staged': {'$ref': '#/components/schemas/StagedReadEstimate'}}}
         if self.operation in ('collections.matches', 'collections.matches_batch'):
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request')
@@ -1865,7 +1873,7 @@ ROUTES = (
           'one compact progress snapshot for selected jobs',
           sensitive=(('matches', 'read.results'), ('matches', 'read.results.detail')),
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
-                 Field('matches', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
+                 Field('eta', 'bool'), Field('matches', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
                  Field('until_unique', 'int', minimum=1, maximum=1000),
                  Field('min_per_job', 'int', minimum=1, maximum=1000),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400),
@@ -3006,6 +3014,10 @@ class ApiV1:
             if len(values.get('wait_s', ())) > 1:
                 raise field_error('wait_s', 'supply at most one waiting interval')
             if route.operation == 'jobs.progress':
+                if len(values.get('eta', ())) > 1:
+                    raise field_error('eta', 'supply at most once')
+                if query.get('eta') and query.get('matches'):
+                    raise field_error('eta', 'incompatible with matches=true')
                 if len(values.get('ids', ())) != 1:
                     raise field_error('ids', 'supply exactly one ids parameter')
                 count = len(progress_ids(values['ids'][0]))
@@ -3162,6 +3174,9 @@ class ApiV1:
                         return Response(304, b'', 'application/json; charset=utf-8', tuple(headers))
         if type(result) is ProgressRead:
             result = result.read()
+        if route.operation == 'jobs.progress' and (query or {}).get('eta'):
+            # A forecast can have waited for a large read by another caller.
+            self._check_job_grants(request, route, principal, private=False)
         if not isinstance(result, dict):
             raise ApiError('E_SERVICE_UNAVAILABLE', status=503,
                            details={'operation': route.operation, 'reason': 'not an object'},
