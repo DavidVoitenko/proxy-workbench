@@ -257,15 +257,25 @@ def _pin(preview, payload):
     return dict(ok=True, **result)
 
 
-def _refresh(preview, payload, revision):
-    """Only the desktop owner can change what an activated URL advertises."""
+def _refresh_status(preview):
+    # The listener lock protects reports, claims and owner shutdown. A separate
+    # VPN review can hold preview.lock for much longer than this local read.
     owner = preview.subscriptions
-    claimed = {item.grant_id: item for item in owner._served.values()
-               if item.kind in vpn_subscription.REFRESH_KINDS and item.grant_id in owner._https_only
-               and preview.share.accepts(item.grant_id)}
-    if payload == {'action': 'refresh-status'}:
+    revision = preview.delivery.state()['revision']
+
+    def current():
+        if preview.subscriptions is not owner or preview.share.owner is not owner:
+            raise VpnError('preview_expired')
+        _live(preview, revision)
+
+    if not owner._lock.acquire(blocking=False):
+        raise VpnError('busy')
+    try:
+        current()
         rows, history = [], []
         if owner._refresh_reports:
+            claimed = {item.grant_id: item for item in owner._served.values()
+                       if item.kind in vpn_subscription.REFRESH_KINDS}
             grants = {r['id']: r for r in owner._store.status()['grants']}
             for key, report in owner._refresh_reports.items():
                 grant = grants.get(key)
@@ -277,8 +287,19 @@ def _refresh(preview, payload, revision):
                     # Inactive links and plain URI lists can never acquire an editor.
                     state = 'active' if active else vpn_subscription.ended_reason(grant)
                     history.append(dict(id=key, kind=report.kind, state=state, attempt=report.snapshot()))
-        _live(preview, revision)
-        return dict(ok=True, rows=rows, history=history, now=int(preview._now()), rate_limited=owner._limited())
+        result = dict(ok=True, rows=rows, history=history, now=int(preview._now()), rate_limited=owner._limited())
+        current()
+        return result
+    finally:
+        owner._lock.release()
+
+
+def _refresh(preview, payload, revision):
+    """Only the desktop owner can change what an activated URL advertises."""
+    owner = preview.subscriptions
+    claimed = {item.grant_id: item for item in owner._served.values()
+               if item.kind in vpn_subscription.REFRESH_KINDS and item.grant_id in owner._https_only
+               and preview.share.accepts(item.grant_id)}
     fields = {'action', 'id', 'revision', 'confirm'}
     client_edit = payload.get('action') == 'client-save'
     fields.update({'client'} if client_edit else {'positions', 'limit', 'hours'})
@@ -421,6 +442,8 @@ def handler(app, payload):
         raise VpnError('invalid_request')
     if payload.get('action') in ('pin-preview', 'pin-apply'):
         return _pin(preview, payload)
+    if payload == {'action': 'refresh-status'}:
+        return _refresh_status(preview)
     if payload == {'action': 'hours-status'}:
         # A periodic read must not hold up issue, revoke, or a sleep/vault
         # interruption while the independent usage database is being read.
@@ -447,7 +470,7 @@ def handler(app, payload):
             if payload == {'action': 'status'}:
                 rows = sorted(_rows(preview).values(), key=lambda row: (row['expires_at'], row['id']))
                 return dict(ok=True, rows=rows, now=int(preview._now()))
-            if payload.get('action') in ('refresh-status', 'refresh-save', 'client-save'):
+            if payload.get('action') in ('refresh-save', 'client-save'):
                 return _refresh(preview, payload, revision)
             if payload.get('action') == 'preview':
                 return _preview(preview, payload, revision)

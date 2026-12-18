@@ -4,6 +4,7 @@
   if (!anchor || document.getElementById('grants-panel')) return;
   const text = (key, values) => uiLabel('grantDesk.' + key, values);
   const post = data => api('/api/grants-panel', data, {timeoutMs:30000});
+  const readStatus = window.pwbReadDeviceStatus;
   function node(tag, name, ...children) {
     const el = document.createElement(tag);
     if (name) el.className = name;
@@ -67,7 +68,7 @@
     form.replaceChildren();
     busy(true);
     try {
-      const state = await post({action:'status'});
+      const state = await readStatus('status', () => current(generation));
       if (!current(generation)) return;
       draw(state);
       busy(false);
@@ -255,6 +256,7 @@
       if (event.detail !== root) close();
     });
   }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
   window.addEventListener('pagehide', close);
   clear();
 
@@ -296,13 +298,13 @@
     toggle();
     enable.addEventListener('change', toggle);
     save.addEventListener('click', () => {
-      if (updating || !minimum.reportValidity() || !version.reportValidity()) return;
+      if (!save.isConnected || updating || !minimum.reportValidity() || !version.reportValidity()) return;
       const client = enable.checked ?
         {program:core.program, minimum:minimum.value, version:version.value || null} : 'off';
       const review = enable.checked ? [updates('coreMinimum') + ' ' + minimum.value,
         updates('coreVersion') + ' ' + (version.value || '—'), updates('coreHint')] : [updates('coreRemove')];
       if (window.confirm([short(row.id) + ' · ' + label, ...review].join('\n\n'))) {
-        loadUpdates({action:'client-save', id:row.id, revision:row.revision, confirm:true, client});
+        loadUpdates({action:'client-save', id:row.id, revision:row.revision, confirm:true, client}, row);
       }
     });
     const limits = core.maximum_verified_version ?
@@ -360,7 +362,7 @@
     const start = node('button', 'button light', updates('reviewRevoke'));
     start.type = 'button';
     start.addEventListener('click', () => {
-      if (pending || updating) return;
+      if (!start.isConnected || pending || updating) return;
       revokeId = row.id;
       if (panel.open) showPanel();
       else panel.open = true;
@@ -391,7 +393,9 @@
       if (row.pinned) group.append(node('strong', '', updates('pinBound')), hint(updates('pinFixed')));
       const verify = node('button', 'button light', updates('pinPreview'));
       verify.type = 'button';
-      verify.addEventListener('click', () => loadUpdates({action:'pin-preview', id:row.id, revision:row.revision}));
+      verify.addEventListener('click', () => {
+        if (verify.isConnected) loadUpdates({action:'pin-preview', id:row.id, revision:row.revision});
+      });
       group.append(verify);
     }
     if (row.pending) group.append(hint(updates('pending')));
@@ -416,14 +420,14 @@
       save.disabled = total === 0;
     });
     save.addEventListener('click', () => {
-      if (updating || !limit.reportValidity() || !interval.reportValidity()) return;
+      if (!save.isConnected || updating || !limit.reportValidity() || !interval.reportValidity()) return;
       const positions = selected();
       const chosen = positions.map(n => row.members[n - 1]).join(', ');
       const summary = updates('confirm', {id:short(row.id), count:limit.value, hours:interval.value});
       const scope = row.pinned && row.kind === 'clash' ? updates('pinFixed') : updates('scope');
       if (positions.length && window.confirm([summary, chosen, scope].join('\n\n'))) {
         loadUpdates({action:'refresh-save', id:row.id, revision:row.revision, confirm:true,
-          positions, limit:limit.valueAsNumber, hours:interval.valueAsNumber});
+          positions, limit:limit.valueAsNumber, hours:interval.valueAsNumber}, row);
       }
     });
     editor.append(node('div', 'field-grid two',
@@ -433,7 +437,20 @@
     group.append(editor, reviewRevoke(row));
     return group;
   }
-  async function loadUpdates(change) {
+  function matchesChange(row, change) {
+    if (row.id !== change.id) return false;
+    if (change.action === 'pin-apply') return row.pinned === true;
+    if (change.action === 'client-save') {
+      const saved = row.client;
+      return change.client === 'off' ? saved.status === 'off' : saved.status !== 'off' &&
+        saved.minimum === change.client.minimum && saved.version === change.client.version &&
+        saved.program === change.client.program;
+    }
+    return row.hours === change.hours && row.limit === change.limit &&
+      row.positions.length === change.positions.length &&
+      row.positions.every((n, i) => n === change.positions[i]);
+  }
+  async function loadUpdates(change, before) {
     if (updating || !subscriptions.open || document.hidden) return;
     clearTimeout(pinTimer);
     const pinning = change?.action === 'pin-apply';
@@ -442,44 +459,47 @@
     const refresh = button('refresh', () => loadUpdates());
     devices.inert = updating = true;
     updateMessage.textContent = text('working');
+    let revision;
     try {
       if (change) {
         const reply = await post(change);
         if (!currentView()) return;
+        if (reply.ok !== true) throw new Error();
         if (change.action === 'pin-preview') return showPinReview(reply, change);
         if (pinning) {
-          if (reply.checked !== true || reply.id !== change.id || reply.revision !== change.revision + 1)
+          revision = reply.revision;
+          if (reply.checked !== true || reply.id !== change.id || revision !== change.revision + 1)
             throw new Error();
-        } else if (reply.row.id !== change.id) throw new Error();
-        else if (change.action === 'client-save') {
-          const saved = reply.row.client;
-          if (change.client === 'off' ? saved.status !== 'off' : saved.status === 'off' ||
-              saved.minimum !== change.client.minimum || saved.version !== change.client.version ||
-              saved.program !== change.client.program) throw new Error();
-        } else if (reply.row.hours !== change.hours || reply.row.limit !== change.limit ||
-            reply.row.positions.join(',') !== change.positions.join(',')) throw new Error();
+        } else {
+          // A no-op keeps its revision. Confirm both the echo and the fresh
+          // snapshot before reporting success, even after a busy read.
+          revision = reply.row.revision;
+          const expected = matchesChange(before, change) ? change.revision : change.revision + 1;
+          if (revision !== expected || !matchesChange(reply.row, change)) throw new Error();
+        }
       }
-      const state = await post({action:'refresh-status'});
+      const state = await readStatus('refresh-status', currentView);
       if (!currentView()) return;
+      const current = change && state.rows.find(r => r.id === change.id);
+      if (current && (current.revision !== revision || !matchesChange(current, change)))
+        throw Object.assign(new Error(), {code:'plan_changed'});
       devices.replaceChildren(hint(updates('hint')), refresh, hint(updates('asOf') + ' · ' + date(state.now)));
       if (state.rate_limited) devices.append(hint(updates('limited')));
       if (!state.rows.length && !state.history.length) devices.append(hint(updates('empty')));
       if (state.rows.length) devices.append(hint(updates('retry')));
       for (const row of state.rows) devices.append(deviceForm(row));
       for (const row of state.history) devices.append(historyRow(row));
-      const current = change && state.rows.find(r => r.id === change.id);
-      if (pinning && current && (!current.pinned || current.revision !== change.revision + 1))
-        throw new Error();
       updateMessage.textContent = !change ? '' : !current ? updates('ended') : pinning ? updates('pinBound') :
         change.action === 'client-save' ? updates('core_' + current.client.status) : updates('saved');
     } catch (error) {
       if (!currentView()) return;
-      if (error.code === 'invalid_client_minimum') {
+      if (change?.action === 'client-save' && revision === undefined && error.code === 'invalid_client_minimum') {
         updateMessage.textContent = updates('coreInvalid');
         return;
       }
       devices.replaceChildren(refresh);
-      updateMessage.textContent = (pinning || change?.action === 'pin-preview') && error.code &&
+      updateMessage.textContent = revision !== undefined && errorKey(error) !== 'stale' ? text('uncertain') :
+        (pinning || change?.action === 'pin-preview') && error.code &&
         errorKey(error) === 'unavailable' ? updates('pinFailed') :
         error.code === 'incomparable_checks' ? updates('incomparable') :
         error.code === 'selection_changed' ? updates('changed') :
@@ -724,7 +744,7 @@
     loading = true;
     const owner = serial;
     try {
-      const state = await post({action:'hours-status'});
+      const state = await readStatus('hours-status', () => owner === serial && root.isConnected);
       if (owner !== serial || document.hidden) return;
       rows = state.rows;
       announce();
@@ -739,14 +759,13 @@
       }
     } catch (error) {
       if (owner !== serial) return;
-      if (error.code !== 'busy') {
-        discard();
-        notices.hidden = true;
-        notices.replaceChildren();
-        if (box.open) balances.replaceChildren(hint(hours('error')), action('refresh', refreshHours));
-      } else if (box.open && !balances.childNodes.length) {
-        balances.replaceChildren(hint(hours('working')), action('refresh', refreshHours));
-      }
+      discard();
+      editing = '';
+      editor.replaceChildren();
+      notices.hidden = true;
+      notices.replaceChildren();
+      if (box.open) balances.replaceChildren(hint(error.code === 'busy' ? text('busy') : hours('error')),
+        action('refresh', refreshHours));
     } finally {
       if (owner === serial) {
         loading = false;

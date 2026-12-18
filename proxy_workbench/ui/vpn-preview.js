@@ -8,6 +8,34 @@
   anchor.after(root);
   const title = key => uiLabel('vpn.' + key);
   const post = data => api('/api/personal/vpn-preview', data, {timeoutMs:30000});
+  // Keep the entire retry surface here. No caller-supplied payloads, URLs,
+  // confirmations or client downloads can enter this loop.
+  let visibility = 0;
+  document.addEventListener('visibilitychange', () => ++visibility);
+  async function readDeviceStatus(kind, current) {
+    const vpn = kind === 'vpn';
+    if (!vpn && !['status', 'refresh-status', 'hours-status'].includes(kind)) throw new Error();
+    const view = visibility;
+    const visible = () => view === visibility && !document.hidden && current();
+    const delays = [150, 350, 800];
+    for (let attempt = 0; visible(); attempt++) {
+      try {
+        const state = vpn ? await post({action:'status'}) :
+          await api('/api/grants-panel', {action:kind}, {timeoutMs:30000});
+        if (!visible() || !state || state.ok === false) throw new Error();
+        if (vpn) {
+          if (!state.core || !Array.isArray(state.candidates) || !Array.isArray(state.devices?.served))
+            throw new Error();
+        } else if (state.ok !== true || !Array.isArray(state.rows)) throw new Error();
+        return state;
+      } catch (error) {
+        if (error?.status !== 409 || error.code !== 'busy' || !visible() || attempt >= delays.length) throw error;
+        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+      }
+    }
+    throw new Error();
+  }
+  window.pwbReadDeviceStatus = readDeviceStatus;
   function node(tag, name, ...children) {
     const element = document.createElement(tag);
     if (name) element.className = name;
@@ -988,23 +1016,25 @@
     root.replaceChildren(node('div', 'card-title', node('h2', '', title('title')),
       node('div', 'button-row', button(uiLabel('traffic.refresh'), load),
         button(uiLabel('personal.close'), reset))), ...(linux ? [] : [off]), hint(title('use')), details, message);
+    const active = () => current === generation && root.isConnected;
     let status;
     try {
-      status = await post({action:'status'});
+      status = await readDeviceStatus('vpn', active);
     } catch (error) {
-      if (current !== generation) return;
-      // A host transition may still be closing listeners during a refresh.
-      if (error?.code === 'busy' || error?.code === 'preview_expired') {
-        wakeSoon = () => {
-          clearTimeout(wakeTimer);
-          if (!document.hidden) wakeTimer = setTimeout(load, 2500);
-        };
-        wakeSoon();
-      }
-      message.textContent = title('failed');
+      if (active()) message.textContent = error?.code === 'busy' ? uiLabel('grantDesk.busy') : title('failed');
       return;
     }
-    if (current !== generation) return;
+    if (!active()) return;
+    async function deviceSnapshot(control) {
+      const latest = await readDeviceStatus('vpn', () => active() && control.isConnected);
+      if (!active() || !control.isConnected) throw new Error();
+      if (latest.delivery?.revision !== status.delivery?.revision || latest.delivery?.sleeping) {
+        reset();
+        throw new Error();
+      }
+      if (!['ok', 'not_created'].includes(latest.devices.store)) throw new Error();
+      return latest;
+    }
     message.textContent = '';
     const windows = ['windows-amd64', 'windows-arm64'].includes(status.core.platform);
     off.textContent = windows ? uiLabel('windowsRoutes.scope') : title('off');
@@ -1571,7 +1601,7 @@
         if (removing || current !== generation || !review.isConnected || review.disabled) return;
         review.disabled = true;
         try {
-          const latest = await post({action:'status'});
+          const latest = await deviceSnapshot(review);
           if (current !== generation || !review.isConnected || document.hidden) return;
           const original = latest.devices.served.find(row => row.grant.id === grant.id)?.grant;
           const same = original?.state === 'active' && original.expires_at === grant.expires_at &&
@@ -1640,13 +1670,15 @@
         check.disabled = true;
         output.textContent = uiLabel('personal.working');
         try {
-          const latest = await post({action:'status'});
+          const latest = await deviceSnapshot(check);
           if (!live()) return;
-          if (latest.delivery?.revision !== status.delivery?.revision || latest.delivery?.sleeping ||
-              !['ok', 'not_created'].includes(latest.devices?.store)) throw new Error();
           const row = latest.devices.served.find(d => d.grant.id === id && d.grant.state === 'active');
-          if (row) show(row);
-          else output.textContent = refresh('ended');
+          if (!row) {
+            drawDevices(latest.devices);
+            message.textContent = refresh('ended');
+          } else if (device.profile_refresh?.revision !== row.profile_refresh?.revision) {
+            drawDevices(latest.devices);
+          } else show(row);
         } catch {
           if (live()) output.textContent = text('unavailable');
         } finally {
@@ -1669,7 +1701,7 @@
           if (current !== generation || !save.isConnected || save.disabled) return;
           save.disabled = true;
           try {
-            const latest = await post({action:'status'});
+            const latest = await deviceSnapshot(save);
             if (current !== generation || !save.isConnected) return;
             const report = latest.devices?.client_requirements;
             if (JSON.stringify(report) !== JSON.stringify(data.client_requirements)) {
@@ -1754,7 +1786,7 @@
       let shown = false;
       try {
         if (current !== generation) return;
-        const state = await post({action:'status'});
+        const state = await readDeviceStatus('vpn', active);
         if (current !== generation) return;
         const live = state.devices.served.find(item => item.grant.id === result.grant.id);
         if ((state.delivery?.revision ?? null) !== (body.delivery_revision ?? null) || state.delivery?.sleeping ||
@@ -1813,7 +1845,8 @@
         clearLink();
         message.textContent = uiLabel('personal.working');
         try {
-          const snapshot = body.action === 'restore-status' ? await post({action:'status'}) : null;
+          const snapshot = body.action === 'restore-status' ?
+            await readDeviceStatus('vpn', () => active() && panel.isConnected) : null;
           if (current !== generation) return;
           if (snapshot && snapshot.delivery?.revision !== status.delivery?.revision) {
             load();
