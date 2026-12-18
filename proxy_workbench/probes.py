@@ -39,11 +39,12 @@ from .probe_contract import (
     HANDSHAKE_TIMEOUT as HANDSHAKE_TIMEOUT, HANDSHAKE_PROTOCOL as HANDSHAKE_PROTOCOL,
     READ_TIMEOUT as READ_TIMEOUT, WHOLE_PROBE_TIMEOUT, DNS_ERROR as DNS_ERROR,
     INVALID_PROXY as INVALID_PROXY, BODY_TOO_LARGE, BODY_TOO_SMALL, CONTENT_MISMATCH, HASH_MISMATCH,
-    CONTENT_TYPE, JSON_ASSERT, REDIRECT_LOOP, REDIRECT_TOO_MANY, JUDGE_INVALID, JUDGE_CHALLENGE,
-    JUDGE_UNVERIFIED, NO_DNSBL_ZONES, DNSBL_TIMEOUT, DNSBL_ERROR, DNSBL_QUOTA as DNSBL_QUOTA,
-    DNSBL_ACCESS, INSUFFICIENT_SAMPLE, BUDGET_EXHAUSTED, TARGET_UNAVAILABLE,
-    WS_HANDSHAKE as WS_HANDSHAKE, WS_NOT_UPGRADED, WS_PONG_MISSING, WS_CLOSED, CONNECTION_SHORT,
-    CONNECTION_CLOSED, MEDIA_MANIFEST_FAILED as MEDIA_MANIFEST_FAILED, MEDIA_NO_MANIFEST,
+    CONTENT_TYPE, JSON_ASSERT, REDIRECT_LOOP, REDIRECT_TOO_MANY, JUDGE_INVALID as JUDGE_INVALID,
+    JUDGE_CHALLENGE as JUDGE_CHALLENGE, JUDGE_UNVERIFIED as JUDGE_UNVERIFIED, NO_DNSBL_ZONES,
+    DNSBL_TIMEOUT, DNSBL_ERROR, DNSBL_QUOTA as DNSBL_QUOTA, DNSBL_ACCESS, INSUFFICIENT_SAMPLE,
+    BUDGET_EXHAUSTED, TARGET_UNAVAILABLE, WS_HANDSHAKE as WS_HANDSHAKE, WS_NOT_UPGRADED,
+    WS_PONG_MISSING, WS_CLOSED, CONNECTION_SHORT, CONNECTION_CLOSED,
+    MEDIA_MANIFEST_FAILED as MEDIA_MANIFEST_FAILED, MEDIA_NO_MANIFEST,
     MEDIA_SEGMENT_FAILED as MEDIA_SEGMENT_FAILED, MEDIA_SEGMENT_SHORT, TRANSPORT_MISSING,
     MEASUREMENT_CODES, CAPABILITY_STAGES as CAPABILITY_STAGES, STAGES, RETRYABLE_CODES,
     TARGET_FAILURE_CODES, ProbeError, Clock, SystemClock, ProbeRequest, ProbeResponse,
@@ -55,14 +56,22 @@ from .probe_targets import (
     PRESET_ALIASES, PRESET_NAMES, resolve_preset, presets_manifest, _number, _choice,
     _reject_unknown, ProbeOptions, validate_options, TimeBudget, time_budget, plan_attempts,
     body_budget, SAFE_HEADERS, SECRET_HEADERS as SECRET_HEADERS, JSON_OPS as JSON_OPS,
-    JSON_TYPES as JSON_TYPES, _REDIRECT_STATUSES, _DATE_RE as _DATE_RE, _MEDIA_TYPE_RE,
-    build_ssl_context, SecretRef, TargetProfile, _validate_url,
+    JSON_TYPES as JSON_TYPES, _REDIRECT_STATUSES, _DATE_RE as _DATE_RE,
+    _MEDIA_TYPE_RE as _MEDIA_TYPE_RE, build_ssl_context, SecretRef, TargetProfile, _validate_url,
     _validate_json_assertions as _validate_json_assertions, validate_target,
 )
 from .probe_speed import (
     SpeedTarget, validate_speed_timeout, validate_speed_target, SpeedLimits, SPEED_LIMITS,
     TransferTrace, SpeedMeasurement, measure_speed, comparable_speed, mixed_speed_connections,
     download_kwargs as download_kwargs, run_speed_test,
+)
+from .probe_judge import (
+    ANONYMITY_LEVELS, MIN_LEVELS as MIN_LEVELS, LEVEL_RANK as LEVEL_RANK,
+    PROXY_REVEALING_HEADERS as PROXY_REVEALING_HEADERS, _HEADER_PATTERNS as _HEADER_PATTERNS,
+    _IPV4 as _IPV4, _IPV6 as _IPV6, _EXIT_IP as _EXIT_IP, _CHALLENGE_MARKERS as _CHALLENGE_MARKERS,
+    JudgeSpec, validate_judge_spec, validate_min_level, require_anonymity, extract_addresses,
+    looks_like_challenge, reveal_signals, labelled_exit_address, AnonymityOutcome, classify_echo,
+    anonymity_allows,
 )
 
 __all__ = [
@@ -853,215 +862,6 @@ def summarize_basic(outcomes, *, evidence='transfer_ok', target_check=()) -> Bas
                     code = UNREACHABLE
     return BasicSummary(working=len(working), total=len(outcomes), evidence=evidence, code=code,
                         target_check=check)
-
-
-# --------------------------------------------------------------------------
-# anonymity
-# --------------------------------------------------------------------------
-
-ANONYMITY_LEVELS = ('transparent', 'anonymous', 'elite', 'unknown')
-MIN_LEVELS = ('any', 'transparent', 'anonymous', 'elite')
-LEVEL_RANK = {'unknown': -1, 'transparent': 0, 'anonymous': 1, 'elite': 2}
-
-# Headers a proxy adds and an echo judge returns back.  CGI-style names
-# (``HTTP_X_FORWARDED_FOR``) match through the optional "http-" prefix.
-PROXY_REVEALING_HEADERS = (
-    'via', 'x-forwarded-for', 'x-forwarded', 'forwarded-for', 'forwarded', 'x-real-ip',
-    'client-ip', 'x-client-ip', 'x-originating-ip', 'x-proxy-id', 'proxy-connection',
-    'x-bluecoat-via',
-)
-_HEADER_PATTERNS = tuple(
-    (name, re.compile(r'(?<![a-z0-9-])(?:http-)?' + re.escape(name) + r'["\']?\s*[:=]'))
-    for name in PROXY_REVEALING_HEADERS
-)
-_IPV4 = re.compile(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])')
-_IPV6 = re.compile(r'(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![0-9a-f:])', re.I)
-_EXIT_IP = re.compile(
-    r'(?:remote[-_ ]addr|client[-_ ]ip|origin|visitor|visitor_ip|"ip"|"addr")["\']?\s*(?:=>|[:=])\s*'
-    r'["\']?([0-9a-f:.]{3,45})', re.I)
-_CHALLENGE_MARKERS = (
-    'captcha', 'recaptcha', 'hcaptcha', 'cf-browser-verification', '__cf_chl', 'px-captcha',
-    'checking your browser', 'just a moment', 'attention required', 'enable javascript and cookies',
-    'verify you are a human', 'unusual traffic from your computer', 'ddos protection by',
-    'ray id', 'cf-error-details',
-)
-
-
-@dataclass(frozen=True)
-class JudgeSpec:
-    """A validated echo judge the user configured themselves."""
-
-    url: str
-    max_bytes: int = 65_536
-    content_type: str | None = None
-    require_echo_address: bool = True
-
-    def to_public(self) -> dict:
-        return {'url': self.url, 'max_bytes': self.max_bytes, 'content_type': self.content_type,
-                'require_echo_address': self.require_echo_address}
-
-
-def validate_judge_spec(data) -> JudgeSpec | None:
-    if not data:
-        return None
-    if not isinstance(data, dict):
-        raise ProbeError(E_VALIDATION_SCHEMA, 'Judge анонимности: ожидается объект.')
-    _reject_unknown(data, ('url', 'max_bytes', 'content_type', 'require_echo_address'),
-                    'Judge анонимности')
-    url = str(data.get('url') or '').strip()
-    if not url:
-        return None
-    url = _validate_url(url, 'anonymity.judge_url')
-    max_bytes = _number(data.get('max_bytes'), 'anonymity.max_bytes', LIMITS['judge_max_bytes'],
-                        integer=True, default=65_536)
-    content_type = data.get('content_type')
-    if content_type is not None:
-        if not isinstance(content_type, str) or not _MEDIA_TYPE_RE.fullmatch(content_type.strip()):
-            raise ProbeError(E_VALIDATION_FIELD, 'anonymity.content_type: ожидается media-type.')
-        content_type = content_type.strip()
-    require = data.get('require_echo_address', True)
-    if type(require) is not bool:
-        raise ProbeError(E_VALIDATION_FIELD, 'anonymity.require_echo_address должен быть логическим.')
-    return JudgeSpec(url=url, max_bytes=max_bytes, content_type=content_type, require_echo_address=require)
-
-
-def validate_min_level(value) -> str:
-    if value in (None, ''):
-        return 'any'
-    if not isinstance(value, str) or value not in MIN_LEVELS:
-        raise ProbeError(E_VALIDATION_FIELD, 'Уровень анонимности: any, transparent, anonymous или elite.')
-    return value
-
-
-def require_anonymity(minimum: str, judge: JudgeSpec | None) -> JudgeSpec | None:
-    """Return the judge a required level needs, or raise.
-
-    A required anonymity level is never silently downgraded to ``any``: the user
-    either configures a judge or gets an error that says what to do.
-    """
-    minimum = validate_min_level(minimum)
-    if minimum == 'any':
-        return None
-    if judge is None:
-        raise ProbeError(E_VALIDATION_ANONYMITY_REQUIRED,
-                         f'Требование анонимности {minimum} без judge-пробы выполнить нельзя: укажите '
-                         'anonymity.url (эхо-адрес, например собственный http-эндпоинт) или снизьте '
-                         'min_anonymity до any. Молча проверять без judge нельзя — уровень был бы выдуман.')
-    return judge
-
-
-def extract_addresses(text) -> tuple[str, ...]:
-    """Every IP literal in a judge body, private ones included.
-
-    A self-hosted judge may echo a loopback or LAN address, so the usual
-    "only global addresses" filter would throw away the very answer the user
-    configured.  Whether an address is ours is decided by the bootstrap set.
-    """
-    if isinstance(text, (bytes, bytearray)):
-        text = text.decode('utf-8', errors='replace')
-    found = []
-    for match in _IPV4.findall(text) + _IPV6.findall(text):
-        try:
-            address = ipaddress.ip_address(match.strip('.:'))
-        except ValueError:
-            continue
-        value = address.compressed
-        if value not in found:
-            found.append(value)
-    return tuple(found)
-
-
-def looks_like_challenge(text) -> bool:
-    lowered = text.lower()
-    return any(marker in lowered for marker in _CHALLENGE_MARKERS)
-
-
-def reveal_signals(text) -> tuple[str, ...]:
-    normalized = text.lower().replace('_', '-')
-    return tuple(name for name, pattern in _HEADER_PATTERNS if pattern.search(normalized))
-
-
-def labelled_exit_address(text) -> str | None:
-    for match in _EXIT_IP.findall(text):
-        try:
-            address = ipaddress.ip_address(match.strip('.:'))
-        except ValueError:
-            continue
-        return address.compressed
-    return None
-
-
-@dataclass(frozen=True)
-class AnonymityOutcome:
-    """A judge verdict.  ``elite`` is only reachable through a validated echo."""
-
-    level: str
-    signals: tuple[str, ...] = ()
-    code: str | None = None
-    exit_ip: str | None = None
-    confirmed: bool = False
-    ms: float | None = None
-
-    def to_public(self) -> dict:
-        return {'level': self.level, 'signals': list(self.signals), 'code': self.code,
-                'exit_ip': self.exit_ip, 'confirmed': self.confirmed, 'ms': self.ms}
-
-
-def classify_echo(body, own_ips, *, judge_verified=True, spec: JudgeSpec | None = None) -> AnonymityOutcome:
-    """Classify one judge echo without ever promoting an unverified answer.
-
-    ``own_ips`` is the bootstrap set from a direct judge request, already
-    stripped of the judge's own server addresses.  ``judge_verified`` says that
-    this direct request really did show one of our addresses — without it the
-    "no leak" branch proves nothing, so the level stays ``unknown``.
-    """
-    if isinstance(body, (bytes, bytearray)):
-        raw = bytes(body)
-        text = raw.decode('utf-8', errors='replace')
-    else:
-        raw = b''
-        text = str(body or '')
-    if len(raw) > (spec.max_bytes if spec else 65_536) * 4:
-        return AnonymityOutcome(level='unknown', code=JUDGE_INVALID, signals=('body_too_large',))
-    if not text.strip():
-        return AnonymityOutcome(level='unknown', code=JUDGE_INVALID, signals=('empty_body',))
-    if looks_like_challenge(text):
-        return AnonymityOutcome(level='unknown', code=JUDGE_CHALLENGE, signals=('challenge_page',))
-    addresses = extract_addresses(text)
-    exit_address = labelled_exit_address(text) or (addresses[0] if addresses else None)
-    own = {str(item) for item in (own_ips or ())}
-    leaked = [item for item in addresses if item in own]
-    if leaked:
-        return AnonymityOutcome(level='transparent', signals=('real_ip',), exit_ip=exit_address, confirmed=True)
-    signals = reveal_signals(text)
-    if signals:
-        return AnonymityOutcome(level='anonymous', signals=signals, exit_ip=exit_address, confirmed=True)
-    if not own:
-        return AnonymityOutcome(level='unknown', code=JUDGE_UNVERIFIED, signals=('no_baseline',),
-                                exit_ip=exit_address)
-    if not judge_verified:
-        return AnonymityOutcome(level='unknown', code=JUDGE_UNVERIFIED, signals=('judge_unverified',),
-                                exit_ip=exit_address)
-    # An echo that names no address proves nothing, whatever else it contains.
-    # Only an explicit ``require_echo_address: false`` relaxes this, and a
-    # self-hosted judge that answers without an address is the usual reason.
-    require_address = True if spec is None else bool(spec.require_echo_address)
-    if require_address and not exit_address:
-        return AnonymityOutcome(level='unknown', code=JUDGE_INVALID, signals=('no_echo_address',))
-    return AnonymityOutcome(level='elite', signals=(), exit_ip=exit_address, confirmed=True)
-
-
-def anonymity_allows(value, minimum) -> bool:
-    """Whether a verdict (or a row with one) meets the required level."""
-    if minimum in (None, 'any'):
-        return True
-    if isinstance(value, AnonymityOutcome):
-        level = value.level
-    elif isinstance(value, dict):
-        level = (value.get('anonymity') or value).get('level', 'unknown')
-    else:
-        level = 'unknown'
-    return LEVEL_RANK.get(level, -1) >= LEVEL_RANK.get(minimum, 1)
 
 
 # --------------------------------------------------------------------------
