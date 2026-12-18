@@ -4,6 +4,18 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Job progress and device recovery
+
+- Read saved bytes and remaining rows for staged lists through the API and `watch-jobs`. Identical concurrent batch searches can share a snapshot after access checks.
+- Resume cancelled installer and core downloads after reviewing the mirror order again. Test each protocol before reissuing multiple client profiles. Approve regional subscription updates for selected links.
+- Reconnect an Android USB session with a fresh password, pair a signed macOS helper with Desktop, or retry a stopped Windows service while keeping its guard active. Restore tray commands after a successful system proxy rollback.
+
+### Ход проверки и восстановление на устройствах
+
+- В API и `watch-jobs` видны сохранённые байты и остаток строк в подготовленных списках. После проверки доступа одинаковые параллельные запросы по группам могут читать общий снимок.
+- Загрузку установщика и ядра можно продолжить после повторного согласования зеркал. Перед перевыпуском профилей доступна проверка каждого протокола. Подписанные обновления региональных правил включаются для выбранных ссылок.
+- После перерыва на Android можно открыть новый USB-сеанс с новым паролем. В macOS доступна привязка подписанного помощника к Desktop, в Windows — повторный запуск остановившейся службы с действующей защитой. После успешного восстановления системного прокси команды трея снова доступны.
+
 ### Private collection searches and connectivity
 
 - Compare up to eight sets of filters in Desktop, `quick-find --cached-batch` or `POST /v1/collections/{id}/matches/batch`. Each request uses a single read of saved results. Local file imports can resume at the next committed line after a crash.

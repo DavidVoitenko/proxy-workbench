@@ -14,6 +14,10 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Follow a large TXT job | [Saved bytes and remaining rows](api.md#poll-several-jobs-in-one-snapshot) · [Watch from a terminal](watch-jobs.md) |
+| Keep client profiles current | [Test every local protocol](device-bundle.md#test-each-protocol-across-several-bundles) · [Follow signed regional updates](vpn-subscription.md#follow-signed-regional-updates) · [Windows DNS files](dns-lab.md#regional-dns-pairs-on-windows) |
+| Recover on a device | [Windows service](vpn-windows-service.md#restart-after-an-unexpected-service-exit) · [Signed macOS helper](vpn-macos-service.md#pair-the-helper-with-signed-desktop) · [New Android USB session](personal-vpn-android.md#after-a-mobile-interruption) |
+| Continue a cancelled download | [Review mirror order and reuse verified files](asset-catalog.md#prepare-updates-in-desktop) · [Resume the installer](update-mirrors.md#resume-an-interrupted-fetch) |
 | Reuse saved checks | [One batch through the API](api.md#compare-saved-matches-from-one-collection) · [One batch in CLI](quick-find.md#сравнить-несколько-фильтров-из-файла) · [Recheck a selection](personal.md#reuse-a-selection) |
 | Continue a private check | [Pause on an interruption](target-health.md#pause-a-private-check-when-connectivity-changes) · [Resume a local file](resume-collection.md) · [Stage on Windows](windows-run-inputs.md) |
 | Check an IP or provider | [Offline pause](connection-review.md#pause-a-measured-exit-offline) · [Scheduled Webshare proposals](provider-replacement.md#schedule-offline-reviews-in-desktop) |

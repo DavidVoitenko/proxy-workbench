@@ -147,6 +147,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **Source checkout.** For an offline Windows x64 computer, a maintainer can [prepare a ZIP with embedded Python](windows-embedded.md). For an antivirus warning, stop and [check the download](download-warnings.md). Keep your security software enabled.
 
+**After 3.2.0, from source.** After cancelling a [download from several mirrors](asset-catalog.md#prepare-updates-in-desktop), keep the caches. Review the mirror order again and confirm that the publisher and release match. Workbench verifies saved bytes before resuming the installer and Mihomo downloads. Installation needs separate approval.
+
 **After 3.2.0, from source.** If the [first launch after an update](update-preflight.md#first-launch-after-an-interrupted-installation) stops, keep the installation folder and [compare the data with your encrypted backup](update-preflight.md#compare-data-after-an-interrupted-update). A [partially installed Windows portable kit](portable.md#after-an-interrupted-windows-install) stays closed until recovery. The [12-file checklist](signing.md#release-320) also covers the checksum file for 3.2.0.
 
 <a id="check"></a>
@@ -366,6 +368,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
+**After 3.2.0, from source.** Before distributing [several client profiles](device-bundle.md#test-each-protocol-across-several-bundles), use `--confirm-loopback-check` with the local server snapshot. If one protocol fails, Workbench stops the batch reissue. For [signed regional updates](vpn-subscription.md#follow-signed-regional-updates), select and approve each set of links. Local DNS changes require a new measurement using the approved CA.
+
 **After 3.2.0, from source.** In **Gateway**, [check the selected application port](personal-nodes.md#choose-a-passed-node-and-verify-the-application-port) against the first approved HTTPS service before use. [Check exit trust](vpn-policy.md#test-a-destination-and-save-a-restricted-profile) can restrict a Clash profile to one application and site. For your own server, [save the WhatsApp setup link and QR](whatsapp-proxy.md#review-and-start) when the service is ready. Under **Sources**, [Telegram from files](telegram-profile.md#telegram-from-files) uses fresh personal records and saved measurements.
 
 On Linux, choose [automatic return on unfamiliar Wi-Fi](trusted-networks.md#return-on-unfamiliar-wi-fi-on-linux) only for the port and networks you intend. Save your home network first. [Monitor a USB modem](usb-modems.md) with `--watch-profile` on both preflight and startup. When following a [device invitation](device-invite.md#если-профиль-давно-не-обновлялся), check when the client last retrieved its profile. A QR scan alone cannot establish that the app imported it.
@@ -560,6 +564,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **Source checkout.** You can [let a phone stop and restart one device port](phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
+**After 3.2.0, from source.** After [mobile data returns on Android](personal-vpn-android.md#after-a-mobile-interruption), remove the old USB forward. Confirm a fresh session on the phone and use the new port and password. On macOS an administrator can [pair a signed helper with a signed Desktop](vpn-macos-service.md#pair-the-helper-with-signed-desktop) before installation.
+
 **After 3.2.0, from source.** To add several [DIRECT domain pairs](country-routes.ru.md), enter your own domains separated by commas in **Your domain without www**. Review every proposed address. Sites reached directly can see your IP. Before exporting, check [changed trust decisions](vpn-policy.md#understand-a-change-on-replay). If another app changes the [system proxy](system-proxy.md), resolve the conflict and review the recovery plan again.
 
 On [Android](personal-vpn-android.md#mobile-proxy-over-usb), wait up to ten seconds for mobile network confirmation. Losing that network ends the USB session. If a [profile download](device-invite.md) is interrupted, return to the original tab and use **Retry the same file** once within 30 seconds of starting the download, before activation expires.
@@ -712,6 +718,8 @@ To read fresh results without starting another check, use [the saved matches end
 **Source checkout.** To [cancel the approved MCP run](mcp-status.md#cancel-the-approved-run), start the server with `--allow-run` and `--allow-cancel`. The client calls `cancel_run()` without a job ID. The same key needs permission to read and control that job.
 
 **Source checkout.** To [monitor one page you control with Crawl4AI](change-monitor.md#crawl4ai), confirm the host and ownership marker. The private gateway retrieves the page. A local container processes the verified response without network access.
+
+**After 3.2.0, from source.** In [job progress](api.md#poll-several-jobs-in-one-snapshot) or [`watch-jobs`](watch-jobs.md), use `staged.bytes_remaining` for the amount of TXT left to read. `candidates_remaining` counts input rows after deduplication within each file. Older lists can omit it. Read the queue separately to see how many checks finished.
 
 **After 3.2.0, from source.** When [checking staged TXT files](api.md#check-a-large-local-list) with `check_as_collected`, resuming the job verifies the file again and skips the saved prefix without charging its bytes twice. Keep filters unchanged when [paging through stable results](api-results-performance.md). In Python, [acknowledge a result](watch-jobs.md#acknowledge-processed-updates-in-python) by returning `True` from the asynchronous handler after saving the result. If the process stops between saving and recording the acknowledgment, the same result can arrive again.
 
@@ -874,6 +882,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**After 3.2.0, from source.** If the Windows service stops after exhausting its retries, [check the service code](vpn-windows-service.md#restart-after-an-unexpected-service-exit) and correct the cause before confirming a restart. Keep the network guard enabled. Check both IPv4 and IPv6 routes afterward. A [system proxy rollback](platform-tray.md#system-proxy-indicator-on-all-three-platforms) can restore gateway controls in the tray after the original settings are back.
 
 **After 3.2.0, from source.** Review the publisher and date of your [local IP2Proxy file](connection-review.md#pause-a-measured-exit-offline) before pausing an exit for an hour. Two labels in the same historical file come from one publisher. They cannot establish that a device is compromised. The offline pause requires confirmation and leaves existing connections open.
 

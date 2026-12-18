@@ -39,3 +39,5 @@ Choose an authorized site, start a check and open **Results → Fresh**. Use onl
 [First check and FAQ](docs/manual.en.md) · [All guides](docs/README.md) · [Docker](docs/docker.md) · [Changelog](CHANGELOG.md) · [Privacy](docs/privacy.md) · [MIT](LICENSE)
 
 **[Version 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0)** returns early results faster and resumes interrupted checks. The [122 accepted requirements](docs/confirmed-3.2.0.ru.md) list their verification scope. Native VPN applications, including [Android](native/android-vpn/README.md), require separate builds from source.
+
+**In development after 3.2.0.** [Compare saved searches](docs/api.md#compare-saved-matches-from-one-collection), [track a large TXT import](docs/api.md#poll-several-jobs-in-one-snapshot) or [test several client profiles](docs/device-bundle.md#test-each-protocol-across-several-bundles). See [what has been verified](docs/implementation.ru.md#приёмка-после-320).

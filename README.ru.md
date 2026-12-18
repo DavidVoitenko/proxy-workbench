@@ -39,3 +39,5 @@ proxy-workbench
 [Первый запуск и вопросы](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Docker](docs/docker.md) · [Что изменилось](CHANGELOG.md) · [Приватность](docs/privacy.ru.md) · [MIT](LICENSE)
 
 **[Версия 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0)** ускоряет выдачу первых результатов и возобновляет прерванные проверки. [122 подтверждённых требования](docs/confirmed-3.2.0.ru.md) перечислены с условиями приёмки. Для нативных приложений VPN, включая [Android](native/android-vpn/README.md), нужна отдельная сборка из исходников.
+
+**В разработке после 3.2.0.** [Сравнение сохранённых выборок](docs/api.md#compare-saved-matches-from-one-collection), [ход загрузки большого TXT](docs/api.md#poll-several-jobs-in-one-snapshot) и [проверка нескольких профилей](docs/device-bundle.md#test-each-protocol-across-several-bundles). [Что уже проверено](docs/implementation.ru.md#приёмка-после-320).
