@@ -84,6 +84,11 @@ def _hints(conn, identity, members, now, started, timeout, *, poll_at=None):
     return hints
 
 
+def _fits(group, item, at):
+    return (item['valid_until'] > at + group.min_valid_seconds
+            and (group.max_latency_ms is None or item.get('latency_ms', math.inf) <= group.max_latency_ms))
+
+
 def _ordered(group, prefix, countries, hints, now, admit):
     fastest = group.sort == 'latency'
     maximum = group.max_latency_ms
@@ -104,9 +109,8 @@ def _ordered(group, prefix, countries, hints, now, admit):
         # Admission is independent of request-specific ranking and filters.
         # Apply even the ceiling only to the actual winning observation.
         for item in admit(page, countries, group.stable_only):
-            if item['valid_until'] <= after or (maximum is not None and item.get('latency_ms', math.inf) > maximum):
-                continue
-            yield item
+            if _fits(group, item, now):
+                yield item
 
     key = quick_find._cached_latency_key if fastest else None
     return len(ids), quick_find._ordered_matches(ids, ranked, read, group.want, key)
@@ -131,7 +135,22 @@ def _group_result(group, eligible, countries, items):
     return result
 
 
-def read(wb, groups, *, timeout, poll=None, principal=None):
+def _explain(result, group, ratings, prefix, admitted, at):
+    # The boundary can precede every winner's expiry when a rejected address
+    # becomes eligible. Keep it separate from measurement and per-item lifetimes.
+    if math.isfinite(ratings.until):
+        result['history_until'] = ratings.until
+    for item in result['items']:
+        item['stability'] = ratings.summaries[item['proxy']]
+    if result['missing']:
+        # A short group exhausted its candidates, so its ordinary matches are
+        # all in the shared cache. Never infer totals from a truncated top N.
+        ordinary = sum(1 for proxy in islice(prefix.values(), group.max_items)
+                       if (item := admitted.get(proxy)) is not None and _fits(group, item, at))
+        result['excluded'] = dict(measurement=result['eligible'] - ordinary, stability=ordinary - result['found'])
+
+
+def read(wb, groups, *, timeout, poll=None, principal=None, explain_stability=False):
     """Read one authorized profile, one policy and one snapshot for the whole request."""
     started = time.monotonic()
     deadline = started + timeout
@@ -154,7 +173,7 @@ def read(wb, groups, *, timeout, poll=None, principal=None):
             ratings = None
             if need_history:
                 from .result_stability import PrivateRatings
-                ratings = PrivateRatings(conn, config, identity, now, principal)
+                ratings = PrivateRatings(conn, config, identity, now, principal, explain=explain_stability)
             # A future-dated observation can become eligible while another
             # request waits. Make sure ordinary admission gets to see it.
             poll_at = now if poll is not None and poll.stable else None
@@ -185,12 +204,12 @@ def read(wb, groups, *, timeout, poll=None, principal=None):
                 prefix, countries = selections[group.protocol, group.countries]
                 eligible, ordered = _ordered(group, prefix, countries, hints, now, admit)
                 streams.append((group, eligible, countries, ordered, []))
-            return streams, ratings
+            return streams, ratings, admitted
 
         # Reading the last group can age out an earlier winner. Refill
         # from that same snapshot and check all groups against one clock.
         at = wb.clock()
-        streams, ratings = streams_at(at)
+        streams, ratings, admitted = streams_at(at)
         while True:
             for group, _, _, ordered, items in streams:
                 fresh = (row for row in ordered if row['valid_until'] > at + group.min_valid_seconds)
@@ -202,7 +221,7 @@ def read(wb, groups, *, timeout, poll=None, principal=None):
             if ratings is not None and at >= ratings.until:
                 # A previously rejected row can now outrank a whole group.
                 # Re-evaluate the same approved prefixes on the pinned snapshot.
-                streams, ratings = streams_at(at)
+                streams, ratings, admitted = streams_at(at)
                 continue
             refill = False
             for group, _, _, _, items in streams:
@@ -214,8 +233,13 @@ def read(wb, groups, *, timeout, poll=None, principal=None):
                 break
         if poll is not None and ratings is not None:
             poll.history_until = ratings.until
-        results = [_group_result(group, eligible, countries, items)
-                   for group, eligible, countries, _, items in streams]
+        results = []
+        for group, eligible, countries, _, items in streams:
+            result = _group_result(group, eligible, countries, items)
+            if explain_stability and group.stable_only:
+                prefix, _ = selections[group.protocol, group.countries]
+                _explain(result, group, ratings, prefix, admitted, at)
+            results.append(result)
         return dict(cached_only=True, collection_id=first.collection, profile_id=first.profile,
                     profile_revision=first.profile_revision, as_of=at, elapsed_s=round(time.monotonic() - started, 3),
                     requests=0, bytes=0, groups=results)

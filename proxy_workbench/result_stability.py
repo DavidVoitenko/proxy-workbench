@@ -268,7 +268,7 @@ def detail(conn, row, config, status, access, now):
     return history['checks'], summary
 
 
-def _score(records, scope, endpoint, candidate, config, transfer_targets, generation, now):
+def _score(records, scope, endpoint, candidate, config, transfer_targets, generation, now, *, summaries=None):
     """Score a retained timeline up to the exact measurement selected by its reader."""
     proxy, at, checks, first = candidate
     identity = dict(scope, proxy=proxy)
@@ -316,6 +316,9 @@ def _score(records, scope, endpoint, candidate, config, transfer_targets, genera
     boundary = expiry if expiry is not None else float('inf')
     if rating.oldest is not None:
         boundary = min(boundary, rating.oldest + 7 * quality.DAY)
+    if expiry is not None and summaries is not None:
+        summaries[proxy] = dict(passed=rating.passes, checks=rating.checks, latest=rating.newest,
+                                oldest=rating.oldest, until=expiry)
     return expiry, boundary
 
 
@@ -438,7 +441,7 @@ def next_boundary(conn, profile, members, now):
 class PrivateRatings:
     """Rate only admitted winners in this read, sharing work across overlapping groups."""
 
-    def __init__(self, conn, config, identity, now, principal):
+    def __init__(self, conn, config, identity, now, principal, *, explain=False):
         self.conn = conn
         self.config = config
         self.scope = dict(collection_id=identity.collection_id, profile_id=identity.profile_id,
@@ -448,6 +451,7 @@ class PrivateRatings:
         self.until = float('inf')
         self.pending = {}
         self.stable = set()
+        self.summaries = {} if explain else None
         self.enabled = _transfer(config)
         self.collections = getattr(principal, 'collections', ())
         self.pools = getattr(principal, 'pools', ()) or None
@@ -474,7 +478,7 @@ class PrivateRatings:
             records = self._records(candidates)
             for endpoint, timeline in groupby(records, key=lambda record: record[0]):
                 expiry, boundary = _score(timeline, self.scope, endpoint, candidates[endpoint], self.config,
-                                          len(self.config['targets']), None, self.now)
+                                          len(self.config['targets']), None, self.now, summaries=self.summaries)
                 self.until = min(self.until, boundary)
                 if expiry is not None:
                     self.stable.add(endpoint)
