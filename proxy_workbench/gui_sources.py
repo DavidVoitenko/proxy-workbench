@@ -5,6 +5,7 @@ import asyncio
 import copy
 import json
 import os
+import re
 import sqlite3
 import time
 from contextlib import contextmanager, suppress
@@ -387,12 +388,19 @@ class SourceCatalogMixin:
 
     def refresh_catalog(self, payload=None):
         from .gui import threading
+        request_id = payload.get('request_id') if isinstance(payload, dict) else None
+        if request_id is not None and (not isinstance(request_id, str)
+                                       or not re.fullmatch('[a-f0-9]{32}', request_id)):
+            raise ValueError('invalid_request')
         with self.mutex:
-            if self.catalog_job.get('running'):
+            if (self.catalog_job.get('running')
+                    or request_id is not None and self.catalog_job.get('request_id') == request_id):
                 return dict(self.catalog_job)
             self.catalog_job = {'running': True, 'stage': 'starting', 'started_at': time.time(),
                                 'added': 0, 'changed': 0, 'retired': 0}
-        job = self.catalog_job
+            job = self.catalog_job
+            if request_id is not None:
+                job['request_id'] = request_id
 
         def work():
             from . import proxytool
@@ -428,8 +436,13 @@ class SourceCatalogMixin:
             except Exception as exc:
                 reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
                 job.update(running=False, stage='error', error=reason or type(exc).__name__)
-        threading.Thread(target=work, daemon=True).start()
-        return dict(self.catalog_job)
+        try:
+            threading.Thread(target=work, daemon=True).start()
+        except (RuntimeError, OSError) as exc:
+            # There is no worker to clear "running" if the OS refused a thread.
+            with self.mutex:
+                job.update(running=False, stage='error', error=type(exc).__name__)
+        return dict(job)
 
     def catalog_update_status(self):
         with self.mutex:

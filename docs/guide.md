@@ -167,6 +167,11 @@ The separate **Source catalog** reports the result of a refresh.
 A completed update keeps its revision and counts, an unchanged response
 keeps the previous local catalog, and a failure displays its reason.
 A background notice means the refresh was still running at the last poll.
+Keep **Sources** visible to follow a long update. Returning to this tab
+or reloading the same page checks the local status again. A lost start
+reply triggers a lookup for that request. The browser never repeats
+the start action automatically. Closing Desktop stops the local status
+session. The revision counts reflect added, changed and retired IDs.
 
 ## Network filters and saved checks
 

@@ -275,53 +275,121 @@ async function previewSource(sourceId) {
   }
 }
 
-async function refreshSourceCatalog(refreshBtn) {
+function bindSourceRefresh(refreshBtn) {
   const spinner = refreshBtn.querySelector('.btn-spinner');
   const label = refreshBtn.querySelector('.btn-label');
   const note = $('catalog-update-note');
-  refreshBtn.disabled = true;
-  if (spinner) spinner.classList.remove('hidden');
-  if (note) { note.hidden = false; note.textContent = t('cat.updating'); }
-  try {
-    await api('/api/sources/refresh', {});
-    let finished = false;
-    for (let attempt = 0; attempt < 60; attempt += 1) {
-      const job = await api('/api/sources/update-status');
-      if (note) {
-        if (job.stage === 'downloading') note.textContent = t('cat.updateStage.downloading');
-        if (job.stage === 'validating') note.textContent = t('cat.updateStage.validating');
-      }
-      if (!job.running) {
-        finished = true;
-        if (job.error) {
-          if (note) note.textContent = t('cat.updateFailed', {reason: serverText(job.error, {api:true, code:job.code})});
-          toast(note ? note.textContent : '', true);
-        } else if (job.not_modified) {
-          if (note) note.textContent = t('cat.updateNotModified');
-          toast(note ? note.textContent : '');
-        } else {
-          if (note) note.textContent = t('cat.updateDone', {revision: job.revision, added: fmt(job.added), changed: fmt(job.changed), retired: fmt(job.retired)});
-          toast(note ? note.textContent : '');
-        }
-        break;
-      }
-      await new Promise(resolve => setTimeout(resolve, 400));
-    }
-    // The fast loop ended while the job still runs: say so instead of
-    // silently re-enabling the button mid-update.
-    if (note && !finished) {
-      note.textContent = t('cat.updateStillRunning');
-      toast(note.textContent, true);
-    }
-    await reloadCatalog();
-  } catch (error) {
-    if (note) note.textContent = t('cat.updateFailed', {reason: error.message});
-    toast(error.message, true);
-  } finally {
-    refreshBtn.disabled = false;
-    if (spinner) spinner.classList.add('hidden');
+  const key = 'workbench.catalog-refresh';
+  let active = false;
+  let reading = false;
+  let timer = null;
+  let failures = 0;
+  let polls = 0;
+
+  function mark(running) {
+    active = running;
+    refreshBtn.disabled = running;
+    spinner?.classList.toggle('hidden', !running);
     if (label) label.textContent = t('cat.update');
+    try {
+      if (running) sessionStorage.setItem(key, 'pending');
+      else sessionStorage.removeItem(key);
+    } catch { /* Continue in this page when tab storage is unavailable. */ }
   }
+
+  function show(message) {
+    if (note) {
+      note.hidden = false;
+      note.textContent = message;
+    }
+  }
+
+  function visible() {
+    return currentTab === 'sources' && !document.hidden;
+  }
+
+  function schedule(delay) {
+    clearTimeout(timer);
+    timer = null;
+    if (active && !reading && visible()) timer = setTimeout(poll, delay);
+  }
+
+  async function poll() {
+    if (reading || !active || !visible()) return;
+    reading = true;
+    try {
+      const job = await api('/api/sources/update-status');
+      failures = 0;
+      if (job.running) {
+        polls++;
+        if (polls >= 10) show(t('cat.updateStillRunning'));
+        else if (['downloading', 'validating'].includes(job.stage)) show(t('cat.updateStage.' + job.stage));
+        else show(t('cat.updating'));
+        return;
+      }
+      if (job.stage === 'idle') {
+        // A restarted Desktop has no record of the old request.
+        if (note) note.hidden = true;
+        await reloadCatalog();
+        mark(false);
+        return;
+      }
+      const count = value => fmt(Array.isArray(value) ? value.length : value);
+      const message = job.error
+        ? t('cat.updateFailed', {reason:serverText(job.error, {api:true, code:job.code})})
+        : job.not_modified ? t('cat.updateNotModified') : t('cat.updateDone', {
+            revision:job.revision, added:count(job.added), changed:count(job.changed), retired:count(job.retired)});
+      show(message);
+      if (visible()) toast(message, Boolean(job.error));
+      await reloadCatalog();
+      mark(false);
+    } catch (error) {
+      // Only status reads may be retried. Never repeat the user's refresh.
+      if (++failures >= 3) {
+        mark(false);
+        show(error.message);
+        if (visible()) toast(error.message, true);
+      }
+    } finally {
+      reading = false;
+      schedule(failures ? 1000 * failures : polls < 10 ? 400 : 2500);
+    }
+  }
+
+  refreshBtn.onclick = async () => {
+    if (reading || active) return;
+    const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                                 byte => byte.toString(16).padStart(2, '0')).join('');
+    reading = true;
+    polls = failures = 0;
+    mark(true);
+    show(t('cat.updating'));
+    try {
+      await api('/api/sources/refresh', {request_id:requestId});
+    } catch (error) {
+      // The update might have started even though the POST reply was lost.
+      // Never attribute another tab's completed update to this click.
+      const observed = await api('/api/sources/update-status').catch(() => null);
+      if (observed?.request_id !== requestId) {
+        mark(false);
+        show(error.message);
+        if (visible()) toast(error.message, true);
+      }
+    } finally {
+      reading = false;
+      schedule(0);
+    }
+  };
+  document.addEventListener('visibilitychange', () => schedule(0));
+  document.addEventListener('pwb:tab', () => schedule(0));
+  window.addEventListener('pageshow', () => schedule(0));
+  window.addEventListener('pagehide', () => clearTimeout(timer));
+  try {
+    if (sessionStorage.getItem(key) === 'pending') {
+      mark(true);
+      schedule(0);
+    }
+  } catch { /* No status retained by this tab. */ }
 }
 
 async function previewNewSource(addPreview) {

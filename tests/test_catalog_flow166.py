@@ -1,8 +1,43 @@
 """Catalog actions through the regular Desktop interface, with no external requests."""
 import os
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from tests import test_personal_browser as browser
+
+
+class WorkerStartup(unittest.TestCase):
+    def test_same_id_cannot_restart_a_completed_download(self):
+        from proxy_workbench import gui, proxytool
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        app = gui.App(home)
+        self.addCleanup(app.close)
+        request = {'request_id':'a'*32}
+        with patch.object(proxytool, 'fetch_catalog', return_value={'state':'not_modified'}) as fetch, \
+                patch.object(gui.threading.Thread, 'start', lambda thread: thread.run()):
+            first = app.refresh_catalog(request)
+            self.assertTrue(first['not_modified'])
+            self.assertEqual(app.refresh_catalog(request), first)
+            self.assertEqual(fetch.await_count, 1)
+            with self.assertRaises(ValueError):
+                app.refresh_catalog({'request_id':'invalid'})
+            app.refresh_catalog({'request_id':'b'*32})
+            self.assertEqual(fetch.await_count, 2)
+
+    def test_refused_worker_is_not_reported_as_running(self):
+        from proxy_workbench import gui
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        app = gui.App(home)
+        self.addCleanup(app.close)
+        with patch.object(gui.threading.Thread, 'start', side_effect=RuntimeError('test failure')) as start:
+            for _ in range(2):
+                failed = app.refresh_catalog()
+                self.assertEqual(failed, app.catalog_update_status())
+                self.assertFalse(failed['running'])
+                self.assertEqual(failed['error'], 'RuntimeError')
+            self.assertEqual(start.call_count, 2)
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'opt-in Chrome')
@@ -52,7 +87,7 @@ class CatalogActions(unittest.TestCase):
         page = self.page
         statuses = iter([dict(running=True, stage='downloading'),
                          dict(running=False, not_modified=True),
-                         dict(running=False, revision='7', added=3, changed=1, retired=0),
+                         dict(running=False, revision='7', added=['a', 'b', 'c'], changed=['d'], retired=[]),
                          dict(running=False, error='Unavailable', code='source_unavailable')])
         page.route('**/api/sources/refresh', lambda route: route.fulfill(json={'running':True}))
         page.route('**/api/sources/update-status', lambda route: route.fulfill(json=next(statuses)))
@@ -63,3 +98,55 @@ class CatalogActions(unittest.TestCase):
             expect(note).to_contain_text(text)
             expect(refresh).to_be_enabled()
             expect(note).to_contain_text(text)
+
+    def test_reload_recovers_only_the_local_status_after_a_failed_read(self):
+        from playwright.sync_api import expect
+
+        page = self.page
+        starts = []
+        reads = []
+        finished = False
+
+        def begin(route):
+            starts.append(route.request.method)
+            route.fulfill(json={'running':True})
+
+        def progress(route):
+            reads.append(route.request.method)
+            if len(reads) == 1:
+                return route.abort()
+            return route.fulfill(json=dict(running=not finished, stage='downloading', not_modified=finished))
+
+        page.route('**/api/sources/refresh', begin)
+        page.route('**/api/sources/update-status', progress)
+        page.locator('#catalog-refresh').click()
+        expect(page.locator('#catalog-update-note')).to_contain_text('Downloading')
+        expect(page.locator('#catalog-refresh')).to_be_disabled()
+        page.locator('button.nav[data-tab=scan]').click()
+        finished = True
+        page.reload()
+        page.locator('button.nav[data-tab=sources]').click()
+        expect(page.locator('#catalog-update-note')).to_contain_text('The published catalog did not change.')
+        expect(page.locator('#catalog-refresh')).to_be_enabled()
+        self.assertEqual(starts, ['POST'])
+        self.assertGreaterEqual(len(reads), 3)
+        self.assertEqual(set(reads), {'GET'})
+
+    def test_lost_start_reply_reads_the_same_job_without_reposting(self):
+        from playwright.sync_api import expect
+
+        page = self.page
+        jobs = []
+
+        def lost_reply(route):
+            jobs.append(route.request.post_data_json['request_id'])
+            route.abort()
+
+        page.route('**/api/sources/refresh', lost_reply)
+        page.route('**/api/sources/update-status', lambda route: route.fulfill(json=dict(
+            request_id=jobs[0], running=False, stage='done', not_modified=True)))
+        page.locator('#catalog-refresh').click()
+        expect(page.locator('#catalog-update-note')).to_contain_text('The published catalog did not change.')
+        expect(page.locator('#catalog-refresh')).to_be_enabled()
+        self.assertRegex(jobs[0], r'^[0-9a-f]{32}$')
+        self.assertEqual(len(jobs), 1)

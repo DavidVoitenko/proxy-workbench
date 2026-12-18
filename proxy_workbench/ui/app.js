@@ -24411,7 +24411,7 @@ function setupCatalogListeners() {
 
   const refreshBtn = $('catalog-refresh');
   if (refreshBtn) {
-    refreshBtn.onclick = () => refreshSourceCatalog(refreshBtn);
+    bindSourceRefresh(refreshBtn);
   }
 
   for (const id of ['catalog-q', 'catalog-state', 'catalog-category', 'catalog-protocol', 'catalog-format', 'catalog-access', 'catalog-support', 'catalog-set-filter']) {
