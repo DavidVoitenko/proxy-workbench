@@ -529,6 +529,8 @@ def main(argv=None):
     guard.add_argument('--core-uid', type=int, required=True, help='Dedicated non-root Linux service UID')
     guard.add_argument('--confirm-owner', action='store_true', required=True,
                        help='I control this profile and exit. Installing these rules affects every local user')
+    guard.add_argument('--confirm-ipv6', action='store_true',
+                       help='Require the Linux IPv6 TCP profile reviewed with this HTTPS exit. No direct IPv6')
     guard.add_argument('--systemd', choices=('arm64', 'amd64'),
                        help='Also prepare systemd units for a dedicated Linux UID and GID with the same number')
     guard.add_argument('--always-on', action='store_true',
@@ -611,6 +613,7 @@ def main(argv=None):
                                         always_on=args.always_on, confirm_network_loss=args.confirm_network_loss,
                                         home_link=args.home_link, home_address=args.home_address,
                                         home_clients=args.home_client, confirm_home=args.confirm_home,
+                                        confirm_ipv6=args.confirm_ipv6,
                                         resume_on_network_change=args.resume_on_network_change,
                                         pause_on_portal=args.pause_on_portal,
                                         confirm_resume=args.confirm_resume, confirm_home_resume=args.confirm_home_resume)

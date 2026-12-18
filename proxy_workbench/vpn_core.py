@@ -150,8 +150,17 @@ def split_document(exits, tun_dns: TunDns, *, target='linux') -> PrivateConfig:
     return _device_document(config, target, whole_device=False)
 
 
-def default_route_document(exits, resolver: str, *, target='linux') -> PrivateConfig:
+def default_route_document(exits, resolver: str, *, target='linux', ipv6_tcp=False) -> PrivateConfig:
     """One trusted TLS exit. No direct path, local listeners, or controller in this file."""
+    if type(ipv6_tcp) is not bool or (ipv6_tcp and (
+            type(exits) not in (tuple, list) or len(exits) != 1
+            or type(exits[0]) is not Exit or exits[0].ipv6 is not True)):
+        raise VpnError('invalid_capability')
+    return _default_bytes(exits, resolver, target=target, ipv6_tcp=ipv6_tcp)
+
+
+def _default_bytes(exits, resolver: str, *, target, ipv6_tcp) -> PrivateConfig:
+    """Canonical representation also used to compare a file without granting access."""
     from .browser_origin import public_ipv4
 
     if type(exits) not in (tuple, list) or len(exits) != 1:
@@ -175,7 +184,7 @@ def default_route_document(exits, resolver: str, *, target='linux') -> PrivateCo
         'nameserver': [doh], 'default-nameserver': [doh],
         'proxy-server-nameserver': [doh], 'direct-nameserver': [doh],
     }
-    config['ipv6'] = True  # Capture IPv6 too, then reject it in the rules.
+    config['ipv6'] = True  # Capture IPv6 even when the profile rejects it.
     config['tun'] = {
         'enable': True, 'device': 'pwbtun0', 'stack': 'gvisor', 'strict-route': True,
         'auto-route': True, 'auto-detect-interface': True, 'auto-redirect': False,
@@ -185,6 +194,15 @@ def default_route_document(exits, resolver: str, *, target='linux') -> PrivateCo
         'NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve', 'DST-PORT,53,REJECT',
         'NETWORK,TCP,Personal', 'MATCH,REJECT',
     ]
+    if ipv6_tcp:
+        if ipv6_tcp is not True:
+            raise VpnError('invalid_capability')
+        config['dns'].update({'ipv6': True, 'fake-ip-range6': 'fdfe:dcba:9876::1/64'})
+        config['rules'] = [
+            'NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
+            'AND,((NETWORK,TCP),(IP-CIDR6,2000::/3,no-resolve)),Personal',
+            'IP-CIDR6,::/0,REJECT,no-resolve', 'NETWORK,TCP,Personal', 'MATCH,REJECT',
+        ]
     return _device_document(config, target, whole_device=True)
 
 
@@ -299,7 +317,8 @@ class Mihomo:
     timeout: float = field(default=5, kw_only=True)
 
     def check(self, exits, *, tun_dns: TunDns | None = None, split_file=False,
-              default_resolver: str | None = None, target='linux') -> CheckStatus:
+              default_resolver: str | None = None, target='linux', ipv6_tcp=False,
+              reviewed_default: bytes | None = None) -> CheckStatus:
         """Check the selected inline profile. A syntax check does not exercise routes or TLS."""
         if type(self.sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', self.sha256):
             return CheckStatus.INVALID_PIN
@@ -320,10 +339,21 @@ class Mihomo:
         pin = self.sha256.lower()
         try:
             with ports as bindings:
+                if type(ipv6_tcp) is not bool or ipv6_tcp and default_resolver is None:
+                    return CheckStatus.INVALID_POOL
+                if reviewed_default is not None and (not ipv6_tcp or type(reviewed_default) is not bytes):
+                    return CheckStatus.INVALID_POOL
                 if default_resolver is not None:
                     if split_file or tun_dns is not None:
                         return CheckStatus.INVALID_POOL
-                    config = default_route_document(exits, default_resolver, target=target)
+                    if reviewed_default is not None:
+                        # The handoff can check the syntax of an already reviewed file.
+                        # Never give an imported exit a measured IPv6 capability.
+                        config = _default_bytes(exits, default_resolver, target=target, ipv6_tcp=True)
+                        if not hmac.compare_digest(config.to_bytes(), reviewed_default):
+                            return CheckStatus.INVALID_POOL
+                    else:
+                        config = default_route_document(exits, default_resolver, target=target, ipv6_tcp=ipv6_tcp)
                 elif split_file:
                     config = split_document(exits, tun_dns, target=target)
                 elif target != 'linux':

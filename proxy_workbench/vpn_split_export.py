@@ -9,13 +9,18 @@ import time
 
 from . import browser_origin, proxytool, vpn_core, vpn_distribution
 from .vpn_exits import VpnError
-from .vpn_personal import _selection
+from .vpn_personal import _selection, observed_ipv6
 
 
-def _measurement(pool, grant):
+def _measurement(pool, grant, *, ipv6_tcp=False):
     current = pool._available({grant.key}).get(grant.key)
     if not current or current[0] != grant:
         raise VpnError('preview_expired')
+    if ipv6_tcp:
+        profile = observed_ipv6(current[1], now=pool._clock())
+        if not profile:
+            raise VpnError('preview_expired')
+        return current[1]['checked_at'], profile
     return current[1]['checked_at']
 
 
@@ -45,11 +50,18 @@ def export(preview, pool, body):
         raise VpnError('invalid_request')
     if 'target' in body:
         fields.add('target')
+    ipv6_tcp = 'ipv6_tcp' in body
+    if ipv6_tcp:
+        if not default or body['ipv6_tcp'] is not True:
+            raise VpnError('invalid_request')
+        fields.add('ipv6_tcp')
     if not default:
         fields.update(('dns_ip', 'targets'))
     step = body.get('step')
     if step == 'save':
         fields.update(('token', 'confirm_default_route' if default else 'confirm_routes', 'confirm_credentials'))
+        if ipv6_tcp:
+            fields.add('confirm_ipv6')
     if (step not in ('review', 'save') or set(body) != fields
             or (not default and type(body['targets']) is not list)
             or len(_selection(body['selection'])) != 1):
@@ -63,10 +75,14 @@ def export(preview, pool, body):
             raise VpnError('preview_expired')
         if body['confirm_default_route' if default else 'confirm_routes'] is not True:
             raise VpnError('confirmation_required')
+        if ipv6_tcp and body['confirm_ipv6'] is not True:
+            raise VpnError('confirmation_required')
     upstream = body['upstream_ip']
     targets = () if default else tuple(body['targets'])
     if default:
         options = dict(default_resolver=upstream)
+        if ipv6_tcp:
+            options['ipv6_tcp'] = True
         filename = 'personal-default-tun.yaml'
     else:
         profile = vpn_core.TunDns(upstream, body['dns_ip'], targets)
@@ -83,8 +99,9 @@ def export(preview, pool, body):
             exits = tuple(pool.resolve())
             _validate(upstream, targets, desk, exits)
             grant, = pool._approved
-            stamp = _measurement(pool, grant)
-            document = (vpn_core.default_route_document(exits, upstream, target=target) if default
+            stamp = _measurement(pool, grant, ipv6_tcp=ipv6_tcp)
+            checked = (exits[0].confirmed(ipv6=True),) if ipv6_tcp else exits
+            document = (vpn_core.default_route_document(checked, upstream, target=target, ipv6_tcp=ipv6_tcp) if default
                         else vpn_core.split_document(exits, profile, target=target))
             content = document.to_bytes()
         path, pin, version = vpn_distribution.resolve_pinned(location)
@@ -95,14 +112,14 @@ def export(preview, pool, body):
         proof = hmac.new(key, json.dumps(context).encode() + b'\0' + content, 'sha256').hexdigest()
         if step == 'review':
             check = vpn_core.Mihomo(path, pin, expected_version=version)
-            if check.check(exits, **options) is not vpn_core.CheckStatus.OK:
+            if check.check(checked, **options) is not vpn_core.CheckStatus.OK:
                 raise VpnError('invalid_profile')
         elif not hmac.compare_digest(proof, token) or time.monotonic() >= pending[0]:
             raise VpnError('preview_expired')
         elif body['confirm_credentials'] is not auth:
             raise VpnError('confirmation_required')
         with desk.lock:
-            if tuple(pool.resolve()) != exits or _measurement(pool, grant) != stamp:
+            if tuple(pool.resolve()) != exits or _measurement(pool, grant, ipv6_tcp=ipv6_tcp) != stamp:
                 raise VpnError('preview_expired')
             _validate(upstream, targets, desk, exits)
             if step == 'review':
