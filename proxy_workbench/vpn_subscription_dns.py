@@ -51,13 +51,13 @@ def batch_choices(devices, approval):
     return choices
 
 
-def lock_publication(desk, publication):
+def lock_publication(desk, publication, *, desktop_dns=True):
     """Hold one release lock for all profiles, including through the final grant check."""
     data = desk.path.parent
     try:
         if dns_lab_profile._WINDOWS:
             from . import dns_lab_windows
-            publication.enter_context(dns_lab_windows.storage(data, desktop=True))
+            publication.enter_context(dns_lab_windows.storage(data, desktop=desktop_dns))
         folder = region_presets._directory(data)
         publication.enter_context(region_presets._install_lock(folder, blocking=False))
     except (OSError, ValueError, RuntimeError):

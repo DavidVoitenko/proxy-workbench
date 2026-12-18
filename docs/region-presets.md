@@ -8,6 +8,9 @@ A preset cannot supply a target, proxy, resolver address, tunnel, route,
 header or command. An optional [DNS Lab reference](#dns-lab-reference)
 can name a locally approved DoT or DoH selection for a separate lab run.
 A country can also recommend [asset mirrors](#choose-asset-mirrors-by-country).
+For [subscriptions you select](vpn-subscription.md#follow-signed-regional-updates),
+it can restrict existing site rules on activated HTTPS links or select
+an approved DNS Lab profile for clients on this computer.
 Changing the local download order requires explicit approval, either on its
 own or [together with the check and DNS Lab settings](#prepare-a-country-for-checks-assets-and-dns-lab).
 
@@ -242,7 +245,7 @@ published. `unchanged` means the exact file is already current. For
 `directory_sync_failed`, verify the installation again after restart.
 Installation leaves existing client files intact. To use the signed
 reference, [apply it with local approvals](dns-lab.md#apply-a-transferred-release)
-on the receiver. These commands do not update a subscription.
+on the receiver. Installation alone cannot enable subscription updates.
 
 ## Automatic local updates
 
@@ -342,6 +345,8 @@ affected country has `before` and `after` check options. A missing country
 has `null` on that side. The flags `warning_changed` and `dns_lab_changed`
 indicate changes without printing warning text or local profile names.
 A change to the recommended download order adds `asset_mirrors_changed: true`.
+A change to [subscription restrictions](#subscription-restrictions) adds
+`subscription_rules_changed: true`.
 A new revision can have identical country settings.
 
 To approve the exact file, copy the reviewed `release_sha256` into
@@ -414,7 +419,8 @@ Keep the signing key offline. No CLI, mirror connection or system update is
 needed. Desktop never starts a check during import.
 
 1. Open **Signed regional presets** under the scan parameters. Enter the
-   two-letter country code you want to keep. If the new release omits it,
+   two-letter country code you want to keep, for example `RU`, `IR`,
+   `CN`, `TM` or `MM` if supplied by your publisher. If the new release omits it,
    installation stops. Review a different country explicitly to switch.
 2. Enter the verified public key, or leave the key field empty if
    `region-publisher.pub` is already in the Desktop data folder.
@@ -431,7 +437,7 @@ needed. Desktop never starts a check during import.
 4. Check the installed and incoming revisions, expiry, and the added,
    removed and changed countries. Open **Compare settings by country**
    for differences from the installed catalog. The comparison flags changes
-   to warnings, DNS Lab references and recommended asset mirrors. DNS approval
+   to warnings, DNS Lab references, subscription restrictions and recommended asset mirrors. DNS approval
    and [mirror replacement](#compare-and-replace-mirrors-in-desktop) remain separate.
    Read the selected country's warning and compare the proposed timeout,
    request rate, worker count, response byte limit and request profile with
@@ -536,6 +542,34 @@ allow_nan=False)`. Add the resulting 64-byte signature as a top-level
 | `max_bytes` | 1,024–1,048,576 bytes per response |
 | `request_profile` | Existing built-in ID, currently `workbench`, `standard` or `minimal` |
 
+### Subscription restrictions
+
+Agree on one ordered list of exact site rules with the owner. Optionally add
+the following field inside a country entry, alongside `warning` and `options`.
+Older versions that reject unknown fields need a package without this field.
+
+```json
+{"subscription_rules":{"count":3,"block":[1,3]}}
+```
+
+In this example, selected HTTPS subscriptions must already have three rules.
+The first and third must allow their sites. The delivered profile rejects
+both sites and leaves the middle rule unchanged. Count from one in the
+original policy, excluding the automatic UDP and final rejection rules.
+Use an integer `count` from 1 through 256 and a strictly increasing list
+of unique integer positions within that range. An empty list adds no
+blocks. The signed field cannot contain domains, addresses or actions.
+
+Use the existing signing and installation commands. Verify the warning,
+country, positions and publisher fingerprint, then
+[approve the intended subscriptions](vpn-subscription.md#follow-signed-regional-updates).
+For example, the next signed revision could use `"block":[1,2,3]`.
+Keep all previous blocks. Removing one pauses delivery to that group.
+The [local updater](#automatic-local-updates) can install subsequent
+packages without an application release. Clients request their existing
+links on their own schedules. Neither installation nor a client request
+reports the chosen country, site list or device identity to the publisher.
+
 ### Asset mirror recommendations
 
 Before signing, optionally add `"asset_mirrors": ["gcs:team-de", "s3:team-backup"]`
@@ -589,8 +623,10 @@ For a **local Mihomo subscription**, first use
 [Desktop measurement and publication](dns-lab.md#apply-a-signed-revision-in-desktop)
 with one checked file-vault account. In that unlocked session,
 [bind the measured revision to the link](vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-mihomo)
-through the owner API. Each newer revision needs fresh measurement and
-explicit confirmation per link. The existing URL pauses delivery while
+through the owner API. Each newer revision needs fresh measurement.
+Repeat the link confirmation by default, or separately
+[enable updates for selected links](vpn-subscription.md#follow-signed-regional-updates).
+The existing URL pauses delivery while
 the installed release or saved pair differs from the approval. Keep the
 same country and publisher and refresh the link in Mihomo after approval.
 

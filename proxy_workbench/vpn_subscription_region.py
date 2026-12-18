@@ -1,0 +1,229 @@
+"""Owner opt-in for signed restrictions and measured, same-machine DNS updates."""
+from __future__ import annotations
+
+from contextlib import ExitStack
+from dataclasses import dataclass, replace
+import hashlib
+import hmac
+import json
+import os
+import re
+
+from . import region_options, region_presets, vpn_devices, vpn_grants, vpn_subscription_dns
+from .vpn_exits import VpnError
+
+
+@dataclass(frozen=True, repr=False)
+class RestrictedProfile:
+    """Keep distinct approved login identities until the final render, never in the cache."""
+    exits: list
+    policy: dict
+
+
+@dataclass(frozen=True, repr=False)
+class Follow:
+    country: str
+    publisher: str
+    provisioned: bool
+    revision: int
+    digest: str
+    # The reviewed HTTPS group shares its floor even if a member skips a refresh.
+    # None identifies a local grant that already has per-client DNS consent.
+    blocked: set[int] | None
+
+    @property
+    def mode(self):
+        return 'dns' if self.blocked is None else 'rules'
+
+
+def _read(owner, key, country, provisioned):
+    """Under the publication lock. An expired or withdrawn release still sets a floor."""
+    data = owner._desk.path.parent
+    if region_options._publisher(data, '' if provisioned else key) != key:
+        raise VpnError('plan_changed')
+    folder = region_presets._directory(data)
+    path = region_presets._latest(folder)
+    if path is None:
+        raise VpnError('plan_changed')
+    raw, release = region_presets._stored_release(path, key)
+    revision, digest = release['revision'], hashlib.sha256(raw).hexdigest()
+    floor = owner._region_floor
+    if (path != region_presets._latest(folder) or floor and (
+            revision < floor[0] or revision == floor[0] and digest != floor[1])):
+        raise VpnError('plan_changed')
+    owner._region_floor = revision, digest
+    region_presets._current(release, region_presets._clock(None))
+    if country not in release['countries']:
+        raise VpnError('plan_changed')
+    return revision, digest, release['countries'][country]
+
+
+def _restrict(document, item, blocked):
+    """Only turn existing exact-host allows into rejects. Never change their order."""
+    rules = item.get('subscription_rules')
+    if not document or not rules or len(document['rules']) != rules['count'] or not blocked.issubset(rules['block']):
+        raise VpnError('invalid_policy')
+    narrowed = [dict(row) for row in document['rules']]
+    for position in rules['block']:
+        if narrowed[position - 1]['action'] != 'allow':
+            raise VpnError('invalid_policy')
+        narrowed[position - 1]['action'] = 'block'
+    return dict(schema=1, rules=narrowed)
+
+
+def _candidate(preview, served, follow, item):
+    owner = preview.subscriptions
+    if served is None or served.region_updates is not None:
+        raise VpnError('not_active')
+    if served.kind not in ('clash', 'sing-box') or served.country_plan or served.binding:
+        raise VpnError('invalid_kind')
+    key = served.grant_id
+    grant = owner._store._active_grant(key)
+    served.check_members(vpn_grants._keys(grant['selection']))
+    policy = served.checked_policy(vpn_grants._checked_policy(grant))
+    details = dict(id=key, format=served.kind, credentials=served.credentials, revision=served.refresh.revision,
+                   expires_at=grant['expires_at'], renewals=grant['renewals'])
+    if key in owner._https_only:
+        report = owner._refresh_reports.get(key)
+        if report is None or not preview.share.accepts(key) or served.regional_dns:
+            raise VpnError('not_active')
+        # A Mihomo provider refreshes exits only. Its startup rules would stay stale.
+        if any(report.transfers.get(k, {}).get('full') for k in ('startup', 'page_startup')):
+            raise VpnError('invalid_kind')
+        owner._shared_members(served)
+        _restrict(policy, item, set())
+        details.update(mode='rules', rules=item['subscription_rules'])
+    else:
+        if not served.regional_dns:
+            raise VpnError('not_active')
+        measured = served.regional_dns.measured
+        if ((measured.public_key, measured.country, measured.revision, measured.release_sha256)
+                != (follow.publisher, follow.country, follow.revision, follow.digest)):
+            raise VpnError('plan_changed')
+        vpn_subscription_dns.check_current(owner._desk, measured)
+        details.update(mode='dns', profile=measured.profile, transport=measured.transport,
+                       ca_sha256=measured.ca_sha256, binding_sha256=measured.binding_sha256,
+                       client_version=served.regional_dns.sing_box_version)
+    return details, grant
+
+
+def action(preview, body):
+    """Authenticated Desktop control. Review and commit exactly one ordered group."""
+    applying = body['action'] == 'subscription-region-follow'
+    fields = {'action', 'ids', 'country', 'public_key', 'revision', 'digest', 'delivery_revision'}
+    if applying:
+        fields.update(('preview_sha256', 'confirm'))
+        if body.get('confirm') is not True:
+            raise VpnError('confirmation_required')
+    if (set(body) != fields or type(body['ids']) is not list or not 1 <= len(body['ids']) <= vpn_grants.MAX_ACTIVE
+            or type(body['country']) is not str or not re.fullmatch('[A-Z]{2}', body['country'])
+            or type(body['revision']) is not int or type(body['digest']) is not str
+            or not re.fullmatch('[0-9a-f]{64}', body['digest'])):
+        raise VpnError('invalid_request')
+    ids = [vpn_grants._grant_id(k) for k in body['ids']]
+    if len(set(ids)) != len(ids):
+        raise VpnError('invalid_request')
+    owner = preview.subscriptions
+    with owner._lock, owner._desk.lock, ExitStack() as publication:
+        if (owner._closed or owner._desk.closed or not owner._permits_delivery()
+                or not preview.delivery.matches_revision(body['delivery_revision'])):
+            raise VpnError('preview_expired')
+        try:
+            local = any(k not in owner._https_only for k in ids)
+            vpn_subscription_dns.lock_publication(owner._desk, publication, desktop_dns=local)
+            data = owner._desk.path.parent
+            key = region_options._publisher(data, body['public_key'])
+            pinned = os.path.lexists(data / region_options.PUBLIC_KEY)
+            country = body['country']
+            revision, digest, item = _read(owner, key, country, pinned)
+            if revision != body['revision'] or digest != body['digest']:
+                raise VpnError('plan_changed')
+            follow = Follow(country, key, pinned, revision, digest, None)
+            served = {s.grant_id: s for s in owner._served.values()}
+            planned = [_candidate(preview, served.get(k), follow, item) for k in ids]
+            available = owner._pool.candidates().identities
+            if any(available.get(member) != identity for k in ids for member, identity in served[k].identities.items()):
+                raise VpnError('selection_changed')
+            rows = [details for details, _ in planned]
+            policies = {served[d['id']].policy_digest for d in rows if d['mode'] == 'rules'}
+            if len(policies) > 1:
+                raise VpnError('invalid_policy')
+            plan = dict(country=country, revision=revision, digest=digest, devices=rows,
+                        publisher_sha256=hashlib.sha256(bytes.fromhex(key)).hexdigest())
+            scope = json.dumps([body['delivery_revision'], pinned, plan], sort_keys=True, separators=(',', ':'))
+            proof = hmac.digest(owner._approval_key, b'region-follow-v1\0' + scope.encode(), 'sha256').hex()
+            if applying and (type(body['preview_sha256']) is not str or not body['preview_sha256'].isascii()
+                             or not hmac.compare_digest(proof, body['preview_sha256'])):
+                raise VpnError('plan_changed')
+            # A local CLI can revoke a grant during a multi-device review.
+            with owner._store._transaction(write=False) as conn:
+                now, rolled = owner._store._tick(conn, write=False)
+                for details, grant in planned:
+                    current = conn.execute('SELECT * FROM grants WHERE id=?', (details['id'],)).fetchone()
+                    if rolled or current != grant or now >= grant['expires_at']:
+                        raise VpnError('not_active')
+                if (_read(owner, key, country, pinned)[:2] != (revision, digest)
+                        or not owner._permits_delivery() or not preview.delivery.matches_revision(body['delivery_revision'])):
+                    raise VpnError('preview_expired')
+        except VpnError:
+            raise
+        except (OSError, ValueError, RuntimeError):
+            raise VpnError('plan_changed') from None
+        if not applying:
+            return dict(plan, preview_sha256=proof)
+        rules = replace(follow, blocked=set(item['subscription_rules']['block'])) if policies else None
+        for details in rows:
+            device = served[details['id']]
+            device.region_updates = rules if details['mode'] == 'rules' else follow
+            device.refresh = replace(device.refresh, revision=device.refresh.revision + 1)
+            device.receipt = device.sealed = None
+        return dict(ids=ids, country=country, revision=revision)
+
+
+def render(owner, served, body, publication):
+    """Rebuild the approved representation on each GET, including conditional reads."""
+    follow = served.region_updates
+    vpn_subscription_dns.lock_publication(owner._desk, publication, desktop_dns=follow.mode == 'dns')
+    revision, digest, item = _read(owner, follow.publisher, follow.country, follow.provisioned)
+    if revision < follow.revision or revision == follow.revision and digest != follow.digest:
+        raise VpnError('plan_changed')
+    binding = served.regional_dns
+    if follow.mode == 'dns':
+        if served.grant_id in owner._https_only or not binding:
+            raise VpnError('not_active')
+        approved = binding.measured
+        current = getattr(owner._desk, '_dns_measured', None)
+        if (current is None or current.revision != revision or current.release_sha256 != digest
+                or current.revision == approved.revision and current != approved
+                or any(getattr(current, field) != getattr(approved, field) for field in
+                       ('unlock', 'account', 'public_key', 'country', 'profile', 'ca_sha256'))):
+            raise VpnError('invalid_lab_profile')
+        binding = replace(binding, measured=current)
+        body = vpn_subscription_dns.render_locked(owner._desk, binding, body, credentials=served.credentials)
+    else:
+        if (served.grant_id not in owner._https_only or binding or served.binding
+                or not isinstance(body, RestrictedProfile)):
+            raise VpnError('not_active')
+        document = _restrict(body.policy, item, follow.blocked)
+        body = owner._render(body.exits, served.kind, served.credentials, document)
+        if served.client and served.kind == 'sing-box' and not vpn_devices._structure_ok(
+                json.loads(body), served.client.version):
+            raise VpnError('incompatible_target')
+    return body, replace(follow, revision=revision, digest=digest), binding, item
+
+
+def commit(owner, served, candidate):
+    """Called after the final grant check and before any response or refresh receipt."""
+    body, follow, binding, item = candidate
+    if _read(owner, follow.publisher, follow.country, follow.provisioned)[:2] != (follow.revision, follow.digest):
+        raise VpnError('plan_changed')
+    if binding:
+        vpn_subscription_dns.check_current(owner._desk, binding.measured)
+    else:
+        follow.blocked.update(item['subscription_rules']['block'])
+    if served.region_updates.revision != follow.revision:
+        served.refresh = replace(served.refresh, revision=served.refresh.revision + 1)
+        served.receipt = served.sealed = None
+        served.regional_dns = binding
+        served.region_updates = follow
+    return body, served.refresh
