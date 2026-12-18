@@ -142,7 +142,7 @@ class UntilMatches(unittest.TestCase):
             self.assertEqual(self.cli(*ONE, '--max-seconds', '1', expected=3), [])
 
     def test_opt_in_and_ranges_before_reading(self):
-        for args in (('--until-matches', '1'), ('--matches', '--min-valid-seconds', '0'),
+        for args in (('--until-matches', '1'), ('--min-valid-seconds', '0'),
                      (*ONE, '--job', 'job-other'), (*ONE, '--min-valid-seconds', '86401'),
                      (*ONE, '--min-valid-seconds', '-1'), ('--matches', '--until-matches', '0'),
                      ('--matches', '--until-matches', '1001')):

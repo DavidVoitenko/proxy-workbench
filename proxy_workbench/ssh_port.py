@@ -520,7 +520,8 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser():
     parser = _Parser(prog='proxy-workbench ssh-port', allow_abbrev=False, description=__doc__,
-                     epilog='For saved profiles use: proxy-workbench ssh-port check-saved --help')
+                     epilog='See ssh-port check-saved --help for saved profiles or ssh-port estimate --help '
+                            'for offline VPS costs.')
     parser.add_argument('--server', required=True, metavar='IPV4')
     parser.add_argument('--ssh-port', type=int, default=22)
     parser.add_argument('--user', required=True)
@@ -566,6 +567,10 @@ def main(argv=None):
     try:
         if argv == ['--supervise'] and sys.platform != 'win32':
             return _supervise()
+        if argv[:1] == ['estimate']:
+            from .ssh_port_cost import run
+
+            return run(argv[1:])
         if argv[:1] == ['check-saved']:
             from .ssh_port_batch import run
 

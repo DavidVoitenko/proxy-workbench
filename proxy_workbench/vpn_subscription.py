@@ -43,8 +43,8 @@ Rules:
 """
 from __future__ import annotations
 
-from collections import deque
-from contextlib import ExitStack, nullcontext, suppress
+from collections import Counter, deque
+from contextlib import ExitStack, closing, nullcontext, suppress
 from dataclasses import dataclass, field, replace
 import hashlib
 import hmac
@@ -53,6 +53,7 @@ import secrets
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import re
+import sqlite3
 import threading
 import time
 
@@ -302,6 +303,32 @@ def ended_reason(row):
     if row and row['state'] == 'revoked':
         return 'revoked'
     return 'access_conflict'
+
+
+def _profile_grants(store, keys):
+    """Read every selected grant in one snapshot without a SQLite busy wait.
+
+    The normal store transaction can wait ten seconds even before checking
+    the schema. A monitor must release the listener to let revocation proceed.
+    """
+    vpn_grants._check_file(store._path)
+    marks = ','.join('?' for _ in keys)
+    try:
+        uri = store._path.as_uri() + '?mode=ro'
+        with closing(sqlite3.connect(uri, uri=True, timeout=0, isolation_level=None)) as conn:
+            conn.row_factory = sqlite3.Row
+            conn.execute('PRAGMA trusted_schema=OFF')
+            conn.execute('BEGIN')
+            vpn_grants._schema(conn)
+            rows = conn.execute(f'SELECT id, state, ended_at, expires_at FROM grants WHERE id IN ({marks})',
+                                tuple(keys))
+            grants = {row['id']: row for row in rows}
+            now, rolled = store._tick(conn, write=False)
+            return grants, now, rolled
+    except sqlite3.Error as error:
+        if getattr(error, 'sqlite_errorcode', 0) & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise VpnError('busy') from None
+        raise VpnError('store_unavailable') from None
 
 
 def normalized_policy(kind, document):
@@ -806,6 +833,77 @@ class Subscriptions:
             # A separate owner process can revoke or shorten the grant without
             # waking this process. Recheck the live store between short sleeps.
             time.sleep(min(remaining, 0.2))
+
+    def wait_for_profiles(self, devices, *, timeout=0) -> dict:
+        """Observe activated HTTPS links together, with one monotonic deadline."""
+        if (type(devices) is not list or not 2 <= len(devices) <= vpn_grants.MAX_ACTIVE
+                or type(timeout) not in (int, float) or not 0 <= timeout <= 30):
+            raise VpnError('invalid_request')
+        checkpoints = {}
+        for row in devices:
+            if (type(row) is not dict or set(row) != {'id', 'revision', 'after'}
+                    or type(row['id']) is not str or not vpn_grants._GRANT_ID.fullmatch(row['id'])
+                    or row['id'] in checkpoints
+                    or any(type(row[k]) is not int or row[k] < 0 for k in ('revision', 'after'))):
+                raise VpnError('invalid_request')
+            checkpoints[row['id']] = row['revision'], row['after']
+
+        deadline = time.monotonic() + timeout
+        numbers = {}
+        while True:
+            if not self._lock.acquire(timeout=max(0, deadline - time.monotonic())):
+                raise VpnError('busy')
+            try:
+                rows = self._profile_batch(checkpoints, numbers)
+            except VpnError as error:
+                if error.code != 'busy' or time.monotonic() >= deadline:
+                    raise
+                rows = None
+            finally:
+                self._lock.release()
+            remaining = deadline - time.monotonic()
+            if rows is not None:
+                pending = sum(row['full'] is None and row['result'] in ('waiting', 'started') for row in rows)
+                if not pending or remaining <= 0:
+                    counts = dict(total=len(rows), pending=pending,
+                                  full=sum(row['full'] is not None for row in rows),
+                                  by_result=dict(Counter(row['result'] for row in rows)))
+                    return dict(devices=rows, counts=counts)
+            # Recheck completed rows too. A later edit, revoke or expiry must
+            # invalidate an earlier write while another link is still pending.
+            time.sleep(max(0, min(remaining, 0.2)))
+
+    def _profile_batch(self, checkpoints, numbers):
+        # Under the listener lock. Remember only counters, so a wait that
+        # outlives revoke-all can still report the end of known links.
+        for key in checkpoints:
+            report = self._refresh_reports.get(key)
+            if report is not None:
+                numbers[key] = report.profile_number
+            elif key not in numbers:
+                raise VpnError('not_active')
+        grants, now, rolled = _profile_grants(self._store, checkpoints)
+        served = {item.grant_id: item for item in self._served.values()}
+        rows = []
+        for key, (revision, after) in checkpoints.items():
+            grant, item = grants.get(key), served.get(key)
+            if not grant or grant['state'] != 'active':
+                result = ended_reason(grant)
+            elif now >= grant['expires_at']:
+                result = 'expired'
+            elif (rolled or self._closed or self._desk.closed or not self._permits_delivery()
+                  or item is None or key not in self._https_only or key not in self._refresh_reports):
+                raise VpnError('not_active')
+            elif revision > item.refresh.revision or after > numbers[key]:
+                raise VpnError('plan_changed')
+            elif revision < item.refresh.revision:
+                result = 'superseded'
+            else:
+                status = self._refresh_reports[key].profile_status(item, after)
+                rows.append(dict(id=key, **status))
+                continue
+            rows.append(dict(id=key, revision=revision, result=result, number=numbers[key], full=None))
+        return rows
 
     def status(self) -> dict:
         with self._lock:

@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Filter active private search results by remaining validity before applying the result count. Concurrent identical reads can share one scan. Each caller's key and access are checked again.
+- Compare HTTPS failures against a saved control in Desktop and the CLI. Load only the needed personal account histories when resuming manual checks.
+- Merge several local node files with duplicate detection. Monitor profile sends for selected devices in one operation. Resume delivery of a phone check report from its original tab.
+- Restore a Decodo refresh from the encrypted file and review Proxy-Seller credential changes before replacing access.
+- Review monthly VPS estimates before SSH checks, select a signed domain blocklist and recover interrupted package catalog updates.
 - Resume a combined search without reopening pending lists when saved measurements still meet its goal. Skip decoding clearly slow results when a private job has a latency limit.
 - Recheck saved Scrapoxy clients before reopening their port. Resume Webshare downloads after a rejected ETag. Check up to four IPv6 rows concurrently under one rate limit.
 - Import approved Clash YAML lists and match private Telegram SOCKS5 links to saved checks. Require all selected clients to accept an offline bundle and watch delivery of a changed subscription.

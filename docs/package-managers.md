@@ -194,12 +194,57 @@ without passing checks stops the entire batch. The WinGet ID remains the
 workflow placeholder. Use the [separate WinGet procedure](#stage-and-check-a-winget-catalog-offline)
 for a different ID.
 
-On a write or verification error the tool attempts to restore replaced
-files and remove its new files in reverse order. It refuses to overwrite a
-later edit during recovery. If it reports `Incomplete rollback`, inspect the
-named paths and any retained `.proxy-workbench-*/old` copies before retrying.
-A crash or power loss can interrupt a multi-directory update. Check all
-three diffs against the retained kits before resuming.
+To verify the handoff later, repeat your preview command with
+`--check-applied`. This read-only check requires every selected file to
+match the validated release, the new WinGet folder to contain exactly the
+three expected files, and no unfinished transfer. A successful check prints
+`"verified": true`. Supply the full original selection to check the whole batch.
+
+### Recover an interrupted checkout update
+
+Keep the validated artifact, the previous kit if used and the original
+command. Stop all writers, including any earlier transfer process. On a write
+or verification error the tool attempts to restore the original files and
+remove its additions in reverse order. If the process stopped unexpectedly,
+or you see `Incomplete rollback`, inspect recovery before starting a new run.
+
+Repeat the original command with `--recover` in place of `--apply`. For
+example, for an upgrade across all three checkouts, run
+
+```sh
+python packaging/package_managers_catalog.py transfer \
+  --validated catalogs --native-sha256 "$native_hash" \
+  --version 3.2.0 --commit "$commit" --previous older-catalogs/tap-and-bucket \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --winget ../winget-pkgs \
+  --recover
+```
+
+Omit `--previous` for a first transfer. Review each `observed` SHA-256
+against `before` and `after`. A null value means the path is absent. Repeat
+with **both** `--recover --apply` to carry out the reported action.
+
+| `recovery` | Result on success | Next step |
+| --- | --- | --- |
+| `rollback` | Rechecks and restores the pre-transfer state, even if all files arrived before the final verification finished. | Preview again and restart with `--apply`. |
+| `cleanup` | Rechecks the completed batch and removes remaining staging files. Keeps the new versions. | Run `--check-applied` and inspect the diffs. |
+
+If recovery itself stops, repeat the recovery preview. If there is no record,
+try `--check-applied` to confirm a completed transfer or the original preview
+to confirm a clean baseline. Stop if neither passes. Preserve any later edits
+and recovery files separately before resolving conflicts. A changed backup,
+unexpected file in staging, different target selection or failed native
+evidence check blocks recovery. Never submit a partial tree.
+
+The first selected root in tap, bucket, WinGet order holds
+`.proxy-workbench-pending.json` until all hashes match. An atomic rename to
+`.proxy-workbench-committed.json` records that decision before cleanup.
+Each root reserves `.proxy-workbench-transfer/` for staging and any `old`
+backup. Keep the checkouts in place. Do not edit these records or backups.
+A process stopped while writing a temporary file can leave a
+`.proxy-workbench-write-*` file in the checkout root. Inspect and set it
+aside before submission. Recovery uses the trusted inputs and a local record
+in private checkouts. It cannot guarantee atomic visibility across disks or
+survival of filesystem damage or power loss.
 
 ## Review and hand off
 
@@ -418,9 +463,11 @@ invalid casks. It does not register a tap, download a disk image or install
 an app. A pass establishes how Homebrew interprets the manifest. Checking
 installation, upgrade and launch requires separate tests of the real builds.
 
-`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205`
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205 tests.test_release228`
 runs the workflow fixture, the local generator tests and offline
 catalog creation, reproducibility, upgrade, conflict and rollback checks.
+The recovery tests stop real CLI subprocesses during apply, rollback and
+cleanup, then rerun against the same temporary checkouts.
 The fixture simulates GitHub, native signature tools and package validators.
 It exercises tag and commit checks, verifies the output checksums and covers
 a changed release between runners, tampered catalogs, missing tools and

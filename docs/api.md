@@ -276,14 +276,45 @@ delivery. It falls back to the ordinary reader for older databases or
 inconclusive timing data. The speedup affects reading saved measurements,
 not the time the proxy or service takes to respond.
 
+#### Require time left before selecting a job result
+
+Use `min_valid_seconds` with `matches=true` on a private search. It accepts
+a whole number from 0 through 86400. Omit it for the usual validity check.
+For example, to require more than one minute of remaining validity, run
+
+```sh
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true&min_valid_seconds=60" | jq .matches
+```
+
+The cutoff is strict. An address expiring exactly 60 seconds from the
+snapshot is excluded. A later eligible measurement can take its place
+even if the original list was full. The filter runs before each approved
+queue limit and the overall `want`. It works with `sort=latency` and
+`max_latency_ms`. It cannot move a future observation into the present.
+
+If an item crosses the requested margin during the read, the server can
+make one more selection in the same database snapshot. No probe runs.
+Keep the filter unchanged when reusing an ETag. The tag can expire as
+soon as the first selected item reaches the margin, even without a write.
+For a long poll, pass the same query with the tag and `wait_s`. Check
+each deadline again at use. The worker's goal and raw events stay unchanged.
+
 #### Concurrent reads of a running job
 
-When several clients use the same key to request the same latency-ranked
-private job at once, the server can rank it once. Each reader checks
-its own grants, current job snapshot and expiry before receiving a body.
-A change to the queue or local rules requires a new selection. Requests
-with an ETag, different filters or a different key do not join the ranking.
-The server drops the shared selection when the first reader finishes.
+Simultaneous requests for the same private job with `matches=true`, the
+same key and identical options can share one queue scan. This works in
+the default order, with `max_latency_ms` alone and with `sort=latency`.
+Requests with `If-None-Match` or `eta=true` follow their own read path.
+
+Each waiting reader keeps its own deadline and checks the job, access
+rules and result expiry in a fresh snapshot. If the first read fails or
+the selection is no longer valid, the waiting reader runs its own scan.
+The server checks each caller’s credentials again before returning results
+and drops the shared selection when the first read ends. This also applies
+to identical remaining-lifetime filters. A second credential check in
+the same request can reuse the successful password derivation if the
+input, salt and cost are unchanged. Workbench rereads the verifier and
+grants. Each new HTTP request starts with no saved derivation.
 
 ### Poll the results of a private job
 

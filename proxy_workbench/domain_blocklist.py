@@ -601,7 +601,11 @@ def _run(args):
         _write_new(args.output, blocklist.document())
         return dict(written=True, report=report), 0
     reviewed = args.confirm_sha256 if args.command == 'dns-export' else None
-    blocklist = Blocklist.from_document(read_document(args.list, confirm_sha256=reviewed))
+    if args.signed_filter is not None:
+        from . import asset_catalog_filter
+        blocklist = asset_catalog_filter.read(args.signed_filter, confirm_sha256=reviewed)
+    else:
+        blocklist = Blocklist.from_document(read_document(args.list, confirm_sha256=reviewed))
     if args.command == 'dns-export':
         from . import filter_presets
         return filter_presets.export(blocklist, args.output), 0
@@ -625,7 +629,6 @@ def main(argv=None):
     presets.add_argument('--confirm-sha256', help='reviewed compiled list digest')
     presets.add_argument('--output', type=Path)
     export = commands.add_parser('dns-export', allow_abbrev=False, help='save AdGuard Home rules without global exceptions')
-    export.add_argument('--list', type=Path, required=True)
     export.add_argument('--confirm-sha256', help='require the reviewed SHA-256 of the compiled JSON file')
     export.add_argument('--output', type=Path, required=True)
     for name in ('inspect', 'compile'):
@@ -641,9 +644,12 @@ def main(argv=None):
             command.add_argument('--strict', action='store_true', help='Fail on any unsupported rule')
     check = commands.add_parser('check', allow_abbrev=False)
     check.add_argument('target', help='Host name or HTTP(S) URL without credentials')
-    check.add_argument('--list', type=Path, required=True, help='Compiled blocklist JSON')
     policy = commands.add_parser('policy', allow_abbrev=False)
-    policy.add_argument('--list', type=Path, required=True, help='Compiled blocklist JSON')
+    for command in (check, export, policy):
+        source = command.add_mutually_exclusive_group(required=True)
+        source.add_argument('--list', type=Path, help='Compiled blocklist JSON')
+        source.add_argument('--signed-filter', type=Path, metavar='DATA',
+                            help='verify and use the signed filter selected in this Workbench folder')
     policy.add_argument('--base', type=Path, required=True, help='route_policy or vpn_policy JSON')
     policy.add_argument('--output', type=Path, required=True)
     try:

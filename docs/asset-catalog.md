@@ -10,7 +10,8 @@ For a `profile_bundle`, choose profiles in
 For a signed Mihomo manifest, use [Desktop](#install-mihomo-in-desktop)
 or [the CLI](#install-the-mihomo-core-from-signed-mirrors).
 For a release containing GeoIP, use the [Desktop country database panel](#install-or-restore-geoip-in-desktop) or the CLI.
-You can also [select signed sources and checks](#select-signed-sources-and-checks)
+You can also [select a signed domain blocklist](#select-a-signed-domain-blocklist)
+or [select signed sources and checks](#select-signed-sources-and-checks)
 for explicit use in later commands. The `asset-catalog` commands never activate
 filters, add a trusted key, contact addresses declared inside data files,
 import source lists or run checks.
@@ -220,6 +221,69 @@ compiled filter and a region table containing DE.
   `proxy-workbench check-bundle preview ./assets/v7/check_bundle.json`.
   These commands reopen the files and do their own format checks. Recheck
   the signed release with `verify` if the directory may have changed.
+
+## Select a signed domain blocklist
+
+Use this offline workflow to review a compiled list and make it available
+to specific `domain-blocklist` commands. Selection never enables a listener,
+updates DNS settings or changes a running policy.
+
+1. As publisher, [compile your approved rules](domain-blocklist.md) and
+   [prepare a release](#prepare-a-release) with the resulting file.
+
+   ```sh
+   proxy-workbench domain-blocklist compile ./domains.txt --strict --output ./compiled.json
+   proxy-workbench asset-catalog create --output ./v7 --version 7 \
+     --public-key-file ./publisher.pub --key-stdin --asset filter ./compiled.json < ./publisher.seed
+   ```
+
+2. As recipient, set `DATA` to your existing Workbench folder. Use the
+   [protected key and cache locations](#install-or-restore-geoip-in-desktop).
+   Place the complete release in `$DATA/signed-assets/v7`. Obtain the
+   public key, release number and `CATALOG_SHA256` independently of the
+   release files. Only the highest cached release can be selected.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory "$DATA/signed-assets/v7" \
+     --public-key-file "$DATA/asset-publisher.pub" --version 7 \
+     --confirm-sha256 "$CATALOG_SHA256" --filter "$DATA" --preview --target ads.example.test
+   ```
+
+3. Check `filter_selection_planned`, the publisher, expiry, `current`,
+   `assets.filter.sha256` and the rule counts and optional match under
+   `preview.filter`. Review `filter.json` locally, including its exceptions.
+   Save the reviewed `select_sha256` as `SELECT_SHA256` and confirm.
+
+   ```sh
+   proxy-workbench asset-catalog verify --directory "$DATA/signed-assets/v7" \
+     --public-key-file "$DATA/asset-publisher.pub" --version 7 \
+     --confirm-sha256 "$CATALOG_SHA256" --filter "$DATA" --select-filter "$SELECT_SHA256"
+   ```
+
+4. Expect `filter_selected`. Use `--signed-filter "$DATA"` in place of
+   `--list FILE` to check a name, save a [filtered policy copy](domain-blocklist.md#use-with-route-and-vpn-policies)
+   or [export DNS rules](domain-blocklist.md#use-the-same-rules-in-adguard-home).
+   For the last example, set `FILTER_SHA256` to `assets.filter.sha256`.
+   The two output paths must be new. Existing exception and rule limits apply.
+
+   ```sh
+   proxy-workbench domain-blocklist check ads.example.test --signed-filter "$DATA"
+   proxy-workbench domain-blocklist policy --signed-filter "$DATA" --base ./family.json --output ./filtered.json
+   proxy-workbench domain-blocklist dns-export --signed-filter "$DATA" \
+     --confirm-sha256 "$FILTER_SHA256" --output ./dns-rules.txt
+   ```
+
+Confirmation checks the release and workspace again before replacing
+`$DATA/signed-filter.json` atomically. A repeated preview shows
+`filter_current` for the same selection. Updates require a strictly higher
+version. Keep the selection file and cache together and protect both
+against deletion or restoration from older backups. To stop using the
+selection, omit `--signed-filter` and supply a local file with `--list`.
+
+Each signed use checks the selected release's signature, version, expiry,
+manifest digest and **all** files again. A newer cached release alone
+never changes the choice. A damaged or expired release stops the command
+without falling back to another list. Files already exported stay unchanged.
 
 ## Select signed sources and checks
 

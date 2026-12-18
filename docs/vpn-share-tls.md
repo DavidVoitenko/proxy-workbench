@@ -136,14 +136,33 @@ accepts the first request after confirmation, Desktop hides the QR and
 copy button on the next status refresh. You can still revoke the check
 while waiting for the report.
 
-If the phone loses contact while sending the report, leave the tab open.
-When the connection returns, tap **Send report again** in that tab. You
-have up to 12 seconds from the original tap on **Check all listed ports**,
-including time spent checking the ports. The server's original deadline
-can be earlier. Reloading or leaving the page discards the report. After
-expiry, check the desktop result before requesting a new link.
+#### Repeat a check after an interruption
 
-The phone sends the same report to the primary port from the same address.
+Keep the original tab open. The phone has up to 12 seconds from the first
+tap on **Check all listed ports**, including the port checks. The countdown
+shows the time left on the phone when a report is ready to send. The
+server may close the check earlier. Returning from another app never
+starts a new check or restarts the countdown.
+
+| What you see on the phone | What to do |
+| --- | --- |
+| **Send report** | The checks finished in the background. Return to the same tab and tap once to send the saved results. |
+| **Send report again** | The connection failed, you switched apps during delivery, or the phone waited four seconds for a reply. Reconnect from the same address and tap to resend. Desktop may already have the result. |
+| **Report delivery is unknown** | Check the desktop result with the owner. If desktop is still waiting, it has no accepted report yet. |
+| **The report was not sent** | The phone never submitted a report. Request a fresh link. |
+| **No confirmation** beside an extra port | The owner received a partial report. The phone shows whether the request failed, the five-second wait elapsed or the reply could not be verified. No single observation proves the port is blocked. |
+
+While the report is pending, only the phone shows the local reasons for
+missing replies. Desktop lists the ports without a verdict until the report
+arrives. An expired check without a report gives no result for any port.
+
+Reloading or leaving the page discards the saved report. To test the ports
+again, have the owner select **Check all ports** and confirm the numbers.
+Open the new link or scan the new QR, review the list and tap **Check all
+listed ports**. This also works in the previous tab. A new link cancels the
+old exchange. Record any earlier result before replacing it.
+
+A retry sends the same report to the primary port from the same address.
 It never reuses the ticket or repeats the port checks. Desktop may already
 show the result if only the reply was lost. A retry preserves every port
 result and the original elapsed time. After accepting the report, Workbench

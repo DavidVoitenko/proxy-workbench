@@ -1273,7 +1273,8 @@ class Route:
                          'allows a conditional GET to wait for a change or an expiry on an active job.')
             notes.append('Only with matches=true on a private search, sort=latency puts measured items first, '
                          'fastest first, preserving reused and address order on ties. Positive max_latency_ms '
-                         'requires a timing at or below the limit. Both apply before each queue and overall goal')
+                         'requires a timing at or below the limit. min_valid_seconds requires strictly more '
+                         'remaining validity. All three apply before each queue and overall goal')
             filters = next(p for p in parameters if p['name'] == 'filter')['schema']['properties']
             filters['max_latency_ms']['exclusiveMinimum'] = 0
             count = {'type': 'integer', 'minimum': 0}
@@ -1755,6 +1756,7 @@ ROUTES = (
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
+                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400),
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
@@ -2249,7 +2251,10 @@ class ApiV1:
         """Answer one request.  Returns a :class:`Response`; never raises ApiError."""
         self.stats['requests'] += 1
         try:
-            return self._handle(request)
+            # An authenticated read may need a second live authorization
+            # before returning the response. Never reuse work across calls.
+            with apikeys.request_verification():
+                return self._handle(request)
         except ApiError as exc:
             if exc.status in (401, 403, 429):
                 self.stats['denied'] += 1
@@ -2615,8 +2620,9 @@ class ApiV1:
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
-            if route.operation == 'jobs.get' and ('sort' in query or 'max_latency_ms' in query):
-                # A full ranking can outlive the grants checked at the start.
+            if route.operation == 'jobs.get' and query.get('matches'):
+                # Both a scan and a wait for another reader can outlive the
+                # grants checked at entry. Verify this request's secret again.
                 self._check_job_grants(request, route, principal)
             if route.operation == 'collections.matches':
                 # A private ranking may have waited for another request. A
@@ -2829,13 +2835,13 @@ class ApiV1:
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
-        if route.operation == 'jobs.get' and ('sort' in query or 'max_latency_ms' in query):
+        if route.operation == 'jobs.get' and query.keys() & {'sort', 'max_latency_ms', 'min_valid_seconds'}:
             values = parse_qs(request.query, keep_blank_values=True)
-            for name in ('sort', 'max_latency_ms', 'matches'):
+            for name in ('sort', 'max_latency_ms', 'min_valid_seconds', 'matches'):
                 if len(values.get(name, ())) > 1:
                     raise field_error(name, 'supply at most once')
             if not query.get('matches'):
-                raise field_error('matches', 'sort and max_latency_ms require matches=true')
+                raise field_error('matches', 'sort, max_latency_ms and min_valid_seconds require matches=true')
             if query.get('max_latency_ms') == 0:
                 raise field_error('max_latency_ms', 'must be positive')
         if route.operation == 'jobs.progress' or (route.operation == 'jobs.get' and 'wait_s' in query):

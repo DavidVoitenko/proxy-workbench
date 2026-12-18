@@ -296,6 +296,26 @@ def parse(raw):
         raise VpnError('invalid_node_list') from None
 
 
+def combine(files):
+    """Validate each list independently and number the first occurrence of each normalized node."""
+    if not 2 <= len(files) <= MAX_NODES or sum(map(len, files)) > wireguard_profile.MAX_CONF_BYTES:
+        raise VpnError('invalid_node_list')
+    origins = {}
+    count = 0
+    for source, raw in enumerate(files, 1):
+        nodes = parse(raw)
+        count += len(nodes)
+        if count > MAX_NODES:
+            raise VpnError('invalid_node_list')
+        for row, node in enumerate(nodes, 1):
+            location = dict(source=source, source_row=row)
+            if node in origins:
+                origins[node].setdefault('duplicates', []).append(location)
+            else:
+                origins[node] = location
+    return tuple(origins), tuple(origins.values())
+
+
 def render(node, target, port, password, *, address=None, platform=None):
     """Use the same node and destination restriction in a live port and a split profile."""
     names = hostnames(target)

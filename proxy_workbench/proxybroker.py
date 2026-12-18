@@ -1769,19 +1769,38 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             if closed or sys.modules.get('proxybroker') is not module:
                 raise BrokerError('scope_closed')
 
-        def cli(args=None):
+        def create_parser():
             check_scope()
-            _script_cli(args, Broker, source)
+            return _ScriptParser(check_scope)
+
+        def cli(args=None):
+            _script_cli(create_parser(), args, Broker, source)
+
+        @contextmanager
+        def outformat(outfile, format):
+            check_scope()
+            _script_format(format)
+            with _report(outfile):
+                if format == 'json':
+                    _write_stream(outfile, '[\n')
+                try:
+                    yield
+                finally:
+                    check_scope()
+                    if format == 'json':
+                        _write_stream(outfile, '\n]')
 
         async def handle(proxies, outfile, format):
             check_scope()
-            if format is not None and (type(format) is not str or format not in ('default', 'json')):
-                raise BrokerError('invalid_arguments')
+            _script_format(format)
             rows = await _legacy_rows(proxies)
             check_scope()
-            _write_stream(outfile, _render(rows, format, legacy_output=True))
+            with _report(outfile):
+                _write_stream(outfile, _render(rows, format, legacy_output=True))
 
         module.cli = ModuleType('proxybroker.cli')
+        module.cli.create_parser = create_parser
+        module.cli.outformat = outformat
         module.cli.cli = cli
         module.cli.handle = handle
         modules[module.cli.__name__] = module.cli
@@ -2114,7 +2133,7 @@ async def _legacy_rows(proxies):
 
 def _write_stream(stream, content):
     try:
-        if stream is not sys.stdout and type(stream) is not io.StringIO:
+        if stream is not sys.stdout and type(stream) not in (io.StringIO, _ScriptReport):
             if type(stream) is not io.TextIOWrapper or not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
                 raise ValueError
         if stream is None or stream.write(content) != len(content):
@@ -2123,7 +2142,93 @@ def _write_stream(stream, content):
         raise BrokerError('output_unavailable') from None
 
 
-def _script_cli(argv, broker_class, source):
+def _script_format(format):
+    if format is not None and (type(format) is not str or format not in ('default', 'json')):
+        raise BrokerError('invalid_arguments')
+
+
+class _ScriptReport(io.StringIO):
+    """A named output is published only on successful completion of its writer."""
+
+    def __init__(self, destination):
+        super().__init__()
+        self.destination = destination
+
+
+@contextmanager
+def _report(outfile):
+    if type(outfile) is not _ScriptReport:
+        yield
+        return
+    if outfile.closed:
+        raise BrokerError('output_unavailable')
+    with outfile:
+        yield
+        if outfile.closed:
+            raise BrokerError('output_unavailable')
+        _save(outfile.destination, outfile.getvalue())
+
+
+class _ScriptParser(_Parser):
+    """The saved-result subset of the 0.3.2 namespace for queue scripts."""
+
+    def __init__(self, check_scope):
+        super().__init__(prog='proxybroker', allow_abbrev=False)
+        self._check_scope = check_scope
+        _log_option(self, 'log')
+        _ssl_option(self, 'verify_ssl')
+        _judge_option(self, 'judges')
+        self.add_argument('--provider', dest='providers', action='append')
+        self.add_argument('-t', '--timeout', choices=('8',), action='append')
+        self.add_argument('--max-conn', choices=('200',), action='append')
+        self.add_argument('--max-tries', choices=('3',), action='append')
+        commands = self.add_subparsers(dest='command', required=True, parser_class=_Parser)
+        for name in ('find', 'grab'):
+            command = commands.add_parser(name, allow_abbrev=False)
+            if name == 'find':
+                command.add_argument('--types', nargs='+', required=True, action='append')
+                command.add_argument('--data', dest='input_file', action='append')
+                command.add_argument('--dnsbl', nargs='+', action='extend')
+                command.add_argument('-s', '--strict', action='store_true')
+                command.set_defaults(anon_lvl=None, post=False)
+            command.add_argument('-c', '--countries', nargs='+', action='append')
+            command.add_argument('-l', '--limit', type=int, action='append')
+            command.add_argument('-f', '--format', type=str.lower, nargs='?', const='default',
+                                 choices=('default', 'json'), action='append')
+            command.add_argument('-o', '--outfile', action='append')
+            command.add_argument('--show-stats', action='store_true')
+
+    def parse_args(self, args=None, namespace=None):
+        self._check_scope()
+        if args is not None and (type(args) not in (list, tuple) or any(type(arg) is not str for arg in args)):
+            raise BrokerError('invalid_arguments')
+        ns = super().parse_args(_provider_args(args), namespace)
+        if (ns.verify_ssl or 0) > 1:
+            raise BrokerError('invalid_arguments')
+        ns.verify_ssl = bool(ns.verify_ssl)
+        for key, default in (('timeout', '8'), ('max_conn', '200'), ('max_tries', '3'),
+                             ('log', logging.CRITICAL), ('countries', None), ('limit', 0),
+                             ('outfile', '-'), ('format', None), ('types', None)):
+            if hasattr(ns, key):
+                values = getattr(ns, key)
+                if len(values or ()) > 1:
+                    raise BrokerError('invalid_arguments')
+                setattr(ns, key, values[0] if values else default)
+        ns.timeout, ns.max_conn, ns.max_tries = int(ns.timeout), int(ns.max_conn), int(ns.max_tries)
+        if ns.command == 'find':
+            _codes(ns.types)
+            ns.types = [name.upper() for name in ns.types]
+            # Read through EOF once, including redirected stdin. Never give a
+            # script an unbounded reader or let it reopen a validated path.
+            data = _input_data(ns)
+            del ns.input_file
+            _addresses(data)
+            ns.data = io.StringIO(data) if data is not None else None
+        ns.outfile = sys.stdout if ns.outfile == '-' else _ScriptReport(_destination(ns.outfile, ns.format))
+        return ns
+
+
+def _script_cli(parser, argv, broker_class, source):
     """Run a 0.3.2 command inside the already pinned import, never reopen its source."""
     try:
         asyncio.get_running_loop()
@@ -2131,44 +2236,12 @@ def _script_cli(argv, broker_class, source):
         pass
     else:
         raise BrokerError('wrong_loop')
-    if argv is not None and (type(argv) not in (list, tuple) or any(type(arg) is not str for arg in argv)):
-        raise BrokerError('invalid_arguments')
-    # Only expose selection options here. In particular --data always means
-    # an address list, even when the launcher owns a database connection.
-    parser = _Parser(prog='proxybroker', allow_abbrev=False)
-    _log_option(parser, 'log')
-    _ssl_option(parser, 'verify_ssl')
-    _judge_option(parser, 'judges')
-    parser.add_argument('--provider', dest='providers', action='append')
-    parser.add_argument('-t', '--timeout', choices=('8',), action='append')
-    parser.add_argument('--max-conn', choices=('200',), action='append')
-    parser.add_argument('--max-tries', choices=('3',), action='append')
-    commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('find', 'grab'):
-        command = commands.add_parser(name, allow_abbrev=False)
-        if name == 'find':
-            command.add_argument('--types', nargs='+', required=True, action='append')
-            command.add_argument('--data', dest='input_file', action='append')
-            command.add_argument('--dnsbl', nargs='+', action='extend')
-            command.add_argument('-s', '--strict', action='store_true')
-        command.add_argument('-c', '--countries', nargs='+', action='append')
-        command.add_argument('-l', '--limit', type=int, action='append')
-        command.add_argument('-f', '--format', type=str.lower, nargs='?', const='default',
-                             choices=('default', 'json'), action='append')
-        command.add_argument('-o', '--outfile', action='append')
-        command.add_argument('--show-stats', action='store_true')
-    args = parser.parse_args(_provider_args(argv))
-    if (args.verify_ssl or 0) > 1 or any(len(value or ()) > 1 for value in (
-            args.timeout, args.max_conn, args.max_tries, args.log, args.countries, args.limit,
-            getattr(args, 'types', None), args.outfile, args.format)):
-        raise BrokerError('invalid_arguments')
-    format = args.format[0] if args.format else None
-    outfile = args.outfile[0] if args.outfile else '-'
-    destination = _destination(outfile, format) if outfile != '-' else None
-    broker = broker_class(providers=args.providers, judges=args.judges, verify_ssl=bool(args.verify_ssl))
-    filters = dict(countries=args.countries[0] if args.countries else None, limit=args.limit[0] if args.limit else 0)
+    args = parser.parse_args(argv)
+    broker = broker_class(providers=args.providers, judges=args.judges, verify_ssl=args.verify_ssl,
+                          timeout=args.timeout, max_conn=args.max_conn, max_tries=args.max_tries)
+    filters = dict(countries=args.countries, limit=args.limit)
     if args.command == 'find':
-        filters.update(types=args.types[0], data=_input_data(args), strict=args.strict, dnsbl=args.dnsbl)
+        filters.update(types=args.types, data=args.data, strict=args.strict, dnsbl=args.dnsbl)
 
     async def select():
         # The private queue is unbounded. Await success before publishing any
@@ -2179,13 +2252,10 @@ def _script_cli(argv, broker_class, source):
     # Preserve the idle loop used by module-level gather in older scripts.
     with asyncio.Runner(loop_factory=asyncio.new_event_loop) as runner:
         rows = runner.run(select())
-    content = _render(rows, format, legacy_output=True)
-    if destination:
-        _save(destination, content)
-    else:
-        _write_stream(sys.stdout, content)
-    if args.log:
-        _log_selection(args.log[0], args.command, source, len(rows))
+    with _report(args.outfile):
+        _write_stream(args.outfile, _render(rows, args.format, legacy_output=True))
+    if args.log != logging.CRITICAL:
+        _log_selection(args.log, args.command, source, len(rows))
     if args.show_stats:
         print(json.dumps(_summary(rows), sort_keys=True), file=sys.stderr)
 

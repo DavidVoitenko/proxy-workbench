@@ -275,6 +275,20 @@ def _public(row, storage):
     return result
 
 
+def _manual_items(conn, storage, ids):
+    # Read only explicitly selected accounts, even above SQLite's portable
+    # binding budget. The caller restores input order across stores and chunks.
+    now = time.time()
+    tables = personal_history._history_tables(conn)
+    for offset in range(0, len(ids), 500):
+        chunk = ids[offset:offset + 500]
+        history = personal_history.check_history(conn, now, chunk, tables)
+        for row in _records(conn, access_ids=chunk):
+            item = _public(row, storage)
+            item['history'] = history.get(row['id'])
+            yield item
+
+
 def _provider_name(value):
     return ' '.join(unicodedata.normalize('NFKC', value).split())
 
@@ -581,7 +595,7 @@ class PersonalDesk:
             result['_scrapoxy_created'] = created
         return result
 
-    def _items(self, *, access_ids=None):
+    def _items(self, *, access_ids=None, manual_check=False):
         from .provider_sync import linked
         for storage in ('session', 'system', 'file'):
             if self._file_only and storage != 'file':
@@ -590,6 +604,9 @@ class PersonalDesk:
                 self._db[storage] = _connect(self.path)
             if storage in self._db:
                 conn = self._db[storage]
+                if manual_check:
+                    yield from _manual_items(conn, storage, access_ids)
+                    continue
                 managed = linked(conn)
                 history = personal_history.summary(conn, access_ids=access_ids)
                 usage = {}
@@ -642,7 +659,7 @@ class PersonalDesk:
     def running(self):
         return self.worker is not None and self.worker.is_alive()
 
-    def _selected(self, body):
+    def _selected(self, body, *, manual_check=False):
         ids = body.get('ids')
         if not isinstance(ids, list) or not ids or any(type(i) is not str for i in ids):
             raise PersonalError('invalid_selection')
@@ -652,12 +669,12 @@ class PersonalDesk:
         # Small selections are common for checks and provider trials. Keep
         # the full read for large operations above the SQLite binding budget.
         # Visit every open storage to catch duplicate cache/device identities.
-        selected = tuple(ids) if len(ids) <= 500 else None
+        selected = tuple(ids) if manual_check or len(ids) <= 500 else None
         records = {}
         pin_identity = (body.get('keep_remaining') is True or
                         any(k in body for k in ('expected_accesses', 'asset_cache_origins',
                                                'device_id', 'local_change_urls')))
-        for row in self._items(access_ids=selected):
+        for row in self._items(access_ids=selected, manual_check=manual_check):
             key = row['id']
             if pin_identity and key in wanted and key in records:
                 # A saved selection must identify exactly one access across open stores.
@@ -1835,7 +1852,7 @@ class PersonalDesk:
             from . import scrapoxy_import
             batch, items = scrapoxy_import.check_items(self, body)
         else:
-            items = self._selected(body)
+            items = self._selected(body, manual_check=manual)
         if (self.listener and action in ('rotate', 'update', 'delete', 'check', 'family-check')
                 and any(active_listener(self.listener, item['id']) for item in items)):
             raise PersonalError('disconnect_first')

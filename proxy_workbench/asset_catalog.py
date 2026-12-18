@@ -1,4 +1,4 @@
-"""Sign, verify or fetch releases. Review bundles, install profiles, GeoIP or a pinned core offline."""
+"""Sign, verify or fetch releases. Select filters and bundles, install profiles, GeoIP or a pinned core offline."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -169,7 +169,7 @@ def _checked_asset(kind, pin, raw):
     return _validate(kind, raw)
 
 
-def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
+def _verify(root, public, args, expected=None, *, guard=None, bundles=None, verified_filter=None):
     doc = _catalog(root, public, args.version)
     _require(expected is None or expected == doc, 'changed_file')
     digest = _confirm(doc, args.confirm_sha256)
@@ -184,6 +184,8 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
     for kind, pin in doc['assets'].items():
         raw = offline_delivery._read_bounded(root / _asset_name(kind), pin['size'], 'asset_mismatch')
         data = _checked_asset(kind, pin, raw)
+        if verified_filter is not None and kind == 'filter':
+            verified_filter['filter'] = data
         if bundles is not None and kind in ('source_bundle', 'check_bundle'):
             bundles[kind] = raw
         if kind == 'profile':
@@ -221,6 +223,9 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None):
         signature = offline_delivery._read_bounded(root / _SIGNATURE, 64, 'invalid_catalog_signature')
         unchanged()
         result.update(asset_catalog_bundles.update_set(args, public, doc, signature, country, unchanged))
+    if args.command == 'verify' and getattr(args, 'filter', None) is not None:
+        from . import asset_catalog_filter
+        result.update(asset_catalog_filter.select(args, public, doc, unchanged))
     if args.command == 'verify' and getattr(args, 'bundles', None) is not None:
         from . import asset_catalog_bundles
         result.update(asset_catalog_bundles.select(args, public, doc, unchanged))
@@ -586,6 +591,8 @@ def _parser():
             destination.add_argument('--db', type=Path, help='existing Workbench database for profile operations')
             destination.add_argument('--bundles', type=Path, metavar='DATA',
                                      help='Workbench data folder for @signed sources and checks')
+            destination.add_argument('--filter', type=Path, metavar='DATA',
+                                     help='Workbench folder for the opt-in signed domain blocklist')
             cmd.add_argument('--profile-id', action='append', metavar='ID',
                              help='with --db, choose a profile_bundle entry. Repeat for each approved ID')
             action_group = cmd.add_mutually_exclusive_group()
@@ -599,6 +606,8 @@ def _parser():
                                       help='undo the unchanged batch with archive_sha256 and the same profile IDs')
             action_group.add_argument('--install-geoip', metavar='SHA256',
                                       help='use install_sha256 from --preview with --data and --confirm-sha256')
+            action_group.add_argument('--select-filter', metavar='SHA256',
+                                      help='use select_sha256 from --preview with --filter and --confirm-sha256')
             action_group.add_argument('--select-bundles', metavar='SHA256',
                                       help='use select_sha256 from --preview with --bundles and --confirm-sha256')
             action_group.add_argument('--restore-bundles', metavar='SHA256',
@@ -649,6 +658,12 @@ def main(argv=None):
             _require(re.fullmatch('[a-f0-9]{64}', args.confirm_sha256), 'invalid_digest')
         if args.command == 'verify':
             _require(args.preview or args.target is None and args.country is None, 'preview_required')
+            if args.filter is not None:
+                _require(args.confirm_sha256 is not None, 'catalog_pin_required')
+                _require(args.preview or args.select_filter is not None, 'preview_required')
+            if args.select_filter is not None:
+                _require(args.filter is not None, 'filter_selection_required')
+                _require(re.fullmatch('[a-f0-9]{64}', args.select_filter), 'invalid_digest')
             if args.bundles is not None:
                 _require(args.confirm_sha256 is not None, 'catalog_pin_required')
                 _require(args.preview or args.select_bundles is not None or args.restore_bundles is not None,

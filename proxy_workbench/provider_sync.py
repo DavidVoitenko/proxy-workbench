@@ -937,11 +937,14 @@ class Sync:
                 elif source == 'decodo' and account and adapter is provider_decodo.decodo:
                     # Bind to this connection and the entire credential, including
                     # the chosen sub-user. A key alone may cover several logins.
-                    context = (storage, account['ref'], account['last_sync'], payload.revision, key)
-                    binding = hmac.digest(self._pause_secret, repr(context).encode(), 'sha256')
-                    decodo_retry = self._decodo_retries.pop(storage, None)
-                    if decodo_retry is None or not hmac.compare_digest(decodo_retry.binding, binding):
-                        decodo_retry = provider_decodo.GatewayRetry(binding)
+                    if storage == 'file':
+                        decodo_retry = provider_sync_pages.restore_gateway(store, account, payload)
+                    else:
+                        context = (storage, account['ref'], account['last_sync'], payload.revision, key)
+                        binding = hmac.digest(self._pause_secret, repr(context).encode(), 'sha256')
+                        decodo_retry = self._decodo_retries.pop(storage, None)
+                        if decodo_retry is None or not hmac.compare_digest(decodo_retry.binding, binding):
+                            decodo_retry = provider_decodo.GatewayRetry(binding)
             # Do not keep the GUI lock while waiting for an external service.
             options = {'data': self.desk.path.parent} if source == 'iproyal' else {'transport': self.transport}
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
@@ -949,7 +952,23 @@ class Sync:
                 options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
                                                 or (pages is not None and pages.cancel.is_set()))
             if decodo_retry:
+                def gateway_checkpoint(*, save):
+                    nonlocal stamp
+                    with self.desk.lock:
+                        if (options['cancelled']() or self.desk._db.get(storage) is not conn
+                                or _stamp(conn) != stamp):
+                            raise personal.PersonalError('preview_expired')
+                        if store.vault.get(account['ref']) != payload:
+                            raise personal.PersonalError('provider_conflict')
+                        if storage == 'file':
+                            store.vault.require_current(store.vault.unlock_id)
+                            if save:
+                                provider_sync_pages.save_gateway(conn, decodo_retry)
+                                stamp = _stamp(conn)
+                                self.desk._save_file()
+
                 options['retry'] = decodo_retry
+                options['checkpoint'] = gateway_checkpoint
             if pages:
                 options['resume'] = pages
                 if storage == 'file':
@@ -981,6 +1000,9 @@ class Sync:
                 if pages and storage == 'file':
                     provider_sync_pages.clear(conn)
                     stamp = _stamp(conn)
+                if decodo_retry and storage == 'file':
+                    provider_sync_pages.clear_gateway(conn)
+                    stamp = _stamp(conn)
                 require_current = None
                 if source == 'iproyal':
                     rows, require_current = rows
@@ -1006,6 +1028,10 @@ class Sync:
                     batch is not None or _awaiting_review(conn, account)
                     or (pages and pages.public()['pages'] > 1)
                     or source in ('proxycheap', 'proxyseller', 'iproyal') or summary['removed'] > summary['added'])
+                # A reused ID can point to a new endpoint or login. Those
+                # changes replace local accesses even with zero missing IDs.
+                if account and source in ('proxyseller', 'decodo') and summary['changed']:
+                    review = True
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
                 if review and not _awaiting_review(conn, account):
@@ -1042,6 +1068,9 @@ class Sync:
                         raise personal.PersonalError(exc.code) from None
                     raise personal.PersonalError('vault_unavailable') from None
                 cancelled = (batch and batch.cancel.is_set()) or (pages and pages.cancel.is_set())
+                if (decodo_retry and storage == 'file'
+                        and (cancelled or code not in ('provider_unavailable', 'provider_rate'))):
+                    provider_sync_pages.clear_gateway(conn)
                 if pages and self._pages.get(storage) is pages:
                     paused = not cancelled and code in ('provider_unavailable', 'provider_rate') and pages.pause()
                     if not paused or storage == 'file':
@@ -1103,7 +1132,7 @@ class Sync:
                                     _save_schedule(conn, source, minutes, floor)
                                 elif _has_schedule(conn):
                                     conn.execute('UPDATE provider_schedule SET rate_floor=NULL WHERE source=?', (source,))
-                        if (decodo_retry and decodo_retry.pending and saved.rowcount and not cancelled
+                        if (storage != 'file' and decodo_retry and decodo_retry.pending and saved.rowcount and not cancelled
                                 and current == account and code in ('provider_unavailable', 'provider_rate')):
                             self._decodo_retries[storage] = decodo_retry
                         if (batch and not cancelled and contacted and saved.rowcount and code in _RETRY_CODES

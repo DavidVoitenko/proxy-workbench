@@ -188,9 +188,10 @@ def detail(service, call, version=None):
             apiv1.require_permission(request.principal, permission, service.clock())
         return poll.response(answer, nested=True)
 
-    # Wait only on identical cold rankings, before opening a read transaction.
-    # Conditional requests already have a cheap path and their own wait budget.
-    if not call.offered and call.query.get('sort') == 'latency':
+    # Even address order can scan the whole queue for reused or eligible
+    # results. Join before opening a snapshot. Conditional requests already
+    # have a cheap validation path and their own wait budget.
+    if not call.offered:
         return private_find_api._parallel_read(service, call, read)
     return read(call)
 
@@ -205,7 +206,8 @@ def _detail(service, call, version, poll, previous=None):
             from . import private_find_api
             answer['matches'] = private_find_api.matches(
                 service, store, job, poll=poll, sort=call.query.get('sort'),
-                max_latency_ms=call.query.get('max_latency_ms'))
+                max_latency_ms=call.query.get('max_latency_ms'),
+                min_valid_seconds=call.query.get('min_valid_seconds', 0))
             if answer['matches'] is None:
                 if previous is None:
                     if job.terminal:

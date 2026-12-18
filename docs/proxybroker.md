@@ -26,6 +26,7 @@ local source or account. Use `-v` or `--version` to see the Workbench version.
 | `serve --host 127.0.0.1 --port 8888 --types HTTP -l 10` | Require an approved HTTP account. The pool contains only this account. Supply the vault directory, account, revision and confirmation. |
 | `from proxybroker import Broker` | Launch a trusted queue script with `run`, or use the temporary import inside the owner process. |
 | `from proxybroker.cli import cli, handle` | [Keep a command wrapper or queue writer](#keep-a-command-wrapper-or-queue-writer) inside a saved-result script. |
+| `from proxybroker.cli import create_parser, outformat` | [Parse the old flags and write custom columns](#write-a-custom-queue-report) from that same queue. |
 
 These commands use `python -m proxy_workbench proxybroker` followed by
 the arguments shown. Replace the sample paths and vault selection with
@@ -103,7 +104,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -112,6 +113,8 @@ They need no upstream installation. The local server case uses an existing
 With the tagged source tree alongside `examples`, the writer test also
 checks the digest of `proxybroker/cli.py` and compares output bytes with
 the original `handle` and `outformat` functions for empty and populated queues.
+The custom report tests also compare parsed options with the release parser
+and run its unchanged `handle` with Workbench's `outformat`.
 
 ## Keep a shared command prefix
 
@@ -413,7 +416,9 @@ You can also pass an open regular file, `io.StringIO` or `io.BytesIO`.
 Use ASCII content and strict decoding. Each call reads from the current
 position through the end and leaves the stream open. Rewind it before
 reusing the same filter. An exhausted stream selects no rows. Custom
-readers and pipes are unsupported.
+readers and pipes are unsupported as direct arguments. In a script, use
+[`create_parser()`](#write-a-custom-queue-report) with `--data -` to turn
+redirected input into a bounded in-memory text stream.
 
 ```python
 with open("addresses.txt", encoding="ascii") as addresses:
@@ -680,6 +685,73 @@ acknowledges each item, waits for the first `None`, rechecks expiry and
 writes once. It leaves the stream open. The script controls permissions
 and any earlier truncation of an open file. Always await the producer
 to distinguish a stopped or failed call from a complete selection.
+
+### Write a custom queue report
+
+Use `create_parser().parse_args()` inside a trusted script to keep the
+0.3.2 command options while choosing your own columns. For example, save
+this script as `columns.py` to write just the country and protocol names.
+
+```python
+import asyncio
+import json
+from proxybroker import Broker
+from proxybroker.cli import create_parser, outformat
+
+args = create_parser().parse_args()
+
+async def main():
+    queue = asyncio.Queue()
+    broker = Broker(queue, providers=args.providers, judges=args.judges,
+                    verify_ssl=args.verify_ssl)
+    filters = dict(countries=args.countries, limit=args.limit)
+    if args.command == 'find':
+        await broker.find(types=args.types, data=args.data, strict=args.strict,
+                          dnsbl=args.dnsbl, **filters)
+    else:
+        await broker.grab(**filters)
+    with outformat(args.outfile, args.format):
+        first = True
+        while True:
+            item = await queue.get()
+            queue.task_done()
+            if item is None:
+                break
+            fields = [item.geo.code, sorted(item.types)]
+            if args.format == 'json':
+                args.outfile.write(('' if first else ',\n') + json.dumps(fields))
+            else:
+                print(*fields, file=args.outfile)
+            first = False
+
+asyncio.run(main())
+```
+
+```sh
+python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner columns.py find --types HTTP HTTPS --data - -f json -o columns.json < wanted.txt
+python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner columns.py grab -c DE NL
+```
+
+- Parse before starting the loop. Pass a list to `parse_args` to supply the
+  arguments yourself. The parser supports the same saved `find` and `grab`
+  options as `cli()`. The script decides how to use the options, including
+  stats and logging. Put mandatory restrictions on the launcher.
+- For `find`, `args.data` is `None` or an `io.StringIO` snapshot of the
+  validated address list. A pipe must reach EOF. The usual 2 MiB and
+  1,000-entry limits apply. An empty pipe selects nothing.
+- `outformat` supplies the opening and closing JSON brackets. Write your
+  own separators and rows. For default text it supplies no framing.
+  Stdout and caller-owned streams receive writes immediately and stay
+  open. An exception can leave a partial report on those streams.
+- With `-o FILE`, pass `args.outfile` to `outformat` or `handle` once.
+  Workbench buffers the report in memory and publishes a new private
+  file when that writer finishes successfully. Parsing the arguments
+  or closing the buffer alone creates no file. An exception or cancellation
+  escaping the writer discards the buffer. Existing files remain untouched.
+  The example awaits the producer first on an unbounded queue so producer
+  errors surface before writing. With concurrent consumers, a stop or
+  failure can also send `None`. Check producer completion before leaving
+  the writer if your report requires the whole selection.
 
 ## Read a legacy queue report
 

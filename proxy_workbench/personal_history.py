@@ -644,6 +644,30 @@ def matches_ipv6(site, window, now, *, target, exit_required):
     return True
 
 
+def check_history(conn, now, access_ids, tables):
+    """Only the admission and outage facts used by a manual check.
+
+    Keep the same revision, legacy, trimming and evidence validation as the
+    list. No ratings, presentation details or credentials enter the queue.
+    """
+    result = {}
+    rows = _rows(conn, now, access_ids=access_ids, include_facts=True, tables=tables)
+    for key, _, _, _, _, streak, trimmed_at, events, _ in rows:
+        sites = {}
+        events.sort(key=lambda event: event.at)
+        for event in events:
+            streak = _advance(event.status, streak)
+            if event.task and event.at >= now - WEEK:
+                if event.task not in sites:
+                    sites[event.task] = dict(profile_id=event.task, last_ok=None)
+                site = sites[event.task]
+                site['checked_at'] = event.at
+                if event.status == 'passed':
+                    site['last_ok'] = event.at
+        result[key] = dict(quarantined=streak >= 3, trimmed_at=trimmed_at, sites=list(sites.values()))
+    return result
+
+
 def summary(conn, now=None, *, access_ids=None):
     """One current revision per private access, with no endpoint or credential data."""
     now = time.time() if now is None else now

@@ -1,11 +1,11 @@
-"""One private Webshare checkpoint inside an unlocked encrypted file only."""
+"""Private provider checkpoints inside an unlocked encrypted file only."""
 from __future__ import annotations
 
 import hmac
 import json
 import secrets
 
-from . import personal, providers
+from . import personal, provider_decodo, providers
 
 
 def _exists(conn):
@@ -98,3 +98,56 @@ def restore(store, binding, account_id):
         # permission to send a request. A later fresh attempt is possible.
         clear(conn)
         raise personal.PersonalError('provider_conflict') from None
+
+
+def _has_gateway(conn):
+    return conn.execute("""SELECT 1 FROM sqlite_master
+        WHERE type='table' AND name='provider_decodo_gateway'""").fetchone() is not None
+
+
+def clear_gateway(conn):
+    if _has_gateway(conn):
+        conn.execute("DELETE FROM provider_decodo_gateway WHERE source='decodo'")
+
+
+def save_gateway(conn, retry):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    # No tag means only "check the public gateway first". Never persist
+    # an unvalidated response, a user list or the proxy credentials.
+    data = json.dumps([retry.tag, retry.reading, retry.size], allow_nan=False).encode()
+    nonce = secrets.token_bytes(12)
+    sealed = AESGCM(retry.binding).encrypt(nonce, data, b'decodo/gateway/1')
+    conn.execute("""CREATE TABLE IF NOT EXISTS provider_decodo_gateway(
+        source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
+        nonce BLOB NOT NULL, sealed BLOB NOT NULL)""")
+    conn.execute("INSERT OR REPLACE INTO provider_decodo_gateway VALUES('decodo', ?, ?)", (nonce, sealed))
+
+
+def restore_gateway(store, account, payload):
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    conn = store.conn
+    store.vault.require_current(store.vault.unlock_id)
+    binding = hmac.new(payload.password.encode(), b'decodo/gateway/1' + store.vault.header, 'sha256')
+    binding.update(repr((payload.verifier, payload.revision, account['ref'], account['last_sync'])).encode())
+    for record in conn.execute("""SELECT l.row_key,l.access_id,p.revision,a.access_revision,
+            a.endpoint_id,a.secret_ref FROM provider_link l JOIN personal p ON p.id=l.access_id
+            JOIN accesses a ON a.id=l.access_id WHERE l.row_key GLOB 'decodo:*' ORDER BY l.row_key"""):
+        binding.update(repr(tuple(record)).encode())
+    retry = provider_decodo.GatewayRetry(binding.digest())
+    if _has_gateway(conn):
+        row = conn.execute("SELECT nonce,sealed FROM provider_decodo_gateway WHERE source='decodo'").fetchone()
+        if row is not None:
+            try:
+                nonce, sealed = row
+                if type(nonce) is not bytes or len(nonce) != 12 or type(sealed) is not bytes or len(sealed) > 1024:
+                    raise ValueError
+                data = AESGCM(retry.binding).decrypt(nonce, sealed, b'decodo/gateway/1')
+                retry.tag, retry.reading, retry.size = json.loads(data)
+                retry.pending = True
+            except (InvalidTag, ValueError, TypeError, RecursionError):
+                clear_gateway(conn)
+                raise personal.PersonalError('provider_conflict') from None
+    return retry

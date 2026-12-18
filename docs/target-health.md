@@ -158,6 +158,68 @@ Point `--data` at the directory containing `proxies.sqlite3`. Omit `--item`,
 and their own saved direct checks in one SQLite snapshot. It sends no
 requests and changes no results or selections.
 
+#### Locate an HTTPS failure in a saved job
+
+In Desktop open **Results → Local check failures → Compare the whole job**.
+When the evidence below is sufficient, **HTTPS check for the first
+service** shows the stage and which routes failed. The panel uses only
+saved observations and flags an expired comparison. It never disables
+certificate verification or sends another request.
+
+Run `python -m proxy_workbench service-evidence --data ./data --batch`
+and read `https_comparison`. Add `--job-id` to select a particular check.
+The comparison uses only that job and its [saved direct control](#pair-a-saved-direct-control).
+It reads target 0, the first service in the profile. The existing
+`diagnosis` and `service_review` still cover broader patterns and history.
+
+Start with `finding` to locate the observations. Use `stage` to decide
+which logs to review. For example, `path` with `certificate_verification`
+and `failed_item` 4 means the certificate check failed repeatedly through
+queue position 4. The direct check and other proxy paths passed. Review the
+hostname and certificate chain for that service and the local clock.
+Keep verification enabled.
+
+| Finding | Observations for target 0 |
+| --- | --- |
+| `path` | One path failed. The one-based `failed_item` identifies it. Every other path and the direct check passed. |
+| `proxy_paths` | All proxy paths had the same failure. The direct check passed. |
+| `direct_only` | The direct check failed. Every proxy path passed. |
+| `shared` | The direct check and every proxy path had the same failure, including the exact status for an HTTP refusal. |
+| `passed` | All paths and the direct check returned the same accepted 2xx status. |
+| `unknown` | Read `reason` and `recommendation`. The report withholds the stage and path attribution when coverage is insufficient or evidence conflicts. |
+
+- `tls_negotiation` means the checker recorded `TLS_ERROR` before a
+  service response. Compare the client and server handshake logs. The
+  saved code cannot identify a particular protocol or cipher.
+- `certificate_verification` requires the more specific
+  `TLS_CERT_INVALID` code. A generic connection error or a message
+  mentioning a certificate cannot establish this.
+- `http` means the service request reached an HTTP responder and the
+  profile rejected its 4xx or 5xx status. A gateway may have replied.
+  Review application and gateway logs. A tunnel reply, a 407, a rate
+  limit, a content mismatch or a partial read cannot support this finding.
+- `none` indicates success. An inconclusive comparison has `stage`
+  set to `unknown`.
+
+Confirmed results include `summary`, `recommendation`, `passed_paths`,
+`failed_paths` and `latest_window_fresh`. The path counts exclude the
+direct check. `http_status` is the rejected status, the successful status
+for `passed`, or null for a TLS failure. `direct_stage` and `direct_status`
+describe the direct GET independently. A direct success establishes only
+the status. A false freshness flag marks historical evidence.
+
+The selected queue must fit one 60-second interval through completion of
+the direct control. Each measurement must finish before or at control
+start and remain valid through control completion. Both device checks must
+pass. Use at least three distinct proxy hosts with one row each and two or
+more attempts per service. All services must use HTTPS GET on distinct
+hosts without custom target headers. Every other service must pass with
+2xx responses on every path. A recorded successful CONNECT can precede a
+TLS failure. For an HTTPS proxy, tunnel success is required to distinguish
+the two TLS connections. Conflicting attempts, missing or expired controls
+and incomplete jobs leave the finding unknown. The comparison cannot
+identify the faulty component, establish filtering or show current availability.
+
 #### Compare a service with its controls and follow recovery
 
 For a service you operate, use a saved profile where that service was

@@ -24,9 +24,9 @@ _KEEP_POSSIBLY_PASSING = """
 # Later pages are in ascending canonical address order. Once a full
 # answer is available, only a reused result can displace an earlier one.
 # Require agreement on the job ID in both the payload and the column.
-_KEEP_POSSIBLY_REUSED = """
-    AND CASE WHEN r.job_id = ? AND instr(r.payload, char(92)) = 0
-                  AND instr(substr(r.payload, instr(r.payload, '"job_id"') + 1), '"job_id"') = 0
+_KEEP_POSSIBLY_REUSED = r"""
+    AND CASE WHEN r.job_id = ? AND typeof(r.payload)='text'
+                  AND r.payload NOT GLOB '*\*' AND r.payload NOT GLOB '*"job_id"*"job_id"*'
                   AND json_valid(r.payload)
              THEN json_type(r.payload, '$.job_id') IS NOT 'text'
                   OR json_extract(r.payload, '$.job_id') IS NOT r.job_id
@@ -52,7 +52,7 @@ def _member_query(conn, job, geo):
     return ' AND '.join(conditions), params
 
 
-def _member_rows(conn, queue, condition, params, limit):
+def _member_rows(conn, queue, condition, params, limit, filled):
     """Walk a short canonical prefix first on large, endpoint-keyed queues."""
     columns = 'j.endpoint_id,e.canonical,c.country,j.observation_id'
     filters = f"""
@@ -85,7 +85,25 @@ def _member_rows(conn, queue, condition, params, limit):
             bindings += (edge[0],)
     # A sparse queue, a legacy database or a shortfall uses job order for
     # the remaining lookups. Sort only identities and codes, never payloads.
-    rest = (f'SELECT {columns} FROM job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id '
+    reuse = ''
+    if tail and filled():
+        # The prefix supplied enough direct matches. Reject proven direct
+        # rows before the address, country and access lookups and the sort.
+        # Every survivor still passes normal observation and admission checks.
+        lookup = f"""CROSS JOIN results r ON r.endpoint_id=j.endpoint_id
+                     AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
+                     AND r.observation_id IS j.observation_id {_KEEP_POSSIBLY_REUSED}"""
+        key = (queue.profile_id, queue.profile_revision, engine.PUBLIC_ACCESS_ID, queue.id)
+        # Sample in endpoint ID order, independent of the address prefix.
+        # When many results could be reused, ordinary paging can stop early
+        # without first inspecting every payload in the job.
+        sample = f"""SELECT 1 FROM (SELECT endpoint_id, observation_id, state FROM job_item
+                                   WHERE job_id=? ORDER BY item_id LIMIT 32) j
+                     {lookup} WHERE j.state IN ('done','partial') LIMIT 1 OFFSET 7"""
+        if not conn.execute(sample, (queue.id, *key)).fetchone():
+            reuse = lookup
+            bindings = (*key, *bindings)
+    rest = (f'SELECT {columns} FROM job_item j {reuse} CROSS JOIN endpoints e ON e.id=j.endpoint_id '
             f'{filters}{tail}{order}')
     cursor = conn.execute(rest, bindings)
     cursor.row_factory = None
@@ -174,7 +192,7 @@ def order(sort):
     return lambda item: (not item['reused'], item['proxy'])
 
 
-def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum):
+def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, valid_after):
     """Bind each hint to the finished item's own current measurement."""
     poll_at = now if poll is not None else None
     # Compare the payload, as in _matches. An absent job_id means reused.
@@ -193,7 +211,7 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum):
           AND r.observation_id IS j.observation_id
           {engine._KEEP_POSSIBLY_FRESH} {_KEEP_POSSIBLY_PASSING}""",
         (identity.network_id, queue.id, *params, identity.profile_id, identity.profile_revision,
-         engine.PUBLIC_ACCESS_ID, now - 1))
+         engine.PUBLIC_ACCESS_ID, valid_after - 1))
     rows.row_factory = None
     members = {}
     ranked = []
@@ -203,7 +221,7 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum):
         # results key guarantees a single matching observation.
         if endpoint in members:
             continue
-        bound = quick_find._latency_bound(token, timing, observed, now, poll_at, maximum)
+        bound = quick_find._latency_bound(token, timing, observed, valid_after, poll_at, maximum)
         if bound is None:
             useful = True
             continue
@@ -219,20 +237,27 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum):
     return members, ranked
 
 
-def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sort=None, max_latency_ms=None):
+def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sort=None, max_latency_ms=None,
+             min_valid_seconds=0):
     """Share only request-local policy and schema checks across verified queues."""
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
     policy, denylist = quick_find._policy(wb, config, minimum)
     current = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
-    if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, 0, current=current):
+    if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, min_valid_seconds,
+                                           current=current):
         return None
     condition, params = _member_query(wb.conn, job, geo)
+    # The cutoff affects only expiry. Future observations and access policy
+    # are evaluated against the actual snapshot time, not the requested TTL.
+    valid_after = now + min_valid_seconds
     fastest = sort == 'latency'
     timing = fastest or max_latency_ms is not None
 
     def matches(queue, selected, window):
         for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
                                        poll=poll, include_latency=timing):
+            if row['valid_until'] <= valid_after:
+                continue
             if max_latency_ms is None or row.get('latency_ms', math.inf) <= max_latency_ms:
                 yield row
 
@@ -255,17 +280,17 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
 
     def admitted(queue, limit):
         count = reused = 0
-        rows = _member_rows(wb.conn, queue, condition, params, limit)
 
         # A faster observation may appear anywhere, even after a full
         # page of reused addresses. The default order can still stop early.
         def filled():
-            return not fastest and count >= limit
+            return current and not fastest and count >= limit
 
-        for selected, window in _windows(wb.conn, queue, geo, now, filled, rows, current,
+        rows = _member_rows(wb.conn, queue, condition, params, limit, filled)
+        for selected, window in _windows(wb.conn, queue, geo, valid_after, filled, rows, current,
                                          maximum=None if fastest else max_latency_ms,
                                          poll_at=now if poll is not None else None):
-            if timing and not current:
+            if (timing or min_valid_seconds) and not current:
                 selected = _legacy_selection(wb, queue, identity, policy, now, selected, window)
             for row in matches(queue, selected, window):
                 count += 1
@@ -282,7 +307,8 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
             if (fastest and current and sqlite3.sqlite_version_info >= (3, 38)
                     and wb.conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
                                         "LIMIT 1 OFFSET ?", (queue.id, max(32, 2 * limit) - 1)).fetchone()):
-                hints = _ranked_queue(wb.conn, queue, condition, params, identity, now, poll, max_latency_ms)
+                hints = _ranked_queue(wb.conn, queue, condition, params, identity, now, poll, max_latency_ms,
+                                      valid_after)
                 if hints is not None:
                     yield from ranked_matches(queue, min(want, limit), *hints)
                     continue

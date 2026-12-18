@@ -38,13 +38,20 @@ def valid_selection(profiles, deadline):
             and len(set(profiles)) == len(profiles) and type(deadline) is int and 1 <= deadline <= 180)
 
 
-def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, workers=2):
+def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, workers=2, quote=None):
     """Return a preview/refusal, or private worker records on an exact confirmation."""
     issued, nonce = int(time.time()), secrets.token_hex(16)
     if confirm is not None:
         match = _TICKET.fullmatch(confirm)
         _require(match and 0 <= issued - int(match[1]) < 60, 'review_expired')
         issued, nonce = int(match[1]), match[2]
+
+    if quote is not None:
+        from .ssh_port_cost import estimate
+
+        cost = estimate(quote, profiles)
+        if not cost['complete']:
+            return {'state': 'refused', 'code': 'incomplete_quote', 'monthly_cost': cost}
 
     saved = bookmarks.read()
     rows, reviews, bindings = [], [], []
@@ -74,6 +81,8 @@ def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, work
     scope = ['ssh-batch-v1', _REQUEST, deadline, workers, [(r.selection, r.token, r.pin) for r in reviews]]
     if checkpoint:
         scope.append(checkpoint.inspect(_REQUEST, bindings, reviews, rows))
+    if quote is not None:
+        scope.append(['monthly_cost', cost])
     digest = ssh_port_saved.digest(scope)
     ticket = f'sb1.{issued}.{nonce}.{digest}'
     if confirm is None:
@@ -83,6 +92,8 @@ def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, work
             preview[checkpoint.mode] = checkpoint.name
             if checkpoint.exact:
                 preview['exact'] = True
+        if quote is not None:
+            preview['monthly_cost'] = cost
         return preview
     _require(secrets.compare_digest(ticket, confirm), 'review_changed')
     _require(0 <= time.time() - issued < 60, 'review_expired')
@@ -159,6 +170,8 @@ def _parser():
     progress.add_argument('--resume', metavar='NAME', help='Review again and retry only unfinished checks')
     parser.add_argument('--exact', action='store_true',
                         help='With --checkpoint or --resume, retain completed failures as well as passes')
+    parser.add_argument('--quote', action='append', metavar='FILE',
+                        help='Include a local monthly VPS estimate in the review. Repeat the quote on approval.')
     parser.add_argument('--confirm-owner', action='store_true', help='Approve every listed server and HTTPS request')
     parser.add_argument('--confirm', metavar='REVIEW')
     return parser
@@ -182,7 +195,8 @@ def run(argv):
 
 
 def _run(args, bookmarks, checkpoint):
-    reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm, checkpoint=checkpoint, workers=args.workers)
+    reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm,
+                      checkpoint=checkpoint, workers=args.workers, quote=args.quote)
     if isinstance(reviewed, dict):
         print(json.dumps(reviewed))
         return 0 if reviewed['state'] == 'preview' else 2

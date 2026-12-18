@@ -257,7 +257,7 @@ class Preview:
     def action(self, body):
         if type(body) is not dict:
             raise personal.PersonalError('invalid_request')
-        if body.get('action') == 'wait-profile':
+        if body.get('action') in ('wait-profile', 'wait-profiles'):
             return self._wait_profile(body)
         if not self.lock.acquire(blocking=False):
             raise personal.PersonalError('busy')
@@ -273,7 +273,9 @@ class Preview:
     def _wait_profile(self, body):
         # Do not park the owner's lock while a device is refreshing. In
         # particular the same owner must be able to revoke a link meanwhile.
-        if (set(body) != {'action', 'id', 'revision', 'after', 'timeout'}
+        batch = body['action'] == 'wait-profiles'
+        fields = {'action', 'devices', 'timeout'} if batch else {'action', 'id', 'revision', 'after', 'timeout'}
+        if (set(body) != fields
                 or type(body['timeout']) is not int or not 0 <= body['timeout'] <= 10):
             raise personal.PersonalError('invalid_request')
         if not self._profile_waits.acquire(blocking=False):
@@ -283,11 +285,17 @@ class Preview:
                 raise VpnError('unavailable')
             owner = self.subscriptions
             revision = self.delivery.state()['revision']
-            result = owner.wait_for_profile(body['id'], revision=body['revision'],
-                                            after=body['after'], timeout=body['timeout'])
+            if batch:
+                result = owner.wait_for_profiles(body['devices'], timeout=body['timeout'])
+                rows = result['devices']
+            else:
+                result = owner.wait_for_profile(body['id'], revision=body['revision'],
+                                                after=body['after'], timeout=body['timeout'])
+                rows = [result]
             if (self.closed or not self.delivery.matches_revision(revision)
                     or not self.delivery.permits_delivery()
-                    or self.subscriptions is not owner and result['result'] not in ('revoked', 'expired')):
+                    or self.subscriptions is not owner and
+                    any(row['result'] not in ('revoked', 'expired') for row in rows)):
                 raise VpnError('preview_expired')
             return result
         except VpnError as error:

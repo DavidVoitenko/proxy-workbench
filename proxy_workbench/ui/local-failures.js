@@ -330,6 +330,19 @@
     section.append(node('p', 'hint', batchLabel('familyScope')));
     return section;
   }
+  function httpsSummary(info) {
+    const labels = {path:'httpsPath', proxy_paths:'httpsProxies', direct_only:'httpsDirect',
+      shared:'httpsShared', passed:'httpsPassed'};
+    if (!info || !Object.hasOwn(labels, info.finding)) return null;
+    const section = node('section', '', node('h4', '', batchLabel('httpsTitle')),
+      node('p', '', batchLabel(labels[info.finding], {item:info.failed_item})));
+    section.dataset.httpsComparison = info.finding;
+    if (info.stage === 'http') section.append(node('p', '', batchLabel('httpsHttp', {status:info.http_status})));
+    if (info.stage === 'tls_negotiation') section.append(node('p', '', batchLabel('httpsHandshake')));
+    if (info.stage === 'certificate_verification') section.append(node('p', '', batchLabel('httpsCertificate')));
+    if (info.latest_window_fresh === false) section.append(node('p', 'hint', batchLabel('historyOnly')));
+    return section;
+  }
   function batchSummary(report, recovery) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
@@ -347,6 +360,8 @@
       headline.dataset.diagnosis = overall.finding;
       summary.prepend(node('h4', '', batchLabel('whole')), headline);
     }
+    const https = httpsSummary(report.https_comparison);
+    if (https) summary.append(https);
     if (report.connectivity) summary.append(timeline(report.connectivity));
     const win = report.control_window;
     if (win) {

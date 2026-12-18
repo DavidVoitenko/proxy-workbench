@@ -45,6 +45,8 @@ def _parser():
     once = wireguard_profile._Once
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
     add('--conf', required=True, action=once, help='Private .conf with up to eight encrypted nodes (links or Clash/Mihomo JSON or YAML proxies) or one approved HTTPS source URL')
+    add('--add-conf', action='append', metavar='PATH',
+        help='Append a private local .conf for checks or --serve. Repeat for up to eight input rows total')
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
@@ -81,6 +83,40 @@ def _private(path):
         from .wireguard_port_windows import read
         return read(path)
     return wireguard_nm._read(path)
+
+
+def _collection(args):
+    """Pin all ordered inputs, including files that contribute only duplicates."""
+    files, manifest, identities = [], [], set()
+    key = hashlib.sha256(b'pwb-local-node-files-v1')
+    for value in (args.conf, *args.add_conf):
+        path = corporate_bundle.local_path(value)
+        raw, stamp = _private(path)
+        # Both private readers start their stamp with device and inode.
+        if stamp[:2] in identities:
+            raise VpnError('duplicate_node_file')
+        identities.add(stamp[:2])
+        digest = hashlib.sha256(raw).digest()
+        key.update(digest)
+        manifest.append((str(path), stamp, digest.hex()))
+        files.append(raw)
+    return key.digest(), manifest, files
+
+
+def _with_origins(args, emit):
+    """Reconstruct public row locations from the authenticated list, never from receipt fields."""
+    def located(row):
+        return dict(row, **args.origins[row['row'] - 1])
+
+    def report(**event):
+        for name in ('rows', 'completed'):
+            if name in event:
+                event[name] = [located(row) for row in event[name]]
+        if 'selected_check' in event:
+            event['selected_check'] = located(event['selected_check'])
+        emit(**event)
+
+    return report
 
 
 def _policy(data, selected, target, address, subscription=None):
@@ -299,9 +335,14 @@ def _review(args):
     if args.serve is None and client_row is None and (args.port is not None or args.seconds is not None or args.password_stdin):
         raise VpnError('serve_required')
     _check_lifetime(args)
-    path = corporate_bundle.local_path(args.conf)
-    raw, stamp = _private(path)
-    nodes = vpn_nodes.parse(raw)
+    if getattr(args, 'add_conf', None):
+        raw, stamp, files = _collection(args)
+        path = Path(stamp[0][0])
+        nodes, args.origins = vpn_nodes.combine(files)
+    else:
+        path = corporate_bundle.local_path(args.conf)
+        raw, stamp = _private(path)
+        nodes = vpn_nodes.parse(raw)
     if args.tun is not None:
         if (args.serve is not None or args.platform not in ('linux', 'macos', 'windows')
                 or not args.route_ip or (not args.output and not getattr(args, 'panel_source', None))):
@@ -456,6 +497,15 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
     else:
         raise VpnError('unsupported_platform')
     with platform:
+        if getattr(args, 'add_conf', None):
+            if (len(args.add_conf) >= vpn_nodes.MAX_NODES or hasattr(args, 'panel_source')
+                    or any(getattr(args, name, None) is not None for name in
+                           ('fetch_sha256', 'subscription_host', 'android_pool', 'export_port', 'tun', 'output'))):
+                raise VpnError('invalid_node_sources')
+            if sys.platform == 'win32':
+                for value in args.add_conf:
+                    runtime._local_paths(args.data, value)
+            emit = _with_origins(args, emit)
         if args.fetch_sha256 is not None and getattr(args, 'subscription_host', None) is None:
             return _fetch(args, emit)
         if cancelled is not None:
@@ -539,7 +589,14 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                 series.check_network()
             else:
                 series.check()
-        if (_private(path)[1] != stamp
+        if getattr(args, 'add_conf', None):
+            try:
+                current_stamp = _collection(args)[1]
+            except (OSError, ValueError, VpnError, wireguard_profile.WireGuardProfileError):
+                raise VpnError('profile_changed') from None
+        else:
+            current_stamp = _private(path)[1]
+        if (current_stamp != stamp
                 or _policy(args.data, selected, args.target, args.route_ip, subscription) != policy):
             raise VpnError('profile_changed')
 

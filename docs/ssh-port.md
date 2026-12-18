@@ -9,6 +9,9 @@ to use. Clients outside that listener keep their normal network settings.
 Workbench never creates cloud resources, installs software on the server
 or changes the system proxy.
 
+To budget for existing or planned servers, [estimate monthly VPS costs](#estimate-monthly-vps-costs)
+before preparing any SSH files.
+
 ## Prepare the server and key files
 
 Use a non-root account on a server that already permits local forwarding to
@@ -291,6 +294,97 @@ failed or remained incomplete, including `deadline` or `cancelled`. For
 the worker has exited before retrying. Exit 2 means the batch was refused
 before launch. For `profile_not_saved` or `review_changed`, verify and save
 the profile in Desktop before reviewing again. Other valid rows in a refused batch show `not_started`.
+
+### Estimate monthly VPS costs
+
+Use your own current provider quote and expected monthly usage. The CLI
+reads a local file offline. It never looks up prices, provisions a VPS,
+requests billing credentials or changes your provider account. Estimates
+cover the quoted month of service. Checking a profile does not incur the
+displayed monthly charge by itself.
+
+Save the example as `quote.json` outside the profile folders. Replace the
+fictional numbers with prices from your provider. Keep names and rates
+private. The report includes your inputs.
+
+```json
+{
+  "schema": "ssh-vps-quote/1",
+  "items": [
+    {
+      "provider": "Example",
+      "currency": "USD",
+      "count": 2,
+      "profiles": ["files", "archive"],
+      "monthly": "5",
+      "hourly": "0.01",
+      "hours": "720",
+      "ip_monthly": "0.50",
+      "fees_monthly": "0.25",
+      "included_gb": "100",
+      "projected_gb": "105.5",
+      "extra_per_gb": "0.035"
+    }
+  ]
+}
+```
+
+```sh
+proxy-workbench ssh-port estimate --quote quote.json
+```
+
+The standalone estimate needs no SSH files or bookmarks. Omit `profiles`
+for planned servers. Use one item per group of identically priced servers
+with the same expected usage. Each amount applies to **one VPS**.
+
+- Use a short provider alias starting with an ASCII letter, then letters,
+  digits, underscores or hyphens, up to 32 characters. Set `currency` to
+  three uppercase ASCII letters and `count` to an integer from 1 to 10,000.
+- Enter amounts, GB and hours as nonnegative decimal strings with up to
+  12 digits before and 12 after the point. Enter `"0"` for included IPs,
+  waived fees or an allowance of zero.
+- For flat pricing, supply only `monthly` as the compute charge. For hourly
+  pricing, give `hourly` and your expected billable `hours` (0–744).
+  If both rates are present, `monthly` caps the hourly compute charge.
+  IP, other recurring fees and traffic are added after the cap.
+- Set `ip_monthly` to the combined IP charges and `fees_monthly` to other
+  monthly charges per VPS. Include any taxes you wish to budget for.
+  Enter projected billable traffic and the included allowance in the
+  same GB units. Only usage above the allowance costs `extra_per_gb`.
+  No pooling, tiering, billing increments or automatic taxes are applied.
+
+In the example the compute cap reduces 7.20 to 5. The 5.5 extra GB cost
+0.1925. With IP and fees, `per_vps.total` is 5.9425 and `monthly_total`
+for two servers is 11.885. Under `monthly_cost`, read `monthly_by_currency`
+for fleet totals. Decimal results stay unrounded and currencies remain separate.
+
+Exit 0 indicates a complete estimate. Exit 1 lists `missing` fields for
+each incomplete item. Its total and the corresponding currency total are
+`null`. Include the overage price whenever usage exceeds the allowance.
+Exit 2 indicates invalid input. Use one regular local UTF-8 JSON file of
+at most 65,536 bytes with 1–128 items. Avoid symbolic links, repeated keys,
+credentials and extra fields.
+
+#### Include costs in a saved-profile review
+
+Add `--quote` to both [batch commands](#from-the-command-line). In each
+item list the relevant saved names in `profiles`. Cover every selected
+name exactly once across all items, including earlier passes on resume.
+Several profiles may share a VPS. Enter the billed fleet size yourself
+in `count` and verify it against your inventory.
+
+```sh
+proxy-workbench ssh-port check-saved files archive --quote quote.json
+proxy-workbench ssh-port check-saved files archive --quote quote.json --confirm-owner --confirm REVIEW
+```
+
+Run only the first command for offline review. Check `monthly_cost` and
+all SSH details before replacing `REVIEW` and approving HTTPS checks.
+An incomplete estimate or a profile mismatch blocks approval with exit 2.
+Adding, removing or changing the quote, even its whitespace, requires a
+new preview. The confirmation binds the quote for this attempt only.
+Bookmarks, progress files and worker requests receive no pricing data.
+Omit the option for the usual review without cost estimates.
 
 ### Resume an interrupted CLI batch
 

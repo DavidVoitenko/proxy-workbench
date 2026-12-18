@@ -144,7 +144,7 @@ def submit(workbench, call, *, service=None):
     return receipt
 
 
-def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None):
+def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0):
     """The response is a current verdict, never a copy of a stale job result."""
     if (job.kind not in ('run', 'recheck') or not job.scope.filters.get('find_request')
             or job.scope.filters.get('no_sources') is not True):
@@ -153,7 +153,8 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None):
         # A robots decision can change without a database commit.
         robots = job.scope.filters.get('require_robots')
         result = private_find_advance.matches(service, store, job, poll=None if robots else poll,
-                                              sort=sort, max_latency_ms=max_latency_ms)
+                                              sort=sort, max_latency_ms=max_latency_ms,
+                                              min_valid_seconds=min_valid_seconds)
         if robots:
             from . import mcp_robots
             wb = engine.Workbench(service.data, conn=store._conn)
@@ -284,6 +285,8 @@ def _parallel_read(service, call, read):
         shared = None
         try:
             response = read(call)
+            if time.monotonic() >= end:
+                raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
             if type(response) is apiv1.MatchRead and not response.not_modified:
                 shared = response
             return response

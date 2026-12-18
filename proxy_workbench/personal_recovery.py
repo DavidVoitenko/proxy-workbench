@@ -161,7 +161,7 @@ class Remaining:
         # Another run or a provider edit can invalidate an old selection between clicks.
         records = {}
         wanted = tuple(self.pending)
-        for row in desk._items(access_ids=wanted if len(wanted) <= 500 else None):
+        for row in desk._items(access_ids=wanted, manual_check=True):
             key = row['id']
             if key not in self.pending:
                 continue
@@ -339,7 +339,8 @@ class Saved:
         by_tag = {tag: key for key, tag in _bindings(store.conn, self.salt) if tag in wanted}
         if len(by_tag) != self.count or len(queue) != self.count:
             raise PersonalError('check_selection_changed')
-        rows = desk._selected(dict(ids=[by_tag[tag] for tag, _ in queue], keep_remaining=True))
+        rows = desk._selected(dict(ids=[by_tag[tag] for tag, _ in queue], keep_remaining=True),
+                              manual_check=True)
         for item, (tag, old) in zip(rows, queue):
             if item['storage'] != self.storage or item['status'] in ('expired', 'delete_pending'):
                 raise PersonalError('check_selection_changed')

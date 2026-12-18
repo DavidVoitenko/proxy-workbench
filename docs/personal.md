@@ -175,6 +175,12 @@ fresh consent. A committed attempt leaves the list. An interrupted request
 may reach the service again. A changed access or a newer measurement on a
 remaining entry requires a new selection.
 
+When you start or continue a manual check, Desktop reads recent results
+only for the selected or unfinished accounts, even for lists over 500 rows.
+It rechecks quarantine and the minimum interval each time. Adding accounts
+during a pause leaves them outside the original selection. The full history
+and ratings remain available in **My proxies**.
+
 For an HTTPS site, three different proxy hosts returning the same HTTP
 error in a row within one minute (all 502 or all 504) pause the manual
 check. This can indicate a problem at the site or its gateway. Workbench

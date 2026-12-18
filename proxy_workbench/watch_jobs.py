@@ -52,7 +52,7 @@ def _parser():
     parser.add_argument('--until-matches', type=int, metavar='N',
                         help='with --matches, print only the first N current matches and exit (1 to 1000)')
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
-                        help='with --until-matches, require more than S seconds left (0 to 86400)')
+                        help='with --matches, require more than S seconds left (0 to 86400)')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--resume', metavar='FILE', help='private measurement cursor for this set of jobs')
@@ -214,7 +214,7 @@ def _timestamp(value):
     return type(value) in (float, int) and 0 <= value < 2**53
 
 
-def _matches(detail, job, *, sort=None, max_latency_ms=None):
+def _matches(detail, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
     """Validate a private snapshot before emitting any part of it."""
     from .proxytool import normalize_custom
 
@@ -259,7 +259,7 @@ def _matches(detail, job, *, sort=None, max_latency_ms=None):
     # A reply can outlive a measurement in transit.
     now = time.time()
     _require(at <= now, 'clock_rollback')
-    current = [item for item in items if now < item['valid_until']]
+    current = [item for item in items if now + min_valid_seconds < item['valid_until']]
     return dict(type='matches', job_id=job, as_of=at, items=current, found=len(current),
                 missing=found + missing - len(current), reused=sum(item['reused'] for item in current))
 
@@ -526,6 +526,10 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
     while True:
         if matches:
             query = {'progress': 'true', 'matches': 'true', **filters}
+            # Let the server replace short-lived winners before it truncates
+            # each queue. Still recheck the deadline at delivery on this host.
+            if min_valid_seconds:
+                query['min_valid_seconds'] = min_valid_seconds
             if tag:
                 query['wait_s'] = wait_s
             started = asyncio.get_running_loop().time()
@@ -543,7 +547,7 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
         elif raw is not None:
             if matches:
                 progress, last_selection = _private_progress(raw, ids[0], positions[ids[0]], output, last_selection,
-                                                             **filters)
+                                                             min_valid_seconds=min_valid_seconds, **filters)
                 del raw
             else:
                 progress = _progress(raw, ids)
@@ -635,7 +639,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
         _require(matches, 'invalid_arguments')
         _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
     if min_valid_seconds is not None:
-        _require(until_matches is not None, 'invalid_arguments')
+        _require(matches, 'invalid_arguments')
         _require(type(min_valid_seconds) is int and 0 <= min_valid_seconds <= 86400, 'invalid_limit')
     for value, lower, upper in ((api_port, 1, 65535), (wait_s, 1, 15), (max_seconds, 1, 3600),
                                 (max_requests, 1, 1000), (max_events, 1, 10000),

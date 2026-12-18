@@ -934,11 +934,70 @@
         removing = false;
       }
     }
+    function profileUpdates(active) {
+      const text = (key, values) => uiLabel('deviceRefresh.' + key, values);
+      const candidates = active.filter(d => d.invitation === 'claimed' && d.profile_refresh);
+      if (candidates.length < 2) return;
+      const box = node('fieldset', '', node('legend', '', text('waitBatch')), hint(text('waitHint')));
+      const output = node('div');
+      output.setAttribute('role', 'status');
+      const choices = candidates.map(({grant, device_name, profile_refresh:sample}) => {
+        const label = [device_name, grant.id.slice(-8), 'r' + sample.revision].filter(Boolean).join(' · ');
+        const control = checkbox(label);
+        box.append(control.label);
+        return {input:control.input, label, point:{id:grant.id, revision:sample.revision, after:sample.number}};
+      });
+      const selection = () => choices.filter(choice => choice.input.checked);
+      const counter = hint('');
+      function update() {
+        const count = selection().length;
+        counter.textContent = uiLabel('grantDesk.selected', {count, total:choices.length});
+        check.disabled = count < 2 || count > 32;
+        output.replaceChildren();
+      }
+      const check = button(text('waitBatch'), async () => {
+        const chosen = selection();
+        if (check.disabled || !box.isConnected || current !== generation || chosen.length < 2) return;
+        check.disabled = true;
+        choices.forEach(choice => { choice.input.disabled = true; });
+        output.textContent = uiLabel('personal.working');
+        try {
+          const result = await post({action:'wait-profiles', devices:chosen.map(c => c.point), timeout:3});
+          if (current !== generation || !box.isConnected) return;
+          const rows = result.devices;
+          if (!Array.isArray(rows) || rows.length !== chosen.length ||
+              rows.some((row, i) => row.id !== chosen[i].point.id ||
+                (row.full && (row.full.revision !== chosen[i].point.revision ||
+                 !(row.full.number > chosen[i].point.after))))) throw new Error();
+          const states = {waiting:text('waitNone'), started:text('started'), sent:text('sent'),
+            not_modified:text('noBody'), write_failed:text('write_failed'), refused:text('refused'),
+            superseded:text('previous'), revoked:title('grant_revoked'), expired:title('grant_expired'),
+            access_conflict:title('grant_access_changed')};
+          const count = rows.filter(r => r.full).length;
+          output.replaceChildren(node('strong', '', text('waitCount', {count, total:rows.length})));
+          rows.forEach((row, i) => {
+            const status = Object.hasOwn(states, row.result) ? states[row.result] : title('grant_unavailable');
+            const previous = row.full && row.result !== 'sent' ? text('currentFile') : '';
+            output.append(hint([chosen[i].label, status, previous].filter(Boolean).join(' · ')));
+          });
+        } catch {
+          if (current === generation && box.isConnected) output.textContent = title('failed');
+        } finally {
+          choices.forEach(choice => { choice.input.disabled = false; });
+          check.disabled = false;
+        }
+      });
+      box.addEventListener('change', update);
+      box.append(counter, check, output);
+      devices.append(box);
+      update();
+    }
     function drawDevices(data) {
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
       if (active.length) devices.append(hint(title('nameHint')));
+      profileUpdates(active);
       for (const {grant, kind, device_name, invitation, delivery, handoff, needs_attention} of active) {
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);

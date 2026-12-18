@@ -361,6 +361,69 @@ after approval. The sing-box check validates the downloaded bytes offline
 and tests refusal after executable replacement. It does not exercise a
 sing-box background timer.
 
+## Watch several device refreshes together
+
+In Desktop, open **VPN setup** after the links have been activated.
+When at least two activated links are available, select 2–32 devices
+under **Check profile updates for selected devices**. Refresh the
+subscriptions on those devices, then press the check button. Desktop
+waits up to three seconds for the selected devices together. The count
+covers full writes since the panel loaded. Press the button again to
+continue with those same starting counters. Refreshing the entire panel
+starts a new observation. An HTTP 304 alone does not count as a file.
+You can still revoke a link while waiting.
+
+After replacing devices or upgrading their cores, activate each new HTTPS
+invitation and finish any settings changes. Before asking the apps to
+refresh, read `{"action":"status"}` from the authenticated Desktop endpoint
+`/api/personal/vpn-preview`. Select 2–32 distinct entries in `devices.served`
+with a `profile_refresh` checkpoint. For each, copy the full `grant.id`,
+`profile_refresh.revision` and `profile_refresh.number` as `after`. A new
+invitation has its own ID and counter even if its exits stayed the same.
+
+POST this JSON to the same endpoint with the Desktop session's
+`X-Workbench-Token`. Never supply a device URL or invitation token.
+
+```json
+{
+  "action": "wait-profiles",
+  "devices": [
+    {"id": "<first grant ID>", "revision": 2, "after": 4},
+    {"id": "<replacement grant ID>", "revision": 0, "after": 0}
+  ],
+  "timeout": 5
+}
+```
+
+Choose 0 through 10 whole seconds for the **entire list**. Zero reads
+once. Each batch uses one of the four shared `wait-profile` and
+`wait-profiles` request slots. You can revoke devices during the wait.
+It ends when every link has a qualifying full write, a completed attempt
+or an end result, or when the common deadline arrives. The server
+rechecks earlier results while other links are pending.
+
+- `devices` follows request order. Match each `id` and use the
+  [single-device results](#watch-one-refresh-after-a-core-or-profile-change).
+  A `superseded` row means the settings changed. Read a fresh checkpoint.
+  That row and ended links such as `expired` and `revoked` have no `full`.
+- `counts.total` gives the list size. `counts.pending` counts links still
+  waiting or in progress without a qualifying write. Keep the original
+  checkpoints to continue watching those refreshes.
+- `counts.by_result` groups the latest results. `counts.full` independently
+  counts devices with a complete write after the checkpoint at the requested
+  revision. A subsequent 304 can leave that write visible. A 304 alone or
+  an interrupted body cannot add to this count. Verify import on each device.
+
+Duplicate IDs and malformed fields invalidate the request. Unknown links,
+local HTTP subscriptions and pending invitations return `not_active`.
+A future revision or counter on a live link returns `plan_changed`.
+Read status again after a session or network change. Retry a `busy`
+request with the same checkpoints. Monitoring consumes no downloads
+and contacts neither the devices nor the exits.
+
+Run `python -m unittest -v tests.test_delivery228` for the offline
+Desktop and loopback HTTPS checks.
+
 ## Check an import in Hiddify
 
 After adding the remote URL, check the exit names or addresses inside the

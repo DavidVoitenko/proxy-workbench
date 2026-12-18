@@ -83,10 +83,10 @@ _TOOLS = {
     'group-plan/apply': '--data= --confirm= --approve-policy= --approve-create=',
     'domain-blocklist/inspect': _LIST_INPUT,
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
-    'domain-blocklist/check': '--list=',
+    'domain-blocklist/check': '--signed-filter= --list=',
     'domain-blocklist/preset': '--name= --download --except-file= --confirm-sha256= --output=',
-    'domain-blocklist/dns-export': '--list= --output= --confirm-sha256=',
-    'domain-blocklist/policy': '--list= --base= --output=',
+    'domain-blocklist/dns-export': '--signed-filter= --list= --output= --confirm-sha256=',
+    'domain-blocklist/policy': '--signed-filter= --list= --base= --output=',
     'explain-check': '--json --html= --lang= --attempt= --compare= --evidence',
     'evidence-self-check': '--json --lang=',
     'exit-audit': '--log= --terms= --since= --until= --output= --share=',
@@ -236,8 +236,9 @@ def _grammar(names):
     from . import whatsapp_proxy
     flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
     from . import wireguard_port, provider_replacement
-    from . import ssh_port, ssh_port_batch
+    from . import ssh_port, ssh_port_batch, ssh_port_cost
     flags(ssh_port._parser(), 'ssh-port')
+    flags(ssh_port_cost._parser(), 'ssh-port/estimate')
     flags(ssh_port_batch._parser(), 'ssh-port/check-saved')
     from . import node_port
     flags(node_port._parser(), 'node-port')

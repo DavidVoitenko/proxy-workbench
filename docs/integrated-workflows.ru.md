@@ -6,6 +6,9 @@
 
 ## Новые команды и действия
 
+- [Фильтр срока действия](watch-jobs.md#select-by-remaining-lifetime) действует до ограничения выдачи личного задания. [Сравнение HTTPS](target-health.md#locate-an-https-failure-in-a-saved-job) показывает этап сбоя по сохранённой прямой проверке и путям через прокси.
+- При [проверке нескольких файлов узлов](personal-nodes.md#combine-several-private-files-in-the-cli) совпадения считаются один раз. В Desktop [проверка обновлений подписок](vpn-subscription.md#watch-several-device-refreshes-together) доступна сразу для нескольких устройств.
+- [Расчёт затрат на серверы](ssh-port.md#estimate-monthly-vps-costs) использует введённые владельцем тарифы. [Подписанный список доменов](asset-catalog.md#select-a-signed-domain-blocklist) можно выбрать для проверки политики и выгрузки DNS.
 - Восстановление поиска в [CLI и службе](run-stream-recovery.md#поведение-после-возобновления) сверяет сохранённую цель по действующим замерам. Для [сайта и эхо по IPv6](personal-history.md#resume-a-site-and-echo-check) можно выбрать до четырёх параллельных строк.
 - [Сохранённых клиентов Scrapoxy](migration-from-scrapoxy.md#возобновление-работы-клиентов-после-перезапуска) можно перепроверить перед запуском порта. Из [файла ссылок SOCKS5](telegram-profile.md#import-your-own-socks5-links) в выгрузку попадают только совпавшие записи со свежими проверками.
 - [Ожидание профиля](vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) в API владельца позволяет отозвать ссылку во время ожидания. Для нескольких программ доступна [обязательная проверка совместимости](device-bundle.md#require-every-client-to-pass-in-offline-ci).

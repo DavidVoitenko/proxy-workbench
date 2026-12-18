@@ -120,6 +120,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** Use [`node-port --conf FILE --add-conf FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-the-cli) to check approved personal nodes from several local files. Matching connections are checked once. In **Results**, compare [certificate, TLS and HTTP failures](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#locate-an-https-failure-in-a-saved-job) in a completed job with a saved direct check.
+
 **Source checkout.** After an interruption, repeat [the same search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления). If current checks still satisfy `--want`, Workbench skips outstanding downloads. Expired results can reopen collection within the original limits. For paired IPv6 checks with a checkpoint, [`--workers 2`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check) lets two rows proceed together.
 
 **Source checkout.** To [resume a site and echo pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check), start `ipv6-pair site` with `--checkpoint morning`. Within an hour use `--resume morning` with the same settings and renewed confirmation. Completed measurements stay in place. Use [`ipv6-pair export --checkpoint morning`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-completed-site-and-echo-matches) with the same inputs to export completed matches offline.
@@ -297,6 +299,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** In VPN setup, [check several device profiles together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Select 2–32 activated links and refresh the subscriptions on the devices. The owner sees which files were sent in full. Confirm import on the device.
+
 **Source checkout.** To reopen a [saved Scrapoxy port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#resume-saved-clients-after-a-restart), choose a saved HTTPS profile with exit country lookup. Select **Recheck saved clients**. Confirm the port and new passwords separately after all assigned accounts pass with the expected countries.
 
 **Source checkout.** For a signed GET to your own page, [approve two disjoint groups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#allow-a-second-listener-before-connect). With `failover_group` and a retry allowance, the second port can take over only if the first TCP connection failed before CONNECT. A service refusal ends the request. For a separate saved session, [look up the observed IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-service-ip-alongside-the-proxy) or [report a refusal](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#pause-a-reported-proxy-for-your-own-service) without another GET. To let Playwright or Scrapy [report a known test response](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/clients.md#report-a-signed-service-refusal), request route headers and keep the receipt private.
@@ -459,6 +463,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 ## Read the local API
 
+**Source checkout.** For fresh results from a running search, add [`min_valid_seconds=60`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) to `matches=true`. The server skips addresses with a minute or less left before selecting the first results. The [watch client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-remaining-lifetime) accepts `--min-valid-seconds 60` with `--matches`, including continuous output.
+
 **Source checkout.** Use [`wait-profile`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) with a subscription revision and the earlier counter. Check `full` for a new complete write. A 304 or a completed write cannot prove that a phone imported the file.
 
 **Source checkout.** To [continue a wait for fresh matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#continue-an-interrupted-wait-for-matches), use `--match-checkpoint FILE` with `--until-matches`. After an interruption, replace it with `--resume-matches FILE`. Keep the key, filters and limits. The client reads a new snapshot within the original deadline.
@@ -581,6 +587,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** Before a saved SSH batch, use [`ssh-port estimate --quote FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#estimate-monthly-vps-costs) with your own rates. The [signed domain list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#select-a-signed-domain-blocklist) can also be selected for offline policy or DNS export.
 
 **Source checkout.** Match [private SOCKS5 setup links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#import-your-own-socks5-links) with `telegram-profile --socks-links FILE` and the original saved checks. For a [bundle for several clients](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#require-every-client-to-pass-in-offline-ci), `--require-client-matrix` stops delivery if a required check is missing or fails.
 
@@ -707,6 +715,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** After an interruption, unlock the same encrypted file to [resume Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh). For [Proxy-Seller](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#proxy-seller), review replaced logins and passwords before applying changes. A replacement can leave the total number of accounts unchanged.
 
 **Source checkout.** On Linux, run [`vpn-policy linux-status --wait-recovered 90`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#wait-for-recovery-after-a-wi-fi-interruption) before reconnecting. The administrator must capture the firewall rules again after recovery. An earlier recovery cannot satisfy this wait.
 

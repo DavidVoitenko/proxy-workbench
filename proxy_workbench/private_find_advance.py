@@ -53,26 +53,36 @@ def _chain(store, job, marker):
             raise conflict()
 
 
-def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None):
-    now = service.clock()
+def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0):
     marker = _marker(store, job.id)
-    try:
-        history = _chain(store, job, marker) if 'previous' in marker else None
-        if history is None and job.scope.filters.get('find_parent') is not None:
-            raise conflict()
-        result = collection_find._results(service, store._conn, job, now=now, poll=poll,
-                                          history=history, want=marker.get('want') if history is not None else None,
-                                          sort=sort, max_latency_ms=max_latency_ms)
-    except jobs.JobNotFound:
-        raise conflict() from None
+
+    def select(at, validator):
+        try:
+            history = _chain(store, job, marker) if 'previous' in marker else None
+            if history is None and job.scope.filters.get('find_parent') is not None:
+                raise conflict()
+            return collection_find._results(
+                service, store._conn, job, now=at, poll=validator, history=history,
+                want=marker.get('want') if history is not None else None,
+                sort=sort, max_latency_ms=max_latency_ms, min_valid_seconds=min_valid_seconds)
+        except jobs.JobNotFound:
+            raise conflict() from None
+
+    now = service.clock()
+    result = select(now, poll)
     if result is None:
         return None
     size = result['found']
-    current = collection_find._current(result, service.clock())
-    if poll is not None and (current['as_of'] < now or current['found'] != size):
-        # A runner-up may already qualify after an item expired during
-        # the scan. Force a new selection rather than caching the short list.
-        poll.stable = False
+    at = service.clock()
+    current = collection_find._current(result, at, min_valid_seconds=min_valid_seconds)
+    if at < now or current['found'] != size:
+        if poll is not None:
+            poll.stable = False
+        # If a short-lived winner crossed the requested margin during the
+        # read, allow one refill in this same authorized snapshot. Never
+        # turn a clock rollback into an approval or start another check.
+        if min_valid_seconds and at > now:
+            return collection_find._current(select(at, None), service.clock(), min_valid_seconds=min_valid_seconds)
     return current
 
 

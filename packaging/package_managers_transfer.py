@@ -74,82 +74,243 @@ class Change:
     def path(self):
         return self.root / self.name
 
-    def check(self, digest):
+    @property
+    def stage(self):
+        return self.root / STAGE
+
+    @property
+    def new(self):
+        return self.stage / (self.path.name + '.new')
+
+    @property
+    def publish(self):
+        return self.stage / 'publish'
+
+    @property
+    def after(self):
+        return catalog.sha(self.data)
+
+    def check(self, *allowed):
         local._require_release_dir(self.root)
         for directory in reversed(self.path.relative_to(self.root).parents):
             path = self.root / directory
             if os.path.lexists(path):
                 local._require_release_dir(path)
         raw = catalog.read_file(self.root, self.name, optional=True)
-        if (catalog.sha(raw) if raw is not None else None) != digest:
+        actual = catalog.sha(raw) if raw is not None else None
+        if actual not in allowed:
             raise pm.PackageManagerError(f'Conflict at {self.path}')
+        return actual
 
+    def verify_stage(self):
+        """An interrupted prepare or cleanup can leave just some of the staged files."""
+        if not os.path.lexists(self.stage):
+            return
+        local._require_release_dir(self.stage)
+        for path, digest in ((self.new, self.after), (self.stage / 'old', self.before),
+                             (self.publish, self.after if self.before else None)):
+            data = catalog.read_file(self.stage, path.name, optional=True)
+            if data is not None and catalog.sha(data) != digest:
+                raise pm.PackageManagerError(f'Changed recovery file: {path}')
 
-def apply_changes(changes):
-    created, applied, scratch = [], [], []
-    try:
-        for change in changes:
-            change.check(change.before)
-            path = change.path
-            for parent in reversed(path.relative_to(change.root).parents):
-                directory = change.root / parent
-                if not os.path.lexists(directory):
-                    directory.mkdir()
-                    created.append(directory)
-                local._require_release_dir(directory)
-            stage = Path(tempfile.mkdtemp(dir=path.parent, prefix='.proxy-workbench-'))
-            scratch.append(stage)
-            new = stage / 'new'
-            with new.open('xb') as stream:
-                stream.write(change.data)
-            change.check(change.before)
-            if change.before is None:
-                # Exclusive creation even when another file appeared after preflight.
-                os.link(new, path)
+    def pending(self):
+        self.verify_stage()
+        if self.check(self.before, self.after) == self.before:
+            return False
+        # A matching digest alone does not prove we created this file.
+        if not self.new.samefile(self.path):
+            raise pm.PackageManagerError(f'Replaced after transfer: {self.path}')
+        if self.before is not None and not (self.stage / 'old').exists():
+            raise pm.PackageManagerError(f'Missing original for {self.path}')
+        return True
+
+    def restore(self):
+        if self.pending():
+            if self.before is None:
+                self.path.unlink()
             else:
-                os.link(path, stage / 'old', follow_symlinks=False)
-                change.check(change.before)
-                new.replace(path)
-            applied.append((change, stage))
-        for change in changes:
-            change.check(catalog.sha(change.data))
-    except BaseException as error:
-        failures = []
-        for change, stage in reversed(applied):
-            try:
-                # Never remove a subsequent edit during recovery.
-                change.check(catalog.sha(change.data))
-                if change.before is None:
-                    change.path.unlink()
-                else:
-                    if catalog.sha(catalog.read_file(stage, 'old')) != change.before:
-                        raise pm.PackageManagerError('Original changed during transfer')
-                    (stage / 'old').replace(change.path)
-                change.check(change.before)
-            except (OSError, local.Refusal, pm.PackageManagerError) as failure:
-                failures.append(f'{change.path} (inspect {stage}): {failure}')
-                scratch.remove(stage)
-        if failures:
-            raise pm.PackageManagerError(f'{error}. Incomplete rollback: {failures}') from error
-        raise
+                (self.stage / 'old').replace(self.path)
+        self.check(self.before)
+        self.discard()
+
+    def discard(self):
+        self.verify_stage()
+        self.new.unlink(missing_ok=True)
+        if self.before is not None:
+            self.publish.unlink(missing_ok=True)
+            (self.stage / 'old').unlink(missing_ok=True)
+
+
+STAGE = '.proxy-workbench-transfer'
+PENDING = '.proxy-workbench-pending.json'
+COMMITTED = '.proxy-workbench-committed.json'
+
+
+def write_exclusive(root, path, data):
+    """Only expose complete files, including the initial recovery record."""
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=root, prefix='.proxy-workbench-write-', delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(temp, path)
     finally:
-        for stage in scratch:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+class Batch:
+    """The first selected root holds the decision until every checkout is clean."""
+
+    def __init__(self, changes, plan, winget):
+        self.changes = changes
+        self.winget = [c for c in changes if c.root == winget]
+        self.roots = list(dict.fromkeys(c.root for c in changes))
+        self.coordinator = self.roots[0]
+        self.directories = list(dict.fromkeys(
+            c.root / parent for c in changes
+            for parent in reversed(Path(c.name).parents) if parent.name
+        ))
+        self.missing = [d for d in self.directories if not os.path.lexists(d)]
+        self.plan = plan
+
+    def record(self):
+        # Bind the exact checkouts as well as the regenerated release and file hashes.
+        identities = []
+        for root in self.roots:
+            info = root.stat()
+            identities.append([str(root), info.st_dev, info.st_ino])
+        body = {'format': 1, 'plan': self.plan, 'roots': identities, 'missing': list(map(str, self.missing))}
+        return pm.report_bytes(dict(body, sha256=catalog.sha(pm.report_bytes(body))))
+
+    def preflight(self):
+        for root in self.roots:
+            if any(os.path.lexists(root / name) for name in (STAGE, PENDING, COMMITTED)):
+                raise pm.PackageManagerError(f'Unfinished transfer at {root}. Inspect with --recover')
+
+    def inspect(self):
+        committed = os.path.lexists(self.coordinator / COMMITTED)
+        name = COMMITTED if committed else PENDING
+        if any(os.path.lexists(root / other) for root in self.roots for other in (PENDING, COMMITTED)
+               if root != self.coordinator or other != name):
+            raise pm.PackageManagerError('Conflicting transfer records')
+        raw = catalog.read_file(self.coordinator, name, optional=True)
+        if raw is None:
+            raise pm.PackageManagerError('No recovery record for these checkouts')
+        saved = json.loads(raw, object_pairs_hook=local._unique)
+        # No path from disk is ever used as a write or deletion target.
+        self.missing = [d for d in self.directories if str(d) in saved['missing']]
+        if raw != self.record():
+            raise pm.PackageManagerError('Recovery record differs from this transfer')
+        for root in self.roots:
+            stage = root / STAGE
+            if os.path.lexists(stage):
+                local._require_release_dir(stage)
+                names = {c.new.name for c in self.changes if c.root == root}
+                if any(c.before and c.root == root for c in self.changes):
+                    names.update(('old', 'publish'))
+                if any(p.name not in names for p in stage.iterdir()):
+                    raise pm.PackageManagerError(f'Unexpected recovery files at {stage}')
+        observed = []
+        for change in self.changes:
+            if committed:
+                change.verify_stage()
+                observed.append(change.check(change.after))
+            else:
+                observed.append(change.after if change.pending() else change.before)
+        return committed, observed
+
+    def verify(self, committed):
+        for change in self.changes:
+            change.check(change.after if committed else change.before)
+        if committed and self.winget:
+            directory = self.winget[0].path.parent
+            if {p.name for p in directory.iterdir()} != {c.path.name for c in self.winget}:
+                raise pm.PackageManagerError(f'Unexpected WinGet files: {directory}')
+
+    def finish(self, committed):
+        # Remove the record last. If interrupted, the same checks and operations
+        # work again even after individual originals have already been restored.
+        failures = []
+        for change in reversed(self.changes):
             try:
-                (stage / 'new').unlink(missing_ok=True)
-                (stage / 'old').unlink(missing_ok=True)
+                if committed:
+                    change.check(change.after)
+                    change.discard()
+                else:
+                    change.restore()
+            except (OSError, local.Refusal, pm.PackageManagerError) as error:
+                failures.append(f'{change.path}: {error}')
+        if failures:
+            action = 'cleanup' if committed else 'rollback'
+            raise pm.PackageManagerError(f'Incomplete {action}: {failures}')
+        self.verify(committed)
+        for root in self.roots:
+            stage = root / STAGE
+            if os.path.lexists(stage):
+                local._require_release_dir(stage)
                 stage.rmdir()
-            except OSError as error:
-                print(f'Inspect temporary files in {stage}: {error}', file=sys.stderr)
-        for directory in reversed(created):
-            try:
-                directory.rmdir()  # Only empty directories created by this invocation.
-            except OSError:
-                pass
+        if not committed:
+            for directory in reversed(self.missing):
+                if os.path.lexists(directory):
+                    local._require_release_dir(directory)
+                    directory.rmdir()
+        name = COMMITTED if committed else PENDING
+        if catalog.read_file(self.coordinator, name) != self.record():
+            raise pm.PackageManagerError('Recovery record changed during transfer')
+        (self.coordinator / name).unlink()
+
+    def apply(self):
+        pending = self.coordinator / PENDING
+        write_exclusive(self.coordinator, pending, self.record())
+        reserved = []
+        try:
+            for root in self.roots:
+                stage = root / STAGE
+                stage.mkdir(mode=0o700)
+                reserved.append(stage)
+        except BaseException:
+            # A competing reservation is never ours to roll back.
+            for stage in reserved:
+                stage.rmdir()
+            pending.unlink()
+            raise
+        try:
+            for change in self.changes:
+                change.check(change.before)
+                write_exclusive(change.root, change.new, change.data)
+                if change.before is not None:
+                    os.link(change.path, change.stage / 'old', follow_symlinks=False)
+                    os.link(change.new, change.publish)
+                change.verify_stage()
+            for directory in self.missing:
+                directory.mkdir()
+            for change in self.changes:
+                change.check(change.before)
+                if change.before is None:
+                    os.link(change.new, change.path)
+                else:
+                    change.publish.replace(change.path)
+            self.verify(True)
+            pending.rename(self.coordinator / COMMITTED)
+        except BaseException as error:
+            if os.path.lexists(pending):
+                try:
+                    self.finish(False)
+                except (OSError, local.Refusal, pm.PackageManagerError) as failure:
+                    raise pm.PackageManagerError(f'{error}. Incomplete rollback: {failure}. Use --recover') from error
+            raise
+        self.finish(True)
 
 
-def transfer(validated, native_sha256, version, commit, tap, bucket, winget, previous, apply):
+def transfer(validated, native_sha256, version, commit, tap, bucket, winget, previous, apply,
+             recover=False, check_applied=False):
     if not (tap or bucket or winget):
         raise pm.PackageManagerError('Choose --tap, --bucket or --winget')
+    if check_applied and (recover or apply):
+        raise pm.PackageManagerError('--check-applied must run alone')
     roots = []
 
     def checkout(path):
@@ -175,7 +336,10 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
         if catalog.sha(data) != digests[source]:
             raise pm.PackageManagerError(f'Changed catalog file: {source}')
         change = Change(root, name, before, data)
-        change.check(before)
+        if recover:
+            change.check(before, change.after)
+        else:
+            change.check(change.after if check_applied else before)
         changes.append(change)
 
     for target, root in [('homebrew', tap), ('scoop', bucket)]:
@@ -194,16 +358,34 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
         parent = (winget / win['manifest_dir']).parent
         if parent.exists():
             for child in parent.iterdir():
+                if (recover or check_applied) and child.name == version:
+                    local._require_release_dir(child)
+                    if {p.name for p in child.iterdir()} - {Path(f).name for f in win['files']}:
+                        raise pm.PackageManagerError(f'Unexpected WinGet files: {child}')
+                    continue
                 if not pm.VERSION_RE.fullmatch(child.name) or pm.desktop.compare_versions(version, child.name) <= 0:
                     raise pm.PackageManagerError(f'Unexpected or non-older WinGet entry: {child}')
                 local._require_release_dir(child)
-    if apply:
-        apply_changes(changes)
-    return {
+    plan = {
         'release': win['release'], 'previous_version': old, 'native_sha256': native_sha256,
-        'applied': apply, 'submitted': False, 'checks': checks,
-        'changes': [{'path': str(c.path), 'before': c.before, 'after': catalog.sha(c.data)} for c in changes],
+        'submitted': False, 'checks': checks,
+        'changes': [{'path': str(c.path), 'before': c.before, 'after': c.after} for c in changes],
     }
+
+    batch = Batch(changes, plan, winget)
+    if recover:
+        committed, observed = batch.inspect()
+        if apply:
+            batch.finish(committed)
+        return dict(plan, recovery='cleanup' if committed else 'rollback',
+                    changes=[dict(item, observed=digest) for item, digest in zip(plan['changes'], observed)],
+                    recovered=apply, applied=committed)
+    batch.preflight()
+    if check_applied:
+        return dict(plan, applied=True, verified=True)
+    if apply:
+        batch.apply()
+    return dict(plan, applied=apply)
 
 
 def main(argv=None):
@@ -216,6 +398,8 @@ def main(argv=None):
     parser.add_argument('--bucket', type=Path)
     parser.add_argument('--winget', type=Path)
     parser.add_argument('--previous', type=Path, help='trusted previous tap-and-bucket kit')
+    parser.add_argument('--recover', action='store_true', help='preview interrupted batch recovery, add --apply to run')
+    parser.add_argument('--check-applied', action='store_true', help='verify the full transfer without writing')
     parser.add_argument('--apply', action='store_true', help='write the files after checking all selected roots')
     args = parser.parse_args(argv)
     try:

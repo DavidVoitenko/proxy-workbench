@@ -114,8 +114,8 @@ including a one-page response that still omits an ID.
 closes. Workbench keeps counts, a page number and keyed digests in memory.
 A read timeout or a broken response body clears that progress. A successful
 retry reads all pages again. In every mode an invalid page clears progress.
-An interrupted first page, an unconnected preview and the other providers
-have no saved progress.
+An interrupted first page and an unconnected preview have no saved progress.
+Decodo uses [separate gateway recovery](#recovering-a-decodo-refresh).
 
 If the full list is unchanged, Workbench records the successful refresh
 and updates the schedule without rewriting the saved entries. A change
@@ -302,22 +302,44 @@ catalog first. While it remains unavailable, Workbench avoids repeating
 the authenticated user request. A provider pause still applies.
 
 Once the catalog passes validation, Workbench checks the user list again.
-If the provider permits caching and supplies a strong ETag, a matching
-HTTP 304 lets Workbench reuse the selected numeric ID and traffic figures
-without processing the list again. A changed response is checked in full.
-An ambiguous 304 requires a fresh download. A revoked key, exhausted
-quota or recreated login cannot replace the previous successful reading.
+If the provider permits caching and supplies a strong ETag, an HTTP 304
+with that tag and consistent length and encoding lets Workbench reuse
+the selected numeric ID and traffic figures. A changed response is checked
+in full. An ambiguous 304 or an HTTP 412 invalidates the old tag before
+one fresh request. If a pause or broken download interrupts that request,
+the next permitted attempt checks the catalog and fetches the user list
+without the rejected tag. A revoked key, exhausted quota or recreated
+login leaves the previous successful reading intact.
 
-This recovery is for connected accounts in the current session. Closing
-Workbench, locking the encrypted file, disconnecting the provider or
-changing its credentials starts the next refresh from the beginning.
-Preview does not save progress.
+**Encrypted file.** Workbench saves recovery information before requesting
+the catalog. Unlock the same file after a restart. Choose **Refresh Decodo**
+or wait for an enabled schedule. The provider pause still applies. Without
+a usable tag the file records only that the catalog needs checking first.
+If the recovery record is damaged or belongs to a previous credential or
+managed entry, Workbench clears it and stops before contacting Decodo.
+The next refresh starts from the beginning.
+
+**Session and system password store.** Recovery information lasts only
+until Workbench closes. Disconnecting the account clears recovery in any
+storage mode. Preview does not save progress.
 
 ## Proxy-Seller
 
 Use **Sources → Providers → Proxy-Seller**. The account-wide [active-list endpoint](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) places your key inside the HTTPS path. The provider may retain the path in its server logs. Review the [access controls for your key](https://docs.proxy-seller.com/api-v2/authorization). Workbench makes a single GET without system proxies, redirects or HTTPX client URL logging. It never uses an entry's rotation or renewal link. Use **Add my proxies** with a saved JSON file if you prefer to keep the key outside Workbench.
 
 The linked account accepts the grouped response for IPv4, IPv6, mobile, ISP, mix and mixed ISP lists, with an optional resident list. Every row must be active and include a unique provider ID. Only the HTTP port is imported. A paginated `items` response, duplicate ID, unsupported authorization or incomplete group set stops sync. A single-type JSON export can still be reviewed as a manual import. A malformed response leaves the current account unchanged. The provider's country label is not treated as an observed exit country.
+
+After an interrupted refresh, choose **Refresh Proxy-Seller** to retrieve
+the complete list again once any provider pause ends. Workbench rejects
+responses with a `Link` header, a continuation marker or an unsolicited
+HTTP 304. It never requests a continuation page.
+
+A refresh consisting only of additions can proceed automatically.
+Removals and replacements require **Apply changes**. This
+includes a new address, login or password for an existing ID even when
+the number of entries stays the same. An automatic refresh leaves the
+current entries in place. Choose **Review changes** to fetch the current
+list and check the added, changed and removed counts before confirming.
 
 ## Adding another provider
 

@@ -80,7 +80,9 @@ class PrivateWatch(unittest.TestCase):
             response = await send(client, request, **kwargs)
             if request.url.path == '/v1/jobs/' + self.job:
                 wait = b'&wait_s=1' if request.headers.get('if-none-match') else b''
-                self.assertEqual(request.url.query, b'progress=true&matches=true' + wait)
+                minimum = args[args.index('--min-valid-seconds') + 1] if '--min-valid-seconds' in args else '0'
+                valid = b'&min_valid_seconds=' + minimum.encode() if int(minimum) else b''
+                self.assertEqual(request.url.query, b'progress=true&matches=true' + valid + wait)
                 self.polls.append((response.status_code, request.headers.get('if-none-match'),
                                    response.headers.get('etag')))
                 if after:

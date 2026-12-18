@@ -1143,7 +1143,8 @@ def _parser():
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
     parser.add_argument('--batch', action=_Once, nargs=0,
-                        help='review saved --data jobs, DNS, TCP, HTTP, interrupted reads, recovery and IPv4/IPv6 paths')
+                        help='review saved --data jobs, DNS, TCP, TLS, certificates, HTTP, interrupted reads, '
+                             'recovery and IPv4/IPv6 paths')
     parser.add_argument('--recovery', action=_Once, nargs=0, help='trace one --item across saved jobs')
     parser.add_argument('--peers', action=_Once, nargs=0,
                         help='compare --recovery with other addresses and review connectivity using stored controls')

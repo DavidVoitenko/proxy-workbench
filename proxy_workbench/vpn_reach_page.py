@@ -46,6 +46,7 @@ _PAGE = """<!doctype html>
   <button type="button" class="primary" id="check" disabled>Check connection</button>
 </div>
 <p id="status" role="status" aria-live="polite"></p>
+<p id="delivery" class="note" hidden></p>
 <ul id="results" hidden></ul>
 </main>
 </body>
@@ -71,11 +72,22 @@ _SCRIPT = r"""(() => {
       ports: 'Allow one check on each of these HTTPS ports on this server:',
       confirmed: 'Confirmed',
       missing: 'No confirmation',
+      timeout: 'No reply within 5 seconds',
+      unavailable: 'The browser could not complete the request',
+      invalidReply: 'The reply could not be verified',
       partial: 'The main port responded. Some additional ports could not be confirmed.',
-      invalid: 'Open the complete one-time link from the owner.',
+      invalid: 'Open the complete one-time link from the owner. If you already started a check, ask the owner for the result or a new link.',
       pending: 'Checking HTTPS access…',
       resend: 'Send report again',
-      retry: 'No reply to the report. Once reconnected, send it again in this tab before the check expires.',
+      sending: 'Sending the report. Keep this tab open.',
+      send: 'Send report',
+      ready: 'The check finished while this tab was hidden. Send the report to the owner.',
+      retry: 'No reply to the report. The owner may already have it. Once reconnected, send it again in this tab.',
+      remaining: 'Time left on this phone',
+      local: 'Observed on this phone only',
+      unsent: 'The report was not sent. Ask the owner for a new link to repeat the check.',
+      unknown: 'Report delivery is unknown. Check the result with the owner before requesting a new link.',
+      repeat: 'To check again, ask the owner for a new link and review the ports again.',
       success: 'Two-way HTTPS access confirmed.',
       failed: 'Could not confirm access. Ask the owner for a new link.'
     },
@@ -88,21 +100,36 @@ _SCRIPT = r"""(() => {
       ports: 'Разрешите разовую проверку каждого из этих HTTPS-портов на этом сервере:',
       confirmed: 'Связь подтверждена',
       missing: 'Нет подтверждения',
+      timeout: 'За 5 секунд ответ не получен',
+      unavailable: 'Браузеру не удалось выполнить запрос',
+      invalidReply: 'Не удалось проверить ответ',
       partial: 'Основной порт ответил. Связь через часть дополнительных портов подтвердить не удалось.',
-      invalid: 'Откройте полную одноразовую ссылку от владельца.',
+      invalid: 'Откройте полную одноразовую ссылку от владельца. Если вы уже начали проверку, запросите у владельца результат или новую ссылку.',
       pending: 'Проверяем связь по HTTPS…',
       resend: 'Отправить отчёт ещё раз',
-      retry: 'Ответ на отчёт не получен. Когда связь восстановится, отправьте его ещё раз в этой вкладке до окончания проверки.',
+      sending: 'Отправляем отчёт. Оставьте вкладку открытой.',
+      send: 'Отправить отчёт',
+      ready: 'Проверка завершилась, пока вкладка была скрыта. Отправьте отчёт владельцу.',
+      retry: 'Ответ на отчёт не получен. Возможно, владелец уже получил отчёт. Когда связь восстановится, отправьте его ещё раз в этой вкладке.',
+      remaining: 'Осталось на телефоне',
+      local: 'Наблюдения на этом телефоне',
+      unsent: 'Связь подтвердить не удалось. Отчёт не отправлен. Для новой проверки попросите у владельца новую ссылку.',
+      unknown: 'Связь подтвердить не удалось. Доставка отчёта неизвестна. Сверьте результат с владельцем перед запросом новой ссылки.',
+      repeat: 'Для повторной проверки запросите у владельца новую ссылку и снова сверьте порты.',
       success: 'Двусторонняя связь по HTTPS подтверждена.',
       failed: 'Связь подтвердить не удалось. Попросите владельца прислать новую ссылку.'
     }
   };
   const id = name => document.getElementById(name);
   const controller = new AbortController();
-  let ports = [], results = [];
+  let ports = [], results = [], observations = [];
+  let sending = null, attempted = false;
   let report = null, timer, deadline, wallDeadline;
   const now = () => globalThis.performance?.now() ?? Date.now();
-  const active = () => !controller.signal.aborted && now() < deadline && Date.now() < wallDeadline;
+  const remaining = () => Math.min(deadline - now(), wallDeadline - Date.now());
+  const active = () => !controller.signal.aborted && remaining() > 0;
+  const canSend = () => state === 'retry' || state === 'ready';
+  const failure = () => ports.length ? (attempted ? 'unknown' : 'unsent') : 'failed';
   let state = ticket ? '' : 'invalid';
   function render() {
     const lang = id('language').value === 'ru' ? 'ru' : 'en';
@@ -112,27 +139,48 @@ _SCRIPT = r"""(() => {
     for (const key of ['title','intro','scope','check']) id(key).textContent = text[key];
     if (ports.length) {
       id('scope').textContent += ' ' + text.ports + ' ' + [location.port, ...ports].join(', ') + '.';
-      id('check').textContent = state === 'retry' ? text.resend : text.variants;
+      id('check').textContent = state === 'retry' ? text.resend : state === 'ready' ? text.send : text.variants;
+      const note = id('delivery');
+      note.textContent = state === 'partial' ? text.repeat : '';
+      if (canSend()) {
+        const seconds = Math.max(0, Math.ceil(remaining() / 1000));
+        note.textContent = text.remaining + ' · ' + seconds + (lang === 'ru' ? ' с.' : ' s.');
+        const issues = observations.flatMap((reason, i) => reason ? ['HTTPS ' + ports[i] + ' · ' + text[reason]] : []);
+        if (issues.length) note.textContent += ' ' + text.local + ' — ' + issues.join(', ') + '.';
+      }
+      note.hidden = !note.textContent;
       id('results').hidden = !results.length;
-      id('results').replaceChildren(...results.map(({port, confirmed}) => {
+      id('results').replaceChildren(...results.map(({port, reason}) => {
         const row = document.createElement('li');
-        row.textContent = 'HTTPS ' + port + ' · ' + (confirmed ? text.confirmed : text.missing);
+        row.textContent = 'HTTPS ' + port + ' · ' + (reason ? text.missing + ' · ' + text[reason] : text.confirmed);
         return row;
       }));
     }
-    id('status').textContent = state ? text[state] : '';
-    id('check').disabled = !ticket && state !== 'retry';
+    const status = state ? text[state] : '';
+    if (id('status').textContent !== status) id('status').textContent = status;
+    id('check').disabled = !ticket && !canSend();
   }
   function stop() {
     ticket = '';
     report = null;
     if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
     controller.abort();
-    if (state === 'pending' || state === 'retry') state = 'failed';
+    sending?.abort();
+    observations = [];
+    if (state === 'pending' || state === 'sending' || canSend()) state = failure();
     if (!state) state = 'invalid';
     if (id('check')) render();
   }
   window.addEventListener('pagehide', stop, {once:true});
+  document.addEventListener('visibilitychange', () => {
+    // Timers can be suspended while the phone is in another app. Never
+    // renew the deadline or submit a saved report on a visibility event.
+    if (!ports.length || timer === undefined) return;
+    if (!active()) stop();
+    else if (document.hidden) sending?.abort();
+    else render();
+  });
   // A replacement QR opened in this tab may change only the fragment.
   // Refresh the listener list and require another click before any POST.
   window.addEventListener('hashchange', () => {
@@ -168,12 +216,15 @@ _SCRIPT = r"""(() => {
     const request = new AbortController();
     const cancel = () => request.abort();
     controller.signal.addEventListener('abort', cancel, {once:true});
+    const end = now() + 5000, wallEnd = Date.now() + 5000;
     const timer = setTimeout(cancel, 5000);
     try {
       const result = await exchange('/check/proof', {id}, port, request.signal);
-      return token(result.proof) ? result.proof : null;
-    } catch {
-      return null;
+      if (now() >= end || Date.now() >= wallEnd) return {reason:'timeout'};
+      return token(result.proof) ? {value:result.proof} : {reason:'invalidReply'};
+    } catch (error) {
+      if (request.signal.aborted) return {reason:'timeout'};
+      return {reason:error instanceof TypeError ? 'unavailable' : 'invalidReply'};
     } finally {
       clearTimeout(timer);
       controller.signal.removeEventListener('abort', cancel);
@@ -188,43 +239,80 @@ _SCRIPT = r"""(() => {
     if (!token(challenge) || !active()) throw new Error();
     if (!ports.length) return {challenge};
     if (typeof id !== 'string' || id.length !== 32 || !/^[a-f0-9]+$/.test(id)) throw new Error();
-    const proofs = await Promise.all(ports.map(port => proof(port, id)));
-    return {challenge, proofs, recover:true};
+    const replies = await Promise.all(ports.map(port => proof(port, id)));
+    if (!active()) throw new Error();
+    observations = replies.map(reply => reply.reason);
+    return {challenge, proofs:replies.map(reply => reply.value ?? null), recover:true};
+  }
+
+  function tick() {
+    if (!active()) return stop();
+    if (canSend()) render();
+    timer = setTimeout(tick, Math.max(1, Math.min(1000, remaining())));
+  }
+
+  async function submit() {
+    if (!report.recover) return exchange('/check/finish', report);
+    // Bound a stalled upload or reply independently of the whole check.
+    // Only the original report can be retried, and only on another tap.
+    state = 'sending';
+    const request = new AbortController();
+    sending = request;
+    attempted = true;
+    render();
+    const timeout = setTimeout(() => request.abort(), 4000);
+    try {
+      return await exchange('/check/finish', report, null, request.signal);
+    } catch (error) {
+      if (active() && (error instanceof TypeError || (request.signal.aborted && error.name === 'AbortError'))) {
+        state = 'retry';
+        return null;
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      sending = null;
+    }
   }
 
   async function check(event) {
-    if ((!ticket && state !== 'retry') || !event.isTrusted || document.hidden ||
+    if ((!ticket && !canSend()) || !event.isTrusted || document.hidden ||
         navigator.userActivation?.isActive === false) return;
     state = 'pending';
     try {
       if (ticket) {
         deadline = now() + 12000;
         wallDeadline = Date.now() + 12000;
-        timer = setTimeout(stop, 12000);
+        if (ports.length) tick();
+        else timer = setTimeout(stop, 12000);
         report = await prepare();
       } else {
         render();
       }
       if (!active()) throw new Error();
-      const result = await exchange('/check/finish', report);
+      if (report.recover && document.hidden) {
+        state = 'ready';
+        return;
+      }
+      const result = await submit();
+      if (result === null) return;
       if (result.confirmed !== true || !active()) throw new Error();
       const {challenge, proofs} = report;
       if (ports.length) {
-        results = [{port:location.port, confirmed:true},
-          ...ports.map((port, i) => ({port, confirmed:proofs[i] !== null}))];
+        results = [{port:location.port}, ...ports.map((port, i) => ({port, reason:observations[i]}))];
         // Release the primary listener early. A lost receipt cannot undo
         // the confirmed result or extend the original reply deadline.
         exchange('/check/received', {challenge, proofs}).catch(() => {});
       }
       state = proofs?.includes(null) ? 'partial' : 'success';
-    } catch (error) {
-      // Fetch rejects a network failure with TypeError. Explicit refusals
-      // and invalid replies are terminal, as are failures before reporting.
-      state = report?.recover && active() && error instanceof TypeError ? 'retry' : 'failed';
+    } catch {
+      state = failure();
     } finally {
-      if (state !== 'retry') {
+      if (!canSend()) {
         report = null;
-        clearTimeout(timer);
+        observations = [];
+        if (timer !== undefined) clearTimeout(timer);
+        timer = undefined;
       }
       render();
     }

@@ -27,6 +27,9 @@
       if (code === 'provider_format') return uiLabel('provider.iproyalFormat');
       if (code === 'provider_reduced') return uiLabel('provider.iproyalReview');
     }
+    if (code === 'provider_reduced' && (source === 'proxyseller' || source === 'decodo')) {
+      return uiLabel('provider.reviewChanges');
+    }
     if (code === 'provider_rate' && validDeadline(retryAt)) {
       return uiLabel('attempt.kind.rate_limit') + ' · ' + uiLabel('pause.earliest') + ' ' +
         new Date(retryAt * 1000).toLocaleString(lang);
@@ -295,7 +298,7 @@
     });
     const subset = button(uiLabel('provider.refreshSelected'), () => {
       if (!chosen.size || !snapshot) return;
-      const message = [uiLabel('provider.confirmSelected'), ...chosen.values()].join('\n');
+      const message = [uiLabel('provider.confirmUpdates'), ...chosen.values()].join('\n');
       if (confirm(message)) load('refresh-selected', {
         confirm:true, account_ids:[...chosen.keys()], selection_id:snapshot
       });

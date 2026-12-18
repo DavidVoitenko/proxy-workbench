@@ -213,8 +213,12 @@ def _seller(doc, *, managed=False):
         raise _invalid()
     # A single-type response may represent only the first page. It can be
     # imported manually but must never replace a complete linked account.
-    if managed and not (_NAMES - {'resident'} <= set(data) <= _NAMES):
-        raise _invalid()
+    if managed:
+        if not (_NAMES - {'resident'} <= set(data) <= _NAMES):
+            raise _invalid()
+        if (doc.get('next') is not None or doc.get('next_page') is not None
+                or 'pagination' in doc or doc.get('has_more', False) is not False):
+            raise _invalid()
     if 'items' in data:
         if _NAMES.intersection(data):
             raise _invalid()
@@ -276,6 +280,10 @@ def proxyseller(token, *, transport=None, cancelled=None):
                 if response.status_code in (401, 403):
                     raise personal.PersonalError('provider_key')
                 check_rate_limit(response)
+                if response.status_code in (304, 412) or (response.status_code == 200 and 'link' in response.headers):
+                    # This endpoint has neither a saved validator nor a
+                    # continuation contract. Never follow an advertised page.
+                    raise _invalid()
                 if response.status_code != 200:
                     raise personal.PersonalError('provider_unavailable')
                 declared = _list_length(response)

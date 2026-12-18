@@ -5,7 +5,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import db, http_outcomes, local_failures, target_health as health, target_health_history as history
-from . import target_health_connectivity as connectivity, target_health_diagnosis
+from . import target_health_connectivity as connectivity, target_health_diagnosis, target_health_https
 from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, row_fresh, snapshot_network
 
 
@@ -219,7 +219,7 @@ class _Window:
         self.failed_item = None
         self.failed_host = None
 
-    def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None):
+    def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None, https=None, started=None):
         record = history._records(conn, scope, 1, seq=seq).fetchone()
         windows = (self, overlap) if overlap else (self,)
         for window in windows:
@@ -235,6 +235,8 @@ class _Window:
             if host is None:
                 raise ValueError
             signals, paired = _signals(row, reports, pair, config['targets'])
+            if https is not None:
+                https.add(position, row, reports, pair, signals, config['targets'], record[8], started)
             for window in windows:
                 if not pair or now - at > TARGET_OUTAGE_WINDOW_S or not row_fresh(row, now):
                     window.fresh = False
@@ -416,7 +418,7 @@ class _Window:
             self.reasons.add('inconsistent_observations')
 
 
-def _job(conn, scope, config, now):
+def _job(conn, scope, config, now, *, https=None):
     """Stream the entire queue. Keep recent details and totals over all windows."""
     health._check_profile(config)
     targets = config['targets']
@@ -465,7 +467,8 @@ def _job(conn, scope, config, now):
                 if observed is None:
                     observed = _Window(at, targets)
                 overlap = observed
-        window.measure(conn, position, seq, at, scope, config, now, overlap=overlap)
+        window.measure(conn, position, seq, at, scope, config, now, overlap=overlap,
+                       https=https, started=started)
     if window:
         finish()
     report = dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
@@ -521,7 +524,9 @@ def _job(conn, scope, config, now):
 
 def review(conn, scope, config, now, *, keys=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
-    report, selected = _job(conn, scope, config, now)
+    https = target_health_https.Comparison()
+    report, selected = _job(conn, scope, config, now, https=https)
+    report['https_comparison'] = https.result(report, config)
     if not selected:
         report['service_review'] = dict(report['diagnosis'], windows=[])
         return report

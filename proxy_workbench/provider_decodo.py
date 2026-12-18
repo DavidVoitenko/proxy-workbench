@@ -30,15 +30,17 @@ def credentials(key, username, password):
 
 @dataclass(repr=False)
 class GatewayRetry:
-    """One connected account in this session. Never keep a response or credentials."""
+    """Only a selected numeric reading may be reused after revalidation."""
     binding: bytes
     pending: bool = False
     tag: str | None = None
     reading: tuple | None = None
+    size: int | None = None
 
 
-def _read(url, key, *, transport, cancelled, deadline, validator=None):
+def _read(url, key, *, transport, cancelled, deadline, retry=None, checkpoint=None):
     headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity'}
+    validator = retry.tag if retry else None
     if key is not None:
         headers['Authorization'] = key
         if validator:
@@ -57,12 +59,23 @@ def _read(url, key, *, transport, cancelled, deadline, validator=None):
             if reply.status_code in (401, 403):
                 raise personal.PersonalError('provider_key')
             lists.check_rate_limit(reply)
-            if validator and reply.status_code == 304:
-                check()
-                tag = lists.strong_etag(reply.headers)
-                if 'link' in reply.headers or reply.headers.get('content-encoding', 'identity').lower() != 'identity':
-                    tag = None
-                return None, tag
+            if validator and reply.status_code in (200, 304, 412):
+                if (reply.status_code == 304 and lists.strong_etag(reply.headers) == validator
+                        and 'link' not in reply.headers
+                        and reply.headers.get('content-length', str(retry.size)) == str(retry.size)
+                        and reply.headers.get('content-encoding', 'identity').lower() == 'identity'
+                        and not next(reply.iter_bytes(), b'')):
+                    check()
+                    return None, validator, retry.size
+                # Revoke before reading a replacement or attempting another
+                # request. A broken body must not revive a rejected tag.
+                retry.tag = retry.reading = retry.size = None
+                if checkpoint:
+                    checkpoint(save=True)
+                if reply.status_code != 200:
+                    return None, None, None
+            if reply.status_code in (304, 412):
+                raise lists._invalid()
             if reply.status_code != 200:
                 raise personal.PersonalError('provider_unavailable')
             declared = lists._list_length(reply)
@@ -82,7 +95,7 @@ def _read(url, key, *, transport, cancelled, deadline, validator=None):
                 raise lists._invalid()
             if len(rows) > personal.MAX_ROWS:
                 raise personal.PersonalError('provider_limit')
-            return rows, lists.strong_etag(reply.headers)
+            return rows, lists.strong_etag(reply.headers), len(raw)
 
 
 def _amount(value):
@@ -115,14 +128,14 @@ def _selected(rows, username):
 
 def _gateway(options):
     # Never attach credentials to a server name taken from the response.
-    rows, _ = _read(_ENDPOINTS, None, **options)
+    rows, _, _ = _read(_ENDPOINTS, None, **options)
     gateways = [row for row in rows if row.get('hostname') == _HOST or row.get('location') == 'Random']
     if (len(gateways) != 1 or gateways[0].get('hostname') != _HOST
             or gateways[0].get('location') != 'Random' or gateways[0].get('port_range') != '7000'):
         raise lists._invalid()
 
 
-def decodo(token, *, transport=None, cancelled=None, retry=None):
+def decodo(token, *, transport=None, cancelled=None, retry=None, checkpoint=None):
     """Bind the locally supplied login to the exact active sub-user ID and fixed TLS gateway."""
     from .providers import Account
 
@@ -137,21 +150,24 @@ def decodo(token, *, transport=None, cancelled=None, retry=None):
             # A repeated gateway outage must not spend an authenticated
             # users request. Revalidate the reading only after recovery.
             _gateway(options)
-            retry.pending = False
-        validator = retry.tag if resuming else None
-        rows, tag = _read(_USERS, key, validator=validator, **options)
-        if rows is None and tag != validator:
-            rows, tag = _read(_USERS, key, **options)
+            if checkpoint:
+                checkpoint(save=False)
+        rows, tag, size = _read(_USERS, key, retry=retry if resuming else None,
+                                checkpoint=checkpoint, **options)
+        if rows is None and tag is None:
+            rows, tag, size = _read(_USERS, key, **options)
         reading = retry.reading if rows is None else _selected(rows, username)
         number, used, limit = reading
         if not resuming:
             if retry is not None:
                 retry.pending = True
                 if tag and not any(value in tag for value in (key, username, password)):
-                    retry.tag, retry.reading = tag, reading
+                    retry.tag, retry.reading, retry.size = tag, reading, size
+                if checkpoint:
+                    checkpoint(save=True)
             _gateway(options)
-            if retry is not None:
-                retry.pending = False
+        if retry is not None:
+            retry.pending = False
         identity = hashlib.sha256(f'residential/{number}'.encode()).hexdigest()
         entry = lists._entry(_HOST, 7000, username, password, 'https')
         return [Account(identity, entry, usage_gb=(used, limit))]

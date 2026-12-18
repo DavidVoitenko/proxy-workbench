@@ -144,9 +144,14 @@ class IntegratedCommands(unittest.TestCase):
             'ipv6-pair/site': ('--workers',),
             'device-bundle': ('--require-client-matrix',),
             'verify-release/check': ('--platform',),
-            'ssh-port/check-saved': ('--exact', '--workers'),
+            'ssh-port/check-saved': ('--exact', '--workers', '--quote'),
+            'ssh-port/estimate': ('--quote',),
+            'domain-blocklist/check': ('--signed-filter',),
+            'domain-blocklist/policy': ('--signed-filter',),
+            'domain-blocklist/dns-export': ('--signed-filter',),
+            'asset-catalog/verify': ('--filter', '--select-filter'),
             'ipv6-pair/export': ('--checkpoint',),
-            'node-port': ('--from-check',),
+            'node-port': ('--from-check', '--add-conf'),
             'vpn-policy/linux-status': ('--wait-recovered',),
         }.items():
             with self.subTest(task=task):

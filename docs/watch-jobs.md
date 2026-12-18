@@ -108,6 +108,23 @@ For short ranked lists from long queues, the API can avoid decoding
 measurements that cannot win. Simultaneous readers can [share a ranking](api.md#concurrent-reads-of-a-running-job)
 without sharing permissions, time limits or the cursor file.
 
+### Select by remaining lifetime
+
+Add `--min-valid-seconds S` to `--matches` for a continuous watch or
+a single complete selection. Use a whole number from 0 through 86400.
+For example, to see results with more than two minutes left, run
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --min-valid-seconds 120 --wait-s 5
+```
+
+Use a matching version of the server. It [applies the cutoff](api.md#require-time-left-before-selecting-a-job-result)
+before limiting the list, so a later fresh result can replace one that
+expires too soon. The client checks again using the local clock. Progress
+and measurement events still cover all rows. This option does not extend
+the original job or its deadlines. For a saved wait use the same value
+when resuming. In Python pass `min_valid_seconds=120` with `matches=True`.
+
 ## Stop after the first N current matches
 
 Use `--matches --until-matches N` with one private job to get a single
@@ -124,7 +141,7 @@ Both formats print one private `matches` line on success. It contains
 the first N qualifying items in API order from **one** snapshot.
 `found` is N, `missing` is zero relative to this request and `reused`
 counts the selected items. The client checks `valid_until > local time + S`
-immediately before writing. It only considers the job's returned list.
+immediately before writing. It uses one current server response.
 N must be 1–1000 and within the original search goal. The optional
 `--min-valid-seconds S` accepts 0–86400 and defaults to zero.
 

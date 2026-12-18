@@ -45,7 +45,8 @@ class RestartWait(unittest.TestCase):
             self.assertEqual(request.method, 'GET')
             self.assertNotIn('if-none-match', request.headers)
             self.assertEqual(dict(request.url.params), dict(progress='true', matches='true',
-                                                            sort='latency', max_latency_ms='40.5'))
+                                                            sort='latency', max_latency_ms='40.5',
+                                                            min_valid_seconds='60'))
             if busy:
                 return httpx.Response(503, headers={'Retry-After': '7'}, request=request)
             return await send(client, request, **kwargs)

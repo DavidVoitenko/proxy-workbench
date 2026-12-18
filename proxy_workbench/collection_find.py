@@ -371,7 +371,8 @@ def _combined(app, conn, chain, *, now=None):
     return _results(app, conn, chain[-1], now=now, history=chain)
 
 
-def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, sort=None, max_latency_ms=None):
+def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, sort=None, max_latency_ms=None,
+             min_valid_seconds=0):
     """The caller validates each queue in history against the same approved scope."""
     from . import private_matches
 
@@ -400,11 +401,12 @@ def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, so
         now = time.time() if now is None else now
         queues = (job,) if history is None else history
         accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want, poll=poll,
-                                            sort=sort, max_latency_ms=max_latency_ms)
+                                            sort=sort, max_latency_ms=max_latency_ms,
+                                            min_valid_seconds=min_valid_seconds)
         if accepted is None:
             return None
     else:
-        if sort is not None or max_latency_ms is not None:
+        if sort is not None or max_latency_ms is not None or min_valid_seconds:
             raise Refusal('changed')
         _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                                owned_only=True, finished_job=job)
@@ -415,9 +417,10 @@ def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, so
                 reused=sum(item['reused'] for item in items))
 
 
-def _current(result, at):
+def _current(result, at, *, min_valid_seconds=0):
     # A slow snapshot can outlive an observation. Also fail closed on clock rollback.
-    items = [item for item in result['items'] if result['as_of'] <= at < item['valid_until']]
+    cutoff = at + min_valid_seconds
+    items = [item for item in result['items'] if result['as_of'] <= at and item['valid_until'] > cutoff]
     want = result['found'] + result['missing']
     result.update(items=items, as_of=at, found=len(items), missing=want - len(items),
                   reused=sum(item['reused'] for item in items))

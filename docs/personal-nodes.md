@@ -14,6 +14,8 @@ link list, or a Clash or Mihomo list in
 [YAML](#import-a-clash-or-mihomo-yaml-list) or
 [JSON](#import-a-clash-or-mihomo-json-list).
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
+The CLI can also [combine several local files](#combine-several-private-files-in-the-cli)
+within the same limits.
 On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
 3.13 or later on a fixed drive, absolute local paths and an owner-only
@@ -310,6 +312,50 @@ attempt, the command exits with code 2 and reports `state` as
 an in-flight request that finished during cancellation. The same partial
 report is available when the core stops or fails to start the next row.
 Check `code` for the cause. A normal batch keeps no checkpoint.
+
+### Combine several private files in the CLI
+
+Use one `--conf` and repeat `--add-conf` for each additional private
+`.conf` file. Each can use a different format listed above. Keep the
+**total across all files within eight input rows and 16 KiB**, including
+duplicates. Use only your own nodes and HTTPS services.
+
+```sh
+set -- node-port --data ./data --conf ./office.conf \
+  --add-conf ./lab.conf --add-conf ./home.conf --target status.example.test
+proxy-workbench "$@" --resumable
+```
+
+Read the preview before approving. Workbench starts with `--conf`, then
+reads each `--add-conf` in argument order. It keeps the first occurrence
+of each node in file order. Matching connection settings and credentials
+across files count as one node, even with different labels or formats.
+Different credentials produce separate rows. A duplicate **within** a
+file, a repeated path, an unreadable file or an unsupported setting
+rejects the whole selection before any checks.
+
+Use the combined `row` number for `--serve`. For example, `row` 3 with
+`source` 2 and `source_row` 1 means the first node in `lab.conf`.
+The optional `duplicates` array gives the other file and row numbers.
+All numbers start at one. Reports omit file paths, labels and node
+credentials. Workbench keeps the combined list in memory.
+
+Set `APPROVAL` privately to the preview's `confirm` value, then run
+
+```sh
+proxy-workbench "$@" --resumable --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+Keep the same files, paths and order to [continue an interrupted check](#continue-a-cli-check)
+or [open one passed row](#open-one-passed-row-from-a-fresh-cli-check).
+This includes files containing only duplicates. Replacing or editing
+any file invalidates the review and receipts. Workbench also monitors
+every file during a check or live port session. Start a fresh review
+after any change.
+
+You can omit `--resumable` for an ordinary check or preview a separate
+`--serve` operation. Combining files is limited to CLI checks and local
+ports. Use one file for Desktop, subscriptions and profile exports.
 
 ### Choose an available node before opening one port
 
@@ -751,6 +797,11 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [multi-file CLI tests](../tests/test_nodes228.py) combine Base64 links,
+JSON and YAML with simulated core and HTTPS checks. They cover duplicate
+locations, input limits, interruption, continuation, selection of a passed
+row, changed files, refused requests and single-use receipts.
 
 The [CLI selection tests](../tests/test_selected226.py) use a loopback
 HTTPS publisher, pinned Mihomo and a private sing-box peer on macOS.
