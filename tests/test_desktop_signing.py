@@ -219,7 +219,9 @@ class NoCredentialCreationTests(unittest.TestCase):
     """The pipeline looks for credentials; it never makes them."""
 
     def test_the_module_writes_nothing_and_never_runs_a_key_creation_command(self):
-        source = Path(desktop.__file__).read_text(encoding='utf-8')
+        host = Path(desktop.__file__)
+        source = '\n'.join(path.read_text(encoding='utf-8')
+                           for path in (host, host.with_name('desktop_artifacts.py')))
         for forbidden in ('security create-keypair', 'security import', 'certutil -addstore',
                           'certutil -import', 'New-SelfSignedCertificate', 'openssl req',
                           'generate-private-key'):

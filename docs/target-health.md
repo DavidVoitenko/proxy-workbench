@@ -89,8 +89,10 @@ Use an active HTTPS URL profile and choose `budget.max_items` between
 `want` and 500 to keep the queue within the protection limit. Only the
 manual and imported members selected at submission belong to the queue.
 The worker loads no sources. The protection applies to queues of up to
-500 actual entries. A generic run with just `want`, a CLI plan or a search
-governed by `require_robots` keeps its existing behavior.
+500 actual entries. A generic run with just `want` or a search governed by `require_robots`
+keeps its existing behavior. To protect a [saved CLI plan](quick-find.md#пауза-при-сбое-связи-в-cli),
+use `--pause-on-interruption` when creating the plan. Desktop settings
+cannot enable this option for the CLI.
 
 1. Review the interruption under **Results** or read
    `GET /v1/jobs/{id}?recovery=true`. For `wait`, check again after

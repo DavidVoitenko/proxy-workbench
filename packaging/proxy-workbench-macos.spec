@@ -10,7 +10,7 @@
 # Runtime dependencies that the bundle must provide:
 #
 #   * the menu bar helper.  The status item is a native Swift program
-#     whose source lives in proxy_workbench.desktop.  On a source checkout the
+#     whose source lives in proxy_workbench.desktop_tray.  On a source checkout the
 #     application compiles it on first run, but an installed application has no
 #     swiftc and no writable cache to compile into, so the build compiles it
 #     here and collects it as data.  Without this the app runs with no menu bar

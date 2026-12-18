@@ -171,6 +171,10 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 ## First check
 
+**After 3.2.0, from source.** For saved CLI searches, add [`--pause-on-interruption`](quick-find.md#пауза-при-сбое-связи-в-cli) when creating a `quick-find --plan` for up to 500 personal entries. Continue with `quick-find --data DIR --resume FILE --json`. You cannot change the approved queue, skip a rate limit or enable protection during recovery.
+
+**After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
+
 **After 3.2.0, from source.** To [preserve an interrupted private search](target-health.md#continue-a-private-search), enable the pause option in **Results → Retry after a service interruption** before starting. Use an HTTPS profile and up to 500 entries. Once eligible, resume the same job. It retains the original queue, goal and remaining allowance.
 
 **After 3.2.0, from source.** In **Results → Retry after a service interruption**, [follow one HTTPS service across continuations](target-health.md#follow-one-service-across-continuations). A successful later attempt on one service cannot confirm recovery on other services or untested paths.
@@ -407,6 +411,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 **After 3.2.0, from source.** In **VPN setup**, open [Track check deadlines](vpn-personal.md#track-check-deadlines) for an active device. Review a matching schedule in **My proxies**. A scheduled attempt can still finish after a check expires. If an SSH host session ended unexpectedly, use [`--check-closure`](ssh-port.md#verify-one-host-session-after-a-disconnect) with its receipt to verify the result separately.
 
 **After 3.2.0, from source.** To use a [checked personal subscription in a split tunnel](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli), choose **Split TUN** on a passed row in Desktop. Review each route, then approve the recheck and credential export. In the CLI use `--from-check` with `--tun`. Only the separate client can start this profile.
+
+**After 3.2.0, from source.** Before using a [reviewed application rule](vpn-policy.md#apply-a-reviewed-profile-in-an-isolated-https-application), verify its digest and the approved destination. The isolated Linux test covers a single process, HTTPS name and port. Access changes require another review.
 
 **After 3.2.0, from source.** After installing a signed regional file, [compare approved subscriptions](vpn-subscription.md#compare-and-apply-an-installed-revision). Review earlier restrictions and DNS for each selected device. If a link is paused, resolve the reason before applying to the group. Closing the review keeps existing permissions for automatic updates.
 
@@ -770,6 +776,8 @@ To read fresh results without starting another check, use [the saved matches end
 **After 3.2.0, from source.** To [inspect a staged upload offline](stage-inputs.md#check-progress-offline), repeat the confirmed `stage-inputs` command with `--status`. For estimates across several runs use [`watch-jobs --eta`](watch-jobs.md#follow-run-forecasts). If a private check pauses, [review availability by service](api.md#inspect-a-private-interruption) before resuming.
 
 **After 3.2.0, from source.** With `matches=true` on a single job or a batch, add `stable_only=true` to [keep stable results](watch-jobs.md#select-stable-addresses-from-saved-checks). In `watch-jobs` use `--stable-only`. A saved history can expire before a measurement does. Refresh at `history_until`, even when no rows matched.
+
+**After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.
 
 **After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
 

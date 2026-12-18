@@ -1540,7 +1540,9 @@ both default routes does not qualify.
 
 In an isolated Debian ARM64 guest with no external network adapter, the real
 CLI downloaded and verified a four-component test catalog through the
-installed personal TUN. It also used that mirror after HTTP 404 responses.
+installed personal TUN. After a simulated route loss, the installed service recovered the tunnel
+on a new interface. The next download used the tunnel as the last mirror
+for all six objects after ordinary HTTP 404 responses.
 With the service stopped, a tunnel-only request was refused before reaching
 the server. The macOS and Windows routes and socket options were tested
 with simulated system responses. No public mirrors or real provider accounts

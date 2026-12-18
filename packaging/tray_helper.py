@@ -1,7 +1,7 @@
 """The menu bar helper the macOS bundle has to contain.
 
-F22 is implemented in ``proxy_workbench.desktop``: the status item is a small
-native Swift program whose source is embedded there, compiled once per machine
+F22 uses a small native Swift program for the status item. The source is
+embedded in ``proxy_workbench.desktop_tray``, compiled once per machine
 and cached under a digest of that source.  A build that does not compile it
 first produces a bundle that starts, serves its page and has **no menu bar at
 all** - and the application would honestly say "this build has no menu bar

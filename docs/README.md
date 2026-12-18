@@ -14,6 +14,8 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Protect an approved queue | [Pause in the CLI](quick-find.md#пауза-при-сбое-связи-в-cli) · [Explain an HTTPS check](target-health.md#explain-a-saved-https-queue) · [Filter by recorded POST](proxybroker.md#filter-by-a-saved-post) |
+| Check a personal app rule | [Isolated Linux HTTPS application](vpn-policy.md#apply-a-reviewed-profile-in-an-isolated-https-application) · [API load measurements](api-results-performance.md#memory-and-time-compared-with-c37a9e2d) |
 | Resume a private search | [Preserve search goal and limits](target-health.md#continue-a-private-search) · [Check readiness over the API](api.md#inspect-a-private-interruption) |
 | Use a pinned Linux distribution | [Private portable build](portable.md#build-a-private-linux-copy-with-two-publisher-keys) |
 | Compare saved approvals | [Webshare quota across two stores](provider-replacement.md#check-a-webshare-copy-against-system) · [Regional rules on selected devices](vpn-subscription.md#compare-and-apply-an-installed-revision) · [Android server times](personal-vpn-android.md#check-the-pool-before-connecting) |
