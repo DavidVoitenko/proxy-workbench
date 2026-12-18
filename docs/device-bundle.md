@@ -293,9 +293,29 @@ network.
 Keep the flag for the confirmed write. With `--with-manifest`, the saved
 `running_exchange_required` also requires the flag on every `--recheck`
 and `--reissue` (`running_exchange_confirmation_required` if omitted).
-This tests one HTTP CONNECT per client regardless of profile protocols.
-For separate protocol tests with a temporary server, add the next option.
+By default this tests one HTTP CONNECT per client regardless of profile
+protocols. To check the profile protocols on **this same server**, add
+`--confirm-running-protocols` alongside `--confirm-running-exchange`.
+The original HTTP CONNECT remains mandatory. A client with one or more
+SOCKS5 entries also gets a separate SOCKS5 CONNECT over TCP. Its new,
+temporary configuration selects only the synthetic SOCKS5 upstream on
+the verified mixed port. That port must accept SOCKS5 without a login.
+Each exchange repeats the process, socket and byte checks above. No UDP
+or remote DNS behavior is tested.
+
+The mixed listener has no approved TLS settings for this test. An HTTPS
+entry gives `running_exchange_unsupported` and blocks the bundle. To test
+HTTPS on a temporary server, see the [separate loopback check](#test-a-local-server-and-client-together).
 Neither check establishes remote access or device import.
+
+With both flags, inspect `clients[].client_check.running_exchange_protocols`
+or the `Running protocols` column. A failed check stops that client's
+remaining exchanges, which show `not_run`. Any failure gives exit 2,
+even in preview, and blocks publication. A new manifest records
+`running_protocols_required`. Repeat both flags for rechecks and reissues,
+including the confirmed write.
+Omitting the second flag gives `running_protocols_confirmation_required`.
+File-only verification remains available without either flag.
 
 ### Test a local server and client together
 
@@ -921,7 +941,8 @@ Only `lo` may exist. The server must already run in `direct` mode with
 LAN access disabled and an authenticated local controller. Supply both
 `--running-server PID CONFIG` and `--confirm-running-exchange` with
 `--server-data`. A batch rejects either flag alone, even if only one
-manifest requires the running server.
+manifest requires the running server. To also check SOCKS5 wherever it
+occurs in the saved profiles, include `--confirm-running-protocols` as shown.
 
 ```sh
 python -m proxy_workbench device-bundle \
@@ -929,6 +950,7 @@ python -m proxy_workbench device-bundle \
   --recheck-bundle ./phone "$PHONE_MANIFEST_SHA256" \
   --server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.11.0 \
   --running-server "$MIHOMO_PID" ./private/config.json --confirm-running-exchange \
+  --confirm-running-protocols \
   --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.0 1.11.0 \
   --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
   --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
@@ -937,16 +959,24 @@ python -m proxy_workbench device-bundle \
 
 Workbench validates every directory before probing the server. Each
 profile that passes its offline client check gets a separate HTTP CONNECT
-test, even when two bundles share a client. The exchange uses temporary
-settings and random bytes on loopback. It never contacts the saved
-destinations. Hiddify and bundles requiring a temporary server test
-cannot use this mode.
+test, even when two bundles share a client. With the extra flag each
+profile containing SOCKS5 also gets a separate SOCKS5 test. Workbench
+uses each client's actual selection after any approved omissions.
+An HTTPS entry blocks the whole batch in this mode. The exchanges use
+temporary settings and random bytes on loopback. They never contact the
+saved destinations. Hiddify and bundles requiring a temporary server
+test cannot use this mode.
 
-Check `bundles[].clients[].client_check.running_exchange` or the
-`Running HTTP CONNECT` column. A rejected profile shows `not_run`.
-Every exchange must pass for exit 0. If the final check detects a change
-to the process or its private configuration, all earlier bundle successes
-are invalidated. Check the overall `code` as well as each bundle's result.
+Check `bundles[].clients[].client_check.running_exchange` for the overall
+status. With both flags the same object contains
+`running_exchange_protocols`, for example
+`{"http":"passed","socks5":"passed"}`. The table shows `Running protocols`.
+Without the extra flag the original `Running HTTP CONNECT` column applies.
+A rejected profile shows `not_run`. Every exchange must pass for exit 0.
+A failed batch cannot publish even one directory with `--reissue-batch`.
+If the final check detects a change to the process or its private
+configuration, all earlier bundle successes are invalidated. Check the
+overall `code` as well as each bundle's result.
 Workbench never falls back to a snapshot or a replacement server.
 
 ## Reissue several bundles together
