@@ -125,7 +125,8 @@ jobs:
 
   client-matrix:
     name: Server × clients / Mihomo and sing-box
-    runs-on: macos-15
+    # The pinned sing-box arm64 executable has LC_BUILD_VERSION minos 26.0.
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - name: Check out source
