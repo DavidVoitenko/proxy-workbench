@@ -433,13 +433,14 @@ def _subscription(args, sources, emit, cancelled):
     if tun:
         scope.extend(['split-tun-v1', args.tun, args.route_ip, args.platform,
                       [str(export[0]), export[1].st_dev, export[1].st_ino] if export else 'desktop'])
-    elif export:
-        output, parent = export
-        scope.extend(['android-device-pool-v1', android, str(output), parent.st_dev, parent.st_ino])
+    elif android is not None:
+        if export:
+            output, parent = export
+            scope.extend(['android-device-pool-v1', android, str(output), parent.st_dev, parent.st_ino])
+        else:
+            scope.extend(['android-device-pool-v1', android, 'desktop'])
         if args.encrypt_android_pool:
             scope.append('encrypted-v1')
-    elif android is not None:
-        scope.extend(['android-device-pool-v1', android, 'desktop'])
     elif selecting:
         # The receipt covers the original full check. Both new approvals
         # must additionally cover the exact port action.
@@ -824,7 +825,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
         pool_details = _android_details(args)
         pool_profile = android_pool.render(android, nodes)
         if pool_details['encrypted']:
-            pool_profile = android_pool.encrypt(pool_profile, _android_passphrase())
+            pool_profile = android_pool.encrypt(pool_profile, supplied if export is None else _android_passphrase())
     if not 0 <= int(time.time()) - int(token.split('.')[1]) < 300:
         raise VpnError('review_expired')
     # Load trusted roots once per approved run, only after the first CONNECT.

@@ -1,6 +1,7 @@
 """One local owner and one checked personal node port, bound to the reviewed network."""
 from __future__ import annotations
 
+import base64
 import os
 from pathlib import Path
 import secrets
@@ -16,7 +17,7 @@ from .vpn_exits import VpnError
 def _error(exc):
     allowed = {'not_installed', 'binary_mismatch', 'review_changed', 'review_expired', 'invalid_row',
                'quic_last_required', 'single_target_required', 'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
-               'duplicate_node_file', 'invalid_request', 'busy', 'invalid_android_selection', 'incompatible_android_pool',
+               'duplicate_node_file', 'invalid_request', 'busy', 'invalid_passphrase', 'invalid_android_selection', 'incompatible_android_pool',
                'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
                'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict', 'invalid_tun_selection',
                'invalid_subscription', 'invalid_node_sources', 'subscription_changed', 'subscription_failed',
@@ -180,7 +181,8 @@ class Panel:
                      or args.android_pool is not None or ',' in args.target):
             extra.update(requests=result['requests'] + int(args.verify_port))
         if args.android_pool is not None:
-            extra.update(client='android', destination_rules_included=False)
+            extra.update(client='android', destination_rules_included=False,
+                         encrypted=result['encrypted'], filename=result['filename'])
         if args.tun is not None:
             extra.update(route=result['route'], platform=result['platform'])
         return dict(ok=True, state='preview', rows=rows, core=result['core'], confirmation=handle, **extra)
@@ -380,6 +382,10 @@ class Panel:
                     raise VpnError('invalid_subscription')
                 add_subscription = tuple(map(tuple, extra))
                 fields.add('add_subscription')
+            if 'encrypt_android_pool' in body:
+                if not android or body['encrypt_android_pool'] is not True:
+                    raise VpnError('invalid_request')
+                fields.add('encrypt_android_pool')
             named = 'checkpoint' in body or 'resume' in body
             if 'verify_port' in body:
                 if action != 'from_row' or body['verify_port'] is not True:
@@ -449,6 +455,7 @@ class Panel:
                                        restore_completed='resume' in body, panel_row=None, verify_port='verify_port' in body,
                                        resume=body.get('resume'), from_check=None,
                                        android_pool=body.get('rows') if android else None,
+                                       encrypt_android_pool='encrypt_android_pool' in body,
                                        confirm_device_pool=False)
                 args.panel_source = None
                 args.panel_paths = extra_paths
@@ -525,8 +532,14 @@ class Panel:
                 approvals.add('confirm_credentials')
             if download:
                 approvals.update(('confirm_device_pool' if android else 'confirm_route', 'confirm_credentials'))
+            encrypted = android and review is not None and review[1].encrypt_android_pool
+            if encrypted:
+                approvals.add('confirm_encryption')
+            required = {'action', 'confirmation'} | approvals
+            if encrypted:
+                required.add('passphrase')
             if (not (action == 'apply' or download or subscription)
-                    or set(body) != {'action', 'confirmation'} | approvals
+                    or set(body) != required
                     or any(body[key] is not True for key in approvals)):
                 raise VpnError('invalid_request')
             if (not review or type(body['confirmation']) is not str or not body['confirmation'].isascii()
@@ -548,6 +561,10 @@ class Panel:
                 expected = 'apply'
             if action != expected:
                 raise VpnError('invalid_request')
+            # The phrase belongs to this one POST, never to review, batch or port state.
+            passphrase = body.get('passphrase')
+            if encrypted:
+                node_port.android_pool.validate_passphrase(passphrase)
             args.confirm_owner = True
             args.confirm_credentials = subscription
             args.restore_completed = args.panel_restore and fetching
@@ -580,7 +597,7 @@ class Panel:
                         self.batch.stale = True
 
         try:
-            profile = node_port._execute(args, emit=observe, cancelled=cancelled)
+            profile = node_port._execute(args, emit=observe, cancelled=cancelled, password=passphrase)
             with self.lock:
                 # Subscription and named exports retire their batch at the first probe.
                 # Unnamed local Android checks still need a valid batch here.
@@ -590,8 +607,14 @@ class Panel:
                     args.series.check()
                 if not isinstance(profile, vpn_core.PrivateConfig):
                     return dict(ok=False, state='android_failed' if android else 'tun_failed')
+                data = profile.to_bytes()
+                if encrypted:
+                    if not data.startswith(node_port.android_pool.MAGIC):
+                        raise VpnError('review_changed')
+                    return dict(ok=True, state='android_exported', encrypted=True,
+                                profile_base64=base64.b64encode(data).decode('ascii'))
                 return dict(ok=True, state='android_exported' if android else 'exported',
-                            profile=profile.to_bytes().decode('utf-8'))
+                            profile=data.decode('utf-8'))
         except VpnError as exc:
             if exc.code == 'cleanup_unconfirmed':
                 previous = _error(exc)
