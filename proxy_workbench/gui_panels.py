@@ -1,0 +1,200 @@
+"""Owner-only panels, request limits and host availability."""
+from __future__ import annotations
+
+import os
+import re
+import sys
+
+from . import personal
+from .gui_http import MAX_BODY
+
+
+_OWNER_PANELS = {
+    '/api/asset-review': MAX_BODY, '/api/vpn-trust': MAX_BODY,
+    '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
+    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 65536, '/api/ssh-port': 96 * 1024,
+    '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
+    '/api/purchase-claim': 8192,
+    '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
+    '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096,
+    '/api/signed-gallery': 2 * 1024 * 1024, '/api/blocklist-panel': 4 * 1024 * 1024,
+    '/api/linux-tun': 512, '/api/windows-tun': 512, '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
+    '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
+    '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
+    '/api/provider-ledger': 16384, '/api/renewal-panel': 4096,
+    '/api/phone-control': 16384, '/api/grants-panel': 16384,
+}
+_OWNER_JSON_LIMITS = {
+    **_OWNER_PANELS,
+    '/api/owner-archive': 2 * 1024 * 1024,
+    '/api/results/direct-control': 1024,
+    '/api/results/service-evidence': 8 * 1024 * 1024 + 1024,  # two 2 MiB JSON strings after escaping
+    '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
+    '/api/developer-export': 1408 * 1024,  # 1 MiB ZeroOmega backup in base64 and its request fields
+    '/api/region-options': 1024 * 1024,
+    '/api/personal/provider-reset-pages': 4096,
+    '/api/personal/provider-allowlist': 4096,
+    '/api/personal/provider-replacement': 128 * 1024,
+    '/api/personal/attempt-report': 4096,
+    '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
+    '/api/personal/check-save': 1024, '/api/personal/check-selection': 256 * 1024,
+    '/api/personal/corporate-pac': 131072,
+    '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 12 * 1024 * 1024,
+    '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
+    '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
+    '/api/gallery-bundle': 1400000, '/api/proposal-sample': 16384,
+}
+
+
+class OwnerPanelsMixin:
+    def _ssh_port_enabled(self):
+        panel = getattr(self.app, '_ssh_port', None)
+        return (sys.platform in ('darwin', 'linux', 'win32') and panel is not None
+                and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
+    def _node_port_enabled(self):
+        panel = getattr(self.app, '_node_port', None)
+        return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
+    def _wireguard_port_enabled(self):
+        panel = getattr(self.app, '_wireguard_port', None)
+        return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
+                and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
+                and not panel.host._quitting and not panel.closed)
+
+    def _windows_tun_enabled(self):
+        host = getattr(self.app, '_desktop_host', None)
+        return (sys.platform == 'win32' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+                and getattr(self.app, '_windows_tun_panel', None) is not None and host is not None
+                and host.app is self.app and host.server is self.server and not host._quitting
+                and self.server.server_port == self.app._gui_port)
+
+    def _linux_tun_enabled(self):
+        host = getattr(self.app, '_desktop_host', None)
+        return (sys.platform == 'linux' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+                and getattr(self.app, '_linux_tun_panel', None) is not None and host is not None
+                and host.app is self.app and host.server is self.server and not host._quitting
+                and self.server.server_port == self.app._gui_port)
+
+    def _host_vpn_enabled(self):
+        return (sys.platform in ('darwin', 'linux', 'win32') and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
+                and self.server.server_address[0] == '127.0.0.1')
+
+    def _owner_panel(self, path, payload):
+        """Keep desktop-only operations behind the owner session and strict JSON reader."""
+        from .vpn_exits import VpnError
+        from .outage_retry import RetryError
+        from .renewal_panel import RenewalPanelError
+        if not isinstance(payload, dict):
+            return self.respond(400, dict(code='invalid_request'))
+        if path in ('/api/phone-control', '/api/grants-panel', '/api/device-replacement',
+                    '/api/observe-panel', '/api/vpn-trust') and self.app.vpn_preview is None:
+            return self.respond(404, dict(code='disabled'))
+        # Fixed imports also make the optional handlers visible to frozen desktop builds.
+        if path == '/api/collection-find':
+            from .collection_find import handler
+        elif path == '/api/desktop-batch':
+            from .desktop_batch import handler
+        elif path == '/api/windows-tun':
+            if not self._windows_tun_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .vpn_windows_service import handler
+        elif path == '/api/linux-tun':
+            if not self._linux_tun_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .vpn_linux_controls import handler
+        elif path == '/api/node-port':
+            if not self._node_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            from .node_port_panel import handler
+        elif path == '/api/ssh-port':
+            if not self._ssh_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .ssh_port_panel import handler
+        elif path == '/api/wireguard-port':
+            if not self._wireguard_port_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .wireguard_port_panel import handler
+        elif path == '/api/wireguard-panel':
+            if sys.platform != 'linux' or not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .wireguard_panel import handler
+        elif path == '/api/tailnet-panel':
+            if sys.platform != 'linux' or not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .tailnet_panel import handler
+        elif path == '/api/connection-review':
+            if (isinstance(payload, dict) and payload.get('action') in ('risk-page', 'risk-self', 'risk-exit')
+                    and self.server.server_address[0] != '127.0.0.1'):
+                return self.respond(404, dict(code='disabled'))
+            from .connection_review import handler
+        elif path == '/api/vpn-trust':
+            from .vpn_trust_panel import handler
+        elif path == '/api/observe-panel':
+            if (isinstance(payload, dict) and 'display_addresses' in payload
+                    and self.server.server_address[0] != '127.0.0.1'):
+                return self.respond(404, dict(code='disabled'))
+            if (isinstance(payload, dict) and payload.get('action') in ('pair-review', 'pair-before', 'pair-ready', 'pair-after')
+                    and (sys.platform == 'win32' or not self._host_vpn_enabled())):
+                return self.respond(404, dict(code='disabled'))
+            from .observe_panel import handler
+        elif path == '/api/device-replacement':
+            from .device_replacement import handler
+        elif path == '/api/personal-ca-panel':
+            from .personal_ca_panel import handler
+        elif path == '/api/tray-settings':
+            from .tray_settings import handler
+        elif path == '/api/asset-review':
+            from .asset_catalog_panel import handler
+        elif path == '/api/signed-gallery':
+            from .signed_gallery_panel import handler
+        elif path == '/api/blocklist-panel':
+            from .blocklist_panel import handler
+        elif path == '/api/host-vpn':
+            if not self._host_vpn_enabled():
+                return self.respond(404, dict(code='disabled'))
+            from .host_vpn_panel import handler
+        elif path == '/api/provider-invoice':
+            from .provider_invoice import handler
+        elif path == '/api/purchase-claim':
+            from .purchase_claim import handler
+        elif path == '/api/provider-ledger':
+            from .provider_ledger import handler
+        elif path == '/api/scrapoxy-import':
+            from .scrapoxy_import import handler
+        elif path == '/api/archive-panel':
+            from .archive_panel import handler
+        elif path == '/api/workspace-panel':
+            from .workspace_panel import handler
+        elif path == '/api/outage-retry':
+            from .outage_retry import handler
+        elif path == '/api/renewal-panel':
+            from .renewal_panel import handler
+        elif path == '/api/phone-control':
+            from .phone_control import handler
+        elif path == '/api/grants-panel':
+            from .grants_panel import handler
+        else:
+            return self.respond(404, dict(code='unavailable'))
+        try:
+            result = handler(self.app, payload)
+        except (VpnError, personal.PersonalError, RetryError, RenewalPanelError) as exc:
+            code = exc.code
+            if not isinstance(code, str) or not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]{0,63}', code):
+                code = 'unavailable'
+            error = 'Import refused.' if path == '/api/scrapoxy-import' else 'Cannot complete this operation.'
+            return self.respond(400 if code == 'invalid_request' else 409, dict(code=code, error=error))
+        except Exception:
+            # Parser errors and storage exceptions may contain private access data.
+            return self.respond(503, dict(code='unavailable'))
+        return self.respond(200, result)
